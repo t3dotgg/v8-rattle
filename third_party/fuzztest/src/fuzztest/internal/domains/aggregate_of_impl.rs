@@ -14,70 +14,57 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/domains/aggregate_of_impl.h
 
-use crate::include::v8_maybe::{Dtor, NewWithZone};
-use crate::lib::{functional, tuple};
-use crate::lib::functional::{Eq, NewCopy, NewMove, __policy_func, __policy_storage};
 use crate::lib::list::list;
 use crate::lib::memory::allocator;
 use crate::lib::optional::{
     NULLOPT, OptionalMoveBaseTrue, __optional_copy_base, __optional_destruct_base, __optional_move_base, optional,
     optional_2,
 };
-use crate::lib::tuple::{
-    TupleImplUsize_2, TupleVector, __tuple_leaf, get_mut_tuple_ref_2, tuple_1, tuple_1_2, tuple_2, tuple_4,
-};
 use crate::lib::type_traits::integral_constant;
-use crate::lib::vector::{VectorConstructTransaction, vector};
-use crate::src::base::template_utils::GetOperation;
-use crate::src::heap::memory_pool::Ctor;
 use crate::third_party::abseil_cpp::absl::status::status;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::DomainBase;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplCorpusType;
+use rt::{Place as _, Ptr, Text as _};
 use std::marker::PhantomData;
 #[cfg(feature = "unittests")]
 use crate::experimental::fuzztests::modules_fuzztest::{
-    DriverActionKind, DriverActionSpec, EdgeKind, EdgeSpec, ModuleGraphSpec, OpKind, SourceModuleSpec, StmtSpec,
-    ThenExportSpec, ThenSettleKind, WrapperKind,
+    DriverActionKind, DriverActionSpec, EdgeKind, EdgeSpec, ModuleGraphSpec, OpKind, StmtSpec, ThenExportSpec,
+    ThenSettleKind, WrapperKind,
 };
 #[cfg(feature = "unittests")]
 use crate::lib::absl::random::bit_gen_ref::BitGenRef;
 #[cfg(feature = "unittests")]
 use crate::lib::absl::random::distributions::uniform_bit_gen_ref;
 #[cfg(feature = "unittests")]
-use crate::lib::json::value;
+use crate::lib::json::value::Value;
 #[cfg(feature = "unittests")]
 use crate::lib::optional::{
-    OptionalASTNode, OptionalASTNodeTuple, OptionalCopyableAny, OptionalCopyableAnyListTuple, OptionalCopyableAnyTuple,
+    OptionalASTNode, OptionalASTNodeTuple, OptionalCopyableAny, OptionalCopyableAnyTuple,
     OptionalCopyableAnyTupleCopyableAny, OptionalCopyableAnyTupleCopyableAnyCopyableAny,
     OptionalCopyableAnyTupleCopyableAnyCopyableAny_2, OptionalCopyableAnyTupleTuple,
     OptionalElementOfImplCorpusTypeListU8, OptionalElementOfImplCorpusTypeTupleBool,
-    OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple, OptionalElementOfImplCorpusTypeTupleCopyableAny_2,
-    OptionalElementOfImplCorpusTypeTupleCopyableAny_3, OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType,
-    OptionalElementOfImplCorpusTypeTupleU8, OptionalElementOfImplCorpusTypeVariantTuple,
-    OptionalElementOfImplCorpusTypeVariant_2, OptionalElementOfImplCorpusTypeVariant_4, OptionalI32VectorTuple,
+    OptionalElementOfImplCorpusTypeTupleCopyableAny, OptionalElementOfImplCorpusTypeTupleCopyableAny_2,
+    OptionalElementOfImplCorpusTypeTupleCopyableAny_3, OptionalElementOfImplCorpusTypeTupleU8,
+    OptionalElementOfImplCorpusTypeVariantTuple, OptionalElementOfImplCorpusTypeVariant_4,
     OptionalMoveBaseCopyableAnyTupleTuple, OptionalMoveBaseElementOfImplCorpusTypeVariantVariant,
-    OptionalMoveBaseStringDictionaryEntry, OptionalStringTupleCopyableAny, OptionalStringTupleI8,
-    OptionalStringTupleString, OptionalTupleList, OptionalTupleVariantVariant, OptionalU8ListTuple, OptionalU8Tuple,
-    OptionalU8TupleList, OptionalU8TupleList_2, OptionalU8TupleTuple, OptionalVariantList, OptionalVariantTuple,
+    OptionalMoveBaseStringDictionaryEntry, OptionalStringTupleCopyableAny, OptionalTupleList, OptionalU8ListTuple,
+    OptionalU8Tuple, OptionalU8TupleList, OptionalU8TupleTuple, OptionalVariantTuple,
 };
 #[cfg(feature = "unittests")]
 use crate::lib::tuple::{
     TupleCopyableAnyTuple, TupleCopyableAnyTupleCopyableAny, TupleEdgeSpecSequenceContainerOfImpl,
     TupleElementOfImplCorpusTypeCopyableAnyTuple, TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
-    TupleElementOfImplCorpusTypeElementOfImplCorpusType,
-    TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
-    TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2,
+    TupleElementOfImplCorpusTypeElementOfImplCorpusType, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8,
     TupleElementOfImplCorpusTypeOptionalOptionalCopyableAnyTuple,
     TupleElementOfImplCorpusTypeOptionalOptionalElementOfImplCorpusTypeOptional,
-    TupleElementOfImplCorpusTypeRefRefCopyableAny, TupleElementOfImplCorpusTypeRefRefElementOfImplCorpusType,
-    TupleI32ArbitraryImplBool, TupleI32ArbitraryImplI32, TupleI32ArbitraryImplI32ArbitraryImpl, TuplePatternNodeU16,
-    TuplePatternNodeU8, TupleSimd128AggregateOfImpl, TupleSimd128ArraySimd128, TupleSimd128DomainDomain,
-    TupleSimd128DomainDomainDomain, TupleThenSettleKind, TupleU8List, TupleU8ListTupleU8, TupleU8ListU8,
-    TupleU8Optional, TupleU8RefRef, TupleWasmOpcodeBoolSimd128, TupleWasmOpcodeElementOfImplBool,
-    TupleWasmOpcodeElementOfImplFuzzBinopOp, TupleWasmOpcodeElementOfImplSimd128,
-    TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl, TupleWasmOpcodeFuzzBinopOpFuzzBinopOp,
-    TupleWasmOpcodeSimd128Simd128, TupleWasmOpcodeWasmOpcodeSimd128, TupleWrapperKind, get_mut_u8_in_range_impl,
+    TupleElementOfImplCorpusTypeOptionalTuple, TupleI32ArbitraryImplBool, TupleI32ArbitraryImplI32,
+    TupleI32ArbitraryImplI32ArbitraryImpl, TuplePatternNodeU16, TuplePatternNodeU8, TupleSimd128AggregateOfImpl,
+    TupleSimd128ArraySimd128, TupleSimd128DomainDomain, TupleSimd128DomainDomainDomain, TupleThenSettleKind,
+    TupleU8List, TupleU8ListTupleU8, TupleU8ListU8, TupleU8Optional, TupleWasmOpcodeBoolSimd128,
+    TupleWasmOpcodeElementOfImplBool, TupleWasmOpcodeElementOfImplFuzzBinopOp, TupleWasmOpcodeElementOfImplSimd128,
+    TupleWasmOpcodeElementOfImplWasmOpcode, TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl,
+    TupleWasmOpcodeFuzzBinopOpFuzzBinopOp, TupleWrapperKind, get_copy_vector, get_mut_u8_in_range_impl,
 };
+#[cfg(feature = "unittests")]
+use crate::lib::type_traits::CallWith4InnerI32;
 #[cfg(feature = "unittests")]
 use crate::lib::variant::{CopyAssignmentElementOfImplCorpusTypeTuple, VariantVariant};
 #[cfg(feature = "unittests")]
@@ -93,9 +80,9 @@ use crate::test_::unittests::copies::lib::tuple::{
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
-    ACTUAL_SIZE, ACTUAL_SIZE_2, ACTUAL_SIZE_3, ACTUAL_SIZE_4, AggregateOfImplInitClosureU8InRangeImpl,
-    AggregateOfImplU8InRangeImplSourceModuleSpec, AggregateOfImplU8InRangeImplU8,
-    AggregateOfImplWasmOpcodeElementOfImplSimd128, AggregateOfImplWasmOpcodeElementOfImplWasmOpcode,
+    ACTUAL_SIZE, ACTUAL_SIZE_2, ACTUAL_SIZE_3, ACTUAL_SIZE_4, AggregateOfImplU8InRangeImplSourceModuleSpec,
+    AggregateOfImplU8InRangeImplU8, AggregateOfImplWasmOpcodeElementOfImplSimd128,
+    AggregateOfImplWasmOpcodeElementOfImplWasmOpcode,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplWasmOpcode;
@@ -110,40 +97,47 @@ use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{
     ArrayType, FieldType, FunctionType, Module, NumType, RecursionGroup, StructType, ValType,
 };
 #[cfg(feature = "unittests")]
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::FindOrPrepareInsertSmallString;
-#[cfg(feature = "unittests")]
-use crate::third_party::abseil_cpp::absl::status::statusor::StatusOrCopyableAnyTuple;
+use crate::third_party::abseil_cpp::absl::status::statusor::{
+    StatusOrCopyableAnyTuple, StatusOrElementOfImplCorpusTypeTupleCopyableAny,
+};
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::common::fuzztest_status_macros::fuzztest_return_if_not_ok;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::domain_core;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::domain_core::{ConstructConstructorOfClosure, ConstructString, Ctor};
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::meta;
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
 #[cfg(feature = "unittests")]
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::{domain_type_erasure, serialization_helpers};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::{container_of_impl, domain_base};
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::{
     ArbitraryImpl, ArbitraryImplBool, ArbitraryImplString,
 };
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
-    AssociativeContainerOfImpl, GrowOne, MutateElement, ParseCorpus, ParseCorpus_2,
+    AssociativeContainerOfImpl, ConstructCopy, ConstructCopyString, ConstructMove, ContainerOfImplBase,
+    ContainerOfImplBaseI32Allocator, GrowOne, MutateElement, SequenceContainerOfImpl, SequenceContainerOfImplBase,
     SequenceContainerOfImplConstructorOfClosureSubType, SequenceContainerOfImplConstructorOfClosureValType,
     SequenceContainerOfImplDriverActionSpec, SequenceContainerOfImplFieldType, SequenceContainerOfImplI32,
-    SequenceContainerOfImplI8InRangeImpl, SequenceContainerOfImplModule, SequenceContainerOfImplRecursionGroup,
-    SequenceContainerOfImplSourceModuleSpec, SequenceContainerOfImplSyntheticModuleKind, SequenceContainerOfImplU8,
-    SerializeCorpus,
+    SequenceContainerOfImplI8ArbitraryImpl, SequenceContainerOfImplI8InRangeImpl, SequenceContainerOfImplModule,
+    SequenceContainerOfImplRecursionGroup, SequenceContainerOfImplSourceModuleSpec,
+    SequenceContainerOfImplSyntheticModuleKind, SequenceContainerOfImplU8, ValidateCorpusValueCopyableAny,
 };
 #[cfg(feature = "unittests")]
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::{Domain, UntypedMutate};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::Domain;
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{
-    DomainBaseU8InRangeImpl, PrintUserValue, ToCorpus,
+    DomainBase, GetValueAstNode, GetValueCopyableAny, GetValueI32, GetValueString, HasProbabilityToReturnSeed,
+    HasProbabilityToReturnSeed_11, HasProbabilityToReturnSeed_2, HasProbabilityToReturnSeed_4, Init_3, Init_5, Init_6,
+    Init_7, Init_8, PrintUserValue, ReportBadSeedAndExit, WithSeeds, WithSeedsSimd128, WithSeedsValue,
 };
 #[cfg(feature = "unittests")]
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::{
-    DomainModel, GetPrinter, GetPrinter_2, GetPrinter_3, ParseCorpus_3, TypedDomainConcept,
-};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::UpdateMemoryDictionary;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImpl;
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::filter_impl::FilterImpl;
 #[cfg(feature = "unittests")]
@@ -152,115 +146,98 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_i
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_impl::InRangeImpl;
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::{
-    MapImplNumTypeVariant, MapImplValue, ReversibleMapImpl, ReversibleMapImplArbitrarySimdClosure,
+    MapImplValue, ReversibleMapImplArbitrarySimdClosure,
 };
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::mutation_metadata::MutationMetadata;
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::serialization_helpers::{
-    CallU8, ParseWithDomainTupleClosure, ParseWithDomainTupleClosure0, ParseWithDomainTupleClosureUsize,
-    SerializeCorpusCopyableAny, SerializeWithDomainTupleClosure, parse_with_domain_tuple,
-    parse_with_domain_tuple_tuple, parse_with_domain_tuple_tuple_3, serialize_with_domain_tuple,
-    serialize_with_domain_tuple_tuple_2,
+    ParseWithDomainTupleClosure, SerializeWithDomainTupleClosure, parse_with_domain_tuple, parse_with_domain_tuple_2,
+    serialize_with_domain_tuple,
 };
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::traversal_context::InitTraversalContext;
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::meta::{
-    CallWith11Values, CallWith11Values_2, CallWith15Values, CallWith15Values_3, CallWith2Values, CallWith3Values,
-    CallWith3Values_2, CallWith3Values_3, CallWith4Values, CallWith8Values, CallWith8Values_2, CallWithIs,
-    CallWithIsAnd10Is, CallWithIsAnd3Is, CallWithIsAnd7Is, CallWithIsAndIs, CallWithUsize, Call_2, Call_4, Call_6,
-    Call_7, SwitchClosure, apply_index, apply_index_1, apply_index_1_2, apply_index_2, apply_index_2_2,
-    apply_index_2_3, apply_index_3, apply_index_3_2, apply_index_4, apply_index_4_2, apply_index_from_value_closure_1,
-    apply_index_init_with_traversal_ctx_closure_1_2, apply_index_init_with_traversal_ctx_closure_2,
-    apply_index_update_memory_dictionary_closure_2, apply_index_update_memory_dictionary_closure_4,
-    apply_index_validate_corpus_value_closure_1, apply_index_validate_corpus_value_closure_2,
-    apply_index_validate_corpus_value_closure_2_2, apply_index_validate_corpus_value_closure_2_3,
-    bind_aggregate_value_3, bind_aggregate_value_4, bind_aggregate_value_tuple_2, switch,
+    CallWith2Values, CallWith2Values_10, CallWith2Values_17, CallWith2Values_2, CallWith2Values_3, CallWith2Values_4,
+    CallWith2Values_6, CallWith2Values_7, CallWith3Values, CallWith3Values_2, CallWith3Values_4, CallWith3Values_5,
+    CallWith3Values_6, CallWith3Values_7, CallWith3Values_8, CallWithIs, CallWithIsAnd2Is_2, CallWithIsAnd3Is_2,
+    CallWithIsAndIs, CallWithUsize, CallWithUsize_10, CallWithUsize_11, CallWithUsize_2, CallWithUsize_3,
+    CallWithUsize_4, CallWithUsize_5, CallWithUsize_7, CallWithUsize_8, CallWithUsize_9, Call_10, Call_12, Call_13,
+    Call_14, Call_18, Call_22, Call_23, Call_25, Call_26, Call_27, Call_9, SwitchClosure, apply_index, apply_index_1,
+    apply_index_1_2, apply_index_2, apply_index_2_2, apply_index_3, apply_index_3_2, apply_index_3_3, apply_index_4,
+    apply_index_4_2, apply_index_4_3, bind_aggregate_value_18, switch,
 };
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::serialization::{
-    FromCorpusClosure, IRObject, IRObjectToCorpusClosure, IRObjectToCorpusClosure_2,
+    Apply, FromCorpusClosure, IRObject, IRObjectToCorpusClosure, IRObjectToCorpusClosure_2,
 };
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::status::prefix;
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::{
-    ContainerDictionary, DictionaryEntry, GetMatchingContainerDictionaryEntries, TableOfRecentlyComparedBuffers,
-    TablesOfRecentCompares,
+    ContainerDictionary, DictionaryEntry, TablesOfRecentCompares,
 };
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
     AggregatePrinterDriverActionSpec, AggregatePrinterModuleGraphSpec,
 };
 #[cfg(not(feature = "libv8.so"))]
-use crate::include::v8_maybe::OpAssign;
+use crate::include::v8_maybe::NewWithZone;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::absl::functional::function_ref;
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::absl::functional::function_ref::FunctionRef;
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::algorithm::CallWithOps;
+use crate::lib::functional;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::array::array;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::functional::{Assign, equal_to};
+use crate::lib::functional::{Assign, NewCopy, NewMove, __policy_func, __policy_storage};
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::iterator::__wrap_iter;
+use crate::lib::list::{CreateNode, DeleteNode, __list_imp};
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::list::{CreateNode, DeleteNode, __list_imp, __list_iterator};
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::memory::{default_delete, unique_ptr};
+use crate::lib::memory::{ConstructAtChunkSourceChunk, DestroyAt};
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::optional::{
-    OptionalElementOfImplCorpusTypeList, OptionalElementOfImplCorpusTypeTuple,
-    OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2,
-    OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType, OptionalI32ListTuple, OptionalI32Tuple,
-    OptionalI32TupleBool, OptionalI32TupleU8, OptionalI32Vector, __optional_storage_base,
+    OptionalElementOfImplCorpusTypeList, OptionalElementOfImplCorpusTypeTuple, OptionalI32List, OptionalI32Vector,
+    OptionalMoveBaseI32List, OptionalStringBasicString, Reset, __optional_move_assign_base, __optional_storage_base,
+    optional_3,
 };
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::set::SetI32Allocator;
+use crate::lib::set::SetI32AllocatorI32;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::split_buffer::{SplitBufferConstructTransaction, __split_buffer};
+use crate::lib::split_buffer::__split_buffer;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::string::string;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::string_view::string_view;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::tuple::{
-    NewMove_2, TupleAggregateOfImpl, TupleElementOfImplArbitraryImpl, TupleI32I32, TupleI32I32U8,
-    TupleI32I32U8Allocator, TupleInRangeImpl, TupleList, TupleListList, TupleOptional, TupleOptionalOptional_2,
-    TupleOptionalOptional_3, TupleOptional_2, TupleSequenceContainerOfImpl, TupleStringBasicStringFlagsU16,
-    TupleStringBasicStringFlagsU8, TupleTuple, __tuple_impl_3, apply_init_closure, apply_move_3, apply_move_5,
-    apply_move_6, apply_move_9, get_copy_0_tuple_2, get_copy_1_tuple_2, get_copy_2_3, get_copy_vector, get_mut,
-    get_mut_0, get_mut_0_2, get_mut_0_3, get_mut_0_4, get_mut_0_tuple_3, get_mut_1, get_mut_1_2, get_mut_1_3,
-    get_mut_1_4, get_mut_1_tuple_3, get_mut_2, get_mut_2_2, get_mut_2_3, get_mut_2_tuple_2, get_mut_3_tuple_2,
-    get_mut_5, get_mut_7, get_mut_optional_0_2, get_mut_optional_1_2, get_mut_optional_tuple, get_mut_optional_tuple_2,
-    get_mut_tuple_ref, get_mut_tuple_ref_3, tuple_16, tuple_1_3, tuple_1_4, tuple_2_2,
+    ApplyTupleImplInitClosure, ApplyTupleImplInitClosureSimd128, ConstructCopyModule, ConstructCopySimd128,
+    ConstructCopyUsize, ConstructCopyUsize_2, ConstructForwardArgs, ConstructForwardArgsI32, ConstructMoveUsize,
+    ConstructMoveUsize_2, Destroy, Destroy_2, Destroy_3, NewCopyUsize, NewCopyUsize_2, NewMoveUsize, NewMoveUsize_2,
+    TupleAggregateOfImpl, TupleElementOfImplArbitraryImpl, TupleI32I32, TupleI32I32U8, TupleI32I32U8Allocator,
+    TupleI32I32_2, TupleI32List, TupleI32Vector, TupleImplUsize_2, TupleInRangeImpl, TupleList, TupleListList,
+    TupleOptional, TupleOptionalOptional, TupleOptionalOptional_2, TupleOptionalOptional_3, TupleOptional_2,
+    TupleSequenceContainerOfImpl, TupleStringBasicStringFlagsU16, TupleStringBasicStringFlagsU8, TupleTuple,
+    TupleVector, __tuple_impl_3, __tuple_leaf, apply, apply_move, apply_move_2, apply_move_4, apply_move_5,
+    apply_move_6, get_copy_0_tuple_2, get_copy_1_tuple_2, get_copy_2_3, get_mut, get_mut_0, get_mut_0_2, get_mut_0_3,
+    get_mut_0_4, get_mut_0_tuple_2, get_mut_0_tuple_3, get_mut_1, get_mut_1_2, get_mut_1_3, get_mut_1_4,
+    get_mut_1_tuple, get_mut_1_tuple_2, get_mut_1_tuple_3, get_mut_2, get_mut_2_3, get_mut_2_4, get_mut_2_tuple,
+    get_mut_2_tuple_2, get_mut_3, get_mut_3_tuple, get_mut_3_tuple_2, get_mut_5, get_mut_6, get_mut_7,
+    get_mut_optional_0, get_mut_optional_0_3, get_mut_optional_1, get_mut_optional_1_3, get_mut_optional_tuple,
+    get_mut_optional_tuple_2, get_mut_tuple_ref_2, tuple, tuple_1, tuple_16, tuple_1_2, tuple_1_3, tuple_2, tuple_4,
 };
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::type_traits::{
-    CallWith16Inner, CallWith2Ops, CallWith3Args, CallWith3Inner, CallWith4Inner, CallWith4Ops, CallWithArgsAndArgs,
-    CallWithAs,
+    CallWith2Inner, CallWith2InnerDriverActionKind, CallWith3InnerPatternNode, CallWith4Inner, CallWithInnerI32,
+    CallWithInnerModule,
 };
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::utility::{in_place_t, pair};
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::base::template_utils;
+use crate::lib::vector::{VectorConstructTransaction, vector};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::base::flags::Flags;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::maglev::maglev_known_node_aspects::{Begin, End};
-#[cfg(not(feature = "libv8.so"))]
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPolicy, flat_hash_set};
-#[cfg(not(feature = "libv8.so"))]
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory;
-#[cfg(not(feature = "libv8.so"))]
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::HashKey;
-#[cfg(not(feature = "libv8.so"))]
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{Value, raw_hash_set_2};
-#[cfg(not(feature = "libv8.so"))]
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::{Hash, HashWithSeed};
+use crate::src::compiler::turboshaft::fast_hash;
 #[cfg(not(feature = "libv8.so"))]
 use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::{
     OperatorBase, StatusOrData, StatusOrData_2,
@@ -269,38 +246,36 @@ use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::{
 use crate::third_party::abseil_cpp::absl::status::status::ok_status;
 #[cfg(not(feature = "libv8.so"))]
 use crate::third_party::abseil_cpp::absl::status::statusor::{
-    StatusOr, StatusOrElementOfImplCorpusTypeTupleElementOfImplCorpusType,
+    ConstructInPlaceT, StatusOr, StatusOrElementOfImplCorpusTypeTupleElementOfImplCorpusType,
 };
 #[cfg(not(feature = "libv8.so"))]
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::{container_of_impl, domain_base};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure;
 #[cfg(not(feature = "libv8.so"))]
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers::Size;
-#[cfg(not(feature = "libv8.so"))]
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
-    ContainerOfImplBase, Erase, SequenceContainerOfImpl, SequenceContainerOfImplBase,
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::{
+    DomainModel, GetPrinter, GetPrinter_2, GetPrinter_3, GetPrinter_4, TypedDomainConcept,
 };
 #[cfg(not(feature = "libv8.so"))]
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{
-    FromValueWithValueTuple, FromValueWithValueWasmOpcode, GetValueElementOfImplCorpusType, HasProbabilityToReturnSeed,
-    HasProbabilityToReturnSeed_11, HasProbabilityToReturnSeed_3, HasProbabilityToReturnSeed_5,
-    HasProbabilityToReturnSeed_6, HasProbabilityToReturnSeed_7, NewWithValue, ReportBadSeedAndExit, WithSeeds,
-};
-#[cfg(not(feature = "libv8.so"))]
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImpl;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplCorpusType;
 #[cfg(not(feature = "libv8.so"))]
 use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{AggregatePrinter, AutodetectAggregatePrinter};
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::variant::variant_3;
+use crate::lib::absl::strings::internal::str_format::arg;
+#[cfg(feature = "v8")]
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::absl::strings::internal::str_format::arg::FormatArgImpl;
+#[cfg(feature = "v8")]
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::variant::variant_2;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::common::simd128::Simd128;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::compiler::turboshaft::assembler;
+use crate::src::copies::lib::vector::VectorBool;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::copies::lib::vector::VectorBool;
+use crate::src::regexp::regexp_bytecode_generator::GetI8;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::utils::boxed_float::Float32;
@@ -318,6 +293,7 @@ pub enum RequireCustomCorpusType {
     Yes,
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AggregateOfImpl4<T, const REQUIRE_CUSTOM: i32, Inner0, Inner1, Inner2, Inner3, U = T> {
@@ -332,6 +308,9 @@ pub struct AggregateOfImpl4<T, const REQUIRE_CUSTOM: i32, Inner0, Inner1, Inner2
 }
 
 #[cfg(feature = "unittests")]
+rt::derives!([T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, U: Copy] AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>, base: DomainBase<AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>);
+
+#[cfg(feature = "unittests")]
 pub type AggregateOfImplI32ArbitraryImpl = AggregateOfImpl4<
     array<i32, 4>,
     { RequireCustomCorpusType::No as i32 },
@@ -341,170 +320,122 @@ pub type AggregateOfImplI32ArbitraryImpl = AggregateOfImpl4<
     ArbitraryImpl<i32>,
 >;
 
+#[cfg(feature = "unittests")]
 impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, U: Copy>
     AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>
 {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
+    pub unsafe fn construct_move(&self, other: Ptr<Self>)
     where
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
-        TupleImplUsize_2<Inner0, Inner1, Inner2, Inner3>: tuple::ConstructMove,
+        TupleImplUsize_2<Inner0, Inner1, Inner2, Inner3>: ConstructMoveUsize_2,
     {
-        *(this as *mut DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>) = DomainBase::<
-            AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>,
-            T,
-            U,
-            vector<U, allocator<U>>,
-            vector<T, allocator<T>>,
-        >::new_move(
-            other as *mut DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>,
-        );
-        tuple_4::<Inner0, Inner1, Inner2, Inner3>::construct_move(&raw mut (*this).inner, &raw mut (*other).inner);
+        *self.p().cast::<DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>>().m() =
+            DomainBase::<
+                AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>,
+                T,
+                U,
+                vector<U, allocator<U>>,
+                vector<T, allocator<T>>,
+            >::new_move(other.cast());
+        self.inner.construct_move(other.inner.p());
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         p1: in_place_t,
-        inner: *mut Inner0,
-        inner_2: *mut Inner1,
-        inner_3: *mut Inner2,
-        inner_4: *mut Inner3,
+        inner: Ptr<Inner0>,
+        inner_2: Ptr<Inner1>,
+        inner_3: Ptr<Inner2>,
+        inner_4: Ptr<Inner3>,
     ) where
         DomainModel<Self, T>: rt::Destroy + domain_base::Construct<Self>,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::New,
-        tuple_4<Inner0, Inner1, Inner2, Inner3>: ConstructI32ArbitraryImpl<*mut Inner0, *mut Inner1, Inner2, Inner3>,
+        TupleImplUsize_2<Inner0, Inner1, Inner2, Inner3>:
+            ConstructForwardArgsI32<Ptr<Inner0>, Ptr<Inner1>, Inner2, Inner3>,
     {
-        *(this as *mut DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>) = DomainBase::<
+        *self.p().cast::<DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>>().m() = DomainBase::<
             AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>,
             T,
             U,
             vector<U, allocator<U>>,
             vector<T, allocator<T>>,
-        >::new();
-        <tuple_4<Inner0, Inner1, Inner2, Inner3> as ConstructI32ArbitraryImpl<
-            *mut Inner0,
-            *mut Inner1,
-            Inner2,
-            Inner3,
-        >>::construct(&raw mut (*this).inner, inner, inner_2, inner_3, inner_4);
+        >::new(
+        );
+        self.inner.construct::<Ptr<Inner0>, Ptr<Inner1>>(inner, inner_2, inner_3, inner_4);
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn mutate<V: Copy, W: Copy, X: Copy, Y: Copy>(
-        this: *mut Self,
-        val: *mut U,
+        &self,
+        val: Ptr<U>,
         mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
+        metadata: Ptr<MutationMetadata>,
         mut only_shrink: bool,
     ) where
-        *mut U: BindAggregateMut<V, W, X, Y>,
-        SwitchClosure<4, AggregateOfImplMutateClosure<Self, tuple_4<*mut V, *mut W, *mut X, *mut Y>>>: CallWith3Values<
-            *const Option<unsafe fn(*mut AggregateOfImplMutateClosure<Self, tuple_4<*mut V, *mut W, *mut X, *mut Y>>)>,
+        Ptr<U>: BindAggregate<tuple_4<Ptr<V>, Ptr<W>, Ptr<X>, Ptr<Y>>>,
+        SwitchClosure<4, AggregateOfImplMutateClosure<Self, tuple_4<Ptr<V>, Ptr<W>, Ptr<X>, Ptr<Y>>>>: CallWith3Values<
+            unsafe fn(*mut AggregateOfImplMutateClosure<Self, tuple_4<Ptr<V>, Ptr<W>, Ptr<X>, Ptr<Y>>>),
         >,
     {
         let size = rt::room!(integral_constant<i32>);
-        let mut bound = <*mut U as BindAggregateMut<V, W, X, Y>>::bind_aggregate(val, size);
+        let mut bound = <Ptr<U> as BindAggregate<tuple_4<Ptr<V>, Ptr<W>, Ptr<X>, Ptr<Y>>>>::bind_aggregate(val, size);
         // Filter the tuple to only the mutable fields.
         // The const ones can't be mutated.
         // Eg in `std::pair<const int, int>` for maps.
-        let offset = uniform_bit_gen_ref(&raw mut prng, 0, ACTUAL_SIZE_4 as i32);
+        let offset = uniform_bit_gen_ref(prng.p(), 0, ACTUAL_SIZE_4 as i32);
         switch::<4, _>(
             offset as usize,
             AggregateOfImplMutateClosure::<
                 AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>,
-                tuple_4<*mut V, *mut W, *mut X, *mut Y>,
+                tuple_4<Ptr<V>, Ptr<W>, Ptr<X>, Ptr<Y>>,
             > {
-                this_: this,
-                bound: &raw mut bound,
-                prng: &raw mut prng,
+                this_: self.p(),
+                bound: bound.p(),
+                prng: prng.p(),
                 metadata,
-                only_shrink: &raw mut only_shrink,
+                only_shrink: only_shrink.p(),
             },
         );
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: *const U)
+    pub unsafe fn update_memory_dictionary<V: Copy, W: Copy, X: Copy, Y: Copy>(
+        &self,
+        val: Ptr<U>,
+        mut cmp_tables: Ptr<TablesOfRecentCompares>,
+    ) where
+        Ptr<U>: BindAggregate<tuple_4<Ptr<V>, Ptr<W>, Ptr<X>, Ptr<Y>>>,
+        UpdateMemoryDictionaryClosure<Self, tuple_4<Ptr<V>, Ptr<W>, Ptr<X>, Ptr<Y>>>: CallWith3Values_4,
+    {
+        // Copy codes from Mutate that does the mutable domain filtering things.
+        let size = rt::room!(integral_constant<i32>);
+        let mut bound = <Ptr<U> as BindAggregate<tuple_4<Ptr<V>, Ptr<W>, Ptr<X>, Ptr<Y>>>>::bind_aggregate(val, size);
+        // Apply UpdateMemoryDictionary to every mutable domain.
+        apply_index_4(UpdateMemoryDictionaryClosure::<
+            AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>,
+            tuple_4<Ptr<V>, Ptr<W>, Ptr<X>, Ptr<Y>>,
+        > {
+            this_: self.p(),
+            bound: bound.p(),
+            cmp_tables: cmp_tables.p(),
+        });
+    }
+
+    #[inline]
+    pub unsafe fn validate_corpus_value(&self, ret: Ptr<status::Status>, corpus_value: Ptr<U>)
     where
-        AggregateOfImplValidateCorpusValueClosure<Self, U>: CallWith3Values_2<
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                0,
-                0,
-            >,
+        AggregateOfImplValidateCorpusValueClosure<Self, U>: CallWith3Values_2,
     {
         ok_status(ret);
         let _result = rt::guard(ret);
-        apply_index::<
-            _,
-            0,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            0,
-        >(AggregateOfImplValidateCorpusValueClosure::<
+        apply_index_4(AggregateOfImplValidateCorpusValueClosure::<
             AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>,
             U,
         > {
             result: ret,
-            this_: this,
+            this_: self.p(),
             corpus_value,
         });
         core::mem::forget(_result);
@@ -516,24 +447,26 @@ impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, U: Copy, V:
     AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner1, ArbitraryImpl<U>, V>
 {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self)
+    pub unsafe fn destroy_2(&self)
     where
-        __policy_func<unsafe fn(*mut vector<U, allocator<U>>, *const __policy_storage)>: functional::Destroy,
-        Inner1: Dtor<(), (), (), 0, 0, 0>,
-        Inner0: Dtor<(), (), (), 0, 0, 0>,
+        __tuple_leaf<2, Inner1>: Destroy<()>,
+        __tuple_leaf<1, Inner1>: Destroy<()>,
+        __tuple_leaf<0, Inner0>: Destroy<()>,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
+        __policy_func<unsafe fn(*mut vector<U, allocator<U>>, *const __policy_storage)>: functional::Destroy,
     {
-        tuple_4::<Inner0, Inner1, Inner1, ArbitraryImpl<U>>::destroy_4(&raw mut (*this).inner);
+        self.inner.destroy();
         DomainBase::<
             AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner1, ArbitraryImpl<U>, V>,
             T,
             V,
             vector<V, allocator<V>>,
             vector<T, allocator<T>>,
-        >::destroy(this as *mut DomainBase<Self, T, V, vector<V, allocator<V>>, vector<T, allocator<T>>>);
+        >::destroy_2(self);
     }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AggregateOfImpl<T, const REQUIRE_CUSTOM: i32, Inner0, Inner1, U, V> {
@@ -549,6 +482,9 @@ pub struct AggregateOfImpl<T, const REQUIRE_CUSTOM: i32, Inner0, Inner1, U, V> {
 }
 
 #[cfg(feature = "unittests")]
+rt::derives!([T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, U: Copy, V: Copy] AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>, base: DomainBase<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>);
+
+#[cfg(feature = "unittests")]
 pub type AggregateOfImplSimd128 = AggregateOfImpl<
     array<Simd128, 2>,
     { RequireCustomCorpusType::No as i32 },
@@ -557,645 +493,6 @@ pub type AggregateOfImplSimd128 = AggregateOfImpl<
     TupleCopyableAnyCopyableAny,
     TupleSimd128Domain,
 >;
-
-#[cfg(not(feature = "libv8.so"))]
-impl<T: Copy, Inner0: Copy, Inner1: Copy, U: Copy, V: Copy>
-    AggregateOfImpl<T, { RequireCustomCorpusType::No as i32 }, Inner0, Inner1, U, V>
-{
-    #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
-    where
-        VectorConstructTransaction<U, allocator<U>, vector<U, allocator<U>>>: rt::Destroy,
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
-        V: ConstructCopy,
-        U: NewWithZone<*const U, (), false, (), (), false>,
-    {
-        *(this as *mut DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>) =
-            DomainBase::<
-                AggregateOfImpl<T, { RequireCustomCorpusType::No as i32 }, Inner0, Inner1, U, V>,
-                T,
-                U,
-                vector<U, allocator<U>>,
-                vector<T, allocator<T>>,
-            >::new_copy_domain_base_2(
-                other as *const DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>,
-            );
-        <V as ConstructCopy>::construct_copy(&raw mut (*this).inner, &raw const (*other).inner);
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn init(ret: *mut U, this: *mut Self, mut prng: BitGenRef)
-    where
-        vector<T, allocator<T>>: rt::Destroy,
-        optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>: rt::Destroy,
-        DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>: WithSeeds<T, Self, (), ()>,
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
-        Self: HasProbabilityToReturnSeed<T, U>,
-        U: NewWithZone<*const U, (), false, (), (), false>,
-        AggregateOfImplInitClosure<T, { RequireCustomCorpusType::No as i32 }, Inner0, Inner1>:
-            CallWith2Ops<U, *mut Inner0, *mut Inner1, Inner0, Inner1>,
-        *mut V: GetCopyableAny<*mut Inner0, 0, Inner0, Inner1> + GetCopyableAny<*mut Inner1, 1, Inner0, Inner1>,
-    {
-        {
-            let mut seed = rt::room::<optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>>();
-            DomainBase::<
-                AggregateOfImpl<T, { RequireCustomCorpusType::No as i32 }, Inner0, Inner1, U, V>,
-                T,
-                U,
-                vector<U, allocator<U>>,
-                vector<T, allocator<T>>,
-            >::maybe_get_random_seed::<(), ()>(
-                &raw mut seed,
-                this as *mut DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>,
-                prng,
-            );
-            let _seed = rt::guard(&raw mut seed);
-            if optional_2::<U, __optional_move_base<U, __optional_destruct_base<U>>>::to_bool(&raw const seed) {
-                *ret = <U as NewWithZone<*const U, (), false, (), (), false>>::new(optional_2::<
-                    U,
-                    __optional_move_base<U, __optional_destruct_base<U>>,
-                >::deref_mut(
-                    &raw mut seed
-                ));
-                return;
-            }
-        }
-        apply_move_5::<_, _, _, *mut Inner0, *mut Inner1, Inner0, Inner1>(
-            ret,
-            &mut AggregateOfImplInitClosure::<T, { RequireCustomCorpusType::No as i32 }, Inner0, Inner1> {
-                prng: &raw mut prng,
-                _of: PhantomData,
-            },
-            &raw mut (*this).inner,
-        );
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn init_with_traversal_ctx<W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy>(
-        ret: *mut StatusOr<U>,
-        this: *mut Self,
-        mut prng: BitGenRef,
-        ctx: *mut InitTraversalContext<Self>,
-    ) where
-        vector<T, allocator<T>>: rt::Destroy,
-        optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>: rt::Destroy,
-        DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>: WithSeeds<T, Self, (), ()>,
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
-        Self: HasProbabilityToReturnSeed<T, U>,
-        U: NewWithZone<*const U, (), false, (), (), false> + NewWithZone<*mut U, (), false, (), (), false>,
-        AggregateOfImplInitWithTraversalCtxClosure_2<Self>: CallWithIs<StatusOr<U>, W, X, Y, Z, T2, ()>,
-    {
-        fuzztest_return_if_not_ok!(ctx, ret);
-        {
-            let mut seed = rt::room::<optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>>();
-            DomainBase::<
-                AggregateOfImpl<T, { RequireCustomCorpusType::No as i32 }, Inner0, Inner1, U, V>,
-                T,
-                U,
-                vector<U, allocator<U>>,
-                vector<T, allocator<T>>,
-            >::maybe_get_random_seed::<(), ()>(
-                &raw mut seed,
-                this as *mut DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>,
-                prng,
-            );
-            let _seed = rt::guard(&raw mut seed);
-            if optional_2::<U, __optional_move_base<U, __optional_destruct_base<U>>>::to_bool(&raw const seed) {
-                <StatusOr<U>>::construct_from_value(
-                    ret,
-                    optional_2::<U, __optional_move_base<U, __optional_destruct_base<U>>>::deref_move(&raw mut seed),
-                );
-                return;
-            }
-        }
-        apply_index_2_2::<
-            AggregateOfImplInitWithTraversalCtxClosure_2<
-                AggregateOfImpl<T, { RequireCustomCorpusType::No as i32 }, Inner0, Inner1, U, V>,
-            >,
-            StatusOr<U>,
-            W,
-            X,
-            Y,
-            Z,
-            (),
-            (),
-            T2,
-        >(
-            ret,
-            AggregateOfImplInitWithTraversalCtxClosure_2::<
-                AggregateOfImpl<T, { RequireCustomCorpusType::No as i32 }, Inner0, Inner1, U, V>,
-            > {
-                this_: this,
-                prng: &raw mut prng,
-                ctx,
-            },
-        );
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn update_memory_dictionary_tuple<W: Copy, X: Copy, Y: Copy, Z: Copy, const N: usize, const M: i32>(
-        this: *mut Self,
-        val: *const U,
-        mut cmp_tables: *const TablesOfRecentCompares,
-    ) where
-        VectorConstructTransaction<
-            DictionaryEntry<W>,
-            allocator<DictionaryEntry<W>>,
-            vector<DictionaryEntry<W>, allocator<DictionaryEntry<W>>>,
-        >: rt::Destroy,
-        flat_hash_set<
-            DictionaryEntry<W>,
-            Hash<DictionaryEntry<W>>,
-            equal_to<DictionaryEntry<W>>,
-            allocator<DictionaryEntry<W>>,
-            raw_hash_set_2<FlatHashSetPolicy<DictionaryEntry<W>>>,
-        >: rt::Destroy,
-        vector<DictionaryEntry<W>, allocator<DictionaryEntry<W>>>: rt::Destroy,
-        SplitBufferConstructTransaction<
-            DictionaryEntry<W>,
-            allocator<DictionaryEntry<W>>,
-            __split_buffer<DictionaryEntry<W>>,
-        >: rt::Destroy,
-        __split_buffer<DictionaryEntry<W>>: rt::Destroy,
-        *const U: BindAggregate<tuple_2_2<*const W, *const X>>,
-        TableOfRecentlyComparedBuffers: GetMatchingContainerDictionaryEntries<W>,
-        raw_hash_set_2<FlatHashSetPolicy<DictionaryEntry<W>>>: FindOrPrepareInsertSmallString<W>,
-        HashWithSeed: container_memory::Hash<DictionaryEntry<W>, *const DictionaryEntry<W>, Hash<DictionaryEntry<W>>>,
-        *const DictionaryEntry<W>: Eq<W>,
-        FlatHashSetPolicy<DictionaryEntry<W>>: Value,
-        FunctionRef<unsafe fn(usize, usize) -> usize>: function_ref::New<
-                *mut HashKey<Hash<DictionaryEntry<W>>, DictionaryEntry<W>, true, 0, *const DictionaryEntry<W>>,
-                HashKey<Hash<DictionaryEntry<W>>, DictionaryEntry<W>, true, 0, *const DictionaryEntry<W>>,
-            >,
-        W: Size
-            + OpAssign<*mut W, (), (), ()>
-            + OpAssign<*const W, (), (), ()>
-            + Dtor<(), (), (), 0, 0, 0>
-            + NewWithZone<*mut W, (), false, (), (), false>,
-        DictionaryEntry<W>: NewWithZone<*const DictionaryEntry<W>, (), false, (), (), false>,
-        *mut V: GetCopyableAny<*mut Inner0, 0, Inner0, Inner1> + GetCopyableAny<*mut Inner1, 1, Inner0, Inner1>,
-        Inner1: UpdateMemoryDictionary<X, Z, (), N, M>,
-    {
-        // Copy codes from Mutate that does the mutable domain filtering things.
-        let size = rt::room!(integral_constant<i32>);
-        let mut bound = <*const U as BindAggregate<tuple_2_2<*const W, *const X>>>::bind_aggregate(val, size);
-        // Apply UpdateMemoryDictionary to every mutable domain.
-        apply_index_update_memory_dictionary_closure_2::<T, Inner0, Inner1, U, V, W, X, Y, Z, N, M>(
-            UpdateMemoryDictionaryClosure::<
-                AggregateOfImpl<T, { RequireCustomCorpusType::No as i32 }, Inner0, Inner1, U, V>,
-                tuple_2_2<*const W, *const X>,
-            > {
-                this_: this,
-                bound: &raw mut bound,
-                cmp_tables: &raw mut cmp_tables,
-            },
-        );
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn validate_corpus_value_tuple<W: Copy, X: Copy, Y: Copy, Z: Copy>(
-        ret: *mut status::Status,
-        this: *const Self,
-        corpus_value: *const U,
-    ) where
-        W: Size + Begin<*const W, __wrap_iter<*const Y>> + End<*const W, __wrap_iter<*const Y>>,
-        X: ValidateCorpusValue<Y, (), (), (), (), ()>,
-        *const V: GetElementOfImpl<Inner0, 0, Inner0, Inner1> + GetElementOfImpl<Inner1, 1, Inner0, Inner1>,
-        *const U: GetCopyableAny<*const W, 0, W, Z> + GetCopyableAny<*const Z, 1, W, Z>,
-        Inner1: ValidateCorpusValue<Z, (), (), (), (), ()>,
-    {
-        ok_status(ret);
-        let _result = rt::guard(ret);
-        apply_index_validate_corpus_value_closure_2_2::<T, Inner0, Inner1, U, V, W, X, Y, Z>(
-            AggregateOfImplValidateCorpusValueClosure::<
-                AggregateOfImpl<T, { RequireCustomCorpusType::No as i32 }, Inner0, Inner1, U, V>,
-                U,
-            > {
-                result: ret,
-                this_: this,
-                corpus_value,
-            },
-        );
-        core::mem::forget(_result);
-    }
-}
-
-impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, U: Copy, V: Copy>
-    AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>
-{
-    #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
-    where
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
-        V: ConstructMoveI32,
-    {
-        *(this as *mut DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>) = DomainBase::<
-            AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>,
-            T,
-            U,
-            vector<U, allocator<U>>,
-            vector<T, allocator<T>>,
-        >::new_move(
-            other as *mut DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>,
-        );
-        <V as ConstructMoveI32>::construct_move(&raw mut (*this).inner, &raw mut (*other).inner);
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self)
-    where
-        V: Destroy_3,
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
-        U: Dtor<(), (), (), 0, 0, 0>,
-    {
-        <V as Destroy_3>::destroy(&raw mut (*this).inner);
-        DomainBase::<
-            AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>,
-            T,
-            U,
-            vector<U, allocator<U>>,
-            vector<T, allocator<T>>,
-        >::destroy_2(this as *mut DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>);
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn construct_copy_aggregate_of_impl(this: *mut Self, other: *const Self)
-    where
-        VectorConstructTransaction<U, allocator<U>, vector<U, allocator<U>>>: rt::Destroy,
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
-        V: ConstructCopy,
-        U: Ctor<*const U, 0, (), (), (), (), (), (), (), (), (), ()>,
-    {
-        *(this as *mut DomainBase<Self, T, U>) =
-            <DomainBase<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>, T, U>>::new_copy_domain_base(
-                other as *const DomainBase<Self, T, U>,
-            );
-        <V as ConstructCopy>::construct_copy(&raw mut (*this).inner, &raw const (*other).inner);
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn construct(this: *mut Self, p1: in_place_t, inner: *mut Inner0, inner_2: *mut Inner1)
-    where
-        DomainModel<Self, T>: rt::Destroy + domain_base::Construct<Self>,
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::New,
-        V: ConstructI32<Inner0, Inner1>,
-    {
-        *(this as *mut DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>) = DomainBase::<
-            AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>,
-            T,
-            U,
-            vector<U, allocator<U>>,
-            vector<T, allocator<T>>,
-        >::new();
-        <V as ConstructI32<Inner0, Inner1>>::construct(&raw mut (*this).inner, inner, inner_2);
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn init_bit_gen_ref(ret: *mut U, this: *mut Self, mut prng: BitGenRef)
-    where
-        __split_buffer<U>: rt::Destroy,
-        optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>: rt::Destroy,
-        vector<T, allocator<T>>: rt::Destroy,
-        U: Dtor<(), (), (), 0, 0, 0>
-            + Ctor<*const U, 0, (), (), (), (), (), (), (), (), (), ()>
-            + Ctor<*mut U, 0, (), (), (), (), (), (), (), (), (), ()>,
-        Self: FromValue<U, T, (), (), (), (), ()>
-            + ValidateCorpusValue<U, (), (), (), (), ()>
-            + HasProbabilityToReturnSeed_3<T, U>,
-        DomainBase<Self, T, U>: ReportBadSeedAndExit<T>,
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
-        AggregateOfImplInitClosure<T, REQUIRE_CUSTOM, Inner0, Inner1>:
-            CallWith2Ops<U, *mut Inner0, *mut Inner1, Inner0, Inner1>,
-        *mut V: GetCopyableAny<*mut Inner0, 0, Inner0, Inner1> + GetCopyableAny<*mut Inner1, 1, Inner0, Inner1>,
-    {
-        {
-            let mut seed = rt::room::<optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>>();
-            <DomainBase<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>, T, U>>::maybe_get_random_seed_bit_gen_ref::<()>(&raw mut seed, this as *mut DomainBase<Self, T, U>, prng);
-            let _seed = rt::guard(&raw mut seed);
-            if optional_2::<U, __optional_move_base<U, __optional_destruct_base<U>>>::to_bool(&raw const seed) {
-                <U as Ctor<*const U, 0, (), (), (), (), (), (), (), (), (), ()>>::ctor(
-                    ret,
-                    optional_2::<U, __optional_move_base<U, __optional_destruct_base<U>>>::deref_mut(&raw mut seed),
-                );
-                return;
-            }
-        }
-        apply_move_5::<_, _, _, *mut Inner0, *mut Inner1, Inner0, Inner1>(
-            ret,
-            &mut AggregateOfImplInitClosure::<T, REQUIRE_CUSTOM, Inner0, Inner1> {
-                prng: &raw mut prng,
-                _of: PhantomData,
-            },
-            &raw mut (*this).inner,
-        );
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn init_with_traversal_ctx_bit_gen_ref_2<W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy, T2_2: Copy>(
-        ret: *mut StatusOr<U>,
-        this: *mut Self,
-        mut prng: BitGenRef,
-        ctx: *mut InitTraversalContext<Self>,
-    ) where
-        __split_buffer<U>: rt::Destroy,
-        optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>: rt::Destroy,
-        vector<T, allocator<T>>: rt::Destroy,
-        InitTraversalContext<Inner0>: rt::Destroy,
-        StatusOr<list<X, allocator<X>>>: rt::Destroy,
-        InitTraversalContext<Inner1>: rt::Destroy,
-        StatusOr<T2>: rt::Destroy,
-        W: rt::Destroy + New,
-        U: rt::Destroy
-            + Dtor<(), (), (), 0, 0, 0>
-            + Ctor<*const U, 0, (), (), (), (), (), (), (), (), (), ()>
-            + Ctor<*mut U, 0, (), (), (), (), (), (), (), (), (), ()>
-            + ConstructI32List<X, T2, list<X, allocator<X>>>,
-        Self: FromValue<U, T, (), (), (), (), ()>
-            + ValidateCorpusValue<U, (), (), (), (), ()>
-            + HasProbabilityToReturnSeed_3<T, U>,
-        DomainBase<Self, T, U>: ReportBadSeedAndExit<T>,
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
-        Y: InitWithTraversalCtx<
-                list<X, allocator<X>>,
-                StatusOrData<list<X, allocator<X>>>,
-                InitTraversalContext<Inner0>,
-                (),
-            >,
-        *mut V: GetCopyableAny<*mut Inner0, 0, Inner0, Inner1> + GetCopyableAny<*mut Inner1, 1, Inner0, Inner1>,
-        optional_2<
-            list<X, allocator<X>>,
-            __optional_move_base<list<X, allocator<X>>, __optional_destruct_base<list<X, allocator<X>>>>,
-        >: Emplace<list<X, allocator<X>>, list<X, allocator<X>>>,
-        *mut W: GetCopyableAny<
-                *mut optional_2<
-                    list<X, allocator<X>>,
-                    __optional_move_base<list<X, allocator<X>>, __optional_destruct_base<list<X, allocator<X>>>>,
-                >,
-                0,
-                optional_2<
-                    list<X, allocator<X>>,
-                    __optional_move_base<list<X, allocator<X>>, __optional_destruct_base<list<X, allocator<X>>>>,
-                >,
-                Z,
-            > + GetCopyableAny<
-                *mut Z,
-                1,
-                optional_2<
-                    list<X, allocator<X>>,
-                    __optional_move_base<list<X, allocator<X>>, __optional_destruct_base<list<X, allocator<X>>>>,
-                >,
-                Z,
-            >,
-        T2_2: InitWithTraversalCtx<T2, StatusOrData<T2>, InitTraversalContext<Inner1>, ()>,
-        Z: Emplace<T2, T2> + Deref_2<T2>,
-        OperatorBase<T2>: Deref<T2>,
-    {
-        fuzztest_return_if_not_ok!(ctx, ret);
-        {
-            let mut seed = rt::room::<optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>>();
-            <DomainBase<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>, T, U>>::maybe_get_random_seed_bit_gen_ref::<()>(&raw mut seed, this as *mut DomainBase<Self, T, U>, prng);
-            let _seed = rt::guard(&raw mut seed);
-            if optional_2::<U, __optional_move_base<U, __optional_destruct_base<U>>>::to_bool(&raw const seed) {
-                StatusOr::construct_from_value_2::<U, _>(
-                    ret,
-                    optional_2::<U, __optional_move_base<U, __optional_destruct_base<U>>>::deref_move(&raw mut seed),
-                );
-                return;
-            }
-        }
-        apply_index_init_with_traversal_ctx_closure_2::<_, _, _, _, _, _, W, X, Y, Z, T2, T2_2>(
-            ret,
-            AggregateOfImplInitWithTraversalCtxClosure_2::<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>> {
-                this_: this,
-                prng: &raw mut prng,
-                ctx,
-            },
-        );
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn mutate<W: Copy, X: Copy>(
-        this: *mut Self,
-        val: *mut U,
-        mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        mut only_shrink: bool,
-    ) where
-        *mut U: BindAggregateI32<W, X>,
-        SwitchClosure<2, AggregateOfImplMutateClosure<Self, tuple_2<*mut W, *mut X>>>: CallWithUsize<
-                *const Option<unsafe fn(*mut AggregateOfImplMutateClosure<Self, tuple_2<*mut W, *mut X>>)>,
-                (),
-                (),
-                (),
-                (),
-                (),
-            >,
-    {
-        let size = rt::room!(integral_constant<i32>);
-        let mut bound = <*mut U as BindAggregateI32<W, X>>::bind_aggregate(val, size);
-        // Filter the tuple to only the mutable fields.
-        // The const ones can't be mutated.
-        // Eg in `std::pair<const int, int>` for maps.
-        let offset = uniform_bit_gen_ref(&raw mut prng, 0, ACTUAL_SIZE_2 as i32);
-        switch::<2, _>(
-            offset as usize,
-            AggregateOfImplMutateClosure::<
-                AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>,
-                tuple_2<*mut W, *mut X>,
-            > {
-                this_: this,
-                bound: &raw mut bound,
-                prng: &raw mut prng,
-                metadata,
-                only_shrink: &raw mut only_shrink,
-            },
-        );
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn update_memory_dictionary<W: Copy, X: Copy>(
-        this: *mut Self,
-        val: *const U,
-        mut cmp_tables: *const TablesOfRecentCompares,
-    ) where
-        *const U: BindAggregate<tuple_2_2<*const W, *const X>>,
-    {
-        // Copy codes from Mutate that does the mutable domain filtering things.
-        let size = rt::room!(integral_constant<i32>);
-        let mut bound = <*const U as BindAggregate<tuple_2_2<*const W, *const X>>>::bind_aggregate(val, size);
-        // Apply UpdateMemoryDictionary to every mutable domain.
-        apply_index_2(UpdateMemoryDictionaryClosure::<
-            AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>,
-            tuple_2_2<*const W, *const X>,
-        > {
-            this_: this,
-            bound: &raw mut bound,
-            cmp_tables: &raw mut cmp_tables,
-        });
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn get_value_2(this: *const Self, value: *const U) -> T
-    where
-        AggregateOfImplGetValueClosure<Self, U>: CallWithUsize<T, (), (), (), (), ()>,
-    {
-        apply_index_2_3::<
-            AggregateOfImplGetValueClosure<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>, U>,
-            T,
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(AggregateOfImplGetValueClosure::<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>, U> {
-            this_: this,
-            value,
-        })
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn get_value(ret: *mut T, this: *const Self, value: *const U)
-    where
-        AggregateOfImplGetValueClosure<Self, U>: CallWithIs<T, (), (), (), (), (), ()>,
-    {
-        apply_index_2_2::<
-            AggregateOfImplGetValueClosure<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>, U>,
-            T,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(
-            ret,
-            AggregateOfImplGetValueClosure::<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>, U> {
-                this_: this,
-                value,
-            },
-        );
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn from_value<W: Copy, X: Copy>(
-        ret: *mut optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
-        this: *const Self,
-        value: *const T,
-    ) where
-        AggregateOfImplFromValueClosure<T, Self>:
-            CallWithIs<optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>, W, X, (), (), (), ()>,
-    {
-        apply_index_2_2::<
-            AggregateOfImplFromValueClosure<T, AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>>,
-            optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
-            W,
-            X,
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(
-            ret,
-            AggregateOfImplFromValueClosure::<T, AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>> {
-                value,
-                this_: this,
-            },
-        );
-    }
-
-    /// Use the generic serializer when no custom corpus type is used, since it is
-    /// more efficient. Eg a string value can be serialized as a string instead of
-    /// as a sequence of char values.
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn parse_corpus<W: Copy, X: Copy, Y: Copy>(
-        ret: *mut optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
-        this: *const Self,
-        obj: *const IRObject,
-    ) where
-        ParseWithDomainTupleClosure<V>:
-            CallWithIs<optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>, W, X, Y, (), (), ()>,
-    {
-        parse_with_domain_tuple::<_, _, 2, W, X, Y>(ret, &raw const (*this).inner, obj, 0);
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const U)
-    where
-        *mut IRObject: SerializeWithDomainTuple<V, U>,
-    {
-        <*mut IRObject as SerializeWithDomainTuple<V, U>>::serialize_with_domain_tuple(
-            ret,
-            &raw const (*this).inner,
-            v,
-        );
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn validate_corpus_value<W: Copy, X: Copy>(
-        ret: *mut status::Status,
-        this: *const Self,
-        corpus_value: *const U,
-    ) where
-        Inner0: ValidateCorpusValue<W, (), (), (), (), ()>,
-        *const V: GetElementOfImpl<Inner0, 0, Inner0, Inner1> + GetElementOfImpl<Inner1, 1, Inner0, Inner1>,
-        *const U: GetCopyableAnyTuple<W, X> + GetCopyableAnyTuple_2<X, W>,
-        Inner1: ValidateCorpusValue<X, (), (), (), (), ()>,
-    {
-        ok_status(ret);
-        let _result = rt::guard(ret);
-        apply_index_validate_corpus_value_closure_2::<_, _, _, _, _, _, W, X>(
-            AggregateOfImplValidateCorpusValueClosure::<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>, U> {
-                result: ret,
-                this_: this,
-                corpus_value,
-            },
-        );
-        core::mem::forget(_result);
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn validate_corpus_value_element_of_impl_corpus_type<W: Copy>(
-        ret: *mut status::Status,
-        this: *const Self,
-        corpus_value: *const U,
-    ) where
-        Inner0: ValidateCorpusValueElementOfImplCorpusType,
-        *const V: GetElementOfImpl<Inner0, 0, Inner0, Inner1> + GetElementOfImpl<Inner1, 1, Inner0, Inner1>,
-        *const U: GetElementOfImplCorpusType<W> + GetElementOfImplCorpusType_2<W>,
-        Inner1: ValidateCorpusValue<W, (), (), (), (), ()>,
-    {
-        ok_status(ret);
-        let _result = rt::guard(ret);
-        apply_index_validate_corpus_value_closure_2_3::<_, _, _, _, _, _, W>(
-            AggregateOfImplValidateCorpusValueClosure::<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>, U> {
-                result: ret,
-                this_: this,
-                corpus_value,
-            },
-        );
-        core::mem::forget(_result);
-    }
-}
 
 #[cfg(feature = "unittests")]
 #[repr(C)]
@@ -1213,12 +510,15 @@ pub struct AggregateOfImpl3<
     pub base: DomainBase<
         AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>,
         T,
-        tuple::tuple<U, V, W>,
-        vector<tuple::tuple<U, V, W>, allocator<tuple::tuple<U, V, W>>>,
+        tuple<U, V, W>,
+        vector<tuple<U, V, W>, allocator<tuple<U, V, W>>>,
         vector<T, allocator<T>>,
     >,
-    pub inner: tuple::tuple<Inner0, Inner1, Inner2>,
+    pub inner: tuple<Inner0, Inner1, Inner2>,
 }
+
+#[cfg(feature = "unittests")]
+rt::derives!([T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, Inner2: Copy, U: Copy, V: Copy, W: Copy] AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>, base: DomainBase<AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>, T, tuple<U, V, W>, vector<tuple<U, V, W>, allocator<tuple<U, V, W>>>, vector<T, allocator<T>>>);
 
 #[cfg(feature = "unittests")]
 pub type AggregateOfImplSimd128DomainSimd128 = AggregateOfImpl3<
@@ -1237,230 +537,177 @@ impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, Inner2: Cop
     AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>
 {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
-    where
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
-        tuple::tuple<Inner0, Inner1, Inner2>:
-            Ctor<*mut tuple::tuple<Inner0, Inner1, Inner2>, 0, (), (), (), (), (), (), (), (), (), ()>,
-    {
-        *(this as *mut DomainBase<
-            Self,
-            T,
-            tuple::tuple<U, V, W>,
-            vector<tuple::tuple<U, V, W>, allocator<tuple::tuple<U, V, W>>>,
-            vector<T, allocator<T>>,
-        >) = DomainBase::<
-            AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>,
-            T,
-            tuple::tuple<U, V, W>,
-            vector<tuple::tuple<U, V, W>, allocator<tuple::tuple<U, V, W>>>,
-            vector<T, allocator<T>>,
-        >::new_move(
-            other
-                as *mut DomainBase<
-                    Self,
-                    T,
-                    tuple::tuple<U, V, W>,
-                    vector<tuple::tuple<U, V, W>, allocator<tuple::tuple<U, V, W>>>,
-                    vector<T, allocator<T>>,
-                >,
-        );
-        <tuple::tuple<Inner0, Inner1, Inner2> as Ctor<
-            *mut tuple::tuple<Inner0, Inner1, Inner2>,
-            0,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >>::ctor(&raw mut (*this).inner, &raw mut (*other).inner);
-    }
-
-    #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>)
     where
         VectorConstructTransaction<
-            tuple::tuple<U, V, W>,
-            allocator<tuple::tuple<U, V, W>>,
-            vector<tuple::tuple<U, V, W>, allocator<tuple::tuple<U, V, W>>>,
+            tuple<U, V, W>,
+            allocator<tuple<U, V, W>>,
+            vector<tuple<U, V, W>, allocator<tuple<U, V, W>>>,
         >: rt::Destroy,
+        Ptr<tuple<U, V, W>>: ConstructAtChunkSourceChunk<Ptr<tuple<U, V, W>>, Ptr<tuple<U, V, W>>, 0, 0, false>,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
-        tuple::tuple<Inner0, Inner1, Inner2>:
-            Ctor<*const tuple::tuple<Inner0, Inner1, Inner2>, 0, (), (), (), (), (), (), (), (), (), ()>,
-        tuple::tuple<U, V, W>: Ctor<*const tuple::tuple<U, V, W>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        __tuple_impl_3<Inner0, Inner1, Inner2>: ConstructCopyUsize,
     {
-        *(this as *mut DomainBase<Self, T, tuple::tuple<U, V, W>>) = <DomainBase<
+        *self
+            .p()
+            .cast::<DomainBase<
+                Self,
+                T,
+                tuple<U, V, W>,
+                vector<tuple<U, V, W>, allocator<tuple<U, V, W>>>,
+                vector<T, allocator<T>>,
+            >>()
+            .m() = DomainBase::<
             AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>,
             T,
-            tuple::tuple<U, V, W>,
-        >>::new_copy_domain_base(
-            other as *const DomainBase<Self, T, tuple::tuple<U, V, W>>,
-        );
-        <tuple::tuple<Inner0, Inner1, Inner2> as Ctor<
-            *const tuple::tuple<Inner0, Inner1, Inner2>,
-            0,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >>::ctor(&raw mut (*this).inner, &raw const (*other).inner);
+            tuple<U, V, W>,
+            vector<tuple<U, V, W>, allocator<tuple<U, V, W>>>,
+            vector<T, allocator<T>>,
+        >::new_copy(other.cast());
+        self.inner.construct_copy(other.inner.p());
     }
 
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        p1: in_place_t,
-        inner: *mut Inner0,
-        inner_2: *mut Inner1,
-        inner_3: *mut Inner2,
-    ) where
+    pub unsafe fn construct_move(&self, other: Ptr<Self>)
+    where
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
+        __tuple_impl_3<Inner0, Inner1, Inner2>: ConstructMoveUsize,
+    {
+        *self
+            .p()
+            .cast::<DomainBase<
+                Self,
+                T,
+                tuple<U, V, W>,
+                vector<tuple<U, V, W>, allocator<tuple<U, V, W>>>,
+                vector<T, allocator<T>>,
+            >>()
+            .m() = DomainBase::<
+            AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>,
+            T,
+            tuple<U, V, W>,
+            vector<tuple<U, V, W>, allocator<tuple<U, V, W>>>,
+            vector<T, allocator<T>>,
+        >::new_move(other.cast());
+        self.inner.construct_move(other.inner.p());
+    }
+
+    #[inline]
+    pub unsafe fn destroy(&self)
+    where
+        __tuple_impl_3<Inner0, Inner1, Inner2>: Destroy_2,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
+        __tuple_impl_3<U, V, W>: Destroy_2,
+    {
+        self.inner.destroy();
+        DomainBase::<
+            AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>,
+            T,
+            tuple<U, V, W>,
+            vector<tuple<U, V, W>, allocator<tuple<U, V, W>>>,
+            vector<T, allocator<T>>,
+        >::destroy(self);
+    }
+
+    #[inline]
+    pub unsafe fn construct(&self, p1: in_place_t, inner: Ptr<Inner0>, inner_2: Ptr<Inner1>, inner_3: Ptr<Inner2>)
+    where
         DomainModel<Self, T>: rt::Destroy + domain_base::Construct<Self>,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::New,
-        tuple::tuple<Inner0, Inner1, Inner2>: ConstructBool<*mut Inner0, *mut Inner1, Inner2, Inner0>,
+        __tuple_impl_3<Inner0, Inner1, Inner2>: ConstructForwardArgs<Ptr<Inner0>, Ptr<Inner1>, Inner2, Inner0>,
     {
-        *(this as *mut DomainBase<
-            Self,
-            T,
-            tuple::tuple<U, V, W>,
-            vector<tuple::tuple<U, V, W>, allocator<tuple::tuple<U, V, W>>>,
-            vector<T, allocator<T>>,
-        >) = DomainBase::<
+        *self
+            .p()
+            .cast::<DomainBase<
+                Self,
+                T,
+                tuple<U, V, W>,
+                vector<tuple<U, V, W>, allocator<tuple<U, V, W>>>,
+                vector<T, allocator<T>>,
+            >>()
+            .m() = DomainBase::<
             AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>,
             T,
-            tuple::tuple<U, V, W>,
-            vector<tuple::tuple<U, V, W>, allocator<tuple::tuple<U, V, W>>>,
+            tuple<U, V, W>,
+            vector<tuple<U, V, W>, allocator<tuple<U, V, W>>>,
             vector<T, allocator<T>>,
         >::new();
-        <tuple::tuple<Inner0, Inner1, Inner2> as ConstructBool<*mut Inner0, *mut Inner1, Inner2, Inner0>>::construct(
-            &raw mut (*this).inner,
-            inner,
-            inner_2,
-            inner_3,
-        );
+        self.inner.construct_with_3_values::<Inner0, Ptr<Inner0>, Ptr<Inner1>>(inner, inner_2, inner_3);
     }
 
     #[inline]
-    pub unsafe fn init<const N: usize>(ret: *mut tuple::tuple<U, V, W>, this: *mut Self, mut prng: BitGenRef)
+    pub unsafe fn init_bit_gen_ref(&self, ret: Ptr<tuple<U, V, W>>, mut prng: BitGenRef)
     where
-        optional_2<
-            tuple::tuple<U, V, W>,
-            __optional_move_base<tuple::tuple<U, V, W>, __optional_destruct_base<tuple::tuple<U, V, W>>>,
-        >: rt::Destroy,
-        DomainBase<Self, T, tuple::tuple<U, V, W>>: MaybeGetRandomSeed_2<tuple::tuple<U, V, W>>,
-        tuple::tuple<U, V, W>: Ctor<*const tuple::tuple<U, V, W>, 0, (), (), (), (), (), (), (), (), (), ()>,
-        AggregateOfImplInitClosure_4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2>:
-            CallWith3Inner<tuple::tuple<U, V, W>, *mut Inner0, *mut Inner1, *mut Inner2, Inner0, Inner1, Inner2>,
+        optional<tuple<U, V, W>, __optional_move_base<tuple<U, V, W>, __optional_destruct_base<tuple<U, V, W>>>>:
+            rt::Destroy,
+        vector<T, allocator<T>>: rt::Destroy,
+        __split_buffer<tuple<U, V, W>>: rt::Destroy,
+        __tuple_impl_3<U, V, W>: ConstructCopyUsize + Destroy_2,
+        Ptr<tuple<U, V, W>>: ApplyTupleImplInitClosure<
+                AggregateOfImplInitClosure_3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2>,
+                Inner0,
+                Inner1,
+                Inner2,
+                Ptr<tuple<Inner0, Inner1, Inner2>>,
+            > + ConstructAtChunkSourceChunk<Ptr<tuple<U, V, W>>, tuple<U, V, W>, 0, 0, false>,
+        AggregateOfImplFromValueClosure<T, Self>: CallWith2Values_4<U, V, W>,
+        DomainBase<Self, T, tuple<U, V, W>>: ReportBadSeedAndExit<T>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
+        Self: HasProbabilityToReturnSeed<T, tuple<U, V, W>>,
+        AggregateOfImplValidateCorpusValueClosure<Self, tuple<U, V, W>>: CallWith2Values_2,
     {
         {
-            let mut seed = rt::room::<
-                optional_2<
-                    tuple::tuple<U, V, W>,
-                    __optional_move_base<tuple::tuple<U, V, W>, __optional_destruct_base<tuple::tuple<U, V, W>>>,
-                >,
-            >();
-            <DomainBase<Self, T, tuple::tuple<U, V, W>> as MaybeGetRandomSeed_2<tuple::tuple<U, V, W>>>::maybe_get_random_seed(&raw mut seed, this as *mut DomainBase<Self, T, tuple::tuple<U, V, W>>, prng);
-            let _seed = rt::guard(&raw mut seed);
-            if optional_2::<
-                tuple::tuple<U, V, W>,
-                __optional_move_base<tuple::tuple<U, V, W>, __optional_destruct_base<tuple::tuple<U, V, W>>>,
-            >::to_bool_2(&raw const seed)
-            {
-                <tuple::tuple<U, V, W> as Ctor<
-                    *const tuple::tuple<U, V, W>,
-                    0,
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                >>::ctor(
-                    ret,
-                    optional_2::<
-                        tuple::tuple<U, V, W>,
-                        __optional_move_base<tuple::tuple<U, V, W>, __optional_destruct_base<tuple::tuple<U, V, W>>>,
-                    >::deref_mut_2(&raw mut seed),
-                );
+            rt::object!(optional<tuple<U, V, W>, __optional_move_base<tuple<U, V, W>, __optional_destruct_base<tuple<U, V, W>>>>, mut seed = self.maybe_get_random_seed(prng));
+            if seed.to_bool_2() {
+                ret.construct_copy(seed.deref_mut_2());
                 return;
             }
         }
-        apply_init_closure::<_, _, _, _, _, _, _, N>(
+        apply_move_5(
             ret,
-            &mut AggregateOfImplInitClosure_4::<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2> {
-                prng: &raw mut prng,
+            Ptr::to(&mut AggregateOfImplInitClosure_3::<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2> {
+                prng: prng.p(),
                 _of: PhantomData,
-            },
-            &raw mut (*this).inner,
+            }),
+            self.inner.p(),
         );
     }
 
     #[inline]
-    pub unsafe fn init_with_traversal_ctx(
-        ret: *mut StatusOr<tuple::tuple<U, V, W>>,
-        this: *mut Self,
+    pub unsafe fn init_with_traversal_ctx_bit_gen_ref(
+        &self,
+        ret: Ptr<StatusOr<tuple<U, V, W>>>,
         mut prng: BitGenRef,
-        ctx: *mut InitTraversalContext<Self>,
+        ctx: Ptr<InitTraversalContext<Self>>,
     ) where
-        optional_2<
-            tuple::tuple<U, V, W>,
-            __optional_move_base<tuple::tuple<U, V, W>, __optional_destruct_base<tuple::tuple<U, V, W>>>,
-        >: rt::Destroy,
-        DomainBase<Self, T, tuple::tuple<U, V, W>>: MaybeGetRandomSeed_2<tuple::tuple<U, V, W>>,
-        tuple::tuple<U, V, W>: Ctor<*mut tuple::tuple<U, V, W>, 0, (), (), (), (), (), (), (), (), (), ()>,
-        AggregateOfImplInitWithTraversalCtxClosure_2<Self>: CallWithIsAndIs<StatusOr<tuple::tuple<U, V, W>>>,
+        optional<tuple<U, V, W>, __optional_move_base<tuple<U, V, W>, __optional_destruct_base<tuple<U, V, W>>>>:
+            rt::Destroy,
+        vector<T, allocator<T>>: rt::Destroy,
+        __split_buffer<tuple<U, V, W>>: rt::Destroy,
+        __tuple_impl_3<U, V, W>: ConstructMoveUsize + Destroy_2 + ConstructCopyUsize,
+        AggregateOfImplInitWithTraversalCtxClosure<Self>: CallWithIsAnd2Is_2<U, V, W>,
+        Ptr<tuple<U, V, W>>: ConstructAtChunkSourceChunk<Ptr<tuple<U, V, W>>, tuple<U, V, W>, 0, 0, false>,
+        AggregateOfImplFromValueClosure<T, Self>: CallWith2Values_4<U, V, W>,
+        DomainBase<Self, T, tuple<U, V, W>>: ReportBadSeedAndExit<T>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
+        Self: HasProbabilityToReturnSeed<T, tuple<U, V, W>>,
+        AggregateOfImplValidateCorpusValueClosure<Self, tuple<U, V, W>>: CallWith2Values_2,
     {
         fuzztest_return_if_not_ok!(ctx, ret);
         {
-            let mut seed = rt::room::<
-                optional_2<
-                    tuple::tuple<U, V, W>,
-                    __optional_move_base<tuple::tuple<U, V, W>, __optional_destruct_base<tuple::tuple<U, V, W>>>,
-                >,
-            >();
-            <DomainBase<Self, T, tuple::tuple<U, V, W>> as MaybeGetRandomSeed_2<tuple::tuple<U, V, W>>>::maybe_get_random_seed(&raw mut seed, this as *mut DomainBase<Self, T, tuple::tuple<U, V, W>>, prng);
-            let _seed = rt::guard(&raw mut seed);
-            if optional_2::<
-                tuple::tuple<U, V, W>,
-                __optional_move_base<tuple::tuple<U, V, W>, __optional_destruct_base<tuple::tuple<U, V, W>>>,
-            >::to_bool_2(&raw const seed)
-            {
-                StatusOr::construct_from_value_2::<tuple::tuple<U, V, W>, _>(
-                    ret,
-                    optional_2::<
-                        tuple::tuple<U, V, W>,
-                        __optional_move_base<tuple::tuple<U, V, W>, __optional_destruct_base<tuple::tuple<U, V, W>>>,
-                    >::deref_move_2(&raw mut seed),
-                );
+            rt::object!(optional<tuple<U, V, W>, __optional_move_base<tuple<U, V, W>, __optional_destruct_base<tuple<U, V, W>>>>, mut seed = self.maybe_get_random_seed(prng));
+            if seed.to_bool_2() {
+                ret.construct_from_value_2(seed.deref_move_2());
                 return;
             }
         }
-        apply_index_3::<
-            AggregateOfImplInitWithTraversalCtxClosure_2<
-                AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>,
-            >,
-            StatusOr<tuple::tuple<U, V, W>>,
-        >(
+        apply_index_3_2(
             ret,
-            AggregateOfImplInitWithTraversalCtxClosure_2::<
+            AggregateOfImplInitWithTraversalCtxClosure::<
                 AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>,
             > {
-                this_: this,
-                prng: &raw mut prng,
+                this_: self.p(),
+                prng: prng.p(),
                 ctx,
             },
         );
@@ -1468,75 +715,81 @@ impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, Inner2: Cop
 
     #[inline]
     pub unsafe fn mutate(
-        this: *mut Self,
-        val: *mut tuple::tuple<U, V, W>,
+        &self,
+        val: Ptr<tuple<U, V, W>>,
         mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
+        metadata: Ptr<MutationMetadata>,
         mut only_shrink: bool,
     ) where
-        SwitchClosure<3, AggregateOfImplMutateClosure<Self, tuple::tuple<*mut U, *mut V, *mut W>>>: CallWith2Values<
-            *const Option<unsafe fn(*mut AggregateOfImplMutateClosure<Self, tuple::tuple<*mut U, *mut V, *mut W>>)>,
-        >,
+        SwitchClosure<3, AggregateOfImplMutateClosure<Self, tuple<Ptr<U>, Ptr<V>, Ptr<W>>>>:
+            CallWith2Values<unsafe fn(*mut AggregateOfImplMutateClosure<Self, tuple<Ptr<U>, Ptr<V>, Ptr<W>>>)>,
     {
         let size = rt::room!(integral_constant<i32>);
-        let mut bound = bind_aggregate_value_tuple_2(val, size);
+        let mut bound = bind_aggregate_value_18(val, size);
         // Filter the tuple to only the mutable fields.
         // The const ones can't be mutated.
         // Eg in `std::pair<const int, int>` for maps.
-        let offset = uniform_bit_gen_ref(&raw mut prng, 0, ACTUAL_SIZE_3 as i32);
+        let offset = uniform_bit_gen_ref(prng.p(), 0, ACTUAL_SIZE_3 as i32);
         switch::<3, _>(
             offset as usize,
             AggregateOfImplMutateClosure::<
                 AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>,
-                tuple::tuple<*mut U, *mut V, *mut W>,
+                tuple<Ptr<U>, Ptr<V>, Ptr<W>>,
             > {
-                this_: this,
-                bound: &raw mut bound,
-                prng: &raw mut prng,
+                this_: self.p(),
+                bound: bound.p(),
+                prng: prng.p(),
                 metadata,
-                only_shrink: &raw mut only_shrink,
+                only_shrink: only_shrink.p(),
             },
         );
     }
 
     #[inline]
-    pub unsafe fn get_value(this: *const Self, value: *const tuple::tuple<U, V, W>) -> T
+    pub unsafe fn update_memory_dictionary(&self, val: Ptr<tuple<U, V, W>>, mut cmp_tables: Ptr<TablesOfRecentCompares>)
     where
-        AggregateOfImplGetValueClosure<Self, tuple::tuple<U, V, W>>: CallWith2Values<T>,
+        UpdateMemoryDictionaryClosure<Self, tuple<Ptr<U>, Ptr<V>, Ptr<W>>>: CallWith2Values_7,
     {
-        apply_index_3_2::<
-            AggregateOfImplGetValueClosure<
-                AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>,
-                tuple::tuple<U, V, W>,
-            >,
-            T,
-        >(AggregateOfImplGetValueClosure::<
+        // Copy codes from Mutate that does the mutable domain filtering things.
+        let size = rt::room!(integral_constant<i32>);
+        let mut bound = bind_aggregate_value_18(val, size);
+        // Apply UpdateMemoryDictionary to every mutable domain.
+        apply_index_3(UpdateMemoryDictionaryClosure::<
             AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>,
-            tuple::tuple<U, V, W>,
+            tuple<Ptr<U>, Ptr<V>, Ptr<W>>,
         > {
-            this_: this,
+            this_: self.p(),
+            bound: bound.p(),
+            cmp_tables: cmp_tables.p(),
+        });
+    }
+
+    #[inline]
+    pub unsafe fn get_value(&self, value: Ptr<tuple<U, V, W>>) -> T
+    where
+        AggregateOfImplGetValueClosure<Self, tuple<U, V, W>>: CallWith2Values_6<T>,
+    {
+        apply_index_3_3(AggregateOfImplGetValueClosure::<
+            AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>,
+            tuple<U, V, W>,
+        > {
+            this_: self.p(),
             value,
         })
     }
 
     #[inline]
-    pub unsafe fn get_value_tuple(ret: *mut T, this: *const Self, value: *const tuple::tuple<U, V, W>)
+    pub unsafe fn get_value_tuple(&self, ret: Ptr<T>, value: Ptr<tuple<U, V, W>>)
     where
-        AggregateOfImplGetValueClosure<Self, tuple::tuple<U, V, W>>: CallWithIsAndIs<T>,
+        AggregateOfImplGetValueClosure<Self, tuple<U, V, W>>: CallWith2Values_17<T>,
     {
-        apply_index_3::<
-            AggregateOfImplGetValueClosure<
-                AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>,
-                tuple::tuple<U, V, W>,
-            >,
-            T,
-        >(
+        apply_index_3_2(
             ret,
             AggregateOfImplGetValueClosure::<
                 AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>,
-                tuple::tuple<U, V, W>,
+                tuple<U, V, W>,
             > {
-                this_: this,
+                this_: self.p(),
                 value,
             },
         );
@@ -1544,64 +797,63 @@ impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, Inner2: Cop
 
     #[inline]
     pub unsafe fn from_value(
-        ret: *mut optional_2<
-            tuple::tuple<U, V, W>,
-            __optional_move_base<tuple::tuple<U, V, W>, __optional_destruct_base<tuple::tuple<U, V, W>>>,
+        &self,
+        ret: Ptr<
+            optional<tuple<U, V, W>, __optional_move_base<tuple<U, V, W>, __optional_destruct_base<tuple<U, V, W>>>>,
         >,
-        this: *const Self,
-        value: *const T,
+        value: Ptr<T>,
     ) where
-        AggregateOfImplFromValueClosure<T, Self>: CallWithIsAndIs<
-            optional_2<
-                tuple::tuple<U, V, W>,
-                __optional_move_base<tuple::tuple<U, V, W>, __optional_destruct_base<tuple::tuple<U, V, W>>>,
-            >,
-        >,
+        AggregateOfImplFromValueClosure<T, Self>: CallWith2Values_4<U, V, W>,
     {
-        apply_index_3::<
-            AggregateOfImplFromValueClosure<T, AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>>,
-            optional_2<
-                tuple::tuple<U, V, W>,
-                __optional_move_base<tuple::tuple<U, V, W>, __optional_destruct_base<tuple::tuple<U, V, W>>>,
-            >,
-        >(
+        apply_index_3_2(
             ret,
             AggregateOfImplFromValueClosure::<T, AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>> {
                 value,
-                this_: this,
+                this_: self.p(),
             },
         );
     }
 
+    /// Use the generic serializer when no custom corpus type is used, since it is
+    /// more efficient. Eg a string value can be serialized as a string instead of
+    /// as a sequence of char values.
     #[inline]
     pub unsafe fn parse_corpus(
-        ret: *mut optional_2<
-            tuple::tuple<U, V, W>,
-            __optional_move_base<tuple::tuple<U, V, W>, __optional_destruct_base<tuple::tuple<U, V, W>>>,
+        &self,
+        ret: Ptr<
+            optional<tuple<U, V, W>, __optional_move_base<tuple<U, V, W>, __optional_destruct_base<tuple<U, V, W>>>>,
         >,
-        this: *const Self,
-        obj: *const IRObject,
+        obj: Ptr<IRObject>,
     ) where
-        ParseWithDomainTupleClosure<tuple::tuple<Inner0, Inner1, Inner2>>: CallWithIsAndIs<
-            optional_2<
-                tuple::tuple<U, V, W>,
-                __optional_move_base<tuple::tuple<U, V, W>, __optional_destruct_base<tuple::tuple<U, V, W>>>,
-            >,
-        >,
+        ParseWithDomainTupleClosure<tuple<Inner0, Inner1, Inner2>>: CallWith2Values_10<U, V, W>,
     {
-        parse_with_domain_tuple::<_, _, 3, _, _, _>(ret, &raw const (*this).inner, obj, 0);
+        parse_with_domain_tuple::<_, _, 3, _, _, _>(ret, self.inner.p(), obj, 0);
     }
 
     #[inline]
-    pub unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const tuple::tuple<U, V, W>)
+    pub unsafe fn serialize_corpus(&self, ret: Ptr<IRObject>, v: Ptr<tuple<U, V, W>>)
     where
-        *mut IRObject: SerializeWithDomainTuple_2<Inner0, Inner1, Inner2, U, V, W>,
+        SerializeWithDomainTupleClosure<tuple<Inner0, Inner1, Inner2>, tuple<U, V, W>>: CallWith2Values_3,
     {
-        <*mut IRObject as SerializeWithDomainTuple_2<Inner0, Inner1, Inner2, U, V, W>>::serialize_with_domain_tuple(
-            ret,
-            &raw const (*this).inner,
-            v,
-        );
+        serialize_with_domain_tuple::<_, _, 3>(ret, self.inner.p(), v);
+    }
+
+    #[inline]
+    pub unsafe fn validate_corpus_value(&self, ret: Ptr<status::Status>, corpus_value: Ptr<tuple<U, V, W>>)
+    where
+        AggregateOfImplValidateCorpusValueClosure<Self, tuple<U, V, W>>: CallWith2Values_2,
+    {
+        ok_status(ret);
+        let _result = rt::guard(ret);
+        apply_index_3(AggregateOfImplValidateCorpusValueClosure::<
+            AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>,
+            tuple<U, V, W>,
+        > {
+            result: ret,
+            this_: self.p(),
+            corpus_value,
+        });
+        core::mem::forget(_result);
     }
 }
 
@@ -1616,108 +868,135 @@ pub type AggregateOfImplSimd128DomainSimd128Domain = AggregateOfImpl4<
     tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
 >;
 
-impl<T: Copy, Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
-    AggregateOfImpl4<T, { RequireCustomCorpusType::No as i32 }, Inner0, Inner1, Inner2, Inner3, tuple_4<U, V, W, X>>
+#[cfg(feature = "unittests")]
+impl<
+    T: Copy,
+    const REQUIRE_CUSTOM: i32,
+    Inner0: Copy,
+    Inner1: Copy,
+    Inner2: Copy,
+    Inner3: Copy,
+    U: Copy,
+    V: Copy,
+    W: Copy,
+    X: Copy,
+> AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, tuple_4<U, V, W, X>>
 {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>)
     where
         VectorConstructTransaction<
             tuple_4<U, V, W, X>,
             allocator<tuple_4<U, V, W, X>>,
             vector<tuple_4<U, V, W, X>, allocator<tuple_4<U, V, W, X>>>,
         >: rt::Destroy,
+        Ptr<tuple_4<U, V, W, X>>:
+            ConstructAtChunkSourceChunk<Ptr<tuple_4<U, V, W, X>>, Ptr<tuple_4<U, V, W, X>>, 0, 0, false>,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
-        TupleImplUsize_2<Inner0, Inner1, Inner2, Inner3>: tuple::ConstructCopy,
-        TupleImplUsize_2<U, V, W, X>: tuple::NewCopy,
+        TupleImplUsize_2<Inner0, Inner1, Inner2, Inner3>: ConstructCopyUsize_2,
     {
-        *(this as *mut DomainBase<Self, T, tuple_4<U, V, W, X>>) =
-            <DomainBase<
-                AggregateOfImpl4<
-                    T,
-                    { RequireCustomCorpusType::No as i32 },
-                    Inner0,
-                    Inner1,
-                    Inner2,
-                    Inner3,
-                    tuple_4<U, V, W, X>,
-                >,
+        *self
+            .p()
+            .cast::<DomainBase<
+                Self,
                 T,
                 tuple_4<U, V, W, X>,
-            >>::new_copy_domain_base_2(other as *const DomainBase<Self, T, tuple_4<U, V, W, X>>);
-        tuple_4::<Inner0, Inner1, Inner2, Inner3>::construct_copy(&raw mut (*this).inner, &raw const (*other).inner);
+                vector<tuple_4<U, V, W, X>, allocator<tuple_4<U, V, W, X>>>,
+                vector<T, allocator<T>>,
+            >>()
+            .m() = DomainBase::<
+            AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, tuple_4<U, V, W, X>>,
+            T,
+            tuple_4<U, V, W, X>,
+            vector<tuple_4<U, V, W, X>, allocator<tuple_4<U, V, W, X>>>,
+            vector<T, allocator<T>>,
+        >::new_copy(other.cast());
+        self.inner.construct_copy(other.inner.p());
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn init<const N: usize>(ret: *mut tuple_4<U, V, W, X>, this: *mut Self, mut prng: BitGenRef)
+    pub unsafe fn get_value(&self, value: Ptr<tuple_4<U, V, W, X>>) -> T
+    where
+        AggregateOfImplGetValueClosure<Self, tuple_4<U, V, W, X>>: CallWith3Values_6<T>,
+    {
+        apply_index_4_3(AggregateOfImplGetValueClosure::<
+            AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, tuple_4<U, V, W, X>>,
+            tuple_4<U, V, W, X>,
+        > {
+            this_: self.p(),
+            value,
+        })
+    }
+
+    #[inline]
+    pub unsafe fn serialize_corpus(&self, ret: Ptr<IRObject>, v: Ptr<tuple_4<U, V, W, X>>)
+    where
+        SerializeWithDomainTupleClosure<tuple_4<Inner0, Inner1, Inner2, Inner3>, tuple_4<U, V, W, X>>:
+            CallWith3Values_7,
+    {
+        serialize_with_domain_tuple::<_, _, 4>(ret, self.inner.p(), v);
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
+    AggregateOfImpl4<T, { RequireCustomCorpusType::No as i32 }, Inner0, Inner1, Inner2, Inner3, tuple_4<U, V, W, X>>
+{
+    #[inline]
+    pub unsafe fn destroy(&self)
+    where
+        TupleImplUsize_2<Inner0, Inner1, Inner2, Inner3>: Destroy_3,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
+        TupleImplUsize_2<U, V, W, X>: Destroy_3,
+    {
+        self.inner.destroy();
+        DomainBase::<
+            AggregateOfImpl4<
+                T,
+                { RequireCustomCorpusType::No as i32 },
+                Inner0,
+                Inner1,
+                Inner2,
+                Inner3,
+                tuple_4<U, V, W, X>,
+            >,
+            T,
+            tuple_4<U, V, W, X>,
+            vector<tuple_4<U, V, W, X>, allocator<tuple_4<U, V, W, X>>>,
+            vector<T, allocator<T>>,
+        >::destroy(self);
+    }
+
+    #[inline]
+    pub unsafe fn init<const N: usize, const M: usize>(&self, ret: Ptr<tuple_4<U, V, W, X>>, mut prng: BitGenRef)
     where
         vector<T, allocator<T>>: rt::Destroy,
-        optional_2<
+        optional<
             tuple_4<U, V, W, X>,
             __optional_move_base<tuple_4<U, V, W, X>, __optional_destruct_base<tuple_4<U, V, W, X>>>,
         >: rt::Destroy,
-        DomainBase<Self, T, tuple_4<U, V, W, X>>: WithSeeds<T, Self, (), ()>,
+        DomainBase<Self, T, tuple_4<U, V, W, X>>: WithSeeds<T, Self>,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
-        Self: HasProbabilityToReturnSeed<T, tuple_4<U, V, W, X>>,
-        TupleImplUsize_2<U, V, W, X>: tuple::NewCopy,
-        AggregateOfImplInitClosure_3<T, { RequireCustomCorpusType::No as i32 }, Inner0, Inner1, Inner2, Inner3>:
-            CallWith4Inner<
-                    tuple_4<U, V, W, X>,
-                    *mut Inner0,
-                    *mut Inner1,
-                    *mut Inner2,
-                    *mut Inner3,
-                    Inner0,
-                    Inner1,
-                    Inner2,
-                    Inner3,
-                >,
-        *mut tuple_4<Inner0, Inner1, Inner2, Inner3>: template_utils::Get<*mut Inner0, 0, Inner0, Inner1, Inner2, Inner3, 0>
-            + template_utils::Get<*mut Inner1, 1, Inner0, Inner1, Inner2, Inner3, 0>
-            + template_utils::Get<*mut Inner2, 2, Inner0, Inner1, Inner2, Inner3, 0>
-            + template_utils::Get<*mut Inner3, 3, Inner0, Inner1, Inner2, Inner3, N>,
+        Self: HasProbabilityToReturnSeed_4<T, tuple_4<U, V, W, X>>,
+        TupleImplUsize_2<U, V, W, X>: NewCopyUsize_2,
+        Ptr<tuple_4<U, V, W, X>>: ApplyTupleImplInitClosureSimd128<
+                AggregateOfImplInitClosure<T, { RequireCustomCorpusType::No as i32 }, Inner0, Inner1, Inner2, Inner3>,
+                tuple_4<Inner0, Inner1, Inner2, Inner3>,
+                Ptr<tuple_4<Inner0, Inner1, Inner2, Inner3>>,
+                N,
+                M,
+            >,
     {
         {
-            let mut seed = rt::room::<
-                optional_2<
-                    tuple_4<U, V, W, X>,
-                    __optional_move_base<tuple_4<U, V, W, X>, __optional_destruct_base<tuple_4<U, V, W, X>>>,
-                >,
-            >();
-            <DomainBase<
-                AggregateOfImpl4<
-                    T,
-                    { RequireCustomCorpusType::No as i32 },
-                    Inner0,
-                    Inner1,
-                    Inner2,
-                    Inner3,
-                    tuple_4<U, V, W, X>,
-                >,
-                T,
-                tuple_4<U, V, W, X>,
-            >>::maybe_get_random_seed::<(), ()>(
-                &raw mut seed,
-                this as *mut DomainBase<Self, T, tuple_4<U, V, W, X>>,
-                prng,
-            );
-            let _seed = rt::guard(&raw mut seed);
-            if optional_2::<
-                tuple_4<U, V, W, X>,
-                __optional_move_base<tuple_4<U, V, W, X>, __optional_destruct_base<tuple_4<U, V, W, X>>>,
-            >::to_bool_2(&raw const seed)
-            {
-                *ret = tuple_4::<U, V, W, X>::new_copy(optional_2::<
-                    tuple_4<U, V, W, X>,
-                    __optional_move_base<tuple_4<U, V, W, X>, __optional_destruct_base<tuple_4<U, V, W, X>>>,
-                >::deref_mut_2(&raw mut seed));
+            rt::object!(optional<tuple_4<U, V, W, X>, __optional_move_base<tuple_4<U, V, W, X>, __optional_destruct_base<tuple_4<U, V, W, X>>>>, mut seed = self.maybe_get_random_seed_bit_gen_ref_4(prng));
+            if seed.to_bool_2() {
+                *ret.m() = tuple_4::<U, V, W, X>::new_copy(seed.deref_mut_2());
                 return;
             }
         }
-        apply_move_6::<_, _, _, *mut Inner0, *mut Inner1, *mut Inner2, *mut Inner3, Inner0, Inner1, Inner2, Inner3, N>(
+        apply_move_6::<_, _, _, N, M>(
             ret,
-            &mut AggregateOfImplInitClosure_3::<
+            Ptr::to(&mut AggregateOfImplInitClosure::<
                 T,
                 { RequireCustomCorpusType::No as i32 },
                 Inner0,
@@ -1725,89 +1004,55 @@ impl<T: Copy, Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, U: Copy, V
                 Inner2,
                 Inner3,
             > {
-                prng: &raw mut prng,
+                prng: prng.p(),
                 _of: PhantomData,
-            },
-            &raw mut (*this).inner,
+            }),
+            self.inner.p(),
         );
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn init_with_traversal_ctx(
-        ret: *mut StatusOr<tuple_4<U, V, W, X>>,
-        this: *mut Self,
+        &self,
+        ret: Ptr<StatusOr<tuple_4<U, V, W, X>>>,
         mut prng: BitGenRef,
-        ctx: *mut InitTraversalContext<Self>,
+        ctx: Ptr<InitTraversalContext<Self>>,
     ) where
         vector<T, allocator<T>>: rt::Destroy,
-        optional_2<
+        optional<
             tuple_4<U, V, W, X>,
             __optional_move_base<tuple_4<U, V, W, X>, __optional_destruct_base<tuple_4<U, V, W, X>>>,
-        >: rt::Destroy,
-        DomainBase<Self, T, tuple_4<U, V, W, X>>: WithSeeds<T, Self, (), ()>,
+        >: rt::Destroy + ToBool + Deref_2<tuple_4<U, V, W, X>>,
+        DomainBase<
+            Self,
+            T,
+            tuple_4<U, V, W, X>,
+            vector<tuple_4<U, V, W, X>, allocator<tuple_4<U, V, W, X>>>,
+            vector<T, allocator<T>>,
+        >: WithSeeds<T, Self>,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
-        Self: HasProbabilityToReturnSeed<T, tuple_4<U, V, W, X>>,
-        AggregateOfImplInitWithTraversalCtxClosure_2<Self>: CallWith3Values_3<StatusOr<tuple_4<U, V, W, X>>>,
-        TupleImplUsize_2<U, V, W, X>: tuple::NewCopy + tuple::NewMove,
+        Self: HasProbabilityToReturnSeed_4<T, tuple_4<U, V, W, X>>,
+        TupleImplUsize_2<U, V, W, X>: NewCopyUsize_2 + NewMoveUsize,
+        AggregateOfImplInitWithTraversalCtxClosure<Self>: CallWithIsAnd3Is_2<tuple_4<U, V, W, X>>,
     {
         fuzztest_return_if_not_ok!(ctx, ret);
         {
-            let mut seed = rt::room::<
-                optional_2<
-                    tuple_4<U, V, W, X>,
-                    __optional_move_base<tuple_4<U, V, W, X>, __optional_destruct_base<tuple_4<U, V, W, X>>>,
-                >,
-            >();
-            <DomainBase<
-                AggregateOfImpl4<
-                    T,
-                    { RequireCustomCorpusType::No as i32 },
-                    Inner0,
-                    Inner1,
-                    Inner2,
-                    Inner3,
-                    tuple_4<U, V, W, X>,
-                >,
-                T,
-                tuple_4<U, V, W, X>,
-            >>::maybe_get_random_seed::<(), ()>(
-                &raw mut seed,
-                this as *mut DomainBase<Self, T, tuple_4<U, V, W, X>>,
-                prng,
-            );
-            let _seed = rt::guard(&raw mut seed);
-            if optional_2::<
+            rt::object!(optional<tuple_4<U, V, W, X>, __optional_move_base<tuple_4<U, V, W, X>, __optional_destruct_base<tuple_4<U, V, W, X>>>>, mut seed = self.maybe_get_random_seed_bit_gen_ref_4(prng));
+            if <optional<
                 tuple_4<U, V, W, X>,
                 __optional_move_base<tuple_4<U, V, W, X>, __optional_destruct_base<tuple_4<U, V, W, X>>>,
-            >::to_bool_2(&raw const seed)
+            > as ToBool>::to_bool(&seed)
             {
-                StatusOr::construct_from_value(
-                    ret,
-                    optional_2::<
-                        tuple_4<U, V, W, X>,
-                        __optional_move_base<tuple_4<U, V, W, X>, __optional_destruct_base<tuple_4<U, V, W, X>>>,
-                    >::deref_move_2(&raw mut seed),
-                );
+                ret.construct_from_value_2(<optional<
+                    tuple_4<U, V, W, X>,
+                    __optional_move_base<tuple_4<U, V, W, X>, __optional_destruct_base<tuple_4<U, V, W, X>>>,
+                > as Deref_2<tuple_4<U, V, W, X>>>::deref(&seed));
                 return;
             }
         }
-        apply_index_4::<
-            AggregateOfImplInitWithTraversalCtxClosure_2<
-                AggregateOfImpl4<
-                    T,
-                    { RequireCustomCorpusType::No as i32 },
-                    Inner0,
-                    Inner1,
-                    Inner2,
-                    Inner3,
-                    tuple_4<U, V, W, X>,
-                >,
-            >,
-            StatusOr<tuple_4<U, V, W, X>>,
-        >(
+        apply_index_4_2(
             ret,
-            AggregateOfImplInitWithTraversalCtxClosure_2::<
+            AggregateOfImplInitWithTraversalCtxClosure::<
                 AggregateOfImpl4<
                     T,
                     { RequireCustomCorpusType::No as i32 },
@@ -1818,48 +1063,27 @@ impl<T: Copy, Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, U: Copy, V
                     tuple_4<U, V, W, X>,
                 >,
             > {
-                this_: this,
-                prng: &raw mut prng,
+                this_: self.p(),
+                prng: prng.p(),
                 ctx,
             },
         );
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn from_value(
-        ret: *mut optional_2<
-            tuple_4<U, V, W, X>,
-            __optional_move_base<tuple_4<U, V, W, X>, __optional_destruct_base<tuple_4<U, V, W, X>>>,
+        &self,
+        ret: Ptr<
+            optional<
+                tuple_4<U, V, W, X>,
+                __optional_move_base<tuple_4<U, V, W, X>, __optional_destruct_base<tuple_4<U, V, W, X>>>,
+            >,
         >,
-        this: *const Self,
-        value: *const T,
+        value: Ptr<T>,
     ) where
-        AggregateOfImplFromValueClosure<T, Self>: CallWith3Values_3<
-            optional_2<
-                tuple_4<U, V, W, X>,
-                __optional_move_base<tuple_4<U, V, W, X>, __optional_destruct_base<tuple_4<U, V, W, X>>>,
-            >,
-        >,
+        AggregateOfImplFromValueClosure<T, Self>: CallWith3Values_5<U, V, W, X>,
     {
-        apply_index_4::<
-            AggregateOfImplFromValueClosure<
-                T,
-                AggregateOfImpl4<
-                    T,
-                    { RequireCustomCorpusType::No as i32 },
-                    Inner0,
-                    Inner1,
-                    Inner2,
-                    Inner3,
-                    tuple_4<U, V, W, X>,
-                >,
-            >,
-            optional_2<
-                tuple_4<U, V, W, X>,
-                __optional_move_base<tuple_4<U, V, W, X>, __optional_destruct_base<tuple_4<U, V, W, X>>>,
-            >,
-        >(
+        apply_index_4_2(
             ret,
             AggregateOfImplFromValueClosure::<
                 T,
@@ -1874,38 +1098,34 @@ impl<T: Copy, Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, U: Copy, V
                 >,
             > {
                 value,
-                this_: this,
+                this_: self.p(),
             },
         );
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn parse_corpus(
-        ret: *mut optional_2<
-            tuple_4<U, V, W, X>,
-            __optional_move_base<tuple_4<U, V, W, X>, __optional_destruct_base<tuple_4<U, V, W, X>>>,
-        >,
-        this: *const Self,
-        obj: *const IRObject,
-    ) where
-        ParseWithDomainTupleClosure<tuple_4<Inner0, Inner1, Inner2, Inner3>>: CallWith3Values_3<
-            optional_2<
+        &self,
+        ret: Ptr<
+            optional<
                 tuple_4<U, V, W, X>,
                 __optional_move_base<tuple_4<U, V, W, X>, __optional_destruct_base<tuple_4<U, V, W, X>>>,
             >,
         >,
+        obj: Ptr<IRObject>,
+    ) where
+        ParseWithDomainTupleClosure<tuple_4<Inner0, Inner1, Inner2, Inner3>>: CallWith3Values_8<U, V, W, X>,
     {
-        parse_with_domain_tuple::<_, _, 4, _, _, _>(ret, &raw const (*this).inner, obj, 0);
+        parse_with_domain_tuple::<_, _, 4, _, _, _>(ret, self.inner.p(), obj, 0);
     }
 }
 
 #[cfg(feature = "unittests")]
 pub type AggregateOfImplStringValue = AggregateOfImpl<
-    pair<string, value::Value>,
+    pair<string, Value>,
     { RequireCustomCorpusType::No as i32 },
     ArbitraryImplString,
-    Domain<value::Value>,
+    Domain<Value>,
     TupleStringBasicStringCopyableAny,
     TupleStringArbitraryImplValue,
 >;
@@ -1932,6 +1152,7 @@ pub type AggregateOfImplU8SequenceContainerOfImplI32 = AggregateOfImpl3<
     vector<u8, allocator<u8>>,
 >;
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AggregateOfImpl1<T, const REQUIRE_CUSTOM: i32, Inner0, U, V = TupleVector<Inner0>> {
@@ -1947,214 +1168,16 @@ pub struct AggregateOfImpl1<T, const REQUIRE_CUSTOM: i32, Inner0, U, V = TupleVe
 }
 
 #[cfg(feature = "unittests")]
+rt::derives!([T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, U: Copy, V: Copy] AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>, base: DomainBase<AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>);
+
+#[cfg(feature = "unittests")]
 pub type AggregateOfImplI32 = AggregateOfImpl1<
-    tuple_1_3,
+    tuple_1_2,
     { RequireCustomCorpusType::No as i32 },
     InRangeImpl<i32>,
-    tuple_1_3,
+    tuple_1_2,
     TupleInRangeImpl<InRangeImpl<i32>>,
 >;
-
-impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, U: Copy, V: Copy>
-    AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>
-{
-    #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
-    where
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
-        V: ConstructMove,
-    {
-        *(this as *mut DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>) = DomainBase::<
-            AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>,
-            T,
-            U,
-            vector<U, allocator<U>>,
-            vector<T, allocator<T>>,
-        >::new_move(
-            other as *mut DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>,
-        );
-        <V as ConstructMove>::construct_move(&raw mut (*this).inner, &raw mut (*other).inner);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_2(this: *mut Self)
-    where
-        V: Destroy_2,
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
-    {
-        <V as Destroy_2>::destroy(&raw mut (*this).inner);
-        DomainBase::<
-            AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>,
-            T,
-            U,
-            vector<U, allocator<U>>,
-            vector<T, allocator<T>>,
-        >::destroy(this as *mut DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>);
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self)
-    where
-        V: Destroy,
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
-        U: Dtor<(), (), (), 0, 0, 0>,
-    {
-        <V as Destroy>::destroy(&raw mut (*this).inner);
-        DomainBase::<
-            AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>,
-            T,
-            U,
-            vector<U, allocator<U>>,
-            vector<T, allocator<T>>,
-        >::destroy_2(this as *mut DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>);
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
-    where
-        VectorConstructTransaction<U, allocator<U>, vector<U, allocator<U>>>: rt::Destroy,
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
-        V: ConstructCopyValue,
-        U: Ctor<*const U, 0, (), (), (), (), (), (), (), (), (), ()>,
-    {
-        *(this as *mut DomainBase<Self, T, U>) =
-            <DomainBase<AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>, T, U>>::new_copy_domain_base(
-                other as *const DomainBase<Self, T, U>,
-            );
-        <V as ConstructCopyValue>::construct_copy(&raw mut (*this).inner, &raw const (*other).inner);
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn construct(this: *mut Self, p1: in_place_t, inner: *mut Inner0)
-    where
-        DomainModel<Self, T>: rt::Destroy + domain_base::Construct<Self>,
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::New,
-        V: Construct<Inner0>,
-    {
-        *(this as *mut DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>) = DomainBase::<
-            AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>,
-            T,
-            U,
-            vector<U, allocator<U>>,
-            vector<T, allocator<T>>,
-        >::new();
-        <V as Construct<Inner0>>::construct(&raw mut (*this).inner, inner);
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn mutate<W: Copy>(
-        this: *mut Self,
-        val: *mut U,
-        mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        mut only_shrink: bool,
-    ) where
-        *mut U: BindAggregateList<W>,
-        SwitchClosure<1, AggregateOfImplMutateClosure<Self, tuple_1_2<*mut W>>>: meta::Call<*const Option<unsafe fn(*mut AggregateOfImplMutateClosure<Self, tuple_1_2<*mut W>>)>, (), (), ()>,
-    {
-        let size = rt::room!(integral_constant<i32>);
-        let mut bound = <*mut U as BindAggregateList<W>>::bind_aggregate(val, size);
-        // Filter the tuple to only the mutable fields.
-        // The const ones can't be mutated.
-        // Eg in `std::pair<const int, int>` for maps.
-        let offset = uniform_bit_gen_ref(&raw mut prng, 0, ACTUAL_SIZE as i32);
-        switch::<1, _>(
-            offset as usize,
-            AggregateOfImplMutateClosure::<AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>, tuple_1_2<*mut W>> {
-                this_: this,
-                bound: &raw mut bound,
-                prng: &raw mut prng,
-                metadata,
-                only_shrink: &raw mut only_shrink,
-            },
-        );
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn update_memory_dictionary<W: Copy>(
-        this: *mut Self,
-        val: *const U,
-        mut cmp_tables: *const TablesOfRecentCompares,
-    ) where
-        *const U: BindAggregate<tuple_1<*const W>>,
-    {
-        // Copy codes from Mutate that does the mutable domain filtering things.
-        let size = rt::room!(integral_constant<i32>);
-        let mut bound = <*const U as BindAggregate<tuple_1<*const W>>>::bind_aggregate(val, size);
-        // Apply UpdateMemoryDictionary to every mutable domain.
-        apply_index_2(UpdateMemoryDictionaryClosure::<
-            AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>,
-            tuple_1<*const W>,
-        > {
-            this_: this,
-            bound: &raw mut bound,
-            cmp_tables: &raw mut cmp_tables,
-        });
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn get_value<W: Copy, X: Copy>(ret: *mut T, this: *const Self, value: *const U)
-    where
-        AggregateOfImplGetValueClosure<Self, U>: Call_2<T, W, X, ()>,
-    {
-        apply_index_1_2::<
-            AggregateOfImplGetValueClosure<AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>, U>,
-            T,
-            W,
-            X,
-            (),
-        >(
-            ret,
-            AggregateOfImplGetValueClosure::<AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>, U> {
-                this_: this,
-                value,
-            },
-        );
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const U)
-    where
-        *mut IRObject: SerializeWithDomainTupleModuleGraphSpec<V, U>,
-    {
-        <*mut IRObject as SerializeWithDomainTupleModuleGraphSpec<V, U>>::serialize_with_domain_tuple(
-            ret,
-            &raw const (*this).inner,
-            v,
-        );
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn validate_corpus_value<W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy, T2_2: Copy>(
-        ret: *mut status::Status,
-        this: *const Self,
-        corpus_value: *const U,
-    ) where
-        ContainerOfImplBase<SequenceContainerOfImpl<W, X, Y, Z, T2>, W, X, Y, Z, T2>:
-            ValidateCorpusValueString<Y, T2_2>,
-        *const V: Get<Inner0>,
-        *const U: GetOperation<*const Y, Y>,
-    {
-        ok_status(ret);
-        let _result = rt::guard(ret);
-        apply_index_validate_corpus_value_closure_1::<_, _, _, _, _, W, X, Y, Z, T2, T2_2>(
-            AggregateOfImplValidateCorpusValueClosure::<AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>, U> {
-                result: ret,
-                this_: this,
-                corpus_value,
-            },
-        );
-        core::mem::forget(_result);
-    }
-}
 
 #[cfg(feature = "unittests")]
 pub type AggregateOfImplI32InRangeImplSimd128 = AggregateOfImpl4<
@@ -2171,8 +1194,8 @@ pub type AggregateOfImplI32InRangeImplSimd128 = AggregateOfImpl4<
 pub type AggregateOfImplI32Set = AggregateOfImpl<
     TupleI32Set,
     { RequireCustomCorpusType::No as i32 },
-    AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>,
-    AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>,
+    AssociativeContainerOfImpl<SetI32AllocatorI32, InRangeImpl<i32>, i32>,
+    AssociativeContainerOfImpl<SetI32AllocatorI32, InRangeImpl<i32>, i32>,
     TupleListList<list<i32, allocator<i32>>>,
     TupleI32SetAssociativeContainerOfImpl,
 >;
@@ -2188,6 +1211,121 @@ pub type AggregateOfImplStringStringSequenceContainerOfImpl = AggregateOfImpl<
 >;
 
 #[cfg(feature = "unittests")]
+impl<T: Copy, const REQUIRE_CUSTOM: i32, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy>
+    AggregateOfImpl<
+        T,
+        REQUIRE_CUSTOM,
+        SequenceContainerOfImpl<U, V, W, X, Y>,
+        SequenceContainerOfImpl<U, V, W, X, Y>,
+        Z,
+        TupleSequenceContainerOfImpl<SequenceContainerOfImpl<U, V, W, X, Y>>,
+    >
+{
+    #[inline]
+    pub unsafe fn construct_move(&self, other: Ptr<Self>)
+    where
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
+        ContainerOfImplBase<SequenceContainerOfImpl<U, V, W, X, Y>, U, V, W, X, Y>: ConstructMove,
+    {
+        *self.p().cast::<DomainBase<Self, T, Z, vector<Z, allocator<Z>>, vector<T, allocator<T>>>>().m() =
+            DomainBase::<
+                AggregateOfImpl<
+                    T,
+                    REQUIRE_CUSTOM,
+                    SequenceContainerOfImpl<U, V, W, X, Y>,
+                    SequenceContainerOfImpl<U, V, W, X, Y>,
+                    Z,
+                    TupleSequenceContainerOfImpl<SequenceContainerOfImpl<U, V, W, X, Y>>,
+                >,
+                T,
+                Z,
+                vector<Z, allocator<Z>>,
+                vector<T, allocator<T>>,
+            >::new_move(other.cast());
+        self.inner.construct_move(other.inner.p());
+    }
+
+    #[inline]
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>)
+    where
+        VectorConstructTransaction<Z, allocator<Z>, vector<Z, allocator<Z>>>: rt::Destroy,
+        Ptr<Z>: ConstructAtChunkSourceChunk<Ptr<Z>, Ptr<Z>, 0, 0, false>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
+        ContainerOfImplBase<SequenceContainerOfImpl<U, V, W, X, Y>, U, V, W, X, Y>: ConstructCopy,
+    {
+        *self.p().cast::<DomainBase<Self, T, Z, vector<Z, allocator<Z>>, vector<T, allocator<T>>>>().m() =
+            DomainBase::<
+                AggregateOfImpl<
+                    T,
+                    REQUIRE_CUSTOM,
+                    SequenceContainerOfImpl<U, V, W, X, Y>,
+                    SequenceContainerOfImpl<U, V, W, X, Y>,
+                    Z,
+                    TupleSequenceContainerOfImpl<SequenceContainerOfImpl<U, V, W, X, Y>>,
+                >,
+                T,
+                Z,
+                vector<Z, allocator<Z>>,
+                vector<T, allocator<T>>,
+            >::new_copy(other.cast());
+        self.inner.construct_copy(other.inner.p());
+    }
+
+    #[inline]
+    pub unsafe fn destroy(&self)
+    where
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
+        ContainerOfImplBase<SequenceContainerOfImpl<U, V, W, X, Y>, U, V, W, X, Y>: container_of_impl::Destroy_2,
+        Ptr<Z>: DestroyAt<()>,
+    {
+        self.inner.destroy();
+        DomainBase::<
+            AggregateOfImpl<
+                T,
+                REQUIRE_CUSTOM,
+                SequenceContainerOfImpl<U, V, W, X, Y>,
+                SequenceContainerOfImpl<U, V, W, X, Y>,
+                Z,
+                TupleSequenceContainerOfImpl<SequenceContainerOfImpl<U, V, W, X, Y>>,
+            >,
+            T,
+            Z,
+            vector<Z, allocator<Z>>,
+            vector<T, allocator<T>>,
+        >::destroy(self);
+    }
+
+    #[inline]
+    pub unsafe fn construct(
+        &self,
+        p1: in_place_t,
+        inner: Ptr<SequenceContainerOfImpl<U, V, W, X, Y>>,
+        inner_2: Ptr<SequenceContainerOfImpl<U, V, W, X, Y>>,
+    ) where
+        DomainModel<Self, T>: rt::Destroy + domain_base::Construct<Self>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::New,
+        ContainerOfImplBase<SequenceContainerOfImpl<U, V, W, X, Y>, U, V, W, X, Y>: ConstructMove,
+    {
+        *self.p().cast::<DomainBase<Self, T, Z, vector<Z, allocator<Z>>, vector<T, allocator<T>>>>().m() = DomainBase::<
+            AggregateOfImpl<
+                T,
+                REQUIRE_CUSTOM,
+                SequenceContainerOfImpl<U, V, W, X, Y>,
+                SequenceContainerOfImpl<U, V, W, X, Y>,
+                Z,
+                TupleSequenceContainerOfImpl<SequenceContainerOfImpl<U, V, W, X, Y>>,
+            >,
+            T,
+            Z,
+            vector<Z, allocator<Z>>,
+            vector<T, allocator<T>>,
+        >::new(
+        );
+        self.inner.construct(inner, inner_2);
+    }
+}
+
+#[cfg(feature = "unittests")]
 pub type AggregateOfImplU8Domain = AggregateOfImpl3<
     TupleStringBasicStringFlagsU8,
     { RequireCustomCorpusType::No as i32 },
@@ -2196,54 +1334,6 @@ pub type AggregateOfImplU8Domain = AggregateOfImpl3<
     Domain<vector<u8, allocator<u8>>>,
     ASTNode,
 >;
-
-#[cfg(feature = "unittests")]
-impl<T: Copy>
-    AggregateOfImpl3<
-        tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-        { RequireCustomCorpusType::No as i32 },
-        InGrammarImpl,
-        Domain<Flags<i32, i32, i32>>,
-        Domain<vector<T, allocator<T>>>,
-        ASTNode,
-    >
-{
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self)
-    where
-        __policy_func<
-            unsafe fn(
-                *mut vector<
-                    tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-                    allocator<tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>>,
-                >,
-                *const __policy_storage,
-            ),
-        >: functional::Destroy,
-    {
-        tuple::tuple::<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<T, allocator<T>>>>::destroy_6(
-            &raw mut (*this).inner,
-        );
-        <DomainBase<
-            AggregateOfImpl3<
-                tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-                { RequireCustomCorpusType::No as i32 },
-                InGrammarImpl,
-                Domain<Flags<i32, i32, i32>>,
-                Domain<vector<T, allocator<T>>>,
-                ASTNode,
-            >,
-            tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-            tuple::tuple<ASTNode, CopyableAny, CopyableAny>,
-        >>::destroy_2(
-            this as *mut DomainBase<
-                Self,
-                tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-                tuple::tuple<ASTNode, CopyableAny, CopyableAny>,
-            >,
-        );
-    }
-}
 
 #[cfg(feature = "unittests")]
 pub type AggregateOfImplU16 = AggregateOfImpl3<
@@ -2263,184 +1353,6 @@ pub type AggregateOfImplStringStringBasicString = AggregateOfImpl1<
     TupleStringBasicStringI8,
     TupleStringArbitraryImplString,
 >;
-
-#[cfg(feature = "unittests")]
-impl<Inner0: Copy, T: Copy, U: Copy>
-    AggregateOfImpl1<TupleStringBasicStringI8, { RequireCustomCorpusType::No as i32 }, Inner0, T, U>
-{
-    #[inline]
-    pub unsafe fn construct_copy_string(this: *mut Self, other: *const Self)
-    where
-        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
-        U: ConstructCopyArbitraryImpl,
-        T: NewWithZone<*const T, (), false, (), (), false>,
-    {
-        *(this as *mut DomainBase<
-            Self,
-            TupleStringBasicStringI8,
-            T,
-            vector<T, allocator<T>>,
-            vector<TupleStringBasicStringI8, allocator<TupleStringBasicStringI8>>,
-        >) = DomainBase::<
-            AggregateOfImpl1<TupleStringBasicStringI8, { RequireCustomCorpusType::No as i32 }, Inner0, T, U>,
-            TupleStringBasicStringI8,
-            T,
-            vector<T, allocator<T>>,
-            vector<TupleStringBasicStringI8, allocator<TupleStringBasicStringI8>>,
-        >::new_copy_domain_base_2(
-            other
-                as *const DomainBase<
-                    Self,
-                    TupleStringBasicStringI8,
-                    T,
-                    vector<T, allocator<T>>,
-                    vector<TupleStringBasicStringI8, allocator<TupleStringBasicStringI8>>,
-                >,
-        );
-        <U as ConstructCopyArbitraryImpl>::construct_copy(&raw mut (*this).inner, &raw const (*other).inner);
-    }
-
-    #[inline]
-    pub unsafe fn init_2(ret: *mut T, this: *mut Self, mut prng: BitGenRef)
-    where
-        optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>: rt::Destroy,
-        DomainBase<
-            Self,
-            TupleStringBasicStringI8,
-            T,
-            vector<T, allocator<T>>,
-            vector<TupleStringBasicStringI8, allocator<TupleStringBasicStringI8>>,
-        >: WithSeeds<TupleStringBasicStringI8, Self, (), ()>,
-        Self: HasProbabilityToReturnSeed<TupleStringBasicStringI8, T>,
-        T: NewWithZone<*const T, (), false, (), (), false>,
-        AggregateOfImplInitClosure_2<TupleStringBasicStringI8, { RequireCustomCorpusType::No as i32 }, Inner0>:
-            CallWithAs<T, *mut Inner0, Inner0>,
-        *mut U: GetOperation<*mut Inner0, Inner0>,
-    {
-        {
-            let mut seed = rt::room::<optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>>();
-            DomainBase::<
-                AggregateOfImpl1<TupleStringBasicStringI8, { RequireCustomCorpusType::No as i32 }, Inner0, T, U>,
-                TupleStringBasicStringI8,
-                T,
-                vector<T, allocator<T>>,
-                vector<TupleStringBasicStringI8, allocator<TupleStringBasicStringI8>>,
-            >::maybe_get_random_seed::<(), ()>(
-                &raw mut seed,
-                this as *mut DomainBase<
-                    Self,
-                    TupleStringBasicStringI8,
-                    T,
-                    vector<T, allocator<T>>,
-                    vector<TupleStringBasicStringI8, allocator<TupleStringBasicStringI8>>,
-                >,
-                prng,
-            );
-            let _seed = rt::guard(&raw mut seed);
-            if optional_2::<T, __optional_move_base<T, __optional_destruct_base<T>>>::to_bool(&raw const seed) {
-                *ret = <T as NewWithZone<*const T, (), false, (), (), false>>::new(optional_2::<
-                    T,
-                    __optional_move_base<T, __optional_destruct_base<T>>,
-                >::deref_mut(
-                    &raw mut seed
-                ));
-                return;
-            }
-        }
-        apply_move_3::<_, _, _, *mut Inner0, Inner0>(
-            ret,
-            &mut AggregateOfImplInitClosure_2::<
-                TupleStringBasicStringI8,
-                { RequireCustomCorpusType::No as i32 },
-                Inner0,
-            > {
-                prng: &raw mut prng,
-                _of: PhantomData,
-            },
-            &raw mut (*this).inner,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn init_with_traversal_ctx_string<V: Copy, W: Copy, X: Copy>(
-        ret: *mut StatusOr<T>,
-        this: *mut Self,
-        mut prng: BitGenRef,
-        ctx: *mut InitTraversalContext<Self>,
-    ) where
-        InitTraversalContext<X>: rt::Destroy,
-        StatusOr<V>: rt::Destroy,
-        TupleOptional<optional_2<V, __optional_move_base<V, __optional_destruct_base<V>>>>: rt::Destroy,
-        T: rt::Destroy
-            + NewWithZone<*const T, (), false, (), (), false>
-            + NewWithZone<*mut T, (), false, (), (), false>
-            + NewWithDynamicImportData<*mut V, V, (), ()>,
-        optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>: rt::Destroy,
-        DomainBase<
-            Self,
-            TupleStringBasicStringI8,
-            T,
-            vector<T, allocator<T>>,
-            vector<TupleStringBasicStringI8, allocator<TupleStringBasicStringI8>>,
-        >: WithSeeds<TupleStringBasicStringI8, Self, (), ()>,
-        Self: HasProbabilityToReturnSeed<TupleStringBasicStringI8, T>,
-        W: InitWithTraversalCtx<V, StatusOrData<V>, InitTraversalContext<X>, ()>,
-        *mut U: GetOperation<*mut Inner0, Inner0>,
-        optional_2<V, __optional_move_base<V, __optional_destruct_base<V>>>: Emplace<V, V>,
-    {
-        fuzztest_return_if_not_ok!(ctx, ret);
-        {
-            let mut seed = rt::room::<optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>>();
-            DomainBase::<
-                AggregateOfImpl1<TupleStringBasicStringI8, { RequireCustomCorpusType::No as i32 }, Inner0, T, U>,
-                TupleStringBasicStringI8,
-                T,
-                vector<T, allocator<T>>,
-                vector<TupleStringBasicStringI8, allocator<TupleStringBasicStringI8>>,
-            >::maybe_get_random_seed::<(), ()>(
-                &raw mut seed,
-                this as *mut DomainBase<
-                    Self,
-                    TupleStringBasicStringI8,
-                    T,
-                    vector<T, allocator<T>>,
-                    vector<TupleStringBasicStringI8, allocator<TupleStringBasicStringI8>>,
-                >,
-                prng,
-            );
-            let _seed = rt::guard(&raw mut seed);
-            if optional_2::<T, __optional_move_base<T, __optional_destruct_base<T>>>::to_bool(&raw const seed) {
-                <StatusOr<T>>::construct_from_value(
-                    ret,
-                    optional_2::<T, __optional_move_base<T, __optional_destruct_base<T>>>::deref_move(&raw mut seed),
-                );
-                return;
-            }
-        }
-        apply_index_init_with_traversal_ctx_closure_1_2::<_, Inner0, U, V, W, X>(
-            ret,
-            AggregateOfImplInitWithTraversalCtxClosure_2::<
-                AggregateOfImpl1<TupleStringBasicStringI8, { RequireCustomCorpusType::No as i32 }, Inner0, T, U>,
-            > {
-                this_: this,
-                prng: &raw mut prng,
-                ctx,
-            },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn get_printer(this: *const Self) -> AggregatePrinter<Self, U> {
-        AggregatePrinter::<
-            AggregateOfImpl1<TupleStringBasicStringI8, { RequireCustomCorpusType::No as i32 }, Inner0, T, U>,
-            U,
-        > {
-            domain: this,
-            inner: &raw const (*this).inner,
-            type_name: get_type_name_if_user_defined_string_tuple_4(),
-        }
-    }
-}
 
 #[cfg(feature = "unittests")]
 pub type AggregateOfImplFn = AggregateOfImpl1<
@@ -2470,6 +1382,178 @@ pub type AggregateOfImplModule = AggregateOfImpl1<
 >;
 
 #[cfg(feature = "unittests")]
+impl<T: Copy, const REQUIRE_CUSTOM: i32, U: Copy, V: Copy, W: Copy>
+    AggregateOfImpl1<
+        T,
+        REQUIRE_CUSTOM,
+        SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+        TupleList<list<W, allocator<W>>>,
+    >
+{
+    #[inline]
+    pub unsafe fn construct_move(&self, other: Ptr<Self>)
+    where
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
+        ContainerOfImplBase<
+            SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+            vector<U, allocator<U>>,
+            V,
+            list<W, allocator<W>>,
+        >: ConstructMove,
+    {
+        *self.p().cast::<DomainBase<Self, T, TupleList<list<W, allocator<W>>>>>().m() =
+            <DomainBase<
+                AggregateOfImpl1<
+                    T,
+                    REQUIRE_CUSTOM,
+                    SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+                    TupleList<list<W, allocator<W>>>,
+                >,
+                T,
+                TupleList<list<W, allocator<W>>>,
+            >>::new_move(other.cast());
+        self.inner.construct_move(other.inner.p());
+    }
+
+    #[inline]
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>)
+    where
+        VectorConstructTransaction<
+            TupleList<list<W, allocator<W>>>,
+            allocator<TupleList<list<W, allocator<W>>>>,
+            vector<TupleList<list<W, allocator<W>>>, allocator<TupleList<list<W, allocator<W>>>>>,
+        >: rt::Destroy,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
+        ContainerOfImplBase<
+            SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+            vector<U, allocator<U>>,
+            V,
+            list<W, allocator<W>>,
+        >: ConstructCopy,
+        __list_imp<W, allocator<W>>: CreateNode<W, W, Ptr<W>>,
+    {
+        *self.p().cast::<DomainBase<Self, T, TupleList<list<W, allocator<W>>>>>().m() =
+            <DomainBase<
+                AggregateOfImpl1<
+                    T,
+                    REQUIRE_CUSTOM,
+                    SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+                    TupleList<list<W, allocator<W>>>,
+                >,
+                T,
+                TupleList<list<W, allocator<W>>>,
+            >>::new_copy(other.cast());
+        self.inner.construct_copy(other.inner.p());
+    }
+
+    #[inline]
+    pub unsafe fn destroy(&self)
+    where
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
+        ContainerOfImplBase<
+            SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+            vector<U, allocator<U>>,
+            V,
+            list<W, allocator<W>>,
+        >: container_of_impl::Destroy_2,
+        __list_imp<W, allocator<W>>: DeleteNode<W, ()>,
+    {
+        self.inner.destroy();
+        <DomainBase<
+            AggregateOfImpl1<
+                T,
+                REQUIRE_CUSTOM,
+                SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+                TupleList<list<W, allocator<W>>>,
+            >,
+            T,
+            TupleList<list<W, allocator<W>>>,
+        >>::destroy(self);
+    }
+
+    #[inline]
+    pub unsafe fn construct(
+        &self,
+        p1: in_place_t,
+        inner: Ptr<SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>>,
+    ) where
+        DomainModel<Self, T>: rt::Destroy + domain_base::Construct<Self>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::New,
+        ContainerOfImplBase<
+            SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+            vector<U, allocator<U>>,
+            V,
+            list<W, allocator<W>>,
+        >: ConstructMove,
+    {
+        *self.p().cast::<DomainBase<Self, T, TupleList<list<W, allocator<W>>>>>().m() = <DomainBase<
+            AggregateOfImpl1<
+                T,
+                REQUIRE_CUSTOM,
+                SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+                TupleList<list<W, allocator<W>>>,
+            >,
+            T,
+            TupleList<list<W, allocator<W>>>,
+        >>::new();
+        self.inner.construct(inner);
+    }
+
+    #[inline]
+    pub unsafe fn init_bit_gen_ref(&self, ret: Ptr<TupleList<list<W, allocator<W>>>>, mut prng: BitGenRef)
+    where
+        list<W, allocator<W>>: rt::Destroy,
+        optional<
+            TupleList<list<W, allocator<W>>>,
+            __optional_move_base<
+                TupleList<list<W, allocator<W>>>,
+                __optional_destruct_base<TupleList<list<W, allocator<W>>>>,
+            >,
+        >: rt::Destroy,
+        vector<T, allocator<T>>: rt::Destroy,
+        __split_buffer<TupleList<list<W, allocator<W>>>>: rt::Destroy,
+        TupleList<list<W, allocator<W>>>: rt::Destroy,
+        optional<
+            list<W, allocator<W>>,
+            __optional_move_base<list<W, allocator<W>>, __optional_destruct_base<list<W, allocator<W>>>>,
+        >: rt::Destroy,
+        __list_imp<W, allocator<W>>: CreateNode<W, W, Ptr<W>> + DeleteNode<W, ()>,
+        SequenceContainerOfImplBase<vector<U, allocator<U>>, V, list<W, allocator<W>>>: Init<list<W, allocator<W>>>,
+        Ptr<T>: BindAggregate<tuple_1<Ptr<vector<U, allocator<U>>>>>,
+        ContainerOfImplBase<
+            SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+            vector<U, allocator<U>>,
+            V,
+            list<W, allocator<W>>,
+        >: FromValue<W, vector<U, allocator<U>>>,
+        Self: domain_base::ValidateCorpusValue<TupleList<list<W, allocator<W>>>>
+            + HasProbabilityToReturnSeed<T, TupleList<list<W, allocator<W>>>>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
+        AutodetectAggregatePrinter: PrintUserValue<T>,
+    {
+        {
+            rt::object!(optional<TupleList<list<W, allocator<W>>>, __optional_move_base<TupleList<list<W, allocator<W>>>, __optional_destruct_base<TupleList<list<W, allocator<W>>>>>>, mut seed = self.maybe_get_random_seed(prng));
+            if seed.to_bool() {
+                ret.construct_copy(seed.deref_mut());
+                return;
+            }
+        }
+        apply_move_2(
+            ret,
+            Ptr::to(&mut AggregateOfImplInitClosure_4::<
+                T,
+                REQUIRE_CUSTOM,
+                SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+            > {
+                prng: prng.p(),
+                _of: PhantomData,
+            }),
+            self.inner.p(),
+        );
+    }
+}
+
+#[cfg(feature = "unittests")]
 pub type AggregateOfImplModuleGraphSpec = AggregateOfImpl1<
     TupleModuleGraphSpec,
     { RequireCustomCorpusType::No as i32 },
@@ -2477,6 +1561,51 @@ pub type AggregateOfImplModuleGraphSpec = AggregateOfImpl1<
     TupleU8Tuple,
     TupleAggregateOfImpl<AggregateOfImplDriverActionSpec>,
 >;
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, U: Copy>
+    AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, TupleAggregateOfImpl<Inner0>>
+{
+    #[inline]
+    pub unsafe fn construct_move(&self, other: Ptr<Self>)
+    where
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
+        __tuple_leaf<0, Inner0>: crate::lib::tuple::ConstructMove,
+    {
+        *self.p().cast::<DomainBase<Self, T, U>>().m() =
+            <DomainBase<AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, TupleAggregateOfImpl<Inner0>>, T, U>>::new_move(
+                other.cast(),
+            );
+        self.inner.construct_move(other.inner.p());
+    }
+
+    #[inline]
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>)
+    where
+        VectorConstructTransaction<U, allocator<U>, vector<U, allocator<U>>>: rt::Destroy,
+        Ptr<U>: ConstructAtChunkSourceChunk<Ptr<U>, Ptr<U>, 0, 0, false>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
+        __tuple_leaf<0, Inner0>: crate::lib::tuple::ConstructCopy,
+    {
+        *self.p().cast::<DomainBase<Self, T, U>>().m() =
+            <DomainBase<AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, TupleAggregateOfImpl<Inner0>>, T, U>>::new_copy(
+                other.cast(),
+            );
+        self.inner.construct_copy(other.inner.p());
+    }
+
+    #[inline]
+    pub unsafe fn construct(&self, p1: in_place_t, inner: Ptr<Inner0>)
+    where
+        DomainModel<Self, T>: rt::Destroy + domain_base::Construct<Self>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::New,
+        __tuple_leaf<0, Inner0>: crate::lib::tuple::Construct<Inner0>,
+    {
+        *self.p().cast::<DomainBase<Self, T, U>>().m() =
+            <DomainBase<AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, TupleAggregateOfImpl<Inner0>>, T, U>>::new();
+        self.inner.construct(inner);
+    }
+}
 
 #[cfg(feature = "unittests")]
 pub type AggregateOfImplI32InRangeImplWasmOpcode = AggregateOfImpl4<
@@ -2491,7 +1620,7 @@ pub type AggregateOfImplI32InRangeImplWasmOpcode = AggregateOfImpl4<
 
 #[cfg(feature = "unittests")]
 pub type AggregateOfImplFloat32 = AggregateOfImpl3<
-    tuple::tuple<WasmOpcode, Float32, Float32>,
+    tuple<WasmOpcode, Float32, Float32>,
     { RequireCustomCorpusType::No as i32 },
     ElementOfImplWasmOpcode,
     Domain<Float32>,
@@ -2528,173 +1657,6 @@ pub type AggregateOfImplDriverActionKind = AggregateOfImpl<
     TupleElementOfImplCorpusTypeU8,
     TupleElementOfImplArbitraryImpl<ElementOfImpl<DriverActionKind>, ArbitraryImpl<u8>>,
 >;
-
-impl<T: Copy, Inner0: Copy, Inner1: Copy, U: Copy, V: Copy>
-    AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, Inner1, U, V>
-{
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn construct_copy_aggregate_of_impl_2(this: *mut Self, other: *const Self)
-    where
-        VectorConstructTransaction<U, allocator<U>, vector<U, allocator<U>>>: rt::Destroy,
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
-        V: ConstructCopyI32,
-    {
-        *(this as *mut DomainBase<Self, T, U>) = <DomainBase<
-            AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, Inner1, U, V>,
-            T,
-            U,
-        >>::new_copy_domain_base_4(
-            other as *const DomainBase<Self, T, U>
-        );
-        <V as ConstructCopyI32>::construct_copy(&raw mut (*this).inner, &raw const (*other).inner);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_2(this: *mut Self)
-    where
-        V: Destroy_4,
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
-    {
-        <V as Destroy_4>::destroy(&raw mut (*this).inner);
-        <DomainBase<AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, Inner1, U, V>, T, U>>::destroy(
-            this as *mut DomainBase<Self, T, U>,
-        );
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn init_bit_gen_ref_2<W: Copy, X: Copy>(this: *mut Self, mut prng: BitGenRef) -> U
-    where
-        __split_buffer<U>: rt::Destroy,
-        vector<T, allocator<T>>: rt::Destroy,
-        AggregateOfImplFromValueClosure<T, Self>:
-            CallWithUsize<optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>, (), (), (), (), ()>,
-        DomainBase<Self, T, U>: ReportBadSeedAndExit<T>,
-        Self: ValidateCorpusValue<U, (), (), (), (), ()> + HasProbabilityToReturnSeed_6<T, U>,
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
-        *mut V: GetCopyableAny<*mut Inner0, 0, Inner0, Inner1> + GetCopyableAny<*mut Inner1, 1, Inner0, Inner1>,
-        U: NewWith2Values<W, X>,
-        Inner0: Init<W>,
-        Inner1: Init<X>,
-    {
-        let mut seed = <DomainBase<
-            AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, Inner1, U, V>,
-            T,
-            U,
-        >>::maybe_get_random_seed_bit_gen_ref_10(this as *mut DomainBase<Self, T, U>, prng);
-        if optional_2::<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>::to_bool(&raw const seed) {
-            return *optional_2::<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>::deref_mut_2(&raw mut seed);
-        }
-        apply_move_9::<_, _, _, *mut Inner0, _, _, _, W, X>(
-            &mut AggregateOfImplInitClosure::<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, Inner1> {
-                prng: &raw mut prng,
-                _of: PhantomData,
-            },
-            &raw mut (*this).inner,
-        )
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn init_with_traversal_ctx_bit_gen_ref<W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy, T2_2: Copy>(
-        ret: *mut StatusOr<U>,
-        this: *mut Self,
-        mut prng: BitGenRef,
-        ctx: *mut InitTraversalContext<Self>,
-    ) where
-        __split_buffer<U>: rt::Destroy,
-        vector<T, allocator<T>>: rt::Destroy,
-        InitTraversalContext<Inner0>: rt::Destroy,
-        StatusOr<W, Y>: rt::Destroy + Ok + Status,
-        InitTraversalContext<Inner1>: rt::Destroy,
-        StatusOr<X, T2>: rt::Destroy + Ok + Status,
-        DomainBase<Self, T, U>: ReportBadSeedAndExit<T>,
-        Self: ValidateCorpusValue<U, (), (), (), (), ()> + HasProbabilityToReturnSeed_6<T, U>,
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
-        __tuple_leaf<0, optional<W>>: tuple::New,
-        __tuple_leaf<1, optional<X>>: tuple::New,
-        DomainBase<Inner0, Z, W, vector<W, allocator<W>>, vector<Z, allocator<Z>>>:
-            InitWithTraversalCtx<W, Y, InitTraversalContext<Inner0>, ()>,
-        *mut V: GetCopyableAny<*mut Inner0, 0, Inner0, Inner1> + GetCopyableAny<*mut Inner1, 1, Inner0, Inner1>,
-        OperatorBase<W>: Deref<W>,
-        DomainBase<Inner1, T2_2, X, vector<X, allocator<X>>, vector<T2_2, allocator<T2_2>>>:
-            InitWithTraversalCtx<X, T2, InitTraversalContext<Inner1>, ()>,
-        OperatorBase<X>: Deref<X>,
-        U: NewWith2Values<W, X>,
-        AggregateOfImplFromValueClosure<T, Self>:
-            CallWithUsize<optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>, (), (), (), (), ()>,
-    {
-        fuzztest_return_if_not_ok!(ctx, ret);
-        let mut seed = <DomainBase<
-            AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, Inner1, U, V>,
-            T,
-            U,
-        >>::maybe_get_random_seed_bit_gen_ref_10(this as *mut DomainBase<Self, T, U>, prng);
-        if optional_2::<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>::to_bool(&raw const seed) {
-            StatusOr::construct_from_value_3(
-                ret,
-                *optional_2::<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>::deref_move(&raw mut seed),
-            );
-            return;
-        }
-        apply_index_2_2::<_, _, W, X, Y, Z, T2, T2_2, T2>(
-            ret,
-            AggregateOfImplInitWithTraversalCtxClosure_2::<
-                AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, Inner1, U, V>,
-            > {
-                this_: this,
-                prng: &raw mut prng,
-                ctx,
-            },
-        );
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn from_value_2(
-        this: *const Self,
-        value: *const T,
-    ) -> optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>
-    where
-        AggregateOfImplFromValueClosure<T, Self>:
-            CallWithUsize<optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>, (), (), (), (), ()>,
-    {
-        apply_index_2_3::<
-            AggregateOfImplFromValueClosure<
-                T,
-                AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, Inner1, U, V>,
-            >,
-            optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>,
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(AggregateOfImplFromValueClosure::<
-            T,
-            AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, Inner1, U, V>,
-        > {
-            value,
-            this_: this,
-        })
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn parse_corpus_ir_object<W: Copy, X: Copy, Y: Copy>(
-        this: *const Self,
-        obj: *const IRObject,
-    ) -> optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>
-    where
-        ParseWithDomainTupleClosure0<Inner0, Inner1>: CallU8<W, X, U, optional<X>>,
-        Inner0: ParseCorpus_2<W, (), ()>,
-        *const V: GetElementOfImpl<Inner0, 0, Inner0, Inner1> + GetElementOfImpl<Inner1, 1, Inner0, Inner1>,
-        IRObject: ToCorpus<X>,
-    {
-        parse_with_domain_tuple_tuple::<_, _, 2, Inner0, Inner1, W, X, Y>(&raw const (*this).inner, obj, 0)
-    }
-}
 
 #[cfg(feature = "unittests")]
 pub type AggregateOfImplU8 = AggregateOfImpl<
@@ -2783,7 +1745,7 @@ pub type AggregateOfImpl_2 = AggregateOfImpl1<
     NumType,
     { RequireCustomCorpusType::Yes as i32 },
     ElementOfImpl<ValueType>,
-    tuple_1_4,
+    tuple_1_3,
     TupleValueTypeElementOfImpl,
 >;
 
@@ -2805,352 +1767,318 @@ pub type AggregateOfImplFieldType = AggregateOfImpl1<
     TupleList<list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>>,
 >;
 
-pub trait Destroy: Sized {
-    unsafe fn destroy(this: *mut Self);
-}
-
-pub trait Destroy_3: Sized {
-    unsafe fn destroy(this: *mut Self);
-}
-
-pub trait Destroy_2: Sized {
-    unsafe fn destroy(this: *mut Self);
-}
-
-pub trait Destroy_4: Sized {
-    unsafe fn destroy(this: *mut Self);
-}
-
-pub trait ConstructCopy: Sized {
-    unsafe fn construct_copy(this: *mut Self, other: *const Self);
-}
-
-pub trait ConstructCopyValue: Sized {
-    unsafe fn construct_copy(this: *mut Self, other: *const Self);
-}
-
-pub trait ConstructCopyArbitraryImpl: Sized {
-    unsafe fn construct_copy(this: *mut Self, other: *const Self);
-}
-
-pub trait ConstructCopyI32: Sized {
-    unsafe fn construct_copy(this: *mut Self, other: *const Self);
-}
-
-pub trait ConstructMove: Sized {
-    unsafe fn construct_move(this: *mut Self, other: *mut Self);
-}
-
-pub trait ConstructMoveI32: Sized {
-    unsafe fn construct_move(this: *mut Self, other: *mut Self);
-}
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplI32ArbitraryImpl as ConstructCopySimd128: construct_copy(&self, other: Ptr<AggregateOfImplI32ArbitraryImpl>) = Self::construct_copy_i32);
 
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplI32ArbitraryImpl as Ctor<*const AggregateOfImplI32ArbitraryImpl, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy_i32_array);
-
 impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, U: Copy>
-    Ctor<
-        *mut AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>,
-        0,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-    > for AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>
+    Ctor<(), (), (), (), (), (), (), (), (), (), (), ()>
+    for AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>
 where
     __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
-    TupleImplUsize_2<Inner0, Inner1, Inner2, Inner3>: tuple::ConstructMove,
+    TupleImplUsize_2<Inner0, Inner1, Inner2, Inner3>: ConstructMoveUsize_2,
 {
     #[inline(always)]
-    unsafe fn ctor(this: *mut Self, other: *mut Self) {
-        AggregateOfImpl4::<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>::construct_move(this, other)
+    unsafe fn ctor(&self, other: Ptr<AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>>) {
+        AggregateOfImpl4::<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>::construct_move(self, other)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, U: Copy, V: Copy> Dtor<(), (), (), 0, 0, 0>
-    for AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner1, ArbitraryImpl<U>, V>
-where
-    __policy_func<unsafe fn(*mut vector<U, allocator<U>>, *const __policy_storage)>: functional::Destroy,
-    Inner1: Dtor<(), (), (), 0, 0, 0>,
-    Inner0: Dtor<(), (), (), 0, 0, 0>,
-    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
-{
-    #[inline(always)]
-    unsafe fn dtor(this: *mut Self) {
-        AggregateOfImpl4::<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner1, ArbitraryImpl<U>, V>::destroy(this)
-    }
-}
-
+rt::forward!(AggregateOfImplI32ArbitraryImpl as domain_type_erasure::Destroy_2: destroy(&self) = Self::destroy_2);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8InRangeImplU8 as Ctor<*const AggregateOfImplU8InRangeImplU8, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(AggregateOfImplOpKind as domain_type_erasure::Destroy_2: destroy(&self) = Self::destroy_2);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8InRangeImplU8 as Ctor<*mut AggregateOfImplU8InRangeImplU8, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(AggregateOfImplSimd128 as Ctor<(), (), (), (), (), (), (), (), (), (), (), ()>: ctor(&self, other: Ptr<AggregateOfImplSimd128>) = Self::construct_move);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8InRangeImplU8 as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
+rt::forward!(AggregateOfImplSimd128 as ConstructCopyString: construct_copy(&self, other: Ptr<AggregateOfImplSimd128>) = Self::construct_copy);
 #[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
-    Ctor<
-        *const AggregateOfImpl<T, { RequireCustomCorpusType::No as i32 }, U, Domain<V>, W, X>,
-        0,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-    > for AggregateOfImpl<T, { RequireCustomCorpusType::No as i32 }, U, Domain<V>, W, X>
-where
-    VectorConstructTransaction<W, allocator<W>, vector<W, allocator<W>>>: rt::Destroy,
-    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
-    X: ConstructCopy,
-    W: NewWithZone<*const W, (), false, (), (), false>,
-{
-    #[inline(always)]
-    unsafe fn ctor(this: *mut Self, other: *const Self) {
-        AggregateOfImpl::<T, { RequireCustomCorpusType::No as i32 }, U, Domain<V>, W, X>::construct_copy(this, other)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplStringStringSequenceContainerOfImpl as Ctor<*const AggregateOfImplStringStringSequenceContainerOfImpl, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplI32Vector as Ctor<*const AggregateOfImplI32Vector, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
-
-impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, U: Copy, V: Copy>
-    Ctor<*mut AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>, 0, (), (), (), (), (), (), (), (), (), ()>
-    for AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>
-where
-    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
-    V: ConstructMoveI32,
-{
-    #[inline(always)]
-    unsafe fn ctor(this: *mut Self, other: *mut Self) {
-        AggregateOfImpl::<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>::construct_move(this, other)
-    }
-}
-
-#[cfg(not(feature = "libv8.so"))]
-impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, U: Copy, V: Copy> Dtor<(), (), (), 0, 0, 0>
-    for AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>
-where
-    V: Destroy_3,
-    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
-    U: Dtor<(), (), (), 0, 0, 0>,
-{
-    #[inline(always)]
-    unsafe fn dtor(this: *mut Self) { AggregateOfImpl::<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>::destroy(this) }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplSimd128DomainSimd128 as Ctor<*const AggregateOfImplSimd128DomainSimd128, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy_simd128);
+rt::forward!(AggregateOfImplSimd128 as container_of_impl::Destroy_3: destroy(&self) = Self::destroy);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, Inner2: Copy, U: Copy, V: Copy, W: Copy>
-    Ctor<
-        *mut AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>,
-        0,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-    > for AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>
+    Ctor<(), (), (), (), (), (), (), (), (), (), (), ()>
+    for AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>
 where
     __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
-    tuple::tuple<Inner0, Inner1, Inner2>:
-        Ctor<*mut tuple::tuple<Inner0, Inner1, Inner2>, 0, (), (), (), (), (), (), (), (), (), ()>,
+    __tuple_impl_3<Inner0, Inner1, Inner2>: ConstructMoveUsize,
 {
     #[inline(always)]
-    unsafe fn ctor(this: *mut Self, other: *mut Self) {
-        AggregateOfImpl3::<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>::construct_move(this, other)
+    unsafe fn ctor(&self, other: Ptr<AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>>) {
+        AggregateOfImpl3::<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>::construct_move(self, other)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplSimd128DomainSimd128Domain as Ctor<*const AggregateOfImplSimd128DomainSimd128Domain, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy> domain_type_erasure::Destroy_3
+    for AggregateOfImpl3<T, { RequireCustomCorpusType::No as i32 }, U, V, W, X, Y, Z>
+where
+    __tuple_impl_3<U, V, W>: Destroy_2,
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
+    __tuple_impl_3<X, Y, Z>: Destroy_2,
+{
+    #[inline(always)]
+    unsafe fn destroy(&self) {
+        AggregateOfImpl3::<T, { RequireCustomCorpusType::No as i32 }, U, V, W, X, Y, Z>::destroy(self)
+    }
+}
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>
-    Ctor<
-        *const AggregateOfImpl4<
-            tuple_4<T, U, i32, bool>,
-            { RequireCustomCorpusType::No as i32 },
-            V,
-            W,
-            InRangeImpl<i32>,
-            ArbitraryImplBool,
-            tuple_4<X, Y, i32, bool>,
-        >,
-        0,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-    >
-    for AggregateOfImpl4<
-        tuple_4<T, U, i32, bool>,
-        { RequireCustomCorpusType::No as i32 },
-        V,
-        W,
-        InRangeImpl<i32>,
-        ArbitraryImplBool,
-        tuple_4<X, Y, i32, bool>,
-    >
+rt::forward!(AggregateOfImplDriverActionSpec as domain_type_erasure::Destroy_3: destroy(&self) = Self::destroy);
+
+#[cfg(feature = "unittests")]
+impl<
+    T: Copy,
+    const REQUIRE_CUSTOM: i32,
+    Inner0: Copy,
+    Inner1: Copy,
+    Inner2: Copy,
+    Inner3: Copy,
+    U: Copy,
+    V: Copy,
+    W: Copy,
+    X: Copy,
+> ConstructCopySimd128 for AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, tuple_4<U, V, W, X>>
 where
     VectorConstructTransaction<
-        tuple_4<X, Y, i32, bool>,
-        allocator<tuple_4<X, Y, i32, bool>>,
-        vector<tuple_4<X, Y, i32, bool>, allocator<tuple_4<X, Y, i32, bool>>>,
+        tuple_4<U, V, W, X>,
+        allocator<tuple_4<U, V, W, X>>,
+        vector<tuple_4<U, V, W, X>, allocator<tuple_4<U, V, W, X>>>,
     >: rt::Destroy,
-    __policy_func<
-        unsafe fn(*mut vector<tuple_4<T, U, i32, bool>, allocator<tuple_4<T, U, i32, bool>>>, *const __policy_storage),
-    >: NewCopy,
-    TupleImplUsize_2<V, W, InRangeImpl<i32>, ArbitraryImplBool>: tuple::ConstructCopy,
-    TupleImplUsize_2<X, Y, i32, bool>: tuple::NewCopy,
+    Ptr<tuple_4<U, V, W, X>>:
+        ConstructAtChunkSourceChunk<Ptr<tuple_4<U, V, W, X>>, Ptr<tuple_4<U, V, W, X>>, 0, 0, false>,
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
+    TupleImplUsize_2<Inner0, Inner1, Inner2, Inner3>: ConstructCopyUsize_2,
 {
     #[inline(always)]
-    unsafe fn ctor(this: *mut Self, other: *const Self) {
-        AggregateOfImpl4::<
-            tuple_4<T, U, i32, bool>,
-            { RequireCustomCorpusType::No as i32 },
-            V,
-            W,
-            InRangeImpl<i32>,
-            ArbitraryImplBool,
-            tuple_4<X, Y, i32, bool>,
-        >::construct_copy(this, other)
+    unsafe fn construct_copy(
+        &self,
+        other: Ptr<AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, tuple_4<U, V, W, X>>>,
+    ) {
+        AggregateOfImpl4::<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, tuple_4<U, V, W, X>>::construct_copy(
+            self, other,
+        )
     }
 }
 
-impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, U: Copy, V: Copy>
-    Ctor<*mut AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>, 0, (), (), (), (), (), (), (), (), (), ()>
-    for AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplSimd128DomainSimd128Domain as domain_type_erasure::Destroy_2: destroy(&self) = Self::destroy);
+
+#[cfg(feature = "unittests")]
+impl<
+    T: Copy,
+    U: Copy,
+    V: Copy,
+    W: Copy,
+    X: Copy,
+    Y: Copy,
+    Z: Copy,
+    T2: Copy,
+    T2_2: Copy,
+    T2_3: Copy,
+    T2_4: Copy,
+    T2_5: Copy,
+> domain_type_erasure::Destroy_2
+    for AggregateOfImpl4<
+        tuple_4<T, U, V, W>,
+        { RequireCustomCorpusType::No as i32 },
+        X,
+        Y,
+        Z,
+        T2,
+        tuple_4<T2_2, T2_3, T2_4, T2_5>,
+    >
+where
+    TupleImplUsize_2<X, Y, Z, T2>: Destroy_3,
+    __policy_func<unsafe fn(*mut vector<tuple_4<T, U, V, W>, allocator<tuple_4<T, U, V, W>>>, *const __policy_storage)>:
+        functional::Destroy,
+    TupleImplUsize_2<T2_2, T2_3, T2_4, T2_5>: Destroy_3,
+{
+    #[inline(always)]
+    unsafe fn destroy(&self) {
+        AggregateOfImpl4::<
+            tuple_4<T, U, V, W>,
+            { RequireCustomCorpusType::No as i32 },
+            X,
+            Y,
+            Z,
+            T2,
+            tuple_4<T2_2, T2_3, T2_4, T2_5>,
+        >::destroy(self)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplStringValue as Ctor<(), (), (), (), (), (), (), (), (), (), (), ()>: ctor(&self, other: Ptr<AggregateOfImplStringValue>) = Self::construct_move);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplStringValue as ConstructCopyString: construct_copy(&self, other: Ptr<AggregateOfImplStringValue>) = Self::construct_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplStringValue as container_of_impl::Destroy_3: destroy(&self) = Self::destroy);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplI32 as domain_type_erasure::Destroy: destroy(&self) = Self::destroy);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplI32Set as container_of_impl::Destroy_3: destroy(&self) = Self::destroy);
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, const REQUIRE_CUSTOM: i32, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy>
+    Ctor<(), (), (), (), (), (), (), (), (), (), (), ()>
+    for AggregateOfImpl<
+        T,
+        REQUIRE_CUSTOM,
+        SequenceContainerOfImpl<U, V, W, X, Y>,
+        SequenceContainerOfImpl<U, V, W, X, Y>,
+        Z,
+        TupleSequenceContainerOfImpl<SequenceContainerOfImpl<U, V, W, X, Y>>,
+    >
 where
     __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
-    V: ConstructMove,
+    ContainerOfImplBase<SequenceContainerOfImpl<U, V, W, X, Y>, U, V, W, X, Y>: ConstructMove,
 {
     #[inline(always)]
-    unsafe fn ctor(this: *mut Self, other: *mut Self) {
-        AggregateOfImpl1::<T, REQUIRE_CUSTOM, Inner0, U, V>::construct_move(this, other)
+    unsafe fn ctor(
+        &self,
+        other: Ptr<
+            AggregateOfImpl<
+                T,
+                REQUIRE_CUSTOM,
+                SequenceContainerOfImpl<U, V, W, X, Y>,
+                SequenceContainerOfImpl<U, V, W, X, Y>,
+                Z,
+                TupleSequenceContainerOfImpl<SequenceContainerOfImpl<U, V, W, X, Y>>,
+            >,
+        >,
+    ) {
+        AggregateOfImpl::<
+            T,
+            REQUIRE_CUSTOM,
+            SequenceContainerOfImpl<U, V, W, X, Y>,
+            SequenceContainerOfImpl<U, V, W, X, Y>,
+            Z,
+            TupleSequenceContainerOfImpl<SequenceContainerOfImpl<U, V, W, X, Y>>,
+        >::construct_move(self, other)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplI32Set as Ctor<*const AggregateOfImplI32Set, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy_aggregate_of_impl);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplValType as Ctor<*const AggregateOfImplValType, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy_aggregate_of_impl);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplSubType as Ctor<*const AggregateOfImplSubType, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy_aggregate_of_impl);
-
-#[cfg(feature = "unittests")]
-impl<T: Copy>
-    Ctor<
-        *const AggregateOfImpl3<
-            tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-            { RequireCustomCorpusType::No as i32 },
-            InGrammarImpl,
-            Domain<Flags<i32, i32, i32>>,
-            Domain<vector<T, allocator<T>>>,
-            ASTNode,
-        >,
-        0,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-    >
-    for AggregateOfImpl3<
-        tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-        { RequireCustomCorpusType::No as i32 },
-        InGrammarImpl,
-        Domain<Flags<i32, i32, i32>>,
-        Domain<vector<T, allocator<T>>>,
-        ASTNode,
+impl<T: Copy, const REQUIRE_CUSTOM: i32, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy> ConstructCopyString
+    for AggregateOfImpl<
+        T,
+        REQUIRE_CUSTOM,
+        SequenceContainerOfImpl<U, V, W, X, Y>,
+        SequenceContainerOfImpl<U, V, W, X, Y>,
+        Z,
+        TupleSequenceContainerOfImpl<SequenceContainerOfImpl<U, V, W, X, Y>>,
     >
 where
-    unique_ptr<
-        TypedDomainConcept<vector<T, allocator<T>>>,
-        default_delete<TypedDomainConcept<vector<T, allocator<T>>>>,
-    >: rt::Destroy,
-    __policy_func<
-        unsafe fn(
-            *mut vector<
-                tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-                allocator<tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>>,
-            >,
-            *const __policy_storage,
-        ),
-    >: NewCopy,
+    VectorConstructTransaction<Z, allocator<Z>, vector<Z, allocator<Z>>>: rt::Destroy,
+    Ptr<Z>: ConstructAtChunkSourceChunk<Ptr<Z>, Ptr<Z>, 0, 0, false>,
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
+    ContainerOfImplBase<SequenceContainerOfImpl<U, V, W, X, Y>, U, V, W, X, Y>: ConstructCopy,
 {
     #[inline(always)]
-    unsafe fn ctor(this: *mut Self, other: *const Self) {
-        <AggregateOfImpl3<
-            tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-            { RequireCustomCorpusType::No as i32 },
-            InGrammarImpl,
-            Domain<Flags<i32, i32, i32>>,
-            Domain<vector<T, allocator<T>>>,
-            ASTNode,
-        >>::construct_copy(this, other)
+    unsafe fn construct_copy(
+        &self,
+        other: Ptr<
+            AggregateOfImpl<
+                T,
+                REQUIRE_CUSTOM,
+                SequenceContainerOfImpl<U, V, W, X, Y>,
+                SequenceContainerOfImpl<U, V, W, X, Y>,
+                Z,
+                TupleSequenceContainerOfImpl<SequenceContainerOfImpl<U, V, W, X, Y>>,
+            >,
+        >,
+    ) {
+        AggregateOfImpl::<
+            T,
+            REQUIRE_CUSTOM,
+            SequenceContainerOfImpl<U, V, W, X, Y>,
+            SequenceContainerOfImpl<U, V, W, X, Y>,
+            Z,
+            TupleSequenceContainerOfImpl<SequenceContainerOfImpl<U, V, W, X, Y>>,
+        >::construct_copy(self, other)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplDriverActionSpec as Ctor<*const AggregateOfImplDriverActionSpec, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
+impl<T: Copy, const REQUIRE_CUSTOM: i32, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy>
+    container_of_impl::Destroy_3
+    for AggregateOfImpl<
+        T,
+        REQUIRE_CUSTOM,
+        SequenceContainerOfImpl<U, V, W, X, Y>,
+        SequenceContainerOfImpl<U, V, W, X, Y>,
+        Z,
+        TupleSequenceContainerOfImpl<SequenceContainerOfImpl<U, V, W, X, Y>>,
+    >
+where
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
+    ContainerOfImplBase<SequenceContainerOfImpl<U, V, W, X, Y>, U, V, W, X, Y>: container_of_impl::Destroy_2,
+    Ptr<Z>: DestroyAt<()>,
+{
+    #[inline(always)]
+    unsafe fn destroy(&self) {
+        AggregateOfImpl::<
+            T,
+            REQUIRE_CUSTOM,
+            SequenceContainerOfImpl<U, V, W, X, Y>,
+            SequenceContainerOfImpl<U, V, W, X, Y>,
+            Z,
+            TupleSequenceContainerOfImpl<SequenceContainerOfImpl<U, V, W, X, Y>>,
+        >::destroy(self)
+    }
+}
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, const N: i32, U: Copy, V: Copy, W: Copy>
-    Ctor<
-        *const AggregateOfImpl1<
-            T,
-            N,
-            SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-            TupleList<list<W, allocator<W>>>,
-        >,
-        0,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-    >
+rt::forward!(AggregateOfImplStringStringBasicString as domain_type_erasure::Destroy: destroy(&self) = Self::destroy);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplFn as domain_type_erasure::Destroy: destroy(&self) = Self::destroy);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplI32Vector as container_of_impl::Destroy_3: destroy(&self) = Self::destroy);
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, const REQUIRE_CUSTOM: i32, U: Copy, V: Copy, W: Copy> domain_core::ConstructMove
     for AggregateOfImpl1<
         T,
-        N,
+        REQUIRE_CUSTOM,
+        SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+        TupleList<list<W, allocator<W>>>,
+    >
+where
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
+    ContainerOfImplBase<
+        SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+        vector<U, allocator<U>>,
+        V,
+        list<W, allocator<W>>,
+    >: ConstructMove,
+{
+    #[inline(always)]
+    unsafe fn construct_move(
+        &self,
+        other: Ptr<
+            AggregateOfImpl1<
+                T,
+                REQUIRE_CUSTOM,
+                SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+                TupleList<list<W, allocator<W>>>,
+            >,
+        >,
+    ) {
+        <AggregateOfImpl1<
+            T,
+            REQUIRE_CUSTOM,
+            SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+            TupleList<list<W, allocator<W>>>,
+        >>::construct_move(self, other)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, const REQUIRE_CUSTOM: i32, U: Copy, V: Copy, W: Copy> ConstructCopyModule
+    for AggregateOfImpl1<
+        T,
+        REQUIRE_CUSTOM,
         SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
         TupleList<list<W, allocator<W>>>,
     >
@@ -3161,59 +2089,303 @@ where
         vector<TupleList<list<W, allocator<W>>>, allocator<TupleList<list<W, allocator<W>>>>>,
     >: rt::Destroy,
     __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
-    SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>: Ctor<
-            *const SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-            0,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >,
-    list<W, allocator<W>>: Ctor<*const list<W, allocator<W>>, 0, (), (), (), (), (), (), (), (), (), ()>,
+    ContainerOfImplBase<
+        SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+        vector<U, allocator<U>>,
+        V,
+        list<W, allocator<W>>,
+    >: ConstructCopy,
+    __list_imp<W, allocator<W>>: CreateNode<W, W, Ptr<W>>,
 {
     #[inline(always)]
-    unsafe fn ctor(this: *mut Self, other: *const Self) {
+    unsafe fn construct_copy(
+        &self,
+        other: Ptr<
+            AggregateOfImpl1<
+                T,
+                REQUIRE_CUSTOM,
+                SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+                TupleList<list<W, allocator<W>>>,
+            >,
+        >,
+    ) {
         <AggregateOfImpl1<
             T,
-            N,
+            REQUIRE_CUSTOM,
             SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
             TupleList<list<W, allocator<W>>>,
-        >>::construct_copy(this, other)
+        >>::construct_copy(self, other)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplModuleGraphSpec as Ctor<*const AggregateOfImplModuleGraphSpec, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplDriverActionKind as Ctor<*const AggregateOfImplDriverActionKind, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy_aggregate_of_impl_2);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8 as Ctor<*const AggregateOfImplU8, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy_aggregate_of_impl_2);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplDriverActionSpec as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8InRangeImplSourceModuleSpec as Ctor<*const AggregateOfImplU8InRangeImplSourceModuleSpec, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8InRangeImplSourceModuleSpec as Ctor<*mut AggregateOfImplU8InRangeImplSourceModuleSpec, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8InRangeImplSourceModuleSpec as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplOpKind as Ctor<*const AggregateOfImplOpKind, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy_stmt_spec);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8ArbitraryImpl as Ctor<*const AggregateOfImplU8ArbitraryImpl, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy_then_export_spec);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplYes as Ctor<*const AggregateOfImplYes, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy_array_type);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplConstructorOfClosure as Ctor<*const AggregateOfImplConstructorOfClosure, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy_field_type);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFieldType as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy_struct_type);
+impl<T: Copy, const REQUIRE_CUSTOM: i32, U: Copy, V: Copy, W: Copy> domain_type_erasure::Destroy
+    for AggregateOfImpl1<
+        T,
+        REQUIRE_CUSTOM,
+        SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+        TupleList<list<W, allocator<W>>>,
+    >
+where
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
+    ContainerOfImplBase<
+        SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+        vector<U, allocator<U>>,
+        V,
+        list<W, allocator<W>>,
+    >: container_of_impl::Destroy_2,
+    __list_imp<W, allocator<W>>: DeleteNode<W, ()>,
+{
+    #[inline(always)]
+    unsafe fn destroy(&self) {
+        <AggregateOfImpl1<
+            T,
+            REQUIRE_CUSTOM,
+            SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+            TupleList<list<W, allocator<W>>>,
+        >>::destroy(self)
+    }
+}
 
-#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "unittests")]
+impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, U: Copy> domain_core::ConstructMove
+    for AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, TupleAggregateOfImpl<Inner0>>
+where
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
+    __tuple_leaf<0, Inner0>: crate::lib::tuple::ConstructMove,
+{
+    #[inline(always)]
+    unsafe fn construct_move(
+        &self,
+        other: Ptr<AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, TupleAggregateOfImpl<Inner0>>>,
+    ) {
+        AggregateOfImpl1::<T, REQUIRE_CUSTOM, Inner0, U, TupleAggregateOfImpl<Inner0>>::construct_move(self, other)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, U: Copy> ConstructCopyModule
+    for AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, TupleAggregateOfImpl<Inner0>>
+where
+    VectorConstructTransaction<U, allocator<U>, vector<U, allocator<U>>>: rt::Destroy,
+    Ptr<U>: ConstructAtChunkSourceChunk<Ptr<U>, Ptr<U>, 0, 0, false>,
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
+    __tuple_leaf<0, Inner0>: crate::lib::tuple::ConstructCopy,
+{
+    #[inline(always)]
+    unsafe fn construct_copy(
+        &self,
+        other: Ptr<AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, TupleAggregateOfImpl<Inner0>>>,
+    ) {
+        AggregateOfImpl1::<T, REQUIRE_CUSTOM, Inner0, U, TupleAggregateOfImpl<Inner0>>::construct_copy(self, other)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplModuleGraphSpec as domain_type_erasure::Destroy: destroy(&self) = Self::destroy);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplWasmOpcode as container_of_impl::Destroy_3: destroy(&self) = Self::destroy);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplDriverActionKind as Ctor<(), (), (), (), (), (), (), (), (), (), (), ()>: ctor(&self, other: Ptr<AggregateOfImplDriverActionKind>) = Self::construct_move);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplDriverActionKind as ConstructCopyString: construct_copy(&self, other: Ptr<AggregateOfImplDriverActionKind>) = Self::construct_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplDriverActionKind as container_of_impl::Destroy_3: destroy(&self) = Self::destroy);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplU8 as Ctor<(), (), (), (), (), (), (), (), (), (), (), ()>: ctor(&self, other: Ptr<AggregateOfImplU8>) = Self::construct_move);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplU8 as ConstructCopyString: construct_copy(&self, other: Ptr<AggregateOfImplU8>) = Self::construct_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplU8 as container_of_impl::Destroy_3: destroy(&self) = Self::destroy);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplU8InRangeImplSourceModuleSpec as Ctor<(), (), (), (), (), (), (), (), (), (), (), ()>: ctor(&self, other: Ptr<AggregateOfImplU8InRangeImplSourceModuleSpec>) = Self::construct_move);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplU8ArbitraryImpl as domain_type_erasure::Destroy_3: destroy(&self) = Self::destroy_then_export_spec);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplYes as domain_type_erasure::Destroy: destroy(&self) = Self::destroy);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplConstructorOfClosure as Ctor<(), (), (), (), (), (), (), (), (), (), (), ()>: ctor(&self, other: Ptr<AggregateOfImplConstructorOfClosure>) = Self::construct_move);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplConstructorOfClosure as ConstructCopyString: construct_copy(&self, other: Ptr<AggregateOfImplConstructorOfClosure>) = Self::construct_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplConstructorOfClosure as container_of_impl::Destroy_3: destroy(&self) = Self::destroy);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImpl_2 as domain_core::ConstructMove: construct_move(&self, other: Ptr<AggregateOfImpl_2>) = Self::construct_move);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImpl_2 as ConstructCopyModule: construct_copy(&self, other: Ptr<AggregateOfImpl_2>) = Self::construct_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImpl_2 as domain_type_erasure::Destroy: destroy(&self) = Self::destroy);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplSubType as ConstructCopyString: construct_copy(&self, other: Ptr<AggregateOfImplSubType>) = Self::construct_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplSubType as Ctor<(), (), (), (), (), (), (), (), (), (), (), ()>: ctor(&self, other: Ptr<AggregateOfImplSubType>) = Self::construct_move);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplSubType as container_of_impl::Destroy_3: destroy(&self) = Self::destroy);
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, Inner0: Copy, Inner1: Copy, U: Copy, V: Copy>
+    AggregateOfImpl<T, { RequireCustomCorpusType::No as i32 }, Inner0, Inner1, U, V>
+{
+    #[inline]
+    pub unsafe fn init(&self, ret: Ptr<U>, mut prng: BitGenRef)
+    where
+        vector<T, allocator<T>>: rt::Destroy,
+        optional<U, __optional_move_base<U, __optional_destruct_base<U>>>: rt::Destroy,
+        DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>: WithSeeds<T, Self>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
+        Self: HasProbabilityToReturnSeed_4<T, U>,
+        U: NewWithZone<Ptr<U>, false, (), (), (), false>,
+        AggregateOfImplInitClosure_2<T, { RequireCustomCorpusType::No as i32 }, Inner0, Inner1>:
+            CallWith2Inner<U, Inner0, Inner1>,
+        Ptr<V>: Get<Inner0, 0, Inner0, Inner1> + Get<Inner1, 1, Inner0, Inner1>,
+    {
+        {
+            rt::object!(optional<U, __optional_move_base<U, __optional_destruct_base<U>>>, mut seed = self.maybe_get_random_seed_bit_gen_ref_4(prng));
+            if seed.to_bool() {
+                *ret.m() = <U as NewWithZone<Ptr<U>, false, (), (), (), false>>::new(seed.deref_mut());
+                return;
+            }
+        }
+        apply_move_4::<_, _, _, Inner0, Inner1>(
+            ret,
+            Ptr::to(&mut AggregateOfImplInitClosure_2::<T, { RequireCustomCorpusType::No as i32 }, Inner0, Inner1> {
+                prng: prng.p(),
+                _of: PhantomData,
+            }),
+            self.inner.p(),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn init_with_traversal_ctx(
+        &self,
+        ret: Ptr<StatusOr<U>>,
+        mut prng: BitGenRef,
+        ctx: Ptr<InitTraversalContext<Self>>,
+    ) where
+        vector<T, allocator<T>>: rt::Destroy,
+        optional<U, __optional_move_base<U, __optional_destruct_base<U>>>: rt::Destroy,
+        DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>: WithSeeds<T, Self>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
+        Self: HasProbabilityToReturnSeed_4<T, U>,
+        U: NewWithZone<Ptr<U>, false, (), (), (), false>,
+        StatusOr<U>: ConstructInPlaceT<U>,
+        AggregateOfImplInitWithTraversalCtxClosure<Self>: CallWithIsAndIs<U, (), ()>,
+    {
+        fuzztest_return_if_not_ok!(ctx, ret);
+        {
+            rt::object!(optional<U, __optional_move_base<U, __optional_destruct_base<U>>>, mut seed = self.maybe_get_random_seed_bit_gen_ref_4(prng));
+            if seed.to_bool() {
+                ret.construct_from_value_2(seed.deref_move());
+                return;
+            }
+        }
+        apply_index_2::<
+            AggregateOfImplInitWithTraversalCtxClosure<
+                AggregateOfImpl<T, { RequireCustomCorpusType::No as i32 }, Inner0, Inner1, U, V>,
+            >,
+            StatusOr<U>,
+            (),
+            (),
+            (),
+        >(
+            ret,
+            AggregateOfImplInitWithTraversalCtxClosure::<
+                AggregateOfImpl<T, { RequireCustomCorpusType::No as i32 }, Inner0, Inner1, U, V>,
+            > {
+                this_: self.p(),
+                prng: prng.p(),
+                ctx,
+            },
+        );
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, Inner0: Copy, Inner1: Copy, Inner2: Copy, U: Copy, V: Copy, W: Copy>
+    AggregateOfImpl3<T, { RequireCustomCorpusType::No as i32 }, Inner0, Inner1, Inner2, U, V, W>
+{
+    #[inline]
+    pub unsafe fn init(&self, ret: Ptr<tuple<U, V, W>>, mut prng: BitGenRef)
+    where
+        vector<T, allocator<T>>: rt::Destroy,
+        optional<tuple<U, V, W>, __optional_move_base<tuple<U, V, W>, __optional_destruct_base<tuple<U, V, W>>>>:
+            rt::Destroy,
+        DomainBase<Self, T, tuple<U, V, W>, vector<tuple<U, V, W>, allocator<tuple<U, V, W>>>, vector<T, allocator<T>>>:
+            WithSeedsSimd128<T, Inner0, Inner1, Inner2, U, V, W>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
+        Self: HasProbabilityToReturnSeed_11<tuple<U, V, W>>,
+        __tuple_impl_3<U, V, W>: NewCopyUsize,
+        Ptr<tuple<U, V, W>>: ApplyTupleImplInitClosure<
+                AggregateOfImplInitClosure_3<T, { RequireCustomCorpusType::No as i32 }, Inner0, Inner1, Inner2>,
+                Inner0,
+                Inner1,
+                Inner2,
+                Ptr<tuple<Inner0, Inner1, Inner2>>,
+            >,
+    {
+        {
+            rt::object!(optional<tuple<U, V, W>, __optional_move_base<tuple<U, V, W>, __optional_destruct_base<tuple<U, V, W>>>>, mut seed = self.maybe_get_random_seed_bit_gen_ref_6(prng));
+            if seed.to_bool() {
+                *ret.m() = tuple::<U, V, W>::new_copy(seed.deref_mut());
+                return;
+            }
+        }
+        apply_move_5(
+            ret,
+            Ptr::to(&mut AggregateOfImplInitClosure_3::<
+                T,
+                { RequireCustomCorpusType::No as i32 },
+                Inner0,
+                Inner1,
+                Inner2,
+            > {
+                prng: prng.p(),
+                _of: PhantomData,
+            }),
+            self.inner.p(),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn init_with_traversal_ctx(
+        &self,
+        ret: Ptr<StatusOr<tuple<U, V, W>>>,
+        mut prng: BitGenRef,
+        ctx: Ptr<InitTraversalContext<Self>>,
+    ) where
+        vector<T, allocator<T>>: rt::Destroy,
+        optional<tuple<U, V, W>, __optional_move_base<tuple<U, V, W>, __optional_destruct_base<tuple<U, V, W>>>>:
+            rt::Destroy,
+        DomainBase<Self, T, tuple<U, V, W>, vector<tuple<U, V, W>, allocator<tuple<U, V, W>>>, vector<T, allocator<T>>>:
+            WithSeedsSimd128<T, Inner0, Inner1, Inner2, U, V, W>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
+        Self: HasProbabilityToReturnSeed_11<tuple<U, V, W>>,
+        __tuple_impl_3<U, V, W>: NewCopyUsize + NewMoveUsize_2,
+        AggregateOfImplInitWithTraversalCtxClosure<Self>: CallWithIsAnd2Is_2<U, V, W>,
+    {
+        fuzztest_return_if_not_ok!(ctx, ret);
+        {
+            rt::object!(optional<tuple<U, V, W>, __optional_move_base<tuple<U, V, W>, __optional_destruct_base<tuple<U, V, W>>>>, mut seed = self.maybe_get_random_seed_bit_gen_ref_6(prng));
+            if seed.to_bool() {
+                ret.construct_from_value(seed.deref_move());
+                return;
+            }
+        }
+        apply_index_3_2(
+            ret,
+            AggregateOfImplInitWithTraversalCtxClosure::<
+                AggregateOfImpl3<T, { RequireCustomCorpusType::No as i32 }, Inner0, Inner1, Inner2, U, V, W>,
+            > {
+                this_: self.p(),
+                prng: prng.p(),
+                ctx,
+            },
+        );
+    }
+}
+
+#[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy, V: Copy, Inner0: Copy, Inner2: Copy, Inner3: Copy, W: Copy, X: Copy, Y: Copy>
     AggregateOfImpl4<
         tuple_4<T, T, U, V>,
@@ -3225,12 +2397,14 @@ impl<T: Copy, U: Copy, V: Copy, Inner0: Copy, Inner2: Copy, Inner3: Copy, W: Cop
         tuple_4<W, W, X, Y>,
     >
 {
-    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn init_bit_gen_ref<const N: usize>(ret: *mut tuple_4<W, W, X, Y>, this: *mut Self, mut prng: BitGenRef)
-    where
+    pub unsafe fn init_bit_gen_ref<const N: usize, const M: usize>(
+        &self,
+        ret: Ptr<tuple_4<W, W, X, Y>>,
+        mut prng: BitGenRef,
+    ) where
         vector<tuple_4<T, T, U, V>, allocator<tuple_4<T, T, U, V>>>: rt::Destroy,
-        optional_2<
+        optional<
             tuple_4<W, W, X, Y>,
             __optional_move_base<tuple_4<W, W, X, Y>, __optional_destruct_base<tuple_4<W, W, X, Y>>>,
         >: rt::Destroy,
@@ -3240,83 +2414,31 @@ impl<T: Copy, U: Copy, V: Copy, Inner0: Copy, Inner2: Copy, Inner3: Copy, W: Cop
             tuple_4<W, W, X, Y>,
             vector<tuple_4<W, W, X, Y>, allocator<tuple_4<W, W, X, Y>>>,
             vector<tuple_4<T, T, U, V>, allocator<tuple_4<T, T, U, V>>>,
-        >: WithSeeds<tuple_4<T, T, U, V>, Self, (), ()>,
+        >: WithSeeds<tuple_4<T, T, U, V>, Self>,
         __policy_func<
             unsafe fn(*mut vector<tuple_4<T, T, U, V>, allocator<tuple_4<T, T, U, V>>>, *const __policy_storage),
         >: Assign,
-        Self: HasProbabilityToReturnSeed<tuple_4<T, T, U, V>, tuple_4<W, W, X, Y>>,
-        TupleImplUsize_2<W, W, X, Y>: tuple::NewCopy,
-        AggregateOfImplInitClosure_3<
+        Self: HasProbabilityToReturnSeed_4<tuple_4<T, T, U, V>, tuple_4<W, W, X, Y>>,
+        TupleImplUsize_2<W, W, X, Y>: NewCopyUsize_2,
+        AggregateOfImplInitClosure<
             tuple_4<T, T, U, V>,
             { RequireCustomCorpusType::No as i32 },
             Inner0,
             Inner0,
             Inner2,
             Inner3,
-        >: CallWith4Inner<
-                tuple_4<W, W, X, Y>,
-                *mut Inner0,
-                *mut Inner0,
-                *mut Inner2,
-                *mut Inner3,
-                Inner0,
-                Inner0,
-                Inner2,
-                Inner3,
-            >,
-        *mut tuple_4<Inner0, Inner0, Inner2, Inner3>: template_utils::Get<*mut Inner0, 0, Inner0, Inner0, Inner2, Inner3, 0>
-            + template_utils::Get<*mut Inner0, 1, Inner0, Inner0, Inner2, Inner3, 0>
-            + template_utils::Get<*mut Inner2, 2, Inner0, Inner0, Inner2, Inner3, 0>
-            + template_utils::Get<*mut Inner3, 3, Inner0, Inner0, Inner2, Inner3, N>,
+        >: CallWith4Inner<W, W, X, Y, Inner0, Inner0, Inner2, Inner3>,
     {
         {
-            let mut seed = rt::room::<
-                optional_2<
-                    tuple_4<W, W, X, Y>,
-                    __optional_move_base<tuple_4<W, W, X, Y>, __optional_destruct_base<tuple_4<W, W, X, Y>>>,
-                >,
-            >();
-            DomainBase::<
-                AggregateOfImpl4<
-                    tuple_4<T, T, U, V>,
-                    { RequireCustomCorpusType::No as i32 },
-                    Inner0,
-                    Inner0,
-                    Inner2,
-                    Inner3,
-                    tuple_4<W, W, X, Y>,
-                >,
-                tuple_4<T, T, U, V>,
-                tuple_4<W, W, X, Y>,
-                vector<tuple_4<W, W, X, Y>, allocator<tuple_4<W, W, X, Y>>>,
-                vector<tuple_4<T, T, U, V>, allocator<tuple_4<T, T, U, V>>>,
-            >::maybe_get_random_seed::<(), ()>(
-                &raw mut seed,
-                this as *mut DomainBase<
-                    Self,
-                    tuple_4<T, T, U, V>,
-                    tuple_4<W, W, X, Y>,
-                    vector<tuple_4<W, W, X, Y>, allocator<tuple_4<W, W, X, Y>>>,
-                    vector<tuple_4<T, T, U, V>, allocator<tuple_4<T, T, U, V>>>,
-                >,
-                prng,
-            );
-            let _seed = rt::guard(&raw mut seed);
-            if optional_2::<
-                tuple_4<W, W, X, Y>,
-                __optional_move_base<tuple_4<W, W, X, Y>, __optional_destruct_base<tuple_4<W, W, X, Y>>>,
-            >::to_bool(&raw const seed)
-            {
-                *ret = tuple_4::<W, W, X, Y>::new_copy(optional_2::<
-                    tuple_4<W, W, X, Y>,
-                    __optional_move_base<tuple_4<W, W, X, Y>, __optional_destruct_base<tuple_4<W, W, X, Y>>>,
-                >::deref_mut(&raw mut seed));
+            rt::object!(optional<tuple_4<W, W, X, Y>, __optional_move_base<tuple_4<W, W, X, Y>, __optional_destruct_base<tuple_4<W, W, X, Y>>>>, mut seed = self.maybe_get_random_seed_bit_gen_ref_4(prng));
+            if seed.to_bool() {
+                *ret.m() = tuple_4::<W, W, X, Y>::new_copy(seed.deref_mut());
                 return;
             }
         }
-        apply_move_6::<_, _, _, *mut Inner0, *mut Inner0, *mut Inner2, *mut Inner3, Inner0, Inner0, Inner2, Inner3, N>(
+        apply_move_6::<_, _, _, N, M>(
             ret,
-            &mut AggregateOfImplInitClosure_3::<
+            Ptr::to(&mut AggregateOfImplInitClosure::<
                 tuple_4<T, T, U, V>,
                 { RequireCustomCorpusType::No as i32 },
                 Inner0,
@@ -3324,435 +2446,477 @@ impl<T: Copy, U: Copy, V: Copy, Inner0: Copy, Inner2: Copy, Inner3: Copy, W: Cop
                 Inner2,
                 Inner3,
             > {
-                prng: &raw mut prng,
+                prng: prng.p(),
                 _of: PhantomData,
-            },
-            &raw mut (*this).inner,
-        );
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn init_with_traversal_ctx_tuple_aggregate_of_impl_init_traversal_context(
-        ret: *mut StatusOr<tuple_4<W, W, X, Y>>,
-        this: *mut Self,
-        mut prng: BitGenRef,
-        ctx: *mut InitTraversalContext<Self>,
-    ) where
-        vector<tuple_4<T, T, U, V>, allocator<tuple_4<T, T, U, V>>>: rt::Destroy,
-        optional_2<
-            tuple_4<W, W, X, Y>,
-            __optional_move_base<tuple_4<W, W, X, Y>, __optional_destruct_base<tuple_4<W, W, X, Y>>>,
-        >: rt::Destroy,
-        DomainBase<
-            Self,
-            tuple_4<T, T, U, V>,
-            tuple_4<W, W, X, Y>,
-            vector<tuple_4<W, W, X, Y>, allocator<tuple_4<W, W, X, Y>>>,
-            vector<tuple_4<T, T, U, V>, allocator<tuple_4<T, T, U, V>>>,
-        >: WithSeeds<tuple_4<T, T, U, V>, Self, (), ()>,
-        __policy_func<
-            unsafe fn(*mut vector<tuple_4<T, T, U, V>, allocator<tuple_4<T, T, U, V>>>, *const __policy_storage),
-        >: Assign,
-        Self: HasProbabilityToReturnSeed<tuple_4<T, T, U, V>, tuple_4<W, W, X, Y>>,
-        TupleImplUsize_2<W, W, X, Y>: tuple::NewCopy + tuple::NewMove,
-        *mut StatusOr<tuple_4<W, W, X, Y>>:
-            ApplyIndex<T, U, V, Inner0, Inner2, Inner3, W, X, Y, AggregateOfImplInitWithTraversalCtxClosure_2<Self>>,
-    {
-        fuzztest_return_if_not_ok!(ctx, ret);
-        {
-            let mut seed = rt::room::<
-                optional_2<
-                    tuple_4<W, W, X, Y>,
-                    __optional_move_base<tuple_4<W, W, X, Y>, __optional_destruct_base<tuple_4<W, W, X, Y>>>,
-                >,
-            >();
-            DomainBase::<
-                AggregateOfImpl4<
-                    tuple_4<T, T, U, V>,
-                    { RequireCustomCorpusType::No as i32 },
-                    Inner0,
-                    Inner0,
-                    Inner2,
-                    Inner3,
-                    tuple_4<W, W, X, Y>,
-                >,
-                tuple_4<T, T, U, V>,
-                tuple_4<W, W, X, Y>,
-                vector<tuple_4<W, W, X, Y>, allocator<tuple_4<W, W, X, Y>>>,
-                vector<tuple_4<T, T, U, V>, allocator<tuple_4<T, T, U, V>>>,
-            >::maybe_get_random_seed::<(), ()>(
-                &raw mut seed,
-                this as *mut DomainBase<
-                    Self,
-                    tuple_4<T, T, U, V>,
-                    tuple_4<W, W, X, Y>,
-                    vector<tuple_4<W, W, X, Y>, allocator<tuple_4<W, W, X, Y>>>,
-                    vector<tuple_4<T, T, U, V>, allocator<tuple_4<T, T, U, V>>>,
-                >,
-                prng,
-            );
-            let _seed = rt::guard(&raw mut seed);
-            if optional_2::<
-                tuple_4<W, W, X, Y>,
-                __optional_move_base<tuple_4<W, W, X, Y>, __optional_destruct_base<tuple_4<W, W, X, Y>>>,
-            >::to_bool(&raw const seed)
-            {
-                StatusOr::construct_from_value(
-                    ret,
-                    optional_2::<
-                        tuple_4<W, W, X, Y>,
-                        __optional_move_base<tuple_4<W, W, X, Y>, __optional_destruct_base<tuple_4<W, W, X, Y>>>,
-                    >::deref_move(&raw mut seed),
-                );
-                return;
-            }
-        }
-        <*mut StatusOr<tuple_4<W, W, X, Y>> as ApplyIndex<
-            T,
-            U,
-            V,
-            Inner0,
-            Inner2,
-            Inner3,
-            W,
-            X,
-            Y,
-            AggregateOfImplInitWithTraversalCtxClosure_2<Self>,
-        >>::apply_index(
-            ret,
-            AggregateOfImplInitWithTraversalCtxClosure_2::<
-                AggregateOfImpl4<
-                    tuple_4<T, T, U, V>,
-                    { RequireCustomCorpusType::No as i32 },
-                    Inner0,
-                    Inner0,
-                    Inner2,
-                    Inner3,
-                    tuple_4<W, W, X, Y>,
-                >,
-            > {
-                this_: this,
-                prng: &raw mut prng,
-                ctx,
-            },
+            }),
+            self.inner.p(),
         );
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
-impl<T: Copy, const REQUIRE_CUSTOM: i32, U: Copy, V: Copy, W: Copy>
-    AggregateOfImpl1<
-        T,
-        REQUIRE_CUSTOM,
-        SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-        TupleList<list<W, allocator<W>>>,
-    >
+#[cfg(feature = "unittests")]
+impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, U: Copy, V: Copy>
+    AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>
 {
-    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn init(ret: *mut TupleList<list<W, allocator<W>>>, this: *mut Self, mut prng: BitGenRef)
+    pub unsafe fn init(&self, mut prng: BitGenRef) -> U
     where
-        optional_2<
-            TupleList<list<W, allocator<W>>>,
-            __optional_move_base<
-                TupleList<list<W, allocator<W>>>,
-                __optional_destruct_base<TupleList<list<W, allocator<W>>>>,
-            >,
-        >: rt::Destroy,
-        DomainBase<Self, T, TupleList<list<W, allocator<W>>>>: MaybeGetRandomSeed<TupleList<list<W, allocator<W>>>, ()>,
-        list<W, allocator<W>>: Ctor<*const list<W, allocator<W>>, 0, (), (), (), (), (), (), (), (), (), ()>,
-        *mut TupleList<list<W, allocator<W>>>: Apply<
-                AggregateOfImplInitClosure_2<
-                    T,
-                    REQUIRE_CUSTOM,
-                    SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-                >,
-                *mut TupleVector<SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>>,
-                0,
-            >,
+        DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>: MaybeGetRandomSeed<U>,
+        optional<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>: ToBool + Deref<U>,
+        AggregateOfImplInitClosure_4<T, REQUIRE_CUSTOM, Inner0>: CallWithInnerI32<Inner0, U>,
+        Ptr<V>: fast_hash::Get<Inner0, Inner0>,
     {
-        {
-            let mut seed = rt::room::<
-                optional_2<
-                    TupleList<list<W, allocator<W>>>,
-                    __optional_move_base<
-                        TupleList<list<W, allocator<W>>>,
-                        __optional_destruct_base<TupleList<list<W, allocator<W>>>>,
-                    >,
-                >,
-            >();
-            <DomainBase<Self, T, TupleList<list<W, allocator<W>>>> as MaybeGetRandomSeed<
-                TupleList<list<W, allocator<W>>>,
-                (),
-            >>::maybe_get_random_seed(
-                &raw mut seed,
-                this as *mut DomainBase<Self, T, TupleList<list<W, allocator<W>>>>,
-                prng,
-            );
-            let _seed = rt::guard(&raw mut seed);
-            if optional_2::<
-                TupleList<list<W, allocator<W>>>,
-                __optional_move_base<
-                    TupleList<list<W, allocator<W>>>,
-                    __optional_destruct_base<TupleList<list<W, allocator<W>>>>,
-                >,
-            >::to_bool(&raw const seed)
-            {
-                TupleList::<list<W, allocator<W>>>::construct_copy(
-                    ret,
-                    optional_2::<
-                        TupleList<list<W, allocator<W>>>,
-                        __optional_move_base<
-                            TupleList<list<W, allocator<W>>>,
-                            __optional_destruct_base<TupleList<list<W, allocator<W>>>>,
-                        >,
-                    >::deref_mut(&raw mut seed),
-                );
-                return;
-            }
+        let seed = <DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>> as MaybeGetRandomSeed<
+            U,
+        >>::maybe_get_random_seed(self, prng);
+        if <optional<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>> as ToBool>::to_bool(&seed) {
+            return *<optional<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>> as Deref<U>>::deref(&seed);
         }
-        <*mut TupleList<list<W, allocator<W>>> as Apply<
-            AggregateOfImplInitClosure_2<
-                T,
-                REQUIRE_CUSTOM,
-                SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-            >,
-            *mut TupleVector<SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>>,
-            0,
-        >>::apply(
-            ret,
-            &mut AggregateOfImplInitClosure_2::<
-                T,
-                REQUIRE_CUSTOM,
-                SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-            > {
-                prng: &raw mut prng,
+        apply::<_, _, _, _, Inner0, (), _>(
+            Ptr::to(&mut AggregateOfImplInitClosure_4::<T, REQUIRE_CUSTOM, Inner0> {
+                prng: prng.p(),
                 _of: PhantomData,
-            },
-            &raw mut (*this).inner,
-        );
+            }),
+            self.inner.p(),
+        )
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn init_with_traversal_ctx(
-        ret: *mut StatusOr<TupleList<list<W, allocator<W>>>>,
-        this: *mut Self,
+    pub unsafe fn init_with_traversal_ctx_aggregate_of_impl_init_traversal_context(
+        &self,
+        ret: Ptr<StatusOr<U>>,
         mut prng: BitGenRef,
-        ctx: *mut InitTraversalContext<Self>,
+        ctx: Ptr<InitTraversalContext<Self>>,
     ) where
-        InitTraversalContext<SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>>: rt::Destroy,
-        StatusOr<list<W, allocator<W>>>: rt::Destroy,
-        TupleOptional<
-            optional_2<
-                list<W, allocator<W>>,
-                __optional_move_base<list<W, allocator<W>>, __optional_destruct_base<list<W, allocator<W>>>>,
-            >,
-        >: rt::Destroy,
-        TupleList<list<W, allocator<W>>>: rt::Destroy,
-        optional_2<
-            TupleList<list<W, allocator<W>>>,
-            __optional_move_base<
-                TupleList<list<W, allocator<W>>>,
-                __optional_destruct_base<TupleList<list<W, allocator<W>>>>,
-            >,
-        >: rt::Destroy,
-        DomainBase<Self, T, TupleList<list<W, allocator<W>>>>: MaybeGetRandomSeed<TupleList<list<W, allocator<W>>>, ()>,
-        SequenceContainerOfImplBase<vector<U, allocator<U>>, V, list<W, allocator<W>>>: InitWithTraversalCtx<
-                list<W, allocator<W>>,
-                StatusOrData<list<W, allocator<W>>>,
-                InitTraversalContext<SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>>,
-                (),
-            >,
-        optional_2<
-            list<W, allocator<W>>,
-            __optional_move_base<list<W, allocator<W>>, __optional_destruct_base<list<W, allocator<W>>>>,
-        >: Emplace<list<W, allocator<W>>, list<W, allocator<W>>>,
+        vector<T, allocator<T>>: rt::Destroy,
+        DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>:
+            WithSeedsValue<vector<T, allocator<T>>, Self>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
+        Self: HasProbabilityToReturnSeed_2<T, U>,
+        AggregateOfImplInitWithTraversalCtxClosure<Self>: CallWithIs<U>,
     {
         fuzztest_return_if_not_ok!(ctx, ret);
-        {
-            let mut seed = rt::room::<
-                optional_2<
-                    TupleList<list<W, allocator<W>>>,
-                    __optional_move_base<
-                        TupleList<list<W, allocator<W>>>,
-                        __optional_destruct_base<TupleList<list<W, allocator<W>>>>,
-                    >,
-                >,
-            >();
-            <DomainBase<Self, T, TupleList<list<W, allocator<W>>>> as MaybeGetRandomSeed<
-                TupleList<list<W, allocator<W>>>,
-                (),
-            >>::maybe_get_random_seed(
-                &raw mut seed,
-                this as *mut DomainBase<Self, T, TupleList<list<W, allocator<W>>>>,
-                prng,
-            );
-            let _seed = rt::guard(&raw mut seed);
-            if optional_2::<
-                TupleList<list<W, allocator<W>>>,
-                __optional_move_base<
-                    TupleList<list<W, allocator<W>>>,
-                    __optional_destruct_base<TupleList<list<W, allocator<W>>>>,
-                >,
-            >::to_bool(&raw const seed)
-            {
-                StatusOr::construct_from_value_2::<TupleList<list<W, allocator<W>>>, _>(
-                    ret,
-                    optional_2::<
-                        TupleList<list<W, allocator<W>>>,
-                        __optional_move_base<
-                            TupleList<list<W, allocator<W>>>,
-                            __optional_destruct_base<TupleList<list<W, allocator<W>>>>,
-                        >,
-                    >::deref_move(&raw mut seed),
-                );
-                return;
-            }
+        let seed = self.maybe_get_random_seed_bit_gen_ref_2(prng);
+        if seed.to_bool_2() {
+            ret.construct_from_value_3(*seed.deref_move_2());
+            return;
         }
         apply_index_1_2::<_, _, (), (), ()>(
             ret,
-            AggregateOfImplInitWithTraversalCtxClosure_2::<
-                AggregateOfImpl1<
-                    T,
-                    REQUIRE_CUSTOM,
-                    SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-                    TupleList<list<W, allocator<W>>>,
-                >,
-            > {
-                this_: this,
-                prng: &raw mut prng,
+            AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>> {
+                this_: self.p(),
+                prng: prng.p(),
                 ctx,
             },
         );
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn from_value(
-        ret: *mut optional_2<
-            TupleList<list<W, allocator<W>>>,
-            __optional_move_base<
-                TupleList<list<W, allocator<W>>>,
-                __optional_destruct_base<TupleList<list<W, allocator<W>>>>,
-            >,
-        >,
-        this: *const Self,
-        value: *const T,
+    pub unsafe fn init_with_traversal_ctx(
+        &self,
+        ret: Ptr<StatusOr<U>>,
+        mut prng: BitGenRef,
+        ctx: Ptr<InitTraversalContext<Self>>,
     ) where
-        TupleList<list<W, allocator<W>>>: rt::Destroy,
-        optional_2<
-            list<W, allocator<W>>,
-            __optional_move_base<list<W, allocator<W>>, __optional_destruct_base<list<W, allocator<W>>>>,
-        >: rt::Destroy,
-        *const T: BindAggregate<tuple_1<*const vector<U, allocator<U>>>>,
-        ContainerOfImplBase<
-            SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-            vector<U, allocator<U>>,
-            V,
-            list<W, allocator<W>>,
-        >: FromValueWithValue<W, vector<U, allocator<U>>>,
+        optional<U, __optional_move_base<U, __optional_destruct_base<U>>>: rt::Destroy + ToBool + Deref_2<U>,
+        vector<T, allocator<T>>: rt::Destroy,
+        StatusOr<U>: ConstructInPlaceT<U>,
+        AggregateOfImplInitWithTraversalCtxClosure<Self>: CallWithIs<U>,
+        DomainBase<Self, T, U>: WithSeeds<T, Self>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
+        Self: HasProbabilityToReturnSeed<T, U>,
+        __optional_destruct_base<U>: crate::lib::optional::Construct<U, Ptr<U>>,
     {
+        fuzztest_return_if_not_ok!(ctx, ret);
+        {
+            rt::object!(optional<U, __optional_move_base<U, __optional_destruct_base<U>>>, mut seed = self.maybe_get_random_seed(prng));
+            if <optional<U, __optional_move_base<U, __optional_destruct_base<U>>> as ToBool>::to_bool(&seed) {
+                ret.construct_from_value_2(
+                    <optional<U, __optional_move_base<U, __optional_destruct_base<U>>> as Deref_2<U>>::deref(&seed),
+                );
+                return;
+            }
+        }
         apply_index_1_2::<_, _, (), (), ()>(
             ret,
-            AggregateOfImplFromValueClosure::<
-                T,
-                AggregateOfImpl1<
-                    T,
-                    REQUIRE_CUSTOM,
-                    SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-                    TupleList<list<W, allocator<W>>>,
-                >,
-            > {
-                value,
-                this_: this,
+            AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>> {
+                this_: self.p(),
+                prng: prng.p(),
+                ctx,
             },
         );
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn parse_corpus(
-        ret: *mut optional_2<
-            TupleList<list<W, allocator<W>>>,
-            __optional_move_base<
-                TupleList<list<W, allocator<W>>>,
-                __optional_destruct_base<TupleList<list<W, allocator<W>>>>,
-            >,
-        >,
-        this: *const Self,
-        obj: *const IRObject,
+    pub unsafe fn mutate<W: Copy>(
+        &self,
+        val: Ptr<U>,
+        mut prng: BitGenRef,
+        metadata: Ptr<MutationMetadata>,
+        mut only_shrink: bool,
     ) where
-        TupleList<list<W, allocator<W>>>: rt::Destroy,
-        list<W, allocator<W>>: rt::Destroy,
-        optional_2<W, __optional_move_base<W, __optional_destruct_base<W>>>: rt::Destroy,
-        optional_2<
-            list<W, allocator<W>>,
-            __optional_move_base<list<W, allocator<W>>, __optional_destruct_base<list<W, allocator<W>>>>,
-        >: rt::Destroy,
-        V: ParseCorpus<W, (), (), ()>,
-        __list_imp<W, allocator<W>>: CreateNode<W, *mut W, W>,
+        Ptr<U>: BindAggregate<tuple_1<Ptr<W>>>,
+        SwitchClosure<1, AggregateOfImplMutateClosure<Self, tuple_1<Ptr<W>>>>:
+            meta::Call<T, REQUIRE_CUSTOM, Inner0, U, V, W>,
     {
-        parse_with_domain_tuple::<
-            _,
-            _,
-            1,
-            SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-            vector<U, allocator<U>>,
-            V,
-        >(ret, &raw const (*this).inner, obj, 0);
+        let size = rt::room!(integral_constant<i32>);
+        let mut bound = <Ptr<U> as BindAggregate<tuple_1<Ptr<W>>>>::bind_aggregate(val, size);
+        // Filter the tuple to only the mutable fields.
+        // The const ones can't be mutated.
+        // Eg in `std::pair<const int, int>` for maps.
+        let offset = uniform_bit_gen_ref(prng.p(), 0, ACTUAL_SIZE as i32);
+        switch::<1, _>(
+            offset as usize,
+            AggregateOfImplMutateClosure::<AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>, tuple_1<Ptr<W>>> {
+                this_: self.p(),
+                bound: bound.p(),
+                prng: prng.p(),
+                metadata,
+                only_shrink: only_shrink.p(),
+            },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn update_memory_dictionary<W: Copy>(&self, val: Ptr<U>, mut cmp_tables: Ptr<TablesOfRecentCompares>)
+    where
+        Ptr<U>: BindAggregate<tuple_1<Ptr<W>>>,
+    {
+        // Copy codes from Mutate that does the mutable domain filtering things.
+        let size = rt::room!(integral_constant<i32>);
+        let mut bound = <Ptr<U> as BindAggregate<tuple_1<Ptr<W>>>>::bind_aggregate(val, size);
+        // Apply UpdateMemoryDictionary to every mutable domain.
+        apply_index(UpdateMemoryDictionaryClosure::<
+            AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>,
+            tuple_1<Ptr<W>>,
+        > {
+            this_: self.p(),
+            bound: bound.p(),
+            cmp_tables: cmp_tables.p(),
+        });
+    }
+
+    #[inline]
+    pub unsafe fn get_value_tuple(&self, ret: Ptr<T>, value: Ptr<U>)
+    where
+        AggregateOfImplGetValueClosure<Self, U>: Call_9<T>,
+    {
+        apply_index_1_2(
+            ret,
+            AggregateOfImplGetValueClosure::<AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>, U> {
+                this_: self.p(),
+                value,
+            },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn from_value(
+        &self,
+        ret: Ptr<optional<U, __optional_move_base<U, __optional_destruct_base<U>>>>,
+        value: Ptr<T>,
+    ) where
+        AggregateOfImplFromValueClosure<T, Self>: Call_18<U>,
+    {
+        apply_index_1_2(
+            ret,
+            AggregateOfImplFromValueClosure::<T, AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>> {
+                value,
+                this_: self.p(),
+            },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn parse_corpus<W: Copy, X: Copy, Y: Copy>(
+        &self,
+        ret: Ptr<optional<U, __optional_move_base<U, __optional_destruct_base<U>>>>,
+        obj: Ptr<IRObject>,
+    ) where
+        ParseWithDomainTupleClosure<V>: Call_10<U, W, X, Y>,
+    {
+        parse_with_domain_tuple::<_, _, 1, W, X, Y>(ret, self.inner.p(), obj, 0);
+    }
+
+    #[inline]
+    pub unsafe fn serialize_corpus(&self, ret: Ptr<IRObject>, v: Ptr<U>)
+    where
+        Ptr<IRObject>: SerializeWithDomainTupleModuleGraphSpec<V, U>,
+    {
+        <Ptr<IRObject> as SerializeWithDomainTupleModuleGraphSpec<V, U>>::serialize_with_domain_tuple(
+            ret,
+            self.inner.p(),
+            v,
+        );
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, U: Copy, V: Copy>
+    AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner0, TupleListList<list<U, allocator<U>>>, V>
+{
+    #[inline]
+    pub unsafe fn init_bit_gen_ref_2(&self, ret: Ptr<TupleListList<list<U, allocator<U>>>>, mut prng: BitGenRef)
+    where
+        optional<
+            TupleListList<list<U, allocator<U>>>,
+            __optional_move_base<
+                TupleListList<list<U, allocator<U>>>,
+                __optional_destruct_base<TupleListList<list<U, allocator<U>>>>,
+            >,
+        >: rt::Destroy,
+        vector<T, allocator<T>>: rt::Destroy,
+        __list_imp<U, allocator<U>>: CreateNode<U, U, Ptr<U>>,
+        AggregateOfImplInitClosure_2<T, REQUIRE_CUSTOM, Inner0, Inner0>:
+            CallWith2Inner<TupleListList<list<U, allocator<U>>>, Inner0, Inner0>,
+        Ptr<V>: Get<Inner0, 0, Inner0, Inner0> + Get<Inner0, 1, Inner0, Inner0>,
+        DomainBase<Self, T, TupleListList<list<U, allocator<U>>>>: WithSeeds<T, Self>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
+        Self: HasProbabilityToReturnSeed<T, TupleListList<list<U, allocator<U>>>>,
+    {
+        {
+            rt::object!(optional<TupleListList<list<U, allocator<U>>>, __optional_move_base<TupleListList<list<U, allocator<U>>>, __optional_destruct_base<TupleListList<list<U, allocator<U>>>>>>, mut seed = self.maybe_get_random_seed(prng));
+            if seed.to_bool() {
+                ret.construct_copy(seed.deref_mut());
+                return;
+            }
+        }
+        apply_move_4(
+            ret,
+            Ptr::to(&mut AggregateOfImplInitClosure_2::<T, REQUIRE_CUSTOM, Inner0, Inner0> {
+                prng: prng.p(),
+                _of: PhantomData,
+            }),
+            self.inner.p(),
+        );
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<Inner0: Copy, T: Copy, U: Copy>
+    AggregateOfImpl1<TupleStringBasicStringI8, { RequireCustomCorpusType::No as i32 }, Inner0, T, U>
+{
+    #[inline]
+    pub unsafe fn init_bit_gen_ref_2(&self, ret: Ptr<T>, mut prng: BitGenRef)
+    where
+        optional<T, __optional_move_base<T, __optional_destruct_base<T>>>: rt::Destroy,
+        DomainBase<
+            Self,
+            TupleStringBasicStringI8,
+            T,
+            vector<T, allocator<T>>,
+            vector<TupleStringBasicStringI8, allocator<TupleStringBasicStringI8>>,
+        >: WithSeeds<TupleStringBasicStringI8, Self>,
+        Self: HasProbabilityToReturnSeed_4<TupleStringBasicStringI8, T>,
+        T: NewWithZone<Ptr<T>, false, (), (), (), false>,
+        AggregateOfImplInitClosure_4<TupleStringBasicStringI8, { RequireCustomCorpusType::No as i32 }, Inner0>:
+            CallWithInnerModule<T, Inner0>,
+        Ptr<U>: fast_hash::Get<Inner0, Inner0>,
+    {
+        {
+            rt::object!(optional<T, __optional_move_base<T, __optional_destruct_base<T>>>, mut seed = self.maybe_get_random_seed_bit_gen_ref_4(prng));
+            if seed.to_bool() {
+                *ret.m() = <T as NewWithZone<Ptr<T>, false, (), (), (), false>>::new(seed.deref_mut());
+                return;
+            }
+        }
+        apply_move_2::<_, _, _, Inner0>(
+            ret,
+            Ptr::to(&mut AggregateOfImplInitClosure_4::<
+                TupleStringBasicStringI8,
+                { RequireCustomCorpusType::No as i32 },
+                Inner0,
+            > {
+                prng: prng.p(),
+                _of: PhantomData,
+            }),
+            self.inner.p(),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn init_with_traversal_ctx_string(
+        &self,
+        ret: Ptr<StatusOr<T>>,
+        mut prng: BitGenRef,
+        ctx: Ptr<InitTraversalContext<Self>>,
+    ) where
+        optional<T, __optional_move_base<T, __optional_destruct_base<T>>>: rt::Destroy,
+        DomainBase<
+            Self,
+            TupleStringBasicStringI8,
+            T,
+            vector<T, allocator<T>>,
+            vector<TupleStringBasicStringI8, allocator<TupleStringBasicStringI8>>,
+        >: WithSeeds<TupleStringBasicStringI8, Self>,
+        Self: HasProbabilityToReturnSeed_4<TupleStringBasicStringI8, T>,
+        T: NewWithZone<Ptr<T>, false, (), (), (), false>,
+        StatusOr<T>: ConstructInPlaceT<T>,
+        AggregateOfImplInitWithTraversalCtxClosure<Self>: CallWithIs<T>,
+    {
+        fuzztest_return_if_not_ok!(ctx, ret);
+        {
+            rt::object!(optional<T, __optional_move_base<T, __optional_destruct_base<T>>>, mut seed = self.maybe_get_random_seed_bit_gen_ref_4(prng));
+            if seed.to_bool() {
+                ret.construct_from_value_2(seed.deref_move());
+                return;
+            }
+        }
+        apply_index_1_2::<_, _, (), (), ()>(
+            ret,
+            AggregateOfImplInitWithTraversalCtxClosure::<
+                AggregateOfImpl1<TupleStringBasicStringI8, { RequireCustomCorpusType::No as i32 }, Inner0, T, U>,
+            > {
+                this_: self.p(),
+                prng: prng.p(),
+                ctx,
+            },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn get_printer(&self) -> AggregatePrinter<Self, U> {
+        AggregatePrinter::<
+            AggregateOfImpl1<TupleStringBasicStringI8, { RequireCustomCorpusType::No as i32 }, Inner0, T, U>,
+            U,
+        > {
+            domain: self.p(),
+            inner: self.inner.p(),
+            type_name: get_type_name_if_user_defined_string_tuple_4(),
+        }
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, Inner0: Copy, Inner1: Copy, U: Copy, V: Copy>
+    AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, Inner1, U, V>
+{
+    #[inline]
+    pub unsafe fn init_bit_gen_ref(&self, mut prng: BitGenRef) -> U
+    where
+        DomainBase<Self, T, U>: MaybeGetRandomSeed<U>,
+        optional<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>: ToBool + Deref<U>,
+        AggregateOfImplInitClosure_2<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, Inner1>:
+            CallWith2InnerDriverActionKind<Inner0, Inner1, U>,
+        Ptr<V>: Get<Inner0, 0, Inner0, Inner1> + Get<Inner1, 1, Inner0, Inner1>,
+    {
+        let seed = <DomainBase<Self, T, U> as MaybeGetRandomSeed<U>>::maybe_get_random_seed(self, prng);
+        if <optional<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>> as ToBool>::to_bool(&seed) {
+            return *<optional<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>> as Deref<U>>::deref(&seed);
+        }
+        apply_move(
+            Ptr::to(&mut AggregateOfImplInitClosure_2::<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, Inner1> {
+                prng: prng.p(),
+                _of: PhantomData,
+            }),
+            self.inner.p(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn init_with_traversal_ctx_bit_gen_ref(
+        &self,
+        ret: Ptr<StatusOr<U>>,
+        mut prng: BitGenRef,
+        ctx: Ptr<InitTraversalContext<Self>>,
+    ) where
+        vector<T, allocator<T>>: rt::Destroy,
+        __split_buffer<U>: rt::Destroy,
+        FormatArgImpl: arg::Init<T>,
+        Self: ValidateCorpusValueCopyableAny<U> + HasProbabilityToReturnSeed_2<T, U>,
+        Ptr<U>: ConstructAtChunkSourceChunk<U, U, 0, 0, false>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
+        AggregateOfImplInitWithTraversalCtxClosure<Self>: CallWithIsAndIs<U, (), ()>,
+        AggregateOfImplFromValueClosure<T, Self>: CallWithUsize_3<U>,
+    {
+        fuzztest_return_if_not_ok!(ctx, ret);
+        let seed = self.maybe_get_random_seed_bit_gen_ref_2(prng);
+        if seed.to_bool() {
+            ret.construct_from_value_3(*seed.deref_move());
+            return;
+        }
+        apply_index_2::<
+            AggregateOfImplInitWithTraversalCtxClosure<
+                AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, Inner1, U, V>,
+            >,
+            StatusOr<U>,
+            (),
+            (),
+            (),
+        >(
+            ret,
+            AggregateOfImplInitWithTraversalCtxClosure::<
+                AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, Inner1, U, V>,
+            > {
+                this_: self.p(),
+                prng: prng.p(),
+                ctx,
+            },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn from_value_2(&self, value: Ptr<T>) -> optional<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>
+    where
+        AggregateOfImplFromValueClosure<T, Self>: CallWithUsize_3<U>,
+    {
+        apply_index_2_2(AggregateOfImplFromValueClosure::<
+            T,
+            AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, Inner1, U, V>,
+        > {
+            value,
+            this_: self.p(),
+        })
+    }
+
+    #[inline]
+    pub unsafe fn parse_corpus_2(
+        &self,
+        obj: Ptr<IRObject>,
+    ) -> optional<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>
+    where
+        ParseWithDomainTupleClosure<V>: CallWithUsize_8<U>,
+    {
+        parse_with_domain_tuple_2::<_, _, 2>(self.inner.p(), obj, 0)
     }
 }
 
 #[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AggregateOfImplInitClosure_2<T, const REQUIRE_CUSTOM: i32, Inner0> {
-    pub prng: *mut BitGenRef,
+pub struct AggregateOfImplInitClosure_4<T, const REQUIRE_CUSTOM: i32, Inner0> {
+    pub prng: Ptr<BitGenRef>,
     pub _of: PhantomData<(T, Inner0)>,
 }
 
 #[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AggregateOfImplInitClosure<T, const REQUIRE_CUSTOM: i32, Inner0, Inner1> {
-    pub prng: *mut BitGenRef,
+pub struct AggregateOfImplInitClosure_2<T, const REQUIRE_CUSTOM: i32, Inner0, Inner1> {
+    pub prng: Ptr<BitGenRef>,
     pub _of: PhantomData<(T, Inner0, Inner1)>,
 }
 
 #[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AggregateOfImplInitClosure_4<T, const REQUIRE_CUSTOM: i32, Inner0, Inner1, Inner2> {
-    pub prng: *mut BitGenRef,
+pub struct AggregateOfImplInitClosure_3<T, const REQUIRE_CUSTOM: i32, Inner0, Inner1, Inner2> {
+    pub prng: Ptr<BitGenRef>,
     pub _of: PhantomData<(T, Inner0, Inner1, Inner2)>,
 }
 
 #[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AggregateOfImplInitClosure_3<T, const REQUIRE_CUSTOM: i32, Inner0, Inner1, Inner2, Inner3> {
-    pub prng: *mut BitGenRef,
+pub struct AggregateOfImplInitClosure<T, const REQUIRE_CUSTOM: i32, Inner0, Inner1, Inner2, Inner3> {
+    pub prng: Ptr<BitGenRef>,
     pub _of: PhantomData<(T, Inner0, Inner1, Inner2, Inner3)>,
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy> AggregateOfImplInitClosure_2<T, REQUIRE_CUSTOM, Inner0> {
-    #[inline]
-    pub unsafe fn call<U: Copy, V: Copy>(this: *const Self, inner: *mut Inner0) -> U
-    where
-        U: NewWithScopesClosure<V, V>,
-        Inner0: Init<V>,
-    {
-        <U as NewWithScopesClosure<V, V>>::new(<Inner0 as Init<V>>::init(inner, *(*this).prng))
-    }
-}
-
-#[cfg(feature = "unittests")]
 impl<T: Copy>
-    AggregateOfImplInitClosure_4<
-        tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+    AggregateOfImplInitClosure_3<
+        tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
         { RequireCustomCorpusType::No as i32 },
         InGrammarImpl,
         Domain<Flags<i32, i32, i32>>,
@@ -3761,656 +2925,429 @@ impl<T: Copy>
 {
     #[inline]
     pub unsafe fn call(
-        ret: *mut tuple::tuple<ASTNode, CopyableAny, CopyableAny>,
-        this: *const Self,
-        inner: *mut InGrammarImpl,
-        inner_2: *mut Domain<Flags<i32, i32, i32>>,
-        inner_3: *mut Domain<vector<T, allocator<T>>>,
+        &self,
+        ret: Ptr<tuple<ASTNode, CopyableAny, CopyableAny>>,
+        inner: Ptr<InGrammarImpl>,
+        inner_2: Ptr<Domain<Flags<i32, i32, i32>>>,
+        inner_3: Ptr<Domain<vector<T, allocator<T>>>>,
     ) {
-        {
-            rt::temp!(t, ASTNode);
-            rt::temp!(t_2, CopyableAny);
-            rt::temp!(t_3, CopyableAny);
-            InGrammarImpl::init(t.p(), inner, *(*this).prng);
-            tuple::tuple::<ASTNode, CopyableAny, CopyableAny>::construct_with_3_values_ast_node(
-                ret,
-                t.live(),
-                {
-                    Domain::init(t_2.p(), inner_2, *(*this).prng);
-                    t_2.live()
-                },
-                {
-                    Domain::init(t_3.p(), inner_3, *(*this).prng);
-                    t_3.live()
-                },
-            );
-        }
+        rt::object!(ASTNode, t = inner.init(*self.prng));
+        rt::object!(CopyableAny, t_2 = inner_2.init(*self.prng));
+        rt::object!(CopyableAny, t_3 = inner_3.init(*self.prng));
+        ret.construct_with_3_values::<ASTNode, _, _>(t, t_2, t_3);
     }
 }
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, const REQUIRE_CUSTOM: i32, U: Copy, V: Copy, W: Copy>
-    AggregateOfImplInitClosure_2<
+    AggregateOfImplInitClosure_4<
         T,
         REQUIRE_CUSTOM,
         SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
     >
 {
     #[inline]
-    pub unsafe fn call_vector_sequence_container_of_impl(
-        ret: *mut TupleList<list<W, allocator<W>>>,
-        this: *const Self,
-        inner: *mut SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+    pub unsafe fn call(
+        &self,
+        ret: Ptr<TupleList<list<W, allocator<W>>>>,
+        inner: Ptr<SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>>,
     ) where
-        __split_buffer<list<W, allocator<W>>>: rt::Destroy,
-        optional_2<
-            list<W, allocator<W>>,
-            __optional_move_base<list<W, allocator<W>>, __optional_destruct_base<list<W, allocator<W>>>>,
-        >: rt::Destroy,
-        vector<vector<U, allocator<U>>, allocator<vector<U, allocator<U>>>>: rt::Destroy,
-        list<W, allocator<W>>:
-            rt::Destroy + Ctor<*const list<W, allocator<W>>, 0, (), (), (), (), (), (), (), (), (), ()>,
-        W: rt::Destroy,
-        ContainerOfImplBase<
-            SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-            vector<U, allocator<U>>,
-            V,
-            list<W, allocator<W>>,
-        >: FromValueWithValue<W, vector<U, allocator<U>>>,
-        V: ValidateCorpusValue<W, (), (), (), (), ()> + container_of_impl::Init<W, (), ()>,
-        __policy_func<
-            unsafe fn(
-                *mut vector<vector<U, allocator<U>>, allocator<vector<U, allocator<U>>>>,
-                *const __policy_storage,
-            ),
-        >: Assign,
-        SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>:
-            HasProbabilityToReturnSeed_5<vector<U, allocator<U>>, list<W, allocator<W>>>,
-        __list_imp<W, allocator<W>>: CreateNode<W, *const W, *const W> + CreateNode<W, *mut W, W> + DeleteNode<W>,
+        list<W, allocator<W>>: rt::Destroy,
+        SequenceContainerOfImplBase<vector<U, allocator<U>>, V, list<W, allocator<W>>>: Init<list<W, allocator<W>>>,
     {
-        {
-            rt::temp!(t, list<W, allocator<W>>);
-            <SequenceContainerOfImplBase<vector<U, allocator<U>>, V, list<W, allocator<W>>>>::init_2(
-                t.p(),
-                inner as *mut SequenceContainerOfImplBase<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-                *(*this).prng,
-            );
-            TupleList::construct(ret, t.live());
-        }
+        rt::object!(list<W, allocator<W>>, t => <SequenceContainerOfImplBase<vector<U, allocator<U>>, V, list<W, allocator<W>>> as Init<list<W, allocator<W>>>>::init(&inner, t, *self.prng));
+        ret.construct(t);
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, Inner0: Copy, Inner1: Copy>
-    AggregateOfImplInitClosure<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, Inner1>
+impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, U: Copy, V: Copy>
+    AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>
 {
     #[inline]
-    pub unsafe fn call<U: Copy, V: Copy, W: Copy>(this: *const Self, inner: *mut Inner0, inner_2: *mut Inner1) -> U
-    where
-        U: NewWith2Values<V, W>,
-        Inner0: Init<V>,
-        Inner1: Init<W>,
-    {
-        <U as NewWith2Values<V, W>>::new(
-            <Inner0 as Init<V>>::init(inner, *(*this).prng),
-            <Inner1 as Init<W>>::init(inner_2, *(*this).prng),
-        )
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy, V: Copy, Inner0: Copy, Inner1: Copy, Inner2: Copy, W: Copy, X: Copy, Y: Copy>
-    AggregateOfImpl3<tuple::tuple<T, U, V>, { RequireCustomCorpusType::No as i32 }, Inner0, Inner1, Inner2, W, X, Y>
-{
-    #[inline]
-    pub unsafe fn init_with_traversal_ctx_tuple_aggregate_of_impl_init_traversal_context(
-        ret: *mut StatusOr<tuple::tuple<W, X, Y>>,
-        this: *mut Self,
+    pub unsafe fn init_with_traversal_ctx_bit_gen_ref_2<W: Copy, X: Copy>(
+        &self,
+        ret: Ptr<StatusOr<U>>,
         mut prng: BitGenRef,
-        ctx: *mut InitTraversalContext<Self>,
+        ctx: Ptr<InitTraversalContext<Self>>,
     ) where
-        vector<tuple::tuple<T, U, V>, allocator<tuple::tuple<T, U, V>>>: rt::Destroy,
-        optional_2<
-            tuple::tuple<W, X, Y>,
-            __optional_move_base<tuple::tuple<W, X, Y>, __optional_destruct_base<tuple::tuple<W, X, Y>>>,
-        >: rt::Destroy + NewWithValue<tuple::tuple<W, X, Y>, *mut tuple::tuple<W, X, Y>>,
-        DomainBase<
-            Self,
-            tuple::tuple<T, U, V>,
-            tuple::tuple<W, X, Y>,
-            vector<tuple::tuple<W, X, Y>, allocator<tuple::tuple<W, X, Y>>>,
-            vector<tuple::tuple<T, U, V>, allocator<tuple::tuple<T, U, V>>>,
-        >: WithSeeds<tuple::tuple<T, U, V>, Self, (), ()>,
-        __policy_func<
-            unsafe fn(*mut vector<tuple::tuple<T, U, V>, allocator<tuple::tuple<T, U, V>>>, *const __policy_storage),
-        >: Assign,
-        Self: HasProbabilityToReturnSeed_7<tuple::tuple<T, U, V>, tuple::tuple<W, X, Y>>,
-        __tuple_impl_3<W, X, Y>: NewMove_2,
-        AggregateOfImplInitWithTraversalCtxClosure_2<Self>: CallWithIsAndIs<StatusOr<tuple::tuple<W, X, Y>>>,
+        vector<T, allocator<T>>: rt::Destroy,
+        optional<U, __optional_move_base<U, __optional_destruct_base<U>>>: rt::Destroy,
+        DomainBase<Self, T, U>: WithSeeds<T, Self>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
+        Self: HasProbabilityToReturnSeed<T, U>,
+        __optional_destruct_base<U>: crate::lib::optional::Construct<U, Ptr<U>>,
+        StatusOr<U>: ConstructInPlaceT<U>,
+        AggregateOfImplInitWithTraversalCtxClosure<Self>: CallWithIsAndIs<U, W, X>,
     {
         fuzztest_return_if_not_ok!(ctx, ret);
         {
-            let mut seed = rt::room::<
-                optional_2<
-                    tuple::tuple<W, X, Y>,
-                    __optional_move_base<tuple::tuple<W, X, Y>, __optional_destruct_base<tuple::tuple<W, X, Y>>>,
-                >,
-            >();
-            DomainBase::<
-                AggregateOfImpl3<
-                    tuple::tuple<T, U, V>,
-                    { RequireCustomCorpusType::No as i32 },
-                    Inner0,
-                    Inner1,
-                    Inner2,
-                    W,
-                    X,
-                    Y,
-                >,
-                tuple::tuple<T, U, V>,
-                tuple::tuple<W, X, Y>,
-                vector<tuple::tuple<W, X, Y>, allocator<tuple::tuple<W, X, Y>>>,
-                vector<tuple::tuple<T, U, V>, allocator<tuple::tuple<T, U, V>>>,
-            >::maybe_get_random_seed_bit_gen_ref_8(
-                &raw mut seed,
-                this as *mut DomainBase<
-                    Self,
-                    tuple::tuple<T, U, V>,
-                    tuple::tuple<W, X, Y>,
-                    vector<tuple::tuple<W, X, Y>, allocator<tuple::tuple<W, X, Y>>>,
-                    vector<tuple::tuple<T, U, V>, allocator<tuple::tuple<T, U, V>>>,
-                >,
-                prng,
-            );
-            let _seed = rt::guard(&raw mut seed);
-            if optional_2::<
-                tuple::tuple<W, X, Y>,
-                __optional_move_base<tuple::tuple<W, X, Y>, __optional_destruct_base<tuple::tuple<W, X, Y>>>,
-            >::to_bool(&raw const seed)
-            {
-                StatusOr::construct_from_value(
-                    ret,
-                    optional_2::<
-                        tuple::tuple<W, X, Y>,
-                        __optional_move_base<tuple::tuple<W, X, Y>, __optional_destruct_base<tuple::tuple<W, X, Y>>>,
-                    >::deref_move(&raw mut seed),
-                );
+            rt::object!(optional<U, __optional_move_base<U, __optional_destruct_base<U>>>, mut seed = self.maybe_get_random_seed(prng));
+            if seed.to_bool() {
+                ret.construct_from_value_2(seed.deref_move());
                 return;
             }
         }
-        apply_index_3::<
-            AggregateOfImplInitWithTraversalCtxClosure_2<
-                AggregateOfImpl3<
-                    tuple::tuple<T, U, V>,
-                    { RequireCustomCorpusType::No as i32 },
-                    Inner0,
-                    Inner1,
-                    Inner2,
-                    W,
-                    X,
-                    Y,
-                >,
-            >,
-            StatusOr<tuple::tuple<W, X, Y>>,
+        apply_index_2::<
+            AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>>,
+            StatusOr<U>,
+            W,
+            X,
+            (),
         >(
             ret,
-            AggregateOfImplInitWithTraversalCtxClosure_2::<
-                AggregateOfImpl3<
-                    tuple::tuple<T, U, V>,
-                    { RequireCustomCorpusType::No as i32 },
-                    Inner0,
-                    Inner1,
-                    Inner2,
-                    W,
-                    X,
-                    Y,
-                >,
-            > {
-                this_: this,
-                prng: &raw mut prng,
+            AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>> {
+                this_: self.p(),
+                prng: prng.p(),
                 ctx,
             },
         );
+    }
+
+    #[inline]
+    pub unsafe fn mutate<W: Copy, X: Copy>(
+        &self,
+        val: Ptr<U>,
+        mut prng: BitGenRef,
+        metadata: Ptr<MutationMetadata>,
+        mut only_shrink: bool,
+    ) where
+        Ptr<U>: BindAggregate<tuple_2<Ptr<W>, Ptr<X>>>,
+        SwitchClosure<2, AggregateOfImplMutateClosure<Self, tuple_2<Ptr<W>, Ptr<X>>>>:
+            CallWithUsize<unsafe fn(*mut AggregateOfImplMutateClosure<Self, tuple_2<Ptr<W>, Ptr<X>>>)>,
+    {
+        let size = rt::room!(integral_constant<i32>);
+        let mut bound = <Ptr<U> as BindAggregate<tuple_2<Ptr<W>, Ptr<X>>>>::bind_aggregate(val, size);
+        // Filter the tuple to only the mutable fields.
+        // The const ones can't be mutated.
+        // Eg in `std::pair<const int, int>` for maps.
+        let offset = uniform_bit_gen_ref(prng.p(), 0, ACTUAL_SIZE_2 as i32);
+        switch::<2, _>(
+            offset as usize,
+            AggregateOfImplMutateClosure::<
+                AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>,
+                tuple_2<Ptr<W>, Ptr<X>>,
+            > {
+                this_: self.p(),
+                bound: bound.p(),
+                prng: prng.p(),
+                metadata,
+                only_shrink: only_shrink.p(),
+            },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn update_memory_dictionary<W: Copy, X: Copy>(
+        &self,
+        val: Ptr<U>,
+        mut cmp_tables: Ptr<TablesOfRecentCompares>,
+    ) where
+        Ptr<U>: BindAggregate<tuple_2<Ptr<W>, Ptr<X>>>,
+    {
+        // Copy codes from Mutate that does the mutable domain filtering things.
+        let size = rt::room!(integral_constant<i32>);
+        let mut bound = <Ptr<U> as BindAggregate<tuple_2<Ptr<W>, Ptr<X>>>>::bind_aggregate(val, size);
+        // Apply UpdateMemoryDictionary to every mutable domain.
+        apply_index(UpdateMemoryDictionaryClosure::<
+            AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>,
+            tuple_2<Ptr<W>, Ptr<X>>,
+        > {
+            this_: self.p(),
+            bound: bound.p(),
+            cmp_tables: cmp_tables.p(),
+        });
+    }
+
+    #[inline]
+    pub unsafe fn get_value_2(&self, value: Ptr<U>) -> T
+    where
+        AggregateOfImplGetValueClosure<Self, U>: CallWithUsize_2<T>,
+    {
+        apply_index_2_2(AggregateOfImplGetValueClosure::<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>, U> {
+            this_: self.p(),
+            value,
+        })
+    }
+
+    #[inline]
+    pub unsafe fn get_value(&self, ret: Ptr<T>, value: Ptr<U>)
+    where
+        AggregateOfImplGetValueClosure<Self, U>: CallWithUsize_7<T>,
+    {
+        apply_index_2::<
+            AggregateOfImplGetValueClosure<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>, U>,
+            T,
+            (),
+            (),
+            (),
+        >(
+            ret,
+            AggregateOfImplGetValueClosure::<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>, U> {
+                this_: self.p(),
+                value,
+            },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn from_value<W: Copy, X: Copy>(
+        &self,
+        ret: Ptr<optional<U, __optional_move_base<U, __optional_destruct_base<U>>>>,
+        value: Ptr<T>,
+    ) where
+        AggregateOfImplFromValueClosure<T, Self>: CallWithUsize_4<U, W, X>,
+    {
+        apply_index_2::<
+            AggregateOfImplFromValueClosure<T, AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>>,
+            optional<U, __optional_move_base<U, __optional_destruct_base<U>>>,
+            W,
+            X,
+            (),
+        >(
+            ret,
+            AggregateOfImplFromValueClosure::<T, AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>> {
+                value,
+                this_: self.p(),
+            },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn parse_corpus<W: Copy, X: Copy, Y: Copy>(
+        &self,
+        ret: Ptr<optional<U, __optional_move_base<U, __optional_destruct_base<U>>>>,
+        obj: Ptr<IRObject>,
+    ) where
+        ParseWithDomainTupleClosure<V>: CallWithUsize_9<U, W, X, Y>,
+    {
+        parse_with_domain_tuple::<_, _, 2, W, X, Y>(ret, self.inner.p(), obj, 0);
+    }
+
+    #[inline]
+    pub unsafe fn serialize_corpus(&self, ret: Ptr<IRObject>, v: Ptr<U>)
+    where
+        Ptr<IRObject>: SerializeWithDomainTuple<V, U>,
+    {
+        <Ptr<IRObject> as SerializeWithDomainTuple<V, U>>::serialize_with_domain_tuple(ret, self.inner.p(), v);
     }
 }
 
 #[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AggregateOfImplInitWithTraversalCtxClosure_2<T> {
-    pub this_: *mut T,
-    pub prng: *mut BitGenRef,
-    pub ctx: *mut InitTraversalContext<T>,
+pub struct AggregateOfImplInitWithTraversalCtxClosure<T> {
+    pub this_: Ptr<T>,
+    pub prng: Ptr<BitGenRef>,
+    pub ctx: Ptr<InitTraversalContext<T>>,
 }
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, U: Copy, V: Copy>
-    AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>>
+    AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>>
 {
     #[inline]
-    pub unsafe fn call_with_arg_2<W: Copy, X: Copy>(
-        ret: *mut StatusOr<U>,
-        this: *const Self,
-        is: integral_constant<usize>,
-    ) where
-        InitTraversalContext<Inner0>: rt::Destroy,
+    pub unsafe fn call_with_arg_usize<W: Copy, X: Copy>(&self, ret: Ptr<StatusOr<U>>, is: integral_constant<usize>)
+    where
         StatusOr<W>: rt::Destroy,
-        __tuple_leaf<0, optional<W>>: tuple::New,
+        InitTraversalContext<Inner0>: rt::Destroy,
+        __optional_move_assign_base<W>: crate::lib::optional::New,
+        Ptr<V>: fast_hash::Get<Inner0, Inner0>,
         DomainBase<Inner0, X, W, vector<W, allocator<W>>, vector<X, allocator<X>>>:
-            InitWithTraversalCtx<W, StatusOrData<W>, InitTraversalContext<Inner0>, ()>,
-        *mut V: GetOperation<*mut Inner0, Inner0>,
+            InitWithTraversalCtx<W, StatusOrData<W>, InitTraversalContext<Inner0>>,
+        Ptr<W>: ConstructAtChunkSourceChunk<W, W, 0, 0, false>,
         U: NewWithScopesClosure<W, W>,
     {
-        let mut results = TupleOptional_2::<optional<W>>::new();
-        let mut status = rt::room!(status::Status);
-        ok_status(&raw mut status);
-        let _status = rt::guard(&raw mut status);
-        let init_one = AggregateOfImplInitWithTraversalCtxClosure::<
+        let mut results = TupleOptional_2::<optional_2<W>>::new();
+        rt::object!(status::Status, mut status = ok_status());
+        let init_one = AggregateOfImplInitWithTraversalCtxClosure_2::<
             AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>,
-            TupleOptional_2<optional<W>>,
+            TupleOptional_2<optional_2<W>>,
         > {
-            this_: (*this).this_,
-            prng: (*this).prng,
-            ctx: (*this).ctx,
-            status: &raw mut status,
-            results: &raw mut results,
+            this_: self.this_,
+            prng: self.prng,
+            ctx: self.ctx,
+            status: status.p(),
+            results: results.p(),
         };
-        if !AggregateOfImplInitWithTraversalCtxClosure::<
-            AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>,
-            TupleOptional_2<optional<W>>,
-        >::call::<W, DomainBase<Inner0, X, W, vector<W, allocator<W>>, vector<X, allocator<X>>>, Inner0, optional<W>>(
-            &raw const init_one,
-            is,
-        ) {
-            StatusOr::construct_from_status(ret, &raw mut status);
+        if !init_one.call::<X>(is) {
+            ret.construct_from_status(status.p());
             return;
         }
-        StatusOr::construct_from_value_3(
-            ret,
-            <U as NewWithScopesClosure<W, W>>::new(*optional::deref_move(get_mut_optional_tuple(&raw mut results))),
-        );
+        ret.construct_from_value_3(<U as NewWithScopesClosure<W, W>>::new(
+            *(*get_mut_optional_tuple_2(results.p())).deref_move(),
+        ));
     }
-}
 
-#[cfg(feature = "unittests")]
-impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, U: Copy, V: Copy>
-    AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>>
-{
     #[inline]
-    pub unsafe fn call_with_2_args<W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy, T2_2: Copy>(
-        ret: *mut StatusOr<U>,
-        this: *const Self,
-        is: integral_constant<usize>,
-        is_2: integral_constant<usize>,
-    ) where
-        InitTraversalContext<Inner0>: rt::Destroy,
-        StatusOr<list<X, allocator<X>>>: rt::Destroy,
-        InitTraversalContext<Inner1>: rt::Destroy,
-        StatusOr<T2>: rt::Destroy,
-        W: rt::Destroy + New,
-        U: rt::Destroy
-            + ConstructI32List<X, T2, list<X, allocator<X>>>
-            + Ctor<*mut U, 0, (), (), (), (), (), (), (), (), (), ()>,
-        Y: InitWithTraversalCtx<
-                list<X, allocator<X>>,
-                StatusOrData<list<X, allocator<X>>>,
-                InitTraversalContext<Inner0>,
-                (),
+    pub unsafe fn call_with_arg<W: Copy>(&self, ret: Ptr<StatusOr<U>>, is: integral_constant<usize>)
+    where
+        TupleOptional<optional<W, __optional_move_base<W, __optional_destruct_base<W>>>>: rt::Destroy + New,
+        U: rt::Destroy + Construct<W>,
+        AggregateOfImplInitWithTraversalCtxClosure_2<
+            AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>,
+            TupleOptional<optional<W, __optional_move_base<W, __optional_destruct_base<W>>>>,
+        >: Call_2,
+        Ptr<TupleOptional<optional<W, __optional_move_base<W, __optional_destruct_base<W>>>>>: fast_hash::Get<
+                optional<W, __optional_move_base<W, __optional_destruct_base<W>>>,
+                optional<W, __optional_move_base<W, __optional_destruct_base<W>>>,
             >,
-        *mut V: GetCopyableAny<*mut Inner0, 0, Inner0, Inner1> + GetCopyableAny<*mut Inner1, 1, Inner0, Inner1>,
-        optional_2<
-            list<X, allocator<X>>,
-            __optional_move_base<list<X, allocator<X>>, __optional_destruct_base<list<X, allocator<X>>>>,
-        >: Emplace<list<X, allocator<X>>, list<X, allocator<X>>>,
-        *mut W: GetCopyableAny<
-                *mut optional_2<
-                    list<X, allocator<X>>,
-                    __optional_move_base<list<X, allocator<X>>, __optional_destruct_base<list<X, allocator<X>>>>,
-                >,
-                0,
-                optional_2<
-                    list<X, allocator<X>>,
-                    __optional_move_base<list<X, allocator<X>>, __optional_destruct_base<list<X, allocator<X>>>>,
-                >,
-                Z,
-            > + GetCopyableAny<
-                *mut Z,
-                1,
-                optional_2<
-                    list<X, allocator<X>>,
-                    __optional_move_base<list<X, allocator<X>>, __optional_destruct_base<list<X, allocator<X>>>>,
-                >,
-                Z,
-            >,
-        T2_2: InitWithTraversalCtx<T2, StatusOrData<T2>, InitTraversalContext<Inner1>, ()>,
-        Z: Emplace<T2, T2> + Deref_2<T2>,
-        OperatorBase<T2>: Deref<T2>,
+        optional<W, __optional_move_base<W, __optional_destruct_base<W>>>: Deref_2<W>,
+        StatusOr<U>: ConstructInPlaceT<U>,
     {
-        rt::scoped!(W, results = <W as New>::new());
-        let mut status = rt::room!(status::Status);
-        ok_status(&raw mut status);
-        let _status = rt::guard(&raw mut status);
-        let init_one =
-            AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>, W> {
-                this_: (*this).this_,
-                prng: (*this).prng,
-                ctx: (*this).ctx,
-                status: &raw mut status,
-                results: &raw mut results,
-            };
-        if !(AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>, W>::call::<list<X, allocator<X>>, StatusOrData<list<X, allocator<X>>>, Y, InitTraversalContext<Inner0>, Inner0, 0, optional_2<list<X, allocator<X>>, __optional_move_base<list<X, allocator<X>>, __optional_destruct_base<list<X, allocator<X>>>>>, optional_2<list<X, allocator<X>>, __optional_move_base<list<X, allocator<X>>, __optional_destruct_base<list<X, allocator<X>>>>>, Z, ()>(&raw const init_one, is) && AggregateOfImplInitWithTraversalCtxClosure::<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>, W>::call::<T2, StatusOrData<T2>, T2_2, InitTraversalContext<Inner1>, Inner1, 1, Z, optional_2<list<X, allocator<X>>, __optional_move_base<list<X, allocator<X>>, __optional_destruct_base<list<X, allocator<X>>>>>, Z, ()>(&raw const init_one, is_2)) {
-            StatusOr::construct_from_status(ret, &raw mut status);
+        rt::scoped!(
+            TupleOptional<optional<W, __optional_move_base<W, __optional_destruct_base<W>>>>,
+            results = <TupleOptional<optional<W, __optional_move_base<W, __optional_destruct_base<W>>>> as New>::new()
+        );
+        rt::object!(status::Status, mut status = ok_status());
+        let init_one = AggregateOfImplInitWithTraversalCtxClosure_2::<
+            AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>,
+            TupleOptional<optional<W, __optional_move_base<W, __optional_destruct_base<W>>>>,
+        > {
+            this_: self.this_,
+            prng: self.prng,
+            ctx: self.ctx,
+            status: status.p(),
+            results: results.p(),
+        };
+        if !<AggregateOfImplInitWithTraversalCtxClosure_2<
+            AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>,
+            TupleOptional<optional<W, __optional_move_base<W, __optional_destruct_base<W>>>>,
+        > as Call_2>::call(&init_one, is)
+        {
+            ret.construct_from_status(status.p());
             return;
         }
-        {
-            rt::temp!(t, U);
-            <U as ConstructI32List<X, T2, list<X, allocator<X>>>>::construct(
-                t.p(),
-                optional_2::<
-                    list<X, allocator<X>>,
-                    __optional_move_base<list<X, allocator<X>>, __optional_destruct_base<list<X, allocator<X>>>>,
-                >::deref_move(<*mut W as GetCopyableAny<
-                    *mut optional_2<
-                        list<X, allocator<X>>,
-                        __optional_move_base<list<X, allocator<X>>, __optional_destruct_base<list<X, allocator<X>>>>,
-                    >,
-                    0,
-                    optional_2<
-                        list<X, allocator<X>>,
-                        __optional_move_base<list<X, allocator<X>>, __optional_destruct_base<list<X, allocator<X>>>>,
-                    >,
-                    Z,
-                >>::get(&raw mut results)),
-                <Z as Deref_2<T2>>::deref(<*mut W as GetCopyableAny<
-                    *mut Z,
-                    1,
-                    optional_2<
-                        list<X, allocator<X>>,
-                        __optional_move_base<list<X, allocator<X>>, __optional_destruct_base<list<X, allocator<X>>>>,
-                    >,
-                    Z,
-                >>::get(&raw mut results)),
-            );
-            StatusOr::construct_from_value_2::<U, *mut U>(ret, t.live());
-        }
+        rt::object!(U, t = <U as Construct<W>>::construct(<optional<W, __optional_move_base<W, __optional_destruct_base<W>>> as Deref_2<W>>::deref(&(*<Ptr<TupleOptional<optional<W, __optional_move_base<W, __optional_destruct_base<W>>>>> as fast_hash::Get<optional<W, __optional_move_base<W, __optional_destruct_base<W>>>, optional<W, __optional_move_base<W, __optional_destruct_base<W>>>>>::get(results.p())))));
+        ret.construct_from_value_2(t);
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy, V: Copy, Inner1: Copy, W: Copy>
-    AggregateOfImplInitWithTraversalCtxClosure_2<
-        AggregateOfImpl<
-            T,
-            { RequireCustomCorpusType::No as i32 },
-            SequenceContainerOfImpl<
-                U,
-                InRangeImpl<V>,
-                U,
-                ContainerDictionary<U>,
-                optional_2<
-                    DictionaryEntry<U>,
-                    __optional_move_base<DictionaryEntry<U>, __optional_destruct_base<DictionaryEntry<U>>>,
-                >,
-            >,
-            Inner1,
-            T,
-            W,
-        >,
+impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, U: Copy, V: Copy>
+    AggregateOfImplInitWithTraversalCtxClosure<
+        AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner0, TupleListList<list<U, allocator<U>>>, V>,
     >
 {
     #[inline]
-    pub unsafe fn call_with_2_args_usize<X: Copy, Y: Copy, Z: Copy, T2: Copy, T2_2: Copy>(
-        ret: *mut StatusOr<T>,
-        this: *const Self,
+    pub unsafe fn call_with_2_args_usize<W: Copy, X: Copy>(
+        &self,
+        ret: Ptr<StatusOr<TupleListList<list<U, allocator<U>>>>>,
         is: integral_constant<usize>,
         is_2: integral_constant<usize>,
     ) where
-        InitTraversalContext<
-            SequenceContainerOfImpl<
-                U,
-                InRangeImpl<V>,
-                U,
-                ContainerDictionary<U>,
-                optional_2<
-                    DictionaryEntry<U>,
-                    __optional_move_base<DictionaryEntry<U>, __optional_destruct_base<DictionaryEntry<U>>>,
-                >,
+        TupleOptionalOptional<
+            optional<
+                list<U, allocator<U>>,
+                __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+            >,
+            optional<
+                list<U, allocator<U>>,
+                __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
             >,
         >: rt::Destroy,
-        StatusOr<U>: rt::Destroy,
-        InitTraversalContext<Inner1>: rt::Destroy,
-        StatusOr<Z>: rt::Destroy,
-        X: rt::Destroy + New,
-        T: rt::Destroy + NewWithZone<*mut T, (), false, (), (), false> + NewWith2ValuesString<U, Z>,
-        SequenceContainerOfImplBase<
-            U,
-            InRangeImpl<V>,
-            U,
-            ContainerDictionary<U>,
-            optional_2<
-                DictionaryEntry<U>,
-                __optional_move_base<DictionaryEntry<U>, __optional_destruct_base<DictionaryEntry<U>>>,
+        TupleListList<list<U, allocator<U>>>: rt::Destroy,
+        AggregateOfImplInitWithTraversalCtxClosure_2<
+            AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner0, TupleListList<list<U, allocator<U>>>, V>,
+            TupleOptionalOptional<
+                optional<
+                    list<U, allocator<U>>,
+                    __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+                >,
+                optional<
+                    list<U, allocator<U>>,
+                    __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+                >,
             >,
-        >: InitWithTraversalCtx<
-                U,
-                StatusOrData<U>,
-                InitTraversalContext<
-                    SequenceContainerOfImpl<
-                        U,
-                        InRangeImpl<V>,
-                        U,
-                        ContainerDictionary<U>,
-                        optional_2<
-                            DictionaryEntry<U>,
-                            __optional_move_base<DictionaryEntry<U>, __optional_destruct_base<DictionaryEntry<U>>>,
-                        >,
-                    >,
-                >,
-                T2_2,
-            >,
-        *mut W: GetCopyableAny<
-                *mut SequenceContainerOfImpl<
-                    U,
-                    InRangeImpl<V>,
-                    U,
-                    ContainerDictionary<U>,
-                    optional_2<
-                        DictionaryEntry<U>,
-                        __optional_move_base<DictionaryEntry<U>, __optional_destruct_base<DictionaryEntry<U>>>,
-                    >,
-                >,
-                0,
-                SequenceContainerOfImpl<
-                    U,
-                    InRangeImpl<V>,
-                    U,
-                    ContainerDictionary<U>,
-                    optional_2<
-                        DictionaryEntry<U>,
-                        __optional_move_base<DictionaryEntry<U>, __optional_destruct_base<DictionaryEntry<U>>>,
-                    >,
-                >,
-                Inner1,
-            > + GetCopyableAny<
-                *mut Inner1,
-                1,
-                SequenceContainerOfImpl<
-                    U,
-                    InRangeImpl<V>,
-                    U,
-                    ContainerDictionary<U>,
-                    optional_2<
-                        DictionaryEntry<U>,
-                        __optional_move_base<DictionaryEntry<U>, __optional_destruct_base<DictionaryEntry<U>>>,
-                    >,
-                >,
-                Inner1,
-            >,
-        optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>: Emplace<U, U>,
-        *mut X: GetCopyableAny<
-                *mut optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
-                0,
-                optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
-                Y,
-            > + GetCopyableAny<*mut Y, 1, optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>, Y>,
-        OperatorBase<U>: Deref<U>,
-        T2: InitWithTraversalCtx<Z, StatusOrData<Z>, InitTraversalContext<Inner1>, ()>,
-        Y: Emplace<Z, Z> + Deref_2<Z>,
-        OperatorBase<Z>: Deref<Z>,
+        >: Call<0, W, X> + Call<1, W, X>,
     {
-        rt::scoped!(X, results = <X as New>::new());
-        let mut status = rt::room!(status::Status);
-        ok_status(&raw mut status);
-        let _status = rt::guard(&raw mut status);
-        let init_one = AggregateOfImplInitWithTraversalCtxClosure::<
-            AggregateOfImpl<
-                T,
-                { RequireCustomCorpusType::No as i32 },
-                SequenceContainerOfImpl<
-                    U,
-                    InRangeImpl<V>,
-                    U,
-                    ContainerDictionary<U>,
-                    optional_2<
-                        DictionaryEntry<U>,
-                        __optional_move_base<DictionaryEntry<U>, __optional_destruct_base<DictionaryEntry<U>>>,
-                    >,
+        rt::scoped!(
+            TupleOptionalOptional<
+                optional<
+                    list<U, allocator<U>>,
+                    __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
                 >,
-                Inner1,
-                T,
-                W,
+                optional<
+                    list<U, allocator<U>>,
+                    __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+                >,
             >,
-            X,
+            results = TupleOptionalOptional::<
+                optional<
+                    list<U, allocator<U>>,
+                    __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+                >,
+                optional<
+                    list<U, allocator<U>>,
+                    __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+                >,
+            >::new()
+        );
+        rt::object!(status::Status, mut status = ok_status());
+        let init_one = AggregateOfImplInitWithTraversalCtxClosure_2::<
+            AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner0, TupleListList<list<U, allocator<U>>>, V>,
+            TupleOptionalOptional<
+                optional<
+                    list<U, allocator<U>>,
+                    __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+                >,
+                optional<
+                    list<U, allocator<U>>,
+                    __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+                >,
+            >,
         > {
-            this_: (*this).this_,
-            prng: (*this).prng,
-            ctx: (*this).ctx,
-            status: &raw mut status,
-            results: &raw mut results,
+            this_: self.this_,
+            prng: self.prng,
+            ctx: self.ctx,
+            status: status.p(),
+            results: results.p(),
         };
-        if !(AggregateOfImplInitWithTraversalCtxClosure::<
-            AggregateOfImpl<
-                T,
-                { RequireCustomCorpusType::No as i32 },
-                SequenceContainerOfImpl<
-                    U,
-                    InRangeImpl<V>,
-                    U,
-                    ContainerDictionary<U>,
-                    optional_2<
-                        DictionaryEntry<U>,
-                        __optional_move_base<DictionaryEntry<U>, __optional_destruct_base<DictionaryEntry<U>>>,
+        if !(<AggregateOfImplInitWithTraversalCtxClosure_2<
+            AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner0, TupleListList<list<U, allocator<U>>>, V>,
+            TupleOptionalOptional<
+                optional<
+                    list<U, allocator<U>>,
+                    __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+                >,
+                optional<
+                    list<U, allocator<U>>,
+                    __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+                >,
+            >,
+        > as Call<0, W, X>>::call(&init_one, is)
+            && <AggregateOfImplInitWithTraversalCtxClosure_2<
+                AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner0, TupleListList<list<U, allocator<U>>>, V>,
+                TupleOptionalOptional<
+                    optional<
+                        list<U, allocator<U>>,
+                        __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+                    >,
+                    optional<
+                        list<U, allocator<U>>,
+                        __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
                     >,
                 >,
-                Inner1,
-                T,
-                W,
-            >,
-            X,
-        >::call::<
-            U,
-            StatusOrData<U>,
-            SequenceContainerOfImplBase<
-                U,
-                InRangeImpl<V>,
-                U,
-                ContainerDictionary<U>,
-                optional_2<
-                    DictionaryEntry<U>,
-                    __optional_move_base<DictionaryEntry<U>, __optional_destruct_base<DictionaryEntry<U>>>,
-                >,
-            >,
-            InitTraversalContext<
-                SequenceContainerOfImpl<
-                    U,
-                    InRangeImpl<V>,
-                    U,
-                    ContainerDictionary<U>,
-                    optional_2<
-                        DictionaryEntry<U>,
-                        __optional_move_base<DictionaryEntry<U>, __optional_destruct_base<DictionaryEntry<U>>>,
-                    >,
-                >,
-            >,
-            SequenceContainerOfImpl<
-                U,
-                InRangeImpl<V>,
-                U,
-                ContainerDictionary<U>,
-                optional_2<
-                    DictionaryEntry<U>,
-                    __optional_move_base<DictionaryEntry<U>, __optional_destruct_base<DictionaryEntry<U>>>,
-                >,
-            >,
-            0,
-            optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
-            optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
-            Y,
-            T2_2,
-        >(&raw const init_one, is)
-            && AggregateOfImplInitWithTraversalCtxClosure::<
-                AggregateOfImpl<
-                    T,
-                    { RequireCustomCorpusType::No as i32 },
-                    SequenceContainerOfImpl<
-                        U,
-                        InRangeImpl<V>,
-                        U,
-                        ContainerDictionary<U>,
-                        optional_2<
-                            DictionaryEntry<U>,
-                            __optional_move_base<DictionaryEntry<U>, __optional_destruct_base<DictionaryEntry<U>>>,
-                        >,
-                    >,
-                    Inner1,
-                    T,
-                    W,
-                >,
-                X,
-            >::call::<
-                Z,
-                StatusOrData<Z>,
-                T2,
-                InitTraversalContext<Inner1>,
-                Inner1,
-                1,
-                Y,
-                optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
-                Y,
-                (),
-            >(&raw const init_one, is_2))
+            > as Call<1, W, X>>::call(&init_one, is_2))
         {
-            StatusOr::construct_from_status(ret, &raw mut status);
+            ret.construct_from_status(status.p());
             return;
         }
-        <StatusOr<T>>::construct_from_value(
-            ret,
-            &mut rt::scoped(<T as NewWith2ValuesString<U, Z>>::new(
-                optional_2::<U, __optional_move_base<U, __optional_destruct_base<U>>>::deref_move(
-                    <*mut X as GetCopyableAny<
-                        *mut optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
-                        0,
-                        optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
-                        Y,
-                    >>::get(&raw mut results),
-                ),
-                <Y as Deref_2<Z>>::deref(<*mut X as GetCopyableAny<
-                    *mut Y,
-                    1,
-                    optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
-                    Y,
-                >>::get(&raw mut results)),
-            ))
-            .0,
+        rt::object!(
+            t = TupleListList::<list<U, allocator<U>>>::construct(
+                (*get_mut_optional_0(results.p())).deref_move(),
+                (*get_mut_optional_1(results.p())).deref_move()
+            )
         );
+        ret.construct_from_value_2(t);
     }
 }
 
 #[cfg(feature = "unittests")]
 impl<T: Copy>
-    AggregateOfImplInitWithTraversalCtxClosure_2<
+    AggregateOfImplInitWithTraversalCtxClosure<
         AggregateOfImpl3<
-            tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+            tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
             { RequireCustomCorpusType::No as i32 },
             InGrammarImpl,
             Domain<Flags<i32, i32, i32>>,
@@ -4421,359 +3358,183 @@ impl<T: Copy>
 {
     #[inline]
     pub unsafe fn call_with_3_args(
-        ret: *mut StatusOr<tuple::tuple<ASTNode, CopyableAny, CopyableAny>>,
-        this: *const Self,
+        &self,
+        ret: Ptr<StatusOr<tuple<ASTNode, CopyableAny, CopyableAny>>>,
         is: integral_constant<usize>,
         is_2: integral_constant<usize>,
         is_3: integral_constant<usize>,
     ) where
         InitTraversalContext<Domain<vector<T, allocator<T>>>>: rt::Destroy,
     {
-        rt::scoped!(tuple::tuple<OptionalASTNode, OptionalCopyableAny, OptionalCopyableAny>, results = tuple::tuple::<OptionalASTNode, OptionalCopyableAny, OptionalCopyableAny>::new());
-        let mut status = rt::room!(status::Status);
-        ok_status(&raw mut status);
-        let _status = rt::guard(&raw mut status);
-        let init_one = AggregateOfImplInitWithTraversalCtxClosure::<
+        rt::scoped!(tuple<OptionalASTNode, OptionalCopyableAny, OptionalCopyableAny>, results = tuple::<OptionalASTNode, OptionalCopyableAny, OptionalCopyableAny>::new());
+        rt::object!(status::Status, mut status = ok_status());
+        let init_one = AggregateOfImplInitWithTraversalCtxClosure_2::<
             AggregateOfImpl3<
-                tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+                tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
                 { RequireCustomCorpusType::No as i32 },
                 InGrammarImpl,
                 Domain<Flags<i32, i32, i32>>,
                 Domain<vector<T, allocator<T>>>,
                 ASTNode,
             >,
-            tuple::tuple<OptionalASTNode, OptionalCopyableAny, OptionalCopyableAny>,
+            tuple<OptionalASTNode, OptionalCopyableAny, OptionalCopyableAny>,
         > {
-            this_: (*this).this_,
-            prng: (*this).prng,
-            ctx: (*this).ctx,
-            status: &raw mut status,
-            results: &raw mut results,
+            this_: self.this_,
+            prng: self.prng,
+            ctx: self.ctx,
+            status: status.p(),
+            results: results.p(),
         };
-        if !(AggregateOfImplInitWithTraversalCtxClosure::<
-            AggregateOfImpl3<
-                tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-                { RequireCustomCorpusType::No as i32 },
-                InGrammarImpl,
-                Domain<Flags<i32, i32, i32>>,
-                Domain<vector<T, allocator<T>>>,
-                ASTNode,
-            >,
-            tuple::tuple<OptionalASTNode, OptionalCopyableAny, OptionalCopyableAny>,
-        >::call::<DomainBase<InGrammarImpl, string, ASTNode>>(&raw const init_one, is)
-            && (AggregateOfImplInitWithTraversalCtxClosure::<
-                AggregateOfImpl3<
-                    tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-                    { RequireCustomCorpusType::No as i32 },
-                    InGrammarImpl,
-                    Domain<Flags<i32, i32, i32>>,
-                    Domain<vector<T, allocator<T>>>,
-                    ASTNode,
-                >,
-                tuple::tuple<OptionalASTNode, OptionalCopyableAny, OptionalCopyableAny>,
-            >::call_2(&raw const init_one, is_2)
-                && AggregateOfImplInitWithTraversalCtxClosure::<
-                    AggregateOfImpl3<
-                        tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-                        { RequireCustomCorpusType::No as i32 },
-                        InGrammarImpl,
-                        Domain<Flags<i32, i32, i32>>,
-                        Domain<vector<T, allocator<T>>>,
-                        ASTNode,
-                    >,
-                    tuple::tuple<OptionalASTNode, OptionalCopyableAny, OptionalCopyableAny>,
-                >::call_3(&raw const init_one, is_3)))
-        {
-            StatusOr::construct_from_status(ret, &raw mut status);
+        if !(init_one.call(is) && (init_one.call_2(is_2) && init_one.call_3(is_3))) {
+            ret.construct_from_status(status.p());
             return;
         }
-        {
-            rt::temp!(t, tuple::tuple<ASTNode, CopyableAny, CopyableAny>);
-            tuple::tuple::<ASTNode, CopyableAny, CopyableAny>::construct_with_3_values_ast_node(
-                t.p(),
-                OptionalASTNode::deref_move(get_mut_0_2(&raw mut results)),
-                OptionalCopyableAny::deref_move(get_mut_1_2(&raw mut results)),
-                OptionalCopyableAny::deref_move(get_mut_2::<2, _, _, _, 72>(&raw mut results)),
-            );
-            StatusOr::construct_from_value_2::<
-                tuple::tuple<ASTNode, CopyableAny, CopyableAny>,
-                *mut tuple::tuple<ASTNode, CopyableAny, CopyableAny>,
-            >(ret, t.live());
-        }
+        rt::object!(tuple<ASTNode, CopyableAny, CopyableAny>, t = tuple::<ASTNode, CopyableAny, CopyableAny>::construct_with_3_values::<ASTNode, Ptr<ASTNode>, Ptr<CopyableAny>>((*get_mut_0_3(results.p())).deref_move(), (*get_mut_1_3(results.p())).deref_move(), (*get_mut_2_3::<_, _, _, 72>(results.p())).deref_move()));
+        ret.construct_from_value_2(t);
     }
 }
 
 #[cfg(feature = "unittests")]
 impl<Inner0: Copy, T: Copy, U: Copy>
-    AggregateOfImplInitWithTraversalCtxClosure_2<
+    AggregateOfImplInitWithTraversalCtxClosure<
         AggregateOfImpl1<TupleStringBasicStringI8, { RequireCustomCorpusType::No as i32 }, Inner0, T, U>,
     >
 {
     #[inline]
-    pub unsafe fn call_with_arg_3<V: Copy, W: Copy, X: Copy>(
-        ret: *mut StatusOr<T>,
-        this: *const Self,
-        is: integral_constant<usize>,
-    ) where
-        InitTraversalContext<X>: rt::Destroy,
-        StatusOr<V>: rt::Destroy,
-        TupleOptional<optional_2<V, __optional_move_base<V, __optional_destruct_base<V>>>>: rt::Destroy,
-        T: rt::Destroy + NewWithZone<*mut T, (), false, (), (), false> + NewWithDynamicImportData<*mut V, V, (), ()>,
-        W: InitWithTraversalCtx<V, StatusOrData<V>, InitTraversalContext<X>, ()>,
-        *mut U: GetOperation<*mut Inner0, Inner0>,
-        optional_2<V, __optional_move_base<V, __optional_destruct_base<V>>>: Emplace<V, V>,
+    pub unsafe fn call_with_arg_usize_2<V: Copy>(&self, ret: Ptr<StatusOr<T>>, is: integral_constant<usize>)
+    where
+        TupleOptional<optional<V, __optional_move_base<V, __optional_destruct_base<V>>>>: rt::Destroy,
+        T: rt::Destroy + NewWithDynamicImportData<Ptr<V>, V, ()>,
+        AggregateOfImplInitWithTraversalCtxClosure_2<
+            AggregateOfImpl1<TupleStringBasicStringI8, { RequireCustomCorpusType::No as i32 }, Inner0, T, U>,
+            TupleOptional<optional<V, __optional_move_base<V, __optional_destruct_base<V>>>>,
+        >: Call_2,
+        StatusOr<T>: ConstructInPlaceT<T>,
     {
         rt::scoped!(
-            TupleOptional<optional_2<V, __optional_move_base<V, __optional_destruct_base<V>>>>,
-            results = TupleOptional::<optional_2<V, __optional_move_base<V, __optional_destruct_base<V>>>>::new()
+            TupleOptional<optional<V, __optional_move_base<V, __optional_destruct_base<V>>>>,
+            results = TupleOptional::<optional<V, __optional_move_base<V, __optional_destruct_base<V>>>>::new()
         );
-        let mut status = rt::room!(status::Status);
-        ok_status(&raw mut status);
-        let _status = rt::guard(&raw mut status);
-        let init_one = AggregateOfImplInitWithTraversalCtxClosure::<
+        rt::object!(status::Status, mut status = ok_status());
+        let init_one = AggregateOfImplInitWithTraversalCtxClosure_2::<
             AggregateOfImpl1<TupleStringBasicStringI8, { RequireCustomCorpusType::No as i32 }, Inner0, T, U>,
-            TupleOptional<optional_2<V, __optional_move_base<V, __optional_destruct_base<V>>>>,
+            TupleOptional<optional<V, __optional_move_base<V, __optional_destruct_base<V>>>>,
         > {
-            this_: (*this).this_,
-            prng: (*this).prng,
-            ctx: (*this).ctx,
-            status: &raw mut status,
-            results: &raw mut results,
+            this_: self.this_,
+            prng: self.prng,
+            ctx: self.ctx,
+            status: status.p(),
+            results: results.p(),
         };
-        if !AggregateOfImplInitWithTraversalCtxClosure::<
+        if !<AggregateOfImplInitWithTraversalCtxClosure_2<
             AggregateOfImpl1<TupleStringBasicStringI8, { RequireCustomCorpusType::No as i32 }, Inner0, T, U>,
-            TupleOptional<optional_2<V, __optional_move_base<V, __optional_destruct_base<V>>>>,
-        >::call::<V, W, X, optional_2<V, __optional_move_base<V, __optional_destruct_base<V>>>>(
-            &raw const init_one, is
-        ) {
-            StatusOr::construct_from_status(ret, &raw mut status);
+            TupleOptional<optional<V, __optional_move_base<V, __optional_destruct_base<V>>>>,
+        > as Call_2>::call(&init_one, is)
+        {
+            ret.construct_from_status(status.p());
             return;
         }
-        <StatusOr<T>>::construct_from_value(
-            ret,
-            &mut rt::scoped(<T as NewWithDynamicImportData<*mut V, V, (), ()>>::new(optional_2::<
-                V,
-                __optional_move_base<V, __optional_destruct_base<V>>,
-            >::deref_move(
-                get_mut_optional_tuple_2(&raw mut results),
-            )))
+        ret.construct_from_value_2(Ptr::to(
+            &mut rt::scoped(<T as NewWithDynamicImportData<Ptr<V>, V, ()>>::new(
+                (*get_mut_optional_tuple(results.p())).deref_move(),
+            ))
             .0,
-        );
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<T: Copy, const REQUIRE_CUSTOM: i32, U: Copy, V: Copy, W: Copy>
-    AggregateOfImplInitWithTraversalCtxClosure_2<
-        AggregateOfImpl1<
-            T,
-            REQUIRE_CUSTOM,
-            SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-            TupleList<list<W, allocator<W>>>,
-        >,
-    >
-{
-    #[inline]
-    pub unsafe fn call_with_arg(
-        ret: *mut StatusOr<TupleList<list<W, allocator<W>>>>,
-        this: *const Self,
-        is: integral_constant<usize>,
-    ) where
-        InitTraversalContext<SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>>: rt::Destroy,
-        StatusOr<list<W, allocator<W>>>: rt::Destroy,
-        TupleOptional<
-            optional_2<
-                list<W, allocator<W>>,
-                __optional_move_base<list<W, allocator<W>>, __optional_destruct_base<list<W, allocator<W>>>>,
-            >,
-        >: rt::Destroy,
-        TupleList<list<W, allocator<W>>>: rt::Destroy,
-        SequenceContainerOfImplBase<vector<U, allocator<U>>, V, list<W, allocator<W>>>: InitWithTraversalCtx<
-                list<W, allocator<W>>,
-                StatusOrData<list<W, allocator<W>>>,
-                InitTraversalContext<SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>>,
-                (),
-            >,
-        optional_2<
-            list<W, allocator<W>>,
-            __optional_move_base<list<W, allocator<W>>, __optional_destruct_base<list<W, allocator<W>>>>,
-        >: Emplace<list<W, allocator<W>>, list<W, allocator<W>>>,
-    {
-        rt::scoped!(
-            TupleOptional<
-                optional_2<
-                    list<W, allocator<W>>,
-                    __optional_move_base<list<W, allocator<W>>, __optional_destruct_base<list<W, allocator<W>>>>,
-                >,
-            >,
-            results = TupleOptional::<
-                optional_2<
-                    list<W, allocator<W>>,
-                    __optional_move_base<list<W, allocator<W>>, __optional_destruct_base<list<W, allocator<W>>>>,
-                >,
-            >::new()
-        );
-        let mut status = rt::room!(status::Status);
-        ok_status(&raw mut status);
-        let _status = rt::guard(&raw mut status);
-        let init_one = AggregateOfImplInitWithTraversalCtxClosure::<
-            AggregateOfImpl1<
-                T,
-                REQUIRE_CUSTOM,
-                SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-                TupleList<list<W, allocator<W>>>,
-            >,
-            TupleOptional<
-                optional_2<
-                    list<W, allocator<W>>,
-                    __optional_move_base<list<W, allocator<W>>, __optional_destruct_base<list<W, allocator<W>>>>,
-                >,
-            >,
-        > {
-            this_: (*this).this_,
-            prng: (*this).prng,
-            ctx: (*this).ctx,
-            status: &raw mut status,
-            results: &raw mut results,
-        };
-        if !AggregateOfImplInitWithTraversalCtxClosure::<
-            AggregateOfImpl1<
-                T,
-                REQUIRE_CUSTOM,
-                SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-                TupleList<list<W, allocator<W>>>,
-            >,
-            TupleOptional<
-                optional_2<
-                    list<W, allocator<W>>,
-                    __optional_move_base<list<W, allocator<W>>, __optional_destruct_base<list<W, allocator<W>>>>,
-                >,
-            >,
-        >::call::<
-            list<W, allocator<W>>,
-            SequenceContainerOfImplBase<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-            SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-            optional_2<
-                list<W, allocator<W>>,
-                __optional_move_base<list<W, allocator<W>>, __optional_destruct_base<list<W, allocator<W>>>>,
-            >,
-        >(&raw const init_one, is)
-        {
-            StatusOr::construct_from_status(ret, &raw mut status);
-            return;
-        }
-        {
-            rt::temp!(t, TupleList<list<W, allocator<W>>>);
-            TupleList::construct(
-                t.p(),
-                optional_2::<
-                    list<W, allocator<W>>,
-                    __optional_move_base<list<W, allocator<W>>, __optional_destruct_base<list<W, allocator<W>>>>,
-                >::deref_move(get_mut_optional_tuple_2(&raw mut results)),
-            );
-            StatusOr::construct_from_value_2::<TupleList<list<W, allocator<W>>>, *mut TupleList<list<W, allocator<W>>>>(
-                ret,
-                t.live(),
-            );
-        }
+        ));
     }
 }
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, Inner0: Copy, Inner1: Copy, U: Copy, V: Copy>
-    AggregateOfImplInitWithTraversalCtxClosure_2<
+    AggregateOfImplInitWithTraversalCtxClosure<
         AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, Inner1, U, V>,
     >
 {
     #[inline]
-    pub unsafe fn call_with_2_args_usize_2<W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy, T2_2: Copy>(
-        ret: *mut StatusOr<U>,
-        this: *const Self,
+    pub unsafe fn call_with_2_args<W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy, T2_2: Copy>(
+        &self,
+        ret: Ptr<StatusOr<U>>,
         is: integral_constant<usize>,
         is_2: integral_constant<usize>,
     ) where
-        InitTraversalContext<Inner0>: rt::Destroy,
         StatusOr<W, Y>: rt::Destroy + Ok + Status,
-        InitTraversalContext<Inner1>: rt::Destroy,
+        InitTraversalContext<Inner0>: rt::Destroy,
         StatusOr<X, T2>: rt::Destroy + Ok + Status,
-        __tuple_leaf<0, optional<W>>: tuple::New,
-        __tuple_leaf<1, optional<X>>: tuple::New,
+        InitTraversalContext<Inner1>: rt::Destroy,
+        __optional_move_assign_base<W>: crate::lib::optional::New,
+        __optional_move_assign_base<X>: crate::lib::optional::New,
+        Ptr<V>: Get<Inner0, 0, Inner0, Inner1> + Get<Inner1, 1, Inner0, Inner1>,
         DomainBase<Inner0, Z, W, vector<W, allocator<W>>, vector<Z, allocator<Z>>>:
-            InitWithTraversalCtx<W, Y, InitTraversalContext<Inner0>, ()>,
-        *mut V: GetCopyableAny<*mut Inner0, 0, Inner0, Inner1> + GetCopyableAny<*mut Inner1, 1, Inner0, Inner1>,
-        OperatorBase<W>: Deref<W>,
+            InitWithTraversalCtx<W, Y, InitTraversalContext<Inner0>>,
+        Ptr<W>: ConstructAtChunkSourceChunk<W, W, 0, 0, false>,
+        OperatorBase<W>: Deref_3<W>,
         DomainBase<Inner1, T2_2, X, vector<X, allocator<X>>, vector<T2_2, allocator<T2_2>>>:
-            InitWithTraversalCtx<X, T2, InitTraversalContext<Inner1>, ()>,
-        OperatorBase<X>: Deref<X>,
+            InitWithTraversalCtx<X, T2, InitTraversalContext<Inner1>>,
+        Ptr<X>: ConstructAtChunkSourceChunk<X, X, 0, 0, false>,
+        OperatorBase<X>: Deref_3<X>,
         U: NewWith2Values<W, X>,
     {
-        let mut results = TupleOptionalOptional_3::<optional<W>, optional<X>>::new();
-        let mut status = rt::room!(status::Status);
-        ok_status(&raw mut status);
-        let _status = rt::guard(&raw mut status);
-        let init_one = AggregateOfImplInitWithTraversalCtxClosure::<
+        let mut results = TupleOptionalOptional_3::<optional_2<W>, optional_2<X>>::new();
+        rt::object!(status::Status, mut status = ok_status());
+        let init_one = AggregateOfImplInitWithTraversalCtxClosure_2::<
             AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, Inner1, U, V>,
-            TupleOptionalOptional_3<optional<W>, optional<X>>,
+            TupleOptionalOptional_3<optional_2<W>, optional_2<X>>,
         > {
-            this_: (*this).this_,
-            prng: (*this).prng,
-            ctx: (*this).ctx,
-            status: &raw mut status,
-            results: &raw mut results,
+            this_: self.this_,
+            prng: self.prng,
+            ctx: self.ctx,
+            status: status.p(),
+            results: results.p(),
         };
-        if !(AggregateOfImplInitWithTraversalCtxClosure::<
+        if !(AggregateOfImplInitWithTraversalCtxClosure_2::<
             AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, Inner1, U, V>,
-            TupleOptionalOptional_3<optional<W>, optional<X>>,
-        >::call::<
+            TupleOptionalOptional_3<optional_2<W>, optional_2<X>>,
+        >::call_2::<
             W,
             Y,
-            DomainBase<Inner0, Z, W, vector<W, allocator<W>>, vector<Z, allocator<Z>>>,
-            InitTraversalContext<Inner0>,
             Inner0,
             0,
-            optional<W>,
-            optional<W>,
-            optional<X>,
-            (),
-        >(&raw const init_one, is)
-            && AggregateOfImplInitWithTraversalCtxClosure::<
+            Z,
+            vector<W, allocator<W>>,
+            vector<Z, allocator<Z>>,
+            InitTraversalContext<Inner0>,
+            optional_2<W>,
+            optional_2<X>,
+        >(&init_one, is)
+            && AggregateOfImplInitWithTraversalCtxClosure_2::<
                 AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, Inner1, U, V>,
-                TupleOptionalOptional_3<optional<W>, optional<X>>,
-            >::call::<
+                TupleOptionalOptional_3<optional_2<W>, optional_2<X>>,
+            >::call_2::<
                 X,
                 T2,
-                DomainBase<Inner1, T2_2, X, vector<X, allocator<X>>, vector<T2_2, allocator<T2_2>>>,
-                InitTraversalContext<Inner1>,
                 Inner1,
                 1,
-                optional<X>,
-                optional<W>,
-                optional<X>,
-                (),
-            >(&raw const init_one, is_2))
+                T2_2,
+                vector<X, allocator<X>>,
+                vector<T2_2, allocator<T2_2>>,
+                InitTraversalContext<Inner1>,
+                optional_2<W>,
+                optional_2<X>,
+            >(&init_one, is_2))
         {
-            StatusOr::construct_from_status(ret, &raw mut status);
+            ret.construct_from_status(status.p());
             return;
         }
-        StatusOr::construct_from_value_3(
-            ret,
-            <U as NewWith2Values<W, X>>::new(
-                *optional::deref_move(get_mut_optional_0_2(&raw mut results)),
-                *optional::deref_move(get_mut_optional_1_2(&raw mut results)),
-            ),
-        );
+        ret.construct_from_value_3(<U as NewWith2Values<W, X>>::new(
+            *(*get_mut_optional_0_3(results.p())).deref_move(),
+            *(*get_mut_optional_1_3(results.p())).deref_move(),
+        ));
     }
 }
 
 #[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AggregateOfImplInitWithTraversalCtxClosure<T, U> {
-    pub this_: *mut T,
-    pub prng: *mut BitGenRef,
-    pub ctx: *mut InitTraversalContext<T>,
-    pub status: *mut status::Status,
-    pub results: *mut U,
+pub struct AggregateOfImplInitWithTraversalCtxClosure_2<T, U> {
+    pub this_: Ptr<T>,
+    pub prng: Ptr<BitGenRef>,
+    pub ctx: Ptr<InitTraversalContext<T>>,
+    pub status: Ptr<status::Status>,
+    pub results: Ptr<U>,
 }
 
 #[cfg(feature = "unittests")]
@@ -4790,7 +3551,7 @@ impl<
     X: Copy,
     Y: Copy,
 >
-    AggregateOfImplInitWithTraversalCtxClosure<
+    AggregateOfImplInitWithTraversalCtxClosure_2<
         AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>,
         tuple_4<V, W, X, Y>,
     >
@@ -4800,136 +3561,198 @@ impl<
         Z: Copy,
         T2: Copy,
         T2_2: Copy,
-        T2_3: Copy,
-        T2_4: Copy,
         const N: usize,
         const M: usize,
+        T2_3: Copy,
+        T2_4: Copy,
         T2_5: Copy,
-        const K: usize,
         T2_6: Copy,
+        const K: usize,
     >(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
     ) -> bool
     where
-        T2_3: rt::Destroy + NewWithOther<AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>>,
         StatusOr<Z, T2>: rt::Destroy + Ok + Status,
-        T2_2: InitWithTraversalCtx<Z, T2, T2_3, T2_6>,
-        *mut tuple_4<Inner0, Inner1, Inner2, Inner3>:
-            template_utils::Get<*mut T2_4, N, Inner0, Inner1, Inner2, Inner3, M>,
-        T2_5: Emplace<Z, Z>,
-        *mut tuple_4<V, W, X, Y>: template_utils::Get<*mut T2_5, N, V, W, X, Y, K>,
-        OperatorBase<Z>: Deref<Z>,
+        T2_6: rt::Destroy + NewWithOther<AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>>,
+        Ptr<tuple_4<Inner0, Inner1, Inner2, Inner3>>: GetSimd128<T2_2, N, M>,
+        DomainBase<T2_2, T2_3, Z, T2_4, T2_5>: InitWithTraversalCtx<Z, T2, T2_6>,
+        Ptr<tuple_4<V, W, X, Y>>: GetSimd128<optional_2<Z>, N, K>,
+        Ptr<Z>: ConstructAtChunkSourceChunk<Z, Z, 0, 0, false>,
+        OperatorBase<Z>: Deref_3<Z>,
     {
-        let mut res = rt::room::<StatusOr<Z, T2>>();
-        <T2_2 as InitWithTraversalCtx<Z, T2, T2_3, T2_6>>::init_with_traversal_ctx(
-            &raw mut res,
-            <*mut tuple_4<Inner0, Inner1, Inner2, Inner3> as template_utils::Get<
-                *mut T2_4,
-                N,
-                Inner0,
-                Inner1,
-                Inner2,
-                Inner3,
-                M,
-            >>::get(&raw mut (*(*this).this_).inner) as *mut T2_2,
-            *(*this).prng,
-            &mut rt::scoped(<T2_3 as NewWithOther<
-                AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>,
-            >>::new((*this).ctx))
-            .0,
-        );
-        let _res = rt::guard(&raw mut res);
-        if !<StatusOr<Z, T2> as Ok>::ok(&raw const res) {
+        rt::object!(StatusOr<Z, T2>, mut res => <DomainBase<T2_2, T2_3, Z, T2_4, T2_5> as InitWithTraversalCtx<Z, T2, T2_6>>::init_with_traversal_ctx(&<Ptr<tuple_4<Inner0, Inner1, Inner2, Inner3>> as GetSimd128<T2_2, N, M>>::get(self.this_.inner.p()).cast::<DomainBase<T2_2, T2_3, Z, T2_4, T2_5>>(), res.p(), *self.prng, Ptr::to(&mut rt::scoped(<T2_6 as NewWithOther<AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>>>::new(self.ctx)).0)));
+        if !<StatusOr<Z, T2> as Ok>::ok(&res) {
             {
                 rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).status, {
-                    <StatusOr<Z, T2> as Status>::status(t.p(), &raw mut res);
+                self.status.assign_move({
+                    <StatusOr<Z, T2> as Status>::status(&res, t.p());
                     t.live()
                 });
             }
             return false;
         }
-        <T2_5 as Emplace<Z, Z>>::emplace(
-            <*mut tuple_4<V, W, X, Y> as template_utils::Get<*mut T2_5, N, V, W, X, Y, K>>::get((*this).results),
-            <OperatorBase<Z> as Deref<Z>>::deref(&raw mut res as *mut OperatorBase<Z>),
-        );
+        <Ptr<tuple_4<V, W, X, Y>> as GetSimd128<optional_2<Z>, N, K>>::get(self.results)
+            .emplace::<Z>(<OperatorBase<Z> as Deref_3<Z>>::deref(&(*res.p().cast::<OperatorBase<Z>>())));
         true
     }
 }
 
 #[cfg(feature = "unittests")]
-impl AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplU8InRangeImplU8, tuple_16<optional<u8>>> {
+impl<
+    T: Copy,
+    const REQUIRE_CUSTOM: i32,
+    Inner0: Copy,
+    Inner1: Copy,
+    Inner2: Copy,
+    Inner3: Copy,
+    U: Copy,
+    V: Copy,
+    W: Copy,
+    X: Copy,
+>
+    AggregateOfImplInitWithTraversalCtxClosure_2<
+        AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>,
+        tuple_4<optional_2<V>, optional_2<V>, W, optional_2<X>>,
+    >
+{
     #[inline]
-    pub unsafe fn call<const N: usize>(this: *const Self, i: integral_constant<usize>) -> bool
+    pub unsafe fn call_2<Y: Copy>(&self, i: integral_constant<usize>) -> bool
     where
-        *mut tuple_16<InRangeImpl<u8>>: GetU8<InRangeImpl<u8>, N>,
-        *mut tuple_16<optional<u8>>: GetU8<optional<u8>, N>,
+        StatusOr<V>: rt::Destroy,
+        InitTraversalContext<Inner1>: rt::Destroy,
+        DomainBase<Inner1, Y, V, vector<V, allocator<V>>, vector<Y, allocator<Y>>>:
+            InitWithTraversalCtx<V, StatusOrData<V>, InitTraversalContext<Inner1>>,
+        Ptr<V>: ConstructAtChunkSourceChunk<V, V, 0, 0, false>,
     {
-        let mut res = rt::room!(StatusOr<u8, StatusOrData_2<u8>>);
-        DomainBaseU8InRangeImpl::init_with_traversal_ctx_3(
-            &raw mut res,
-            <*mut tuple_16<InRangeImpl<u8>> as GetU8<InRangeImpl<u8>, N>>::get(&raw mut (*(*this).this_).inner)
-                as *mut DomainBaseU8InRangeImpl,
-            *(*this).prng,
-            &mut rt::scoped(InitTraversalContext::<InRangeImpl<u8>>::new((*this).ctx)).0,
-        );
-        let _res = rt::guard(&raw mut res);
-        if !StatusOr::<u8, StatusOrData_2<u8>>::ok(&raw const res) {
+        rt::object!(StatusOr<V>, mut res => <DomainBase<Inner1, Y, V, vector<V, allocator<V>>, vector<Y, allocator<Y>>> as InitWithTraversalCtx<V, StatusOrData<V>, InitTraversalContext<Inner1>>>::init_with_traversal_ctx(&get_mut_1_tuple_3(self.this_.inner.p()).cast::<DomainBase<Inner1, Y, V, vector<V, allocator<V>>, vector<Y, allocator<Y>>>>(), res.p(), *self.prng, Ptr::to(&mut rt::scoped(InitTraversalContext::<Inner1>::new(self.ctx)).0)));
+        if !res.ok() {
             {
                 rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).status, {
-                    StatusOr::<u8, StatusOrData_2<u8>>::status_move(t.p(), &raw mut res);
+                self.status.assign_move({
+                    res.status_move(t.p());
                     t.live()
                 });
             }
             return false;
         }
-        optional::emplace(
-            <*mut tuple_16<optional<u8>> as GetU8<optional<u8>, N>>::get((*this).results),
-            OperatorBase::deref_move_2(&raw mut res as *mut OperatorBase<u8>),
-        );
+        get_mut_1_tuple(self.results).emplace::<V>((*res.p().cast::<OperatorBase<V>>()).deref_move());
+        true
+    }
+
+    #[inline]
+    pub unsafe fn call_3<Y: Copy, const N: usize, Z: Copy>(&self, i: integral_constant<usize>) -> bool
+    where
+        StatusOr<X, Y>: rt::Destroy + Ok + Status,
+        InitTraversalContext<Inner3>: rt::Destroy,
+        DomainBase<Inner3, X, X, Z, Z>: InitWithTraversalCtx<X, Y, InitTraversalContext<Inner3>>,
+        Ptr<X>: ConstructAtChunkSourceChunk<X, X, 0, 0, false>,
+        OperatorBase<X>: Deref_3<X>,
+    {
+        rt::object!(StatusOr<X, Y>, mut res => <DomainBase<Inner3, X, X, Z, Z> as InitWithTraversalCtx<X, Y, InitTraversalContext<Inner3>>>::init_with_traversal_ctx(&get_mut_2::<3, _, _, _, _, Inner3, N>(self.this_.inner.p()).cast::<DomainBase<Inner3, X, X, Z, Z>>(), res.p(), *self.prng, Ptr::to(&mut rt::scoped(InitTraversalContext::<Inner3>::new(self.ctx)).0)));
+        if !<StatusOr<X, Y> as Ok>::ok(&res) {
+            {
+                rt::temp!(t, status::Status);
+                self.status.assign_move({
+                    <StatusOr<X, Y> as Status>::status(&res, t.p());
+                    t.live()
+                });
+            }
+            return false;
+        }
+        get_mut_3_tuple(self.results)
+            .emplace::<X>(<OperatorBase<X> as Deref_3<X>>::deref(&(*res.p().cast::<OperatorBase<X>>())));
+        true
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, U: Copy, V: Copy, W: Copy>
+    AggregateOfImplInitWithTraversalCtxClosure_2<
+        AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner1, ArbitraryImpl<U>, V>,
+        tuple_4<optional_2<W>, optional_2<W>, optional_2<W>, optional_2<U>>,
+    >
+{
+    #[inline]
+    pub unsafe fn call_5<const N: usize, X: Copy>(&self, i: integral_constant<usize>) -> bool
+    where
+        StatusOr<W>: rt::Destroy,
+        InitTraversalContext<Inner1>: rt::Destroy,
+        DomainBase<Inner1, X, W, vector<W, allocator<W>>, vector<X, allocator<X>>>:
+            InitWithTraversalCtx<W, StatusOrData<W>, InitTraversalContext<Inner1>>,
+        Ptr<W>: ConstructAtChunkSourceChunk<W, W, 0, 0, false>,
+    {
+        rt::object!(StatusOr<W>, mut res => <DomainBase<Inner1, X, W, vector<W, allocator<W>>, vector<X, allocator<X>>> as InitWithTraversalCtx<W, StatusOrData<W>, InitTraversalContext<Inner1>>>::init_with_traversal_ctx(&get_mut_2::<2, _, _, _, _, Inner1, N>(self.this_.inner.p()).cast::<DomainBase<Inner1, X, W, vector<W, allocator<W>>, vector<X, allocator<X>>>>(), res.p(), *self.prng, Ptr::to(&mut rt::scoped(InitTraversalContext::<Inner1>::new(self.ctx)).0)));
+        if !res.ok() {
+            {
+                rt::temp!(t, status::Status);
+                self.status.assign_move({
+                    res.status_move(t.p());
+                    t.live()
+                });
+            }
+            return false;
+        }
+        get_mut_2_tuple(self.results).emplace::<W>((*res.p().cast::<OperatorBase<W>>()).deref_move());
+        true
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplU8InRangeImplU8, tuple_16<optional_2<u8>>> {
+    #[inline]
+    pub unsafe fn call<const N: usize>(&self, i: integral_constant<usize>) -> bool
+    where
+        Ptr<tuple_16<InRangeImpl<u8>>>: GetU8<InRangeImpl<u8>, N>,
+        Ptr<tuple_16<optional_2<u8>>>: GetU8<optional_2<u8>, N>,
+    {
+        rt::object!(StatusOr<u8, StatusOrData_2<u8>>, mut res = <Ptr<tuple_16<InRangeImpl<u8>>> as GetU8<InRangeImpl<u8>, N>>::get(self.this_.inner.p()).init_with_traversal_ctx::<StatusOrData_2<u8>>(*self.prng, Ptr::to(&mut rt::scoped(InitTraversalContext::<InRangeImpl<u8>>::new(self.ctx)).0)));
+        if !res.ok() {
+            {
+                rt::temp!(t, status::Status);
+                self.status.assign_move({
+                    res.status_move(t.p());
+                    t.live()
+                });
+            }
+            return false;
+        }
+        <Ptr<tuple_16<optional_2<u8>>> as GetU8<optional_2<u8>, N>>::get(self.results)
+            .emplace::<u8>((*res.p().cast::<OperatorBase<u8>>()).deref_move_2());
         true
     }
 }
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, Inner0: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
-    AggregateOfImplInitWithTraversalCtxClosure<
+    AggregateOfImplInitWithTraversalCtxClosure_2<
         AggregateOfImpl<T, { RequireCustomCorpusType::No as i32 }, Inner0, Domain<U>, V, W>,
         X,
     >
 {
     #[inline]
-    pub unsafe fn call_2<const N: usize, Y: Copy>(this: *const Self, i: integral_constant<usize>) -> bool
+    pub unsafe fn call_3<const N: usize, Y: Copy>(&self, i: integral_constant<usize>) -> bool
     where
         InitTraversalContext<Domain<U>>: rt::Destroy,
-        Domain<U>: InitWithTraversalCtxValue<CopyableAny, (), ()>,
-        *mut W: GetCopyableAny<*mut Domain<U>, N, Inner0, Domain<U>>,
-        *mut X: GetCopyableAny<*mut OptionalCopyableAny, N, Y, OptionalCopyableAny>,
+        Ptr<W>: Get<Domain<U>, N, Inner0, Domain<U>>,
+        Domain<U>: InitWithTraversalCtxDomain,
+        Ptr<X>: Get<OptionalCopyableAny, N, Y, OptionalCopyableAny>,
     {
-        let mut res = rt::room!(StatusOr<CopyableAny>);
-        <Domain<U> as InitWithTraversalCtxValue<CopyableAny, (), ()>>::init_with_traversal_ctx(
-            &raw mut res,
-            <*mut W as GetCopyableAny<*mut Domain<U>, N, Inner0, Domain<U>>>::get(&raw mut (*(*this).this_).inner),
-            *(*this).prng,
-            &mut rt::scoped(InitTraversalContext::<Domain<U>>::new((*this).ctx)).0,
-        );
-        let _res = rt::guard(&raw mut res);
-        if !<StatusOr<CopyableAny>>::ok(&raw const res) {
+        rt::object!(StatusOr<CopyableAny>, mut res => <Domain<U> as InitWithTraversalCtxDomain>::init_with_traversal_ctx(&<Ptr<W> as Get<Domain<U>, N, Inner0, Domain<U>>>::get(self.this_.inner.p()), res.p(), *self.prng, Ptr::to(&mut rt::scoped(InitTraversalContext::<Domain<U>>::new(self.ctx)).0)));
+        if !res.ok() {
             {
                 rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).status, {
-                    <StatusOr<CopyableAny>>::status_move(t.p(), &raw mut res);
+                self.status.assign_move({
+                    res.status_move(t.p());
                     t.live()
                 });
             }
             return false;
         }
-        OptionalCopyableAny::emplace(
-            <*mut X as GetCopyableAny<*mut OptionalCopyableAny, N, Y, OptionalCopyableAny>>::get((*this).results),
-            OperatorBase::deref_move(&raw mut res as *mut OperatorBase<CopyableAny>),
-        );
+        <Ptr<X> as Get<OptionalCopyableAny, N, Y, OptionalCopyableAny>>::get(self.results)
+            .emplace_with_arg::<CopyableAny, CopyableAny, ()>(
+                (*res.p().cast::<OperatorBase<CopyableAny>>()).deref_move(),
+            );
         true
     }
 }
@@ -4950,7 +3773,7 @@ impl<
     T2: Copy,
     T2_2: Copy,
 >
-    AggregateOfImplInitWithTraversalCtxClosure<
+    AggregateOfImplInitWithTraversalCtxClosure_2<
         AggregateOfImpl4<
             T,
             { RequireCustomCorpusType::No as i32 },
@@ -4964,131 +3787,151 @@ impl<
     >
 {
     #[inline]
-    pub unsafe fn call_2<
-        T2_3: Copy,
-        T2_4: Copy,
-        const N: usize,
-        const M: usize,
-        const K: usize,
-        T2_5: Copy,
-        T2_6: Copy,
-    >(
-        this: *const Self,
+    pub unsafe fn call_4<T2_3: Copy, const N: usize, const M: usize, const K: usize>(
+        &self,
         i: integral_constant<usize>,
     ) -> bool
     where
-        InitTraversalContext<T2_4>: rt::Destroy,
-        StatusOr<T2_3>: rt::Destroy,
-        T2_4: InitWithTraversalCtxValue<T2_3, T2_5, T2_6>,
-        *mut tuple_4<Inner0, Inner1, Inner2, Inner3>:
-            template_utils::Get<*mut T2_4, N, Inner0, Inner1, Inner2, Inner3, M>,
-        optional_2<T2_3, __optional_move_base<T2_3, __optional_destruct_base<T2_3>>>: Emplace<T2_3, T2_3>,
-        *mut tuple_4<Y, Z, T2, T2_2>: template_utils::Get<
-                *mut optional_2<T2_3, __optional_move_base<T2_3, __optional_destruct_base<T2_3>>>,
-                N,
-                Y,
-                Z,
-                T2,
-                T2_2,
-                K,
-            >,
+        InitTraversalContext<Domain<T2_3>>: rt::Destroy,
+        Ptr<tuple_4<Inner0, Inner1, Inner2, Inner3>>: GetSimd128<Domain<T2_3>, N, M>,
+        Domain<T2_3>: InitWithTraversalCtxDomain,
+        Ptr<tuple_4<Y, Z, T2, T2_2>>: GetSimd128<OptionalCopyableAny, N, K>,
     {
-        let mut res = rt::room::<StatusOr<T2_3>>();
-        <T2_4 as InitWithTraversalCtxValue<T2_3, T2_5, T2_6>>::init_with_traversal_ctx(
-            &raw mut res,
-            <*mut tuple_4<Inner0, Inner1, Inner2, Inner3> as template_utils::Get<
-                *mut T2_4,
-                N,
-                Inner0,
-                Inner1,
-                Inner2,
-                Inner3,
-                M,
-            >>::get(&raw mut (*(*this).this_).inner),
-            *(*this).prng,
-            &mut rt::scoped(InitTraversalContext::<T2_4>::new((*this).ctx)).0,
-        );
-        let _res = rt::guard(&raw mut res);
-        if !<StatusOr<T2_3>>::ok(&raw const res) {
+        rt::object!(StatusOr<CopyableAny>, mut res => <Domain<T2_3> as InitWithTraversalCtxDomain>::init_with_traversal_ctx(&<Ptr<tuple_4<Inner0, Inner1, Inner2, Inner3>> as GetSimd128<Domain<T2_3>, N, M>>::get(self.this_.inner.p()), res.p(), *self.prng, Ptr::to(&mut rt::scoped(InitTraversalContext::<Domain<T2_3>>::new(self.ctx)).0)));
+        if !res.ok() {
             {
                 rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).status, {
-                    <StatusOr<T2_3>>::status_move(t.p(), &raw mut res);
+                self.status.assign_move({
+                    res.status_move(t.p());
                     t.live()
                 });
             }
             return false;
         }
-        <optional_2<T2_3, __optional_move_base<T2_3, __optional_destruct_base<T2_3>>> as Emplace<T2_3, T2_3>>::emplace(
-            <*mut tuple_4<Y, Z, T2, T2_2> as template_utils::Get<
-                *mut optional_2<T2_3, __optional_move_base<T2_3, __optional_destruct_base<T2_3>>>,
-                N,
-                Y,
-                Z,
-                T2,
-                T2_2,
-                K,
-            >>::get((*this).results),
-            OperatorBase::deref_move(&raw mut res as *mut OperatorBase<T2_3>),
-        );
+        <Ptr<tuple_4<Y, Z, T2, T2_2>> as GetSimd128<OptionalCopyableAny, N, K>>::get(self.results)
+            .emplace_with_arg::<CopyableAny, CopyableAny, ()>(
+                (*res.p().cast::<OperatorBase<CopyableAny>>()).deref_move(),
+            );
         true
     }
 }
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, U: Copy, V: Copy, W: Copy>
-    AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>, W>
+    AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>, W>
 {
     #[inline]
-    pub unsafe fn call<
-        X: Copy,
-        Y: Copy,
-        Z: Copy,
-        T2: Copy,
-        T2_2: Copy,
-        const N: usize,
-        T2_3: Copy,
-        T2_4: Copy,
-        T2_5: Copy,
-        T2_6: Copy,
-    >(
-        this: *const Self,
+    pub unsafe fn call<X: Copy, const N: usize, Y: Copy, Z: Copy, T2: Copy, T2_2: Copy, T2_3: Copy, T2_4: Copy>(
+        &self,
         i: integral_constant<usize>,
     ) -> bool
     where
-        T2: rt::Destroy + NewWithOther<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>>,
-        StatusOr<X, Y>: rt::Destroy + Ok + Status,
-        Z: InitWithTraversalCtx<X, Y, T2, T2_6>,
-        *mut V: GetCopyableAny<*mut T2_2, N, Inner0, Inner1>,
-        T2_3: Emplace<X, X>,
-        *mut W: GetCopyableAny<*mut T2_3, N, T2_4, T2_5>,
-        OperatorBase<X>: Deref<X>,
+        StatusOr<X>: rt::Destroy,
+        InitTraversalContext<SequenceContainerOfImpl<Y, Z, X, T2, T2_2>>: rt::Destroy,
+        Ptr<V>: Get<Inner0, N, Inner0, Inner1>,
+        SequenceContainerOfImplBase<Y, Z, X, T2, T2_2>: InitWithTraversalCtxU8<X, Y, Z, T2, T2_2, T2_3>,
+        Ptr<W>: Get<
+                optional<X, __optional_move_base<X, __optional_destruct_base<X>>>,
+                N,
+                optional<X, __optional_move_base<X, __optional_destruct_base<X>>>,
+                T2_4,
+            >,
+        __optional_destruct_base<X>: Reset<()>,
+        Ptr<X>: ConstructAtChunkSourceChunk<Ptr<X>, X, 0, 0, false>,
     {
-        let mut res = rt::room::<StatusOr<X, Y>>();
-        <Z as InitWithTraversalCtx<X, Y, T2, T2_6>>::init_with_traversal_ctx(
-            &raw mut res,
-            <*mut V as GetCopyableAny<*mut T2_2, N, Inner0, Inner1>>::get(&raw mut (*(*this).this_).inner) as *mut Z,
-            *(*this).prng,
-            &mut rt::scoped(<T2 as NewWithOther<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>>>::new(
-                (*this).ctx,
-            ))
-            .0,
-        );
-        let _res = rt::guard(&raw mut res);
-        if !<StatusOr<X, Y> as Ok>::ok(&raw const res) {
+        rt::object!(StatusOr<X>, mut res => <SequenceContainerOfImplBase<Y, Z, X, T2, T2_2> as InitWithTraversalCtxU8<X, Y, Z, T2, T2_2, T2_3>>::init_with_traversal_ctx(&<Ptr<V> as Get<Inner0, N, Inner0, Inner1>>::get(self.this_.inner.p()).cast::<SequenceContainerOfImplBase<Y, Z, X, T2, T2_2>>(), res.p(), *self.prng, Ptr::to(&mut rt::scoped(InitTraversalContext::<SequenceContainerOfImpl<Y, Z, X, T2, T2_2>>::new(self.ctx)).0)));
+        if !res.ok() {
             {
                 rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).status, {
-                    <StatusOr<X, Y> as Status>::status(t.p(), &raw mut res);
+                self.status.assign_move({
+                    res.status_move(t.p());
                     t.live()
                 });
             }
             return false;
         }
-        <T2_3 as Emplace<X, X>>::emplace(
-            <*mut W as GetCopyableAny<*mut T2_3, N, T2_4, T2_5>>::get((*this).results),
-            <OperatorBase<X> as Deref<X>>::deref(&raw mut res as *mut OperatorBase<X>),
+        <Ptr<W> as Get<
+            optional<X, __optional_move_base<X, __optional_destruct_base<X>>>,
+            N,
+            optional<X, __optional_move_base<X, __optional_destruct_base<X>>>,
+            T2_4,
+        >>::get(self.results)
+        .emplace_with_arg::<X, X, ()>((*res.p().cast::<OperatorBase<X>>()).deref_move());
+        true
+    }
+
+    #[inline]
+    pub unsafe fn call_4<X: Copy, const N: usize, Y: Copy, Z: Copy, T2: Copy>(
+        &self,
+        i: integral_constant<usize>,
+    ) -> bool
+    where
+        StatusOr<X>: rt::Destroy,
+        InitTraversalContext<Inner0>: rt::Destroy,
+        Ptr<V>: Get<Inner0, N, Inner0, Inner1>,
+        DomainBase<Inner0, Y, X>: InitWithTraversalCtxString<X, Inner0>,
+        Ptr<W>: Get<optional<X, Z>, N, optional<X, Z>, T2>,
+        optional<X, Z>: Emplace<X, X, X, ()>,
+    {
+        rt::object!(StatusOr<X>, mut res => <DomainBase<Inner0, Y, X> as InitWithTraversalCtxString<X, Inner0>>::init_with_traversal_ctx(&<Ptr<V> as Get<Inner0, N, Inner0, Inner1>>::get(self.this_.inner.p()).cast::<DomainBase<Inner0, Y, X>>(), res.p(), *self.prng, Ptr::to(&mut rt::scoped(InitTraversalContext::<Inner0>::new(self.ctx)).0)));
+        if !res.ok() {
+            {
+                rt::temp!(t, status::Status);
+                self.status.assign_move({
+                    res.status_move(t.p());
+                    t.live()
+                });
+            }
+            return false;
+        }
+        <optional<X, Z> as Emplace<X, X, X, ()>>::emplace(
+            &<Ptr<W> as Get<optional<X, Z>, N, optional<X, Z>, T2>>::get(self.results),
+            (*res.p().cast::<OperatorBase<X>>()).deref_move(),
         );
+        true
+    }
+
+    #[inline]
+    pub unsafe fn call_2<
+        X: Copy,
+        Y: Copy,
+        Z: Copy,
+        const N: usize,
+        T2: Copy,
+        T2_2: Copy,
+        T2_3: Copy,
+        T2_4: Copy,
+        T2_5: Copy,
+        T2_6: Copy,
+    >(
+        &self,
+        i: integral_constant<usize>,
+    ) -> bool
+    where
+        StatusOr<X, Y>: rt::Destroy + Ok + Status,
+        T2_4: rt::Destroy + NewWithOther<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>>,
+        Ptr<V>: Get<Z, N, Inner0, Inner1>,
+        DomainBase<Z, T2, X, T2_2, T2_3>: InitWithTraversalCtx<X, Y, T2_4>,
+        Ptr<W>: Get<optional_2<X>, N, T2_5, T2_6>,
+        Ptr<X>: ConstructAtChunkSourceChunk<X, X, 0, 0, false>,
+        OperatorBase<X>: Deref_3<X>,
+    {
+        rt::object!(StatusOr<X, Y>, mut res => <DomainBase<Z, T2, X, T2_2, T2_3> as InitWithTraversalCtx<X, Y, T2_4>>::init_with_traversal_ctx(&<Ptr<V> as Get<Z, N, Inner0, Inner1>>::get(self.this_.inner.p()).cast::<DomainBase<Z, T2, X, T2_2, T2_3>>(), res.p(), *self.prng, Ptr::to(&mut rt::scoped(<T2_4 as NewWithOther<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>>>::new(self.ctx)).0)));
+        if !<StatusOr<X, Y> as Ok>::ok(&res) {
+            {
+                rt::temp!(t, status::Status);
+                self.status.assign_move({
+                    <StatusOr<X, Y> as Status>::status(&res, t.p());
+                    t.live()
+                });
+            }
+            return false;
+        }
+        <Ptr<W> as Get<optional_2<X>, N, T2_5, T2_6>>::get(self.results).emplace::<X>(<OperatorBase<X> as Deref_3<
+            X,
+        >>::deref(
+            &(*res.p().cast::<OperatorBase<X>>()),
+        ));
         true
     }
 }
@@ -5106,117 +3949,170 @@ impl<
     X: Copy,
     Y: Copy,
 >
-    AggregateOfImplInitWithTraversalCtxClosure<
+    AggregateOfImplInitWithTraversalCtxClosure_2<
         AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>,
-        tuple::tuple<optional<U>, X, Y>,
+        tuple<optional_2<U>, X, Y>,
     >
 {
     #[inline]
-    pub unsafe fn call<Z: Copy, T2: Copy>(this: *const Self, i: integral_constant<usize>) -> bool
+    pub unsafe fn call<Z: Copy, T2: Copy>(&self, i: integral_constant<usize>) -> bool
     where
-        T2: rt::Destroy + NewWithOther<AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>>,
         StatusOr<U>: rt::Destroy,
-        Inner0: Init<U>,
+        T2: rt::Destroy + NewWithOther<AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>>,
+        DomainBase<Inner0, Z, U, vector<U, allocator<U>>, vector<Z, allocator<Z>>>:
+            InitWithTraversalCtx<U, StatusOrData<U>, T2>,
+        Ptr<U>: ConstructAtChunkSourceChunk<U, U, 0, 0, false>,
     {
-        let mut res = rt::room::<StatusOr<U>>();
-        DomainBase::<Inner0, Z, U, vector<U, allocator<U>>, vector<Z, allocator<Z>>>::init_with_traversal_ctx::<T2>(
-            &raw mut res,
-            get_mut_0_2(&raw mut (*(*this).this_).inner)
-                as *mut DomainBase<Inner0, Z, U, vector<U, allocator<U>>, vector<Z, allocator<Z>>>,
-            *(*this).prng,
-            &mut rt::scoped(<T2 as NewWithOther<
-                AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>,
-            >>::new((*this).ctx))
-            .0,
-        );
-        let _res = rt::guard(&raw mut res);
-        if !<StatusOr<U>>::ok(&raw const res) {
+        rt::object!(StatusOr<U>, mut res => <DomainBase<Inner0, Z, U, vector<U, allocator<U>>, vector<Z, allocator<Z>>> as InitWithTraversalCtx<U, StatusOrData<U>, T2>>::init_with_traversal_ctx(&get_mut_0_3(self.this_.inner.p()).cast::<DomainBase<Inner0, Z, U, vector<U, allocator<U>>, vector<Z, allocator<Z>>>>(), res.p(), *self.prng, Ptr::to(&mut rt::scoped(<T2 as NewWithOther<AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>>>::new(self.ctx)).0)));
+        if !res.ok() {
             {
                 rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).status, {
-                    <StatusOr<U>>::status_move(t.p(), &raw mut res);
+                self.status.assign_move({
+                    res.status_move(t.p());
                     t.live()
                 });
             }
             return false;
         }
-        optional::emplace(get_mut_0((*this).results), OperatorBase::deref_move(&raw mut res as *mut OperatorBase<U>));
+        get_mut_0(self.results).emplace::<U>((*res.p().cast::<OperatorBase<U>>()).deref_move());
         true
     }
 }
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, Inner2: Copy, U: Copy, V: Copy, W: Copy>
-    AggregateOfImplInitWithTraversalCtxClosure<
+    AggregateOfImplInitWithTraversalCtxClosure_2<
         AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, U, V>,
-        tuple::tuple<optional<U>, optional<U>, W>,
+        tuple<optional_2<U>, optional_2<U>, W>,
     >
 {
     #[inline]
-    pub unsafe fn call_2<X: Copy>(this: *const Self, i: integral_constant<usize>) -> bool
+    pub unsafe fn call_2<X: Copy>(&self, i: integral_constant<usize>) -> bool
     where
-        InitTraversalContext<Inner1>: rt::Destroy,
         StatusOr<U>: rt::Destroy,
-        Inner1: Init<U>,
+        InitTraversalContext<Inner1>: rt::Destroy,
+        DomainBase<Inner1, X, U, vector<U, allocator<U>>, vector<X, allocator<X>>>:
+            InitWithTraversalCtx<U, StatusOrData<U>, InitTraversalContext<Inner1>>,
+        Ptr<U>: ConstructAtChunkSourceChunk<U, U, 0, 0, false>,
     {
-        let mut res = rt::room::<StatusOr<U>>();
-        DomainBase::<Inner1, X, U, vector<U, allocator<U>>, vector<X, allocator<X>>>::init_with_traversal_ctx::<
-            InitTraversalContext<Inner1>,
-        >(
-            &raw mut res,
-            get_mut_1_2(&raw mut (*(*this).this_).inner)
-                as *mut DomainBase<Inner1, X, U, vector<U, allocator<U>>, vector<X, allocator<X>>>,
-            *(*this).prng,
-            &mut rt::scoped(InitTraversalContext::<Inner1>::new((*this).ctx)).0,
-        );
-        let _res = rt::guard(&raw mut res);
-        if !<StatusOr<U>>::ok(&raw const res) {
+        rt::object!(StatusOr<U>, mut res => <DomainBase<Inner1, X, U, vector<U, allocator<U>>, vector<X, allocator<X>>> as InitWithTraversalCtx<U, StatusOrData<U>, InitTraversalContext<Inner1>>>::init_with_traversal_ctx(&get_mut_1_3(self.this_.inner.p()).cast::<DomainBase<Inner1, X, U, vector<U, allocator<U>>, vector<X, allocator<X>>>>(), res.p(), *self.prng, Ptr::to(&mut rt::scoped(InitTraversalContext::<Inner1>::new(self.ctx)).0)));
+        if !res.ok() {
             {
                 rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).status, {
-                    <StatusOr<U>>::status_move(t.p(), &raw mut res);
+                self.status.assign_move({
+                    res.status_move(t.p());
                     t.live()
                 });
             }
             return false;
         }
-        optional::emplace(get_mut_1((*this).results), OperatorBase::deref_move(&raw mut res as *mut OperatorBase<U>));
+        get_mut_1(self.results).emplace::<U>((*res.p().cast::<OperatorBase<U>>()).deref_move());
+        true
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, U: Copy, V: Copy, W: Copy>
+    AggregateOfImplInitWithTraversalCtxClosure_2<
+        AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>,
+        TupleOptional_2<optional_2<W>>,
+    >
+{
+    #[inline]
+    pub unsafe fn call<X: Copy>(&self, i: integral_constant<usize>) -> bool
+    where
+        StatusOr<W>: rt::Destroy,
+        InitTraversalContext<Inner0>: rt::Destroy,
+        Ptr<V>: fast_hash::Get<Inner0, Inner0>,
+        DomainBase<Inner0, X, W, vector<W, allocator<W>>, vector<X, allocator<X>>>:
+            InitWithTraversalCtx<W, StatusOrData<W>, InitTraversalContext<Inner0>>,
+        Ptr<W>: ConstructAtChunkSourceChunk<W, W, 0, 0, false>,
+    {
+        rt::object!(StatusOr<W>, mut res => <DomainBase<Inner0, X, W, vector<W, allocator<W>>, vector<X, allocator<X>>> as InitWithTraversalCtx<W, StatusOrData<W>, InitTraversalContext<Inner0>>>::init_with_traversal_ctx(&<Ptr<V> as fast_hash::Get<Inner0, Inner0>>::get(self.this_.inner.p()).cast::<DomainBase<Inner0, X, W, vector<W, allocator<W>>, vector<X, allocator<X>>>>(), res.p(), *self.prng, Ptr::to(&mut rt::scoped(InitTraversalContext::<Inner0>::new(self.ctx)).0)));
+        if !res.ok() {
+            {
+                rt::temp!(t, status::Status);
+                self.status.assign_move({
+                    res.status_move(t.p());
+                    t.live()
+                });
+            }
+            return false;
+        }
+        get_mut_optional_tuple_2(self.results).emplace::<W>((*res.p().cast::<OperatorBase<W>>()).deref_move());
+        true
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy>
+    AggregateOfImplInitWithTraversalCtxClosure_2<
+        AggregateOfImpl3<
+            tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+            { RequireCustomCorpusType::No as i32 },
+            InGrammarImpl,
+            Domain<Flags<i32, i32, i32>>,
+            Domain<vector<T, allocator<T>>>,
+            ASTNode,
+        >,
+        tuple<OptionalASTNode, OptionalCopyableAny, OptionalCopyableAny>,
+    >
+{
+    #[inline]
+    pub unsafe fn call(&self, i: integral_constant<usize>) -> bool {
+        rt::object!(StatusOr<ASTNode>, mut res = get_mut_0_3(self.this_.inner.p()).init_with_traversal_ctx(*self.prng, Ptr::to(&mut rt::scoped(InitTraversalContext::<InGrammarImpl>::new(self.ctx)).0)));
+        if !res.ok() {
+            {
+                rt::temp!(t, status::Status);
+                self.status.assign_move({
+                    res.status_move(t.p());
+                    t.live()
+                });
+            }
+            return false;
+        }
+        get_mut_0_3(self.results)
+            .emplace_with_arg::<ASTNode, ASTNode, ()>((*res.p().cast::<OperatorBase<ASTNode>>()).deref_move());
         true
     }
 
     #[inline]
-    pub unsafe fn call_3<X: Copy, Y: Copy, const N: usize, Z: Copy>(
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) -> bool
-    where
-        InitTraversalContext<Inner2>: rt::Destroy,
-        StatusOr<V, X>: rt::Destroy + Ok + Status,
-        Y: InitWithTraversalCtx<V, X, InitTraversalContext<Inner2>, Z>,
-        W: Emplace<V, V>,
-        OperatorBase<V>: Deref<V>,
-    {
-        let mut res = rt::room::<StatusOr<V, X>>();
-        <Y as InitWithTraversalCtx<V, X, InitTraversalContext<Inner2>, Z>>::init_with_traversal_ctx(
-            &raw mut res,
-            get_mut_2::<2, _, _, _, N>(&raw mut (*(*this).this_).inner) as *mut Y,
-            *(*this).prng,
-            &mut rt::scoped(InitTraversalContext::<Inner2>::new((*this).ctx)).0,
-        );
-        let _res = rt::guard(&raw mut res);
-        if !<StatusOr<V, X> as Ok>::ok(&raw const res) {
+    pub unsafe fn call_2(&self, i: integral_constant<usize>) -> bool {
+        rt::object!(StatusOr<CopyableAny>, mut res = get_mut_1_3(self.this_.inner.p()).init_with_traversal_ctx_2(*self.prng, Ptr::to(&mut rt::scoped(InitTraversalContext::<Domain<Flags<i32, i32, i32>>>::new(self.ctx)).0)));
+        if !res.ok() {
             {
                 rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).status, {
-                    <StatusOr<V, X> as Status>::status(t.p(), &raw mut res);
+                self.status.assign_move({
+                    res.status_move(t.p());
                     t.live()
                 });
             }
             return false;
         }
-        <W as Emplace<V, V>>::emplace(
-            get_mut_2_2((*this).results),
-            <OperatorBase<V> as Deref<V>>::deref(&raw mut res as *mut OperatorBase<V>),
+        get_mut_1_3(self.results).emplace_with_arg::<CopyableAny, CopyableAny, ()>(
+            (*res.p().cast::<OperatorBase<CopyableAny>>()).deref_move(),
+        );
+        true
+    }
+
+    #[inline]
+    pub unsafe fn call_3(&self, i: integral_constant<usize>) -> bool
+    where
+        InitTraversalContext<Domain<vector<T, allocator<T>>>>: rt::Destroy,
+    {
+        rt::object!(StatusOr<CopyableAny>, mut res = get_mut_2_3::<_, _, _, 64>(self.this_.inner.p()).init_with_traversal_ctx_2(*self.prng, Ptr::to(&mut rt::scoped(InitTraversalContext::<Domain<vector<T, allocator<T>>>>::new(self.ctx)).0)));
+        if !res.ok() {
+            {
+                rt::temp!(t, status::Status);
+                self.status.assign_move({
+                    res.status_move(t.p());
+                    t.live()
+                });
+            }
+            return false;
+        }
+        get_mut_2_3::<_, _, _, 72>(self.results).emplace_with_arg::<CopyableAny, CopyableAny, ()>(
+            (*res.p().cast::<OperatorBase<CopyableAny>>()).deref_move(),
         );
         true
     }
@@ -5224,164 +4120,41 @@ impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, Inner2: Cop
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, U: Copy, V: Copy, W: Copy>
-    AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>, W>
-{
-    #[inline]
-    pub unsafe fn call<X: Copy, Y: Copy, Z: Copy, T2: Copy>(this: *const Self, i: integral_constant<usize>) -> bool
-    where
-        InitTraversalContext<Z>: rt::Destroy,
-        StatusOr<X>: rt::Destroy,
-        Y: InitWithTraversalCtx<X, StatusOrData<X>, InitTraversalContext<Z>, ()>,
-        *mut V: GetOperation<*mut Inner0, Inner0>,
-        T2: Emplace<X, X>,
-        *mut W: GetOperation<*mut T2, T2>,
-    {
-        let mut res = rt::room::<StatusOr<X>>();
-        <Y as InitWithTraversalCtx<X, StatusOrData<X>, InitTraversalContext<Z>, ()>>::init_with_traversal_ctx(
-            &raw mut res,
-            <*mut V as GetOperation<*mut Inner0, Inner0>>::get(&raw mut (*(*this).this_).inner) as *mut Y,
-            *(*this).prng,
-            &mut rt::scoped(InitTraversalContext::<Z>::new((*this).ctx)).0,
-        );
-        let _res = rt::guard(&raw mut res);
-        if !<StatusOr<X>>::ok(&raw const res) {
-            {
-                rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).status, {
-                    <StatusOr<X>>::status_move(t.p(), &raw mut res);
-                    t.live()
-                });
-            }
-            return false;
-        }
-        <T2 as Emplace<X, X>>::emplace(
-            <*mut W as GetOperation<*mut T2, T2>>::get((*this).results),
-            OperatorBase::deref_move(&raw mut res as *mut OperatorBase<X>),
-        );
-        true
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, Inner2: Copy, U: Copy, V: Copy, W: Copy>
-    AggregateOfImplInitWithTraversalCtxClosure<
-        AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>,
-        tuple::tuple<
-            optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
-            optional_2<V, __optional_move_base<V, __optional_destruct_base<V>>>,
-            optional_2<W, __optional_move_base<W, __optional_destruct_base<W>>>,
-        >,
+    AggregateOfImplInitWithTraversalCtxClosure_2<
+        AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>,
+        TupleOptional<optional<W, __optional_move_base<W, __optional_destruct_base<W>>>>,
     >
 {
     #[inline]
-    pub unsafe fn call<X: Copy>(this: *const Self, i: integral_constant<usize>) -> bool
+    pub unsafe fn call<X: Copy, Y: Copy, Z: Copy, T2: Copy>(&self, i: integral_constant<usize>) -> bool
     where
-        InitTraversalContext<Inner0>: rt::Destroy,
-        StatusOr<U>: rt::Destroy,
-        X: InitWithTraversalCtx<U, StatusOrData<U>, InitTraversalContext<Inner0>, ()>,
-        optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>: Emplace<U, U>,
+        StatusOr<W>: rt::Destroy,
+        InitTraversalContext<SequenceContainerOfImpl<X, Y, W, Z, T2>>: rt::Destroy,
+        Ptr<V>: fast_hash::Get<Inner0, Inner0>,
+        SequenceContainerOfImplBase<X, Y, W, Z, T2>: InitWithTraversalCtxU8<W, X, Y, Z, T2, ()>,
+        __optional_destruct_base<W>: Reset<()>,
+        Ptr<W>: ConstructAtChunkSourceChunk<Ptr<W>, W, 0, 0, false>,
     {
-        let mut res = rt::room::<StatusOr<U>>();
-        <X as InitWithTraversalCtx<U, StatusOrData<U>, InitTraversalContext<Inner0>, ()>>::init_with_traversal_ctx(
-            &raw mut res,
-            get_mut_0_2(&raw mut (*(*this).this_).inner) as *mut X,
-            *(*this).prng,
-            &mut rt::scoped(InitTraversalContext::<Inner0>::new((*this).ctx)).0,
-        );
-        let _res = rt::guard(&raw mut res);
-        if !<StatusOr<U>>::ok(&raw const res) {
+        rt::object!(StatusOr<W>, mut res => <SequenceContainerOfImplBase<X, Y, W, Z, T2> as InitWithTraversalCtxU8<W, X, Y, Z, T2, ()>>::init_with_traversal_ctx(&<Ptr<V> as fast_hash::Get<Inner0, Inner0>>::get(self.this_.inner.p()).cast::<SequenceContainerOfImplBase<X, Y, W, Z, T2>>(), res.p(), *self.prng, Ptr::to(&mut rt::scoped(InitTraversalContext::<SequenceContainerOfImpl<X, Y, W, Z, T2>>::new(self.ctx)).0)));
+        if !res.ok() {
             {
                 rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).status, {
-                    <StatusOr<U>>::status_move(t.p(), &raw mut res);
+                self.status.assign_move({
+                    res.status_move(t.p());
                     t.live()
                 });
             }
             return false;
         }
-        <optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>> as Emplace<U, U>>::emplace(
-            get_mut_0_2((*this).results),
-            OperatorBase::deref_move(&raw mut res as *mut OperatorBase<U>),
-        );
-        true
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<T: Copy>
-    AggregateOfImplInitWithTraversalCtxClosure<
-        AggregateOfImpl3<
-            tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-            { RequireCustomCorpusType::No as i32 },
-            InGrammarImpl,
-            Domain<Flags<i32, i32, i32>>,
-            Domain<vector<T, allocator<T>>>,
-            ASTNode,
-        >,
-        tuple::tuple<OptionalASTNode, OptionalCopyableAny, OptionalCopyableAny>,
-    >
-{
-    #[inline]
-    pub unsafe fn call_2(this: *const Self, i: integral_constant<usize>) -> bool {
-        let mut res = rt::room!(StatusOr<CopyableAny>);
-        Domain::init_with_traversal_ctx(
-            &raw mut res,
-            get_mut_1_2(&raw mut (*(*this).this_).inner),
-            *(*this).prng,
-            &mut rt::scoped(InitTraversalContext::<Domain<Flags<i32, i32, i32>>>::new((*this).ctx)).0,
-        );
-        let _res = rt::guard(&raw mut res);
-        if !<StatusOr<CopyableAny>>::ok(&raw const res) {
-            {
-                rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).status, {
-                    <StatusOr<CopyableAny>>::status_move(t.p(), &raw mut res);
-                    t.live()
-                });
-            }
-            return false;
-        }
-        OptionalCopyableAny::emplace(
-            get_mut_1_2((*this).results),
-            OperatorBase::deref_move(&raw mut res as *mut OperatorBase<CopyableAny>),
-        );
-        true
-    }
-
-    #[inline]
-    pub unsafe fn call_3(this: *const Self, i: integral_constant<usize>) -> bool
-    where
-        InitTraversalContext<Domain<vector<T, allocator<T>>>>: rt::Destroy,
-    {
-        let mut res = rt::room!(StatusOr<CopyableAny>);
-        Domain::init_with_traversal_ctx(
-            &raw mut res,
-            get_mut_2::<2, _, _, _, 64>(&raw mut (*(*this).this_).inner),
-            *(*this).prng,
-            &mut rt::scoped(InitTraversalContext::<Domain<vector<T, allocator<T>>>>::new((*this).ctx)).0,
-        );
-        let _res = rt::guard(&raw mut res);
-        if !<StatusOr<CopyableAny>>::ok(&raw const res) {
-            {
-                rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).status, {
-                    <StatusOr<CopyableAny>>::status_move(t.p(), &raw mut res);
-                    t.live()
-                });
-            }
-            return false;
-        }
-        OptionalCopyableAny::emplace(
-            get_mut_2::<2, _, _, _, 72>((*this).results),
-            OperatorBase::deref_move(&raw mut res as *mut OperatorBase<CopyableAny>),
-        );
+        get_mut_optional_tuple(self.results)
+            .emplace_with_arg::<W, W, ()>((*res.p().cast::<OperatorBase<W>>()).deref_move());
         true
     }
 }
 
 #[cfg(feature = "unittests")]
 impl
-    AggregateOfImplInitWithTraversalCtxClosure<
+    AggregateOfImplInitWithTraversalCtxClosure_2<
         AggregateOfImplWasmOpcodeElementOfImplSimd128,
         TupleElementOfImplCorpusTypeOptionalOptionalCopyableAnyTuple,
     >
@@ -5391,82 +4164,73 @@ impl
         T: Copy,
         U: Copy,
         V: Copy,
+        const N: usize,
+        const M: usize,
         W: Copy,
         X: Copy,
         Y: Copy,
         Z: Copy,
-        const N: usize,
-        const M: usize,
         const K: usize,
     >(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
     ) -> bool
     where
-        Z: rt::Destroy + NewWithOther<AggregateOfImplWasmOpcodeElementOfImplSimd128>,
         StatusOr<T, U>: rt::Destroy + Ok + Status,
-        DomainBase<V, W, T, X, Y>: InitWithTraversalCtx<T, U, Z, ()>,
-        *mut TupleWasmOpcodeElementOfImplSimd128: GetWasmOpcode<V, N, M>,
-        *mut TupleElementOfImplCorpusTypeOptionalOptionalCopyableAnyTuple: GetWasmOpcode<optional<T>, N, K>,
-        OperatorBase<T>: Deref<T>,
+        Z: rt::Destroy + NewWithOther<AggregateOfImplWasmOpcodeElementOfImplSimd128>,
+        Ptr<TupleWasmOpcodeElementOfImplSimd128>: GetWasmOpcode<V, N, M>,
+        DomainBase<V, W, T, X, Y>: InitWithTraversalCtx<T, U, Z>,
+        Ptr<TupleElementOfImplCorpusTypeOptionalOptionalCopyableAnyTuple>: GetWasmOpcode<optional_2<T>, N, K>,
+        Ptr<T>: ConstructAtChunkSourceChunk<T, T, 0, 0, false>,
+        OperatorBase<T>: Deref_3<T>,
     {
-        let mut res = rt::room::<StatusOr<T, U>>();
-        <DomainBase<V, W, T, X, Y> as InitWithTraversalCtx<T, U, Z, ()>>::init_with_traversal_ctx(
-            &raw mut res,
-            <*mut TupleWasmOpcodeElementOfImplSimd128 as GetWasmOpcode<V, N, M>>::get(&raw mut (*(*this).this_).inner)
-                as *mut DomainBase<V, W, T, X, Y>,
-            *(*this).prng,
-            &mut rt::scoped(<Z as NewWithOther<AggregateOfImplWasmOpcodeElementOfImplSimd128>>::new((*this).ctx)).0,
-        );
-        let _res = rt::guard(&raw mut res);
-        if !<StatusOr<T, U> as Ok>::ok(&raw const res) {
+        rt::object!(StatusOr<T, U>, mut res => <DomainBase<V, W, T, X, Y> as InitWithTraversalCtx<T, U, Z>>::init_with_traversal_ctx(&<Ptr<TupleWasmOpcodeElementOfImplSimd128> as GetWasmOpcode<V, N, M>>::get(self.this_.inner.p()).cast::<DomainBase<V, W, T, X, Y>>(), res.p(), *self.prng, Ptr::to(&mut rt::scoped(<Z as NewWithOther<AggregateOfImplWasmOpcodeElementOfImplSimd128>>::new(self.ctx)).0)));
+        if !<StatusOr<T, U> as Ok>::ok(&res) {
             {
                 rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).status, {
-                    <StatusOr<T, U> as Status>::status(t.p(), &raw mut res);
+                self.status.assign_move({
+                    <StatusOr<T, U> as Status>::status(&res, t.p());
                     t.live()
                 });
             }
             return false;
         }
-        optional::emplace(<*mut TupleElementOfImplCorpusTypeOptionalOptionalCopyableAnyTuple as GetWasmOpcode<optional<T>, N, K>>::get((*this).results), <OperatorBase<T> as Deref<T>>::deref(&raw mut res as *mut OperatorBase<T>));
+        <Ptr<TupleElementOfImplCorpusTypeOptionalOptionalCopyableAnyTuple> as GetWasmOpcode<optional_2<T>, N, K>>::get(
+            self.results,
+        )
+        .emplace::<T>(<OperatorBase<T> as Deref_3<T>>::deref(&(*res.p().cast::<OperatorBase<T>>())));
         true
     }
 
     #[inline]
-    pub unsafe fn call<const N: usize, const M: usize, const K: usize>(
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) -> bool {
+    pub unsafe fn call<const N: usize, const M: usize, const K: usize>(&self, i: integral_constant<usize>) -> bool {
         rt::object!(
             StatusOr<array<u8, 16>>,
-            res = AggregateOfImplU8InRangeImplU8::init_with_traversal_ctx(
-                get_mut::<N, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, M>(&raw mut (*(*this).this_).inner),
-                *(*this).prng,
-                &mut rt::scoped(InitTraversalContext::<AggregateOfImplU8InRangeImplU8>::new((*this).ctx)).0
-            )
+            res = get_mut::<M, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, N>(self.this_.inner.p())
+                .init_with_traversal_ctx(
+                    *self.prng,
+                    Ptr::to(&mut rt::scoped(InitTraversalContext::<AggregateOfImplU8InRangeImplU8>::new(self.ctx)).0)
+                )
         );
-        if !<StatusOr<array<u8, 16>>>::ok(res) {
+        if !res.ok() {
             {
                 rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).status, {
-                    <StatusOr<array<u8, 16>>>::status_move(t.p(), res);
+                self.status.assign_move({
+                    res.status_move(t.p());
                     t.live()
                 });
             }
             return false;
         }
-        optional::emplace(
-            get_mut::<N, _, _, _, _, _, optional<array<u8, 16>>, K>((*this).results),
-            OperatorBase::deref_move(res as *mut OperatorBase<array<u8, 16>>),
-        );
+        get_mut::<M, _, _, _, _, _, optional_3<array<u8, 16>>, K>(self.results)
+            .emplace::<array<u8, 16>, _>((*res.cast::<OperatorBase<array<u8, 16>>>()).deref_move());
         true
     }
 }
 
 #[cfg(feature = "unittests")]
 impl
-    AggregateOfImplInitWithTraversalCtxClosure<
+    AggregateOfImplInitWithTraversalCtxClosure_2<
         AggregateOfImplWasmOpcodeElementOfImplWasmOpcode,
         TupleElementOfImplCorpusTypeOptionalOptionalElementOfImplCorpusTypeOptional,
     >
@@ -5476,97 +4240,125 @@ impl
         T: Copy,
         U: Copy,
         V: Copy,
+        const N: usize,
+        const M: usize,
         W: Copy,
         X: Copy,
         Y: Copy,
         Z: Copy,
-        const N: usize,
-        const M: usize,
         const K: usize,
     >(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
     ) -> bool
     where
-        Z: rt::Destroy + NewWithOther<AggregateOfImplWasmOpcodeElementOfImplWasmOpcode>,
         StatusOr<T, U>: rt::Destroy + Ok + Status,
-        DomainBase<V, W, T, X, Y>: InitWithTraversalCtx<T, U, Z, ()>,
-        *mut TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl: GetWasmOpcode_2<V, N, M>,
-        *mut TupleElementOfImplCorpusTypeOptionalOptionalElementOfImplCorpusTypeOptional:
-            GetWasmOpcode_2<optional<T>, N, K>,
-        OperatorBase<T>: Deref<T>,
+        Z: rt::Destroy + NewWithOther<AggregateOfImplWasmOpcodeElementOfImplWasmOpcode>,
+        Ptr<TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl>: GetWasmOpcode_2<V, N, M>,
+        DomainBase<V, W, T, X, Y>: InitWithTraversalCtx<T, U, Z>,
+        Ptr<TupleElementOfImplCorpusTypeOptionalOptionalElementOfImplCorpusTypeOptional>:
+            GetWasmOpcode_2<optional_2<T>, N, K>,
+        Ptr<T>: ConstructAtChunkSourceChunk<T, T, 0, 0, false>,
+        OperatorBase<T>: Deref_3<T>,
     {
-        let mut res = rt::room::<StatusOr<T, U>>();
-        <DomainBase<V, W, T, X, Y> as InitWithTraversalCtx<T, U, Z, ()>>::init_with_traversal_ctx(
-            &raw mut res,
-            <*mut TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl as GetWasmOpcode_2<V, N, M>>::get(
-                &raw mut (*(*this).this_).inner,
-            ) as *mut DomainBase<V, W, T, X, Y>,
-            *(*this).prng,
-            &mut rt::scoped(<Z as NewWithOther<AggregateOfImplWasmOpcodeElementOfImplWasmOpcode>>::new((*this).ctx)).0,
-        );
-        let _res = rt::guard(&raw mut res);
-        if !<StatusOr<T, U> as Ok>::ok(&raw const res) {
+        rt::object!(StatusOr<T, U>, mut res => <DomainBase<V, W, T, X, Y> as InitWithTraversalCtx<T, U, Z>>::init_with_traversal_ctx(&<Ptr<TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl> as GetWasmOpcode_2<V, N, M>>::get(self.this_.inner.p()).cast::<DomainBase<V, W, T, X, Y>>(), res.p(), *self.prng, Ptr::to(&mut rt::scoped(<Z as NewWithOther<AggregateOfImplWasmOpcodeElementOfImplWasmOpcode>>::new(self.ctx)).0)));
+        if !<StatusOr<T, U> as Ok>::ok(&res) {
             {
                 rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).status, {
-                    <StatusOr<T, U> as Status>::status(t.p(), &raw mut res);
+                self.status.assign_move({
+                    <StatusOr<T, U> as Status>::status(&res, t.p());
                     t.live()
                 });
             }
             return false;
         }
-        optional::emplace(
-            <*mut TupleElementOfImplCorpusTypeOptionalOptionalElementOfImplCorpusTypeOptional as GetWasmOpcode_2<
-                optional<T>,
-                N,
-                K,
-            >>::get((*this).results),
-            <OperatorBase<T> as Deref<T>>::deref(&raw mut res as *mut OperatorBase<T>),
-        );
+        <Ptr<TupleElementOfImplCorpusTypeOptionalOptionalElementOfImplCorpusTypeOptional> as GetWasmOpcode_2<
+            optional_2<T>,
+            N,
+            K,
+        >>::get(self.results)
+        .emplace::<T>(<OperatorBase<T> as Deref_3<T>>::deref(&(*res.p().cast::<OperatorBase<T>>())));
         true
     }
 }
 
 #[cfg(feature = "unittests")]
-impl AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplU8InRangeImplSourceModuleSpec, TupleU8Optional> {
+impl AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplU8InRangeImplSourceModuleSpec, TupleU8Optional> {
     #[inline]
-    pub unsafe fn call<T: Copy, U: Copy, V: Copy, W: Copy, const N: usize, const M: usize, X: Copy, const K: usize>(
-        this: *const Self,
+    pub unsafe fn call<T: Copy, U: Copy, V: Copy, const N: usize, const M: usize, const K: usize>(
+        &self,
         i: integral_constant<usize>,
     ) -> bool
     where
-        InitTraversalContext<W>: rt::Destroy,
-        StatusOr<T, U>: rt::Destroy + Ok + Status,
-        V: InitWithTraversalCtx<T, U, InitTraversalContext<W>, ()>,
-        *mut TupleEdgeSpecSequenceContainerOfImpl: GetEdgeSpec<W, N, M>,
-        X: Emplace<T, T>,
-        *mut TupleU8Optional: GetEdgeSpec<X, N, K>,
-        OperatorBase<T>: Deref<T>,
+        StatusOr<list<T, allocator<T>>>: rt::Destroy,
+        InitTraversalContext<SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<T, allocator<T>>>>: rt::Destroy,
+        Ptr<TupleEdgeSpecSequenceContainerOfImpl>:
+            GetEdgeSpec<SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<T, allocator<T>>>, N, M>,
+        SequenceContainerOfImplBase<vector<U, allocator<U>>, V, list<T, allocator<T>>>:
+            InitWithTraversalCtxU8<list<T, allocator<T>>, vector<U, allocator<U>>, V, bool, optional_2<bool>, ()>,
+        Ptr<TupleU8Optional>: GetEdgeSpec<
+                optional<
+                    list<T, allocator<T>>,
+                    __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
+                >,
+                N,
+                K,
+            >,
+        __list_imp<T, allocator<T>>: DeleteNode<T, ()>,
     {
-        let mut res = rt::room::<StatusOr<T, U>>();
-        <V as InitWithTraversalCtx<T, U, InitTraversalContext<W>, ()>>::init_with_traversal_ctx(
-            &raw mut res,
-            <*mut TupleEdgeSpecSequenceContainerOfImpl as GetEdgeSpec<W, N, M>>::get(&raw mut (*(*this).this_).inner)
-                as *mut V,
-            *(*this).prng,
-            &mut rt::scoped(InitTraversalContext::<W>::new((*this).ctx)).0,
-        );
-        let _res = rt::guard(&raw mut res);
-        if !<StatusOr<T, U> as Ok>::ok(&raw const res) {
+        rt::object!(StatusOr<list<T, allocator<T>>>, mut res => <SequenceContainerOfImplBase<vector<U, allocator<U>>, V, list<T, allocator<T>>> as InitWithTraversalCtxU8<list<T, allocator<T>>, vector<U, allocator<U>>, V, bool, optional_2<bool>, ()>>::init_with_traversal_ctx(&<Ptr<TupleEdgeSpecSequenceContainerOfImpl> as GetEdgeSpec<SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<T, allocator<T>>>, N, M>>::get(self.this_.inner.p()), res.p(), *self.prng, Ptr::to(&mut rt::scoped(InitTraversalContext::<SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<T, allocator<T>>>>::new(self.ctx)).0)));
+        if !res.ok() {
             {
                 rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).status, {
-                    <StatusOr<T, U> as Status>::status(t.p(), &raw mut res);
+                self.status.assign_move({
+                    res.status_move(t.p());
                     t.live()
                 });
             }
             return false;
         }
-        <X as Emplace<T, T>>::emplace(
-            <*mut TupleU8Optional as GetEdgeSpec<X, N, K>>::get((*this).results),
-            <OperatorBase<T> as Deref<T>>::deref(&raw mut res as *mut OperatorBase<T>),
+        <Ptr<TupleU8Optional> as GetEdgeSpec<
+            optional<
+                list<T, allocator<T>>,
+                __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
+            >,
+            N,
+            K,
+        >>::get(self.results)
+        .emplace_with_arg::<list<T, allocator<T>>, list<T, allocator<T>>, ()>(
+            (*res.p().cast::<OperatorBase<list<T, allocator<T>>>>()).deref_move(),
         );
+        true
+    }
+
+    #[inline]
+    pub unsafe fn call_2<T: Copy, U: Copy, V: Copy, const N: usize, const M: usize, W: Copy, const K: usize>(
+        &self,
+        i: integral_constant<usize>,
+    ) -> bool
+    where
+        StatusOr<T, U>: rt::Destroy + Ok + Status,
+        InitTraversalContext<V>: rt::Destroy,
+        Ptr<TupleEdgeSpecSequenceContainerOfImpl>: GetEdgeSpec<V, N, M>,
+        DomainBase<V, W, T, vector<T, allocator<T>>, vector<W, allocator<W>>>:
+            InitWithTraversalCtx<T, U, InitTraversalContext<V>>,
+        Ptr<TupleU8Optional>: GetEdgeSpec<optional_2<T>, N, K>,
+        Ptr<T>: ConstructAtChunkSourceChunk<T, T, 0, 0, false>,
+        OperatorBase<T>: Deref_3<T>,
+    {
+        rt::object!(StatusOr<T, U>, mut res => <DomainBase<V, W, T, vector<T, allocator<T>>, vector<W, allocator<W>>> as InitWithTraversalCtx<T, U, InitTraversalContext<V>>>::init_with_traversal_ctx(&<Ptr<TupleEdgeSpecSequenceContainerOfImpl> as GetEdgeSpec<V, N, M>>::get(self.this_.inner.p()).cast::<DomainBase<V, W, T, vector<T, allocator<T>>, vector<W, allocator<W>>>>(), res.p(), *self.prng, Ptr::to(&mut rt::scoped(InitTraversalContext::<V>::new(self.ctx)).0)));
+        if !<StatusOr<T, U> as Ok>::ok(&res) {
+            {
+                rt::temp!(t, status::Status);
+                self.status.assign_move({
+                    <StatusOr<T, U> as Status>::status(&res, t.p());
+                    t.live()
+                });
+            }
+            return false;
+        }
+        <Ptr<TupleU8Optional> as GetEdgeSpec<optional_2<T>, N, K>>::get(self.results)
+            .emplace::<T>(<OperatorBase<T> as Deref_3<T>>::deref(&(*res.p().cast::<OperatorBase<T>>())));
         true
     }
 }
@@ -5575,69 +4367,79 @@ impl AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplU8InRangeImplSour
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AggregateOfImplMutateClosure<T, U> {
-    pub this_: *mut T,
-    pub bound: *mut U,
-    pub prng: *mut BitGenRef,
-    pub metadata: *const MutationMetadata,
-    pub only_shrink: *mut bool,
+    pub this_: Ptr<T>,
+    pub bound: Ptr<U>,
+    pub prng: Ptr<BitGenRef>,
+    pub metadata: Ptr<MutationMetadata>,
+    pub only_shrink: Ptr<bool>,
 }
 
 #[cfg(feature = "unittests")]
-impl<
-    T: Copy,
-    const REQUIRE_CUSTOM: i32,
-    Inner0: Copy,
-    Inner1: Copy,
-    Inner2: Copy,
-    Inner3: Copy,
-    U: Copy,
-    V: Copy,
-    W: Copy,
-    X: Copy,
-    Y: Copy,
->
+impl<T: Copy, Inner2: Copy, Inner3: Copy, U: Copy, V: Copy>
     AggregateOfImplMutateClosure<
-        AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>,
-        tuple_4<*mut V, *mut W, *mut X, *mut Y>,
+        AggregateOfImpl4<
+            T,
+            { RequireCustomCorpusType::No as i32 },
+            ArbitraryImpl<i32>,
+            ArbitraryImpl<i32>,
+            Inner2,
+            Inner3,
+        >,
+        tuple_4<Ptr<i32>, Ptr<i32>, Ptr<U>, Ptr<V>>,
     >
 {
     #[inline]
-    pub unsafe fn call<Z: Copy, T2: Copy, T2_2: Copy, const N: usize, const M: usize>(
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) where
-        Z: Mutate<T2, T2_2, T2_2, T2_2, T2_2, false>,
-        *mut tuple_4<Inner0, Inner1, Inner2, Inner3>: template_utils::Get<*mut Z, N, Inner0, Inner1, Inner2, Inner3, M>,
-        *mut tuple_4<*mut V, *mut W, *mut X, *mut Y>: GetCopyableAnyTupleMut<*mut T2, N>,
-    {
-        <Z as Mutate<T2, T2_2, T2_2, T2_2, T2_2, false>>::mutate(
-            <*mut tuple_4<Inner0, Inner1, Inner2, Inner3> as template_utils::Get<
-                *mut Z,
-                N,
-                Inner0,
-                Inner1,
-                Inner2,
-                Inner3,
-                M,
-            >>::get(&raw mut (*(*this).this_).inner),
-            <*mut tuple_4<*mut V, *mut W, *mut X, *mut Y> as GetCopyableAnyTupleMut<*mut T2, N>>::get((*this).bound),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
+    pub unsafe fn call_usize(&self, i: integral_constant<usize>) {
+        get_mut_0_tuple_3(self.this_.inner.p()).mutate(
+            get_mut_0_tuple_2(self.bound),
+            *self.prng,
+            self.metadata,
+            *self.only_shrink,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn call_usize_2(&self, i: integral_constant<usize>) {
+        get_mut_1_tuple_3(self.this_.inner.p()).mutate(
+            get_mut_1_tuple_2(self.bound),
+            *self.prng,
+            self.metadata,
+            *self.only_shrink,
         );
     }
 }
 
 #[cfg(feature = "unittests")]
-impl AggregateOfImplMutateClosure<AggregateOfImplU8InRangeImplU8, tuple_16<*mut u8>> {
+impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, U: Copy, V: Copy, W: Copy>
+    AggregateOfImplMutateClosure<
+        AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner1, ArbitraryImpl<U>, V>,
+        tuple_4<Ptr<W>, Ptr<W>, Ptr<W>, Ptr<U>>,
+    >
+{
     #[inline]
-    pub unsafe fn call<const N: usize, const M: usize, const K: usize>(this: *const Self, i: integral_constant<usize>) {
-        InRangeImpl::<u8>::mutate(
-            get_mut_u8_in_range_impl::<N, M>(&raw mut (*(*this).this_).inner),
-            get_mut_7::<N, _, K>((*this).bound),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
+    pub unsafe fn call<const N: usize>(&self, i: integral_constant<usize>)
+    where
+        ArbitraryImpl<U>: MutateI8<U>,
+    {
+        <ArbitraryImpl<U> as MutateI8<U>>::mutate(
+            &get_mut_2::<3, _, _, _, _, ArbitraryImpl<U>, N>(self.this_.inner.p()),
+            get_mut_3_tuple_2(self.bound),
+            *self.prng,
+            self.metadata,
+            *self.only_shrink,
+        );
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl AggregateOfImplMutateClosure<AggregateOfImplU8InRangeImplU8, tuple_16<Ptr<u8>>> {
+    #[inline]
+    pub unsafe fn call<const N: usize, const M: usize, const K: usize>(&self, i: integral_constant<usize>) {
+        get_mut_u8_in_range_impl::<M, N>(self.this_.inner.p()).mutate(
+            get_mut_7::<M, K>(self.bound),
+            *self.prng,
+            self.metadata,
+            *self.only_shrink,
         );
     }
 }
@@ -5646,189 +4448,106 @@ impl AggregateOfImplMutateClosure<AggregateOfImplU8InRangeImplU8, tuple_16<*mut 
 impl<T: Copy, Inner0: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
     AggregateOfImplMutateClosure<
         AggregateOfImpl<T, { RequireCustomCorpusType::No as i32 }, Inner0, Domain<U>, V, W>,
-        tuple_2<*mut X, *mut CopyableAny>,
+        tuple_2<Ptr<X>, Ptr<CopyableAny>>,
     >
 {
     #[inline]
-    pub unsafe fn call_3<Y: Copy, Z: Copy, T2: Copy, T2_2: Copy, T2_3: Copy, const N: usize>(
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) where
-        DomainModel<ReversibleMapImpl<Y, Z, T2, U, T2_2, T2_3>, U>: UntypedMutate,
-        *mut W: GetCopyableAny<*mut Domain<U>, N, Inner0, Domain<U>>,
-        *mut tuple_2<*mut X, *mut CopyableAny>: GetCopyableAnyMut<CopyableAny, N, *mut X, *mut CopyableAny>,
+    pub unsafe fn call_usize<const N: usize>(&self, i: integral_constant<usize>)
+    where
+        Ptr<W>: Get<Domain<U>, N, Inner0, Domain<U>>,
+        Domain<U>: MutateMut,
+        Ptr<tuple_2<Ptr<X>, Ptr<CopyableAny>>>: GetTuple<CopyableAny, N, Ptr<X>, Ptr<CopyableAny>>,
     {
-        Domain::<U>::mutate_2::<ReversibleMapImpl<Y, Z, T2, U, T2_2, T2_3>>(<*mut W as GetCopyableAny<*mut Domain<U>, N, Inner0, Domain<U>>>::get(&raw mut (*(*this).this_).inner), <*mut tuple_2<*mut X, *mut CopyableAny> as GetCopyableAnyMut<CopyableAny, N, *mut X, *mut CopyableAny>>::get((*this).bound), *(*this).prng, (*this).metadata, *(*this).only_shrink);
+        <Domain<U> as MutateMut>::mutate(
+            &<Ptr<W> as Get<Domain<U>, N, Inner0, Domain<U>>>::get(self.this_.inner.p()),
+            <Ptr<tuple_2<Ptr<X>, Ptr<CopyableAny>>> as GetTuple<CopyableAny, N, Ptr<X>, Ptr<CopyableAny>>>::get(
+                self.bound,
+            ),
+            *self.prng,
+            self.metadata,
+            *self.only_shrink,
+        );
     }
 }
 
 #[cfg(feature = "unittests")]
 impl AggregateOfImplMutateClosureSimd128 {
     #[inline]
-    pub unsafe fn call_3<const N: usize>(this: *const Self, i: integral_constant<usize>)
+    pub unsafe fn call<const N: usize>(&self, i: integral_constant<usize>)
     where
-        *mut TupleSimd128DomainDomain:
-            assembler::Get<*mut Domain<Simd128>, N, Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>,
-        *mut tuple::tuple<*mut CopyableAny, *mut CopyableAny, *mut CopyableAny>:
-            GetCopyableAnyTupleMut_2<*mut CopyableAny, N>,
+        Ptr<TupleSimd128DomainDomain>: GetI8<Domain<Simd128>, N, Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>,
+        Ptr<tuple<Ptr<CopyableAny>, Ptr<CopyableAny>, Ptr<CopyableAny>>>: GetTuple_2<CopyableAny, N>,
     {
-        Domain::mutate_2::<ReversibleMapImplArbitrarySimdClosure>(
-            <*mut TupleSimd128DomainDomain as assembler::Get<
-                *mut Domain<Simd128>,
-                N,
-                Domain<Simd128>,
-                Domain<Simd128>,
-                Domain<Simd128>,
-            >>::get(&raw mut (*(*this).this_).inner),
-            <*mut tuple::tuple<*mut CopyableAny, *mut CopyableAny, *mut CopyableAny> as GetCopyableAnyTupleMut_2<
-                *mut CopyableAny,
-                N,
-            >>::get((*this).bound),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<T: Copy, Inner0: Copy, Inner3: Copy, U: Copy>
-    AggregateOfImplMutateClosure<
-        AggregateOfImpl4<
-            T,
-            { RequireCustomCorpusType::No as i32 },
-            Inner0,
-            Inner0,
+        <Ptr<TupleSimd128DomainDomain> as GetI8<
             Domain<Simd128>,
-            Inner3,
-            tuple_4<U, U, CopyableAny, CopyableAny>,
-        >,
-        tuple_4<*mut U, *mut U, *mut CopyableAny, *mut CopyableAny>,
-    >
-{
-    #[inline]
-    pub unsafe fn call_2<const N: usize>(this: *const Self, i: integral_constant<usize>)
-    where
-        *mut tuple_4<Inner0, Inner0, Domain<Simd128>, Inner3>:
-            template_utils::Get<*mut Domain<Simd128>, N, Inner0, Inner0, Domain<Simd128>, Inner3, 0>,
-        *mut tuple_4<*mut U, *mut U, *mut CopyableAny, *mut CopyableAny>: GetCopyableAnyTupleMut<*mut CopyableAny, N>,
-    {
-        Domain::mutate_2::<ReversibleMapImplArbitrarySimdClosure>(
-            <*mut tuple_4<Inner0, Inner0, Domain<Simd128>, Inner3> as template_utils::Get<
-                *mut Domain<Simd128>,
-                N,
-                Inner0,
-                Inner0,
-                Domain<Simd128>,
-                Inner3,
-                0,
-            >>::get(&raw mut (*(*this).this_).inner),
-            <*mut tuple_4<*mut U, *mut U, *mut CopyableAny, *mut CopyableAny> as GetCopyableAnyTupleMut<
-                *mut CopyableAny,
-                N,
-            >>::get((*this).bound),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
+            N,
+            Domain<Simd128>,
+            Domain<Simd128>,
+            Domain<Simd128>,
+        >>::get(self.this_.inner.p())
+        .mutate_2::<ReversibleMapImplArbitrarySimdClosure, ()>(
+            <Ptr<tuple<Ptr<CopyableAny>, Ptr<CopyableAny>, Ptr<CopyableAny>>> as GetTuple_2<CopyableAny, N>>::get(
+                self.bound,
+            ),
+            *self.prng,
+            self.metadata,
+            *self.only_shrink,
         );
     }
 }
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
-    AggregateOfImplMutateClosure<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>, tuple_2<*mut W, *mut X>>
+    AggregateOfImplMutateClosure<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>, tuple_2<Ptr<W>, Ptr<X>>>
 {
     #[inline]
-    pub unsafe fn call_2<
-        Y: Copy,
-        Z: Copy,
-        T2: Copy,
-        T2_2: Copy,
-        T2_3: Copy,
-        const N: bool,
-        const M: usize,
-        const K: usize,
-    >(
-        this: *const Self,
+    pub unsafe fn call<const N: usize, Y: Copy, Z: Copy, T2: Copy, T2_2: Copy, T2_3: Copy, const M: bool>(
+        &self,
         i: integral_constant<usize>,
     ) where
-        ContainerOfImplBase<Y, Z, T2, W, T2_2, T2_3>: MutateCopyableAny<W, (), (), N, M>,
-        *mut V: GetCopyableAny<*mut Inner0, K, Inner0, Inner1>,
-        *mut tuple_2<*mut W, *mut X>: GetCopyableAnyMut<W, K, *mut W, *mut X>,
+        Ptr<V>: Get<Inner0, N, Inner0, Inner1>,
+        ContainerOfImplBase<Y, Z, T2, W, T2_2, T2_3>: Mutate<W, (), (), (), M, 0>,
+        Ptr<tuple_2<Ptr<W>, Ptr<X>>>: GetTuple<W, N, Ptr<W>, Ptr<X>>,
     {
-        <ContainerOfImplBase<Y, Z, T2, W, T2_2, T2_3> as MutateCopyableAny<W, (), (), N, M>>::mutate(
-            <*mut V as GetCopyableAny<*mut Inner0, K, Inner0, Inner1>>::get(&raw mut (*(*this).this_).inner)
-                as *mut ContainerOfImplBase<Y, Z, T2, W, T2_2, T2_3>,
-            <*mut tuple_2<*mut W, *mut X> as GetCopyableAnyMut<W, K, *mut W, *mut X>>::get((*this).bound),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn call<Y: Copy, Z: Copy, const N: usize>(this: *const Self, i: integral_constant<usize>)
-    where
-        Y: Mutate<Z, (), (), (), (), false>,
-        *mut V: GetCopyableAny<*mut Y, N, Inner0, Inner1>,
-        *mut tuple_2<*mut W, *mut X>: GetCopyableAnyMut<Z, N, *mut W, *mut X>,
-    {
-        <Y as Mutate<Z, (), (), (), (), false>>::mutate(
-            <*mut V as GetCopyableAny<*mut Y, N, Inner0, Inner1>>::get(&raw mut (*(*this).this_).inner),
-            <*mut tuple_2<*mut W, *mut X> as GetCopyableAnyMut<Z, N, *mut W, *mut X>>::get((*this).bound),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
+        <ContainerOfImplBase<Y, Z, T2, W, T2_2, T2_3> as Mutate<W, (), (), (), M, 0>>::mutate(
+            &<Ptr<V> as Get<Inner0, N, Inner0, Inner1>>::get(self.this_.inner.p()).cast::<ContainerOfImplBase<
+                Y,
+                Z,
+                T2,
+                W,
+                T2_2,
+                T2_3,
+            >>(),
+            <Ptr<tuple_2<Ptr<W>, Ptr<X>>> as GetTuple<W, N, Ptr<W>, Ptr<X>>>::get(self.bound),
+            *self.prng,
+            self.metadata,
+            *self.only_shrink,
         );
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, Inner2: Copy, U: Copy, V: Copy, W: Copy>
+impl<T: Copy, U: Copy, V: Copy, Inner0: Copy, Inner1: Copy, Inner2: Copy, W: Copy, X: Copy>
     AggregateOfImplMutateClosure<
-        AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>,
-        tuple::tuple<*mut U, *mut V, *mut W>,
+        AggregateOfImpl4<
+            tuple_4<T, U, V, bool>,
+            { RequireCustomCorpusType::No as i32 },
+            Inner0,
+            Inner1,
+            Inner2,
+            ArbitraryImplBool,
+            tuple_4<W, X, V, bool>,
+        >,
+        tuple_4<Ptr<W>, Ptr<X>, Ptr<V>, Ptr<bool>>,
     >
 {
     #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>)
-    where
-        Inner0: Mutate<U, (), (), (), (), false>,
-    {
-        <Inner0 as Mutate<U, (), (), (), (), false>>::mutate(
-            get_mut_0_2(&raw mut (*(*this).this_).inner),
-            get_mut_0_4((*this).bound),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn call_2(this: *const Self, i: integral_constant<usize>)
-    where
-        Inner1: Mutate<V, (), (), (), (), false>,
-    {
-        <Inner1 as Mutate<V, (), (), (), (), false>>::mutate(
-            get_mut_1_2(&raw mut (*(*this).this_).inner),
-            get_mut_1_4((*this).bound),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn call_4<const N: usize>(this: *const Self, i: integral_constant<usize>)
-    where
-        Inner2: Mutate<W, (), (), (), (), false>,
-    {
-        <Inner2 as Mutate<W, (), (), (), (), false>>::mutate(
-            get_mut_2::<2, _, _, _, N>(&raw mut (*(*this).this_).inner),
-            get_mut_2_3((*this).bound),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
+    pub unsafe fn call<const N: usize>(&self, i: integral_constant<usize>) {
+        get_mut_2::<3, _, _, _, _, ArbitraryImplBool, N>(self.this_.inner.p()).mutate(
+            get_mut_3_tuple_2(self.bound),
+            *self.prng,
+            self.metadata,
+            *self.only_shrink,
         );
     }
 }
@@ -5858,12 +4577,12 @@ impl<
             T2,
             W,
         >,
-        tuple::tuple<*mut Z, *mut T2, *mut W>,
+        tuple<Ptr<Z>, Ptr<T2>, Ptr<W>>,
     >
 {
     #[inline]
-    pub unsafe fn call_3<T2_2: Copy, T2_3: Copy, const N: bool, const M: usize, const K: usize>(
-        this: *const Self,
+    pub unsafe fn call<const N: usize, T2_2: Copy, T2_3: Copy, const M: bool, const K: usize>(
+        &self,
         i: integral_constant<usize>,
     ) where
         ContainerOfImplBase<
@@ -5873,7 +4592,7 @@ impl<
             W,
             X,
             Y,
-        >: MutateCopyableAny<W, T2_2, T2_3, N, M>,
+        >: Mutate<W, (), T2_2, T2_3, M, K>,
     {
         <ContainerOfImplBase<
             SequenceContainerOfImpl<vector<U, allocator<U>>, V, W, X, Y>,
@@ -5882,65 +4601,155 @@ impl<
             W,
             X,
             Y,
-        > as MutateCopyableAny<W, T2_2, T2_3, N, M>>::mutate(
-            get_mut_2::<2, _, _, _, K>(&raw mut (*(*this).this_).inner)
-                as *mut ContainerOfImplBase<
-                    SequenceContainerOfImpl<vector<U, allocator<U>>, V, W, X, Y>,
-                    vector<U, allocator<U>>,
-                    V,
-                    W,
-                    X,
-                    Y,
-                >,
-            get_mut_2_3((*this).bound),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
+        > as Mutate<W, (), T2_2, T2_3, M, K>>::mutate(
+            &get_mut_2_3::<_, _, _, N>(self.this_.inner.p()),
+            get_mut_2_4(self.bound),
+            *self.prng,
+            self.metadata,
+            *self.only_shrink,
+        );
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy, Inner0: Copy, Inner1: Copy, V: Copy, W: Copy>
+    AggregateOfImplMutateClosure<
+        AggregateOfImpl4<
+            tuple_4<T, U, i32, bool>,
+            { RequireCustomCorpusType::No as i32 },
+            Inner0,
+            Inner1,
+            InRangeImpl<i32>,
+            ArbitraryImplBool,
+            tuple_4<V, W, i32, bool>,
+        >,
+        tuple_4<Ptr<V>, Ptr<W>, Ptr<i32>, Ptr<bool>>,
+    >
+{
+    #[inline]
+    pub unsafe fn call_usize_3<const N: usize>(&self, i: integral_constant<usize>) {
+        get_mut_2::<2, _, _, _, _, InRangeImpl<i32>, N>(self.this_.inner.p()).mutate(
+            get_mut_2_tuple_2(self.bound),
+            *self.prng,
+            self.metadata,
+            *self.only_shrink,
+        );
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy>
+    AggregateOfImplMutateClosure<
+        AggregateOfImpl3<
+            tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+            { RequireCustomCorpusType::No as i32 },
+            InGrammarImpl,
+            Domain<Flags<i32, i32, i32>>,
+            Domain<vector<T, allocator<T>>>,
+            ASTNode,
+        >,
+        tuple<Ptr<ASTNode>, Ptr<CopyableAny>, Ptr<CopyableAny>>,
+    >
+{
+    #[inline]
+    pub unsafe fn call_usize_2(&self, i: integral_constant<usize>) {
+        get_mut_0_3(self.this_.inner.p()).mutate(get_mut_0_4(self.bound), *self.prng, self.metadata, *self.only_shrink);
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy, V: Copy, Inner0: Copy, W: Copy>
+    AggregateOfImplMutateClosure<
+        AggregateOfImpl3<tuple<T, U, V>, { RequireCustomCorpusType::No as i32 }, Inner0, Domain<U>, Domain<V>, W>,
+        tuple<Ptr<W>, Ptr<CopyableAny>, Ptr<CopyableAny>>,
+    >
+{
+    #[inline]
+    pub unsafe fn call(&self, i: integral_constant<usize>)
+    where
+        Domain<U>: MutateMut,
+    {
+        <Domain<U> as MutateMut>::mutate(
+            &get_mut_1_3(self.this_.inner.p()),
+            get_mut_1_4(self.bound),
+            *self.prng,
+            self.metadata,
+            *self.only_shrink,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn call_usize<const N: usize>(&self, i: integral_constant<usize>)
+    where
+        Domain<V>: MutateMut,
+    {
+        <Domain<V> as MutateMut>::mutate(
+            &get_mut_2_3::<_, _, _, N>(self.this_.inner.p()),
+            get_mut_2_4(self.bound),
+            *self.prng,
+            self.metadata,
+            *self.only_shrink,
         );
     }
 }
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, U: Copy, V: Copy, W: Copy>
-    AggregateOfImplMutateClosure<AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>, tuple_1_2<*mut W>>
+    AggregateOfImplMutateClosure<AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>, tuple_1<Ptr<W>>>
 {
     #[inline]
-    pub unsafe fn call<X: Copy, Y: Copy>(this: *const Self, i: integral_constant<usize>)
+    pub unsafe fn call<X: Copy, Y: Copy, Z: Copy, T2: Copy, T2_2: Copy, T2_3: Copy>(&self, i: integral_constant<usize>)
     where
-        Inner0: Mutate<W, X, Y, (), (), false>,
-        *mut V: GetOperation<*mut Inner0, Inner0>,
-    {
-        <Inner0 as Mutate<W, X, Y, (), (), false>>::mutate(
-            <*mut V as GetOperation<*mut Inner0, Inner0>>::get(&raw mut (*(*this).this_).inner),
-            get_mut_tuple_ref_3((*this).bound),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn call_2<X: Copy, Y: Copy, Z: Copy, T2: Copy, T2_2: Copy, T2_3: Copy, const N: bool>(
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) where
+        Ptr<V>: fast_hash::Get<Inner0, Inner0>,
         ContainerOfImplBase<SequenceContainerOfImpl<X, Y, W, Z, T2>, X, Y, W, Z, T2>:
-            MutateCopyableAny<W, T2_2, T2_3, N, 0>,
-        *mut V: GetOperation<*mut Inner0, Inner0>,
+            Mutate<W, (), T2_2, T2_3, false, 0>,
     {
-        <ContainerOfImplBase<SequenceContainerOfImpl<X, Y, W, Z, T2>, X, Y, W, Z, T2> as MutateCopyableAny<
+        <ContainerOfImplBase<SequenceContainerOfImpl<X, Y, W, Z, T2>, X, Y, W, Z, T2> as Mutate<
             W,
+            (),
             T2_2,
             T2_3,
-            N,
+            false,
             0,
         >>::mutate(
-            <*mut V as GetOperation<*mut Inner0, Inner0>>::get(&raw mut (*(*this).this_).inner)
-                as *mut ContainerOfImplBase<SequenceContainerOfImpl<X, Y, W, Z, T2>, X, Y, W, Z, T2>,
-            get_mut_tuple_ref_3((*this).bound),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
+            &<Ptr<V> as fast_hash::Get<Inner0, Inner0>>::get(self.this_.inner.p()).cast::<ContainerOfImplBase<
+                SequenceContainerOfImpl<X, Y, W, Z, T2>,
+                X,
+                Y,
+                W,
+                Z,
+                T2,
+            >>(),
+            get_mut_tuple_ref_2(self.bound),
+            *self.prng,
+            self.metadata,
+            *self.only_shrink,
+        );
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy, V: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, W: Copy, X: Copy, Y: Copy>
+    AggregateOfImplMutateClosure<
+        AggregateOfImpl4<
+            tuple_4<WasmOpcode, T, U, V>,
+            { RequireCustomCorpusType::No as i32 },
+            ElementOfImplWasmOpcode,
+            Inner1,
+            Inner2,
+            Inner3,
+            tuple_4<ElementOfImplCorpusType, W, X, Y>,
+        >,
+        tuple_4<Ptr<ElementOfImplCorpusType>, Ptr<W>, Ptr<X>, Ptr<Y>>,
+    >
+{
+    #[inline]
+    pub unsafe fn call_usize(&self, i: integral_constant<usize>) {
+        get_mut_0_tuple_3(self.this_.inner.p()).mutate(
+            get_mut_0_tuple_2(self.bound),
+            *self.prng,
+            self.metadata,
+            *self.only_shrink,
         );
     }
 }
@@ -5949,22 +4758,37 @@ impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, U: Copy, V: Copy, W: Copy
 impl
     AggregateOfImplMutateClosure<
         AggregateOfImplWasmOpcodeElementOfImplSimd128,
-        TupleElementOfImplCorpusTypeRefRefCopyableAny,
+        TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8,
     >
 {
     #[inline]
-    pub unsafe fn call<T: Copy, U: Copy, V: Copy, const N: usize, const M: usize, const K: usize>(
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) where
-        T: Mutate<U, V, V, V, V, false>,
+    pub unsafe fn call_usize<const N: usize, const M: usize>(&self, i: integral_constant<usize>)
+    where
+        Ptr<TupleWasmOpcodeElementOfImplSimd128>: GetWasmOpcode<ElementOfImplWasmOpcode, N, M>,
+        Ptr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8>:
+            GetElementOfImplCorpusType<ElementOfImplCorpusType, N>,
     {
-        <T as Mutate<U, V, V, V, V, false>>::mutate(
-            get_mut::<N, _, _, _, _, _, T, M>(&raw mut (*(*this).this_).inner),
-            get_mut_5::<N, _, _, _, _, _, *mut U, K>((*this).bound),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
+        <Ptr<TupleWasmOpcodeElementOfImplSimd128> as GetWasmOpcode<ElementOfImplWasmOpcode, N, M>>::get(
+            self.this_.inner.p(),
+        )
+        .mutate(
+            <Ptr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8> as GetElementOfImplCorpusType<
+                ElementOfImplCorpusType,
+                N,
+            >>::get(self.bound),
+            *self.prng,
+            self.metadata,
+            *self.only_shrink,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn call<const N: usize, const M: usize, const K: usize>(&self, i: integral_constant<usize>) {
+        get_mut::<M, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, N>(self.this_.inner.p()).mutate(
+            get_mut_3::<M, _, _, array<u8, 16>, K>(self.bound),
+            *self.prng,
+            self.metadata,
+            *self.only_shrink,
         );
     }
 }
@@ -5973,227 +4797,98 @@ impl
 impl
     AggregateOfImplMutateClosure<
         AggregateOfImplWasmOpcodeElementOfImplWasmOpcode,
-        TupleElementOfImplCorpusTypeRefRefElementOfImplCorpusType,
+        TupleElementOfImplCorpusTypeElementOfImplCorpusType,
     >
 {
     #[inline]
-    pub unsafe fn call<T: Copy, U: Copy, V: Copy, const N: usize, const M: usize>(
-        this: *const Self,
+    pub unsafe fn call<const N: usize, const M: usize>(&self, i: integral_constant<usize>)
+    where
+        Ptr<TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl>: GetWasmOpcode_2<ElementOfImplWasmOpcode, N, M>,
+        Ptr<TupleElementOfImplCorpusTypeElementOfImplCorpusType>:
+            GetElementOfImplCorpusType_2<ElementOfImplCorpusType, N>,
+    {
+        <Ptr<TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl> as GetWasmOpcode_2<ElementOfImplWasmOpcode, N, M>>::get(self.this_.inner.p()).mutate(<Ptr<TupleElementOfImplCorpusTypeElementOfImplCorpusType> as GetElementOfImplCorpusType_2<ElementOfImplCorpusType, N>>::get(self.bound), *self.prng, self.metadata, *self.only_shrink);
+    }
+
+    #[inline]
+    pub unsafe fn call_usize<T: Copy, const N: usize, const M: usize, const K: usize>(
+        &self,
         i: integral_constant<usize>,
     ) where
-        T: Mutate<U, V, V, (), (), false>,
-        *mut TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl: GetWasmOpcode_2<T, N, M>,
-        *mut TupleElementOfImplCorpusTypeRefRefElementOfImplCorpusType: GetElementOfImplCorpusTypeMut<*mut U, N>,
+        InRangeImpl<T>: MutateI8_2<T>,
     {
-        <T as Mutate<U, V, V, (), (), false>>::mutate(
-            <*mut TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl as GetWasmOpcode_2<T, N, M>>::get(
-                &raw mut (*(*this).this_).inner,
-            ),
-            <*mut TupleElementOfImplCorpusTypeRefRefElementOfImplCorpusType as GetElementOfImplCorpusTypeMut<
-                *mut U,
-                N,
-            >>::get((*this).bound),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
+        <InRangeImpl<T> as MutateI8_2<T>>::mutate(
+            &get_mut_5::<M, _, _, _, _, _, _, InRangeImpl<T>, N>(self.this_.inner.p()),
+            get_mut_6::<M, _, _, _, T, K>(self.bound),
+            *self.prng,
+            self.metadata,
+            *self.only_shrink,
         );
     }
 }
 
 #[cfg(feature = "unittests")]
-impl AggregateOfImplMutateClosure<AggregateOfImplU8InRangeImplSourceModuleSpec, TupleU8RefRef> {
-    #[inline]
-    pub unsafe fn call_2<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, const N: usize, const M: usize>(
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) where
-        list<V, allocator<V>>: Erase<V>,
-        SequenceContainerOfImplBase<vector<T, allocator<T>>, U, list<V, allocator<V>>>:
-            GrowOne<V> + MutateElement<list<V, allocator<V>>, __list_iterator<V>, W, X>,
-        *mut TupleEdgeSpecSequenceContainerOfImpl:
-            GetEdgeSpec<SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>, N, M>,
-        *mut TupleU8RefRef: GetU8Tuple<*mut list<V, allocator<V>>, N>,
-    {
-        <ContainerOfImplBase<
-            SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>,
-            vector<T, allocator<T>>,
-            U,
-            list<V, allocator<V>>,
-        >>::mutate::<W, X>(
-            <*mut TupleEdgeSpecSequenceContainerOfImpl as GetEdgeSpec<
-                SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>,
-                N,
-                M,
-            >>::get(&raw mut (*(*this).this_).inner)
-                as *mut ContainerOfImplBase<
-                    SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>,
-                    vector<T, allocator<T>>,
-                    U,
-                    list<V, allocator<V>>,
-                >,
-            <*mut TupleU8RefRef as GetU8Tuple<*mut list<V, allocator<V>>, N>>::get((*this).bound),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn call<T: Copy, U: Copy, const N: usize, const M: usize>(this: *const Self, i: integral_constant<usize>)
-    where
-        T: Mutate<U, (), (), (), (), false>,
-        *mut TupleEdgeSpecSequenceContainerOfImpl: GetEdgeSpec<T, N, M>,
-        *mut TupleU8RefRef: GetU8Tuple<*mut U, N>,
-    {
-        <T as Mutate<U, (), (), (), (), false>>::mutate(
-            <*mut TupleEdgeSpecSequenceContainerOfImpl as GetEdgeSpec<T, N, M>>::get(&raw mut (*(*this).this_).inner),
-            <*mut TupleU8RefRef as GetU8Tuple<*mut U, N>>::get((*this).bound),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-}
-
-#[cfg(not(feature = "libv8.so"))]
-impl<T: Copy, Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, U: Copy>
-    AggregateOfImpl4<T, { RequireCustomCorpusType::No as i32 }, Inner0, Inner1, Inner2, Inner3, U>
-{
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn update_memory_dictionary<V: Copy, W: Copy, X: Copy, Y: Copy, const N: usize>(
-        this: *mut Self,
-        val: *const U,
-        mut cmp_tables: *const TablesOfRecentCompares,
-    ) where
-        *const U: BindAggregate<tuple_4<*const V, *const W, *const X, *const Y>>,
-        UpdateMemoryDictionaryClosure<Self, tuple_4<*const V, *const W, *const X, *const Y>>: CallWith3Values_2<
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                N,
-                0,
-            >,
-    {
-        // Copy codes from Mutate that does the mutable domain filtering things.
-        let size = rt::room!(integral_constant<i32>);
-        let mut bound =
-            <*const U as BindAggregate<tuple_4<*const V, *const W, *const X, *const Y>>>::bind_aggregate(val, size);
-        // Apply UpdateMemoryDictionary to every mutable domain.
-        apply_index::<
-            _,
-            N,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            0,
-        >(UpdateMemoryDictionaryClosure::<
-            AggregateOfImpl4<T, { RequireCustomCorpusType::No as i32 }, Inner0, Inner1, Inner2, Inner3, U>,
-            tuple_4<*const V, *const W, *const X, *const Y>,
-        > {
-            this_: this,
-            bound: &raw mut bound,
-            cmp_tables: &raw mut cmp_tables,
-        });
-    }
-}
-
-#[cfg(not(feature = "libv8.so"))]
-impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, U: Copy, V: Copy>
-    AggregateOfImpl4<
-        T,
-        REQUIRE_CUSTOM,
-        Inner0,
-        Inner1,
-        Inner2,
-        Inner3,
-        tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, U, V>,
+impl<T: Copy, Inner0: Copy, Inner1: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
+    AggregateOfImplMutateClosure<
+        AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, Inner1, U, V>,
+        tuple_2<Ptr<W>, Ptr<X>>,
     >
 {
-    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn update_memory_dictionary_element_of_impl_corpus_type<W: Copy, const N: usize, const M: usize>(
-        this: *mut Self,
-        val: *const tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, U, V>,
-        mut cmp_tables: *const TablesOfRecentCompares,
-    ) where
-        W: UpdateMemoryDictionary<V, (), (), 0, 0>,
-        *mut tuple_4<*const ElementOfImplCorpusType, *const ElementOfImplCorpusType, *const U, *const V>:
-            GetCopyableAnyTupleMut<*const V, N>,
+    pub unsafe fn call_usize_2<Y: Copy, Z: Copy, const N: usize>(&self, i: integral_constant<usize>)
+    where
+        Ptr<V>: Get<ElementOfImpl<Y, Z>, N, Inner0, Inner1>,
+        ElementOfImpl<Y, Z>: MutateElementOfImplCorpusType,
+        Ptr<tuple_2<Ptr<W>, Ptr<X>>>: GetTuple<ElementOfImplCorpusType, N, Ptr<W>, Ptr<X>>,
     {
-        // Copy codes from Mutate that does the mutable domain filtering things.
-        let size = rt::room!(integral_constant<i32>);
-        let mut bound = bind_aggregate_value_4(val, size);
-        // Apply UpdateMemoryDictionary to every mutable domain.
-        apply_index_update_memory_dictionary_closure_4::<_, _, _, _, _, _, _, _, W, N, M>(
-            UpdateMemoryDictionaryClosure::<
-                AggregateOfImpl4<
-                    T,
-                    REQUIRE_CUSTOM,
-                    Inner0,
-                    Inner1,
-                    Inner2,
-                    Inner3,
-                    tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, U, V>,
-                >,
-                tuple_4<*const ElementOfImplCorpusType, *const ElementOfImplCorpusType, *const U, *const V>,
-            > {
-                this_: this,
-                bound: &raw mut bound,
-                cmp_tables: &raw mut cmp_tables,
-            },
+        <ElementOfImpl<Y, Z> as MutateElementOfImplCorpusType>::mutate(
+            &<Ptr<V> as Get<ElementOfImpl<Y, Z>, N, Inner0, Inner1>>::get(self.this_.inner.p()),
+            <Ptr<tuple_2<Ptr<W>, Ptr<X>>> as GetTuple<ElementOfImplCorpusType, N, Ptr<W>, Ptr<X>>>::get(self.bound),
+            *self.prng,
+            self.metadata,
+            *self.only_shrink,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn call_usize_3<const N: usize>(&self, i: integral_constant<usize>)
+    where
+        Ptr<V>: Get<ArbitraryImpl<u8>, N, Inner0, Inner1>,
+        Ptr<tuple_2<Ptr<W>, Ptr<X>>>: GetTuple<u8, N, Ptr<W>, Ptr<X>>,
+    {
+        <Ptr<V> as Get<ArbitraryImpl<u8>, N, Inner0, Inner1>>::get(self.this_.inner.p()).mutate(
+            <Ptr<tuple_2<Ptr<W>, Ptr<X>>> as GetTuple<u8, N, Ptr<W>, Ptr<X>>>::get(self.bound),
+            *self.prng,
+            self.metadata,
+            *self.only_shrink,
+        );
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl AggregateOfImplMutateClosure<AggregateOfImplU8InRangeImplSourceModuleSpec, TupleU8List> {
+    #[inline]
+    pub unsafe fn call<T: Copy, U: Copy, V: Copy, const N: usize, const M: usize, W: Copy, X: Copy>(
+        &self,
+        i: integral_constant<usize>,
+    ) where
+        Ptr<TupleEdgeSpecSequenceContainerOfImpl>:
+            GetEdgeSpec<SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>, N, M>,
+        __list_imp<V, allocator<V>>: DeleteNode<V, ()>,
+        SequenceContainerOfImplBase<vector<T, allocator<T>>, U, list<V, allocator<V>>>:
+            GrowOne<V> + MutateElement<V, W, X>,
+        Ptr<TupleU8List>: GetU8Tuple<list<V, allocator<V>>, N>,
+    {
+        <Ptr<TupleEdgeSpecSequenceContainerOfImpl> as GetEdgeSpec<
+            SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>,
+            N,
+            M,
+        >>::get(self.this_.inner.p())
+        .mutate::<(), W, X>(
+            <Ptr<TupleU8List> as GetU8Tuple<list<V, allocator<V>>, N>>::get(self.bound),
+            *self.prng,
+            self.metadata,
+            *self.only_shrink,
         );
     }
 }
@@ -6202,377 +4897,55 @@ impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, Inner2: Cop
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UpdateMemoryDictionaryClosure<T, U> {
-    pub this_: *mut T,
-    pub bound: *mut U,
-    pub cmp_tables: *mut *const TablesOfRecentCompares,
+    pub this_: Ptr<T>,
+    pub bound: Ptr<U>,
+    pub cmp_tables: Ptr<Ptr<TablesOfRecentCompares>>,
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, Inner0: Copy, U: Copy, V: Copy>
+impl<T: Copy>
     UpdateMemoryDictionaryClosure<
-        AggregateOfImpl4<array<T, 4>, { RequireCustomCorpusType::No as i32 }, Inner0, Inner0, Inner0, Inner0, U>,
-        tuple_4<*const V, *const V, *const V, *const V>,
+        AggregateOfImpl3<
+            tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+            { RequireCustomCorpusType::No as i32 },
+            InGrammarImpl,
+            Domain<Flags<i32, i32, i32>>,
+            Domain<vector<T, allocator<T>>>,
+            ASTNode,
+        >,
+        tuple<Ptr<ASTNode>, Ptr<CopyableAny>, Ptr<CopyableAny>>,
     >
 {
     #[inline]
-    pub unsafe fn call_with_4_args<const N: usize>(
-        this: *const Self,
+    pub unsafe fn call_with_3_args(
+        &self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
-        i_4: integral_constant<usize>,
-    ) where
-        Inner0: UpdateMemoryDictionary<V, (), (), 0, 0>,
-        *mut tuple_4<Inner0, Inner0, Inner0, Inner0>: template_utils::Get<*mut Inner0, 0, Inner0, Inner0, Inner0, Inner0, 0>
-            + template_utils::Get<*mut Inner0, 1, Inner0, Inner0, Inner0, Inner0, 0>
-            + template_utils::Get<*mut Inner0, 2, Inner0, Inner0, Inner0, Inner0, 0>
-            + template_utils::Get<*mut Inner0, 3, Inner0, Inner0, Inner0, Inner0, N>,
-    {
-        <Inner0 as UpdateMemoryDictionary<V, (), (), 0, 0>>::update_memory_dictionary(
-            <*mut tuple_4<Inner0, Inner0, Inner0, Inner0> as template_utils::Get<
-                *mut Inner0,
-                0,
-                Inner0,
-                Inner0,
-                Inner0,
-                Inner0,
-                0,
-            >>::get(&raw mut (*(*this).this_).inner),
-            get_mut_0_tuple_3((*this).bound),
-            *(*this).cmp_tables,
-        );
-        <Inner0 as UpdateMemoryDictionary<V, (), (), 0, 0>>::update_memory_dictionary(
-            <*mut tuple_4<Inner0, Inner0, Inner0, Inner0> as template_utils::Get<
-                *mut Inner0,
-                1,
-                Inner0,
-                Inner0,
-                Inner0,
-                Inner0,
-                0,
-            >>::get(&raw mut (*(*this).this_).inner),
-            get_mut_1_tuple_3((*this).bound),
-            *(*this).cmp_tables,
-        );
-        <Inner0 as UpdateMemoryDictionary<V, (), (), 0, 0>>::update_memory_dictionary(
-            <*mut tuple_4<Inner0, Inner0, Inner0, Inner0> as template_utils::Get<
-                *mut Inner0,
-                2,
-                Inner0,
-                Inner0,
-                Inner0,
-                Inner0,
-                0,
-            >>::get(&raw mut (*(*this).this_).inner),
-            get_mut_2_tuple_2((*this).bound),
-            *(*this).cmp_tables,
-        );
-        <Inner0 as UpdateMemoryDictionary<V, (), (), 0, 0>>::update_memory_dictionary(
-            <*mut tuple_4<Inner0, Inner0, Inner0, Inner0> as template_utils::Get<
-                *mut Inner0,
-                3,
-                Inner0,
-                Inner0,
-                Inner0,
-                Inner0,
-                N,
-            >>::get(&raw mut (*(*this).this_).inner),
-            get_mut_3_tuple_2((*this).bound),
-            *(*this).cmp_tables,
-        );
+    ) {
+        get_mut_1_3(self.this_.inner.p()).update_memory_dictionary_2(get_mut_1_4(self.bound), *self.cmp_tables);
+        get_mut_2_3::<_, _, _, 64>(self.this_.inner.p())
+            .update_memory_dictionary_2(get_mut_2_4(self.bound), *self.cmp_tables);
     }
 }
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, Inner0: Copy, Inner1: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
     UpdateMemoryDictionaryClosure<
-        AggregateOfImpl<T, { RequireCustomCorpusType::No as i32 }, Inner0, Inner1, U, V>,
-        tuple_2_2<*const W, *const X>,
+        AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, Inner1, U, V>,
+        tuple_2<Ptr<W>, Ptr<X>>,
     >
 {
     #[inline]
-    pub unsafe fn call_with_2_args_usize<Y: Copy, Z: Copy, const N: usize, const M: i32>(
-        this: *const Self,
-        i: integral_constant<usize>,
-        i_2: integral_constant<usize>,
-    ) where
-        VectorConstructTransaction<
-            DictionaryEntry<W>,
-            allocator<DictionaryEntry<W>>,
-            vector<DictionaryEntry<W>, allocator<DictionaryEntry<W>>>,
-        >: rt::Destroy,
-        flat_hash_set<
-            DictionaryEntry<W>,
-            Hash<DictionaryEntry<W>>,
-            equal_to<DictionaryEntry<W>>,
-            allocator<DictionaryEntry<W>>,
-            raw_hash_set_2<FlatHashSetPolicy<DictionaryEntry<W>>>,
-        >: rt::Destroy,
-        vector<DictionaryEntry<W>, allocator<DictionaryEntry<W>>>: rt::Destroy,
-        SplitBufferConstructTransaction<
-            DictionaryEntry<W>,
-            allocator<DictionaryEntry<W>>,
-            __split_buffer<DictionaryEntry<W>>,
-        >: rt::Destroy,
-        __split_buffer<DictionaryEntry<W>>: rt::Destroy,
-        TableOfRecentlyComparedBuffers: GetMatchingContainerDictionaryEntries<W>,
-        raw_hash_set_2<FlatHashSetPolicy<DictionaryEntry<W>>>: FindOrPrepareInsertSmallString<W>,
-        HashWithSeed: container_memory::Hash<DictionaryEntry<W>, *const DictionaryEntry<W>, Hash<DictionaryEntry<W>>>,
-        *const DictionaryEntry<W>: Eq<W>,
-        FlatHashSetPolicy<DictionaryEntry<W>>: Value,
-        FunctionRef<unsafe fn(usize, usize) -> usize>: function_ref::New<
-                *mut HashKey<Hash<DictionaryEntry<W>>, DictionaryEntry<W>, true, 0, *const DictionaryEntry<W>>,
-                HashKey<Hash<DictionaryEntry<W>>, DictionaryEntry<W>, true, 0, *const DictionaryEntry<W>>,
-            >,
-        W: Size
-            + OpAssign<*mut W, (), (), ()>
-            + OpAssign<*const W, (), (), ()>
-            + Dtor<(), (), (), 0, 0, 0>
-            + NewWithZone<*mut W, (), false, (), (), false>,
-        DictionaryEntry<W>: NewWithZone<*const DictionaryEntry<W>, (), false, (), (), false>,
-        *mut V: GetCopyableAny<*mut Inner0, 0, Inner0, Inner1> + GetCopyableAny<*mut Inner1, 1, Inner0, Inner1>,
-        Inner1: UpdateMemoryDictionary<X, Z, (), N, M>,
-    {
-        ContainerOfImplBase::<
-            SequenceContainerOfImpl<
-                W,
-                Y,
-                W,
-                ContainerDictionary<W>,
-                optional_2<
-                    DictionaryEntry<W>,
-                    __optional_move_base<DictionaryEntry<W>, __optional_destruct_base<DictionaryEntry<W>>>,
-                >,
-            >,
-            W,
-            Y,
-            W,
-            ContainerDictionary<W>,
-            optional_2<
-                DictionaryEntry<W>,
-                __optional_move_base<DictionaryEntry<W>, __optional_destruct_base<DictionaryEntry<W>>>,
-            >,
-        >::update_memory_dictionary(
-            <*mut V as GetCopyableAny<*mut Inner0, 0, Inner0, Inner1>>::get(&raw mut (*(*this).this_).inner)
-                as *mut ContainerOfImplBase<
-                    SequenceContainerOfImpl<
-                        W,
-                        Y,
-                        W,
-                        ContainerDictionary<W>,
-                        optional_2<
-                            DictionaryEntry<W>,
-                            __optional_move_base<DictionaryEntry<W>, __optional_destruct_base<DictionaryEntry<W>>>,
-                        >,
-                    >,
-                    W,
-                    Y,
-                    W,
-                    ContainerDictionary<W>,
-                    optional_2<
-                        DictionaryEntry<W>,
-                        __optional_move_base<DictionaryEntry<W>, __optional_destruct_base<DictionaryEntry<W>>>,
-                    >,
-                >,
-            get_mut_0_3((*this).bound),
-            *(*this).cmp_tables,
-        );
-        <Inner1 as UpdateMemoryDictionary<X, Z, (), N, M>>::update_memory_dictionary(
-            <*mut V as GetCopyableAny<*mut Inner1, 1, Inner0, Inner1>>::get(&raw mut (*(*this).this_).inner),
-            get_mut_1_3((*this).bound),
-            *(*this).cmp_tables,
-        );
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, U: Copy, V: Copy, W: Copy>
-    UpdateMemoryDictionaryClosure<AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>, tuple_1<*const W>>
-{
-    #[inline]
-    pub unsafe fn call_with_arg<X: Copy, Y: Copy, const N: usize, const M: i32>(
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) where
-        Inner0: UpdateMemoryDictionary<W, X, Y, N, M>,
-        *mut V: GetOperation<*mut Inner0, Inner0>,
-    {
-        <Inner0 as UpdateMemoryDictionary<W, X, Y, N, M>>::update_memory_dictionary(
-            <*mut V as GetOperation<*mut Inner0, Inner0>>::get(&raw mut (*(*this).this_).inner),
-            get_mut_tuple_ref_2((*this).bound),
-            *(*this).cmp_tables,
-        );
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy, V: Copy, Inner0: Copy, W: Copy>
-    UpdateMemoryDictionaryClosure<
-        AggregateOfImpl3<
-            tuple::tuple<T, U, V>,
-            { RequireCustomCorpusType::No as i32 },
-            Inner0,
-            Domain<U>,
-            Domain<V>,
-            W,
-        >,
-        tuple::tuple<*const W, *const CopyableAny, *const CopyableAny>,
-    >
-{
-    #[inline]
-    pub unsafe fn call_with_3_args<const N: usize>(
-        this: *const Self,
-        i: integral_constant<usize>,
-        i_2: integral_constant<usize>,
-        i_3: integral_constant<usize>,
-    ) where
-        Domain<U>: UpdateMemoryDictionary<CopyableAny, (), (), 0, 0>,
-        Domain<V>: UpdateMemoryDictionary<CopyableAny, (), (), 0, 0>,
-    {
-        <Domain<U> as UpdateMemoryDictionary<CopyableAny, (), (), 0, 0>>::update_memory_dictionary(
-            get_mut_1_2(&raw mut (*(*this).this_).inner),
-            get_mut_1_4((*this).bound),
-            *(*this).cmp_tables,
-        );
-        <Domain<V> as UpdateMemoryDictionary<CopyableAny, (), (), 0, 0>>::update_memory_dictionary(
-            get_mut_2::<2, _, _, _, N>(&raw mut (*(*this).this_).inner),
-            get_mut_2_3((*this).bound),
-            *(*this).cmp_tables,
-        );
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
-    UpdateMemoryDictionaryClosure<
-        AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>,
-        tuple_2_2<*const W, *const X>,
-    >
-{
-    #[inline]
-    pub unsafe fn call_with_2_args<Y: Copy, Z: Copy, const N: usize>(
-        this: *const Self,
-        i: integral_constant<usize>,
-        i_2: integral_constant<usize>,
-    ) where
-        Y: UpdateMemoryDictionary<Z, (), (), 0, 0>,
-        *mut V: GetCopyableAny<*mut Y, N, Inner0, Inner1>,
-        *mut tuple_2_2<*const W, *const X>: GetCopyableAnyTupleMut_3<Z, N>,
-    {
-        <Y as UpdateMemoryDictionary<Z, (), (), 0, 0>>::update_memory_dictionary(
-            <*mut V as GetCopyableAny<*mut Y, N, Inner0, Inner1>>::get(&raw mut (*(*this).this_).inner),
-            <*mut tuple_2_2<*const W, *const X> as GetCopyableAnyTupleMut_3<Z, N>>::get((*this).bound),
-            *(*this).cmp_tables,
-        );
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, U: Copy, V: Copy>
-    UpdateMemoryDictionaryClosure<
-        AggregateOfImpl4<
-            T,
-            REQUIRE_CUSTOM,
-            Inner0,
-            Inner1,
-            Inner2,
-            Inner3,
-            tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, U, V>,
-        >,
-        tuple_4<*const ElementOfImplCorpusType, *const ElementOfImplCorpusType, *const U, *const V>,
-    >
-{
-    #[inline]
-    pub unsafe fn call_with_4_args_2<W: Copy, const N: usize, const M: usize>(
-        this: *const Self,
-        i: integral_constant<usize>,
-        i_2: integral_constant<usize>,
-        i_3: integral_constant<usize>,
-        i_4: integral_constant<usize>,
-    ) where
-        W: UpdateMemoryDictionary<V, (), (), 0, 0>,
-        *mut tuple_4<*const ElementOfImplCorpusType, *const ElementOfImplCorpusType, *const U, *const V>:
-            GetCopyableAnyTupleMut<*const V, N>,
-    {
-        <W as UpdateMemoryDictionary<V, (), (), 0, 0>>::update_memory_dictionary(get_mut_tuple_ref::<N, _, _, _, _, W, M>(&raw mut (*(*this).this_).inner), <*mut tuple_4<*const ElementOfImplCorpusType, *const ElementOfImplCorpusType, *const U, *const V> as GetCopyableAnyTupleMut<*const V, N>>::get((*this).bound), *(*this).cmp_tables);
-    }
-}
-
-#[cfg(not(feature = "libv8.so"))]
-impl<
-    T: Copy,
-    const REQUIRE_CUSTOM: i32,
-    Inner0: Copy,
-    Inner1: Copy,
-    Inner2: Copy,
-    Inner3: Copy,
-    U: Copy,
-    V: Copy,
-    W: Copy,
-    X: Copy,
-> AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, tuple_4<U, V, W, X>>
-{
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn get_value(this: *const Self, value: *const tuple_4<U, V, W, X>) -> T
+    pub unsafe fn call_with_2_args<const N: usize>(&self, i: integral_constant<usize>, i_2: integral_constant<usize>)
     where
-        AggregateOfImplGetValueClosure<Self, tuple_4<U, V, W, X>>: CallWith3Values<T>,
+        Ptr<V>: Get<ArbitraryImpl<u8>, N, Inner0, Inner1>,
+        Ptr<tuple_2<Ptr<W>, Ptr<X>>>: GetTuple<u8, N, Ptr<W>, Ptr<X>>,
     {
-        apply_index_4_2::<
-            AggregateOfImplGetValueClosure<
-                AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, tuple_4<U, V, W, X>>,
-                tuple_4<U, V, W, X>,
-            >,
-            T,
-        >(AggregateOfImplGetValueClosure::<
-            AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, tuple_4<U, V, W, X>>,
-            tuple_4<U, V, W, X>,
-        > {
-            this_: this,
-            value,
-        })
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const tuple_4<U, V, W, X>)
-    where
-        SerializeWithDomainTupleClosure<tuple_4<Inner0, Inner1, Inner2, Inner3>, tuple_4<U, V, W, X>>:
-            CallWith3Values_2<
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    0,
-                    0,
-                >,
-    {
-        serialize_with_domain_tuple::<_, _, 4>(ret, &raw const (*this).inner, v);
+        <Ptr<V> as Get<ArbitraryImpl<u8>, N, Inner0, Inner1>>::get(self.this_.inner.p()).update_memory_dictionary(
+            <Ptr<tuple_2<Ptr<W>, Ptr<X>>> as GetTuple<u8, N, Ptr<W>, Ptr<X>>>::get(self.bound),
+            *self.cmp_tables,
+        );
     }
 }
 
@@ -6586,7 +4959,7 @@ impl<T: Copy, U: Copy, V: Copy, Inner1: Copy, W: Copy>
             InRangeImpl<V>,
             U,
             ContainerDictionary<U>,
-            optional_2<
+            optional<
                 DictionaryEntry<U>,
                 __optional_move_base<DictionaryEntry<U>, __optional_destruct_base<DictionaryEntry<U>>>,
             >,
@@ -6597,151 +4970,134 @@ impl<T: Copy, U: Copy, V: Copy, Inner1: Copy, W: Copy>
     >
 {
     #[inline]
-    pub unsafe fn get_value_3(ret: *mut T, this: *const Self, value: *const T)
+    pub unsafe fn get_value_3(&self, ret: Ptr<T>, value: Ptr<T>)
     where
-        T: NewWithZone<*const T, (), false, (), (), false>,
+        T: NewWithZone<Ptr<T>, false, (), (), (), false>,
     {
-        *ret = <T as NewWithZone<*const T, (), false, (), (), false>>::new(value);
+        *ret.m() = <T as NewWithZone<Ptr<T>, false, (), (), (), false>>::new(value);
     }
 
     #[inline]
     pub unsafe fn from_value_tuple(
-        ret: *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
-        this: *const Self,
-        value: *const T,
+        &self,
+        ret: Ptr<optional<T, __optional_move_base<T, __optional_destruct_base<T>>>>,
+        value: Ptr<T>,
     ) where
-        T: NewWithZone<*const T, (), false, (), (), false>,
+        T: NewWithZone<Ptr<T>, false, (), (), (), false>,
     {
-        *ret = optional_2::<T, __optional_move_base<T, __optional_destruct_base<T>>>::from_value_2(value);
+        *ret.m() = optional::<T, __optional_move_base<T, __optional_destruct_base<T>>>::from_value_2(value);
     }
 
     #[inline]
-    pub unsafe fn parse_corpus_ir_object_2<X: Copy>(
-        ret: *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
-        this: *const Self,
-        obj: *const IRObject,
+    pub unsafe fn parse_corpus_3<X: Copy>(
+        &self,
+        ret: Ptr<optional<T, __optional_move_base<T, __optional_destruct_base<T>>>>,
+        obj: Ptr<IRObject>,
     ) where
         X: rt::Destroy,
-        IRObjectToCorpusClosure_2<T>: CallWithIs<X, (), (), (), (), (), ()>,
-        *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>:
-            Apply<IRObjectToCorpusClosure<T>, *mut X, 0>,
+        IRObjectToCorpusClosure_2<T>: CallWithUsize_11<X>,
+        Ptr<optional<T, __optional_move_base<T, __optional_destruct_base<T>>>>:
+            Apply<IRObjectToCorpusClosure<T>, X, Ptr<X>, 0, 0>,
     {
-        IRObject::to_corpus::<T, 2, X>(ret, obj);
+        obj.to_corpus_tuple::<_, 2, X>(ret);
     }
 
     #[inline]
-    pub unsafe fn serialize_corpus_2(ret: *mut IRObject, this: *const Self, v: *const T)
+    pub unsafe fn serialize_corpus_2(&self, ret: Ptr<IRObject>, v: Ptr<T>)
     where
-        *mut IRObject: Apply<FromCorpusClosure<T>, *const T, 0>,
+        Ptr<IRObject>: Apply<FromCorpusClosure<T>, T, Ptr<T>, 0, 0>,
     {
         IRObject::from_corpus_2::<T>(ret, v);
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "unittests")]
 impl<T: Copy, Inner0: Copy, U: Copy, V: Copy>
     AggregateOfImpl1<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, U, V>
 {
-    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn get_value_tuple(this: *const Self, value: *const U) -> T
+    pub unsafe fn get_value(&self, value: Ptr<U>) -> T
     where
-        AggregateOfImplGetValueClosure<Self, U>: meta::Call<T, (), (), ()>,
+        AggregateOfImplGetValueClosure<Self, U>: Call_14<T>,
     {
-        apply_index_1::<
-            AggregateOfImplGetValueClosure<
-                AggregateOfImpl1<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, U, V>,
-                U,
-            >,
-            T,
-            (),
-            (),
-            (),
-        >(AggregateOfImplGetValueClosure::<
+        apply_index_1(AggregateOfImplGetValueClosure::<
             AggregateOfImpl1<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, U, V>,
             U,
         > {
-            this_: this,
+            this_: self.p(),
             value,
         })
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn from_value_2<W: Copy, X: Copy>(
-        this: *const Self,
-        value: *const T,
-    ) -> optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>
+    pub unsafe fn from_value_2(&self, value: Ptr<T>) -> optional<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>
     where
-        *const T: BindAggregate<tuple_1<*const W>>,
-        AggregateOfImplFromValueClosure0<T, { RequireCustomCorpusType::Yes as i32 }, Inner0>:
-            CallElementOfImplCorpusType<X, U>,
-        Inner0: FromValueValue<W, X, (), ()>,
-        *const V: Get<Inner0>,
+        AggregateOfImplFromValueClosure<T, Self>: Call_26<U>,
     {
-        apply_index_1::<_, optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>, W, X, ()>(
-            AggregateOfImplFromValueClosure::<
-                T,
-                AggregateOfImpl1<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, U, V>,
-            > {
-                value,
-                this_: this,
-            },
-        )
+        apply_index_1(AggregateOfImplFromValueClosure::<
+            T,
+            AggregateOfImpl1<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, U, V>,
+        > {
+            value,
+            this_: self.p(),
+        })
+    }
+
+    #[inline]
+    pub unsafe fn parse_corpus_ir_object(
+        &self,
+        obj: Ptr<IRObject>,
+    ) -> optional<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>
+    where
+        ParseWithDomainTupleClosure<V>: meta::Call_2<U>,
+    {
+        parse_with_domain_tuple_2::<_, _, 1>(self.inner.p(), obj, 0)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AggregateOfImplGetValueClosure<T, U> {
-    pub this_: *const T,
-    pub value: *const U,
+    pub this_: Ptr<T>,
+    pub value: Ptr<U>,
 }
 
 #[cfg(feature = "unittests")]
 impl<T: Copy>
     AggregateOfImplGetValueClosure<
         AggregateOfImpl3<
-            tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+            tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
             { RequireCustomCorpusType::No as i32 },
             InGrammarImpl,
             Domain<Flags<i32, i32, i32>>,
             Domain<vector<T, allocator<T>>>,
             ASTNode,
         >,
-        tuple::tuple<ASTNode, CopyableAny, CopyableAny>,
+        tuple<ASTNode, CopyableAny, CopyableAny>,
     >
 {
     #[inline]
-    pub unsafe fn call_with_3_args(
-        ret: *mut tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-        this: *const Self,
+    pub unsafe fn call(
+        &self,
+        ret: Ptr<tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>>,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) where
         vector<T, allocator<T>>: rt::Destroy,
     {
-        *ret = {
-            rt::temp!(t, string);
+        *ret.m() = {
+            rt::object!(string, t = get_copy_0_tuple_2(self.this_.inner.p()).get_value(get_copy_0_tuple_2(self.value)));
             rt::temp!(t_2, vector<T, allocator<T>>);
-            InGrammarImpl::get_value(
-                t.p(),
-                get_copy_0_tuple_2(&raw const (*(*this).this_).inner),
-                get_copy_0_tuple_2((*this).value),
-            );
-            tuple::tuple::<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>::with_3_values_0_flags(
-                t.live(),
-                &mut Domain::get_value_copyable_any_2(
-                    get_copy_1_tuple_2(&raw const (*(*this).this_).inner),
-                    get_copy_1_tuple_2((*this).value),
+            tuple::<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>::with_3_values_0_flags(
+                t,
+                Ptr::to(
+                    &mut get_copy_1_tuple_2(self.this_.inner.p())
+                        .get_value_copyable_any_2(get_copy_1_tuple_2(self.value)),
                 ),
                 {
-                    Domain::get_value_copyable_any(
-                        t_2.p(),
-                        get_copy_2_3::<_, _, _, 64>(&raw const (*(*this).this_).inner),
-                        get_copy_2_3::<_, _, _, 56>((*this).value),
-                    );
+                    get_copy_2_3::<_, _, _, 64>(self.this_.inner.p())
+                        .get_value_copyable_any(t_2.p(), get_copy_2_3::<_, _, _, 56>(self.value));
                     t_2.live()
                 },
             )
@@ -6749,166 +5105,61 @@ impl<T: Copy>
     }
 }
 
-impl<T: Copy, Inner0: Copy, U: Copy, V: Copy>
-    AggregateOfImplGetValueClosure<AggregateOfImpl1<T, { RequireCustomCorpusType::No as i32 }, Inner0, U, V>, U>
-{
-    #[inline]
-    pub unsafe fn call_with_arg<W: Copy, X: Copy>(ret: *mut T, this: *const Self, i: integral_constant<usize>)
-    where
-        W: rt::Destroy,
-        Inner0: GetValue<W, *const X, ()>,
-        *const V: Get<Inner0>,
-        *const U: GetOperation<*const X, X>,
-        T: NewWithDynamicImportData<*mut W, W, (), ()>,
-    {
-        *ret = {
-            rt::temp!(t, W);
-            <Inner0 as GetValue<W, *const X, ()>>::get_value(
-                t.p(),
-                <*const V as Get<Inner0>>::get(&raw const (*(*this).this_).inner),
-                <*const U as GetOperation<*const X, X>>::get((*this).value),
-            );
-            <T as NewWithDynamicImportData<*mut W, W, (), ()>>::new(t.live())
-        };
-    }
-}
-
-#[cfg(not(feature = "libv8.so"))]
-impl<T: Copy, Inner0: Copy, U: Copy, V: Copy>
-    AggregateOfImpl1<T, { RequireCustomCorpusType::No as i32 }, Inner0, U, V>
-{
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn from_value_tuple<W: Copy, X: Copy>(
-        ret: *mut optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
-        this: *const Self,
-        value: *const T,
-    ) where
-        optional_2<X, __optional_move_base<X, __optional_destruct_base<X>>>: rt::Destroy,
-        *const T: BindAggregate<tuple_1<*const W>>,
-        AggregateOfImplFromValueClosure0<T, { RequireCustomCorpusType::No as i32 }, Inner0>:
-            Call<U, X, optional_2<X, __optional_move_base<X, __optional_destruct_base<X>>>>,
-        Inner0: FromValue<X, W, (), (), (), (), ()>,
-        *const V: Get<Inner0>,
-    {
-        apply_index_from_value_closure_1::<_, T, Inner0, V, W, X>(
-            ret,
-            AggregateOfImplFromValueClosure::<
-                T,
-                AggregateOfImpl1<T, { RequireCustomCorpusType::No as i32 }, Inner0, U, V>,
-            > {
-                value,
-                this_: this,
-            },
-        );
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn parse_corpus_ir_object<W: Copy>(
-        ret: *mut optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
-        this: *const Self,
-        obj: *const IRObject,
-    ) where
-        optional_2<W, __optional_move_base<W, __optional_destruct_base<W>>>: rt::Destroy,
-        ParseWithDomainTupleClosureUsize<Inner0>:
-            serialization_helpers::Call<U, W, optional_2<W, __optional_move_base<W, __optional_destruct_base<W>>>>,
-        Inner0: ParseCorpus<W, (), (), ()>,
-        *const V: Get<Inner0>,
-    {
-        parse_with_domain_tuple_tuple_3::<Inner0, _, _, W>(ret, &raw const (*this).inner, obj, 0);
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AggregateOfImplFromValueClosure<T, U> {
-    pub value: *const T,
-    pub this_: *const U,
+    pub value: Ptr<T>,
+    pub this_: Ptr<U>,
 }
 
-#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "unittests")]
 impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, U: Copy, V: Copy>
     AggregateOfImplFromValueClosure<
         T,
         AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner0, TupleListList<list<U, allocator<U>>>, V>,
     >
 {
-    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn call_with_2_args<W: Copy, X: Copy>(
-        ret: *mut optional_2<
-            TupleListList<list<U, allocator<U>>>,
-            __optional_move_base<
+    pub unsafe fn call<W: Copy, X: Copy>(
+        &self,
+        ret: Ptr<
+            optional<
                 TupleListList<list<U, allocator<U>>>,
-                __optional_destruct_base<TupleListList<list<U, allocator<U>>>>,
+                __optional_move_base<
+                    TupleListList<list<U, allocator<U>>>,
+                    __optional_destruct_base<TupleListList<list<U, allocator<U>>>>,
+                >,
             >,
         >,
-        this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
     ) where
-        optional_2<
+        TupleListList<list<U, allocator<U>>>: rt::Destroy,
+        optional<
             list<U, allocator<U>>,
             __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
         >: rt::Destroy,
-        *const T: BindAggregate<tuple_2_2<*const W, *const W>>,
-        ContainerOfImplBase<Inner0, W, X, list<U, allocator<U>>>: FromValueWithValue<U, W>,
-        *const V: GetElementOfImpl<Inner0, 0, Inner0, Inner0> + GetElementOfImpl<Inner0, 1, Inner0, Inner0>,
+        Ptr<T>: BindAggregate<tuple_2<Ptr<W>, Ptr<W>>>,
+        Ptr<V>: GetString<Inner0, 0, Inner0, Inner0> + GetString<Inner0, 1, Inner0, Inner0>,
+        ContainerOfImplBase<Inner0, W, X, list<U, allocator<U>>>: FromValue<U, W>,
     {
-        let mut bound = <*const T as BindAggregate<tuple_2_2<*const W, *const W>>>::bind_aggregate(
-            (*this).value,
+        let mut bound = <Ptr<T> as BindAggregate<tuple_2<Ptr<W>, Ptr<W>>>>::bind_aggregate(
+            self.value,
             integral_constant::<i32> { _empty: 0, _of: PhantomData },
         );
-        {
-            rt::temp!(
-                t,
-                optional_2<
-                    list<U, allocator<U>>,
-                    __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
-                >
-            );
-            rt::temp!(
-                t_2,
-                optional_2<
-                    list<U, allocator<U>>,
-                    __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
-                >
-            );
-            AggregateOfImplFromValueClosure1::call_list(
-                ret,
-                &AggregateOfImplFromValueClosure1::<T, REQUIRE_CUSTOM, Inner0, Inner0> { _empty: 0, _of: PhantomData },
-                {
-                    <ContainerOfImplBase<Inner0, W, X, list<U, allocator<U>>> as FromValueWithValue<U, W>>::from_value(
-                        t.p(),
-                        <*const V as GetElementOfImpl<Inner0, 0, Inner0, Inner0>>::get(
-                            &raw const (*(*this).this_).inner,
-                        ) as *const ContainerOfImplBase<Inner0, W, X, list<U, allocator<U>>>,
-                        get_mut_0_3(&raw mut bound),
-                    );
-                    t.live()
-                },
-                {
-                    <ContainerOfImplBase<Inner0, W, X, list<U, allocator<U>>> as FromValueWithValue<U, W>>::from_value(
-                        t_2.p(),
-                        <*const V as GetElementOfImpl<Inner0, 1, Inner0, Inner0>>::get(
-                            &raw const (*(*this).this_).inner,
-                        ) as *const ContainerOfImplBase<Inner0, W, X, list<U, allocator<U>>>,
-                        get_mut_1_3(&raw mut bound),
-                    );
-                    t_2.live()
-                },
-            );
-        }
+        let a = AggregateOfImplFromValueClosure1::<T, REQUIRE_CUSTOM, Inner0, Inner0> { _empty: 0, _of: PhantomData };
+        rt::object!(optional<list<U, allocator<U>>, __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>>, t => <ContainerOfImplBase<Inner0, W, X, list<U, allocator<U>>> as FromValue<U, W>>::from_value(&<Ptr<V> as GetString<Inner0, 0, Inner0, Inner0>>::get(self.this_.inner.p()).cast::<ContainerOfImplBase<Inner0, W, X, list<U, allocator<U>>>>(), t, get_mut_0_2(bound.p())));
+        rt::object!(optional<list<U, allocator<U>>, __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>>, t_2 => <ContainerOfImplBase<Inner0, W, X, list<U, allocator<U>>> as FromValue<U, W>>::from_value(&<Ptr<V> as GetString<Inner0, 1, Inner0, Inner0>>::get(self.this_.inner.p()).cast::<ContainerOfImplBase<Inner0, W, X, list<U, allocator<U>>>>(), t_2, get_mut_1_2(bound.p())));
+        a.call_list(ret, t, t_2);
     }
 }
 
 #[cfg(feature = "unittests")]
 impl<T: Copy>
     AggregateOfImplFromValueClosure<
-        tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+        tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
         AggregateOfImpl3<
-            tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+            tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
             { RequireCustomCorpusType::No as i32 },
             InGrammarImpl,
             Domain<Flags<i32, i32, i32>>,
@@ -6918,128 +5169,54 @@ impl<T: Copy>
     >
 {
     #[inline]
-    pub unsafe fn call_with_3_args(
-        ret: *mut OptionalASTNodeTuple,
-        this: *const Self,
+    pub unsafe fn call(
+        &self,
+        ret: Ptr<OptionalASTNodeTuple>,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) {
-        let mut bound = bind_aggregate_value_3((*this).value, integral_constant::<i32> { _empty: 0, _of: PhantomData });
-        {
-            rt::temp!(t, OptionalASTNode);
-            rt::temp!(t_2, OptionalCopyableAny);
-            rt::temp!(t_3, OptionalCopyableAny);
-            AggregateOfImplFromValueClosure0_2::<
-                tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-                { RequireCustomCorpusType::No as i32 },
-                InGrammarImpl,
-                Domain<Flags<i32, i32, i32>>,
-                Domain<vector<T, allocator<T>>>,
-            >::call::<ASTNode, CopyableAny, CopyableAny>(
-                ret,
-                &AggregateOfImplFromValueClosure0_2::<
-                    tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-                    { RequireCustomCorpusType::No as i32 },
-                    InGrammarImpl,
-                    Domain<Flags<i32, i32, i32>>,
-                    Domain<vector<T, allocator<T>>>,
-                > {
-                    _empty: 0,
-                    _of: PhantomData,
-                },
-                {
-                    InGrammarImpl::from_value(
-                        t.p(),
-                        get_copy_0_tuple_2(&raw const (*(*this).this_).inner),
-                        get_mut_0_4(&raw mut bound),
-                    );
-                    t.live()
-                },
-                {
-                    Domain::from_value_2::<
-                        unsafe fn(*mut TypedDomainConcept<Flags<i32, i32, i32>>, BitGenRef) -> Flags<i32, i32, i32>,
-                        unsafe fn(
-                            *const TypedDomainConcept<Flags<i32, i32, i32>>,
-                            *const CopyableAny,
-                        ) -> Flags<i32, i32, i32>,
-                    >(
-                        t_2.p(), get_copy_1_tuple_2(&raw const (*(*this).this_).inner), get_mut_1_4(&raw mut bound)
-                    );
-                    t_2.live()
-                },
-                {
-                    Domain::from_value_2::<
-                        unsafe fn(
-                            *mut vector<T, allocator<T>>,
-                            *mut TypedDomainConcept<vector<T, allocator<T>>>,
-                            BitGenRef,
-                        ),
-                        unsafe fn(
-                            *mut vector<T, allocator<T>>,
-                            *const TypedDomainConcept<vector<T, allocator<T>>>,
-                            *const CopyableAny,
-                        ),
-                    >(
-                        t_3.p(),
-                        get_copy_2_3::<_, _, _, 64>(&raw const (*(*this).this_).inner),
-                        get_mut_2_3(&raw mut bound),
-                    );
-                    t_3.live()
-                },
-            );
-        }
-    }
-}
-
-#[cfg(not(feature = "libv8.so"))]
-impl<T: Copy, Inner0: Copy, U: Copy, V: Copy>
-    AggregateOfImplFromValueClosure<T, AggregateOfImpl1<T, { RequireCustomCorpusType::No as i32 }, Inner0, U, V>>
-{
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn call_with_arg_2<W: Copy, X: Copy>(
-        ret: *mut optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) where
-        optional_2<X, __optional_move_base<X, __optional_destruct_base<X>>>: rt::Destroy,
-        *const T: BindAggregate<tuple_1<*const W>>,
-        AggregateOfImplFromValueClosure0<T, { RequireCustomCorpusType::No as i32 }, Inner0>:
-            Call<U, X, optional_2<X, __optional_move_base<X, __optional_destruct_base<X>>>>,
-        Inner0: FromValue<X, W, (), (), (), (), ()>,
-        *const V: Get<Inner0>,
-    {
-        let mut bound = <*const T as BindAggregate<tuple_1<*const W>>>::bind_aggregate(
-            (*this).value,
-            integral_constant::<i32> { _empty: 0, _of: PhantomData },
+        let mut bound = bind_aggregate_value_18(self.value, integral_constant::<i32> { _empty: 0, _of: PhantomData });
+        let a = AggregateOfImplFromValueClosure0::<
+            tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+            { RequireCustomCorpusType::No as i32 },
+            InGrammarImpl,
+            Domain<Flags<i32, i32, i32>>,
+            Domain<vector<T, allocator<T>>>,
+        > {
+            _empty: 0,
+            _of: PhantomData,
+        };
+        rt::object!(OptionalASTNode, t = get_copy_0_tuple_2(self.this_.inner.p()).from_value(get_mut_0_4(bound.p())));
+        rt::object!(
+            OptionalCopyableAny,
+            t_2 = get_copy_1_tuple_2(self.this_.inner.p()).from_value_2::<unsafe fn(
+                *mut TypedDomainConcept<Flags<i32, i32, i32>>,
+                BitGenRef,
+            ) -> Flags<i32, i32, i32>, unsafe fn(
+                *const TypedDomainConcept<Flags<i32, i32, i32>>,
+                *const CopyableAny,
+            ) -> Flags<i32, i32, i32>>(get_mut_1_4(
+                bound.p()
+            ))
         );
-        {
-            rt::temp!(t, optional_2<X, __optional_move_base<X, __optional_destruct_base<X>>>);
-            <AggregateOfImplFromValueClosure0<T, { RequireCustomCorpusType::No as i32 }, Inner0> as Call<
-                U,
-                X,
-                optional_2<X, __optional_move_base<X, __optional_destruct_base<X>>>,
-            >>::call(
-                ret,
-                &AggregateOfImplFromValueClosure0::<T, { RequireCustomCorpusType::No as i32 }, Inner0> {
-                    _empty: 0,
-                    _of: PhantomData,
-                },
-                {
-                    <Inner0 as FromValue<X, W, (), (), (), (), ()>>::from_value(
-                        t.p(),
-                        <*const V as Get<Inner0>>::get(&raw const (*(*this).this_).inner),
-                        get_mut_tuple_ref_2(&raw mut bound),
-                    );
-                    t.live()
-                },
-            );
-        }
+        rt::object!(
+            OptionalCopyableAny,
+            t_3 = get_copy_2_3::<_, _, _, 64>(self.this_.inner.p()).from_value_2::<unsafe fn(
+                *mut vector<T, allocator<T>>,
+                *mut TypedDomainConcept<vector<T, allocator<T>>>,
+                BitGenRef,
+            ), unsafe fn(
+                *mut vector<T, allocator<T>>,
+                *const TypedDomainConcept<vector<T, allocator<T>>>,
+                *const CopyableAny,
+            )>(get_mut_2_4(bound.p()))
+        );
+        a.call(ret, t, t_2, t_3);
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "unittests")]
 impl<T: Copy, const REQUIRE_CUSTOM: i32, U: Copy, V: Copy, W: Copy>
     AggregateOfImplFromValueClosure<
         T,
@@ -7051,115 +5228,60 @@ impl<T: Copy, const REQUIRE_CUSTOM: i32, U: Copy, V: Copy, W: Copy>
         >,
     >
 {
-    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn call_with_arg(
-        ret: *mut optional_2<
-            TupleList<list<W, allocator<W>>>,
-            __optional_move_base<
+    pub unsafe fn call(
+        &self,
+        ret: Ptr<
+            optional<
                 TupleList<list<W, allocator<W>>>,
-                __optional_destruct_base<TupleList<list<W, allocator<W>>>>,
+                __optional_move_base<
+                    TupleList<list<W, allocator<W>>>,
+                    __optional_destruct_base<TupleList<list<W, allocator<W>>>>,
+                >,
             >,
         >,
-        this: *const Self,
         i: integral_constant<usize>,
     ) where
         TupleList<list<W, allocator<W>>>: rt::Destroy,
-        optional_2<
+        optional<
             list<W, allocator<W>>,
             __optional_move_base<list<W, allocator<W>>, __optional_destruct_base<list<W, allocator<W>>>>,
         >: rt::Destroy,
-        *const T: BindAggregate<tuple_1<*const vector<U, allocator<U>>>>,
+        Ptr<T>: BindAggregate<tuple_1<Ptr<vector<U, allocator<U>>>>>,
         ContainerOfImplBase<
             SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
             vector<U, allocator<U>>,
             V,
             list<W, allocator<W>>,
-        >: FromValueWithValue<W, vector<U, allocator<U>>>,
+        >: FromValue<W, vector<U, allocator<U>>>,
     {
-        let mut bound = <*const T as BindAggregate<tuple_1<*const vector<U, allocator<U>>>>>::bind_aggregate(
-            (*this).value,
+        let mut bound = <Ptr<T> as BindAggregate<tuple_1<Ptr<vector<U, allocator<U>>>>>>::bind_aggregate(
+            self.value,
             integral_constant::<i32> { _empty: 0, _of: PhantomData },
         );
-        {
-            rt::temp!(
-                t,
-                optional_2<
-                    list<W, allocator<W>>,
-                    __optional_move_base<list<W, allocator<W>>, __optional_destruct_base<list<W, allocator<W>>>>,
-                >
-            );
-            AggregateOfImplFromValueClosure0::<
-                T,
-                REQUIRE_CUSTOM,
-                SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-            >::call(
-                ret,
-                &AggregateOfImplFromValueClosure0::<
-                    T,
-                    REQUIRE_CUSTOM,
-                    SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-                > {
-                    _empty: 0,
-                    _of: PhantomData,
-                },
-                {
-                    <ContainerOfImplBase<
-                        SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-                        vector<U, allocator<U>>,
-                        V,
-                        list<W, allocator<W>>,
-                    > as FromValueWithValue<W, vector<U, allocator<U>>>>::from_value(
-                        t.p(),
-                        get_copy_vector(&raw const (*(*this).this_).inner)
-                            as *const ContainerOfImplBase<
-                                SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-                                vector<U, allocator<U>>,
-                                V,
-                                list<W, allocator<W>>,
-                            >,
-                        get_mut_tuple_ref_2(&raw mut bound),
-                    );
-                    t.live()
-                },
-            );
-        }
-    }
-}
-
-impl<T: Copy, Inner0: Copy, U: Copy, V: Copy>
-    AggregateOfImplFromValueClosure<T, AggregateOfImpl1<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, U, V>>
-{
-    #[inline]
-    pub unsafe fn call_with_arg_3<W: Copy, X: Copy>(
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) -> optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>
-    where
-        *const T: BindAggregate<tuple_1<*const W>>,
-        AggregateOfImplFromValueClosure0<T, { RequireCustomCorpusType::Yes as i32 }, Inner0>:
-            CallElementOfImplCorpusType<X, U>,
-        Inner0: FromValueValue<W, X, (), ()>,
-        *const V: Get<Inner0>,
-    {
-        let mut bound = <*const T as BindAggregate<tuple_1<*const W>>>::bind_aggregate(
-            (*this).value,
-            integral_constant::<i32> { _empty: 0, _of: PhantomData },
-        );
-        <AggregateOfImplFromValueClosure0<T, { RequireCustomCorpusType::Yes as i32 }, Inner0> as CallElementOfImplCorpusType<X, U>>::call(&AggregateOfImplFromValueClosure0::<T, { RequireCustomCorpusType::Yes as i32 }, Inner0> { _empty: 0, _of: PhantomData }, <Inner0 as FromValueValue<W, X, (), ()>>::from_value(<*const V as Get<Inner0>>::get(&raw const (*(*this).this_).inner), get_mut_tuple_ref_2(&raw mut bound)))
+        let a = AggregateOfImplFromValueClosure0_2::<
+            T,
+            REQUIRE_CUSTOM,
+            SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+        > {
+            _empty: 0,
+            _of: PhantomData,
+        };
+        rt::object!(optional<list<W, allocator<W>>, __optional_move_base<list<W, allocator<W>>, __optional_destruct_base<list<W, allocator<W>>>>>, t => <ContainerOfImplBase<SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>, vector<U, allocator<U>>, V, list<W, allocator<W>>> as FromValue<W, vector<U, allocator<U>>>>::from_value(&get_copy_vector(self.this_.inner.p()), t, get_mut_tuple_ref_2(bound.p())));
+        a.call(ret, t);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AggregateOfImplFromValueClosure0<T, const REQUIRE_CUSTOM: i32, Inner0> {
+pub struct AggregateOfImplFromValueClosure0_2<T, const REQUIRE_CUSTOM: i32, Inner0> {
     pub _empty: u8,
     pub _of: PhantomData<(T, Inner0)>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AggregateOfImplFromValueClosure0_2<T, const REQUIRE_CUSTOM: i32, Inner0, Inner1, Inner2> {
+pub struct AggregateOfImplFromValueClosure0<T, const REQUIRE_CUSTOM: i32, Inner0, Inner1, Inner2> {
     pub _empty: u8,
     pub _of: PhantomData<(T, Inner0, Inner1, Inner2)>,
 }
@@ -7184,31 +5306,32 @@ impl<T: Copy, Inner0: Copy, U: Copy>
 {
     #[inline]
     pub unsafe fn call<V: Copy, W: Copy>(
-        ret: *mut optional_2<V, __optional_move_base<V, __optional_destruct_base<V>>>,
-        this: *const Self,
-        optional_values: *mut optional_2<W, __optional_move_base<W, __optional_destruct_base<W>>>,
-        optional_values_2: *mut OptionalCopyableAny,
+        &self,
+        ret: Ptr<optional<V, __optional_move_base<V, __optional_destruct_base<V>>>>,
+        optional_values: Ptr<optional<W, __optional_move_base<W, __optional_destruct_base<W>>>>,
+        optional_values_2: Ptr<OptionalCopyableAny>,
     ) where
-        V: rt::Destroy + NewWithZone<*mut V, (), false, (), (), false> + NewWith2ValuesCopyableAny<W>,
+        V: rt::Destroy + NewWith2ValuesCopyableAny<W>,
+        optional<V, __optional_move_base<V, __optional_destruct_base<V>>>: NewWithCopyableAny<V>,
     {
-        if __optional_storage_base::<W, __optional_destruct_base<W>>::has_value(
-            optional_values as *const __optional_storage_base<W, __optional_destruct_base<W>>,
-        ) && __optional_storage_base::<CopyableAny, __optional_destruct_base<CopyableAny>>::has_value(
-            optional_values_2 as *const __optional_storage_base<CopyableAny, __optional_destruct_base<CopyableAny>>,
-        ) {
-            *ret = {
-                optional_2::<V, __optional_move_base<V, __optional_destruct_base<V>>>::from_value(
-                    &mut rt::scoped(<V as NewWith2ValuesCopyableAny<W>>::new(
-                        optional_2::<W, __optional_move_base<W, __optional_destruct_base<W>>>::deref_move(
-                            optional_values,
-                        ),
-                        OptionalCopyableAny::deref_move(optional_values_2),
-                    ))
-                    .0,
+        if optional_values.cast::<__optional_storage_base<W, __optional_destruct_base<W>>>().has_value()
+            && optional_values_2
+                .cast::<__optional_storage_base<CopyableAny, __optional_destruct_base<CopyableAny>>>()
+                .has_value()
+        {
+            *ret.m() = {
+                <optional<V, __optional_move_base<V, __optional_destruct_base<V>>> as NewWithCopyableAny<V>>::new(
+                    Ptr::to(
+                        &mut rt::scoped(<V as NewWith2ValuesCopyableAny<W>>::new(
+                            (*optional_values).deref_move(),
+                            (*optional_values_2).deref_move(),
+                        ))
+                        .0,
+                    ),
                 )
             };
         } else {
-            *ret = optional_2::from_nullopt_t(NULLOPT);
+            *ret.m() = optional::from_nullopt_t(NULLOPT);
         }
     }
 }
@@ -7220,131 +5343,95 @@ impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy>
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn call_list<U: Copy>(
-        ret: *mut optional_2<
-            TupleListList<list<U, allocator<U>>>,
-            __optional_move_base<
+        &self,
+        ret: Ptr<
+            optional<
                 TupleListList<list<U, allocator<U>>>,
-                __optional_destruct_base<TupleListList<list<U, allocator<U>>>>,
+                __optional_move_base<
+                    TupleListList<list<U, allocator<U>>>,
+                    __optional_destruct_base<TupleListList<list<U, allocator<U>>>>,
+                >,
             >,
         >,
-        this: *const Self,
-        optional_values: *mut optional_2<
-            list<U, allocator<U>>,
-            __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+        optional_values: Ptr<
+            optional<
+                list<U, allocator<U>>,
+                __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+            >,
         >,
-        optional_values_2: *mut optional_2<
-            list<U, allocator<U>>,
-            __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+        optional_values_2: Ptr<
+            optional<
+                list<U, allocator<U>>,
+                __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+            >,
         >,
-    ) {
-        if __optional_storage_base::<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>::has_value(optional_values as *const __optional_storage_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>) && __optional_storage_base::<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>::has_value(optional_values_2 as *const __optional_storage_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>) {
-            {
-                rt::temp!(t, TupleListList<list<U, allocator<U>>>);
-                TupleListList::construct(t.p(), optional_2::<list<U, allocator<U>>, __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>>::deref_move(optional_values), optional_2::<list<U, allocator<U>>, __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>>::deref_move(optional_values_2));
-                optional_2::construct_from_value(ret, t.live());
-            }
+    ) where
+        TupleListList<list<U, allocator<U>>>: rt::Destroy,
+    {
+        if optional_values.cast::<__optional_storage_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>>().has_value() && optional_values_2.cast::<__optional_storage_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>>().has_value() {
+            rt::object!(t = TupleListList::<list<U, allocator<U>>>::construct((*optional_values).deref_move(), (*optional_values_2).deref_move()));
+            ret.construct_from_value(t);
         } else {
-            *ret = optional_2::from_nullopt_t(NULLOPT);
+            *ret.m() = optional::from_nullopt_t(NULLOPT);
         }
     }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, Inner2: Copy>
-    AggregateOfImplFromValueClosure0_2<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2>
+    AggregateOfImplFromValueClosure0<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2>
 {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn call<U: Copy, V: Copy, W: Copy>(
-        ret: *mut optional_2<
-            tuple::tuple<U, V, W>,
-            __optional_move_base<tuple::tuple<U, V, W>, __optional_destruct_base<tuple::tuple<U, V, W>>>,
+        &self,
+        ret: Ptr<
+            optional<tuple<U, V, W>, __optional_move_base<tuple<U, V, W>, __optional_destruct_base<tuple<U, V, W>>>>,
         >,
-        this: *const Self,
-        optional_values: *mut optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
-        optional_values_2: *mut optional_2<V, __optional_move_base<V, __optional_destruct_base<V>>>,
-        optional_values_3: *mut optional_2<W, __optional_move_base<W, __optional_destruct_base<W>>>,
+        optional_values: Ptr<optional<U, __optional_move_base<U, __optional_destruct_base<U>>>>,
+        optional_values_2: Ptr<optional<V, __optional_move_base<V, __optional_destruct_base<V>>>>,
+        optional_values_3: Ptr<optional<W, __optional_move_base<W, __optional_destruct_base<W>>>>,
     ) where
-        tuple::tuple<U, V, W>: rt::Destroy
-            + ConstructBool<*mut U, *mut V, W, U>
-            + Ctor<*mut tuple::tuple<U, V, W>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        tuple<U, V, W>: rt::Destroy,
+        __tuple_impl_3<U, V, W>: ConstructForwardArgs<Ptr<U>, Ptr<V>, W, U> + ConstructMoveUsize,
     {
-        if __optional_storage_base::<U, __optional_destruct_base<U>>::has_value(
-            optional_values as *const __optional_storage_base<U, __optional_destruct_base<U>>,
-        ) && (__optional_storage_base::<V, __optional_destruct_base<V>>::has_value(
-            optional_values_2 as *const __optional_storage_base<V, __optional_destruct_base<V>>,
-        ) && __optional_storage_base::<W, __optional_destruct_base<W>>::has_value(
-            optional_values_3 as *const __optional_storage_base<W, __optional_destruct_base<W>>,
-        )) {
-            {
-                rt::temp!(t, tuple::tuple<U, V, W>);
-                <tuple::tuple<U, V, W> as ConstructBool<*mut U, *mut V, W, U>>::construct(
-                    t.p(),
-                    optional_2::<U, __optional_move_base<U, __optional_destruct_base<U>>>::deref_move(optional_values),
-                    optional_2::<V, __optional_move_base<V, __optional_destruct_base<V>>>::deref_move(
-                        optional_values_2,
-                    ),
-                    optional_2::<W, __optional_move_base<W, __optional_destruct_base<W>>>::deref_move(
-                        optional_values_3,
-                    ),
-                );
-                optional_2::<
-                    tuple::tuple<U, V, W>,
-                    __optional_move_base<tuple::tuple<U, V, W>, __optional_destruct_base<tuple::tuple<U, V, W>>>,
-                >::construct_from_value(ret, t.live());
-            }
+        if optional_values.cast::<__optional_storage_base<U, __optional_destruct_base<U>>>().has_value()
+            && (optional_values_2.cast::<__optional_storage_base<V, __optional_destruct_base<V>>>().has_value()
+                && optional_values_3.cast::<__optional_storage_base<W, __optional_destruct_base<W>>>().has_value())
+        {
+            rt::object!(tuple<U, V, W>, t = tuple::<U, V, W>::construct_with_3_values::<U, Ptr<U>, Ptr<V>>((*optional_values).deref_move(), (*optional_values_2).deref_move(), (*optional_values_3).deref_move()));
+            ret.construct_from_value(t);
         } else {
-            *ret = optional_2::from_nullopt_t(NULLOPT);
+            *ret.m() = optional::from_nullopt_t(NULLOPT);
         }
     }
 }
 
 #[cfg(not(feature = "libv8.so"))]
-impl<T: Copy, const REQUIRE_CUSTOM: i32, U: Copy, V: Copy, W: Copy>
-    AggregateOfImplFromValueClosure0<
-        T,
-        REQUIRE_CUSTOM,
-        SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-    >
-{
+impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy> AggregateOfImplFromValueClosure0_2<T, REQUIRE_CUSTOM, Inner0> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn call(
-        ret: *mut optional_2<
-            TupleList<list<W, allocator<W>>>,
-            __optional_move_base<
-                TupleList<list<W, allocator<W>>>,
-                __optional_destruct_base<TupleList<list<W, allocator<W>>>>,
-            >,
-        >,
-        this: *const Self,
-        optional_values: *mut optional_2<
-            list<W, allocator<W>>,
-            __optional_move_base<list<W, allocator<W>>, __optional_destruct_base<list<W, allocator<W>>>>,
-        >,
+    pub unsafe fn call<U: Copy, V: Copy>(
+        &self,
+        ret: Ptr<optional<U, __optional_move_base<U, __optional_destruct_base<U>>>>,
+        optional_values: Ptr<optional<V, __optional_move_base<V, __optional_destruct_base<V>>>>,
     ) where
-        TupleList<list<W, allocator<W>>>: rt::Destroy,
+        U: rt::Destroy + Construct<V>,
+        optional<V, __optional_move_base<V, __optional_destruct_base<V>>>: Deref_2<V>,
+        __optional_destruct_base<U>: crate::lib::optional::Construct<U, U>,
     {
-        if __optional_storage_base::<list<W, allocator<W>>, __optional_destruct_base<list<W, allocator<W>>>>::has_value(
-            optional_values
-                as *const __optional_storage_base<
-                    list<W, allocator<W>>,
-                    __optional_destruct_base<list<W, allocator<W>>>,
-                >,
-        ) {
-            {
-                rt::temp!(t, TupleList<list<W, allocator<W>>>);
-                TupleList::construct(
-                    t.p(),
-                    optional_2::<
-                        list<W, allocator<W>>,
-                        __optional_move_base<list<W, allocator<W>>, __optional_destruct_base<list<W, allocator<W>>>>,
-                    >::deref_move(optional_values),
-                );
-                optional_2::construct_from_value(ret, t.live());
-            }
+        if optional_values.cast::<__optional_storage_base<V, __optional_destruct_base<V>>>().has_value() {
+            rt::object!(
+                U,
+                t = <U as Construct<V>>::construct(
+                    <optional<V, __optional_move_base<V, __optional_destruct_base<V>>> as Deref_2<V>>::deref(
+                        &(*optional_values)
+                    )
+                )
+            );
+            ret.construct_from_value(t);
         } else {
-            *ret = optional_2::from_nullopt_t(NULLOPT);
+            *ret.m() = optional::from_nullopt_t(NULLOPT);
         }
     }
 }
@@ -7354,24 +5441,19 @@ impl<T: Copy, Inner0: Copy, Inner1: Copy>
 {
     #[inline]
     pub unsafe fn call_optional<U: Copy, V: Copy, W: Copy>(
-        this: *const Self,
-        mut optional_values: optional<U>,
-        mut optional_values_2: optional<V>,
-    ) -> optional_2<W, OptionalMoveBaseTrue<W, __optional_copy_base<W>>>
+        &self,
+        optional_values: optional_2<U>,
+        optional_values_2: optional_2<V>,
+    ) -> optional<W, OptionalMoveBaseTrue<W, __optional_copy_base<W>>>
     where
         W: NewWith2Values<U, V>,
     {
-        if optional_values.base.base.base.base.base.has_value()
-            && optional_values_2.base.base.base.base.base.has_value()
-        {
-            optional_2::<W, OptionalMoveBaseTrue<W, __optional_copy_base<W>>>::from_value(
-                <W as NewWith2Values<U, V>>::new(
-                    *optional::deref_move(&raw mut optional_values),
-                    *optional::deref_move(&raw mut optional_values_2),
-                ),
+        if optional_values.has_value() && optional_values_2.has_value() {
+            optional::<W, OptionalMoveBaseTrue<W, __optional_copy_base<W>>>::from_value(
+                <W as NewWith2Values<U, V>>::new(*optional_values.deref_move(), *optional_values_2.deref_move()),
             )
         } else {
-            optional_2::<W, OptionalMoveBaseTrue<W, __optional_copy_base<W>>>::from_nullopt_t(NULLOPT)
+            optional::<W, OptionalMoveBaseTrue<W, __optional_copy_base<W>>>::from_nullopt_t(NULLOPT)
         }
     }
 }
@@ -7381,510 +5463,68 @@ impl<T: Copy, Inner2: Copy, Inner3: Copy>
     AggregateOfImpl4<T, { RequireCustomCorpusType::No as i32 }, ArbitraryImpl<i32>, ArbitraryImpl<i32>, Inner2, Inner3>
 {
     #[inline]
-    pub unsafe fn serialize_corpus_2(ret: *mut IRObject, this: *const Self, v: *const T)
+    pub unsafe fn serialize_corpus_2(&self, ret: Ptr<IRObject>, v: Ptr<T>)
     where
-        *mut IRObject: Apply<FromCorpusClosure<T>, *const T, 0>,
+        Ptr<IRObject>: Apply<FromCorpusClosure<T>, T, Ptr<T>, 0, 0>,
     {
         IRObject::from_corpus_2::<T>(ret, v);
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "unittests")]
 impl<T: Copy, Inner0: Copy, U: Copy> AggregateOfImpl1<T, { RequireCustomCorpusType::No as i32 }, Inner0, T, U> {
-    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn serialize_corpus_tuple(ret: *mut IRObject, this: *const Self, v: *const T)
+    pub unsafe fn serialize_corpus_2(&self, ret: Ptr<IRObject>, v: Ptr<T>)
     where
-        *mut IRObject: Apply<FromCorpusClosure<T>, *const T, 0>,
+        Ptr<IRObject>: Apply<FromCorpusClosure<T>, T, Ptr<T>, 0, 0>,
     {
         IRObject::from_corpus_2::<T>(ret, v);
-    }
-}
-
-#[cfg(not(feature = "libv8.so"))]
-impl<T: Copy, U: Copy, V: Copy, W: Copy>
-    AggregateOfImpl1<
-        T,
-        { RequireCustomCorpusType::Yes as i32 },
-        SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-        TupleList<list<W, allocator<W>>>,
-    >
-{
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn serialize_corpus_list(
-        ret: *mut IRObject,
-        this: *const Self,
-        v: *const TupleList<list<W, allocator<W>>>,
-    ) where
-        V: SerializeCorpus<W>,
-    {
-        serialize_with_domain_tuple_tuple_2::<
-            SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-            _,
-            _,
-            SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-            vector<U, allocator<U>>,
-            V,
-            _,
-            bool,
-            optional<bool>,
-        >(ret, &raw const (*this).inner, v);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AggregateOfImplValidateCorpusValueClosure<T, U> {
-    pub result: *mut status::Status,
-    pub this_: *const T,
-    pub corpus_value: *const U,
-}
-
-#[cfg(not(feature = "libv8.so"))]
-impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, U: Copy, V: Copy>
-    AggregateOfImplValidateCorpusValueClosure<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>, U>
-{
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn call_with_2_args_usize<W: Copy, X: Copy>(
-        this: *const Self,
-        i: integral_constant<usize>,
-        i_2: integral_constant<usize>,
-    ) where
-        Inner0: ValidateCorpusValue<W, (), (), (), (), ()>,
-        *const V: GetElementOfImpl<Inner0, 0, Inner0, Inner1> + GetElementOfImpl<Inner1, 1, Inner0, Inner1>,
-        *const U: GetCopyableAnyTuple<W, X> + GetCopyableAnyTuple_2<X, W>,
-        Inner1: ValidateCorpusValue<X, (), (), (), (), ()>,
-    {
-        'at_once: {
-            if !status::Status::ok((*this).result) {
-                break 'at_once;
-            }
-            let mut s = rt::room!(status::Status);
-            <Inner0 as ValidateCorpusValue<W, (), (), (), (), ()>>::validate_corpus_value(
-                &raw mut s,
-                <*const V as GetElementOfImpl<Inner0, 0, Inner0, Inner1>>::get(&raw const (*(*this).this_).inner),
-                <*const U as GetCopyableAnyTuple<W, X>>::get((*this).corpus_value),
-            );
-            let _s = rt::guard(&raw mut s);
-            {
-                rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).result, {
-                    prefix(t.p(), &raw const s, string_view::of(c"Invalid value in aggregate"));
-                    t.live()
-                });
-            }
-        }
-        'at_once: {
-            if !status::Status::ok((*this).result) {
-                break 'at_once;
-            }
-            let mut s = rt::room!(status::Status);
-            <Inner1 as ValidateCorpusValue<X, (), (), (), (), ()>>::validate_corpus_value(
-                &raw mut s,
-                <*const V as GetElementOfImpl<Inner1, 1, Inner0, Inner1>>::get(&raw const (*(*this).this_).inner),
-                <*const U as GetCopyableAnyTuple_2<X, W>>::get((*this).corpus_value),
-            );
-            let _s = rt::guard(&raw mut s);
-            {
-                rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).result, {
-                    prefix(t.p(), &raw const s, string_view::of(c"Invalid value in aggregate"));
-                    t.live()
-                });
-            }
-        }
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn call_with_2_args_usize_3<W: Copy>(
-        this: *const Self,
-        i: integral_constant<usize>,
-        i_2: integral_constant<usize>,
-    ) where
-        Inner0: ValidateCorpusValueElementOfImplCorpusType,
-        *const V: GetElementOfImpl<Inner0, 0, Inner0, Inner1> + GetElementOfImpl<Inner1, 1, Inner0, Inner1>,
-        *const U: GetElementOfImplCorpusType<W> + GetElementOfImplCorpusType_2<W>,
-        Inner1: ValidateCorpusValue<W, (), (), (), (), ()>,
-    {
-        'at_once: {
-            if !status::Status::ok((*this).result) {
-                break 'at_once;
-            }
-            let mut s = rt::room!(status::Status);
-            <Inner0 as ValidateCorpusValueElementOfImplCorpusType>::validate_corpus_value(
-                &raw mut s,
-                <*const V as GetElementOfImpl<Inner0, 0, Inner0, Inner1>>::get(&raw const (*(*this).this_).inner),
-                *<*const U as GetElementOfImplCorpusType<W>>::get((*this).corpus_value),
-            );
-            let _s = rt::guard(&raw mut s);
-            {
-                rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).result, {
-                    prefix(t.p(), &raw const s, string_view::of(c"Invalid value in aggregate"));
-                    t.live()
-                });
-            }
-        }
-        'at_once: {
-            if !status::Status::ok((*this).result) {
-                break 'at_once;
-            }
-            let mut s = rt::room!(status::Status);
-            <Inner1 as ValidateCorpusValue<W, (), (), (), (), ()>>::validate_corpus_value(
-                &raw mut s,
-                <*const V as GetElementOfImpl<Inner1, 1, Inner0, Inner1>>::get(&raw const (*(*this).this_).inner),
-                <*const U as GetElementOfImplCorpusType_2<W>>::get((*this).corpus_value),
-            );
-            let _s = rt::guard(&raw mut s);
-            {
-                rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).result, {
-                    prefix(t.p(), &raw const s, string_view::of(c"Invalid value in aggregate"));
-                    t.live()
-                });
-            }
-        }
-    }
+    pub result: Ptr<status::Status>,
+    pub this_: Ptr<T>,
+    pub corpus_value: Ptr<U>,
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, Inner0: Copy, U: Copy, Inner2: Copy, Inner3: Copy, V: Copy, W: Copy, X: Copy>
-    AggregateOfImplValidateCorpusValueClosure<
-        AggregateOfImpl4<
-            T,
-            { RequireCustomCorpusType::No as i32 },
-            Inner0,
-            Domain<U>,
-            Inner2,
-            Inner3,
-            tuple_4<V, CopyableAny, W, X>,
-        >,
-        tuple_4<V, CopyableAny, W, X>,
-    >
-{
-    #[inline]
-    pub unsafe fn call_with_4_args(
-        this: *const Self,
-        i: integral_constant<usize>,
-        i_2: integral_constant<usize>,
-        i_3: integral_constant<usize>,
-        i_4: integral_constant<usize>,
-    ) where
-        Inner0: ValidateCorpusValue<V, (), (), (), (), ()>,
-        *const tuple_4<Inner0, Domain<U>, Inner2, Inner3>: template_utils::Get<*const Inner0, 0, Inner0, Domain<U>, Inner2, Inner3, 0>
-            + template_utils::Get<*const Domain<U>, 1, Inner0, Domain<U>, Inner2, Inner3, 0>
-            + template_utils::Get<*const Inner2, 2, Inner0, Domain<U>, Inner2, Inner3, 0>
-            + template_utils::Get<*const Inner3, 3, Inner0, Domain<U>, Inner2, Inner3, 0>,
-        *const tuple_4<V, CopyableAny, W, X>: template_utils::Get<*const V, 0, V, CopyableAny, W, X, 0>
-            + template_utils::Get<*const CopyableAny, 1, V, CopyableAny, W, X, 0>
-            + template_utils::Get<*const W, 2, V, CopyableAny, W, X, 0>
-            + template_utils::Get<*const X, 3, V, CopyableAny, W, X, 0>,
-        Domain<U>: ValidateCorpusValue<CopyableAny, (), (), (), (), ()>,
-        Inner2: ValidateCorpusValue<W, (), (), (), (), ()>,
-        Inner3: ValidateCorpusValue<X, (), (), (), (), ()>,
-    {
-        'at_once: {
-            if !status::Status::ok((*this).result) {
-                break 'at_once;
-            }
-            let mut s = rt::room!(status::Status);
-            <Inner0 as ValidateCorpusValue<V, (), (), (), (), ()>>::validate_corpus_value(&raw mut s, <*const tuple_4<Inner0, Domain<U>, Inner2, Inner3> as template_utils::Get<*const Inner0, 0, Inner0, Domain<U>, Inner2, Inner3, 0>>::get(&raw const (*(*this).this_).inner), <*const tuple_4<V, CopyableAny, W, X> as template_utils::Get<*const V, 0, V, CopyableAny, W, X, 0>>::get((*this).corpus_value));
-            let _s = rt::guard(&raw mut s);
-            {
-                rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).result, {
-                    prefix(t.p(), &raw const s, string_view::of(c"Invalid value in aggregate"));
-                    t.live()
-                });
-            }
-        }
-        'at_once: {
-            if !status::Status::ok((*this).result) {
-                break 'at_once;
-            }
-            let mut s = rt::room!(status::Status);
-            <Domain<U> as ValidateCorpusValue<CopyableAny, (), (), (), (), ()>>::validate_corpus_value(
-                &raw mut s,
-                <*const tuple_4<Inner0, Domain<U>, Inner2, Inner3> as template_utils::Get<
-                    *const Domain<U>,
-                    1,
-                    Inner0,
-                    Domain<U>,
-                    Inner2,
-                    Inner3,
-                    0,
-                >>::get(&raw const (*(*this).this_).inner),
-                <*const tuple_4<V, CopyableAny, W, X> as template_utils::Get<
-                    *const CopyableAny,
-                    1,
-                    V,
-                    CopyableAny,
-                    W,
-                    X,
-                    0,
-                >>::get((*this).corpus_value),
-            );
-            let _s = rt::guard(&raw mut s);
-            {
-                rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).result, {
-                    prefix(t.p(), &raw const s, string_view::of(c"Invalid value in aggregate"));
-                    t.live()
-                });
-            }
-        }
-        'at_once: {
-            if !status::Status::ok((*this).result) {
-                break 'at_once;
-            }
-            let mut s = rt::room!(status::Status);
-            <Inner2 as ValidateCorpusValue<W, (), (), (), (), ()>>::validate_corpus_value(&raw mut s, <*const tuple_4<Inner0, Domain<U>, Inner2, Inner3> as template_utils::Get<*const Inner2, 2, Inner0, Domain<U>, Inner2, Inner3, 0>>::get(&raw const (*(*this).this_).inner), <*const tuple_4<V, CopyableAny, W, X> as template_utils::Get<*const W, 2, V, CopyableAny, W, X, 0>>::get((*this).corpus_value));
-            let _s = rt::guard(&raw mut s);
-            {
-                rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).result, {
-                    prefix(t.p(), &raw const s, string_view::of(c"Invalid value in aggregate"));
-                    t.live()
-                });
-            }
-        }
-        'at_once: {
-            if !status::Status::ok((*this).result) {
-                break 'at_once;
-            }
-            let mut s = rt::room!(status::Status);
-            <Inner3 as ValidateCorpusValue<X, (), (), (), (), ()>>::validate_corpus_value(&raw mut s, <*const tuple_4<Inner0, Domain<U>, Inner2, Inner3> as template_utils::Get<*const Inner3, 3, Inner0, Domain<U>, Inner2, Inner3, 0>>::get(&raw const (*(*this).this_).inner), <*const tuple_4<V, CopyableAny, W, X> as template_utils::Get<*const X, 3, V, CopyableAny, W, X, 0>>::get((*this).corpus_value));
-            let _s = rt::guard(&raw mut s);
-            {
-                rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).result, {
-                    prefix(t.p(), &raw const s, string_view::of(c"Invalid value in aggregate"));
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-#[cfg(not(feature = "libv8.so"))]
-impl<T: Copy, Inner0: Copy, Inner1: Copy, U: Copy, V: Copy>
-    AggregateOfImplValidateCorpusValueClosure<
-        AggregateOfImpl<T, { RequireCustomCorpusType::No as i32 }, Inner0, Inner1, U, V>,
-        U,
-    >
-{
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn call_with_2_args_usize_2<W: Copy, X: Copy, Y: Copy, Z: Copy>(
-        this: *const Self,
-        i: integral_constant<usize>,
-        i_2: integral_constant<usize>,
-    ) where
-        W: Size + Begin<*const W, __wrap_iter<*const Y>> + End<*const W, __wrap_iter<*const Y>>,
-        X: ValidateCorpusValue<Y, (), (), (), (), ()>,
-        *const V: GetElementOfImpl<Inner0, 0, Inner0, Inner1> + GetElementOfImpl<Inner1, 1, Inner0, Inner1>,
-        *const U: GetCopyableAny<*const W, 0, W, Z> + GetCopyableAny<*const Z, 1, W, Z>,
-        Inner1: ValidateCorpusValue<Z, (), (), (), (), ()>,
-    {
-        'at_once: {
-            if !status::Status::ok((*this).result) {
-                break 'at_once;
-            }
-            let mut s = rt::room!(status::Status);
-            ContainerOfImplBase::<
-                SequenceContainerOfImpl<
-                    W,
-                    X,
-                    W,
-                    ContainerDictionary<W>,
-                    optional_2<
-                        DictionaryEntry<W>,
-                        __optional_move_base<DictionaryEntry<W>, __optional_destruct_base<DictionaryEntry<W>>>,
-                    >,
-                >,
-                W,
-                X,
-                W,
-                ContainerDictionary<W>,
-                optional_2<
-                    DictionaryEntry<W>,
-                    __optional_move_base<DictionaryEntry<W>, __optional_destruct_base<DictionaryEntry<W>>>,
-                >,
-            >::validate_corpus_value::<Y>(
-                &raw mut s,
-                <*const V as GetElementOfImpl<Inner0, 0, Inner0, Inner1>>::get(&raw const (*(*this).this_).inner)
-                    as *const ContainerOfImplBase<
-                        SequenceContainerOfImpl<
-                            W,
-                            X,
-                            W,
-                            ContainerDictionary<W>,
-                            optional_2<
-                                DictionaryEntry<W>,
-                                __optional_move_base<DictionaryEntry<W>, __optional_destruct_base<DictionaryEntry<W>>>,
-                            >,
-                        >,
-                        W,
-                        X,
-                        W,
-                        ContainerDictionary<W>,
-                        optional_2<
-                            DictionaryEntry<W>,
-                            __optional_move_base<DictionaryEntry<W>, __optional_destruct_base<DictionaryEntry<W>>>,
-                        >,
-                    >,
-                <*const U as GetCopyableAny<*const W, 0, W, Z>>::get((*this).corpus_value),
-            );
-            let _s = rt::guard(&raw mut s);
-            {
-                rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).result, {
-                    prefix(t.p(), &raw const s, string_view::of(c"Invalid value in aggregate"));
-                    t.live()
-                });
-            }
-        }
-        'at_once: {
-            if !status::Status::ok((*this).result) {
-                break 'at_once;
-            }
-            let mut s = rt::room!(status::Status);
-            <Inner1 as ValidateCorpusValue<Z, (), (), (), (), ()>>::validate_corpus_value(
-                &raw mut s,
-                <*const V as GetElementOfImpl<Inner1, 1, Inner0, Inner1>>::get(&raw const (*(*this).this_).inner),
-                <*const U as GetCopyableAny<*const Z, 1, W, Z>>::get((*this).corpus_value),
-            );
-            let _s = rt::guard(&raw mut s);
-            {
-                rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).result, {
-                    prefix(t.p(), &raw const s, string_view::of(c"Invalid value in aggregate"));
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-#[cfg(not(feature = "libv8.so"))]
-impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, U: Copy, V: Copy>
-    AggregateOfImplValidateCorpusValueClosure<AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>, U>
-{
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn call_with_arg<W: Copy>(this: *const Self, i: integral_constant<usize>)
-    where
-        Inner0: ValidateCorpusValue<W, (), (), (), (), ()>,
-        *const V: Get<Inner0>,
-        *const U: GetOperation<*const W, W>,
-    {
-        'at_once: {
-            if !status::Status::ok((*this).result) {
-                break 'at_once;
-            }
-            let mut s = rt::room!(status::Status);
-            <Inner0 as ValidateCorpusValue<W, (), (), (), (), ()>>::validate_corpus_value(
-                &raw mut s,
-                <*const V as Get<Inner0>>::get(&raw const (*(*this).this_).inner),
-                <*const U as GetOperation<*const W, W>>::get((*this).corpus_value),
-            );
-            let _s = rt::guard(&raw mut s);
-            {
-                rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).result, {
-                    prefix(t.p(), &raw const s, string_view::of(c"Invalid value in aggregate"));
-                    t.live()
-                });
-            }
-        }
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn call_with_arg_usize<W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy, T2_2: Copy>(
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) where
-        ContainerOfImplBase<SequenceContainerOfImpl<W, X, Y, Z, T2>, W, X, Y, Z, T2>:
-            ValidateCorpusValueString<Y, T2_2>,
-        *const V: Get<Inner0>,
-        *const U: GetOperation<*const Y, Y>,
-    {
-        'at_once: {
-            if !status::Status::ok((*this).result) {
-                break 'at_once;
-            }
-            let mut s = rt::room!(status::Status);
-            <ContainerOfImplBase<SequenceContainerOfImpl<W, X, Y, Z, T2>, W, X, Y, Z, T2> as ValidateCorpusValueString<Y, T2_2>>::validate_corpus_value(&raw mut s, <*const V as Get<Inner0>>::get(&raw const (*(*this).this_).inner) as *const ContainerOfImplBase<SequenceContainerOfImpl<W, X, Y, Z, T2>, W, X, Y, Z, T2>, <*const U as GetOperation<*const Y, Y>>::get((*this).corpus_value));
-            let _s = rt::guard(&raw mut s);
-            {
-                rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).result, {
-                    prefix(t.p(), &raw const s, string_view::of(c"Invalid value in aggregate"));
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, U: Copy, V: Copy>
     AggregateOfImplValidateCorpusValueClosure<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner0, U, V>, U>
 {
-    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn call_with_2_args<W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy, T2_2: Copy>(
-        this: *const Self,
+    pub unsafe fn call_with_2_args<W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy>(
+        &self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
     ) where
-        ContainerOfImplBase<Inner0, W, X, Y, Z, T2>: ValidateCorpusValueString<Y, T2_2>,
-        *const V: GetElementOfImpl<Inner0, 0, Inner0, Inner0> + GetElementOfImpl<Inner0, 1, Inner0, Inner0>,
-        *const U: GetCopyableAny<*const Y, 0, Y, Y> + GetCopyableAny<*const Y, 1, Y, Y>,
+        Ptr<V>: GetString<Inner0, 0, Inner0, Inner0> + GetString<Inner0, 1, Inner0, Inner0>,
+        ContainerOfImplBase<Inner0, W, X, Y, Z, T2>: ValidateCorpusValue<Y>,
+        Ptr<U>: Get<Y, 0, Y, Y> + Get<Y, 1, Y, Y>,
     {
         'at_once: {
-            if !status::Status::ok((*this).result) {
+            if !self.result.ok() {
                 break 'at_once;
             }
-            let mut s = rt::room!(status::Status);
-            <ContainerOfImplBase<Inner0, W, X, Y, Z, T2> as ValidateCorpusValueString<Y, T2_2>>::validate_corpus_value(
-                &raw mut s,
-                <*const V as GetElementOfImpl<Inner0, 0, Inner0, Inner0>>::get(&raw const (*(*this).this_).inner)
-                    as *const ContainerOfImplBase<Inner0, W, X, Y, Z, T2>,
-                <*const U as GetCopyableAny<*const Y, 0, Y, Y>>::get((*this).corpus_value),
-            );
-            let _s = rt::guard(&raw mut s);
-            {
-                rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).result, {
-                    prefix(t.p(), &raw const s, string_view::of(c"Invalid value in aggregate"));
-                    t.live()
-                });
-            }
+            rt::object!(status::Status, mut s => <ContainerOfImplBase<Inner0, W, X, Y, Z, T2> as ValidateCorpusValue<Y>>::validate_corpus_value(&<Ptr<V> as GetString<Inner0, 0, Inner0, Inner0>>::get(self.this_.inner.p()).cast::<ContainerOfImplBase<Inner0, W, X, Y, Z, T2>>(), s.p(), <Ptr<U> as Get<Y, 0, Y, Y>>::get(self.corpus_value)));
+            rt::temp!(t, status::Status);
+            self.result.assign_move({
+                prefix(t.p(), s.p(), string_view::of(c"Invalid value in aggregate"));
+                t.live()
+            });
         }
         'at_once: {
-            if !status::Status::ok((*this).result) {
+            if !self.result.ok() {
                 break 'at_once;
             }
-            let mut s = rt::room!(status::Status);
-            <ContainerOfImplBase<Inner0, W, X, Y, Z, T2> as ValidateCorpusValueString<Y, T2_2>>::validate_corpus_value(
-                &raw mut s,
-                <*const V as GetElementOfImpl<Inner0, 1, Inner0, Inner0>>::get(&raw const (*(*this).this_).inner)
-                    as *const ContainerOfImplBase<Inner0, W, X, Y, Z, T2>,
-                <*const U as GetCopyableAny<*const Y, 1, Y, Y>>::get((*this).corpus_value),
-            );
-            let _s = rt::guard(&raw mut s);
-            {
-                rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).result, {
-                    prefix(t.p(), &raw const s, string_view::of(c"Invalid value in aggregate"));
-                    t.live()
-                });
-            }
+            rt::object!(status::Status, mut s => <ContainerOfImplBase<Inner0, W, X, Y, Z, T2> as ValidateCorpusValue<Y>>::validate_corpus_value(&<Ptr<V> as GetString<Inner0, 1, Inner0, Inner0>>::get(self.this_.inner.p()).cast::<ContainerOfImplBase<Inner0, W, X, Y, Z, T2>>(), s.p(), <Ptr<U> as Get<Y, 1, Y, Y>>::get(self.corpus_value)));
+            rt::temp!(t, status::Status);
+            self.result.assign_move({
+                prefix(t.p(), s.p(), string_view::of(c"Invalid value in aggregate"));
+                t.live()
+            });
         }
     }
 }
@@ -7893,206 +5533,282 @@ impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, U: Copy, V: Copy>
 impl<T: Copy>
     AggregateOfImplValidateCorpusValueClosure<
         AggregateOfImpl3<
-            tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+            tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
             { RequireCustomCorpusType::No as i32 },
             InGrammarImpl,
             Domain<Flags<i32, i32, i32>>,
             Domain<vector<T, allocator<T>>>,
             ASTNode,
         >,
-        tuple::tuple<ASTNode, CopyableAny, CopyableAny>,
+        tuple<ASTNode, CopyableAny, CopyableAny>,
     >
 {
     #[inline]
     pub unsafe fn call_with_3_args(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) {
         'at_once: {
-            if !status::Status::ok((*this).result) {
+            if !self.result.ok() {
                 break 'at_once;
             }
-            let mut s = rt::room!(status::Status);
-            InGrammarImpl::validate_corpus_value(
-                &raw mut s,
-                get_copy_0_tuple_2(&raw const (*(*this).this_).inner),
-                get_copy_0_tuple_2((*this).corpus_value),
-            );
-            let _s = rt::guard(&raw mut s);
-            {
-                rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).result, {
-                    prefix(t.p(), &raw const s, string_view::of(c"Invalid value in aggregate"));
-                    t.live()
-                });
-            }
+            rt::object!(status::Status, mut s = get_copy_0_tuple_2(self.this_.inner.p()).validate_corpus_value(get_copy_0_tuple_2(self.corpus_value)));
+            rt::temp!(t, status::Status);
+            self.result.assign_move({
+                prefix(t.p(), s.p(), string_view::of(c"Invalid value in aggregate"));
+                t.live()
+            });
         }
         'at_once: {
-            if !status::Status::ok((*this).result) {
+            if !self.result.ok() {
                 break 'at_once;
             }
-            let mut s = rt::room!(status::Status);
-            Domain::validate_corpus_value(
-                &raw mut s,
-                get_copy_1_tuple_2(&raw const (*(*this).this_).inner),
-                get_copy_1_tuple_2((*this).corpus_value),
-            );
-            let _s = rt::guard(&raw mut s);
-            {
-                rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).result, {
-                    prefix(t.p(), &raw const s, string_view::of(c"Invalid value in aggregate"));
-                    t.live()
-                });
-            }
+            rt::object!(status::Status, mut s = get_copy_1_tuple_2(self.this_.inner.p()).validate_corpus_value_2(get_copy_1_tuple_2(self.corpus_value)));
+            rt::temp!(t, status::Status);
+            self.result.assign_move({
+                prefix(t.p(), s.p(), string_view::of(c"Invalid value in aggregate"));
+                t.live()
+            });
         }
         'at_once: {
-            if !status::Status::ok((*this).result) {
+            if !self.result.ok() {
                 break 'at_once;
             }
-            let mut s = rt::room!(status::Status);
-            Domain::validate_corpus_value(
-                &raw mut s,
-                get_copy_2_3::<_, _, _, 64>(&raw const (*(*this).this_).inner),
-                get_copy_2_3::<_, _, _, 56>((*this).corpus_value),
-            );
-            let _s = rt::guard(&raw mut s);
-            {
-                rt::temp!(t, status::Status);
-                status::Status::assign_move((*this).result, {
-                    prefix(t.p(), &raw const s, string_view::of(c"Invalid value in aggregate"));
-                    t.live()
-                });
-            }
+            rt::object!(status::Status, mut s = get_copy_2_3::<_, _, _, 64>(self.this_.inner.p()).validate_corpus_value_2(get_copy_2_3::<_, _, _, 56>(self.corpus_value)));
+            rt::temp!(t, status::Status);
+            self.result.assign_move({
+                prefix(t.p(), s.p(), string_view::of(c"Invalid value in aggregate"));
+                t.live()
+            });
         }
     }
 }
 
-pub trait ConstructBool<T, U, _Tp2, _Up0>: Sized {
-    unsafe fn construct(this: *mut Self, __u: T, __u_2: U, __u_3: *mut _Tp2);
-}
-
-pub trait ConstructI32ArbitraryImpl<T, U, _Tp2, _Tp3>: Sized {
-    unsafe fn construct(this: *mut Self, __u: T, __u_2: U, __u_3: *mut _Tp2, __u_4: *mut _Tp3);
-}
-
-pub trait Construct<_Tp0>: Sized {
-    unsafe fn construct(this: *mut Self, __u: *mut _Tp0);
-}
-
-pub trait ConstructI32<_Tp0, _Tp1>: Sized {
-    unsafe fn construct(this: *mut Self, __u: *mut _Tp0, __u_2: *mut _Tp1);
+#[cfg(feature = "unittests")]
+impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, U: Copy, V: Copy>
+    AggregateOfImplValidateCorpusValueClosure<AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>, U>
+{
+    #[inline]
+    pub unsafe fn call_with_arg<W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy>(&self, i: integral_constant<usize>)
+    where
+        Ptr<V>: GetI32<Inner0>,
+        ContainerOfImplBase<SequenceContainerOfImpl<W, X, Y, Z, T2>, W, X, Y, Z, T2>: ValidateCorpusValue<Y>,
+        Ptr<U>: fast_hash::Get<Y, Y>,
+    {
+        'at_once: {
+            if !self.result.ok() {
+                break 'at_once;
+            }
+            rt::object!(status::Status, mut s => <ContainerOfImplBase<SequenceContainerOfImpl<W, X, Y, Z, T2>, W, X, Y, Z, T2> as ValidateCorpusValue<Y>>::validate_corpus_value(&<Ptr<V> as GetI32<Inner0>>::get(self.this_.inner.p()).cast::<ContainerOfImplBase<SequenceContainerOfImpl<W, X, Y, Z, T2>, W, X, Y, Z, T2>>(), s.p(), <Ptr<U> as fast_hash::Get<Y, Y>>::get(self.corpus_value)));
+            rt::temp!(t, status::Status);
+            self.result.assign_move({
+                prefix(t.p(), s.p(), string_view::of(c"Invalid value in aggregate"));
+                t.live()
+            });
+        }
+    }
 }
 
 #[cfg(feature = "unittests")]
-pub trait MaybeGetRandomSeed<CorpusType, T>: Sized {
+rt::forward!(AggregateOfImplI32 as domain_core::Construct<InRangeImpl<i32>>: construct(&self, p1: in_place_t, inner: Ptr<InRangeImpl<i32>>) = Self::construct);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplI32Set as ConstructString<AssociativeContainerOfImpl<SetI32AllocatorI32, InRangeImpl<i32>, i32>, AssociativeContainerOfImpl<SetI32AllocatorI32, InRangeImpl<i32>, i32>>: construct(&self, p1: in_place_t, inner: Ptr<AssociativeContainerOfImpl<SetI32AllocatorI32, InRangeImpl<i32>, i32>>, inner_2: Ptr<AssociativeContainerOfImpl<SetI32AllocatorI32, InRangeImpl<i32>, i32>>) = Self::construct);
+
+#[cfg(feature = "unittests")]
+impl<U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, T: Copy, const REQUIRE_CUSTOM: i32, Z: Copy>
+    ConstructString<SequenceContainerOfImpl<U, V, W, X, Y>, SequenceContainerOfImpl<U, V, W, X, Y>>
+    for AggregateOfImpl<
+        T,
+        REQUIRE_CUSTOM,
+        SequenceContainerOfImpl<U, V, W, X, Y>,
+        SequenceContainerOfImpl<U, V, W, X, Y>,
+        Z,
+        TupleSequenceContainerOfImpl<SequenceContainerOfImpl<U, V, W, X, Y>>,
+    >
+where
+    DomainModel<Self, T>: rt::Destroy + domain_base::Construct<Self>,
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::New,
+    ContainerOfImplBase<SequenceContainerOfImpl<U, V, W, X, Y>, U, V, W, X, Y>: ConstructMove,
+{
+    #[inline(always)]
+    unsafe fn construct(
+        &self,
+        p1: in_place_t,
+        inner: Ptr<SequenceContainerOfImpl<U, V, W, X, Y>>,
+        inner_2: Ptr<SequenceContainerOfImpl<U, V, W, X, Y>>,
+    ) {
+        AggregateOfImpl::<
+            T,
+            REQUIRE_CUSTOM,
+            SequenceContainerOfImpl<U, V, W, X, Y>,
+            SequenceContainerOfImpl<U, V, W, X, Y>,
+            Z,
+            TupleSequenceContainerOfImpl<SequenceContainerOfImpl<U, V, W, X, Y>>,
+        >::construct(self, p1, inner, inner_2)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplStringStringBasicString as domain_core::Construct<ArbitraryImplString>: construct(&self, p1: in_place_t, inner: Ptr<ArbitraryImplString>) = Self::construct);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplFn as domain_core::Construct<MapImplValue>: construct(&self, p1: in_place_t, inner: Ptr<MapImplValue>) = Self::construct);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplI32Vector as ConstructString<SequenceContainerOfImplI32, InRangeImpl<i32>>: construct(&self, p1: in_place_t, inner: Ptr<SequenceContainerOfImplI32>, inner_2: Ptr<InRangeImpl<i32>>) = Self::construct);
+
+#[cfg(feature = "unittests")]
+impl<U: Copy, V: Copy, W: Copy, T: Copy, const REQUIRE_CUSTOM: i32>
+    domain_core::Construct<SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>>
+    for AggregateOfImpl1<
+        T,
+        REQUIRE_CUSTOM,
+        SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+        TupleList<list<W, allocator<W>>>,
+    >
+where
+    DomainModel<Self, T>: rt::Destroy + domain_base::Construct<Self>,
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::New,
+    ContainerOfImplBase<
+        SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+        vector<U, allocator<U>>,
+        V,
+        list<W, allocator<W>>,
+    >: ConstructMove,
+{
+    #[inline(always)]
+    unsafe fn construct(
+        &self,
+        p1: in_place_t,
+        inner: Ptr<SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>>,
+    ) {
+        <AggregateOfImpl1<
+            T,
+            REQUIRE_CUSTOM,
+            SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+            TupleList<list<W, allocator<W>>>,
+        >>::construct(self, p1, inner)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<Inner0: Copy, T: Copy, const REQUIRE_CUSTOM: i32, U: Copy> domain_core::Construct<Inner0>
+    for AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, TupleAggregateOfImpl<Inner0>>
+where
+    DomainModel<Self, T>: rt::Destroy + domain_base::Construct<Self>,
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::New,
+    __tuple_leaf<0, Inner0>: crate::lib::tuple::Construct<Inner0>,
+{
+    #[inline(always)]
+    unsafe fn construct(&self, p1: in_place_t, inner: Ptr<Inner0>) {
+        AggregateOfImpl1::<T, REQUIRE_CUSTOM, Inner0, U, TupleAggregateOfImpl<Inner0>>::construct(self, p1, inner)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplConstructorOfClosure as ConstructConstructorOfClosure<OneOfImplConstructorOfClosure, ArbitraryImplBool>: construct(&self, p1: in_place_t, inner: Ptr<OneOfImplConstructorOfClosure>, inner_2: Ptr<ArbitraryImplBool>) = Self::construct);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplSubType as ConstructConstructorOfClosure<SequenceContainerOfImplConstructorOfClosureSubType, ElementOfImpl<bool, VectorBool>>: construct(&self, p1: in_place_t, inner: Ptr<SequenceContainerOfImplConstructorOfClosureSubType>, inner_2: Ptr<ElementOfImpl<bool, VectorBool>>) = Self::construct);
+
+#[cfg(feature = "unittests")]
+pub trait MaybeGetRandomSeed<CorpusType>: Sized {
     unsafe fn maybe_get_random_seed(
-        ret: *mut optional_2<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>,
-        this: *mut Self,
+        &self,
         prng: BitGenRef,
-    );
+    ) -> optional<CorpusType, OptionalMoveBaseTrue<CorpusType, __optional_copy_base<CorpusType>>>;
+}
+
+pub trait Deref<_Tp>: Sized {
+    unsafe fn deref(&self) -> Ptr<_Tp>;
+}
+
+pub trait ToBool: Sized {
+    unsafe fn to_bool(&self) -> bool;
 }
 
 #[cfg(feature = "unittests")]
-pub trait MaybeGetRandomSeed_2<CorpusType>: Sized {
-    unsafe fn maybe_get_random_seed(
-        ret: *mut optional_2<CorpusType, __optional_move_base<CorpusType, __optional_destruct_base<CorpusType>>>,
-        this: *mut Self,
-        prng: BitGenRef,
-    );
-}
-
-pub trait Apply<_Fn, _Tuple, const N: usize>: Sized {
-    unsafe fn apply(ret: Self, __f: *mut _Fn, __t: _Tuple);
-}
+rt::forward!(AggregateOfImplI32ArbitraryImpl as Init_8<array<i32, 4>>: init(&self, prng: BitGenRef) -> array<i32, 4> = Self::init_i32);
 
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplI32ArbitraryImpl as Init<array<i32, 4>>: init(this: *mut Self, prng: BitGenRef) -> array<i32, 4> = Self::init_i32);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8InRangeImplU8 as Init<array<u8, 16>>: init(this: *mut Self, prng: BitGenRef) -> array<u8, 16> = Self::init);
-
-#[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> container_of_impl::Init<T, (), ()>
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> Init_5<T>
     for AggregateOfImpl<U, { RequireCustomCorpusType::No as i32 }, V, Domain<W>, T, X>
 where
     vector<U, allocator<U>>: rt::Destroy,
-    optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>: rt::Destroy,
+    optional<T, __optional_move_base<T, __optional_destruct_base<T>>>: rt::Destroy,
     __split_buffer<T>: rt::Destroy,
-    T: Dtor<(), (), (), 0, 0, 0>
-        + NewWithZone<*const T, (), false, (), (), false>
-        + NewWithZone<*mut T, (), false, (), (), false>,
-    AggregateOfImplFromValueClosure<U, Self>:
-        CallWithIs<optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>, (), (), (), (), (), ()>,
-    DomainBase<Self, U, T>: ReportBadSeedAndExit<U>,
-    Self: ValidateCorpusValue<T, (), (), (), (), ()> + HasProbabilityToReturnSeed<U, T>,
+    Ptr<T>: ConstructAtChunkSourceChunk<Ptr<T>, T, 0, 0, false> + DestroyAt<()>,
+    Self: ValidateCorpusValueCopyableAny<T> + HasProbabilityToReturnSeed_4<U, T>,
     __policy_func<unsafe fn(*mut vector<U, allocator<U>>, *const __policy_storage)>: Assign,
-    AggregateOfImplInitClosure<U, { RequireCustomCorpusType::No as i32 }, V, Domain<W>>:
-        CallWith2Ops<T, *mut V, *mut Domain<W>, V, Domain<W>>,
-    *mut X: GetCopyableAny<*mut V, 0, V, Domain<W>> + GetCopyableAny<*mut Domain<W>, 1, V, Domain<W>>,
+    T: NewWithZone<Ptr<T>, false, (), (), (), false>,
+    AggregateOfImplInitClosure_2<U, { RequireCustomCorpusType::No as i32 }, V, Domain<W>>:
+        CallWith2Inner<T, V, Domain<W>>,
+    Ptr<X>: Get<V, 0, V, Domain<W>> + Get<Domain<W>, 1, V, Domain<W>>,
+    AggregateOfImplFromValueClosure<U, Self>: CallWithUsize_4<T, (), ()>,
+    AutodetectAggregatePrinter: PrintUserValue<U>,
 {
     #[inline(always)]
-    unsafe fn init(ret: *mut T, this: *mut Self, prng: BitGenRef) {
-        AggregateOfImpl::<U, { RequireCustomCorpusType::No as i32 }, V, Domain<W>, T, X>::init(ret, this, prng)
+    unsafe fn init(&self, ret: Ptr<T>, prng: BitGenRef) {
+        AggregateOfImpl::<U, { RequireCustomCorpusType::No as i32 }, V, Domain<W>, T, X>::init(self, ret, prng)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplStringStringSequenceContainerOfImpl as container_of_impl::Init<TupleStringBasicStringString, (), ()>: init(ret: *mut TupleStringBasicStringString, this: *mut Self, prng: BitGenRef) = Self::init);
+rt::forward!(AggregateOfImplStringStringSequenceContainerOfImpl as Init_5<TupleStringBasicStringString>: init(&self, ret: Ptr<TupleStringBasicStringString>, prng: BitGenRef) = Self::init);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplI32Vector as container_of_impl::Init<TupleI32VectorI32, (), ()>: init(ret: *mut TupleI32VectorI32, this: *mut Self, prng: BitGenRef) = Self::init);
+rt::forward!(AggregateOfImplI32Vector as Init_5<TupleI32VectorI32>: init(&self, ret: Ptr<TupleI32VectorI32>, prng: BitGenRef) = Self::init);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplSimd128DomainSimd128 as container_of_impl::Init<tuple::tuple<CopyableAny, CopyableAny, CopyableAny>, (), ()>: init(ret: *mut tuple::tuple<CopyableAny, CopyableAny, CopyableAny>, this: *mut Self, prng: BitGenRef) = Self::init_simd128);
+rt::forward!(AggregateOfImplSimd128DomainSimd128 as Init_3<CopyableAny, CopyableAny, CopyableAny>: init(&self, ret: Ptr<tuple<CopyableAny, CopyableAny, CopyableAny>>, prng: BitGenRef) = Self::init);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplU8SequenceContainerOfImplI32 as Init_3<i32, i32, vector<u8, allocator<u8>>>: init(&self, ret: Ptr<TupleI32I32U8>, prng: BitGenRef) = Self::init);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplFloat32 as Init_3<ElementOfImplCorpusType, CopyableAny, CopyableAny>: init(&self, ret: Ptr<tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>>, prng: BitGenRef) = Self::init);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy>
-    container_of_impl::Init<tuple_4<T, CopyableAny, U, V>, (), ()>
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy, const N: usize, const M: usize>
+    Init_6<T, CopyableAny, U, V, N, M>
     for AggregateOfImpl4<W, { RequireCustomCorpusType::No as i32 }, X, Domain<Y>, Z, T2, tuple_4<T, CopyableAny, U, V>>
 where
     vector<W, allocator<W>>: rt::Destroy,
-    optional_2<
+    optional<
         tuple_4<T, CopyableAny, U, V>,
         __optional_move_base<tuple_4<T, CopyableAny, U, V>, __optional_destruct_base<tuple_4<T, CopyableAny, U, V>>>,
     >: rt::Destroy,
-    DomainBase<Self, W, tuple_4<T, CopyableAny, U, V>>: WithSeeds<W, Self, (), ()>,
+    __split_buffer<tuple_4<T, CopyableAny, U, V>>: rt::Destroy,
     __policy_func<unsafe fn(*mut vector<W, allocator<W>>, *const __policy_storage)>: Assign,
-    Self: HasProbabilityToReturnSeed<W, tuple_4<T, CopyableAny, U, V>>,
-    TupleImplUsize_2<T, CopyableAny, U, V>: tuple::NewCopy,
-    AggregateOfImplInitClosure_3<W, { RequireCustomCorpusType::No as i32 }, X, Domain<Y>, Z, T2>:
-        CallWith4Inner<tuple_4<T, CopyableAny, U, V>, *mut X, *mut Domain<Y>, *mut Z, *mut T2, X, Domain<Y>, Z, T2>,
-    *mut tuple_4<X, Domain<Y>, Z, T2>: template_utils::Get<*mut X, 0, X, Domain<Y>, Z, T2, 0>
-        + template_utils::Get<*mut Domain<Y>, 1, X, Domain<Y>, Z, T2, 0>
-        + template_utils::Get<*mut Z, 2, X, Domain<Y>, Z, T2, 0>
-        + template_utils::Get<*mut T2, 3, X, Domain<Y>, Z, T2, 0>,
+    Self: HasProbabilityToReturnSeed_4<W, tuple_4<T, CopyableAny, U, V>>,
+    TupleImplUsize_2<T, CopyableAny, U, V>: NewCopyUsize_2 + Destroy_3,
+    Ptr<tuple_4<T, CopyableAny, U, V>>: ApplyTupleImplInitClosureSimd128<
+            AggregateOfImplInitClosure<W, { RequireCustomCorpusType::No as i32 }, X, Domain<Y>, Z, T2>,
+            tuple_4<X, Domain<Y>, Z, T2>,
+            Ptr<tuple_4<X, Domain<Y>, Z, T2>>,
+            N,
+            M,
+        > + ConstructAtChunkSourceChunk<Ptr<tuple_4<T, CopyableAny, U, V>>, tuple_4<T, CopyableAny, U, V>, 0, 0, false>,
+    AggregateOfImplFromValueClosure<W, Self>: CallWith3Values_5<T, CopyableAny, U, V>,
+    AggregateOfImplValidateCorpusValueClosure<Self, tuple_4<T, CopyableAny, U, V>>: CallWith3Values_2,
+    AutodetectAggregatePrinter: PrintUserValue<W>,
 {
     #[inline(always)]
-    unsafe fn init(ret: *mut tuple_4<T, CopyableAny, U, V>, this: *mut Self, prng: BitGenRef) {
-        AggregateOfImpl4::<W, { RequireCustomCorpusType::No as i32 }, X, Domain<Y>, Z, T2, tuple_4<T, CopyableAny, U, V>>::init::<0>(ret, this, prng)
+    unsafe fn init(&self, ret: Ptr<tuple_4<T, CopyableAny, U, V>>, prng: BitGenRef) {
+        AggregateOfImpl4::<W, { RequireCustomCorpusType::No as i32 }, X, Domain<Y>, Z, T2, tuple_4<T, CopyableAny, U, V>>::init::<N, M>(self, ret, prng)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplI32InRangeImplWasmOpcode as container_of_impl::Init<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny, (), ()>: init(ret: *mut TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny, this: *mut Self, prng: BitGenRef) = Self::init::<296>);
+rt::forward!(AggregateOfImplI32InRangeImplWasmOpcode as Init_6<ElementOfImplCorpusType, tuple<CopyableAny, CopyableAny, CopyableAny>, i32, bool, 0, 0>: init(&self, ret: Ptr<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny>, prng: BitGenRef) = Self::init::<160, 296>);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8SequenceContainerOfImplBool as container_of_impl::Init<TupleI32I32U8Allocator, (), ()>: init(ret: *mut TupleI32I32U8Allocator, this: *mut Self, prng: BitGenRef) = Self::init_bit_gen_ref::<584>);
+rt::forward!(AggregateOfImplU8SequenceContainerOfImplBool as Init_6<i32, i32, vector<u8, allocator<u8>>, bool, 0, 0>: init(&self, ret: Ptr<TupleI32I32U8Allocator>, prng: BitGenRef) = Self::init_bit_gen_ref::<224, 584>);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplSimd128DomainFuzzBinopOp as container_of_impl::Init<tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>, (), ()>: init(ret: *mut tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>, this: *mut Self, prng: BitGenRef) = Self::init_bit_gen_ref::<168>);
+rt::forward!(AggregateOfImplSimd128DomainFuzzBinopOp as Init_6<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny, 0, 0>: init(&self, ret: Ptr<tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>>, prng: BitGenRef) = Self::init_bit_gen_ref::<160, 168>);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8SequenceContainerOfImplI32 as container_of_impl::Init<TupleI32I32U8, (), ()>: init(ret: *mut TupleI32I32U8, this: *mut Self, prng: BitGenRef) = Self::init_i32);
+rt::forward!(AggregateOfImplI32Set as Init_5<TupleListList<list<i32, allocator<i32>>>>: init(&self, ret: Ptr<TupleListList<list<i32, allocator<i32>>>>, prng: BitGenRef) = Self::init_bit_gen_ref_2);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplI32 as Init<tuple_1_3>: init(this: *mut Self, prng: BitGenRef) -> tuple_1_3 = Self::init);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplI32Set as container_of_impl::Init<TupleListList<list<i32, allocator<i32>>>, (), ()>: init(ret: *mut TupleListList<list<i32, allocator<i32>>>, this: *mut Self, prng: BitGenRef) = Self::init_bit_gen_ref);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplValType as container_of_impl::Init<TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>, (), ()>: init(ret: *mut TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>, this: *mut Self, prng: BitGenRef) = Self::init_bit_gen_ref);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplSubType as container_of_impl::Init<TupleVariant, (), ()>: init(ret: *mut TupleVariant, this: *mut Self, prng: BitGenRef) = Self::init_bit_gen_ref);
+rt::forward!(AggregateOfImplValType as Init_5<TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>>: init(&self, ret: Ptr<TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>>, prng: BitGenRef) = Self::init_bit_gen_ref_2);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy> container_of_impl::Init<tuple::tuple<ASTNode, CopyableAny, CopyableAny>, (), ()>
+impl<T: Copy> Init_3<ASTNode, CopyableAny, CopyableAny>
     for AggregateOfImpl3<
-        tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+        tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
         { RequireCustomCorpusType::No as i32 },
         InGrammarImpl,
         Domain<Flags<i32, i32, i32>>,
@@ -8101,48 +5817,46 @@ impl<T: Copy> container_of_impl::Init<tuple::tuple<ASTNode, CopyableAny, Copyabl
     >
 where
     vector<
-        tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-        allocator<tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>>,
+        tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+        allocator<tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>>,
     >: rt::Destroy,
-    Self: ValidateCorpusValue<tuple::tuple<ASTNode, CopyableAny, CopyableAny>, (), (), (), (), ()>
-        + HasProbabilityToReturnSeed_11<
-            tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-            tuple::tuple<ASTNode, CopyableAny, CopyableAny>,
-        >,
     __policy_func<
         unsafe fn(
             *mut vector<
-                tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-                allocator<tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>>,
+                tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+                allocator<tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>>,
             >,
             *const __policy_storage,
         ),
     >: Assign,
-    AutodetectAggregatePrinter: PrintUserValue<tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>>,
+    Self: HasProbabilityToReturnSeed<
+            tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+            tuple<ASTNode, CopyableAny, CopyableAny>,
+        >,
+    AutodetectAggregatePrinter: PrintUserValue<tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>>,
 {
     #[inline(always)]
-    unsafe fn init(ret: *mut tuple::tuple<ASTNode, CopyableAny, CopyableAny>, this: *mut Self, prng: BitGenRef) {
+    unsafe fn init(&self, ret: Ptr<tuple<ASTNode, CopyableAny, CopyableAny>>, prng: BitGenRef) {
         <AggregateOfImpl3<
-            tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+            tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
             { RequireCustomCorpusType::No as i32 },
             InGrammarImpl,
             Domain<Flags<i32, i32, i32>>,
             Domain<vector<T, allocator<T>>>,
             ASTNode,
-        >>::init::<64>(ret, this, prng)
+        >>::init_bit_gen_ref(self, ret, prng)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplDriverActionSpec as container_of_impl::Init<TupleU8ListTupleU8, (), ()>: init(ret: *mut TupleU8ListTupleU8, this: *mut Self, prng: BitGenRef) = Self::init::<1880>);
+rt::forward!(AggregateOfImplDriverActionSpec as Init_3<list<TupleU8ListU8, allocator<TupleU8ListU8>>, list<ElementOfImplCorpusType, allocator<usize>>, list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>>: init(&self, ret: Ptr<TupleU8ListTupleU8>, prng: BitGenRef) = Self::init_bit_gen_ref);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplStringStringBasicString as container_of_impl::Init<TupleStringBasicStringI8, (), ()>: init(ret: *mut TupleStringBasicStringI8, this: *mut Self, prng: BitGenRef) = Self::init_2);
+rt::forward!(AggregateOfImplStringStringBasicString as Init_7<TupleStringBasicStringI8>: init(&self, ret: Ptr<TupleStringBasicStringI8>, prng: BitGenRef) = Self::init_bit_gen_ref_2);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFn as container_of_impl::Init<TupleTuple<TupleCopyableAny>, (), ()>: init(ret: *mut TupleTuple<TupleCopyableAny>, this: *mut Self, prng: BitGenRef) = Self::init_2);
+rt::forward!(AggregateOfImplFn as Init_7<TupleTuple<TupleCopyableAny>>: init(&self, ret: Ptr<TupleTuple<TupleCopyableAny>>, prng: BitGenRef) = Self::init_bit_gen_ref_2);
 
 #[cfg(feature = "unittests")]
-impl<W: Copy, T: Copy, const REQUIRE_CUSTOM: i32, U: Copy, V: Copy>
-    container_of_impl::Init<TupleList<list<W, allocator<W>>>, (), ()>
+impl<W: Copy, T: Copy, const REQUIRE_CUSTOM: i32, U: Copy, V: Copy> Init_7<TupleList<list<W, allocator<W>>>>
     for AggregateOfImpl1<
         T,
         REQUIRE_CUSTOM,
@@ -8150,68 +5864,55 @@ impl<W: Copy, T: Copy, const REQUIRE_CUSTOM: i32, U: Copy, V: Copy>
         TupleList<list<W, allocator<W>>>,
     >
 where
-    optional_2<
+    list<W, allocator<W>>: rt::Destroy,
+    optional<
         TupleList<list<W, allocator<W>>>,
         __optional_move_base<
             TupleList<list<W, allocator<W>>>,
             __optional_destruct_base<TupleList<list<W, allocator<W>>>>,
         >,
     >: rt::Destroy,
-    DomainBase<Self, T, TupleList<list<W, allocator<W>>>>: MaybeGetRandomSeed<TupleList<list<W, allocator<W>>>, ()>,
-    list<W, allocator<W>>: Ctor<*const list<W, allocator<W>>, 0, (), (), (), (), (), (), (), (), (), ()>,
-    *mut TupleList<list<W, allocator<W>>>: Apply<
-            AggregateOfImplInitClosure_2<
-                T,
-                REQUIRE_CUSTOM,
-                SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-            >,
-            *mut TupleVector<SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>>,
-            0,
-        >,
+    vector<T, allocator<T>>: rt::Destroy,
+    __split_buffer<TupleList<list<W, allocator<W>>>>: rt::Destroy,
+    TupleList<list<W, allocator<W>>>: rt::Destroy,
+    optional<
+        list<W, allocator<W>>,
+        __optional_move_base<list<W, allocator<W>>, __optional_destruct_base<list<W, allocator<W>>>>,
+    >: rt::Destroy,
+    __list_imp<W, allocator<W>>: CreateNode<W, W, Ptr<W>> + DeleteNode<W, ()>,
+    SequenceContainerOfImplBase<vector<U, allocator<U>>, V, list<W, allocator<W>>>: Init<list<W, allocator<W>>>,
+    Ptr<T>: BindAggregate<tuple_1<Ptr<vector<U, allocator<U>>>>>,
+    ContainerOfImplBase<
+        SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+        vector<U, allocator<U>>,
+        V,
+        list<W, allocator<W>>,
+    >: FromValue<W, vector<U, allocator<U>>>,
+    Self: domain_base::ValidateCorpusValue<TupleList<list<W, allocator<W>>>>
+        + HasProbabilityToReturnSeed<T, TupleList<list<W, allocator<W>>>>,
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
+    AutodetectAggregatePrinter: PrintUserValue<T>,
 {
     #[inline(always)]
-    unsafe fn init(ret: *mut TupleList<list<W, allocator<W>>>, this: *mut Self, prng: BitGenRef) {
+    unsafe fn init(&self, ret: Ptr<TupleList<list<W, allocator<W>>>>, prng: BitGenRef) {
         <AggregateOfImpl1<
             T,
             REQUIRE_CUSTOM,
             SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
             TupleList<list<W, allocator<W>>>,
-        >>::init(ret, this, prng)
+        >>::init_bit_gen_ref(self, ret, prng)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplModuleGraphSpec as container_of_impl::Init<TupleU8Tuple, (), ()>: init(ret: *mut TupleU8Tuple, this: *mut Self, prng: BitGenRef) = Self::init);
+rt::forward!(AggregateOfImplModuleGraphSpec as Init_7<TupleU8Tuple>: init(&self, ret: Ptr<TupleU8Tuple>, prng: BitGenRef) = Self::init_module_graph_spec);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFloat32 as container_of_impl::Init<tuple::tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>, (), ()>: init(ret: *mut tuple::tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>, this: *mut Self, prng: BitGenRef) = Self::init_wasm_opcode);
+rt::forward!(AggregateOfImplOpKind as Init_8<tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>>: init(&self, prng: BitGenRef) -> tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8> = Self::init_stmt_spec);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplWasmOpcodeElementOfImplSimd128 as container_of_impl::Init<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2, (), ()>: init(ret: *mut TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2, this: *mut Self, prng: BitGenRef) = Self::init);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplWasmOpcodeElementOfImplWasmOpcode as container_of_impl::Init<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny, (), ()>: init(ret: *mut TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny, this: *mut Self, prng: BitGenRef) = Self::init);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplDriverActionKind as Init<TupleElementOfImplCorpusTypeU8>: init(this: *mut Self, prng: BitGenRef) -> TupleElementOfImplCorpusTypeU8 = Self::init_bit_gen_ref_2::<ElementOfImplCorpusType, u8>);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8 as Init<TupleU8ElementOfImplCorpusType>: init(this: *mut Self, prng: BitGenRef) -> TupleU8ElementOfImplCorpusType = Self::init_bit_gen_ref_2::<u8, ElementOfImplCorpusType>);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8InRangeImplSourceModuleSpec as container_of_impl::Init<TupleU8ListU8, (), ()>: init(ret: *mut TupleU8ListU8, this: *mut Self, prng: BitGenRef) = Self::init);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplOpKind as Init<tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>>: init(this: *mut Self, prng: BitGenRef) -> tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8> = Self::init_stmt_spec);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8ArbitraryImpl as Init<tuple::tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>>: init(this: *mut Self, prng: BitGenRef) -> tuple::tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8> = Self::init_then_export_spec);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplYes as Init<TupleElementOfImplCorpusTypeTuple>: init(this: *mut Self, prng: BitGenRef) -> TupleElementOfImplCorpusTypeTuple = Self::init);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplConstructorOfClosure as Init<TupleElementOfImplCorpusTypeVariantVariant>: init(this: *mut Self, prng: BitGenRef) -> TupleElementOfImplCorpusTypeVariantVariant = Self::init_field_type);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImpl_2 as Init<tuple_1_4>: init(this: *mut Self, prng: BitGenRef) -> tuple_1_4 = Self::init);
+rt::forward!(AggregateOfImplSubType as Init_5<TupleVariant>: init(&self, ret: Ptr<TupleVariant>, prng: BitGenRef) = Self::init_recursion_group);
 
 #[cfg(feature = "unittests")]
-pub trait Init<T>: Sized {
-    unsafe fn init(this: *mut Self, prng: BitGenRef) -> T;
-}
-
-#[cfg(feature = "unittests")]
-pub type AggregateOfImplInitClosureFloat32 = AggregateOfImplInitClosure<
+pub type AggregateOfImplInitClosureFloat32 = AggregateOfImplInitClosure_2<
     TupleWasmOpcode,
     { RequireCustomCorpusType::No as i32 },
     ElementOfImplWasmOpcode,
@@ -8219,7 +5920,7 @@ pub type AggregateOfImplInitClosureFloat32 = AggregateOfImplInitClosure<
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplInitClosureThenSettleKind = AggregateOfImplInitClosure_4<
+pub type AggregateOfImplInitClosureThenSettleKind = AggregateOfImplInitClosure_3<
     ThenExportSpec,
     { RequireCustomCorpusType::Yes as i32 },
     ElementOfImpl<ThenSettleKind>,
@@ -8228,7 +5929,7 @@ pub type AggregateOfImplInitClosureThenSettleKind = AggregateOfImplInitClosure_4
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplInitClosure2 = AggregateOfImplInitClosure<
+pub type AggregateOfImplInitClosure2 = AggregateOfImplInitClosure_2<
     array<Simd128, 2>,
     { RequireCustomCorpusType::No as i32 },
     Domain<Simd128>,
@@ -8236,7 +5937,7 @@ pub type AggregateOfImplInitClosure2 = AggregateOfImplInitClosure<
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplInitClosureStringU16 = AggregateOfImplInitClosure_4<
+pub type AggregateOfImplInitClosureStringU16 = AggregateOfImplInitClosure_3<
     TupleStringBasicStringFlagsU16,
     { RequireCustomCorpusType::No as i32 },
     InGrammarImpl,
@@ -8245,7 +5946,7 @@ pub type AggregateOfImplInitClosureStringU16 = AggregateOfImplInitClosure_4<
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplInitClosureI32Tuple = AggregateOfImplInitClosure_4<
+pub type AggregateOfImplInitClosureI32Tuple = AggregateOfImplInitClosure_3<
     TupleI32I32U8,
     { RequireCustomCorpusType::No as i32 },
     ArbitraryImpl<i32>,
@@ -8254,7 +5955,7 @@ pub type AggregateOfImplInitClosureI32Tuple = AggregateOfImplInitClosure_4<
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplInitClosureBoolSimd128 = AggregateOfImplInitClosure_3<
+pub type AggregateOfImplInitClosureBoolSimd128 = AggregateOfImplInitClosure<
     TupleSimd128ArraySimd128,
     { RequireCustomCorpusType::No as i32 },
     AggregateOfImplSimd128DomainSimd128Domain,
@@ -8264,7 +5965,7 @@ pub type AggregateOfImplInitClosureBoolSimd128 = AggregateOfImplInitClosure_3<
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplInitClosureI32ArbitraryImpl = AggregateOfImplInitClosure_3<
+pub type AggregateOfImplInitClosureI32ArbitraryImpl = AggregateOfImplInitClosure<
     array<i32, 4>,
     { RequireCustomCorpusType::No as i32 },
     ArbitraryImpl<i32>,
@@ -8274,7 +5975,7 @@ pub type AggregateOfImplInitClosureI32ArbitraryImpl = AggregateOfImplInitClosure
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplInitClosureU8 = AggregateOfImplInitClosure<
+pub type AggregateOfImplInitClosureU8 = AggregateOfImplInitClosure_2<
     DriverActionSpec,
     { RequireCustomCorpusType::Yes as i32 },
     ElementOfImpl<DriverActionKind>,
@@ -8282,7 +5983,7 @@ pub type AggregateOfImplInitClosureU8 = AggregateOfImplInitClosure<
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplInitClosureBoolI32 = AggregateOfImplInitClosure_3<
+pub type AggregateOfImplInitClosureBoolI32 = AggregateOfImplInitClosure<
     TupleI32I32U8Allocator,
     { RequireCustomCorpusType::No as i32 },
     ArbitraryImpl<i32>,
@@ -8292,7 +5993,7 @@ pub type AggregateOfImplInitClosureBoolI32 = AggregateOfImplInitClosure_3<
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplInitClosureStringU8 = AggregateOfImplInitClosure_4<
+pub type AggregateOfImplInitClosureStringU8 = AggregateOfImplInitClosure_3<
     TupleStringBasicStringFlagsU8,
     { RequireCustomCorpusType::No as i32 },
     InGrammarImpl,
@@ -8301,7 +6002,7 @@ pub type AggregateOfImplInitClosureStringU8 = AggregateOfImplInitClosure_4<
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplInitClosureSimd128Domain = AggregateOfImplInitClosure_3<
+pub type AggregateOfImplInitClosureSimd128Domain = AggregateOfImplInitClosure<
     array<Simd128, 4>,
     { RequireCustomCorpusType::No as i32 },
     Domain<Simd128>,
@@ -8311,8 +6012,8 @@ pub type AggregateOfImplInitClosureSimd128Domain = AggregateOfImplInitClosure_3<
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplInitClosureWasmOpcode = AggregateOfImplInitClosure_4<
-    tuple::tuple<WasmOpcode, Float32, Float32>,
+pub type AggregateOfImplInitClosureWasmOpcode = AggregateOfImplInitClosure_3<
+    tuple<WasmOpcode, Float32, Float32>,
     { RequireCustomCorpusType::No as i32 },
     ElementOfImplWasmOpcode,
     Domain<Float32>,
@@ -8320,15 +6021,15 @@ pub type AggregateOfImplInitClosureWasmOpcode = AggregateOfImplInitClosure_4<
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplInitClosureValue = AggregateOfImplInitClosure<
-    pair<string, value::Value>,
+pub type AggregateOfImplInitClosureValue = AggregateOfImplInitClosure_2<
+    pair<string, Value>,
     { RequireCustomCorpusType::No as i32 },
     ArbitraryImplString,
-    Domain<value::Value>,
+    Domain<Value>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplInitClosureI32Vector = AggregateOfImplInitClosure<
+pub type AggregateOfImplInitClosureI32Vector = AggregateOfImplInitClosure_2<
     TupleI32VectorI32,
     { RequireCustomCorpusType::No as i32 },
     SequenceContainerOfImplI32,
@@ -8336,7 +6037,7 @@ pub type AggregateOfImplInitClosureI32Vector = AggregateOfImplInitClosure<
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplInitClosureU8ArbitraryImpl = AggregateOfImplInitClosure_3<
+pub type AggregateOfImplInitClosureU8ArbitraryImpl = AggregateOfImplInitClosure<
     StmtSpec,
     { RequireCustomCorpusType::Yes as i32 },
     ElementOfImpl<WrapperKind>,
@@ -8346,7 +6047,7 @@ pub type AggregateOfImplInitClosureU8ArbitraryImpl = AggregateOfImplInitClosure_
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplInitClosureSourceModuleSpec = AggregateOfImplInitClosure_4<
+pub type AggregateOfImplInitClosureSourceModuleSpec = AggregateOfImplInitClosure_3<
     ModuleGraphSpec,
     { RequireCustomCorpusType::Yes as i32 },
     SequenceContainerOfImplSourceModuleSpec,
@@ -8355,7 +6056,7 @@ pub type AggregateOfImplInitClosureSourceModuleSpec = AggregateOfImplInitClosure
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplInitClosureBoolWasmOpcode = AggregateOfImplInitClosure_3<
+pub type AggregateOfImplInitClosureBoolWasmOpcode = AggregateOfImplInitClosure<
     TupleWasmOpcodeBoolSimd128,
     { RequireCustomCorpusType::No as i32 },
     ElementOfImplWasmOpcode,
@@ -8365,7 +6066,7 @@ pub type AggregateOfImplInitClosureBoolWasmOpcode = AggregateOfImplInitClosure_3
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplInitClosureVoid = AggregateOfImplInitClosure<
+pub type AggregateOfImplInitClosureVoid = AggregateOfImplInitClosure_2<
     EdgeSpec,
     { RequireCustomCorpusType::Yes as i32 },
     ArbitraryImpl<u8>,
@@ -8373,15 +6074,15 @@ pub type AggregateOfImplInitClosureVoid = AggregateOfImplInitClosure<
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplInitClosureI32Set = AggregateOfImplInitClosure<
+pub type AggregateOfImplInitClosureI32Set = AggregateOfImplInitClosure_2<
     TupleI32Set,
     { RequireCustomCorpusType::No as i32 },
-    AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>,
-    AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>,
+    AssociativeContainerOfImpl<SetI32AllocatorI32, InRangeImpl<i32>, i32>,
+    AssociativeContainerOfImpl<SetI32AllocatorI32, InRangeImpl<i32>, i32>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplInitClosureFuzzBinopOp = AggregateOfImplInitClosure_3<
+pub type AggregateOfImplInitClosureFuzzBinopOp = AggregateOfImplInitClosure<
     TupleWasmOpcodeFuzzBinopOpFuzzBinopOp,
     { RequireCustomCorpusType::No as i32 },
     ElementOfImplWasmOpcode,
@@ -8391,7 +6092,7 @@ pub type AggregateOfImplInitClosureFuzzBinopOp = AggregateOfImplInitClosure_3<
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplInitClosureSimd128 = AggregateOfImplInitClosure_4<
+pub type AggregateOfImplInitClosureSimd128 = AggregateOfImplInitClosure_3<
     array<Simd128, 3>,
     { RequireCustomCorpusType::No as i32 },
     Domain<Simd128>,
@@ -8400,12 +6101,168 @@ pub type AggregateOfImplInitClosureSimd128 = AggregateOfImplInitClosure_4<
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplInitClosureConstructorOfClosure = AggregateOfImplInitClosure<
+pub type AggregateOfImplInitClosureConstructorOfClosure = AggregateOfImplInitClosure_2<
     RecursionGroup,
     { RequireCustomCorpusType::Yes as i32 },
     SequenceContainerOfImplConstructorOfClosureSubType,
     ElementOfImpl<bool, VectorBool>,
 >;
+
+#[cfg(feature = "unittests")]
+pub trait Init<T>: Sized {
+    unsafe fn init(&self, ret: Ptr<T>, prng: BitGenRef);
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitClosureI32ArbitraryImpl as CallWith4InnerI32<ArbitraryImpl<i32>, ArbitraryImpl<i32>, i32, array<i32, 4>>: call(&self, inner: Ptr<ArbitraryImpl<i32>>, inner_2: Ptr<ArbitraryImpl<i32>>, inner_3: Ptr<ArbitraryImpl<i32>>, inner_4: Ptr<ArbitraryImpl<i32>>) -> array<i32, 4> = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitClosure2 as CallWith2Inner<TupleCopyableAnyCopyableAny, Domain<Simd128>, Domain<Simd128>>: call(&self, ret: Ptr<TupleCopyableAnyCopyableAny>, inner: Ptr<Domain<Simd128>>, inner_2: Ptr<Domain<Simd128>>) = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitClosureSimd128 as CallWith3InnerPatternNode<CopyableAny, CopyableAny, CopyableAny, Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>: call(&self, ret: Ptr<tuple<CopyableAny, CopyableAny, CopyableAny>>, inner: Ptr<Domain<Simd128>>, inner_2: Ptr<Domain<Simd128>>, inner_3: Ptr<Domain<Simd128>>) = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitClosureSimd128Domain as CallWith4Inner<CopyableAny, CopyableAny, CopyableAny, CopyableAny, Domain<Simd128>, Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>: call(&self, ret: Ptr<tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>>, inner: Ptr<Domain<Simd128>>, inner_2: Ptr<Domain<Simd128>>, inner_3: Ptr<Domain<Simd128>>, inner_4: Ptr<Domain<Simd128>>) = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitClosureValue as CallWith2Inner<TupleStringBasicStringCopyableAny, ArbitraryImplString, Domain<Value>>: call(&self, ret: Ptr<TupleStringBasicStringCopyableAny>, inner: Ptr<ArbitraryImplString>, inner_2: Ptr<Domain<Value>>) = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitClosureBoolI32 as CallWith4Inner<i32, i32, vector<u8, allocator<u8>>, bool, ArbitraryImpl<i32>, ArbitraryImpl<i32>, SequenceContainerOfImplU8, ArbitraryImplBool>: call(&self, ret: Ptr<TupleI32I32U8Allocator>, inner: Ptr<ArbitraryImpl<i32>>, inner_2: Ptr<ArbitraryImpl<i32>>, inner_3: Ptr<SequenceContainerOfImplU8>, inner_4: Ptr<ArbitraryImplBool>) = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitClosureI32Tuple as CallWith3InnerPatternNode<i32, i32, vector<u8, allocator<u8>>, ArbitraryImpl<i32>, ArbitraryImpl<i32>, SequenceContainerOfImplU8>: call(&self, ret: Ptr<TupleI32I32U8>, inner: Ptr<ArbitraryImpl<i32>>, inner_2: Ptr<ArbitraryImpl<i32>>, inner_3: Ptr<SequenceContainerOfImplU8>) = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitClosure_4<tuple_1_2, { RequireCustomCorpusType::No as i32 }, InRangeImpl<i32>> as CallWithInnerI32<InRangeImpl<i32>, tuple_1_2>: call(&self, inner: Ptr<InRangeImpl<i32>>) -> tuple_1_2 = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitClosureBoolSimd128 as CallWith4Inner<tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, CopyableAny, i32, bool, AggregateOfImplSimd128DomainSimd128Domain, Domain<FuzzExtMulPairwiseTree>, InRangeImpl<i32>, ArbitraryImplBool>: call(&self, ret: Ptr<TupleCopyableAnyTupleCopyableAny>, inner: Ptr<AggregateOfImplSimd128DomainSimd128Domain>, inner_2: Ptr<Domain<FuzzExtMulPairwiseTree>>, inner_3: Ptr<InRangeImpl<i32>>, inner_4: Ptr<ArbitraryImplBool>) = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitClosureI32Set as CallWith2Inner<TupleListList<list<i32, allocator<i32>>>, AssociativeContainerOfImpl<SetI32AllocatorI32, InRangeImpl<i32>, i32>, AssociativeContainerOfImpl<SetI32AllocatorI32, InRangeImpl<i32>, i32>>: call(&self, ret: Ptr<TupleListList<list<i32, allocator<i32>>>>, inner: Ptr<AssociativeContainerOfImpl<SetI32AllocatorI32, InRangeImpl<i32>, i32>>, inner_2: Ptr<AssociativeContainerOfImpl<SetI32AllocatorI32, InRangeImpl<i32>, i32>>) = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitClosure_2<TupleStringBasicStringString, { RequireCustomCorpusType::No as i32 }, SequenceContainerOfImplI8InRangeImpl, SequenceContainerOfImplI8InRangeImpl> as CallWith2Inner<TupleStringBasicStringString, SequenceContainerOfImplI8InRangeImpl, SequenceContainerOfImplI8InRangeImpl>: call(&self, ret: Ptr<TupleStringBasicStringString>, inner: Ptr<SequenceContainerOfImplI8InRangeImpl>, inner_2: Ptr<SequenceContainerOfImplI8InRangeImpl>) = Self::call);
+
+#[cfg(feature = "unittests")]
+impl<T: Copy>
+    CallWith3InnerPatternNode<
+        ASTNode,
+        CopyableAny,
+        CopyableAny,
+        InGrammarImpl,
+        Domain<Flags<i32, i32, i32>>,
+        Domain<vector<T, allocator<T>>>,
+    >
+    for AggregateOfImplInitClosure_3<
+        tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+        { RequireCustomCorpusType::No as i32 },
+        InGrammarImpl,
+        Domain<Flags<i32, i32, i32>>,
+        Domain<vector<T, allocator<T>>>,
+    >
+{
+    #[inline(always)]
+    unsafe fn call(
+        &self,
+        ret: Ptr<tuple<ASTNode, CopyableAny, CopyableAny>>,
+        inner: Ptr<InGrammarImpl>,
+        inner_2: Ptr<Domain<Flags<i32, i32, i32>>>,
+        inner_3: Ptr<Domain<vector<T, allocator<T>>>>,
+    ) {
+        AggregateOfImplInitClosure_3::<
+            tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+            { RequireCustomCorpusType::No as i32 },
+            InGrammarImpl,
+            Domain<Flags<i32, i32, i32>>,
+            Domain<vector<T, allocator<T>>>,
+        >::call(self, ret, inner, inner_2, inner_3)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitClosure_4<TupleStringBasicStringI8, { RequireCustomCorpusType::No as i32 }, ArbitraryImplString> as CallWithInnerModule<TupleStringBasicStringI8, ArbitraryImplString>: call(&self, ret: Ptr<TupleStringBasicStringI8>, inner: Ptr<ArbitraryImplString>) = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitClosure_4<TupleStringBasicStringI8, { RequireCustomCorpusType::No as i32 }, MapImplValue> as CallWithInnerModule<TupleTuple<TupleCopyableAny>, MapImplValue>: call(&self, ret: Ptr<TupleTuple<TupleCopyableAny>>, inner: Ptr<MapImplValue>) = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitClosureI32Vector as CallWith2Inner<TupleI32VectorI32, SequenceContainerOfImplI32, InRangeImpl<i32>>: call(&self, ret: Ptr<TupleI32VectorI32>, inner: Ptr<SequenceContainerOfImplI32>, inner_2: Ptr<InRangeImpl<i32>>) = Self::call);
+
+#[cfg(feature = "unittests")]
+impl<W: Copy, U: Copy, V: Copy, T: Copy, const REQUIRE_CUSTOM: i32>
+    CallWithInnerModule<
+        TupleList<list<W, allocator<W>>>,
+        SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+    >
+    for AggregateOfImplInitClosure_4<
+        T,
+        REQUIRE_CUSTOM,
+        SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+    >
+where
+    list<W, allocator<W>>: rt::Destroy,
+    SequenceContainerOfImplBase<vector<U, allocator<U>>, V, list<W, allocator<W>>>: Init<list<W, allocator<W>>>,
+{
+    #[inline(always)]
+    unsafe fn call(
+        &self,
+        ret: Ptr<TupleList<list<W, allocator<W>>>>,
+        inner: Ptr<SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>>,
+    ) {
+        AggregateOfImplInitClosure_4::<
+            T,
+            REQUIRE_CUSTOM,
+            SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+        >::call(self, ret, inner)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitClosure_4<TupleModuleGraphSpec, { RequireCustomCorpusType::No as i32 }, AggregateOfImplDriverActionSpec> as CallWithInnerModule<TupleU8Tuple, AggregateOfImplDriverActionSpec>: call(&self, ret: Ptr<TupleU8Tuple>, inner: Ptr<AggregateOfImplDriverActionSpec>) = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitClosureBoolWasmOpcode as CallWith4Inner<ElementOfImplCorpusType, tuple<CopyableAny, CopyableAny, CopyableAny>, i32, bool, ElementOfImplWasmOpcode, AggregateOfImplSimd128DomainSimd128, InRangeImpl<i32>, ArbitraryImplBool>: call(&self, ret: Ptr<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny>, inner: Ptr<ElementOfImplWasmOpcode>, inner_2: Ptr<AggregateOfImplSimd128DomainSimd128>, inner_3: Ptr<InRangeImpl<i32>>, inner_4: Ptr<ArbitraryImplBool>) = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitClosureWasmOpcode as CallWith3InnerPatternNode<ElementOfImplCorpusType, CopyableAny, CopyableAny, ElementOfImplWasmOpcode, Domain<Float32>, Domain<Float32>>: call(&self, ret: Ptr<tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>>, inner: Ptr<ElementOfImplWasmOpcode>, inner_2: Ptr<Domain<Float32>>, inner_3: Ptr<Domain<Float32>>) = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitClosureFloat32 as CallWith2Inner<TupleElementOfImplCorpusTypeCopyableAny, ElementOfImplWasmOpcode, Domain<Float32>>: call(&self, ret: Ptr<TupleElementOfImplCorpusTypeCopyableAny>, inner: Ptr<ElementOfImplWasmOpcode>, inner_2: Ptr<Domain<Float32>>) = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitClosureFuzzBinopOp as CallWith4Inner<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny, ElementOfImplWasmOpcode, ElementOfImplWasmOpcode, Domain<Simd128>, FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>>: call(&self, ret: Ptr<tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>>, inner: Ptr<ElementOfImplWasmOpcode>, inner_2: Ptr<ElementOfImplWasmOpcode>, inner_3: Ptr<Domain<Simd128>>, inner_4: Ptr<FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>>) = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitClosureU8 as CallWith2InnerDriverActionKind<ElementOfImpl<DriverActionKind>, ArbitraryImpl<u8>, TupleElementOfImplCorpusTypeU8>: call(&self, inner: Ptr<ElementOfImpl<DriverActionKind>>, inner_2: Ptr<ArbitraryImpl<u8>>) -> TupleElementOfImplCorpusTypeU8 = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitClosureVoid as CallWith2InnerDriverActionKind<ArbitraryImpl<u8>, ElementOfImpl<EdgeKind>, TupleU8ElementOfImplCorpusType>: call(&self, inner: Ptr<ArbitraryImpl<u8>>, inner_2: Ptr<ElementOfImpl<EdgeKind>>) -> TupleU8ElementOfImplCorpusType = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitClosureSourceModuleSpec as CallWith3InnerPatternNode<list<TupleU8ListU8, allocator<TupleU8ListU8>>, list<ElementOfImplCorpusType, allocator<usize>>, list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>, SequenceContainerOfImplSourceModuleSpec, SequenceContainerOfImplSyntheticModuleKind, SequenceContainerOfImplDriverActionSpec>: call(&self, ret: Ptr<TupleU8ListTupleU8>, inner: Ptr<SequenceContainerOfImplSourceModuleSpec>, inner_2: Ptr<SequenceContainerOfImplSyntheticModuleKind>, inner_3: Ptr<SequenceContainerOfImplDriverActionSpec>) = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitClosureU8ArbitraryImpl as CallWith4InnerI32<ElementOfImpl<WrapperKind>, ElementOfImpl<OpKind>, u8, tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>>: call(&self, inner: Ptr<ElementOfImpl<WrapperKind>>, inner_2: Ptr<ElementOfImpl<OpKind>>, inner_3: Ptr<ElementOfImpl<OpKind>>, inner_4: Ptr<ArbitraryImpl<u8>>) -> tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8> = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitClosure_4<ArrayType, { RequireCustomCorpusType::Yes as i32 }, AggregateOfImplConstructorOfClosure> as CallWithInnerI32<AggregateOfImplConstructorOfClosure, TupleElementOfImplCorpusTypeTuple>: call(&self, inner: Ptr<AggregateOfImplConstructorOfClosure>) -> TupleElementOfImplCorpusTypeTuple = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitClosure_2<FieldType, { RequireCustomCorpusType::Yes as i32 }, OneOfImplConstructorOfClosure, ArbitraryImplBool> as CallWith2InnerDriverActionKind<OneOfImplConstructorOfClosure, ArbitraryImplBool, TupleElementOfImplCorpusTypeVariantVariant>: call(&self, inner: Ptr<OneOfImplConstructorOfClosure>, inner_2: Ptr<ArbitraryImplBool>) -> TupleElementOfImplCorpusTypeVariantVariant = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitClosure_2<FunctionType, { RequireCustomCorpusType::Yes as i32 }, SequenceContainerOfImplConstructorOfClosureValType, SequenceContainerOfImplConstructorOfClosureValType> as CallWith2Inner<TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>, SequenceContainerOfImplConstructorOfClosureValType, SequenceContainerOfImplConstructorOfClosureValType>: call(&self, ret: Ptr<TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>>, inner: Ptr<SequenceContainerOfImplConstructorOfClosureValType>, inner_2: Ptr<SequenceContainerOfImplConstructorOfClosureValType>) = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitClosure_4<NumType, { RequireCustomCorpusType::Yes as i32 }, ElementOfImpl<ValueType>> as CallWithInnerI32<ElementOfImpl<ValueType>, tuple_1_3>: call(&self, inner: Ptr<ElementOfImpl<ValueType>>) -> tuple_1_3 = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitClosureConstructorOfClosure as CallWith2Inner<TupleVariant, SequenceContainerOfImplConstructorOfClosureSubType, ElementOfImpl<bool, VectorBool>>: call(&self, ret: Ptr<TupleVariant>, inner: Ptr<SequenceContainerOfImplConstructorOfClosureSubType>, inner_2: Ptr<ElementOfImpl<bool, VectorBool>>) = Self::call);
+
+pub trait Deref_2<_Tp>: Sized {
+    unsafe fn deref(&self) -> Ptr<_Tp>;
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplDriverActionKind as container_of_impl::InitWithTraversalCtx<TupleElementOfImplCorpusTypeU8>: init_with_traversal_ctx(&self, ret: Ptr<StatusOr<TupleElementOfImplCorpusTypeU8>>, prng: BitGenRef, ctx: Ptr<InitTraversalContext<AggregateOfImplDriverActionKind>>) = Self::init_with_traversal_ctx_bit_gen_ref);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplU8 as container_of_impl::InitWithTraversalCtx<TupleU8ElementOfImplCorpusType>: init_with_traversal_ctx(&self, ret: Ptr<StatusOr<TupleU8ElementOfImplCorpusType>>, prng: BitGenRef, ctx: Ptr<InitTraversalContext<AggregateOfImplU8>>) = Self::init_with_traversal_ctx_bit_gen_ref);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplConstructorOfClosure as container_of_impl::InitWithTraversalCtx<TupleElementOfImplCorpusTypeVariantVariant>: init_with_traversal_ctx(&self, ret: Ptr<StatusOr<TupleElementOfImplCorpusTypeVariantVariant>>, prng: BitGenRef, ctx: Ptr<InitTraversalContext<AggregateOfImplConstructorOfClosure>>) = Self::init_with_traversal_ctx_field_type);
+
+pub trait Call<const N: usize, T, U>: Sized {
+    unsafe fn call(&self, i: integral_constant<usize>) -> bool;
+}
+
+pub trait Call_2: Sized {
+    unsafe fn call(&self, i: integral_constant<usize>) -> bool;
+}
+
+pub trait NewWithDynamicImportData<T, _Deleter, U>: Sized {
+    unsafe fn new(__p: T) -> Self;
+}
+
+pub trait New: Sized {
+    unsafe fn new() -> Self;
+}
 
 pub trait NewWithScopesClosure<_Tp0, _Up0>: Sized {
     unsafe fn new(__u: _Tp0) -> Self;
@@ -8415,383 +6272,84 @@ pub trait NewWith2Values<_Tp0, _Tp1>: Sized {
     unsafe fn new(__u: _Tp0, __u_2: _Tp1) -> Self;
 }
 
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitClosureI32ArbitraryImpl as CallWith4Ops<*mut ArbitraryImpl<i32>, *mut ArbitraryImpl<i32>, *mut ArbitraryImpl<i32>, array<i32, 4>, ArbitraryImpl<i32>, ArbitraryImpl<i32>, ArbitraryImpl<i32>>: call(this: *const Self, inner: *mut ArbitraryImpl<i32>, inner_2: *mut ArbitraryImpl<i32>, inner_3: *mut ArbitraryImpl<i32>, inner_4: *mut ArbitraryImpl<i32>) -> array<i32, 4> = Self::call);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitClosureU8InRangeImpl as CallWith16Inner<InRangeImpl<u8>, array<u8, 16>>: call(this: *const Self, inner: *mut InRangeImpl<u8>, inner_2: *mut InRangeImpl<u8>, inner_3: *mut InRangeImpl<u8>, inner_4: *mut InRangeImpl<u8>, inner_5: *mut InRangeImpl<u8>, inner_6: *mut InRangeImpl<u8>, inner_7: *mut InRangeImpl<u8>, inner_8: *mut InRangeImpl<u8>, inner_9: *mut InRangeImpl<u8>, inner_10: *mut InRangeImpl<u8>, inner_11: *mut InRangeImpl<u8>, inner_12: *mut InRangeImpl<u8>, inner_13: *mut InRangeImpl<u8>, inner_14: *mut InRangeImpl<u8>, inner_15: *mut InRangeImpl<u8>, inner_16: *mut InRangeImpl<u8>) -> array<u8, 16> = Self::call);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitClosure2 as CallWith2Ops<TupleCopyableAnyCopyableAny, *mut Domain<Simd128>, *mut Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>: call(ret: *mut TupleCopyableAnyCopyableAny, this: *const Self, inner: *mut Domain<Simd128>, inner_2: *mut Domain<Simd128>) = Self::call_simd128);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitClosureSimd128 as CallWith3Inner<tuple::tuple<CopyableAny, CopyableAny, CopyableAny>, *mut Domain<Simd128>, *mut Domain<Simd128>, *mut Domain<Simd128>, Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>: call(ret: *mut tuple::tuple<CopyableAny, CopyableAny, CopyableAny>, this: *const Self, inner: *mut Domain<Simd128>, inner_2: *mut Domain<Simd128>, inner_3: *mut Domain<Simd128>) = Self::call);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitClosureSimd128Domain as CallWith4Inner<tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, *mut Domain<Simd128>, *mut Domain<Simd128>, *mut Domain<Simd128>, *mut Domain<Simd128>, Domain<Simd128>, Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>: call(ret: *mut tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, this: *const Self, inner: *mut Domain<Simd128>, inner_2: *mut Domain<Simd128>, inner_3: *mut Domain<Simd128>, inner_4: *mut Domain<Simd128>) = Self::call);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitClosureValue as CallWith2Ops<TupleStringBasicStringCopyableAny, *mut ArbitraryImplString, *mut Domain<value::Value>, ArbitraryImplString, Domain<value::Value>>: call(ret: *mut TupleStringBasicStringCopyableAny, this: *const Self, inner: *mut ArbitraryImplString, inner_2: *mut Domain<value::Value>) = Self::call_string_arbitrary_impl);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitClosureBoolI32 as CallWith4Inner<TupleI32I32U8Allocator, *mut ArbitraryImpl<i32>, *mut ArbitraryImpl<i32>, *mut SequenceContainerOfImplU8, *mut ArbitraryImplBool, ArbitraryImpl<i32>, ArbitraryImpl<i32>, SequenceContainerOfImplU8, ArbitraryImplBool>: call(ret: *mut TupleI32I32U8Allocator, this: *const Self, inner: *mut ArbitraryImpl<i32>, inner_2: *mut ArbitraryImpl<i32>, inner_3: *mut SequenceContainerOfImplU8, inner_4: *mut ArbitraryImplBool) = Self::call);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitClosureI32Tuple as CallWith3Inner<TupleI32I32U8, *mut ArbitraryImpl<i32>, *mut ArbitraryImpl<i32>, *mut SequenceContainerOfImplU8, ArbitraryImpl<i32>, ArbitraryImpl<i32>, SequenceContainerOfImplU8>: call(ret: *mut TupleI32I32U8, this: *const Self, inner: *mut ArbitraryImpl<i32>, inner_2: *mut ArbitraryImpl<i32>, inner_3: *mut SequenceContainerOfImplU8) = Self::call);
-
-#[cfg(feature = "unittests")]
-impl<Inner0: Copy, U: Copy, T: Copy, const REQUIRE_CUSTOM: i32, V: Copy>
-    CallWithArgsAndArgs<*mut Inner0, U, Inner0, V, 0, 0, 0> for AggregateOfImplInitClosure_2<T, REQUIRE_CUSTOM, Inner0>
-where
-    U: NewWithScopesClosure<V, V>,
-    Inner0: Init<V>,
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, inner: *mut Inner0) -> U {
-        AggregateOfImplInitClosure_2::<T, REQUIRE_CUSTOM, Inner0>::call::<U, V>(this, inner)
-    }
+pub trait Construct<_Tp0>: Sized {
+    unsafe fn construct(&self, __u: Ptr<_Tp0>);
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitClosureBoolSimd128 as CallWith4Inner<TupleCopyableAnyTupleCopyableAny, *mut AggregateOfImplSimd128DomainSimd128Domain, *mut Domain<FuzzExtMulPairwiseTree>, *mut InRangeImpl<i32>, *mut ArbitraryImplBool, AggregateOfImplSimd128DomainSimd128Domain, Domain<FuzzExtMulPairwiseTree>, InRangeImpl<i32>, ArbitraryImplBool>: call(ret: *mut TupleCopyableAnyTupleCopyableAny, this: *const Self, inner: *mut AggregateOfImplSimd128DomainSimd128Domain, inner_2: *mut Domain<FuzzExtMulPairwiseTree>, inner_3: *mut InRangeImpl<i32>, inner_4: *mut ArbitraryImplBool) = Self::call);
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplI32ArbitraryImpl> as CallWithIsAnd3Is_2<array<i32, 4>>: call(&self, ret: Ptr<StatusOr<array<i32, 4>>>, is: integral_constant<usize>, is_2: integral_constant<usize>, is_3: integral_constant<usize>, is_4: integral_constant<usize>) = Self::call_with_4_args);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitClosureI32Set as CallWith2Ops<TupleListList<list<i32, allocator<i32>>>, *mut AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>, *mut AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>, AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>, AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>>: call(ret: *mut TupleListList<list<i32, allocator<i32>>>, this: *const Self, inner: *mut AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>, inner_2: *mut AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>) = Self::call_i32_set);
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplSimd128> as CallWithIsAndIs<TupleCopyableAnyCopyableAny, (), ()>: call(&self, ret: Ptr<StatusOr<TupleCopyableAnyCopyableAny>>, is: integral_constant<usize>, is_2: integral_constant<usize>) = Self::call_with_2_args_simd128);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitClosure<TupleStringBasicStringString, { RequireCustomCorpusType::No as i32 }, SequenceContainerOfImplI8InRangeImpl, SequenceContainerOfImplI8InRangeImpl> as CallWith2Ops<TupleStringBasicStringString, *mut SequenceContainerOfImplI8InRangeImpl, *mut SequenceContainerOfImplI8InRangeImpl, SequenceContainerOfImplI8InRangeImpl, SequenceContainerOfImplI8InRangeImpl>: call(ret: *mut TupleStringBasicStringString, this: *const Self, inner: *mut SequenceContainerOfImplI8InRangeImpl, inner_2: *mut SequenceContainerOfImplI8InRangeImpl) = Self::call_string_sequence_container_of_impl);
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplSimd128DomainSimd128> as CallWithIsAnd2Is_2<CopyableAny, CopyableAny, CopyableAny>: call(&self, ret: Ptr<StatusOr<tuple<CopyableAny, CopyableAny, CopyableAny>>>, is: integral_constant<usize>, is_2: integral_constant<usize>, is_3: integral_constant<usize>) = Self::call_with_3_args);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplSimd128DomainSimd128Domain> as CallWithIsAnd3Is_2<tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>>: call(&self, ret: Ptr<StatusOrCopyableAnyTuple>, is: integral_constant<usize>, is_2: integral_constant<usize>, is_3: integral_constant<usize>, is_4: integral_constant<usize>) = Self::call_with_4_args);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplStringValue> as CallWithIsAndIs<TupleStringBasicStringCopyableAny, (), ()>: call(&self, ret: Ptr<StatusOr<TupleStringBasicStringCopyableAny>>, is: integral_constant<usize>, is_2: integral_constant<usize>) = Self::call_with_2_args_string_pair);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplU8SequenceContainerOfImplBool> as CallWithIsAnd3Is_2<TupleI32I32U8Allocator>: call(&self, ret: Ptr<StatusOr<TupleI32I32U8Allocator>>, is: integral_constant<usize>, is_2: integral_constant<usize>, is_3: integral_constant<usize>, is_4: integral_constant<usize>) = Self::call_with_4_args);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplU8SequenceContainerOfImplI32> as CallWithIsAnd2Is_2<i32, i32, vector<u8, allocator<u8>>>: call(&self, ret: Ptr<StatusOr<TupleI32I32U8>>, is: integral_constant<usize>, is_2: integral_constant<usize>, is_3: integral_constant<usize>) = Self::call_with_3_args);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplI32> as CallWithIs<tuple_1_2>: call(&self, ret: Ptr<StatusOr<tuple_1_2>>, is: integral_constant<usize>) = Self::call_with_arg_usize::<i32, i32>);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImpl_2> as CallWithIs<tuple_1_3>: call(&self, ret: Ptr<StatusOr<tuple_1_3>>, is: integral_constant<usize>) = Self::call_with_arg_usize::<ElementOfImplCorpusType, ValueType>);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplI32InRangeImplSimd128> as CallWithIsAnd3Is_2<TupleCopyableAnyTupleCopyableAny>: call(&self, ret: Ptr<StatusOr<TupleCopyableAnyTupleCopyableAny>>, is: integral_constant<usize>, is_2: integral_constant<usize>, is_3: integral_constant<usize>, is_4: integral_constant<usize>) = Self::call_with_4_args);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy>
-    CallWith3Inner<
-        tuple::tuple<ASTNode, CopyableAny, CopyableAny>,
-        *mut InGrammarImpl,
-        *mut Domain<Flags<i32, i32, i32>>,
-        *mut Domain<vector<T, allocator<T>>>,
-        InGrammarImpl,
-        Domain<Flags<i32, i32, i32>>,
-        Domain<vector<T, allocator<T>>>,
-    >
-    for AggregateOfImplInitClosure_4<
-        tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-        { RequireCustomCorpusType::No as i32 },
-        InGrammarImpl,
-        Domain<Flags<i32, i32, i32>>,
-        Domain<vector<T, allocator<T>>>,
-    >
-{
-    #[inline(always)]
-    unsafe fn call(
-        ret: *mut tuple::tuple<ASTNode, CopyableAny, CopyableAny>,
-        this: *const Self,
-        inner: *mut InGrammarImpl,
-        inner_2: *mut Domain<Flags<i32, i32, i32>>,
-        inner_3: *mut Domain<vector<T, allocator<T>>>,
-    ) {
-        AggregateOfImplInitClosure_4::<
-            tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-            { RequireCustomCorpusType::No as i32 },
-            InGrammarImpl,
-            Domain<Flags<i32, i32, i32>>,
-            Domain<vector<T, allocator<T>>>,
-        >::call(ret, this, inner, inner_2, inner_3)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitClosure_2<TupleStringBasicStringI8, { RequireCustomCorpusType::No as i32 }, ArbitraryImplString> as CallWithAs<TupleStringBasicStringI8, *mut ArbitraryImplString, ArbitraryImplString>: call(ret: *mut TupleStringBasicStringI8, this: *const Self, inner: *mut ArbitraryImplString) = Self::call_string);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitClosure_2<TupleStringBasicStringI8, { RequireCustomCorpusType::No as i32 }, MapImplValue> as CallWithAs<TupleTuple<TupleCopyableAny>, *mut MapImplValue, MapImplValue>: call(ret: *mut TupleTuple<TupleCopyableAny>, this: *const Self, inner: *mut MapImplValue) = Self::call_fn);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitClosureI32Vector as CallWith2Ops<TupleI32VectorI32, *mut SequenceContainerOfImplI32, *mut InRangeImpl<i32>, SequenceContainerOfImplI32, InRangeImpl<i32>>: call(ret: *mut TupleI32VectorI32, this: *const Self, inner: *mut SequenceContainerOfImplI32, inner_2: *mut InRangeImpl<i32>) = Self::call_i32_vector);
-
-#[cfg(feature = "unittests")]
-impl<W: Copy, U: Copy, V: Copy, T: Copy, const REQUIRE_CUSTOM: i32>
-    CallWithAs<
-        TupleList<list<W, allocator<W>>>,
-        *mut SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-        SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-    >
-    for AggregateOfImplInitClosure_2<
-        T,
-        REQUIRE_CUSTOM,
-        SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+impl<U: Copy, T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, V: Copy, W: Copy, X: Copy>
+    CallWithIsAndIs<TupleListList<list<U, allocator<U>>>, W, X>
+    for AggregateOfImplInitWithTraversalCtxClosure<
+        AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner0, TupleListList<list<U, allocator<U>>>, V>,
     >
 where
-    __split_buffer<list<W, allocator<W>>>: rt::Destroy,
-    optional_2<
-        list<W, allocator<W>>,
-        __optional_move_base<list<W, allocator<W>>, __optional_destruct_base<list<W, allocator<W>>>>,
-    >: rt::Destroy,
-    vector<vector<U, allocator<U>>, allocator<vector<U, allocator<U>>>>: rt::Destroy,
-    list<W, allocator<W>>: rt::Destroy + Ctor<*const list<W, allocator<W>>, 0, (), (), (), (), (), (), (), (), (), ()>,
-    W: rt::Destroy,
-    ContainerOfImplBase<
-        SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-        vector<U, allocator<U>>,
-        V,
-        list<W, allocator<W>>,
-    >: FromValueWithValue<W, vector<U, allocator<U>>>,
-    V: ValidateCorpusValue<W, (), (), (), (), ()> + container_of_impl::Init<W, (), ()>,
-    __policy_func<
-        unsafe fn(*mut vector<vector<U, allocator<U>>, allocator<vector<U, allocator<U>>>>, *const __policy_storage),
-    >: Assign,
-    SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>:
-        HasProbabilityToReturnSeed_5<vector<U, allocator<U>>, list<W, allocator<W>>>,
-    __list_imp<W, allocator<W>>: CreateNode<W, *const W, *const W> + CreateNode<W, *mut W, W> + DeleteNode<W>,
-{
-    #[inline(always)]
-    unsafe fn call(
-        ret: *mut TupleList<list<W, allocator<W>>>,
-        this: *const Self,
-        inner: *mut SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-    ) {
-        AggregateOfImplInitClosure_2::<
-            T,
-            REQUIRE_CUSTOM,
-            SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-        >::call_vector_sequence_container_of_impl(ret, this, inner)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitClosure_2<TupleModuleGraphSpec, { RequireCustomCorpusType::No as i32 }, AggregateOfImplDriverActionSpec> as CallWithAs<TupleU8Tuple, *mut AggregateOfImplDriverActionSpec, AggregateOfImplDriverActionSpec>: call(ret: *mut TupleU8Tuple, this: *const Self, inner: *mut AggregateOfImplDriverActionSpec) = Self::call_module_graph_spec);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitClosureBoolWasmOpcode as CallWith4Inner<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny, *mut ElementOfImplWasmOpcode, *mut AggregateOfImplSimd128DomainSimd128, *mut InRangeImpl<i32>, *mut ArbitraryImplBool, ElementOfImplWasmOpcode, AggregateOfImplSimd128DomainSimd128, InRangeImpl<i32>, ArbitraryImplBool>: call(ret: *mut TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny, this: *const Self, inner: *mut ElementOfImplWasmOpcode, inner_2: *mut AggregateOfImplSimd128DomainSimd128, inner_3: *mut InRangeImpl<i32>, inner_4: *mut ArbitraryImplBool) = Self::call);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitClosureWasmOpcode as CallWith3Inner<tuple::tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>, *mut ElementOfImplWasmOpcode, *mut Domain<Float32>, *mut Domain<Float32>, ElementOfImplWasmOpcode, Domain<Float32>, Domain<Float32>>: call(ret: *mut tuple::tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>, this: *const Self, inner: *mut ElementOfImplWasmOpcode, inner_2: *mut Domain<Float32>, inner_3: *mut Domain<Float32>) = Self::call);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitClosureFloat32 as CallWith2Ops<TupleElementOfImplCorpusTypeCopyableAny, *mut ElementOfImplWasmOpcode, *mut Domain<Float32>, ElementOfImplWasmOpcode, Domain<Float32>>: call(ret: *mut TupleElementOfImplCorpusTypeCopyableAny, this: *const Self, inner: *mut ElementOfImplWasmOpcode, inner_2: *mut Domain<Float32>) = Self::call_wasm_opcode);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitClosureFuzzBinopOp as CallWith4Inner<tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>, *mut ElementOfImplWasmOpcode, *mut ElementOfImplWasmOpcode, *mut Domain<Simd128>, *mut FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>, ElementOfImplWasmOpcode, ElementOfImplWasmOpcode, Domain<Simd128>, FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>>: call(ret: *mut tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>, this: *const Self, inner: *mut ElementOfImplWasmOpcode, inner_2: *mut ElementOfImplWasmOpcode, inner_3: *mut Domain<Simd128>, inner_4: *mut FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>) = Self::call);
-
-#[cfg(feature = "unittests")]
-impl<Inner0: Copy, Inner1: Copy, U: Copy, T: Copy, V: Copy, W: Copy>
-    CallWithOps<*mut Inner0, *mut Inner1, U, Inner0, Inner1, V, 0, 0, 0, 0, 0, 0, W>
-    for AggregateOfImplInitClosure<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, Inner1>
-where
-    U: NewWith2Values<V, W>,
-    Inner0: Init<V>,
-    Inner1: Init<W>,
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, inner: *mut Inner0, inner_2: *mut Inner1) -> U {
-        AggregateOfImplInitClosure::<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, Inner1>::call::<U, V, W>(
-            this, inner, inner_2,
-        )
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitClosureSourceModuleSpec as CallWith3Inner<TupleU8ListTupleU8, *mut SequenceContainerOfImplSourceModuleSpec, *mut SequenceContainerOfImplSyntheticModuleKind, *mut SequenceContainerOfImplDriverActionSpec, SequenceContainerOfImplSourceModuleSpec, SequenceContainerOfImplSyntheticModuleKind, SequenceContainerOfImplDriverActionSpec>: call(ret: *mut TupleU8ListTupleU8, this: *const Self, inner: *mut SequenceContainerOfImplSourceModuleSpec, inner_2: *mut SequenceContainerOfImplSyntheticModuleKind, inner_3: *mut SequenceContainerOfImplDriverActionSpec) = Self::call);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitClosureU8ArbitraryImpl as CallWith4Ops<*mut ElementOfImpl<WrapperKind>, *mut ElementOfImpl<OpKind>, *mut ArbitraryImpl<u8>, tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>, ElementOfImpl<WrapperKind>, ElementOfImpl<OpKind>, ArbitraryImpl<u8>>: call(this: *const Self, inner: *mut ElementOfImpl<WrapperKind>, inner_2: *mut ElementOfImpl<OpKind>, inner_3: *mut ElementOfImpl<OpKind>, inner_4: *mut ArbitraryImpl<u8>) -> tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8> = Self::call);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitClosureThenSettleKind as CallWith3Args<*mut ElementOfImpl<ThenSettleKind>, *mut ElementOfImpl<OpKind>, *mut ArbitraryImpl<u8>, tuple::tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>, ElementOfImpl<ThenSettleKind>, ElementOfImpl<OpKind>, ArbitraryImpl<u8>, 0, 0, 0, 0, 0, 0, 0, 0, 0, ()>: call(this: *const Self, inner: *mut ElementOfImpl<ThenSettleKind>, inner_2: *mut ElementOfImpl<OpKind>, inner_3: *mut ArbitraryImpl<u8>) -> tuple::tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8> = Self::call);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitClosure<FunctionType, { RequireCustomCorpusType::Yes as i32 }, SequenceContainerOfImplConstructorOfClosureValType, SequenceContainerOfImplConstructorOfClosureValType> as CallWith2Ops<TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>, *mut SequenceContainerOfImplConstructorOfClosureValType, *mut SequenceContainerOfImplConstructorOfClosureValType, SequenceContainerOfImplConstructorOfClosureValType, SequenceContainerOfImplConstructorOfClosureValType>: call(ret: *mut TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>, this: *const Self, inner: *mut SequenceContainerOfImplConstructorOfClosureValType, inner_2: *mut SequenceContainerOfImplConstructorOfClosureValType) = Self::call_val_type);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitClosureConstructorOfClosure as CallWith2Ops<TupleVariant, *mut SequenceContainerOfImplConstructorOfClosureSubType, *mut ElementOfImpl<bool, VectorBool>, SequenceContainerOfImplConstructorOfClosureSubType, ElementOfImpl<bool, VectorBool>>: call(ret: *mut TupleVariant, this: *const Self, inner: *mut SequenceContainerOfImplConstructorOfClosureSubType, inner_2: *mut ElementOfImpl<bool, VectorBool>) = Self::call_sub_type);
-
-pub trait ApplyIndex<T, U, V, W, X, Y, Z, T2, T2_2, F>: Sized {
-    unsafe fn apply_index(ret: Self, f: F);
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplSimd128DomainSimd128 as InitWithTraversalCtxValue<tuple::tuple<CopyableAny, CopyableAny, CopyableAny>, (), ()>: init_with_traversal_ctx(ret: *mut StatusOr<tuple::tuple<CopyableAny, CopyableAny, CopyableAny>>, this: *mut Self, prng: BitGenRef, ctx: *mut InitTraversalContext<AggregateOfImplSimd128DomainSimd128>) = Self::init_with_traversal_ctx_no);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplDriverActionKind as InitWithTraversalCtxValue<TupleElementOfImplCorpusTypeU8, (), ()>: init_with_traversal_ctx(ret: *mut StatusOr<TupleElementOfImplCorpusTypeU8>, this: *mut Self, prng: BitGenRef, ctx: *mut InitTraversalContext<AggregateOfImplDriverActionKind>) = Self::init_with_traversal_ctx_bit_gen_ref::<ElementOfImplCorpusType, u8, StatusOrData<usize>, DriverActionKind, StatusOrData_2<u8>, u8>);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8 as InitWithTraversalCtxValue<TupleU8ElementOfImplCorpusType, (), ()>: init_with_traversal_ctx(ret: *mut StatusOr<TupleU8ElementOfImplCorpusType>, this: *mut Self, prng: BitGenRef, ctx: *mut InitTraversalContext<AggregateOfImplU8>) = Self::init_with_traversal_ctx_bit_gen_ref::<u8, ElementOfImplCorpusType, StatusOrData_2<u8>, u8, StatusOrData<usize>, EdgeKind>);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8InRangeImplSourceModuleSpec as InitWithTraversalCtxValue<TupleU8ListU8, (), ()>: init_with_traversal_ctx(ret: *mut StatusOr<TupleU8ListU8>, this: *mut Self, prng: BitGenRef, ctx: *mut InitTraversalContext<AggregateOfImplU8InRangeImplSourceModuleSpec>) = Self::init_with_traversal_ctx);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplOpKind as InitWithTraversalCtxValue<tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>, (), ()>: init_with_traversal_ctx(ret: *mut StatusOrElementOfImplCorpusTypeTupleElementOfImplCorpusType, this: *mut Self, prng: BitGenRef, ctx: *mut InitTraversalContext<AggregateOfImplOpKind>) = Self::init_with_traversal_ctx_yes);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplConstructorOfClosure as InitWithTraversalCtxValue<TupleElementOfImplCorpusTypeVariantVariant, (), ()>: init_with_traversal_ctx(ret: *mut StatusOr<TupleElementOfImplCorpusTypeVariantVariant>, this: *mut Self, prng: BitGenRef, ctx: *mut InitTraversalContext<AggregateOfImplConstructorOfClosure>) = Self::init_with_traversal_ctx_field_type);
-
-pub trait NewWithDynamicImportData<T, _Deleter, U, V>: Sized {
-    unsafe fn new(__p: T) -> Self;
-}
-
-pub trait Deref_2<_Tp>: Sized {
-    unsafe fn deref(this: *mut Self) -> *mut _Tp;
-}
-
-pub trait New: Sized {
-    unsafe fn new() -> Self;
-}
-
-pub trait ConstructI32List<T, _Tp1, _Up0>: Sized {
-    unsafe fn construct(this: *mut Self, __u: *mut _Up0, __u_2: *mut _Tp1);
-}
-
-pub trait NewWith2ValuesString<_Tp0, _Tp1>: Sized {
-    unsafe fn new(__u: *mut _Tp0, __u_2: *mut _Tp1) -> Self;
-}
-
-pub trait GetCopyableAny<T, const IP: usize, _Tp0, _Tp1>: Sized {
-    unsafe fn get(__t: Self) -> T;
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplI32ArbitraryImpl> as CallWith3Values_3<StatusOr<array<i32, 4>>>: call(ret: *mut StatusOr<array<i32, 4>>, this: *const Self, is: integral_constant<usize>, is_2: integral_constant<usize>, is_3: integral_constant<usize>, is_4: integral_constant<usize>) = Self::call_with_4_args);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplU8InRangeImplU8> as CallWith15Values_3<StatusOr<array<u8, 16>>>: call(ret: *mut StatusOr<array<u8, 16>>, this: *const Self, is: integral_constant<usize>, is_2: integral_constant<usize>, is_3: integral_constant<usize>, is_4: integral_constant<usize>, is_5: integral_constant<usize>, is_6: integral_constant<usize>, is_7: integral_constant<usize>, is_8: integral_constant<usize>, is_9: integral_constant<usize>, is_10: integral_constant<usize>, is_11: integral_constant<usize>, is_12: integral_constant<usize>, is_13: integral_constant<usize>, is_14: integral_constant<usize>, is_15: integral_constant<usize>, is_16: integral_constant<usize>) = Self::call_with_16_args);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplSimd128> as CallWithIs<StatusOr<TupleCopyableAnyCopyableAny>, (), (), (), (), (), ()>: call(ret: *mut StatusOr<TupleCopyableAnyCopyableAny>, this: *const Self, is: integral_constant<usize>, is_2: integral_constant<usize>) = Self::call_with_2_args_simd128);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplSimd128DomainSimd128> as CallWithIsAndIs<StatusOr<tuple::tuple<CopyableAny, CopyableAny, CopyableAny>>>: call(ret: *mut StatusOr<tuple::tuple<CopyableAny, CopyableAny, CopyableAny>>, this: *const Self, is: integral_constant<usize>, is_2: integral_constant<usize>, is_3: integral_constant<usize>) = Self::call_with_3_args);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplSimd128DomainSimd128Domain> as CallWith3Values_3<StatusOrCopyableAnyTuple>: call(ret: *mut StatusOrCopyableAnyTuple, this: *const Self, is: integral_constant<usize>, is_2: integral_constant<usize>, is_3: integral_constant<usize>, is_4: integral_constant<usize>) = Self::call_with_4_args);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplStringValue> as CallWithIs<StatusOr<TupleStringBasicStringCopyableAny>, (), (), (), (), (), ()>: call(ret: *mut StatusOr<TupleStringBasicStringCopyableAny>, this: *const Self, is: integral_constant<usize>, is_2: integral_constant<usize>) = Self::call_with_2_args_string);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplU8SequenceContainerOfImplI32> as CallWithIsAndIs<StatusOr<TupleI32I32U8>>: call(ret: *mut StatusOr<TupleI32I32U8>, this: *const Self, is: integral_constant<usize>, is_2: integral_constant<usize>, is_3: integral_constant<usize>) = Self::call_with_3_args);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplI32InRangeImplSimd128> as CallWith3Values_3<StatusOr<TupleCopyableAnyTupleCopyableAny>>: call(ret: *mut StatusOr<TupleCopyableAnyTupleCopyableAny>, this: *const Self, is: integral_constant<usize>, is_2: integral_constant<usize>, is_3: integral_constant<usize>, is_4: integral_constant<usize>) = Self::call_with_4_args);
-
-#[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy, V: Copy, Inner1: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy, T2_2: Copy>
-    CallWithIs<StatusOr<T>, X, Y, Z, T2, T2_2, ()>
-    for AggregateOfImplInitWithTraversalCtxClosure_2<
-        AggregateOfImpl<
-            T,
-            { RequireCustomCorpusType::No as i32 },
-            SequenceContainerOfImpl<
-                U,
-                InRangeImpl<V>,
-                U,
-                ContainerDictionary<U>,
-                optional_2<
-                    DictionaryEntry<U>,
-                    __optional_move_base<DictionaryEntry<U>, __optional_destruct_base<DictionaryEntry<U>>>,
-                >,
-            >,
-            Inner1,
-            T,
-            W,
+    TupleOptionalOptional<
+        optional<
+            list<U, allocator<U>>,
+            __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
         >,
-    >
-where
-    InitTraversalContext<
-        SequenceContainerOfImpl<
-            U,
-            InRangeImpl<V>,
-            U,
-            ContainerDictionary<U>,
-            optional_2<
-                DictionaryEntry<U>,
-                __optional_move_base<DictionaryEntry<U>, __optional_destruct_base<DictionaryEntry<U>>>,
-            >,
+        optional<
+            list<U, allocator<U>>,
+            __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
         >,
     >: rt::Destroy,
-    StatusOr<U>: rt::Destroy,
-    InitTraversalContext<Inner1>: rt::Destroy,
-    StatusOr<Z>: rt::Destroy,
-    X: rt::Destroy + New,
-    T: rt::Destroy + NewWithZone<*mut T, (), false, (), (), false> + NewWith2ValuesString<U, Z>,
-    SequenceContainerOfImplBase<
-        U,
-        InRangeImpl<V>,
-        U,
-        ContainerDictionary<U>,
-        optional_2<
-            DictionaryEntry<U>,
-            __optional_move_base<DictionaryEntry<U>, __optional_destruct_base<DictionaryEntry<U>>>,
+    TupleListList<list<U, allocator<U>>>: rt::Destroy,
+    AggregateOfImplInitWithTraversalCtxClosure_2<
+        AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner0, TupleListList<list<U, allocator<U>>>, V>,
+        TupleOptionalOptional<
+            optional<
+                list<U, allocator<U>>,
+                __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+            >,
+            optional<
+                list<U, allocator<U>>,
+                __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+            >,
         >,
-    >: InitWithTraversalCtx<
-            U,
-            StatusOrData<U>,
-            InitTraversalContext<
-                SequenceContainerOfImpl<
-                    U,
-                    InRangeImpl<V>,
-                    U,
-                    ContainerDictionary<U>,
-                    optional_2<
-                        DictionaryEntry<U>,
-                        __optional_move_base<DictionaryEntry<U>, __optional_destruct_base<DictionaryEntry<U>>>,
-                    >,
-                >,
-            >,
-            T2_2,
-        >,
-    *mut W: GetCopyableAny<
-            *mut SequenceContainerOfImpl<
-                U,
-                InRangeImpl<V>,
-                U,
-                ContainerDictionary<U>,
-                optional_2<
-                    DictionaryEntry<U>,
-                    __optional_move_base<DictionaryEntry<U>, __optional_destruct_base<DictionaryEntry<U>>>,
-                >,
-            >,
-            0,
-            SequenceContainerOfImpl<
-                U,
-                InRangeImpl<V>,
-                U,
-                ContainerDictionary<U>,
-                optional_2<
-                    DictionaryEntry<U>,
-                    __optional_move_base<DictionaryEntry<U>, __optional_destruct_base<DictionaryEntry<U>>>,
-                >,
-            >,
-            Inner1,
-        > + GetCopyableAny<
-            *mut Inner1,
-            1,
-            SequenceContainerOfImpl<
-                U,
-                InRangeImpl<V>,
-                U,
-                ContainerDictionary<U>,
-                optional_2<
-                    DictionaryEntry<U>,
-                    __optional_move_base<DictionaryEntry<U>, __optional_destruct_base<DictionaryEntry<U>>>,
-                >,
-            >,
-            Inner1,
-        >,
-    optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>: Emplace<U, U>,
-    *mut X: GetCopyableAny<
-            *mut optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
-            0,
-            optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
-            Y,
-        > + GetCopyableAny<*mut Y, 1, optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>, Y>,
-    OperatorBase<U>: Deref<U>,
-    T2: InitWithTraversalCtx<Z, StatusOrData<Z>, InitTraversalContext<Inner1>, ()>,
-    Y: Emplace<Z, Z> + Deref_2<Z>,
-    OperatorBase<Z>: Deref<Z>,
+    >: Call<0, W, X> + Call<1, W, X>,
 {
     #[inline(always)]
     unsafe fn call(
-        ret: *mut StatusOr<T>,
-        this: *const Self,
+        &self,
+        ret: Ptr<StatusOr<TupleListList<list<U, allocator<U>>>>>,
         is: integral_constant<usize>,
         is_2: integral_constant<usize>,
     ) {
-        AggregateOfImplInitWithTraversalCtxClosure_2::<
-            AggregateOfImpl<
-                T,
-                { RequireCustomCorpusType::No as i32 },
-                SequenceContainerOfImpl<
-                    U,
-                    InRangeImpl<V>,
-                    U,
-                    ContainerDictionary<U>,
-                    optional_2<
-                        DictionaryEntry<U>,
-                        __optional_move_base<DictionaryEntry<U>, __optional_destruct_base<DictionaryEntry<U>>>,
-                    >,
-                >,
-                Inner1,
-                T,
-                W,
-            >,
-        >::call_with_2_args_usize::<X, Y, Z, T2, T2_2>(ret, this, is, is_2)
+        AggregateOfImplInitWithTraversalCtxClosure::<
+            AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner0, TupleListList<list<U, allocator<U>>>, V>,
+        >::call_with_2_args_usize::<W, X>(self, ret, is, is_2)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy> CallWithIsAndIs<StatusOr<tuple::tuple<ASTNode, CopyableAny, CopyableAny>>>
-    for AggregateOfImplInitWithTraversalCtxClosure_2<
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplStringStringSequenceContainerOfImpl> as CallWithIsAndIs<TupleStringBasicStringString, (), ()>: call(&self, ret: Ptr<StatusOr<TupleStringBasicStringString>>, is: integral_constant<usize>, is_2: integral_constant<usize>) = Self::call_with_2_args_string_tuple);
+
+#[cfg(feature = "unittests")]
+impl<T: Copy> CallWithIsAnd2Is_2<ASTNode, CopyableAny, CopyableAny>
+    for AggregateOfImplInitWithTraversalCtxClosure<
         AggregateOfImpl3<
-            tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+            tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
             { RequireCustomCorpusType::No as i32 },
             InGrammarImpl,
             Domain<Flags<i32, i32, i32>>,
@@ -8804,499 +6362,243 @@ where
 {
     #[inline(always)]
     unsafe fn call(
-        ret: *mut StatusOr<tuple::tuple<ASTNode, CopyableAny, CopyableAny>>,
-        this: *const Self,
+        &self,
+        ret: Ptr<StatusOr<tuple<ASTNode, CopyableAny, CopyableAny>>>,
         is: integral_constant<usize>,
         is_2: integral_constant<usize>,
         is_3: integral_constant<usize>,
     ) {
-        AggregateOfImplInitWithTraversalCtxClosure_2::<
+        AggregateOfImplInitWithTraversalCtxClosure::<
             AggregateOfImpl3<
-                tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+                tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
                 { RequireCustomCorpusType::No as i32 },
                 InGrammarImpl,
                 Domain<Flags<i32, i32, i32>>,
                 Domain<vector<T, allocator<T>>>,
                 ASTNode,
             >,
-        >::call_with_3_args(ret, this, is, is_2, is_3)
+        >::call_with_3_args(self, ret, is, is_2, is_3)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<W: Copy, T: Copy, const REQUIRE_CUSTOM: i32, U: Copy, V: Copy>
-    Call_2<StatusOr<TupleList<list<W, allocator<W>>>>, (), (), ()>
-    for AggregateOfImplInitWithTraversalCtxClosure_2<
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplStringStringBasicString> as CallWithIs<TupleStringBasicStringI8>: call(&self, ret: Ptr<StatusOr<TupleStringBasicStringI8>>, is: integral_constant<usize>) = Self::call_with_arg_usize_2::<string>);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplFn> as CallWithIs<TupleTuple<TupleCopyableAny>>: call(&self, ret: Ptr<StatusOr<TupleTuple<TupleCopyableAny>>>, is: integral_constant<usize>) = Self::call_with_arg_usize_2::<TupleCopyableAny>);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplI32Vector> as CallWithIsAndIs<TupleI32VectorI32, (), ()>: call(&self, ret: Ptr<StatusOr<TupleI32VectorI32>>, is: integral_constant<usize>, is_2: integral_constant<usize>) = Self::call_with_2_args_i32);
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy, const N: i32, V: Copy, W: Copy> CallWithIs<TupleList<list<T, allocator<T>>>>
+    for AggregateOfImplInitWithTraversalCtxClosure<
         AggregateOfImpl1<
-            T,
-            REQUIRE_CUSTOM,
-            SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-            TupleList<list<W, allocator<W>>>,
+            U,
+            N,
+            SequenceContainerOfImpl<vector<V, allocator<V>>, W, list<T, allocator<T>>>,
+            TupleList<list<T, allocator<T>>>,
         >,
     >
 where
-    InitTraversalContext<SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>>: rt::Destroy,
-    StatusOr<list<W, allocator<W>>>: rt::Destroy,
     TupleOptional<
-        optional_2<
-            list<W, allocator<W>>,
-            __optional_move_base<list<W, allocator<W>>, __optional_destruct_base<list<W, allocator<W>>>>,
+        optional<
+            list<T, allocator<T>>,
+            __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
         >,
     >: rt::Destroy,
-    TupleList<list<W, allocator<W>>>: rt::Destroy,
-    SequenceContainerOfImplBase<vector<U, allocator<U>>, V, list<W, allocator<W>>>: InitWithTraversalCtx<
-            list<W, allocator<W>>,
-            StatusOrData<list<W, allocator<W>>>,
-            InitTraversalContext<SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>>,
-            (),
-        >,
-    optional_2<
-        list<W, allocator<W>>,
-        __optional_move_base<list<W, allocator<W>>, __optional_destruct_base<list<W, allocator<W>>>>,
-    >: Emplace<list<W, allocator<W>>, list<W, allocator<W>>>,
+    TupleList<list<T, allocator<T>>>: rt::Destroy,
+    StatusOr<list<T, allocator<T>>>: rt::Destroy,
+    InitTraversalContext<SequenceContainerOfImpl<vector<V, allocator<V>>, W, list<T, allocator<T>>>>: rt::Destroy,
+    SequenceContainerOfImplBase<vector<V, allocator<V>>, W, list<T, allocator<T>>>:
+        InitWithTraversalCtxU8<list<T, allocator<T>>, vector<V, allocator<V>>, W, bool, optional_2<bool>, ()>,
+    __list_imp<T, allocator<T>>: DeleteNode<T, ()>,
 {
     #[inline(always)]
-    unsafe fn call(
-        ret: *mut StatusOr<TupleList<list<W, allocator<W>>>>,
-        this: *const Self,
-        is: integral_constant<usize>,
-    ) {
-        AggregateOfImplInitWithTraversalCtxClosure_2::<
+    unsafe fn call(&self, ret: Ptr<StatusOr<TupleList<list<T, allocator<T>>>>>, is: integral_constant<usize>) {
+        AggregateOfImplInitWithTraversalCtxClosure::<
             AggregateOfImpl1<
-                T,
-                REQUIRE_CUSTOM,
-                SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-                TupleList<list<W, allocator<W>>>,
+                U,
+                N,
+                SequenceContainerOfImpl<vector<V, allocator<V>>, W, list<T, allocator<T>>>,
+                TupleList<list<T, allocator<T>>>,
             >,
-        >::call_with_arg(ret, this, is)
+        >::call_with_arg::<list<T, allocator<T>>>(self, ret, is)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplModuleGraphSpec> as Call_2<StatusOr<TupleU8Tuple>, (), (), ()>: call(ret: *mut StatusOr<TupleU8Tuple>, this: *const Self, is: integral_constant<usize>) = Self::call_with_arg);
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplModuleGraphSpec> as CallWithIs<TupleU8Tuple>: call(&self, ret: Ptr<StatusOr<TupleU8Tuple>>, is: integral_constant<usize>) = Self::call_with_arg::<TupleU8ListTupleU8>);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplI32InRangeImplWasmOpcode> as CallWith3Values_3<StatusOr<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny>>: call(ret: *mut StatusOr<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny>, this: *const Self, is: integral_constant<usize>, is_2: integral_constant<usize>, is_3: integral_constant<usize>, is_4: integral_constant<usize>) = Self::call_with_4_args);
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplI32InRangeImplWasmOpcode> as CallWithIsAnd3Is_2<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny>: call(&self, ret: Ptr<StatusOr<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny>>, is: integral_constant<usize>, is_2: integral_constant<usize>, is_3: integral_constant<usize>, is_4: integral_constant<usize>) = Self::call_with_4_args);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplFloat32> as CallWithIsAndIs<StatusOr<tuple::tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>>>: call(ret: *mut StatusOr<tuple::tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>>, this: *const Self, is: integral_constant<usize>, is_2: integral_constant<usize>, is_3: integral_constant<usize>) = Self::call_with_3_args);
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplFloat32> as CallWithIsAnd2Is_2<ElementOfImplCorpusType, CopyableAny, CopyableAny>: call(&self, ret: Ptr<StatusOr<tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>>>, is: integral_constant<usize>, is_2: integral_constant<usize>, is_3: integral_constant<usize>) = Self::call_with_3_args);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplWasmOpcodeElementOfImplSimd128> as CallWithIsAnd10Is<StatusOr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>>: call(ret: *mut StatusOr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>, this: *const Self, is: integral_constant<usize>, is_2: integral_constant<usize>, is_3: integral_constant<usize>, is_4: integral_constant<usize>, is_5: integral_constant<usize>, is_6: integral_constant<usize>, is_7: integral_constant<usize>, is_8: integral_constant<usize>, is_9: integral_constant<usize>, is_10: integral_constant<usize>, is_11: integral_constant<usize>, is_12: integral_constant<usize>) = Self::call_with_12_args);
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplWasmOpcode> as CallWithIsAndIs<TupleElementOfImplCorpusTypeCopyableAny, (), ()>: call(&self, ret: Ptr<StatusOr<TupleElementOfImplCorpusTypeCopyableAny>>, is: integral_constant<usize>, is_2: integral_constant<usize>) = Self::call_with_2_args_wasm_opcode);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplWasmOpcodeElementOfImplWasmOpcode> as CallWithIsAnd7Is<StatusOr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>>: call(ret: *mut StatusOr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>, this: *const Self, is: integral_constant<usize>, is_2: integral_constant<usize>, is_3: integral_constant<usize>, is_4: integral_constant<usize>, is_5: integral_constant<usize>, is_6: integral_constant<usize>, is_7: integral_constant<usize>, is_8: integral_constant<usize>, is_9: integral_constant<usize>) = Self::call_with_9_args);
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplSimd128DomainFuzzBinopOp> as CallWithIsAnd3Is_2<tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>>: call(&self, ret: Ptr<StatusOrElementOfImplCorpusTypeTupleCopyableAny>, is: integral_constant<usize>, is_2: integral_constant<usize>, is_3: integral_constant<usize>, is_4: integral_constant<usize>) = Self::call_with_4_args);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplDriverActionKind> as CallWithIsAndIs<TupleElementOfImplCorpusTypeU8, (), ()>: call(&self, ret: Ptr<StatusOr<TupleElementOfImplCorpusTypeU8>>, is: integral_constant<usize>, is_2: integral_constant<usize>) = Self::call_with_2_args::<ElementOfImplCorpusType, u8, StatusOrData<usize>, DriverActionKind, StatusOrData_2<u8>, u8>);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplU8> as CallWithIsAndIs<TupleU8ElementOfImplCorpusType, (), ()>: call(&self, ret: Ptr<StatusOr<TupleU8ElementOfImplCorpusType>>, is: integral_constant<usize>, is_2: integral_constant<usize>) = Self::call_with_2_args::<u8, ElementOfImplCorpusType, StatusOrData_2<u8>, u8, StatusOrData<usize>, EdgeKind>);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplDriverActionSpec> as CallWithIsAnd2Is_2<list<TupleU8ListU8, allocator<TupleU8ListU8>>, list<ElementOfImplCorpusType, allocator<usize>>, list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>>: call(&self, ret: Ptr<StatusOr<TupleU8ListTupleU8>>, is: integral_constant<usize>, is_2: integral_constant<usize>, is_3: integral_constant<usize>) = Self::call_with_3_args);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplOpKind> as CallWithIsAnd3Is_2<tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>>: call(&self, ret: Ptr<StatusOrElementOfImplCorpusTypeTupleElementOfImplCorpusType>, is: integral_constant<usize>, is_2: integral_constant<usize>, is_3: integral_constant<usize>, is_4: integral_constant<usize>) = Self::call_with_4_args);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplU8ArbitraryImpl> as CallWithIsAnd2Is_2<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>: call(&self, ret: Ptr<StatusOr<tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>>>, is: integral_constant<usize>, is_2: integral_constant<usize>, is_3: integral_constant<usize>) = Self::call_with_3_args);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplYes> as CallWithIs<TupleElementOfImplCorpusTypeTuple>: call(&self, ret: Ptr<StatusOr<TupleElementOfImplCorpusTypeTuple>>, is: integral_constant<usize>) = Self::call_with_arg_array_type);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplConstructorOfClosure> as CallWithIsAndIs<TupleElementOfImplCorpusTypeVariantVariant, (), ()>: call(&self, ret: Ptr<StatusOr<TupleElementOfImplCorpusTypeVariantVariant>>, is: integral_constant<usize>, is_2: integral_constant<usize>) = Self::call_with_2_args_field_type);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure<AggregateOfImplSubType> as CallWithIsAndIs<TupleVariant, (), ()>: call(&self, ret: Ptr<StatusOr<TupleVariant>>, is: integral_constant<usize>, is_2: integral_constant<usize>) = Self::call_with_2_args_recursion_group);
 
-#[cfg(feature = "unittests")]
-impl<U: Copy, T: Copy, Inner0: Copy, Inner1: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy, T2_2: Copy>
-    CallWithIs<StatusOr<U>, W, X, Y, Z, T2, T2_2>
-    for AggregateOfImplInitWithTraversalCtxClosure_2<
-        AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, Inner1, U, V>,
-    >
-where
-    InitTraversalContext<Inner0>: rt::Destroy,
-    StatusOr<W, Y>: rt::Destroy + Ok + Status,
-    InitTraversalContext<Inner1>: rt::Destroy,
-    StatusOr<X, T2>: rt::Destroy + Ok + Status,
-    __tuple_leaf<0, optional<W>>: tuple::New,
-    __tuple_leaf<1, optional<X>>: tuple::New,
-    DomainBase<Inner0, Z, W, vector<W, allocator<W>>, vector<Z, allocator<Z>>>:
-        InitWithTraversalCtx<W, Y, InitTraversalContext<Inner0>, ()>,
-    *mut V: GetCopyableAny<*mut Inner0, 0, Inner0, Inner1> + GetCopyableAny<*mut Inner1, 1, Inner0, Inner1>,
-    OperatorBase<W>: Deref<W>,
-    DomainBase<Inner1, T2_2, X, vector<X, allocator<X>>, vector<T2_2, allocator<T2_2>>>:
-        InitWithTraversalCtx<X, T2, InitTraversalContext<Inner1>, ()>,
-    OperatorBase<X>: Deref<X>,
-    U: NewWith2Values<W, X>,
-{
-    #[inline(always)]
-    unsafe fn call(
-        ret: *mut StatusOr<U>,
-        this: *const Self,
-        is: integral_constant<usize>,
-        is_2: integral_constant<usize>,
-    ) {
-        AggregateOfImplInitWithTraversalCtxClosure_2::<
-            AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, Inner1, U, V>,
-        >::call_with_2_args_usize_2::<W, X, Y, Z, T2, T2_2>(ret, this, is, is_2)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplDriverActionSpec> as CallWithIsAndIs<StatusOr<TupleU8ListTupleU8>>: call(ret: *mut StatusOr<TupleU8ListTupleU8>, this: *const Self, is: integral_constant<usize>, is_2: integral_constant<usize>, is_3: integral_constant<usize>) = Self::call_with_3_args);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplU8InRangeImplSourceModuleSpec> as CallWithIsAnd3Is<StatusOr<TupleU8ListU8>>: call(ret: *mut StatusOr<TupleU8ListU8>, this: *const Self, is: integral_constant<usize>, is_2: integral_constant<usize>, is_3: integral_constant<usize>, is_4: integral_constant<usize>, is_5: integral_constant<usize>) = Self::call_with_5_args);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplOpKind> as CallWith3Values_3<StatusOrElementOfImplCorpusTypeTupleElementOfImplCorpusType>: call(ret: *mut StatusOrElementOfImplCorpusTypeTupleElementOfImplCorpusType, this: *const Self, is: integral_constant<usize>, is_2: integral_constant<usize>, is_3: integral_constant<usize>, is_4: integral_constant<usize>) = Self::call_with_4_args);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplU8ArbitraryImpl> as CallWithIsAndIs<StatusOr<tuple::tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>>>: call(ret: *mut StatusOr<tuple::tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>>, this: *const Self, is: integral_constant<usize>, is_2: integral_constant<usize>, is_3: integral_constant<usize>) = Self::call_with_3_args);
-
-pub trait Deref<T>: Sized {
-    unsafe fn deref(this: *mut Self) -> *mut T;
+pub trait Deref_3<T>: Sized {
+    unsafe fn deref(&self) -> Ptr<T>;
 }
 
 pub trait Ok: Sized {
-    unsafe fn ok(this: *const Self) -> bool;
+    unsafe fn ok(&self) -> bool;
 }
 
 pub trait Status: Sized {
-    unsafe fn status(ret: *mut status::Status, this: *mut Self);
+    unsafe fn status(&self, ret: Ptr<status::Status>);
 }
 
 #[cfg(feature = "unittests")]
-pub trait InitWithTraversalCtxValue<T, U, V>: Sized {
-    unsafe fn init_with_traversal_ctx(
-        ret: *mut StatusOr<T>,
-        this: *mut Self,
-        prng: BitGenRef,
-        ctx: *mut InitTraversalContext<Self>,
-    );
-}
-
-#[cfg(feature = "unittests")]
-pub type AggregateOfImplInitWithTraversalCtxClosureEdgeKind = AggregateOfImplInitWithTraversalCtxClosure<
+pub type AggregateOfImplInitWithTraversalCtxClosureEdgeKind = AggregateOfImplInitWithTraversalCtxClosure_2<
     AggregateOfImplU8,
-    TupleOptionalOptional_3<optional<u8>, optional<usize>>,
+    TupleOptionalOptional_3<optional_2<u8>, optional_2<usize>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplInitWithTraversalCtxClosureNo = AggregateOfImplInitWithTraversalCtxClosure<
+pub type AggregateOfImplInitWithTraversalCtxClosureNo = AggregateOfImplInitWithTraversalCtxClosure_2<
     AggregateOfImplSimd128DomainSimd128Domain,
     tuple_4<OptionalCopyableAny, OptionalCopyableAny, OptionalCopyableAny, OptionalCopyableAny>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplInitWithTraversalCtxClosureSimd128 = AggregateOfImplInitWithTraversalCtxClosure<
+pub type AggregateOfImplInitWithTraversalCtxClosureSimd128 = AggregateOfImplInitWithTraversalCtxClosure_2<
     AggregateOfImplSimd128DomainSimd128,
-    tuple::tuple<OptionalCopyableAny, OptionalCopyableAny, OptionalCopyableAny>,
+    tuple<OptionalCopyableAny, OptionalCopyableAny, OptionalCopyableAny>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplInitWithTraversalCtxClosureBool = AggregateOfImplInitWithTraversalCtxClosure<
+pub type AggregateOfImplInitWithTraversalCtxClosureBool = AggregateOfImplInitWithTraversalCtxClosure_2<
     AggregateOfImplSubType,
-    TupleOptionalOptional_2<OptionalVariantTuple, optional<usize>>,
+    TupleOptionalOptional_2<OptionalVariantTuple, optional_2<usize>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplInitWithTraversalCtxClosurePatternNodeU16 = AggregateOfImplInitWithTraversalCtxClosure<
+pub type AggregateOfImplInitWithTraversalCtxClosurePatternNodeU16 = AggregateOfImplInitWithTraversalCtxClosure_2<
     AggregateOfImplU16,
-    tuple::tuple<OptionalASTNode, OptionalCopyableAny, OptionalCopyableAny>,
+    tuple<OptionalASTNode, OptionalCopyableAny, OptionalCopyableAny>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplInitWithTraversalCtxClosureWasmOpcode = AggregateOfImplInitWithTraversalCtxClosure<
+pub type AggregateOfImplInitWithTraversalCtxClosureWasmOpcode = AggregateOfImplInitWithTraversalCtxClosure_2<
     AggregateOfImplFloat32,
-    tuple::tuple<optional<usize>, OptionalCopyableAny, OptionalCopyableAny>,
+    tuple<optional_2<usize>, OptionalCopyableAny, OptionalCopyableAny>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplInitWithTraversalCtxClosureSourceModuleSpec = AggregateOfImplInitWithTraversalCtxClosure<
+pub type AggregateOfImplInitWithTraversalCtxClosureSourceModuleSpec = AggregateOfImplInitWithTraversalCtxClosure_2<
     AggregateOfImplDriverActionSpec,
-    tuple::tuple<OptionalU8ListTuple, OptionalElementOfImplCorpusTypeList, OptionalElementOfImplCorpusTypeListU8>,
+    tuple<OptionalU8ListTuple, OptionalElementOfImplCorpusTypeList, OptionalElementOfImplCorpusTypeListU8>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplInitWithTraversalCtxClosureU8 = AggregateOfImplInitWithTraversalCtxClosure<
+pub type AggregateOfImplInitWithTraversalCtxClosureU8 = AggregateOfImplInitWithTraversalCtxClosure_2<
     AggregateOfImplDriverActionKind,
-    TupleOptionalOptional_3<optional<usize>, optional<u8>>,
+    TupleOptionalOptional_3<optional_2<usize>, optional_2<u8>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplInitWithTraversalCtxClosureI32 = AggregateOfImplInitWithTraversalCtxClosure<
+pub type AggregateOfImplInitWithTraversalCtxClosureI32 = AggregateOfImplInitWithTraversalCtxClosure_2<
     AggregateOfImplI32Vector,
-    TupleOptionalOptional_2<OptionalI32Vector, optional<i32>>,
+    TupleOptionalOptional_2<OptionalI32Vector, optional_2<i32>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplInitWithTraversalCtxClosurePatternNodeU8 = AggregateOfImplInitWithTraversalCtxClosure<
+pub type AggregateOfImplInitWithTraversalCtxClosurePatternNodeU8 = AggregateOfImplInitWithTraversalCtxClosure_2<
     AggregateOfImplU8Domain,
-    tuple::tuple<OptionalASTNode, OptionalCopyableAny, OptionalCopyableAny>,
+    tuple<OptionalASTNode, OptionalCopyableAny, OptionalCopyableAny>,
 >;
 
 #[cfg(feature = "unittests")]
-pub trait InitWithTraversalCtx<T, U, V, W>: Sized {
-    unsafe fn init_with_traversal_ctx(ret: *mut StatusOr<T, U>, this: *mut Self, prng: BitGenRef, ctx: *mut V);
+pub trait InitWithTraversalCtxU8<T, T_2, InnerDomain, U, V, W>: Sized {
+    unsafe fn init_with_traversal_ctx(
+        &self,
+        ret: Ptr<StatusOr<T>>,
+        prng: BitGenRef,
+        ctx: Ptr<InitTraversalContext<SequenceContainerOfImpl<T_2, InnerDomain, T, U, V>>>,
+    );
+}
+
+#[cfg(feature = "unittests")]
+pub trait InitWithTraversalCtxDomain: Sized {
+    unsafe fn init_with_traversal_ctx(
+        &self,
+        ret: Ptr<StatusOr<CopyableAny>>,
+        prng: BitGenRef,
+        ctx: Ptr<InitTraversalContext<Self>>,
+    );
+}
+
+#[cfg(feature = "unittests")]
+pub trait InitWithTraversalCtx<CorpusType, T, U>: Sized {
+    unsafe fn init_with_traversal_ctx(&self, ret: Ptr<StatusOr<CorpusType, T>>, prng: BitGenRef, ctx: Ptr<U>);
+}
+
+#[cfg(feature = "unittests")]
+pub trait InitWithTraversalCtxString<CorpusType, Derived>: Sized {
+    unsafe fn init_with_traversal_ctx(
+        &self,
+        ret: Ptr<StatusOr<CorpusType>>,
+        prng: BitGenRef,
+        ctx: Ptr<InitTraversalContext<Derived>>,
+    );
 }
 
 #[cfg(feature = "unittests")]
 pub trait NewWithOther<OtherDomain>: Sized {
-    unsafe fn new(other: *const InitTraversalContext<OtherDomain>) -> Self;
+    unsafe fn new(other: Ptr<InitTraversalContext<OtherDomain>>) -> Self;
 }
 
-pub trait Emplace<_Tp, _Args0>: Sized {
-    unsafe fn emplace(this: *mut Self, __args: *mut _Tp) -> *mut _Tp;
+pub trait Emplace<T, _Tp, _Args0, U>: Sized {
+    unsafe fn emplace(&self, __args: Ptr<T>) -> Ptr<_Tp>;
+}
+
+pub trait GetSimd128<T, const IP: usize, const N: usize>: Sized {
+    unsafe fn get(__t: Self) -> Ptr<T>;
+}
+
+pub trait Get<T, const IP: usize, _Tp0, _Tp1>: Sized {
+    unsafe fn get(__t: Self) -> Ptr<T>;
 }
 
 pub trait GetWasmOpcode<T, const IP: usize, const N: usize>: Sized {
-    unsafe fn get(__t: Self) -> *mut T;
+    unsafe fn get(__t: Self) -> Ptr<T>;
 }
 
 pub trait GetWasmOpcode_2<T, const IP: usize, const N: usize>: Sized {
-    unsafe fn get(__t: Self) -> *mut T;
+    unsafe fn get(__t: Self) -> Ptr<T>;
 }
 
 pub trait GetU8<_Tp0, const IP: usize>: Sized {
-    unsafe fn get(__t: Self) -> *mut _Tp0;
+    unsafe fn get(__t: Self) -> Ptr<_Tp0>;
 }
 
 pub trait GetEdgeSpec<T, const IP: usize, const N: usize>: Sized {
-    unsafe fn get(__t: Self) -> *mut T;
-}
-
-pub trait BindAggregateList<T>: Sized {
-    unsafe fn bind_aggregate(value: Self, p2: integral_constant<i32>) -> tuple_1_2<*mut T>;
-}
-
-#[cfg(not(feature = "libv8.so"))]
-pub trait BindAggregateI32<T, U>: Sized {
-    unsafe fn bind_aggregate(value: Self, p2: integral_constant<i32>) -> tuple_2<*mut T, *mut U>;
-}
-
-pub trait BindAggregateMut<T, U, V, W>: Sized {
-    unsafe fn bind_aggregate(value: Self, p2: integral_constant<i32>) -> tuple_4<*mut T, *mut U, *mut V, *mut W>;
+    unsafe fn get(__t: Self) -> Ptr<T>;
 }
 
 #[cfg(feature = "unittests")]
-impl<
-    U: Copy,
-    T: Copy,
-    const REQUIRE_CUSTOM: i32,
-    Inner0: Copy,
-    Inner1: Copy,
-    Inner2: Copy,
-    Inner3: Copy,
-    V: Copy,
-    W: Copy,
-    X: Copy,
-    Y: Copy,
-> Mutate<U, V, W, X, Y, false> for AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>
-where
-    *mut U: BindAggregateMut<V, W, X, Y>,
-    SwitchClosure<4, AggregateOfImplMutateClosure<Self, tuple_4<*mut V, *mut W, *mut X, *mut Y>>>: CallWith3Values<
-        *const Option<unsafe fn(*mut AggregateOfImplMutateClosure<Self, tuple_4<*mut V, *mut W, *mut X, *mut Y>>)>,
-    >,
-{
-    #[inline(always)]
-    unsafe fn mutate(
-        this: *mut Self,
-        val: *mut U,
-        prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        only_shrink: bool,
-    ) {
-        AggregateOfImpl4::<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>::mutate::<V, W, X, Y>(
-            this,
-            val,
-            prng,
-            metadata,
-            only_shrink,
-        )
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8InRangeImplU8 as Mutate<array<u8, 16>, (), (), (), (), false>: mutate(this: *mut Self, val: *mut array<u8, 16>, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) = Self::mutate);
-
-#[cfg(feature = "unittests")]
-impl<U: Copy, T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, V: Copy, W: Copy, X: Copy>
-    Mutate<U, W, X, (), (), false> for AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>
-where
-    *mut U: BindAggregateI32<W, X>,
-    SwitchClosure<2, AggregateOfImplMutateClosure<Self, tuple_2<*mut W, *mut X>>>: CallWithUsize<
-            *const Option<unsafe fn(*mut AggregateOfImplMutateClosure<Self, tuple_2<*mut W, *mut X>>)>,
-            (),
-            (),
-            (),
-            (),
-            (),
-        >,
-{
-    #[inline(always)]
-    unsafe fn mutate(
-        this: *mut Self,
-        val: *mut U,
-        prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        only_shrink: bool,
-    ) {
-        AggregateOfImpl::<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>::mutate::<W, X>(
-            this,
-            val,
-            prng,
-            metadata,
-            only_shrink,
-        )
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<U: Copy, V: Copy, W: Copy, T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, Inner2: Copy>
-    Mutate<tuple::tuple<U, V, W>, (), (), (), (), false>
-    for AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>
-where
-    SwitchClosure<3, AggregateOfImplMutateClosure<Self, tuple::tuple<*mut U, *mut V, *mut W>>>: CallWith2Values<
-        *const Option<unsafe fn(*mut AggregateOfImplMutateClosure<Self, tuple::tuple<*mut U, *mut V, *mut W>>)>,
-    >,
-{
-    #[inline(always)]
-    unsafe fn mutate(
-        this: *mut Self,
-        val: *mut tuple::tuple<U, V, W>,
-        prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        only_shrink: bool,
-    ) {
-        AggregateOfImpl3::<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>::mutate(
-            this,
-            val,
-            prng,
-            metadata,
-            only_shrink,
-        )
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<U: Copy, T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, V: Copy, W: Copy> Mutate<U, W, (), (), (), false>
-    for AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>
-where
-    *mut U: BindAggregateList<W>,
-    SwitchClosure<1, AggregateOfImplMutateClosure<Self, tuple_1_2<*mut W>>>:
-        meta::Call<*const Option<unsafe fn(*mut AggregateOfImplMutateClosure<Self, tuple_1_2<*mut W>>)>, (), (), ()>,
-{
-    #[inline(always)]
-    unsafe fn mutate(
-        this: *mut Self,
-        val: *mut U,
-        prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        only_shrink: bool,
-    ) {
-        AggregateOfImpl1::<T, REQUIRE_CUSTOM, Inner0, U, V>::mutate::<W>(this, val, prng, metadata, only_shrink)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplWasmOpcodeElementOfImplSimd128 as Mutate<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2, (), (), (), (), false>: mutate(this: *mut Self, val: *mut TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) = Self::mutate);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplWasmOpcodeElementOfImplWasmOpcode as Mutate<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny, (), (), (), (), false>: mutate(this: *mut Self, val: *mut TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) = Self::mutate);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8InRangeImplSourceModuleSpec as Mutate<TupleU8ListU8, (), (), (), (), false>: mutate(this: *mut Self, val: *mut TupleU8ListU8, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) = Self::mutate);
-
-#[cfg(feature = "unittests")]
-pub trait Mutate<T, U, V, W, X, const N: bool>: Sized {
-    unsafe fn mutate(this: *mut Self, val: *mut T, prng: BitGenRef, p3: *const MutationMetadata, only_shrink: bool);
-}
-
-#[cfg(feature = "unittests")]
-pub type AggregateOfImplMutateClosureModule =
-    AggregateOfImplMutateClosure<AggregateOfImplModule, tuple_1_2<*mut list<CopyableAny, allocator<CopyableAny>>>>;
-
-#[cfg(feature = "unittests")]
-pub type AggregateOfImplMutateClosureSimd128Domain = AggregateOfImplMutateClosure<
-    AggregateOfImplSimd128DomainSimd128Domain,
-    tuple_4<*mut CopyableAny, *mut CopyableAny, *mut CopyableAny, *mut CopyableAny>,
->;
-
-#[cfg(feature = "unittests")]
-pub type AggregateOfImplMutateClosureThenSettleKind = AggregateOfImplMutateClosure<
-    AggregateOfImplU8ArbitraryImpl,
-    tuple::tuple<*mut ElementOfImplCorpusType, *mut ElementOfImplCorpusType, *mut u8>,
->;
-
-#[cfg(feature = "unittests")]
-pub type AggregateOfImplMutateClosureSimd128 = AggregateOfImplMutateClosure<
-    AggregateOfImplSimd128DomainSimd128,
-    tuple::tuple<*mut CopyableAny, *mut CopyableAny, *mut CopyableAny>,
->;
-
-#[cfg(feature = "unittests")]
-pub type AggregateOfImplMutateClosureRecursionGroup = AggregateOfImplMutateClosure<
-    AggregateOfImplRecursionGroup,
-    tuple_1_2<*mut list<VariantVariant, allocator<VariantVariant>>>,
->;
-
-#[cfg(feature = "unittests")]
-pub type AggregateOfImplMutateClosureConstructorOfClosure = AggregateOfImplMutateClosure<
-    AggregateOfImplConstructorOfClosure,
-    tuple_2<*mut variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>, *mut bool>,
->;
-
-#[cfg(feature = "unittests")]
-pub type AggregateOfImplMutateClosureStringU16 =
-    AggregateOfImplMutateClosure<AggregateOfImplU16, tuple::tuple<*mut ASTNode, *mut CopyableAny, *mut CopyableAny>>;
-
-#[cfg(feature = "unittests")]
-pub type AggregateOfImplMutateClosureU8 = AggregateOfImplMutateClosure<
-    AggregateOfImplOpKind,
-    tuple_4<*mut ElementOfImplCorpusType, *mut ElementOfImplCorpusType, *mut ElementOfImplCorpusType, *mut u8>,
->;
-
-#[cfg(feature = "unittests")]
-pub type AggregateOfImplMutateClosureFuzzBinopOp = AggregateOfImplMutateClosure<
-    AggregateOfImplSimd128DomainFuzzBinopOp,
-    tuple_4<*mut ElementOfImplCorpusType, *mut ElementOfImplCorpusType, *mut CopyableAny, *mut CopyableAny>,
->;
-
-#[cfg(feature = "unittests")]
-pub type AggregateOfImplMutateClosureWasmOpcode = AggregateOfImplMutateClosure<
-    AggregateOfImplFloat32,
-    tuple::tuple<*mut ElementOfImplCorpusType, *mut CopyableAny, *mut CopyableAny>,
->;
-
-#[cfg(feature = "unittests")]
-pub type AggregateOfImplMutateClosureI32 =
-    AggregateOfImplMutateClosure<AggregateOfImplI32ArbitraryImpl, tuple_4<*mut i32, *mut i32, *mut i32, *mut i32>>;
-
-#[cfg(feature = "unittests")]
-pub type AggregateOfImplMutateClosureFieldType = AggregateOfImplMutateClosure<
-    AggregateOfImplFieldType,
-    tuple_1_2<
-        *mut list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
-    >,
->;
-
-#[cfg(feature = "unittests")]
-pub type AggregateOfImplMutateClosureStringU8 = AggregateOfImplMutateClosure<
-    AggregateOfImplU8Domain,
-    tuple::tuple<*mut ASTNode, *mut CopyableAny, *mut CopyableAny>,
->;
-
-#[cfg(feature = "unittests")]
-pub trait MutateCopyableAny<T, U, V, const N: bool, const M: usize>: Sized {
-    unsafe fn mutate(
-        this: *mut Self,
-        val: *mut T,
-        prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        only_shrink: bool,
-    );
-}
-
-pub trait GetCopyableAnyTupleMut<T, const IP: usize>: Sized {
-    unsafe fn get(__t: Self) -> T;
-}
-
-pub trait GetCopyableAnyTupleMut_2<T, const IP: usize>: Sized {
-    unsafe fn get(__t: Self) -> T;
-}
-
-pub trait GetElementOfImplCorpusTypeMut<T, const IP: usize>: Sized {
-    unsafe fn get(__t: Self) -> T;
-}
-
-pub trait GetU8Tuple<T, const IP: usize>: Sized {
-    unsafe fn get(__t: Self) -> T;
-}
-
-pub trait GetCopyableAnyMut<T, const IP: usize, _Tp0, _Tp1>: Sized {
-    unsafe fn get(__t: Self) -> *mut T;
-}
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplStringValue, TupleOptionalOptional<OptionalStringBasicString, OptionalCopyableAny>> as Call<0, (), ()>: call(&self, i: integral_constant<usize>) -> bool = Self::call::<string, 0, string, ArbitraryImpl<i8>, ContainerDictionary<string>, optional<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>, (), OptionalCopyableAny>);
 
 #[cfg(feature = "unittests")]
 impl<
     T: Copy,
-    const REQUIRE_CUSTOM: i32,
-    Inner0: Copy,
-    Inner1: Copy,
-    Inner2: Copy,
-    Inner3: Copy,
+    const N: i32,
     U: Copy,
     V: Copy,
     W: Copy,
@@ -9305,24 +6607,339 @@ impl<
     Z: Copy,
     T2: Copy,
     T2_2: Copy,
-    const N: usize,
+    T2_3: Copy,
     const M: usize,
-> Call_7<Z, T2, T2_2, N, M, (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), ()>
-    for AggregateOfImplMutateClosure<
-        AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>,
-        tuple_4<*mut V, *mut W, *mut X, *mut Y>,
+    T2_4: Copy,
+    T2_5: Copy,
+> Call<M, T2_4, T2_5>
+    for AggregateOfImplInitWithTraversalCtxClosure_2<
+        AggregateOfImpl<T, N, SequenceContainerOfImpl<U, V, W, X, Y>, Z, T2, T2_2>,
+        T2_3,
     >
 where
-    Z: Mutate<T2, T2_2, T2_2, T2_2, T2_2, false>,
-    *mut tuple_4<Inner0, Inner1, Inner2, Inner3>: template_utils::Get<*mut Z, N, Inner0, Inner1, Inner2, Inner3, M>,
-    *mut tuple_4<*mut V, *mut W, *mut X, *mut Y>: GetCopyableAnyTupleMut<*mut T2, N>,
+    StatusOr<W>: rt::Destroy,
+    InitTraversalContext<SequenceContainerOfImpl<U, V, W, X, Y>>: rt::Destroy,
+    Ptr<T2_2>: Get<SequenceContainerOfImpl<U, V, W, X, Y>, M, SequenceContainerOfImpl<U, V, W, X, Y>, Z>,
+    SequenceContainerOfImplBase<U, V, W, X, Y>: InitWithTraversalCtxU8<W, U, V, X, Y, T2_4>,
+    Ptr<T2_3>: Get<
+            optional<W, __optional_move_base<W, __optional_destruct_base<W>>>,
+            M,
+            optional<W, __optional_move_base<W, __optional_destruct_base<W>>>,
+            T2_5,
+        >,
+    __optional_destruct_base<W>: Reset<()>,
+    Ptr<W>: ConstructAtChunkSourceChunk<Ptr<W>, W, 0, 0, false>,
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self, i: integral_constant<usize>) {
+    unsafe fn call(&self, i: integral_constant<usize>) -> bool {
+        AggregateOfImplInitWithTraversalCtxClosure_2::<
+            AggregateOfImpl<T, N, SequenceContainerOfImpl<U, V, W, X, Y>, Z, T2, T2_2>,
+            T2_3,
+        >::call::<W, M, U, V, X, Y, T2_4, T2_5>(self, i)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<const N: usize> Call<N, (), ()>
+    for AggregateOfImplInitWithTraversalCtxClosure_2<
+        AggregateOfImplI32Set,
+        TupleOptionalOptional<OptionalI32List, OptionalI32List>,
+    >
+where
+    Ptr<TupleI32SetAssociativeContainerOfImpl>: Get<
+            AssociativeContainerOfImpl<SetI32AllocatorI32, InRangeImpl<i32>, i32>,
+            N,
+            AssociativeContainerOfImpl<SetI32AllocatorI32, InRangeImpl<i32>, i32>,
+            AssociativeContainerOfImpl<SetI32AllocatorI32, InRangeImpl<i32>, i32>,
+        >,
+    Ptr<TupleOptionalOptional<OptionalI32List, OptionalI32List>>:
+        Get<OptionalI32List, N, OptionalI32List, OptionalI32List>,
+{
+    #[inline(always)]
+    unsafe fn call(&self, i: integral_constant<usize>) -> bool {
+        AggregateOfImplInitWithTraversalCtxClosure_2::<
+            AggregateOfImplI32Set,
+            TupleOptionalOptional<OptionalI32List, OptionalI32List>,
+        >::call_4::<list<i32, allocator<i32>>, N, SetI32AllocatorI32, OptionalMoveBaseI32List, OptionalI32List>(
+            self, i
+        )
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplConstructorOfClosure, TupleElementOfImplCorpusTypeOptionalTuple> as Call<0, (), ()>: call(&self, i: integral_constant<usize>) -> bool = Self::call_4::<variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>, 0, ValType, OptionalMoveBaseElementOfImplCorpusTypeVariantVariant, optional_2<bool>>);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplStringStringBasicString, TupleOptional<OptionalStringBasicString>> as Call_2: call(&self, i: integral_constant<usize>) -> bool = Self::call::<string, ArbitraryImpl<i8>, ContainerDictionary<string>, optional<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>>);
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, const N: i32, U: Copy, V: Copy, W: Copy> Call_2
+    for AggregateOfImplInitWithTraversalCtxClosure_2<
+        AggregateOfImpl1<
+            T,
+            N,
+            SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+            TupleList<list<W, allocator<W>>>,
+        >,
+        TupleOptional<
+            optional<
+                list<W, allocator<W>>,
+                __optional_move_base<list<W, allocator<W>>, __optional_destruct_base<list<W, allocator<W>>>>,
+            >,
+        >,
+    >
+where
+    StatusOr<list<W, allocator<W>>>: rt::Destroy,
+    InitTraversalContext<SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>>: rt::Destroy,
+    SequenceContainerOfImplBase<vector<U, allocator<U>>, V, list<W, allocator<W>>>:
+        InitWithTraversalCtxU8<list<W, allocator<W>>, vector<U, allocator<U>>, V, bool, optional_2<bool>, ()>,
+    __list_imp<W, allocator<W>>: DeleteNode<W, ()>,
+{
+    #[inline(always)]
+    unsafe fn call(&self, i: integral_constant<usize>) -> bool {
+        AggregateOfImplInitWithTraversalCtxClosure_2::<
+            AggregateOfImpl1<
+                T,
+                N,
+                SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+                TupleList<list<W, allocator<W>>>,
+            >,
+            TupleOptional<
+                optional<
+                    list<W, allocator<W>>,
+                    __optional_move_base<list<W, allocator<W>>, __optional_destruct_base<list<W, allocator<W>>>>,
+                >,
+            >,
+        >::call::<vector<U, allocator<U>>, V, bool, optional_2<bool>>(self, i)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplFn, TupleOptional<OptionalCopyableAnyTuple>> as Call_2: call(&self, i: integral_constant<usize>) -> bool = Self::call_fn);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplInitWithTraversalCtxClosure_2<AggregateOfImplModuleGraphSpec, TupleOptional<OptionalU8TupleList>> as Call_2: call(&self, i: integral_constant<usize>) -> bool = Self::call_module_graph_spec);
+
+pub trait BindAggregate<T>: Sized {
+    unsafe fn bind_aggregate(value: Self, p2: integral_constant<i32>) -> T;
+}
+
+#[cfg(feature = "unittests")]
+pub type AggregateOfImplMutateClosureModule =
+    AggregateOfImplMutateClosure<AggregateOfImplModule, tuple_1<Ptr<list<CopyableAny, allocator<CopyableAny>>>>>;
+
+#[cfg(feature = "unittests")]
+pub type AggregateOfImplMutateClosureSimd128Domain = AggregateOfImplMutateClosure<
+    AggregateOfImplSimd128DomainSimd128Domain,
+    tuple_4<Ptr<CopyableAny>, Ptr<CopyableAny>, Ptr<CopyableAny>, Ptr<CopyableAny>>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type AggregateOfImplMutateClosureThenSettleKind =
+    AggregateOfImplMutateClosure<AggregateOfImplU8ArbitraryImpl, tuple<Ptr<usize>, Ptr<usize>, Ptr<u8>>>;
+
+#[cfg(feature = "unittests")]
+pub type AggregateOfImplMutateClosureSimd128 = AggregateOfImplMutateClosure<
+    AggregateOfImplSimd128DomainSimd128,
+    tuple<Ptr<CopyableAny>, Ptr<CopyableAny>, Ptr<CopyableAny>>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type AggregateOfImplMutateClosureRecursionGroup = AggregateOfImplMutateClosure<
+    AggregateOfImplRecursionGroup,
+    tuple_1<Ptr<list<VariantVariant, allocator<VariantVariant>>>>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type AggregateOfImplMutateClosureConstructorOfClosure = AggregateOfImplMutateClosure<
+    AggregateOfImplConstructorOfClosure,
+    tuple_2<Ptr<variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>>, Ptr<bool>>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type AggregateOfImplMutateClosureStringU16 =
+    AggregateOfImplMutateClosure<AggregateOfImplU16, tuple<Ptr<ASTNode>, Ptr<CopyableAny>, Ptr<CopyableAny>>>;
+
+#[cfg(feature = "unittests")]
+pub type AggregateOfImplMutateClosureU8 =
+    AggregateOfImplMutateClosure<AggregateOfImplOpKind, tuple_4<Ptr<usize>, Ptr<usize>, Ptr<usize>, Ptr<u8>>>;
+
+#[cfg(feature = "unittests")]
+pub type AggregateOfImplMutateClosureFuzzBinopOp = AggregateOfImplMutateClosure<
+    AggregateOfImplSimd128DomainFuzzBinopOp,
+    tuple_4<Ptr<usize>, Ptr<usize>, Ptr<CopyableAny>, Ptr<CopyableAny>>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type AggregateOfImplMutateClosureWasmOpcode =
+    AggregateOfImplMutateClosure<AggregateOfImplFloat32, tuple<Ptr<usize>, Ptr<CopyableAny>, Ptr<CopyableAny>>>;
+
+#[cfg(feature = "unittests")]
+pub type AggregateOfImplMutateClosureI32 =
+    AggregateOfImplMutateClosure<AggregateOfImplI32ArbitraryImpl, tuple_4<Ptr<i32>, Ptr<i32>, Ptr<i32>, Ptr<i32>>>;
+
+#[cfg(feature = "unittests")]
+pub type AggregateOfImplMutateClosureFieldType = AggregateOfImplMutateClosure<
+    AggregateOfImplFieldType,
+    tuple_1<
+        Ptr<list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>>,
+    >,
+>;
+
+#[cfg(feature = "unittests")]
+pub type AggregateOfImplMutateClosureStringU8 =
+    AggregateOfImplMutateClosure<AggregateOfImplU8Domain, tuple<Ptr<ASTNode>, Ptr<CopyableAny>, Ptr<CopyableAny>>>;
+
+#[cfg(feature = "unittests")]
+pub trait MutateI8<T>: Sized {
+    unsafe fn mutate(&self, val: Ptr<T>, prng: BitGenRef, metadata: Ptr<MutationMetadata>, only_shrink: bool);
+}
+
+#[cfg(feature = "unittests")]
+pub trait Mutate<T, U, V, W, const N: bool, const M: usize>: Sized {
+    unsafe fn mutate(&self, val: Ptr<T>, prng: BitGenRef, metadata: Ptr<MutationMetadata>, only_shrink: bool);
+}
+
+#[cfg(feature = "unittests")]
+pub trait MutateMut: Sized {
+    unsafe fn mutate(&self, val: Ptr<CopyableAny>, prng: BitGenRef, metadata: Ptr<MutationMetadata>, only_shrink: bool);
+}
+
+#[cfg(feature = "unittests")]
+pub trait MutateElementOfImplCorpusType: Sized {
+    unsafe fn mutate(
+        &self,
+        val: Ptr<ElementOfImplCorpusType>,
+        prng: BitGenRef,
+        p3: Ptr<MutationMetadata>,
+        only_shrink: bool,
+    );
+}
+
+#[cfg(feature = "unittests")]
+pub trait MutateI8_2<T>: Sized {
+    unsafe fn mutate(&self, val: Ptr<T>, prng: BitGenRef, metadata: Ptr<MutationMetadata>, only_shrink: bool);
+}
+
+pub trait GetTuple_2<T, const IP: usize>: Sized {
+    unsafe fn get(__t: Self) -> Ptr<T>;
+}
+
+pub trait GetTuple<T, const IP: usize, _Tp0, _Tp1>: Sized {
+    unsafe fn get(__t: Self) -> Ptr<T>;
+}
+
+pub trait GetElementOfImplCorpusType_2<T, const IP: usize>: Sized {
+    unsafe fn get(__t: Self) -> Ptr<T>;
+}
+
+pub trait GetElementOfImplCorpusType<T, const IP: usize>: Sized {
+    unsafe fn get(__t: Self) -> Ptr<T>;
+}
+
+pub trait GetU8Tuple<T, const IP: usize>: Sized {
+    unsafe fn get(__t: Self) -> Ptr<T>;
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, Inner2: Copy, Inner3: Copy, U: Copy, V: Copy> Call_22
+    for AggregateOfImplMutateClosure<
+        AggregateOfImpl4<
+            T,
+            { RequireCustomCorpusType::No as i32 },
+            ArbitraryImpl<i32>,
+            ArbitraryImpl<i32>,
+            Inner2,
+            Inner3,
+        >,
+        tuple_4<Ptr<i32>, Ptr<i32>, Ptr<U>, Ptr<V>>,
+    >
+{
+    #[inline(always)]
+    unsafe fn call(&self, i: integral_constant<usize>) {
         AggregateOfImplMutateClosure::<
-            AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>,
-            tuple_4<*mut V, *mut W, *mut X, *mut Y>,
-        >::call::<Z, T2, T2_2, N, M>(this, i)
+            AggregateOfImpl4<
+                T,
+                { RequireCustomCorpusType::No as i32 },
+                ArbitraryImpl<i32>,
+                ArbitraryImpl<i32>,
+                Inner2,
+                Inner3,
+            >,
+            tuple_4<Ptr<i32>, Ptr<i32>, Ptr<U>, Ptr<V>>,
+        >::call_usize(self, i)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<const N: usize> Call_27<N, (), (), false, 0> for AggregateOfImplMutateClosureSimd128
+where
+    Ptr<TupleSimd128DomainDomain>: GetI8<Domain<Simd128>, N, Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>,
+    Ptr<tuple<Ptr<CopyableAny>, Ptr<CopyableAny>, Ptr<CopyableAny>>>: GetTuple_2<CopyableAny, N>,
+{
+    #[inline(always)]
+    unsafe fn call(&self, i: integral_constant<usize>) { AggregateOfImplMutateClosureSimd128::call::<N>(self, i) }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplMutateClosureSimd128Domain as Call_22: call(&self, i: integral_constant<usize>) = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplMutateClosure<AggregateOfImplStringValue, tuple_2<Ptr<string>, Ptr<CopyableAny>>> as Call_23<0>: call(&self, i: integral_constant<usize>) = Self::call::<0, SequenceContainerOfImplI8ArbitraryImpl, string, ArbitraryImpl<i8>, ContainerDictionary<string>, optional<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>, false>);
+
+#[cfg(feature = "unittests")]
+impl<const N: usize> Call_23<N> for AggregateOfImplMutateClosure<AggregateOfImplI32Set, TupleI32List>
+where
+    Ptr<TupleI32SetAssociativeContainerOfImpl>: Get<
+            AssociativeContainerOfImpl<SetI32AllocatorI32, InRangeImpl<i32>, i32>,
+            N,
+            AssociativeContainerOfImpl<SetI32AllocatorI32, InRangeImpl<i32>, i32>,
+            AssociativeContainerOfImpl<SetI32AllocatorI32, InRangeImpl<i32>, i32>,
+        >,
+    Ptr<TupleI32List>:
+        GetTuple<list<i32, allocator<i32>>, N, Ptr<list<i32, allocator<i32>>>, Ptr<list<i32, allocator<i32>>>>,
+{
+    #[inline(always)]
+    unsafe fn call(&self, i: integral_constant<usize>) {
+        AggregateOfImplMutateClosure::<AggregateOfImplI32Set, TupleI32List>::call::<
+            N,
+            AssociativeContainerOfImpl<SetI32AllocatorI32, InRangeImpl<i32>, i32>,
+            SetI32AllocatorI32,
+            InRangeImpl<i32>,
+            bool,
+            optional_2<bool>,
+            { ContainerOfImplBaseI32Allocator::CONTAINER_HAS_MEMORY_DICT },
+        >(self, i)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<
+    T: Copy,
+    const N: i32,
+    U: Copy,
+    V: Copy,
+    W: Copy,
+    X: Copy,
+    Y: Copy,
+    Z: Copy,
+    T2: Copy,
+    T2_2: Copy,
+    T2_3: Copy,
+    const M: usize,
+> Call_23<M>
+    for AggregateOfImplMutateClosure<
+        AggregateOfImpl<T, N, SequenceContainerOfImpl<U, V, W, X, Y>, Z, T2, T2_2>,
+        tuple_2<Ptr<W>, Ptr<T2_3>>,
+    >
+where
+    Ptr<T2_2>: Get<SequenceContainerOfImpl<U, V, W, X, Y>, M, SequenceContainerOfImpl<U, V, W, X, Y>, Z>,
+    ContainerOfImplBase<SequenceContainerOfImpl<U, V, W, X, Y>, U, V, W, X, Y>: Mutate<W, (), (), (), false, 0>,
+    Ptr<tuple_2<Ptr<W>, Ptr<T2_3>>>: GetTuple<W, M, Ptr<W>, Ptr<T2_3>>,
+{
+    #[inline(always)]
+    unsafe fn call(&self, i: integral_constant<usize>) {
+        AggregateOfImplMutateClosure::<
+            AggregateOfImpl<T, N, SequenceContainerOfImpl<U, V, W, X, Y>, Z, T2, T2_2>,
+            tuple_2<Ptr<W>, Ptr<T2_3>>,
+        >::call::<M, SequenceContainerOfImpl<U, V, W, X, Y>, U, V, X, Y, false>(self, i)
     }
 }
 
@@ -9338,379 +6955,382 @@ impl<
     X: Copy,
     Y: Copy,
     Z: Copy,
+    T2: Copy,
     const N: usize,
-> Call_4<Y, Z, (), (), 0, (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), N>
-    for AggregateOfImplMutateClosure<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>, tuple_2<*mut W, *mut X>>
-where
-    Y: Mutate<Z, (), (), (), (), false>,
-    *mut V: GetCopyableAny<*mut Y, N, Inner0, Inner1>,
-    *mut tuple_2<*mut W, *mut X>: GetCopyableAnyMut<Z, N, *mut W, *mut X>,
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, i: integral_constant<usize>) {
-        AggregateOfImplMutateClosure::<AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>, tuple_2<*mut W, *mut X>>::call::<Y, Z, N>(this, i)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, Inner2: Copy, U: Copy, V: Copy, W: Copy>
-    Call_6<(), (), (), (), 0, (), (), (), 0>
+    T2_2: Copy,
+    T2_3: Copy,
+    const M: bool,
+    const K: usize,
+> Call_27<N, T2_2, T2_3, M, K>
     for AggregateOfImplMutateClosure<
-        AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>,
-        tuple::tuple<*mut U, *mut V, *mut W>,
+        AggregateOfImpl3<
+            T,
+            REQUIRE_CUSTOM,
+            Inner0,
+            Inner1,
+            SequenceContainerOfImpl<vector<U, allocator<U>>, V, W, X, Y>,
+            Z,
+            T2,
+            W,
+        >,
+        tuple<Ptr<Z>, Ptr<T2>, Ptr<W>>,
     >
 where
-    Inner0: Mutate<U, (), (), (), (), false>,
+    ContainerOfImplBase<
+        SequenceContainerOfImpl<vector<U, allocator<U>>, V, W, X, Y>,
+        vector<U, allocator<U>>,
+        V,
+        W,
+        X,
+        Y,
+    >: Mutate<W, (), T2_2, T2_3, M, K>,
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self, i: integral_constant<usize>) {
+    unsafe fn call(&self, i: integral_constant<usize>) {
         AggregateOfImplMutateClosure::<
-            AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>,
-            tuple::tuple<*mut U, *mut V, *mut W>,
-        >::call(this, i)
+            AggregateOfImpl3<
+                T,
+                REQUIRE_CUSTOM,
+                Inner0,
+                Inner1,
+                SequenceContainerOfImpl<vector<U, allocator<U>>, V, W, X, Y>,
+                Z,
+                T2,
+                W,
+            >,
+            tuple<Ptr<Z>, Ptr<T2>, Ptr<W>>,
+        >::call::<N, T2_2, T2_3, M, K>(self, i)
     }
 }
 
-pub trait BindAggregate<T>: Sized {
-    unsafe fn bind_aggregate(value: Self, p2: integral_constant<i32>) -> T;
-}
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplMutateClosure<AggregateOfImplI32, tuple_1<Ptr<i32>>> as Call_12<(), ()>: call(&self, i: integral_constant<usize>) = Self::call_usize);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplMutateClosure<AggregateOfImplI32InRangeImplSimd128, TupleCopyableAnyTuple> as Call_22: call(&self, i: integral_constant<usize>) = Self::call_bool_simd128_2);
 
 #[cfg(feature = "unittests")]
-impl<U: Copy, T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, V: Copy, W: Copy, X: Copy>
-    UpdateMemoryDictionary<U, W, X, 0, 0> for AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>
+impl<T: Copy, U: Copy, V: Copy, Inner0: Copy, W: Copy> Call_27<0, (), (), false, 0>
+    for AggregateOfImplMutateClosure<
+        AggregateOfImpl3<tuple<T, U, V>, { RequireCustomCorpusType::No as i32 }, Inner0, Domain<U>, Domain<V>, W>,
+        tuple<Ptr<W>, Ptr<CopyableAny>, Ptr<CopyableAny>>,
+    >
 where
-    *const U: BindAggregate<tuple_2_2<*const W, *const X>>,
+    Domain<U>: MutateMut,
 {
     #[inline(always)]
-    unsafe fn update_memory_dictionary(this: *mut Self, val: *const U, cmp_tables: *const TablesOfRecentCompares) {
-        AggregateOfImpl::<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>::update_memory_dictionary::<W, X>(
-            this, val, cmp_tables,
-        )
+    unsafe fn call(&self, i: integral_constant<usize>) {
+        AggregateOfImplMutateClosure::<
+            AggregateOfImpl3<tuple<T, U, V>, { RequireCustomCorpusType::No as i32 }, Inner0, Domain<U>, Domain<V>, W>,
+            tuple<Ptr<W>, Ptr<CopyableAny>, Ptr<CopyableAny>>,
+        >::call(self, i)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplDriverActionSpec as UpdateMemoryDictionary<TupleU8ListTupleU8, (), (), 0, 0>: update_memory_dictionary(this: *mut Self, val: *const TupleU8ListTupleU8, cmp_tables: *const TablesOfRecentCompares) = Self::update_memory_dictionary);
+rt::forward!(AggregateOfImplMutateClosure<AggregateOfImplStringStringBasicString, tuple_1<Ptr<string>>> as Call_12<(), ()>: call(&self, i: integral_constant<usize>) = Self::call::<string, ArbitraryImpl<i8>, ContainerDictionary<string>, optional<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>, (), ()>);
 
 #[cfg(feature = "unittests")]
-pub trait UpdateMemoryDictionary<T, U, V, const N: usize, const M: i32>: Sized {
-    unsafe fn update_memory_dictionary(
-        this: *mut Self,
-        corpus_value: *const T,
-        cmp_tables: *const TablesOfRecentCompares,
-    );
+impl<T: Copy, const N: i32, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy> Call_12<X, Y>
+    for AggregateOfImplMutateClosure<
+        AggregateOfImpl1<
+            T,
+            N,
+            SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+            TupleList<list<W, allocator<W>>>,
+        >,
+        tuple_1<Ptr<list<W, allocator<W>>>>,
+    >
+where
+    __list_imp<W, allocator<W>>: DeleteNode<W, ()>,
+    SequenceContainerOfImplBase<vector<U, allocator<U>>, V, list<W, allocator<W>>>: GrowOne<W> + MutateElement<W, X, Y>,
+{
+    #[inline(always)]
+    unsafe fn call(&self, i: integral_constant<usize>) {
+        AggregateOfImplMutateClosure::<
+            AggregateOfImpl1<
+                T,
+                N,
+                SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+                TupleList<list<W, allocator<W>>>,
+            >,
+            tuple_1<Ptr<list<W, allocator<W>>>>,
+        >::call::<vector<U, allocator<U>>, V, bool, optional_2<bool>, X, Y>(self, i)
+    }
 }
+
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplMutateClosure<AggregateOfImplFn, tuple_1<Ptr<TupleCopyableAny>>> as Call_12<(), ()>: call(&self, i: integral_constant<usize>) = Self::call_value);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplMutateClosure<AggregateOfImplModuleGraphSpec, tuple_1<Ptr<TupleU8ListTupleU8>>> as Call_12<(), ()>: call(&self, i: integral_constant<usize>) = Self::call_yes);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplMutateClosureFuzzBinopOp as Call_22: call(&self, i: integral_constant<usize>) = Self::call_fuzz_binop_op);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplMutateClosure<AggregateOfImplYes, tuple_1<Ptr<TupleElementOfImplCorpusTypeVariantVariant>>> as Call_12<(), ()>: call(&self, i: integral_constant<usize>) = Self::call_constructor_of_closure_one_of_impl);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplMutateClosureConstructorOfClosure as Call_23<0>: call(&self, i: integral_constant<usize>) = Self::call_constructor_of_closure);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplMutateClosure<AggregateOfImpl_2, tuple_1<Ptr<usize>>> as Call_12<(), ()>: call(&self, i: integral_constant<usize>) = Self::call_num_type);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplSimd128 as UpdateMemoryDictionary<TupleCopyableAnyCopyableAny>: update_memory_dictionary(&self, val: Ptr<TupleCopyableAnyCopyableAny>, cmp_tables: Ptr<TablesOfRecentCompares>) = Self::update_memory_dictionary_simd128);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplStringValue as UpdateMemoryDictionary<TupleStringBasicStringCopyableAny>: update_memory_dictionary(&self, val: Ptr<TupleStringBasicStringCopyableAny>, cmp_tables: Ptr<TablesOfRecentCompares>) = Self::update_memory_dictionary_string_pair);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplStringStringSequenceContainerOfImpl as UpdateMemoryDictionary<TupleStringBasicStringString>: update_memory_dictionary(&self, val: Ptr<TupleStringBasicStringString>, cmp_tables: Ptr<TablesOfRecentCompares>) = Self::update_memory_dictionary_string_tuple);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplI32Vector as UpdateMemoryDictionary<TupleI32VectorI32>: update_memory_dictionary(&self, val: Ptr<TupleI32VectorI32>, cmp_tables: Ptr<TablesOfRecentCompares>) = Self::update_memory_dictionary_i32);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplWasmOpcode as UpdateMemoryDictionary<TupleElementOfImplCorpusTypeCopyableAny>: update_memory_dictionary(&self, val: Ptr<TupleElementOfImplCorpusTypeCopyableAny>, cmp_tables: Ptr<TablesOfRecentCompares>) = Self::update_memory_dictionary_wasm_opcode);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplDriverActionKind as UpdateMemoryDictionary<TupleElementOfImplCorpusTypeU8>: update_memory_dictionary(&self, val: Ptr<TupleElementOfImplCorpusTypeU8>, cmp_tables: Ptr<TablesOfRecentCompares>) = Self::update_memory_dictionary_driver_action_spec);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplU8 as UpdateMemoryDictionary<TupleU8ElementOfImplCorpusType>: update_memory_dictionary(&self, val: Ptr<TupleU8ElementOfImplCorpusType>, cmp_tables: Ptr<TablesOfRecentCompares>) = Self::update_memory_dictionary_edge_spec);
 
 #[cfg(feature = "unittests")]
 pub type UpdateMemoryDictionaryClosureModule =
-    UpdateMemoryDictionaryClosure<AggregateOfImplModule, tuple_1<*const list<CopyableAny, allocator<CopyableAny>>>>;
+    UpdateMemoryDictionaryClosure<AggregateOfImplModule, tuple_1<Ptr<list<CopyableAny, allocator<CopyableAny>>>>>;
 
 #[cfg(feature = "unittests")]
 pub type UpdateMemoryDictionaryClosureSimd128Domain = UpdateMemoryDictionaryClosure<
     AggregateOfImplSimd128DomainSimd128Domain,
-    tuple_4<*const CopyableAny, *const CopyableAny, *const CopyableAny, *const CopyableAny>,
+    tuple_4<Ptr<CopyableAny>, Ptr<CopyableAny>, Ptr<CopyableAny>, Ptr<CopyableAny>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type UpdateMemoryDictionaryClosureThenSettleKind = UpdateMemoryDictionaryClosure<
-    AggregateOfImplU8ArbitraryImpl,
-    tuple::tuple<*const ElementOfImplCorpusType, *const ElementOfImplCorpusType, *const u8>,
->;
+pub type UpdateMemoryDictionaryClosureThenSettleKind =
+    UpdateMemoryDictionaryClosure<AggregateOfImplU8ArbitraryImpl, tuple<Ptr<usize>, Ptr<usize>, Ptr<u8>>>;
 
 #[cfg(feature = "unittests")]
 pub type UpdateMemoryDictionaryClosureSimd128 = UpdateMemoryDictionaryClosure<
     AggregateOfImplSimd128DomainSimd128,
-    tuple::tuple<*const CopyableAny, *const CopyableAny, *const CopyableAny>,
+    tuple<Ptr<CopyableAny>, Ptr<CopyableAny>, Ptr<CopyableAny>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type UpdateMemoryDictionaryClosureRecursionGroup = UpdateMemoryDictionaryClosure<
     AggregateOfImplRecursionGroup,
-    tuple_1<*const list<VariantVariant, allocator<VariantVariant>>>,
+    tuple_1<Ptr<list<VariantVariant, allocator<VariantVariant>>>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type UpdateMemoryDictionaryClosureConstructorOfClosure = UpdateMemoryDictionaryClosure<
     AggregateOfImplConstructorOfClosure,
-    tuple_2_2<*const variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>, *const bool>,
+    tuple_2<Ptr<variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>>, Ptr<bool>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type UpdateMemoryDictionaryClosureStringU16 = UpdateMemoryDictionaryClosure<
-    AggregateOfImplU16,
-    tuple::tuple<*const ASTNode, *const CopyableAny, *const CopyableAny>,
->;
+pub type UpdateMemoryDictionaryClosureStringU16 =
+    UpdateMemoryDictionaryClosure<AggregateOfImplU16, tuple<Ptr<ASTNode>, Ptr<CopyableAny>, Ptr<CopyableAny>>>;
 
 #[cfg(feature = "unittests")]
-pub type UpdateMemoryDictionaryClosureU8 = UpdateMemoryDictionaryClosure<
-    AggregateOfImplOpKind,
-    tuple_4<*const ElementOfImplCorpusType, *const ElementOfImplCorpusType, *const ElementOfImplCorpusType, *const u8>,
->;
+pub type UpdateMemoryDictionaryClosureU8 =
+    UpdateMemoryDictionaryClosure<AggregateOfImplOpKind, tuple_4<Ptr<usize>, Ptr<usize>, Ptr<usize>, Ptr<u8>>>;
 
 #[cfg(feature = "unittests")]
 pub type UpdateMemoryDictionaryClosureFuzzBinopOp = UpdateMemoryDictionaryClosure<
     AggregateOfImplSimd128DomainFuzzBinopOp,
-    tuple_4<*const ElementOfImplCorpusType, *const ElementOfImplCorpusType, *const CopyableAny, *const CopyableAny>,
+    tuple_4<Ptr<usize>, Ptr<usize>, Ptr<CopyableAny>, Ptr<CopyableAny>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type UpdateMemoryDictionaryClosureWasmOpcode = UpdateMemoryDictionaryClosure<
-    AggregateOfImplFloat32,
-    tuple::tuple<*const ElementOfImplCorpusType, *const CopyableAny, *const CopyableAny>,
->;
+pub type UpdateMemoryDictionaryClosureWasmOpcode =
+    UpdateMemoryDictionaryClosure<AggregateOfImplFloat32, tuple<Ptr<usize>, Ptr<CopyableAny>, Ptr<CopyableAny>>>;
 
 #[cfg(feature = "unittests")]
-pub type UpdateMemoryDictionaryClosureI32 = UpdateMemoryDictionaryClosure<
-    AggregateOfImplI32ArbitraryImpl,
-    tuple_4<*const i32, *const i32, *const i32, *const i32>,
->;
+pub type UpdateMemoryDictionaryClosureI32 =
+    UpdateMemoryDictionaryClosure<AggregateOfImplI32ArbitraryImpl, tuple_4<Ptr<i32>, Ptr<i32>, Ptr<i32>, Ptr<i32>>>;
 
 #[cfg(feature = "unittests")]
 pub type UpdateMemoryDictionaryClosureFieldType = UpdateMemoryDictionaryClosure<
     AggregateOfImplFieldType,
     tuple_1<
-        *const list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
+        Ptr<list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>>,
     >,
 >;
 
 #[cfg(feature = "unittests")]
-pub type UpdateMemoryDictionaryClosureStringU8 = UpdateMemoryDictionaryClosure<
-    AggregateOfImplU8Domain,
-    tuple::tuple<*const ASTNode, *const CopyableAny, *const CopyableAny>,
->;
-
-pub trait GetCopyableAnyTupleMut_3<T, const IP: usize>: Sized {
-    unsafe fn get(__t: Self) -> *const T;
-}
+pub type UpdateMemoryDictionaryClosureStringU8 =
+    UpdateMemoryDictionaryClosure<AggregateOfImplU8Domain, tuple<Ptr<ASTNode>, Ptr<CopyableAny>, Ptr<CopyableAny>>>;
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, Inner0: Copy, U: Copy, V: Copy, const N: usize>
-    CallWith3Values_2<
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        N,
-        0,
-    >
+rt::forward!(UpdateMemoryDictionaryClosureI32 as CallWith3Values_4: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
+#[cfg(feature = "unittests")]
+rt::forward!(UpdateMemoryDictionaryClosure<AggregateOfImplSimd128, tuple_2<Ptr<CopyableAny>, Ptr<CopyableAny>>> as CallWithUsize_10<0>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args_simd128);
+#[cfg(feature = "unittests")]
+rt::forward!(UpdateMemoryDictionaryClosureSimd128 as CallWith2Values_7: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call_with_3_args);
+#[cfg(feature = "unittests")]
+rt::forward!(UpdateMemoryDictionaryClosureSimd128Domain as CallWith3Values_4: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
+#[cfg(feature = "unittests")]
+rt::forward!(UpdateMemoryDictionaryClosure<AggregateOfImplStringValue, tuple_2<Ptr<string>, Ptr<CopyableAny>>> as CallWithUsize_10<0>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args_string_pair);
+#[cfg(feature = "unittests")]
+rt::forward!(UpdateMemoryDictionaryClosure<AggregateOfImplU8SequenceContainerOfImplBool, TupleI32I32> as CallWith3Values_4: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
+#[cfg(feature = "unittests")]
+rt::forward!(UpdateMemoryDictionaryClosure<AggregateOfImplU8SequenceContainerOfImplI32, TupleI32I32_2> as CallWith2Values_7: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call_with_3_args);
+#[cfg(feature = "unittests")]
+rt::forward!(UpdateMemoryDictionaryClosure<AggregateOfImplI32, tuple_1<Ptr<i32>>> as Call_25: call(&self, i: integral_constant<usize>) = Self::call_with_arg);
+#[cfg(feature = "unittests")]
+rt::forward!(UpdateMemoryDictionaryClosure<AggregateOfImplI32InRangeImplSimd128, TupleCopyableAnyTuple> as CallWith3Values_4: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
+#[cfg(feature = "unittests")]
+rt::forward!(UpdateMemoryDictionaryClosure<AggregateOfImplStringStringSequenceContainerOfImpl, tuple_2<Ptr<string>, Ptr<string>>> as CallWithUsize_10<0>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args_string_tuple);
+
+#[cfg(feature = "unittests")]
+impl<T: Copy> CallWith2Values_7
     for UpdateMemoryDictionaryClosure<
-        AggregateOfImpl4<array<T, 4>, { RequireCustomCorpusType::No as i32 }, Inner0, Inner0, Inner0, Inner0, U>,
-        tuple_4<*const V, *const V, *const V, *const V>,
+        AggregateOfImpl3<
+            tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+            { RequireCustomCorpusType::No as i32 },
+            InGrammarImpl,
+            Domain<Flags<i32, i32, i32>>,
+            Domain<vector<T, allocator<T>>>,
+            ASTNode,
+        >,
+        tuple<Ptr<ASTNode>, Ptr<CopyableAny>, Ptr<CopyableAny>>,
     >
-where
-    Inner0: UpdateMemoryDictionary<V, (), (), 0, 0>,
-    *mut tuple_4<Inner0, Inner0, Inner0, Inner0>: template_utils::Get<*mut Inner0, 0, Inner0, Inner0, Inner0, Inner0, 0>
-        + template_utils::Get<*mut Inner0, 1, Inner0, Inner0, Inner0, Inner0, 0>
-        + template_utils::Get<*mut Inner0, 2, Inner0, Inner0, Inner0, Inner0, 0>
-        + template_utils::Get<*mut Inner0, 3, Inner0, Inner0, Inner0, Inner0, N>,
 {
     #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        i: integral_constant<usize>,
-        i_2: integral_constant<usize>,
-        i_3: integral_constant<usize>,
-        i_4: integral_constant<usize>,
-    ) {
+    unsafe fn call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) {
         UpdateMemoryDictionaryClosure::<
-            AggregateOfImpl4<array<T, 4>, { RequireCustomCorpusType::No as i32 }, Inner0, Inner0, Inner0, Inner0, U>,
-            tuple_4<*const V, *const V, *const V, *const V>,
-        >::call_with_4_args::<N>(this, i, i_2, i_3, i_4)
+            AggregateOfImpl3<
+                tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+                { RequireCustomCorpusType::No as i32 },
+                InGrammarImpl,
+                Domain<Flags<i32, i32, i32>>,
+                Domain<vector<T, allocator<T>>>,
+                ASTNode,
+            >,
+            tuple<Ptr<ASTNode>, Ptr<CopyableAny>, Ptr<CopyableAny>>,
+        >::call_with_3_args(self, i, i_2, i_3)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(UpdateMemoryDictionaryClosure<AggregateOfImplU8InRangeImplU8, tuple_16<*const u8>> as CallWith15Values: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>, i_6: integral_constant<usize>, i_7: integral_constant<usize>, i_8: integral_constant<usize>, i_9: integral_constant<usize>, i_10: integral_constant<usize>, i_11: integral_constant<usize>, i_12: integral_constant<usize>, i_13: integral_constant<usize>, i_14: integral_constant<usize>, i_15: integral_constant<usize>, i_16: integral_constant<usize>) = Self::call_with_16_args);
+rt::forward!(UpdateMemoryDictionaryClosure<AggregateOfImplStringStringBasicString, tuple_1<Ptr<string>>> as Call_25: call(&self, i: integral_constant<usize>) = Self::call_with_arg);
 #[cfg(feature = "unittests")]
-rt::forward!(UpdateMemoryDictionaryClosure<AggregateOfImplU8SequenceContainerOfImplBool, TupleI32I32> as CallWith3Values_2<(), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), 0, 0>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
+rt::forward!(UpdateMemoryDictionaryClosure<AggregateOfImplI32Vector, TupleI32Vector> as CallWithUsize_10<0>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args_i32);
 #[cfg(feature = "unittests")]
-rt::forward!(UpdateMemoryDictionaryClosure<AggregateOfImplI32InRangeImplSimd128, TupleCopyableAnyTuple> as CallWith3Values_2<(), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), 0, 0>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
+rt::forward!(UpdateMemoryDictionaryClosure<AggregateOfImplModuleGraphSpec, tuple_1<Ptr<TupleU8ListTupleU8>>> as Call_25: call(&self, i: integral_constant<usize>) = Self::call_with_arg);
 #[cfg(feature = "unittests")]
-rt::forward!(UpdateMemoryDictionaryClosure<AggregateOfImplI32InRangeImplWasmOpcode, TupleElementOfImplCorpusTypeCopyableAnyTuple> as CallWith3Values_2<(), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), 0, 0>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
+rt::forward!(UpdateMemoryDictionaryClosure<AggregateOfImplI32InRangeImplWasmOpcode, TupleElementOfImplCorpusTypeCopyableAnyTuple> as CallWith3Values_4: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
 #[cfg(feature = "unittests")]
-rt::forward!(UpdateMemoryDictionaryClosure<AggregateOfImplWasmOpcodeElementOfImplSimd128, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8> as CallWith11Values: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>, i_6: integral_constant<usize>, i_7: integral_constant<usize>, i_8: integral_constant<usize>, i_9: integral_constant<usize>, i_10: integral_constant<usize>, i_11: integral_constant<usize>, i_12: integral_constant<usize>) = Self::call_with_12_args);
+rt::forward!(UpdateMemoryDictionaryClosureWasmOpcode as CallWith2Values_7: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call_with_3_args);
 #[cfg(feature = "unittests")]
-rt::forward!(UpdateMemoryDictionaryClosure<AggregateOfImplWasmOpcodeElementOfImplWasmOpcode, TupleElementOfImplCorpusTypeElementOfImplCorpusType> as CallWith8Values: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>, i_6: integral_constant<usize>, i_7: integral_constant<usize>, i_8: integral_constant<usize>, i_9: integral_constant<usize>) = Self::call_with_9_args);
+rt::forward!(UpdateMemoryDictionaryClosure<AggregateOfImplWasmOpcode, tuple_2<Ptr<usize>, Ptr<CopyableAny>>> as CallWithUsize_10<0>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args_wasm_opcode);
 #[cfg(feature = "unittests")]
-rt::forward!(UpdateMemoryDictionaryClosure<AggregateOfImplU8InRangeImplSourceModuleSpec, TupleU8List> as CallWith4Values: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>) = Self::call_with_5_args);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplI32ArbitraryImpl as GetPrinter<AggregatePrinter<AggregateOfImplI32ArbitraryImpl, TupleI32ArbitraryImplI32ArbitraryImpl>>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplI32ArbitraryImpl, TupleI32ArbitraryImplI32ArbitraryImpl> = Self::get_printer);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8InRangeImplU8 as GetPrinter<AggregatePrinter<AggregateOfImplU8InRangeImplU8, tuple_16<InRangeImpl<u8>>>>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplU8InRangeImplU8, tuple_16<InRangeImpl<u8>>> = Self::get_printer);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplSimd128 as GetPrinter<AggregatePrinter<AggregateOfImplSimd128, TupleSimd128Domain>>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplSimd128, TupleSimd128Domain> = Self::get_printer);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplSimd128DomainSimd128 as GetPrinter<AggregatePrinter<AggregateOfImplSimd128DomainSimd128, TupleSimd128DomainDomain>>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplSimd128DomainSimd128, TupleSimd128DomainDomain> = Self::get_printer);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplSimd128DomainSimd128Domain as GetPrinter<AggregatePrinter<AggregateOfImplSimd128DomainSimd128Domain, TupleSimd128DomainDomainDomain>>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplSimd128DomainSimd128Domain, TupleSimd128DomainDomainDomain> = Self::get_printer);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplStringValue as GetPrinter<AggregatePrinter<AggregateOfImplStringValue, TupleStringArbitraryImplValue>>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplStringValue, TupleStringArbitraryImplValue> = Self::get_printer);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8SequenceContainerOfImplBool as GetPrinter<AggregatePrinter<AggregateOfImplU8SequenceContainerOfImplBool, TupleI32ArbitraryImplBool>>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplU8SequenceContainerOfImplBool, TupleI32ArbitraryImplBool> = Self::get_printer);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8SequenceContainerOfImplI32 as GetPrinter<AggregatePrinter<AggregateOfImplU8SequenceContainerOfImplI32, TupleI32ArbitraryImplI32>>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplU8SequenceContainerOfImplI32, TupleI32ArbitraryImplI32> = Self::get_printer);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplI32 as GetPrinter_3<TupleInRangeImpl<InRangeImpl<i32>>>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplI32, TupleInRangeImpl<InRangeImpl<i32>>> = Self::get_printer);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplI32InRangeImplSimd128 as GetPrinter<AggregatePrinter<AggregateOfImplI32InRangeImplSimd128, TupleSimd128AggregateOfImpl>>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplI32InRangeImplSimd128, TupleSimd128AggregateOfImpl> = Self::get_printer);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplI32Set as GetPrinter<AggregatePrinter<AggregateOfImplI32Set, TupleI32SetAssociativeContainerOfImpl>>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplI32Set, TupleI32SetAssociativeContainerOfImpl> = Self::get_printer);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplStringStringSequenceContainerOfImpl as GetPrinter<AggregatePrinter<AggregateOfImplStringStringSequenceContainerOfImpl, TupleSequenceContainerOfImpl<SequenceContainerOfImplI8InRangeImpl>>>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplStringStringSequenceContainerOfImpl, TupleSequenceContainerOfImpl<SequenceContainerOfImplI8InRangeImpl>> = Self::get_printer);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8Domain as GetPrinter<AggregatePrinter<AggregateOfImplU8Domain, TuplePatternNodeU8>>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplU8Domain, TuplePatternNodeU8> = Self::get_printer);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU16 as GetPrinter<AggregatePrinter<AggregateOfImplU16, TuplePatternNodeU16>>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplU16, TuplePatternNodeU16> = Self::get_printer);
+rt::forward!(UpdateMemoryDictionaryClosureFuzzBinopOp as CallWith3Values_4: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
 
 #[cfg(feature = "unittests")]
-impl<Inner0: Copy, T: Copy, U: Copy>
-    GetPrinter<
-        AggregatePrinter<
-            AggregateOfImpl1<TupleStringBasicStringI8, { RequireCustomCorpusType::No as i32 }, Inner0, T, U>,
-            U,
-        >,
-    > for AggregateOfImpl1<TupleStringBasicStringI8, { RequireCustomCorpusType::No as i32 }, Inner0, T, U>
+impl<T: Copy, Inner0: Copy, Inner1: Copy, U: Copy, V: Copy, W: Copy, X: Copy, const N: usize> CallWithUsize_10<N>
+    for UpdateMemoryDictionaryClosure<
+        AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, Inner1, U, V>,
+        tuple_2<Ptr<W>, Ptr<X>>,
+    >
+where
+    Ptr<V>: Get<ArbitraryImpl<u8>, N, Inner0, Inner1>,
+    Ptr<tuple_2<Ptr<W>, Ptr<X>>>: GetTuple<u8, N, Ptr<W>, Ptr<X>>,
+{
+    #[inline(always)]
+    unsafe fn call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) {
+        UpdateMemoryDictionaryClosure::<
+            AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, Inner1, U, V>,
+            tuple_2<Ptr<W>, Ptr<X>>,
+        >::call_with_2_args::<N>(self, i, i_2)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(UpdateMemoryDictionaryClosureU8 as CallWith3Values_4: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
+#[cfg(feature = "unittests")]
+rt::forward!(UpdateMemoryDictionaryClosureThenSettleKind as CallWith2Values_7: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call_with_3_args);
+#[cfg(feature = "unittests")]
+rt::forward!(UpdateMemoryDictionaryClosure<AggregateOfImplYes, tuple_1<Ptr<TupleElementOfImplCorpusTypeVariantVariant>>> as Call_25: call(&self, i: integral_constant<usize>) = Self::call_with_arg);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplI32ArbitraryImpl as GetPrinter_3<ArbitraryImpl<i32>, ArbitraryImpl<i32>, ArbitraryImpl<i32>, ArbitraryImpl<i32>>: get_printer(&self) -> AggregatePrinter<AggregateOfImplI32ArbitraryImpl, TupleI32ArbitraryImplI32ArbitraryImpl> = Self::get_printer);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplSimd128 as GetPrinter<TupleSimd128Domain>: get_printer(&self) -> AggregatePrinter<AggregateOfImplSimd128, TupleSimd128Domain> = Self::get_printer);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplSimd128DomainSimd128 as GetPrinter_4<Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>: get_printer(&self) -> AggregatePrinter<AggregateOfImplSimd128DomainSimd128, TupleSimd128DomainDomain> = Self::get_printer);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplSimd128DomainSimd128Domain as GetPrinter_3<Domain<Simd128>, Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>: get_printer(&self) -> AggregatePrinter<AggregateOfImplSimd128DomainSimd128Domain, TupleSimd128DomainDomainDomain> = Self::get_printer);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplStringValue as GetPrinter<TupleStringArbitraryImplValue>: get_printer(&self) -> AggregatePrinter<AggregateOfImplStringValue, TupleStringArbitraryImplValue> = Self::get_printer);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplU8SequenceContainerOfImplBool as GetPrinter_3<ArbitraryImpl<i32>, ArbitraryImpl<i32>, SequenceContainerOfImplU8, ArbitraryImplBool>: get_printer(&self) -> AggregatePrinter<AggregateOfImplU8SequenceContainerOfImplBool, TupleI32ArbitraryImplBool> = Self::get_printer);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplU8SequenceContainerOfImplI32 as GetPrinter_4<ArbitraryImpl<i32>, ArbitraryImpl<i32>, SequenceContainerOfImplU8>: get_printer(&self) -> AggregatePrinter<AggregateOfImplU8SequenceContainerOfImplI32, TupleI32ArbitraryImplI32> = Self::get_printer);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplI32 as GetPrinter_2<TupleInRangeImpl<InRangeImpl<i32>>>: get_printer(&self) -> AggregatePrinter<AggregateOfImplI32, TupleInRangeImpl<InRangeImpl<i32>>> = Self::get_printer);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplI32InRangeImplSimd128 as GetPrinter_3<AggregateOfImplSimd128DomainSimd128Domain, Domain<FuzzExtMulPairwiseTree>, InRangeImpl<i32>, ArbitraryImplBool>: get_printer(&self) -> AggregatePrinter<AggregateOfImplI32InRangeImplSimd128, TupleSimd128AggregateOfImpl> = Self::get_printer);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplI32Set as GetPrinter<TupleI32SetAssociativeContainerOfImpl>: get_printer(&self) -> AggregatePrinter<AggregateOfImplI32Set, TupleI32SetAssociativeContainerOfImpl> = Self::get_printer);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplStringStringSequenceContainerOfImpl as GetPrinter<TupleSequenceContainerOfImpl<SequenceContainerOfImplI8InRangeImpl>>: get_printer(&self) -> AggregatePrinter<AggregateOfImplStringStringSequenceContainerOfImpl, TupleSequenceContainerOfImpl<SequenceContainerOfImplI8InRangeImpl>> = Self::get_printer);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplU8Domain as GetPrinter_4<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<u8, allocator<u8>>>>: get_printer(&self) -> AggregatePrinter<AggregateOfImplU8Domain, TuplePatternNodeU8> = Self::get_printer);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplU16 as GetPrinter_4<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<u16, allocator<u16>>>>: get_printer(&self) -> AggregatePrinter<AggregateOfImplU16, TuplePatternNodeU16> = Self::get_printer);
+
+#[cfg(feature = "unittests")]
+impl<U: Copy, Inner0: Copy, T: Copy> GetPrinter_2<U>
+    for AggregateOfImpl1<TupleStringBasicStringI8, { RequireCustomCorpusType::No as i32 }, Inner0, T, U>
 {
     #[inline(always)]
     unsafe fn get_printer(
-        this: *const Self,
+        &self,
     ) -> AggregatePrinter<
         AggregateOfImpl1<TupleStringBasicStringI8, { RequireCustomCorpusType::No as i32 }, Inner0, T, U>,
         U,
     > {
         AggregateOfImpl1::<TupleStringBasicStringI8, { RequireCustomCorpusType::No as i32 }, Inner0, T, U>::get_printer(
-            this,
+            self,
         )
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplI32Vector as GetPrinter_2<TupleI32VectorSequenceContainerOfImpl>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplI32Vector, TupleI32VectorSequenceContainerOfImpl> = Self::get_printer);
+rt::forward!(AggregateOfImplI32Vector as GetPrinter<TupleI32VectorSequenceContainerOfImpl>: get_printer(&self) -> AggregatePrinter<AggregateOfImplI32Vector, TupleI32VectorSequenceContainerOfImpl> = Self::get_printer);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplModule as GetPrinter<AggregatePrinter<AggregateOfImplModule, TupleVector<SequenceContainerOfImplModule>>>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplModule, TupleVector<SequenceContainerOfImplModule>> = Self::get_printer);
+rt::forward!(AggregateOfImplModule as GetPrinter_2<TupleVector<SequenceContainerOfImplModule>>: get_printer(&self) -> AggregatePrinter<AggregateOfImplModule, TupleVector<SequenceContainerOfImplModule>> = Self::get_printer);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplModuleGraphSpec as GetPrinter<AggregatePrinter<AggregateOfImplModuleGraphSpec, TupleAggregateOfImpl<AggregateOfImplDriverActionSpec>>>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplModuleGraphSpec, TupleAggregateOfImpl<AggregateOfImplDriverActionSpec>> = Self::get_printer);
+rt::forward!(AggregateOfImplModuleGraphSpec as GetPrinter_2<TupleAggregateOfImpl<AggregateOfImplDriverActionSpec>>: get_printer(&self) -> AggregatePrinter<AggregateOfImplModuleGraphSpec, TupleAggregateOfImpl<AggregateOfImplDriverActionSpec>> = Self::get_printer);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplI32InRangeImplWasmOpcode as GetPrinter<AggregatePrinter<AggregateOfImplI32InRangeImplWasmOpcode, TupleWasmOpcodeElementOfImplBool>>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplI32InRangeImplWasmOpcode, TupleWasmOpcodeElementOfImplBool> = Self::get_printer);
+rt::forward!(AggregateOfImplI32InRangeImplWasmOpcode as GetPrinter_3<ElementOfImplWasmOpcode, AggregateOfImplSimd128DomainSimd128, InRangeImpl<i32>, ArbitraryImplBool>: get_printer(&self) -> AggregatePrinter<AggregateOfImplI32InRangeImplWasmOpcode, TupleWasmOpcodeElementOfImplBool> = Self::get_printer);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplSimd128DomainFuzzBinopOp as GetPrinter<AggregatePrinter<AggregateOfImplSimd128DomainFuzzBinopOp, TupleWasmOpcodeElementOfImplFuzzBinopOp>>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplSimd128DomainFuzzBinopOp, TupleWasmOpcodeElementOfImplFuzzBinopOp> = Self::get_printer);
+rt::forward!(AggregateOfImplFloat32 as GetPrinter_4<ElementOfImplWasmOpcode, Domain<Float32>, Domain<Float32>>: get_printer(&self) -> AggregatePrinter<AggregateOfImplFloat32, TupleWasmOpcodeElementOfImplWasmOpcode> = Self::get_printer);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplWasmOpcodeElementOfImplSimd128 as GetPrinter<AggregatePrinter<AggregateOfImplWasmOpcodeElementOfImplSimd128, TupleWasmOpcodeElementOfImplSimd128>>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplWasmOpcodeElementOfImplSimd128, TupleWasmOpcodeElementOfImplSimd128> = Self::get_printer);
+rt::forward!(AggregateOfImplWasmOpcode as GetPrinter<TupleWasmOpcodeElementOfImplFloat32>: get_printer(&self) -> AggregatePrinter<AggregateOfImplWasmOpcode, TupleWasmOpcodeElementOfImplFloat32> = Self::get_printer);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplWasmOpcodeElementOfImplWasmOpcode as GetPrinter<AggregatePrinter<AggregateOfImplWasmOpcodeElementOfImplWasmOpcode, TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl>>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplWasmOpcodeElementOfImplWasmOpcode, TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl> = Self::get_printer);
+rt::forward!(AggregateOfImplSimd128DomainFuzzBinopOp as GetPrinter_3<ElementOfImplWasmOpcode, ElementOfImplWasmOpcode, Domain<Simd128>, FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>>: get_printer(&self) -> AggregatePrinter<AggregateOfImplSimd128DomainFuzzBinopOp, TupleWasmOpcodeElementOfImplFuzzBinopOp> = Self::get_printer);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplDriverActionKind as GetPrinter<AggregatePrinterDriverActionSpec>: get_printer(this: *const Self) -> AggregatePrinterDriverActionSpec = Self::get_printer);
+rt::forward!(AggregateOfImplDriverActionKind as GetPrinter<TupleElementOfImplArbitraryImpl<ElementOfImpl<DriverActionKind>, ArbitraryImpl<u8>>>: get_printer(&self) -> AggregatePrinterDriverActionSpec = Self::get_printer);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8 as GetPrinter<AggregatePrinter<AggregateOfImplU8, TupleU8ArbitraryImpl>>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplU8, TupleU8ArbitraryImpl> = Self::get_printer);
+rt::forward!(AggregateOfImplU8 as GetPrinter<TupleU8ArbitraryImpl>: get_printer(&self) -> AggregatePrinter<AggregateOfImplU8, TupleU8ArbitraryImpl> = Self::get_printer);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplDriverActionSpec as GetPrinter<AggregatePrinterModuleGraphSpec>: get_printer(this: *const Self) -> AggregatePrinterModuleGraphSpec = Self::get_printer);
+rt::forward!(AggregateOfImplDriverActionSpec as GetPrinter_4<SequenceContainerOfImplSourceModuleSpec, SequenceContainerOfImplSyntheticModuleKind, SequenceContainerOfImplDriverActionSpec>: get_printer(&self) -> AggregatePrinterModuleGraphSpec = Self::get_printer);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8InRangeImplSourceModuleSpec as GetPrinter<AggregatePrinter<AggregateOfImplU8InRangeImplSourceModuleSpec, TupleEdgeSpecSequenceContainerOfImpl>>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplU8InRangeImplSourceModuleSpec, TupleEdgeSpecSequenceContainerOfImpl> = Self::get_printer);
+rt::forward!(AggregateOfImplOpKind as GetPrinter_3<ElementOfImpl<WrapperKind>, ElementOfImpl<OpKind>, ElementOfImpl<OpKind>, ArbitraryImpl<u8>>: get_printer(&self) -> AggregatePrinter<AggregateOfImplOpKind, TupleWrapperKind> = Self::get_printer);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplOpKind as GetPrinter<AggregatePrinter<AggregateOfImplOpKind, TupleWrapperKind>>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplOpKind, TupleWrapperKind> = Self::get_printer);
+rt::forward!(AggregateOfImplU8ArbitraryImpl as GetPrinter_4<ElementOfImpl<ThenSettleKind>, ElementOfImpl<OpKind>, ArbitraryImpl<u8>>: get_printer(&self) -> AggregatePrinter<AggregateOfImplU8ArbitraryImpl, TupleThenSettleKind> = Self::get_printer);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8ArbitraryImpl as GetPrinter<AggregatePrinter<AggregateOfImplU8ArbitraryImpl, TupleThenSettleKind>>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplU8ArbitraryImpl, TupleThenSettleKind> = Self::get_printer);
+rt::forward!(AggregateOfImplYes as GetPrinter_2<TupleAggregateOfImpl<AggregateOfImplConstructorOfClosure>>: get_printer(&self) -> AggregatePrinter<AggregateOfImplYes, TupleAggregateOfImpl<AggregateOfImplConstructorOfClosure>> = Self::get_printer);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplYes as GetPrinter<AggregatePrinter<AggregateOfImplYes, TupleAggregateOfImpl<AggregateOfImplConstructorOfClosure>>>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplYes, TupleAggregateOfImpl<AggregateOfImplConstructorOfClosure>> = Self::get_printer);
+rt::forward!(AggregateOfImplConstructorOfClosure as GetPrinter<TupleConstructorOfClosureOneOfImpl>: get_printer(&self) -> AggregatePrinter<AggregateOfImplConstructorOfClosure, TupleConstructorOfClosureOneOfImpl> = Self::get_printer);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplConstructorOfClosure as GetPrinter_2<TupleConstructorOfClosureOneOfImpl>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplConstructorOfClosure, TupleConstructorOfClosureOneOfImpl> = Self::get_printer);
+rt::forward!(AggregateOfImplValType as GetPrinter<TupleSequenceContainerOfImpl<SequenceContainerOfImplConstructorOfClosureValType>>: get_printer(&self) -> AggregatePrinter<AggregateOfImplValType, TupleSequenceContainerOfImpl<SequenceContainerOfImplConstructorOfClosureValType>> = Self::get_printer);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplValType as GetPrinter<AggregatePrinter<AggregateOfImplValType, TupleSequenceContainerOfImpl<SequenceContainerOfImplConstructorOfClosureValType>>>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplValType, TupleSequenceContainerOfImpl<SequenceContainerOfImplConstructorOfClosureValType>> = Self::get_printer);
+rt::forward!(AggregateOfImplRecursionGroup as GetPrinter_2<TupleVector<SequenceContainerOfImplRecursionGroup>>: get_printer(&self) -> AggregatePrinter<AggregateOfImplRecursionGroup, TupleVector<SequenceContainerOfImplRecursionGroup>> = Self::get_printer);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplRecursionGroup as GetPrinter<AggregatePrinter<AggregateOfImplRecursionGroup, TupleVector<SequenceContainerOfImplRecursionGroup>>>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplRecursionGroup, TupleVector<SequenceContainerOfImplRecursionGroup>> = Self::get_printer);
+rt::forward!(AggregateOfImpl_2 as GetPrinter_2<TupleValueTypeElementOfImpl>: get_printer(&self) -> AggregatePrinter<AggregateOfImpl_2, TupleValueTypeElementOfImpl> = Self::get_printer);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImpl_2 as GetPrinter_3<TupleValueTypeElementOfImpl>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImpl_2, TupleValueTypeElementOfImpl> = Self::get_printer);
+rt::forward!(AggregateOfImplSubType as GetPrinter<TupleSubTypeSequenceContainerOfImpl>: get_printer(&self) -> AggregatePrinter<AggregateOfImplSubType, TupleSubTypeSequenceContainerOfImpl> = Self::get_printer);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplSubType as GetPrinter_2<TupleSubTypeSequenceContainerOfImpl>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplSubType, TupleSubTypeSequenceContainerOfImpl> = Self::get_printer);
+rt::forward!(AggregateOfImplFieldType as GetPrinter_2<TupleVector<SequenceContainerOfImplFieldType>>: get_printer(&self) -> AggregatePrinter<AggregateOfImplFieldType, TupleVector<SequenceContainerOfImplFieldType>> = Self::get_printer);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFieldType as GetPrinter<AggregatePrinter<AggregateOfImplFieldType, TupleVector<SequenceContainerOfImplFieldType>>>: get_printer(this: *const Self) -> AggregatePrinter<AggregateOfImplFieldType, TupleVector<SequenceContainerOfImplFieldType>> = Self::get_printer);
+rt::forward!(AggregateOfImplStringValue as GetValueString<pair<string, Value>, TupleStringBasicStringCopyableAny>: get_value(&self, ret: Ptr<pair<string, Value>>, value: Ptr<TupleStringBasicStringCopyableAny>) = Self::get_value);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplI32ArbitraryImpl as GetValueElementOfImplCorpusType<array<i32, 4>, array<i32, 4>>: get_value(this: *const Self, value: array<i32, 4>) -> array<i32, 4> = Self::get_value_i32_array);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8InRangeImplU8 as GetValueElementOfImplCorpusType<array<u8, 16>, array<u8, 16>>: get_value(this: *const Self, value: array<u8, 16>) -> array<u8, 16> = Self::get_value);
+rt::forward!(AggregateOfImplI32Set as GetValueString<TupleI32Set, TupleListList<list<i32, allocator<i32>>>>: get_value(&self, ret: Ptr<TupleI32Set>, value: Ptr<TupleListList<list<i32, allocator<i32>>>>) = Self::get_value);
 
 #[cfg(feature = "unittests")]
-impl<U: Copy, T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, V: Copy>
-    container_of_impl::GetValue<U, T, ()> for AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>
-where
-    AggregateOfImplGetValueClosure<Self, U>: CallWithUsize<T, (), (), (), (), ()>,
-{
-    #[inline(always)]
-    unsafe fn get_value(this: *const Self, value: *const U) -> T {
-        AggregateOfImpl::<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>::get_value_2(this, value)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<U: Copy, V: Copy, W: Copy, T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, Inner2: Copy>
-    container_of_impl::GetValue<tuple::tuple<U, V, W>, T, ()>
-    for AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>
-where
-    AggregateOfImplGetValueClosure<Self, tuple::tuple<U, V, W>>: CallWith2Values<T>,
-{
-    #[inline(always)]
-    unsafe fn get_value(this: *const Self, value: *const tuple::tuple<U, V, W>) -> T {
-        AggregateOfImpl3::<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>::get_value(this, value)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<
-    U: Copy,
-    V: Copy,
-    W: Copy,
-    X: Copy,
-    T: Copy,
-    const REQUIRE_CUSTOM: i32,
-    Inner0: Copy,
-    Inner1: Copy,
-    Inner2: Copy,
-    Inner3: Copy,
-> container_of_impl::GetValue<tuple_4<U, V, W, X>, T, ()>
-    for AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, tuple_4<U, V, W, X>>
-where
-    AggregateOfImplGetValueClosure<Self, tuple_4<U, V, W, X>>: CallWith3Values<T>,
-{
-    #[inline(always)]
-    unsafe fn get_value(this: *const Self, value: *const tuple_4<U, V, W, X>) -> T {
-        AggregateOfImpl4::<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, tuple_4<U, V, W, X>>::get_value(
-            this, value,
-        )
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplStringValue as GetValue<pair<string, value::Value>, *const TupleStringBasicStringCopyableAny, ()>: get_value(ret: *mut pair<string, value::Value>, this: *const Self, value: *const TupleStringBasicStringCopyableAny) = Self::get_value);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplI32Set as GetValue<TupleI32Set, *const TupleListList<list<i32, allocator<i32>>>, ()>: get_value(ret: *mut TupleI32Set, this: *const Self, value: *const TupleListList<list<i32, allocator<i32>>>) = Self::get_value);
-
-#[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy> GetValue<T, *const U, ()>
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy> GetValueString<T, U>
     for AggregateOfImpl<
         T,
         { RequireCustomCorpusType::Yes as i32 },
@@ -9720,10 +7340,10 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy> GetValue<T, 
         Z,
     >
 where
-    AggregateOfImplGetValueClosure<Self, U>: CallWithIs<T, (), (), (), (), (), ()>,
+    AggregateOfImplGetValueClosure<Self, U>: CallWithUsize_7<T>,
 {
     #[inline(always)]
-    unsafe fn get_value(ret: *mut T, this: *const Self, value: *const U) {
+    unsafe fn get_value(&self, ret: Ptr<T>, value: Ptr<U>) {
         AggregateOfImpl::<
             T,
             { RequireCustomCorpusType::Yes as i32 },
@@ -9731,19 +7351,17 @@ where
             Y,
             U,
             Z,
-        >::get_value(ret, this, value)
+        >::get_value(self, ret, value)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8SequenceContainerOfImplBool as GetValue<TupleI32I32U8Allocator, *const TupleI32I32U8Allocator, ()>: get_value(ret: *mut TupleI32I32U8Allocator, this: *const Self, value: *const TupleI32I32U8Allocator) = Self::get_value_i32_tuple);
+rt::forward!(AggregateOfImplU8SequenceContainerOfImplBool as GetValueI32<i32, vector<u8, allocator<u8>>, bool, i32, vector<u8, allocator<u8>>, bool>: get_value(&self, ret: Ptr<TupleI32I32U8Allocator>, value: Ptr<TupleI32I32U8Allocator>) = Self::get_value_i32_tuple);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8SequenceContainerOfImplI32 as GetValue<TupleI32I32U8, *const TupleI32I32U8, ()>: get_value(ret: *mut TupleI32I32U8, this: *const Self, value: *const TupleI32I32U8) = Self::get_value_i32);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplI32 as GetValueElementOfImplCorpusType<tuple_1_3, tuple_1_3>: get_value(this: *const Self, value: tuple_1_3) -> tuple_1_3 = Self::get_value_i32);
+rt::forward!(AggregateOfImplU8SequenceContainerOfImplI32 as GetValueAstNode<TupleI32I32U8, i32, i32, vector<u8, allocator<u8>>>: get_value(&self, ret: Ptr<TupleI32I32U8>, value: Ptr<TupleI32I32U8>) = Self::get_value_i32);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy, V: Copy, Inner1: Copy, W: Copy> GetValue<T, *const T, ()>
+impl<T: Copy, U: Copy, V: Copy, Inner1: Copy, W: Copy> GetValueString<T, T>
     for AggregateOfImpl<
         T,
         { RequireCustomCorpusType::No as i32 },
@@ -9752,7 +7370,7 @@ impl<T: Copy, U: Copy, V: Copy, Inner1: Copy, W: Copy> GetValue<T, *const T, ()>
             InRangeImpl<V>,
             U,
             ContainerDictionary<U>,
-            optional_2<
+            optional<
                 DictionaryEntry<U>,
                 __optional_move_base<DictionaryEntry<U>, __optional_destruct_base<DictionaryEntry<U>>>,
             >,
@@ -9762,10 +7380,10 @@ impl<T: Copy, U: Copy, V: Copy, Inner1: Copy, W: Copy> GetValue<T, *const T, ()>
         W,
     >
 where
-    T: NewWithZone<*const T, (), false, (), (), false>,
+    T: NewWithZone<Ptr<T>, false, (), (), (), false>,
 {
     #[inline(always)]
-    unsafe fn get_value(ret: *mut T, this: *const Self, value: *const T) {
+    unsafe fn get_value(&self, ret: Ptr<T>, value: Ptr<T>) {
         AggregateOfImpl::<
             T,
             { RequireCustomCorpusType::No as i32 },
@@ -9774,7 +7392,7 @@ where
                 InRangeImpl<V>,
                 U,
                 ContainerDictionary<U>,
-                optional_2<
+                optional<
                     DictionaryEntry<U>,
                     __optional_move_base<DictionaryEntry<U>, __optional_destruct_base<DictionaryEntry<U>>>,
                 >,
@@ -9782,19 +7400,15 @@ where
             Inner1,
             T,
             W,
-        >::get_value_3(ret, this, value)
+        >::get_value_3(self, ret, value)
     }
 }
 
 #[cfg(feature = "unittests")]
 impl<T: Copy>
-    GetValue<
-        tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-        *const tuple::tuple<ASTNode, CopyableAny, CopyableAny>,
-        (),
-    >
+    GetValueAstNode<tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>, ASTNode, CopyableAny, CopyableAny>
     for AggregateOfImpl3<
-        tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+        tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
         { RequireCustomCorpusType::No as i32 },
         InGrammarImpl,
         Domain<Flags<i32, i32, i32>>,
@@ -9806,78 +7420,54 @@ where
 {
     #[inline(always)]
     unsafe fn get_value(
-        ret: *mut tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-        this: *const Self,
-        value: *const tuple::tuple<ASTNode, CopyableAny, CopyableAny>,
+        &self,
+        ret: Ptr<tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>>,
+        value: Ptr<tuple<ASTNode, CopyableAny, CopyableAny>>,
     ) {
         <AggregateOfImpl3<
-            tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+            tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
             { RequireCustomCorpusType::No as i32 },
             InGrammarImpl,
             Domain<Flags<i32, i32, i32>>,
             Domain<vector<T, allocator<T>>>,
             ASTNode,
-        >>::get_value_tuple(ret, this, value)
+        >>::get_value_tuple(self, ret, value)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplDriverActionSpec as GetValue<ModuleGraphSpec, *const TupleU8ListTupleU8, ()>: get_value(ret: *mut ModuleGraphSpec, this: *const Self, value: *const TupleU8ListTupleU8) = Self::get_value_tuple);
+rt::forward!(AggregateOfImplDriverActionSpec as GetValueAstNode<ModuleGraphSpec, list<TupleU8ListU8, allocator<TupleU8ListU8>>, list<ElementOfImplCorpusType, allocator<usize>>, list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>>: get_value(&self, ret: Ptr<ModuleGraphSpec>, value: Ptr<TupleU8ListTupleU8>) = Self::get_value_tuple);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplStringStringBasicString as GetValue<TupleStringBasicStringI8, *const TupleStringBasicStringI8, ()>: get_value(ret: *mut TupleStringBasicStringI8, this: *const Self, value: *const TupleStringBasicStringI8) = Self::get_value_string);
+rt::forward!(AggregateOfImplStringStringBasicString as GetValueCopyableAny<TupleStringBasicStringI8, TupleStringBasicStringI8>: get_value(&self, ret: Ptr<TupleStringBasicStringI8>, value: Ptr<TupleStringBasicStringI8>) = Self::get_value_string);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFn as GetValue<TupleStringBasicStringI8, *const TupleTuple<TupleCopyableAny>, ()>: get_value(ret: *mut TupleStringBasicStringI8, this: *const Self, value: *const TupleTuple<TupleCopyableAny>) = Self::get_value::<string, TupleCopyableAny>);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplModuleGraphSpec as GetValue<TupleModuleGraphSpec, *const TupleU8Tuple, ()>: get_value(ret: *mut TupleModuleGraphSpec, this: *const Self, value: *const TupleU8Tuple) = Self::get_value::<ModuleGraphSpec, TupleU8ListTupleU8>);
+rt::forward!(AggregateOfImplFn as GetValueCopyableAny<TupleStringBasicStringI8, TupleTuple<TupleCopyableAny>>: get_value(&self, ret: Ptr<TupleStringBasicStringI8>, value: Ptr<TupleTuple<TupleCopyableAny>>) = Self::get_value_tuple);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy, V: Copy, W: Copy> GetValue<T, *const TupleList<list<U, allocator<U>>>, ()>
+impl<T: Copy, U: Copy, const N: i32, V: Copy, W: Copy> GetValueCopyableAny<T, TupleList<list<U, allocator<U>>>>
     for AggregateOfImpl1<
         T,
-        { RequireCustomCorpusType::Yes as i32 },
+        N,
         SequenceContainerOfImpl<vector<V, allocator<V>>, W, list<U, allocator<U>>>,
         TupleList<list<U, allocator<U>>>,
     >
 where
-    AggregateOfImplGetValueClosure<Self, TupleList<list<U, allocator<U>>>>: Call_2<T, (), (), ()>,
+    AggregateOfImplGetValueClosure<Self, TupleList<list<U, allocator<U>>>>: Call_9<T>,
 {
     #[inline(always)]
-    unsafe fn get_value(ret: *mut T, this: *const Self, value: *const TupleList<list<U, allocator<U>>>) {
+    unsafe fn get_value(&self, ret: Ptr<T>, value: Ptr<TupleList<list<U, allocator<U>>>>) {
         <AggregateOfImpl1<
             T,
-            { RequireCustomCorpusType::Yes as i32 },
+            N,
             SequenceContainerOfImpl<vector<V, allocator<V>>, W, list<U, allocator<U>>>,
             TupleList<list<U, allocator<U>>>,
-        >>::get_value::<(), ()>(ret, this, value)
+        >>::get_value_tuple(self, ret, value)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplModule as GetValue<TupleModule, *const TupleList<list<CopyableAny, allocator<CopyableAny>>>, ()>: get_value(ret: *mut TupleModule, this: *const Self, value: *const TupleList<list<CopyableAny, allocator<CopyableAny>>>) = Self::get_value_module);
+rt::forward!(AggregateOfImplModuleGraphSpec as GetValueCopyableAny<TupleModuleGraphSpec, TupleU8Tuple>: get_value(&self, ret: Ptr<TupleModuleGraphSpec>, value: Ptr<TupleU8Tuple>) = Self::get_value_tuple);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplSimd128DomainFuzzBinopOp as GetValue<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp, *const tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>, ()>: get_value(ret: *mut TupleWasmOpcodeFuzzBinopOpFuzzBinopOp, this: *const Self, value: *const tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>) = Self::get_value_wasm_opcode);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplWasmOpcodeElementOfImplSimd128 as container_of_impl::GetValue<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2, TupleWasmOpcodeSimd128Simd128, ()>: get_value(this: *const Self, value: *const TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2) -> TupleWasmOpcodeSimd128Simd128 = Self::get_value);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplWasmOpcodeElementOfImplWasmOpcode as container_of_impl::GetValue<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny, TupleWasmOpcodeWasmOpcodeSimd128, ()>: get_value(this: *const Self, value: *const TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny) -> TupleWasmOpcodeWasmOpcodeSimd128 = Self::get_value);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8InRangeImplSourceModuleSpec as GetValue<SourceModuleSpec, *const TupleU8ListU8, ()>: get_value(ret: *mut SourceModuleSpec, this: *const Self, value: *const TupleU8ListU8) = Self::get_value);
-
-#[cfg(feature = "unittests")]
-impl<U: Copy, T: Copy, Inner0: Copy, V: Copy> container_of_impl::GetValue<U, T, ()>
-    for AggregateOfImpl1<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, U, V>
-where
-    AggregateOfImplGetValueClosure<Self, U>: meta::Call<T, (), (), ()>,
-{
-    #[inline(always)]
-    unsafe fn get_value(this: *const Self, value: *const U) -> T {
-        AggregateOfImpl1::<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, U, V>::get_value_tuple(this, value)
-    }
-}
-
-pub trait GetValue<T, U, V>: Sized {
-    unsafe fn get_value(ret: *mut T, this: *const Self, v: U);
-}
+rt::forward!(AggregateOfImplSimd128DomainFuzzBinopOp as GetValueI32<WasmOpcode, Simd128, vector<FuzzBinopOp, allocator<FuzzBinopOp>>, ElementOfImplCorpusType, CopyableAny, CopyableAny>: get_value(&self, ret: Ptr<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>, value: Ptr<tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>>) = Self::get_value_wasm_opcode);
 
 #[cfg(feature = "unittests")]
 pub type AggregateOfImplGetValueClosureModule =
@@ -9892,14 +7482,12 @@ pub type AggregateOfImplGetValueClosure4 = AggregateOfImplGetValueClosure<
 #[cfg(feature = "unittests")]
 pub type AggregateOfImplGetValueClosureU8 = AggregateOfImplGetValueClosure<
     AggregateOfImplU8ArbitraryImpl,
-    tuple::tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>,
+    tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplGetValueClosureSimd128 = AggregateOfImplGetValueClosure<
-    AggregateOfImplSimd128DomainSimd128,
-    tuple::tuple<CopyableAny, CopyableAny, CopyableAny>,
->;
+pub type AggregateOfImplGetValueClosureSimd128 =
+    AggregateOfImplGetValueClosure<AggregateOfImplSimd128DomainSimd128, tuple<CopyableAny, CopyableAny, CopyableAny>>;
 
 #[cfg(feature = "unittests")]
 pub type AggregateOfImplGetValueClosureRecursionGroup = AggregateOfImplGetValueClosure<
@@ -9909,7 +7497,7 @@ pub type AggregateOfImplGetValueClosureRecursionGroup = AggregateOfImplGetValueC
 
 #[cfg(feature = "unittests")]
 pub type AggregateOfImplGetValueClosureU16 =
-    AggregateOfImplGetValueClosure<AggregateOfImplU16, tuple::tuple<ASTNode, CopyableAny, CopyableAny>>;
+    AggregateOfImplGetValueClosure<AggregateOfImplU16, tuple<ASTNode, CopyableAny, CopyableAny>>;
 
 #[cfg(feature = "unittests")]
 pub type AggregateOfImplGetValueClosureOpKind = AggregateOfImplGetValueClosure<
@@ -9930,10 +7518,8 @@ pub type AggregateOfImplGetValueClosureWasmOpcode = AggregateOfImplGetValueClosu
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplGetValueClosureFloat32 = AggregateOfImplGetValueClosure<
-    AggregateOfImplFloat32,
-    tuple::tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>,
->;
+pub type AggregateOfImplGetValueClosureFloat32 =
+    AggregateOfImplGetValueClosure<AggregateOfImplFloat32, tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>>;
 
 #[cfg(feature = "unittests")]
 pub type AggregateOfImplGetValueClosureFieldType = AggregateOfImplGetValueClosure<
@@ -9943,424 +7529,177 @@ pub type AggregateOfImplGetValueClosureFieldType = AggregateOfImplGetValueClosur
 
 #[cfg(feature = "unittests")]
 pub type AggregateOfImplGetValueClosureU8Vector =
-    AggregateOfImplGetValueClosure<AggregateOfImplU8Domain, tuple::tuple<ASTNode, CopyableAny, CopyableAny>>;
+    AggregateOfImplGetValueClosure<AggregateOfImplU8Domain, tuple<ASTNode, CopyableAny, CopyableAny>>;
 
 #[cfg(feature = "unittests")]
 pub type AggregateOfImplGetValueClosureI32 =
     AggregateOfImplGetValueClosure<AggregateOfImplI32Set, TupleListList<list<i32, allocator<i32>>>>;
 
-pub trait Get<_Tp0>: Sized {
-    unsafe fn get(__t: Self) -> *const _Tp0;
-}
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplGetValueClosure<AggregateOfImplSimd128, TupleCopyableAnyCopyableAny> as CallWithUsize_2<array<Simd128, 2>>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) -> array<Simd128, 2> = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplGetValueClosureSimd128 as CallWith2Values_6<array<Simd128, 3>>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) -> array<Simd128, 3> = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplGetValueClosure4 as CallWith3Values_6<array<Simd128, 4>>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) -> array<Simd128, 4> = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplGetValueClosure<AggregateOfImplStringValue, TupleStringBasicStringCopyableAny> as CallWithUsize_7<pair<string, Value>>: call(&self, ret: Ptr<pair<string, Value>>, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplGetValueClosure<AggregateOfImplI32InRangeImplSimd128, TupleCopyableAnyTupleCopyableAny> as CallWith3Values_6<TupleSimd128ArraySimd128>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) -> TupleSimd128ArraySimd128 = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplGetValueClosureI32 as CallWithUsize_7<TupleI32Set>: call(&self, ret: Ptr<TupleI32Set>, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call);
 
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplGetValueClosure<AggregateOfImplSimd128, TupleCopyableAnyCopyableAny> as CallWithUsize<array<Simd128, 2>, (), (), (), (), ()>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) -> array<Simd128, 2> = Self::call_with_2_args);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplGetValueClosureSimd128 as CallWith2Values<array<Simd128, 3>>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) -> array<Simd128, 3> = Self::call_with_3_args);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplGetValueClosure4 as CallWith3Values<array<Simd128, 4>>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) -> array<Simd128, 4> = Self::call_with_4_args);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplGetValueClosure<AggregateOfImplStringValue, TupleStringBasicStringCopyableAny> as CallWithIs<pair<string, value::Value>, (), (), (), (), (), ()>: call(ret: *mut pair<string, value::Value>, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplGetValueClosure<AggregateOfImplI32InRangeImplSimd128, TupleCopyableAnyTupleCopyableAny> as CallWith3Values<TupleSimd128ArraySimd128>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) -> TupleSimd128ArraySimd128 = Self::call_with_4_args);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplGetValueClosureI32 as CallWithIs<TupleI32Set, (), (), (), (), (), ()>: call(ret: *mut TupleI32Set, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args);
-
-#[cfg(feature = "unittests")]
-impl<T: Copy> CallWithIsAndIs<tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>>
+impl<T: Copy> CallWith2Values_17<tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>>
     for AggregateOfImplGetValueClosure<
         AggregateOfImpl3<
-            tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+            tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
             { RequireCustomCorpusType::No as i32 },
             InGrammarImpl,
             Domain<Flags<i32, i32, i32>>,
             Domain<vector<T, allocator<T>>>,
             ASTNode,
         >,
-        tuple::tuple<ASTNode, CopyableAny, CopyableAny>,
+        tuple<ASTNode, CopyableAny, CopyableAny>,
     >
 where
     vector<T, allocator<T>>: rt::Destroy,
 {
     #[inline(always)]
     unsafe fn call(
-        ret: *mut tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-        this: *const Self,
+        &self,
+        ret: Ptr<tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>>,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) {
         AggregateOfImplGetValueClosure::<
             AggregateOfImpl3<
-                tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+                tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
                 { RequireCustomCorpusType::No as i32 },
                 InGrammarImpl,
                 Domain<Flags<i32, i32, i32>>,
                 Domain<vector<T, allocator<T>>>,
                 ASTNode,
             >,
-            tuple::tuple<ASTNode, CopyableAny, CopyableAny>,
-        >::call_with_3_args(ret, this, i, i_2, i_3)
+            tuple<ASTNode, CopyableAny, CopyableAny>,
+        >::call(self, ret, i, i_2, i_3)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, Inner0: Copy, U: Copy, V: Copy, W: Copy, X: Copy> Call_2<T, W, X, ()>
-    for AggregateOfImplGetValueClosure<AggregateOfImpl1<T, { RequireCustomCorpusType::No as i32 }, Inner0, U, V>, U>
-where
-    W: rt::Destroy,
-    Inner0: GetValue<W, *const X, ()>,
-    *const V: Get<Inner0>,
-    *const U: GetOperation<*const X, X>,
-    T: NewWithDynamicImportData<*mut W, W, (), ()>,
-{
-    #[inline(always)]
-    unsafe fn call(ret: *mut T, this: *const Self, i: integral_constant<usize>) {
-        AggregateOfImplGetValueClosure::<AggregateOfImpl1<T, { RequireCustomCorpusType::No as i32 }, Inner0, U, V>, U>::call_with_arg::<W, X>(ret, this, i)
-    }
-}
-
+rt::forward!(AggregateOfImplGetValueClosure<AggregateOfImplFn, TupleTuple<TupleCopyableAny>> as Call_9<TupleStringBasicStringI8>: call(&self, ret: Ptr<TupleStringBasicStringI8>, i: integral_constant<usize>) = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplGetValueClosure<AggregateOfImplI32InRangeImplWasmOpcode, TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny> as CallWith3Values<TupleWasmOpcodeBoolSimd128>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) -> TupleWasmOpcodeBoolSimd128 = Self::call_with_4_args);
+rt::forward!(AggregateOfImplGetValueClosureModule as Call_9<TupleModule>: call(&self, ret: Ptr<TupleModule>, i: integral_constant<usize>) = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplGetValueClosureFloat32 as CallWith2Values<tuple::tuple<WasmOpcode, Float32, Float32>>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) -> tuple::tuple<WasmOpcode, Float32, Float32> = Self::call_with_3_args);
+rt::forward!(AggregateOfImplGetValueClosure<AggregateOfImplModuleGraphSpec, TupleU8Tuple> as Call_9<TupleModuleGraphSpec>: call(&self, ret: Ptr<TupleModuleGraphSpec>, i: integral_constant<usize>) = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplGetValueClosure<AggregateOfImplWasmOpcode, TupleElementOfImplCorpusTypeCopyableAny> as CallWithUsize<TupleWasmOpcode, (), (), (), (), ()>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) -> TupleWasmOpcode = Self::call_with_2_args);
+rt::forward!(AggregateOfImplGetValueClosure<AggregateOfImplI32InRangeImplWasmOpcode, TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny> as CallWith3Values_6<TupleWasmOpcodeBoolSimd128>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) -> TupleWasmOpcodeBoolSimd128 = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplGetValueClosureWasmOpcode as CallWith3Values_3<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>: call(ret: *mut TupleWasmOpcodeFuzzBinopOpFuzzBinopOp, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
+rt::forward!(AggregateOfImplGetValueClosureFloat32 as CallWith2Values_6<tuple<WasmOpcode, Float32, Float32>>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) -> tuple<WasmOpcode, Float32, Float32> = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplGetValueClosure<AggregateOfImplWasmOpcodeElementOfImplSimd128, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2> as CallWith11Values_2<TupleWasmOpcodeSimd128Simd128>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>, i_6: integral_constant<usize>, i_7: integral_constant<usize>, i_8: integral_constant<usize>, i_9: integral_constant<usize>, i_10: integral_constant<usize>, i_11: integral_constant<usize>, i_12: integral_constant<usize>) -> TupleWasmOpcodeSimd128Simd128 = Self::call_with_12_args);
+rt::forward!(AggregateOfImplGetValueClosure<AggregateOfImplWasmOpcode, TupleElementOfImplCorpusTypeCopyableAny> as CallWithUsize_2<TupleWasmOpcode>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) -> TupleWasmOpcode = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplGetValueClosure<AggregateOfImplWasmOpcodeElementOfImplWasmOpcode, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny> as CallWith8Values_2<TupleWasmOpcodeWasmOpcodeSimd128>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>, i_6: integral_constant<usize>, i_7: integral_constant<usize>, i_8: integral_constant<usize>, i_9: integral_constant<usize>) -> TupleWasmOpcodeWasmOpcodeSimd128 = Self::call_with_9_args);
+rt::forward!(AggregateOfImplGetValueClosure<AggregateOfImplDriverActionKind, TupleElementOfImplCorpusTypeU8> as CallWithUsize_2<DriverActionSpec>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) -> DriverActionSpec = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplGetValueClosure<AggregateOfImplDriverActionKind, TupleElementOfImplCorpusTypeU8> as CallWithUsize<DriverActionSpec, (), (), (), (), ()>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) -> DriverActionSpec = Self::call_with_2_args);
+rt::forward!(AggregateOfImplGetValueClosure<AggregateOfImplU8, TupleU8ElementOfImplCorpusType> as CallWithUsize_2<EdgeSpec>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) -> EdgeSpec = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplGetValueClosure<AggregateOfImplU8, TupleU8ElementOfImplCorpusType> as CallWithUsize<EdgeSpec, (), (), (), (), ()>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) -> EdgeSpec = Self::call_with_2_args);
+rt::forward!(AggregateOfImplGetValueClosure<AggregateOfImplDriverActionSpec, TupleU8ListTupleU8> as CallWith2Values_17<ModuleGraphSpec>: call(&self, ret: Ptr<ModuleGraphSpec>, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplGetValueClosure<AggregateOfImplDriverActionSpec, TupleU8ListTupleU8> as CallWithIsAndIs<ModuleGraphSpec>: call(ret: *mut ModuleGraphSpec, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call_with_3_args);
+rt::forward!(AggregateOfImplGetValueClosureOpKind as CallWith3Values_6<StmtSpec>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) -> StmtSpec = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplGetValueClosure<AggregateOfImplU8InRangeImplSourceModuleSpec, TupleU8ListU8> as CallWithIsAnd3Is<SourceModuleSpec>: call(ret: *mut SourceModuleSpec, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>) = Self::call_with_5_args);
+rt::forward!(AggregateOfImplGetValueClosureU8 as CallWith2Values_6<ThenExportSpec>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) -> ThenExportSpec = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplGetValueClosureOpKind as CallWith3Values<StmtSpec>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) -> StmtSpec = Self::call_with_4_args);
+rt::forward!(AggregateOfImplGetValueClosure<AggregateOfImplYes, TupleElementOfImplCorpusTypeTuple> as Call_14<ArrayType>: call(&self, i: integral_constant<usize>) -> ArrayType = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplGetValueClosureU8 as CallWith2Values<ThenExportSpec>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) -> ThenExportSpec = Self::call_with_3_args);
+rt::forward!(AggregateOfImplGetValueClosure<AggregateOfImplConstructorOfClosure, TupleElementOfImplCorpusTypeVariantVariant> as CallWithUsize_2<FieldType>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) -> FieldType = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplGetValueClosure<AggregateOfImplYes, TupleElementOfImplCorpusTypeTuple> as meta::Call<ArrayType, (), (), ()>: call(this: *const Self, i: integral_constant<usize>) -> ArrayType = Self::call_with_arg_array_type);
+rt::forward!(AggregateOfImplGetValueClosureConstructorOfClosure as CallWithUsize_7<FunctionType>: call(&self, ret: Ptr<FunctionType>, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplGetValueClosure<AggregateOfImplConstructorOfClosure, TupleElementOfImplCorpusTypeVariantVariant> as CallWithUsize<FieldType, (), (), (), (), ()>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) -> FieldType = Self::call_with_2_args);
+rt::forward!(AggregateOfImplGetValueClosureRecursionGroup as Call_9<Module>: call(&self, ret: Ptr<Module>, i: integral_constant<usize>) = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplGetValueClosureConstructorOfClosure as CallWithIs<FunctionType, (), (), (), (), (), ()>: call(ret: *mut FunctionType, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args);
+rt::forward!(AggregateOfImplGetValueClosure<AggregateOfImpl_2, tuple_1_3> as Call_14<NumType>: call(&self, i: integral_constant<usize>) -> NumType = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplGetValueClosureRecursionGroup as Call_2<Module, (), (), ()>: call(ret: *mut Module, this: *const Self, i: integral_constant<usize>) = Self::call_with_arg_module);
+rt::forward!(AggregateOfImplGetValueClosure<AggregateOfImplSubType, TupleVariant> as CallWithUsize_7<RecursionGroup>: call(&self, ret: Ptr<RecursionGroup>, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplGetValueClosure<AggregateOfImpl_2, tuple_1_4> as meta::Call<NumType, (), (), ()>: call(this: *const Self, i: integral_constant<usize>) -> NumType = Self::call_with_arg_num_type);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplGetValueClosure<AggregateOfImplSubType, TupleVariant> as CallWithIs<RecursionGroup, (), (), (), (), (), ()>: call(ret: *mut RecursionGroup, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplGetValueClosureFieldType as Call_2<StructType, (), (), ()>: call(ret: *mut StructType, this: *const Self, i: integral_constant<usize>) = Self::call_with_arg_struct_type);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplI32ArbitraryImpl as domain_base::FromValueWithValue<i32, 4>: from_value(this: *const Self, value: array<i32, 4>) -> optional<array<i32, 4>> = Self::from_value_i32_array);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8InRangeImplU8 as domain_base::FromValueWithValue<u8, 16>: from_value(this: *const Self, value: array<u8, 16>) -> optional<array<u8, 16>> = Self::from_value);
-
-#[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> FromValue<T, U, (), (), (), (), ()>
-    for AggregateOfImpl<U, { RequireCustomCorpusType::No as i32 }, V, Domain<W>, T, X>
-where
-    AggregateOfImplFromValueClosure<U, Self>:
-        CallWithIs<optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>, (), (), (), (), (), ()>,
-{
-    #[inline(always)]
-    unsafe fn from_value(
-        ret: *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
-        this: *const Self,
-        value: *const U,
-    ) {
-        AggregateOfImpl::<U, { RequireCustomCorpusType::No as i32 }, V, Domain<W>, T, X>::from_value::<(), ()>(
-            ret, this, value,
-        )
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplI32Set as FromValue<TupleListList<list<i32, allocator<i32>>>, TupleI32Set, (), (), (), (), ()>: from_value(ret: *mut OptionalI32ListTuple, this: *const Self, value: *const TupleI32Set) = Self::from_value::<SetI32Allocator, InRangeImpl<i32>>);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplValType as FromValue<TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>, FunctionType, (), (), (), (), ()>: from_value(ret: *mut OptionalElementOfImplCorpusTypeVariant_2, this: *const Self, value: *const FunctionType) = Self::from_value::<vector<ValType, allocator<ValType>>, MapImplNumTypeVariant>);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplSubType as FromValue<TupleVariant, RecursionGroup, (), (), (), (), ()>: from_value(ret: *mut OptionalTupleList, this: *const Self, value: *const RecursionGroup) = Self::from_value::<(), ()>);
-
-#[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
-    FromValue<tuple::tuple<T, CopyableAny, CopyableAny>, U, (), (), (), (), ()>
-    for AggregateOfImpl3<
-        U,
-        { RequireCustomCorpusType::No as i32 },
-        V,
-        Domain<W>,
-        Domain<X>,
-        T,
-        CopyableAny,
-        CopyableAny,
-    >
-where
-    AggregateOfImplFromValueClosure<U, Self>: CallWithIsAndIs<
-        optional_2<
-            tuple::tuple<T, CopyableAny, CopyableAny>,
-            __optional_move_base<
-                tuple::tuple<T, CopyableAny, CopyableAny>,
-                __optional_destruct_base<tuple::tuple<T, CopyableAny, CopyableAny>>,
-            >,
-        >,
-    >,
-{
-    #[inline(always)]
-    unsafe fn from_value(
-        ret: *mut optional_2<
-            tuple::tuple<T, CopyableAny, CopyableAny>,
-            __optional_move_base<
-                tuple::tuple<T, CopyableAny, CopyableAny>,
-                __optional_destruct_base<tuple::tuple<T, CopyableAny, CopyableAny>>,
-            >,
-        >,
-        this: *const Self,
-        value: *const U,
-    ) {
-        AggregateOfImpl3::<
-            U,
-            { RequireCustomCorpusType::No as i32 },
-            V,
-            Domain<W>,
-            Domain<X>,
-            T,
-            CopyableAny,
-            CopyableAny,
-        >::from_value(ret, this, value)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplDriverActionSpec as FromValue<TupleU8ListTupleU8, ModuleGraphSpec, (), (), (), (), ()>: from_value(ret: *mut OptionalU8TupleList, this: *const Self, value: *const ModuleGraphSpec) = Self::from_value);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8SequenceContainerOfImplBool as FromValue<TupleI32I32U8Allocator, TupleI32I32U8Allocator, (), (), (), (), ()>: from_value(ret: *mut OptionalI32TupleBool, this: *const Self, value: *const TupleI32I32U8Allocator) = Self::from_value_i32_tuple);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8SequenceContainerOfImplI32 as FromValue<TupleI32I32U8, TupleI32I32U8, (), (), (), (), ()>: from_value(ret: *mut OptionalI32TupleU8, this: *const Self, value: *const TupleI32I32U8) = Self::from_value_i32);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplI32 as FromValueWithValueTuple<tuple_1_3, tuple_1_3>: from_value(this: *const Self, value: tuple_1_3) -> OptionalI32Tuple = Self::from_value);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplStringStringSequenceContainerOfImpl as FromValue<TupleStringBasicStringString, TupleStringBasicStringString, (), (), (), (), ()>: from_value(ret: *mut OptionalStringTupleString, this: *const Self, value: *const TupleStringBasicStringString) = Self::from_value_tuple);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplI32Vector as FromValue<TupleI32VectorI32, TupleI32VectorI32, (), (), (), (), ()>: from_value(ret: *mut OptionalI32VectorTuple, this: *const Self, value: *const TupleI32VectorI32) = Self::from_value_tuple);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplStringStringBasicString as FromValue<TupleStringBasicStringI8, TupleStringBasicStringI8, (), (), (), (), ()>: from_value(ret: *mut OptionalStringTupleI8, this: *const Self, value: *const TupleStringBasicStringI8) = Self::from_value);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFn as FromValue<TupleTuple<TupleCopyableAny>, TupleStringBasicStringI8, (), (), (), (), ()>: from_value(ret: *mut optional_2<TupleTuple<TupleCopyableAny>, OptionalMoveBaseCopyableAnyTupleTuple>, this: *const Self, value: *const TupleStringBasicStringI8) = Self::from_value_tuple::<string, TupleCopyableAny>);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplModuleGraphSpec as FromValue<TupleU8Tuple, TupleModuleGraphSpec, (), (), (), (), ()>: from_value(ret: *mut OptionalU8TupleTuple, this: *const Self, value: *const TupleModuleGraphSpec) = Self::from_value_tuple::<ModuleGraphSpec, TupleU8ListTupleU8>);
-
-#[cfg(feature = "unittests")]
-impl<W: Copy, T: Copy, const REQUIRE_CUSTOM: i32, U: Copy, V: Copy>
-    FromValue<TupleList<list<W, allocator<W>>>, T, (), (), (), (), ()>
-    for AggregateOfImpl1<
-        T,
-        REQUIRE_CUSTOM,
-        SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-        TupleList<list<W, allocator<W>>>,
-    >
-where
-    TupleList<list<W, allocator<W>>>: rt::Destroy,
-    optional_2<
-        list<W, allocator<W>>,
-        __optional_move_base<list<W, allocator<W>>, __optional_destruct_base<list<W, allocator<W>>>>,
-    >: rt::Destroy,
-    *const T: BindAggregate<tuple_1<*const vector<U, allocator<U>>>>,
-    ContainerOfImplBase<
-        SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-        vector<U, allocator<U>>,
-        V,
-        list<W, allocator<W>>,
-    >: FromValueWithValue<W, vector<U, allocator<U>>>,
-{
-    #[inline(always)]
-    unsafe fn from_value(
-        ret: *mut optional_2<
-            TupleList<list<W, allocator<W>>>,
-            __optional_move_base<
-                TupleList<list<W, allocator<W>>>,
-                __optional_destruct_base<TupleList<list<W, allocator<W>>>>,
-            >,
-        >,
-        this: *const Self,
-        value: *const T,
-    ) {
-        <AggregateOfImpl1<
-            T,
-            REQUIRE_CUSTOM,
-            SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-            TupleList<list<W, allocator<W>>>,
-        >>::from_value(ret, this, value)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplWasmOpcodeElementOfImplSimd128 as FromValueWithValueWasmOpcode<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2, TupleWasmOpcodeSimd128Simd128>: from_value(ret: *mut OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple, this: *const Self, value: *const TupleWasmOpcodeSimd128Simd128) = Self::from_value);
-
-#[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy, Inner0: Copy, Inner1: Copy, V: Copy>
-    FromValueValue<T, optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>, (), ()>
-    for AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, Inner1, U, V>
-where
-    AggregateOfImplFromValueClosure<T, Self>:
-        CallWithUsize<optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>, (), (), (), (), ()>,
-{
-    #[inline(always)]
-    unsafe fn from_value(
-        this: *const Self,
-        value: *const T,
-    ) -> optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>> {
-        AggregateOfImpl::<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, Inner1, U, V>::from_value_2(this, value)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8InRangeImplSourceModuleSpec as FromValue<TupleU8ListU8, SourceModuleSpec, (), (), (), (), ()>: from_value(ret: *mut OptionalU8TupleList_2, this: *const Self, value: *const SourceModuleSpec) = Self::from_value);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplOpKind as FromValueValue<StmtSpec, OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType, (), ()>: from_value(this: *const Self, value: *const StmtSpec) -> OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType = Self::from_value_stmt_spec);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8ArbitraryImpl as FromValueValue<ThenExportSpec, OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2, (), ()>: from_value(this: *const Self, value: *const ThenExportSpec) -> OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2 = Self::from_value_then_export_spec);
-
-#[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy, Inner0: Copy, V: Copy, W: Copy, X: Copy>
-    FromValueValue<T, optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>, W, X>
-    for AggregateOfImpl1<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, U, V>
-where
-    *const T: BindAggregate<tuple_1<*const W>>,
-    AggregateOfImplFromValueClosure0<T, { RequireCustomCorpusType::Yes as i32 }, Inner0>:
-        CallElementOfImplCorpusType<X, U>,
-    Inner0: FromValueValue<W, X, (), ()>,
-    *const V: Get<Inner0>,
-{
-    #[inline(always)]
-    unsafe fn from_value(
-        this: *const Self,
-        value: *const T,
-    ) -> optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>> {
-        AggregateOfImpl1::<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, U, V>::from_value_2::<W, X>(this, value)
-    }
-}
-
-pub trait FromValue<T, U, V, W, X, Y, Z>: Sized {
-    unsafe fn from_value(
-        ret: *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
-        this: *const Self,
-        user_value: *const U,
-    );
-}
-
-pub trait FromValueValue<T, U, V, W>: Sized {
-    unsafe fn from_value(this: *const Self, p1: *const T) -> U;
-}
+rt::forward!(AggregateOfImplGetValueClosureFieldType as Call_9<StructType>: call(&self, ret: Ptr<StructType>, i: integral_constant<usize>) = Self::call);
 
 #[cfg(feature = "unittests")]
 pub type AggregateOfImplFromValueClosureWasmOpcode =
-    AggregateOfImplFromValueClosure<tuple::tuple<WasmOpcode, Float32, Float32>, AggregateOfImplFloat32>;
+    AggregateOfImplFromValueClosure<tuple<WasmOpcode, Float32, Float32>, AggregateOfImplFloat32>;
 
-pub trait Call<T, U, optional_values_auto0>: Sized {
-    unsafe fn call(
-        ret: *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
-        this: *const Self,
-        optional_values: *mut optional_values_auto0,
-    );
-}
-
-pub trait CallElementOfImplCorpusType<optional_values_auto0, T>: Sized {
-    unsafe fn call(
-        this: *const Self,
-        optional_values: optional_values_auto0,
-    ) -> optional_2<T, OptionalMoveBaseTrue<T, __optional_copy_base<T>>>;
-}
-
-pub trait FromValueWithValue<T, T_2>: Sized {
+pub trait FromValue<T, T_2>: Sized {
     unsafe fn from_value(
-        ret: *mut optional_2<
-            list<T, allocator<T>>,
-            __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
+        &self,
+        ret: Ptr<
+            optional<
+                list<T, allocator<T>>,
+                __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
+            >,
         >,
-        this: *const Self,
-        value: *const T_2,
+        value: Ptr<T_2>,
     );
 }
 
-pub trait GetElementOfImpl<T, const IP: usize, _Tp0, _Tp1>: Sized {
-    unsafe fn get(__t: Self) -> *const T;
+pub trait GetString<T, const IP: usize, _Tp0, _Tp1>: Sized {
+    unsafe fn get(__t: Self) -> Ptr<T>;
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFromValueClosure<array<Simd128, 2>, AggregateOfImplSimd128> as CallWithIs<OptionalCopyableAnyTupleCopyableAny, (), (), (), (), (), ()>: call(ret: *mut OptionalCopyableAnyTupleCopyableAny, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args);
+rt::forward!(AggregateOfImplFromValueClosure<array<Simd128, 2>, AggregateOfImplSimd128> as CallWithUsize_4<TupleCopyableAnyCopyableAny, (), ()>: call(&self, ret: Ptr<OptionalCopyableAnyTupleCopyableAny>, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFromValueClosure<array<Simd128, 3>, AggregateOfImplSimd128DomainSimd128> as CallWithIsAndIs<OptionalCopyableAnyTupleCopyableAnyCopyableAny_2>: call(ret: *mut OptionalCopyableAnyTupleCopyableAnyCopyableAny_2, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call_with_3_args);
+rt::forward!(AggregateOfImplFromValueClosure<array<Simd128, 3>, AggregateOfImplSimd128DomainSimd128> as CallWith2Values_4<CopyableAny, CopyableAny, CopyableAny>: call(&self, ret: Ptr<OptionalCopyableAnyTupleCopyableAnyCopyableAny_2>, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFromValueClosure<array<Simd128, 4>, AggregateOfImplSimd128DomainSimd128Domain> as CallWith3Values_3<OptionalCopyableAnyTupleCopyableAnyCopyableAny>: call(ret: *mut OptionalCopyableAnyTupleCopyableAnyCopyableAny, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
+rt::forward!(AggregateOfImplFromValueClosure<array<Simd128, 4>, AggregateOfImplSimd128DomainSimd128Domain> as CallWith3Values_5<CopyableAny, CopyableAny, CopyableAny, CopyableAny>: call(&self, ret: Ptr<OptionalCopyableAnyTupleCopyableAnyCopyableAny>, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFromValueClosure<pair<string, value::Value>, AggregateOfImplStringValue> as CallWithIs<OptionalStringTupleCopyableAny, (), (), (), (), (), ()>: call(ret: *mut OptionalStringTupleCopyableAny, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args);
+rt::forward!(AggregateOfImplFromValueClosure<pair<string, Value>, AggregateOfImplStringValue> as CallWithUsize_4<TupleStringBasicStringCopyableAny, (), ()>: call(&self, ret: Ptr<OptionalStringTupleCopyableAny>, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFromValueClosure<TupleSimd128ArraySimd128, AggregateOfImplI32InRangeImplSimd128> as CallWith3Values_3<OptionalCopyableAnyTupleTuple>: call(ret: *mut OptionalCopyableAnyTupleTuple, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
+rt::forward!(AggregateOfImplFromValueClosure<TupleSimd128ArraySimd128, AggregateOfImplI32InRangeImplSimd128> as CallWith3Values_5<tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, CopyableAny, i32, bool>: call(&self, ret: Ptr<OptionalCopyableAnyTupleTuple>, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call);
 
 #[cfg(feature = "unittests")]
 impl<U: Copy, T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, V: Copy, W: Copy, X: Copy>
-    CallWithIs<
-        optional_2<
-            TupleListList<list<U, allocator<U>>>,
-            __optional_move_base<
-                TupleListList<list<U, allocator<U>>>,
-                __optional_destruct_base<TupleListList<list<U, allocator<U>>>>,
-            >,
-        >,
-        W,
-        X,
-        (),
-        (),
-        (),
-        (),
-    >
+    CallWithUsize_4<TupleListList<list<U, allocator<U>>>, W, X>
     for AggregateOfImplFromValueClosure<
         T,
         AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner0, TupleListList<list<U, allocator<U>>>, V>,
     >
 where
-    optional_2<
+    TupleListList<list<U, allocator<U>>>: rt::Destroy,
+    optional<
         list<U, allocator<U>>,
         __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
     >: rt::Destroy,
-    *const T: BindAggregate<tuple_2_2<*const W, *const W>>,
-    ContainerOfImplBase<Inner0, W, X, list<U, allocator<U>>>: FromValueWithValue<U, W>,
-    *const V: GetElementOfImpl<Inner0, 0, Inner0, Inner0> + GetElementOfImpl<Inner0, 1, Inner0, Inner0>,
+    Ptr<T>: BindAggregate<tuple_2<Ptr<W>, Ptr<W>>>,
+    Ptr<V>: GetString<Inner0, 0, Inner0, Inner0> + GetString<Inner0, 1, Inner0, Inner0>,
+    ContainerOfImplBase<Inner0, W, X, list<U, allocator<U>>>: FromValue<U, W>,
 {
     #[inline(always)]
     unsafe fn call(
-        ret: *mut optional_2<
-            TupleListList<list<U, allocator<U>>>,
-            __optional_move_base<
+        &self,
+        ret: Ptr<
+            optional<
                 TupleListList<list<U, allocator<U>>>,
-                __optional_destruct_base<TupleListList<list<U, allocator<U>>>>,
+                __optional_move_base<
+                    TupleListList<list<U, allocator<U>>>,
+                    __optional_destruct_base<TupleListList<list<U, allocator<U>>>>,
+                >,
             >,
         >,
-        this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
     ) {
         AggregateOfImplFromValueClosure::<
             T,
             AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner0, TupleListList<list<U, allocator<U>>>, V>,
-        >::call_with_2_args::<W, X>(ret, this, i, i_2)
+        >::call::<W, X>(self, ret, i, i_2)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy> CallWithIsAndIs<OptionalASTNodeTuple>
+impl<T: Copy> CallWith2Values_4<ASTNode, CopyableAny, CopyableAny>
     for AggregateOfImplFromValueClosure<
-        tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+        tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
         AggregateOfImpl3<
-            tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+            tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
             { RequireCustomCorpusType::No as i32 },
             InGrammarImpl,
             Domain<Flags<i32, i32, i32>>,
@@ -10371,40 +7710,31 @@ impl<T: Copy> CallWithIsAndIs<OptionalASTNodeTuple>
 {
     #[inline(always)]
     unsafe fn call(
-        ret: *mut OptionalASTNodeTuple,
-        this: *const Self,
+        &self,
+        ret: Ptr<OptionalASTNodeTuple>,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) {
         AggregateOfImplFromValueClosure::<
-            tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+            tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
             AggregateOfImpl3<
-                tuple::tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+                tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
                 { RequireCustomCorpusType::No as i32 },
                 InGrammarImpl,
                 Domain<Flags<i32, i32, i32>>,
                 Domain<vector<T, allocator<T>>>,
                 ASTNode,
             >,
-        >::call_with_3_args(ret, this, i, i_2, i_3)
+        >::call(self, ret, i, i_2, i_3)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<W: Copy, T: Copy, const REQUIRE_CUSTOM: i32, U: Copy, V: Copy>
-    Call_2<
-        optional_2<
-            TupleList<list<W, allocator<W>>>,
-            __optional_move_base<
-                TupleList<list<W, allocator<W>>>,
-                __optional_destruct_base<TupleList<list<W, allocator<W>>>>,
-            >,
-        >,
-        (),
-        (),
-        (),
-    >
+rt::forward!(AggregateOfImplFromValueClosure<TupleStringBasicStringI8, AggregateOfImplFn> as Call_18<TupleTuple<TupleCopyableAny>>: call(&self, ret: Ptr<optional<TupleTuple<TupleCopyableAny>, OptionalMoveBaseCopyableAnyTupleTuple>>, i: integral_constant<usize>) = Self::call);
+
+#[cfg(feature = "unittests")]
+impl<W: Copy, T: Copy, const REQUIRE_CUSTOM: i32, U: Copy, V: Copy> Call_18<TupleList<list<W, allocator<W>>>>
     for AggregateOfImplFromValueClosure<
         T,
         AggregateOfImpl1<
@@ -10416,28 +7746,30 @@ impl<W: Copy, T: Copy, const REQUIRE_CUSTOM: i32, U: Copy, V: Copy>
     >
 where
     TupleList<list<W, allocator<W>>>: rt::Destroy,
-    optional_2<
+    optional<
         list<W, allocator<W>>,
         __optional_move_base<list<W, allocator<W>>, __optional_destruct_base<list<W, allocator<W>>>>,
     >: rt::Destroy,
-    *const T: BindAggregate<tuple_1<*const vector<U, allocator<U>>>>,
+    Ptr<T>: BindAggregate<tuple_1<Ptr<vector<U, allocator<U>>>>>,
     ContainerOfImplBase<
         SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
         vector<U, allocator<U>>,
         V,
         list<W, allocator<W>>,
-    >: FromValueWithValue<W, vector<U, allocator<U>>>,
+    >: FromValue<W, vector<U, allocator<U>>>,
 {
     #[inline(always)]
     unsafe fn call(
-        ret: *mut optional_2<
-            TupleList<list<W, allocator<W>>>,
-            __optional_move_base<
+        &self,
+        ret: Ptr<
+            optional<
                 TupleList<list<W, allocator<W>>>,
-                __optional_destruct_base<TupleList<list<W, allocator<W>>>>,
+                __optional_move_base<
+                    TupleList<list<W, allocator<W>>>,
+                    __optional_destruct_base<TupleList<list<W, allocator<W>>>>,
+                >,
             >,
         >,
-        this: *const Self,
         i: integral_constant<usize>,
     ) {
         AggregateOfImplFromValueClosure::<
@@ -10448,60 +7780,37 @@ where
                 SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
                 TupleList<list<W, allocator<W>>>,
             >,
-        >::call_with_arg(ret, this, i)
+        >::call(self, ret, i)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFromValueClosure<TupleWasmOpcodeBoolSimd128, AggregateOfImplI32InRangeImplWasmOpcode> as CallWith3Values_3<OptionalElementOfImplCorpusTypeTupleBool>: call(ret: *mut OptionalElementOfImplCorpusTypeTupleBool, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
+rt::forward!(AggregateOfImplFromValueClosure<TupleModuleGraphSpec, AggregateOfImplModuleGraphSpec> as Call_18<TupleU8Tuple>: call(&self, ret: Ptr<OptionalU8TupleTuple>, i: integral_constant<usize>) = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFromValueClosure<TupleWasmOpcode, AggregateOfImplWasmOpcode> as CallWithIs<OptionalElementOfImplCorpusTypeTupleCopyableAny_2, (), (), (), (), (), ()>: call(ret: *mut OptionalElementOfImplCorpusTypeTupleCopyableAny_2, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args);
+rt::forward!(AggregateOfImplFromValueClosure<TupleWasmOpcodeBoolSimd128, AggregateOfImplI32InRangeImplWasmOpcode> as CallWith3Values_5<ElementOfImplCorpusType, tuple<CopyableAny, CopyableAny, CopyableAny>, i32, bool>: call(&self, ret: Ptr<OptionalElementOfImplCorpusTypeTupleBool>, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFromValueClosure<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp, AggregateOfImplSimd128DomainFuzzBinopOp> as CallWith3Values_3<OptionalElementOfImplCorpusTypeTupleCopyableAny_3>: call(ret: *mut OptionalElementOfImplCorpusTypeTupleCopyableAny_3, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
+rt::forward!(AggregateOfImplFromValueClosureWasmOpcode as CallWith2Values_4<ElementOfImplCorpusType, CopyableAny, CopyableAny>: call(&self, ret: Ptr<OptionalElementOfImplCorpusTypeTupleCopyableAny>, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFromValueClosure<TupleWasmOpcodeSimd128Simd128, AggregateOfImplWasmOpcodeElementOfImplSimd128> as CallWithIsAnd10Is<OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple>: call(ret: *mut OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>, i_6: integral_constant<usize>, i_7: integral_constant<usize>, i_8: integral_constant<usize>, i_9: integral_constant<usize>, i_10: integral_constant<usize>, i_11: integral_constant<usize>, i_12: integral_constant<usize>) = Self::call_with_12_args);
+rt::forward!(AggregateOfImplFromValueClosure<TupleWasmOpcode, AggregateOfImplWasmOpcode> as CallWithUsize_4<TupleElementOfImplCorpusTypeCopyableAny, (), ()>: call(&self, ret: Ptr<OptionalElementOfImplCorpusTypeTupleCopyableAny_2>, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFromValueClosure<TupleWasmOpcodeWasmOpcodeSimd128, AggregateOfImplWasmOpcodeElementOfImplWasmOpcode> as CallWithIsAnd7Is<OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType>: call(ret: *mut OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>, i_6: integral_constant<usize>, i_7: integral_constant<usize>, i_8: integral_constant<usize>, i_9: integral_constant<usize>) = Self::call_with_9_args);
+rt::forward!(AggregateOfImplFromValueClosure<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp, AggregateOfImplSimd128DomainFuzzBinopOp> as CallWith3Values_5<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>: call(&self, ret: Ptr<OptionalElementOfImplCorpusTypeTupleCopyableAny_3>, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFromValueClosure<DriverActionSpec, AggregateOfImplDriverActionKind> as CallWithUsize<OptionalElementOfImplCorpusTypeTupleU8, (), (), (), (), ()>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) -> OptionalElementOfImplCorpusTypeTupleU8 = Self::call_with_2_args);
+rt::forward!(AggregateOfImplFromValueClosure<DriverActionSpec, AggregateOfImplDriverActionKind> as CallWithUsize_3<TupleElementOfImplCorpusTypeU8>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) -> OptionalElementOfImplCorpusTypeTupleU8 = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFromValueClosure<EdgeSpec, AggregateOfImplU8> as CallWithUsize<OptionalU8Tuple, (), (), (), (), ()>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) -> OptionalU8Tuple = Self::call_with_2_args);
+rt::forward!(AggregateOfImplFromValueClosure<EdgeSpec, AggregateOfImplU8> as CallWithUsize_3<TupleU8ElementOfImplCorpusType>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) -> OptionalU8Tuple = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFromValueClosure<ModuleGraphSpec, AggregateOfImplDriverActionSpec> as CallWithIsAndIs<OptionalU8TupleList>: call(ret: *mut OptionalU8TupleList, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call_with_3_args);
+rt::forward!(AggregateOfImplFromValueClosure<ModuleGraphSpec, AggregateOfImplDriverActionSpec> as CallWith2Values_4<list<TupleU8ListU8, allocator<TupleU8ListU8>>, list<ElementOfImplCorpusType, allocator<usize>>, list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>>: call(&self, ret: Ptr<OptionalU8TupleList>, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFromValueClosure<SourceModuleSpec, AggregateOfImplU8InRangeImplSourceModuleSpec> as CallWithIsAnd3Is<OptionalU8TupleList_2>: call(ret: *mut OptionalU8TupleList_2, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>) = Self::call_with_5_args);
+rt::forward!(AggregateOfImplFromValueClosure<ArrayType, AggregateOfImplYes> as Call_26<TupleElementOfImplCorpusTypeTuple>: call(&self, i: integral_constant<usize>) -> OptionalElementOfImplCorpusTypeVariantTuple = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFromValueClosure<StmtSpec, AggregateOfImplOpKind> as CallWith3Values<OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) -> OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType = Self::call_with_4_args);
+rt::forward!(AggregateOfImplFromValueClosure<FieldType, AggregateOfImplConstructorOfClosure> as CallWithUsize_3<TupleElementOfImplCorpusTypeVariantVariant>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) -> OptionalElementOfImplCorpusTypeVariant_4 = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFromValueClosure<ThenExportSpec, AggregateOfImplU8ArbitraryImpl> as CallWith2Values<OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) -> OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2 = Self::call_with_3_args);
+rt::forward!(AggregateOfImplFromValueClosure<NumType, AggregateOfImpl_2> as Call_26<tuple_1_3>: call(&self, i: integral_constant<usize>) -> OptionalElementOfImplCorpusTypeTuple = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplFromValueClosure<RecursionGroup, AggregateOfImplSubType> as CallWithUsize_4<TupleVariant, (), ()>: call(&self, ret: Ptr<OptionalTupleList>, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call);
 
 #[cfg(feature = "unittests")]
-impl<U: Copy, T: Copy, Inner0: Copy, V: Copy, W: Copy, X: Copy>
-    meta::Call<optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>, W, X, ()>
-    for AggregateOfImplFromValueClosure<T, AggregateOfImpl1<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, U, V>>
-where
-    *const T: BindAggregate<tuple_1<*const W>>,
-    AggregateOfImplFromValueClosure0<T, { RequireCustomCorpusType::Yes as i32 }, Inner0>:
-        CallElementOfImplCorpusType<X, U>,
-    Inner0: FromValueValue<W, X, (), ()>,
-    *const V: Get<Inner0>,
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) -> optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>> {
-        AggregateOfImplFromValueClosure::<T, AggregateOfImpl1<T, { RequireCustomCorpusType::Yes as i32 }, Inner0, U, V>>::call_with_arg_3::<W, X>(this, i)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFromValueClosure<FieldType, AggregateOfImplConstructorOfClosure> as CallWithUsize<OptionalElementOfImplCorpusTypeVariant_4, (), (), (), (), ()>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) -> OptionalElementOfImplCorpusTypeVariant_4 = Self::call_with_2_args);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFromValueClosure<RecursionGroup, AggregateOfImplSubType> as CallWithIs<OptionalTupleList, (), (), (), (), (), ()>: call(ret: *mut OptionalTupleList, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args);
-
-#[cfg(feature = "unittests")]
-pub type AggregateOfImplFromValueClosureThenSettleKind = AggregateOfImplFromValueClosure0_2<
+pub type AggregateOfImplFromValueClosureThenSettleKind = AggregateOfImplFromValueClosure0<
     ThenExportSpec,
     { RequireCustomCorpusType::Yes as i32 },
     ElementOfImpl<ThenSettleKind>,
@@ -10529,12 +7838,12 @@ pub type AggregateOfImplFromValueClosureEdgeKind = AggregateOfImplFromValueClosu
 pub type AggregateOfImplFromValueClosureI32 = AggregateOfImplFromValueClosure1<
     TupleI32Set,
     { RequireCustomCorpusType::No as i32 },
-    AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>,
-    AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>,
+    AssociativeContainerOfImpl<SetI32AllocatorI32, InRangeImpl<i32>, i32>,
+    AssociativeContainerOfImpl<SetI32AllocatorI32, InRangeImpl<i32>, i32>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplFromValueClosureSourceModuleSpecVector = AggregateOfImplFromValueClosure0_2<
+pub type AggregateOfImplFromValueClosureSourceModuleSpecVector = AggregateOfImplFromValueClosure0<
     ModuleGraphSpec,
     { RequireCustomCorpusType::Yes as i32 },
     SequenceContainerOfImplSourceModuleSpec,
@@ -10543,7 +7852,7 @@ pub type AggregateOfImplFromValueClosureSourceModuleSpecVector = AggregateOfImpl
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplFromValueClosurePatternNodeU8 = AggregateOfImplFromValueClosure0_2<
+pub type AggregateOfImplFromValueClosurePatternNodeU8 = AggregateOfImplFromValueClosure0<
     TupleStringBasicStringFlagsU8,
     { RequireCustomCorpusType::No as i32 },
     InGrammarImpl,
@@ -10580,7 +7889,7 @@ pub type AggregateOfImplFromValueClosureYes = AggregateOfImplFromValueClosure_2<
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplFromValueClosurePatternNodeU16 = AggregateOfImplFromValueClosure0_2<
+pub type AggregateOfImplFromValueClosurePatternNodeU16 = AggregateOfImplFromValueClosure0<
     TupleStringBasicStringFlagsU16,
     { RequireCustomCorpusType::No as i32 },
     InGrammarImpl,
@@ -10589,8 +7898,8 @@ pub type AggregateOfImplFromValueClosurePatternNodeU16 = AggregateOfImplFromValu
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplFromValueClosureWasmOpcodeElementOfImpl = AggregateOfImplFromValueClosure0_2<
-    tuple::tuple<WasmOpcode, Float32, Float32>,
+pub type AggregateOfImplFromValueClosureWasmOpcodeElementOfImpl = AggregateOfImplFromValueClosure0<
+    tuple<WasmOpcode, Float32, Float32>,
     { RequireCustomCorpusType::No as i32 },
     ElementOfImplWasmOpcode,
     Domain<Float32>,
@@ -10617,10 +7926,10 @@ pub type AggregateOfImplFromValueClosureNoWasmOpcode = AggregateOfImplFromValueC
 
 #[cfg(feature = "unittests")]
 pub type AggregateOfImplFromValueClosureValue = AggregateOfImplFromValueClosure1<
-    pair<string, value::Value>,
+    pair<string, Value>,
     { RequireCustomCorpusType::No as i32 },
     ArbitraryImplString,
-    Domain<value::Value>,
+    Domain<Value>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -10652,7 +7961,7 @@ pub type AggregateOfImplFromValueClosureNoSimd128Array = AggregateOfImplFromValu
 >;
 
 #[cfg(feature = "unittests")]
-pub type AggregateOfImplFromValueClosureSimd128Usize = AggregateOfImplFromValueClosure0_2<
+pub type AggregateOfImplFromValueClosureSimd128Usize = AggregateOfImplFromValueClosure0<
     array<Simd128, 3>,
     { RequireCustomCorpusType::No as i32 },
     Domain<Simd128>,
@@ -10660,364 +7969,65 @@ pub type AggregateOfImplFromValueClosureSimd128Usize = AggregateOfImplFromValueC
     Domain<Simd128>,
 >;
 
+pub trait NewWithCopyableAny<_Tp>: Sized {
+    unsafe fn new(__v: Ptr<_Tp>) -> Self;
+}
+
 #[cfg(feature = "unittests")]
 pub trait NewWith2ValuesCopyableAny<_Tp0>: Sized {
-    unsafe fn new(__u: *mut _Tp0, __u_2: *mut CopyableAny) -> Self;
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFromValueClosure0<TupleStringBasicStringI8, { RequireCustomCorpusType::No as i32 }, MapImplValue> as Call<TupleTuple<TupleCopyableAny>, TupleCopyableAny, OptionalCopyableAnyTuple>: call(ret: *mut optional_2<TupleTuple<TupleCopyableAny>, OptionalMoveBaseCopyableAnyTupleTuple>, this: *const Self, optional_values: *mut OptionalCopyableAnyTuple) = Self::call);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFromValueClosure0<TupleModuleGraphSpec, { RequireCustomCorpusType::No as i32 }, AggregateOfImplDriverActionSpec> as Call<TupleU8Tuple, TupleU8ListTupleU8, OptionalU8TupleList>: call(ret: *mut OptionalU8TupleTuple, this: *const Self, optional_values: *mut OptionalU8TupleList) = Self::call);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFromValueClosure0<ArrayType, { RequireCustomCorpusType::Yes as i32 }, AggregateOfImplConstructorOfClosure> as CallElementOfImplCorpusType<OptionalElementOfImplCorpusTypeVariant_4, TupleElementOfImplCorpusTypeTuple>: call(this: *const Self, optional_values: OptionalElementOfImplCorpusTypeVariant_4) -> OptionalElementOfImplCorpusTypeVariantTuple = Self::call);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFromValueClosure0<NumType, { RequireCustomCorpusType::Yes as i32 }, ElementOfImpl<ValueType>> as CallElementOfImplCorpusType<optional<usize>, tuple_1_4>: call(this: *const Self, optional_values: optional<usize>) -> OptionalElementOfImplCorpusTypeTuple = Self::call);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplI32ArbitraryImpl as serialization_helpers::ParseCorpus_2<array<i32, 4>>: parse_corpus(this: *const Self, obj: *const IRObject) -> optional<array<i32, 4>> = Self::parse_corpus_i32_array);
-
-#[cfg(feature = "unittests")]
-impl<U: Copy, T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>
-    ParseCorpus<U, W, X, Y> for AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>
-where
-    ParseWithDomainTupleClosure<V>:
-        CallWithIs<optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>, W, X, Y, (), (), ()>,
-{
-    #[inline(always)]
-    unsafe fn parse_corpus(
-        ret: *mut optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
-        this: *const Self,
-        obj: *const IRObject,
-    ) {
-        AggregateOfImpl::<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>::parse_corpus::<W, X, Y>(ret, this, obj)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<U: Copy, V: Copy, W: Copy, T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, Inner2: Copy>
-    ParseCorpus<tuple::tuple<U, V, W>, (), (), ()>
-    for AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>
-where
-    ParseWithDomainTupleClosure<tuple::tuple<Inner0, Inner1, Inner2>>: CallWithIsAndIs<
-        optional_2<
-            tuple::tuple<U, V, W>,
-            __optional_move_base<tuple::tuple<U, V, W>, __optional_destruct_base<tuple::tuple<U, V, W>>>,
-        >,
-    >,
-{
-    #[inline(always)]
-    unsafe fn parse_corpus(
-        ret: *mut optional_2<
-            tuple::tuple<U, V, W>,
-            __optional_move_base<tuple::tuple<U, V, W>, __optional_destruct_base<tuple::tuple<U, V, W>>>,
-        >,
-        this: *const Self,
-        obj: *const IRObject,
-    ) {
-        AggregateOfImpl3::<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>::parse_corpus(ret, this, obj)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplI32 as ParseCorpus_2<OptionalI32Tuple, (), ()>: parse_corpus(this: *const Self, obj: *const IRObject) -> OptionalI32Tuple = Self::parse_corpus);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplStringStringBasicString as ParseCorpus_3: parse_corpus(ret: *mut OptionalStringTupleI8, this: *const Self, obj: *const IRObject) = Self::parse_corpus);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplModule as domain_type_erasure::ParseCorpus<CopyableAny, ()>: parse_corpus(ret: *mut OptionalCopyableAnyListTuple, this: *const Self, obj: *const IRObject) = Self::parse_corpus);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplRecursionGroup as domain_type_erasure::ParseCorpus<VariantVariant, ()>: parse_corpus(ret: *mut OptionalVariantList, this: *const Self, obj: *const IRObject) = Self::parse_corpus);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplDriverActionKind as container_of_impl::ParseCorpus_3<TupleElementOfImplCorpusTypeU8>: parse_corpus(this: *const Self, obj: *const IRObject) -> OptionalElementOfImplCorpusTypeTupleU8 = Self::parse_corpus_ir_object::<optional<usize>, u8, vector<u8, allocator<u8>>>);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplConstructorOfClosure as container_of_impl::ParseCorpus_3<TupleElementOfImplCorpusTypeVariantVariant>: parse_corpus(this: *const Self, obj: *const IRObject) -> OptionalElementOfImplCorpusTypeVariant_4 = Self::parse_corpus_ir_object::<optional_2<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>, OptionalMoveBaseElementOfImplCorpusTypeVariantVariant>, bool, VectorBool>);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8 as container_of_impl::ParseCorpus_3<TupleU8ElementOfImplCorpusType>: parse_corpus(this: *const Self, obj: *const IRObject) -> OptionalU8Tuple = Self::parse_corpus_edge_spec);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplOpKind as container_of_impl::ParseCorpus_3<tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>>: parse_corpus(this: *const Self, obj: *const IRObject) -> OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType = Self::parse_corpus_stmt_spec);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImpl_2 as ParseCorpus_2<OptionalElementOfImplCorpusTypeTuple, (), ()>: parse_corpus(this: *const Self, obj: *const IRObject) -> OptionalElementOfImplCorpusTypeTuple = Self::parse_corpus);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFieldType as domain_type_erasure::ParseCorpus<TupleElementOfImplCorpusTypeVariantVariant, ()>: parse_corpus(ret: *mut OptionalTupleVariantVariant, this: *const Self, obj: *const IRObject) = Self::parse_corpus_struct_type);
-
-#[cfg(feature = "unittests")]
-pub trait SerializeWithDomainTuple_2<Domain0, Domain1, Domain2, T, U, V>: Sized {
-    unsafe fn serialize_with_domain_tuple(
-        ret: *mut IRObject,
-        domains: *const tuple::tuple<Domain0, Domain1, Domain2>,
-        corpus: *const tuple::tuple<T, U, V>,
-    );
+    unsafe fn new(__u: Ptr<_Tp0>, __u_2: Ptr<CopyableAny>) -> Self;
 }
 
 #[cfg(feature = "unittests")]
 pub trait SerializeWithDomainTuple<T, U>: Sized {
-    unsafe fn serialize_with_domain_tuple(ret: *mut IRObject, domains: *const T, corpus: *const U);
+    unsafe fn serialize_with_domain_tuple(ret: Ptr<IRObject>, domains: Ptr<T>, corpus: Ptr<U>);
 }
 
 #[cfg(feature = "unittests")]
 pub trait SerializeWithDomainTupleModuleGraphSpec<T, U>: Sized {
-    unsafe fn serialize_with_domain_tuple(ret: *mut IRObject, domains: *const T, corpus: *const U);
+    unsafe fn serialize_with_domain_tuple(ret: Ptr<IRObject>, domains: Ptr<T>, corpus: Ptr<U>);
 }
 
 #[cfg(feature = "unittests")]
-impl<U: Copy, T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, V: Copy> SerializeCorpus<U>
-    for AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>
-where
-    *mut IRObject: SerializeWithDomainTuple<V, U>,
-{
-    #[inline(always)]
-    unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const U) {
-        AggregateOfImpl::<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>::serialize_corpus(ret, this, v)
-    }
-}
-
+rt::forward!(AggregateOfImplSimd128 as ValidateCorpusValueCopyableAny<TupleCopyableAnyCopyableAny>: validate_corpus_value(&self, ret: Ptr<status::Status>, corpus_value: Ptr<TupleCopyableAnyCopyableAny>) = Self::validate_corpus_value);
 #[cfg(feature = "unittests")]
-impl<U: Copy, V: Copy, W: Copy, T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, Inner2: Copy>
-    SerializeCorpus<tuple::tuple<U, V, W>> for AggregateOfImpl3<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>
-where
-    *mut IRObject: SerializeWithDomainTuple_2<Inner0, Inner1, Inner2, U, V, W>,
-{
-    #[inline(always)]
-    unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const tuple::tuple<U, V, W>) {
-        AggregateOfImpl3::<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W>::serialize_corpus(ret, this, v)
-    }
-}
-
+rt::forward!(AggregateOfImplStringValue as ValidateCorpusValueCopyableAny<TupleStringBasicStringCopyableAny>: validate_corpus_value(&self, ret: Ptr<status::Status>, corpus_value: Ptr<TupleStringBasicStringCopyableAny>) = Self::validate_corpus_value);
 #[cfg(feature = "unittests")]
-impl<
-    U: Copy,
-    V: Copy,
-    W: Copy,
-    X: Copy,
-    T: Copy,
-    const REQUIRE_CUSTOM: i32,
-    Inner0: Copy,
-    Inner1: Copy,
-    Inner2: Copy,
-    Inner3: Copy,
-> SerializeCorpus<tuple_4<U, V, W, X>>
-    for AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, tuple_4<U, V, W, X>>
-where
-    SerializeWithDomainTupleClosure<tuple_4<Inner0, Inner1, Inner2, Inner3>, tuple_4<U, V, W, X>>: CallWith3Values_2<
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            0,
-            0,
-        >,
-{
-    #[inline(always)]
-    unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const tuple_4<U, V, W, X>) {
-        AggregateOfImpl4::<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, tuple_4<U, V, W, X>>::serialize_corpus(
-            ret, this, v,
-        )
-    }
-}
-
+rt::forward!(AggregateOfImplI32 as domain_base::ValidateCorpusValue<tuple_1_2>: validate_corpus_value(&self, ret: Ptr<status::Status>, corpus_value: Ptr<tuple_1_2>) = Self::validate_corpus_value);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFn as SerializeCorpusCopyableAny<TupleTuple<TupleCopyableAny>, (), (), (), (), (), ()>: serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const TupleTuple<TupleCopyableAny>) = Self::serialize_corpus);
-
+rt::forward!(AggregateOfImplI32Set as ValidateCorpusValueCopyableAny<TupleListList<list<i32, allocator<i32>>>>: validate_corpus_value(&self, ret: Ptr<status::Status>, corpus_value: Ptr<TupleListList<list<i32, allocator<i32>>>>) = Self::validate_corpus_value);
 #[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy, const N: i32, V: Copy> SerializeCorpusCopyableAny<T, (), (), (), (), (), ()>
-    for AggregateOfImpl1<U, N, V, T, TupleAggregateOfImpl<V>>
-where
-    *mut IRObject: SerializeWithDomainTupleModuleGraphSpec<TupleAggregateOfImpl<V>, T>,
-{
-    #[inline(always)]
-    unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const T) {
-        AggregateOfImpl1::<U, N, V, T, TupleAggregateOfImpl<V>>::serialize_corpus(ret, this, v)
-    }
-}
-
+rt::forward!(AggregateOfImplStringStringSequenceContainerOfImpl as ValidateCorpusValueCopyableAny<TupleStringBasicStringString>: validate_corpus_value(&self, ret: Ptr<status::Status>, corpus_value: Ptr<TupleStringBasicStringString>) = Self::validate_corpus_value);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8InRangeImplSourceModuleSpec as SerializeCorpus<TupleU8ListU8>: serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const TupleU8ListU8) = Self::serialize_corpus);
-
+rt::forward!(AggregateOfImplStringStringBasicString as domain_base::ValidateCorpusValue<TupleStringBasicStringI8>: validate_corpus_value(&self, ret: Ptr<status::Status>, corpus_value: Ptr<TupleStringBasicStringI8>) = Self::validate_corpus_value);
 #[cfg(feature = "unittests")]
-impl<W: Copy, T: Copy, U: Copy, V: Copy>
-    SerializeCorpusCopyableAny<TupleList<list<W, allocator<W>>>, (), (), (), (), (), ()>
-    for AggregateOfImpl1<
-        T,
-        { RequireCustomCorpusType::Yes as i32 },
-        SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-        TupleList<list<W, allocator<W>>>,
-    >
-where
-    V: SerializeCorpus<W>,
-{
-    #[inline(always)]
-    unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const TupleList<list<W, allocator<W>>>) {
-        <AggregateOfImpl1<
-            T,
-            { RequireCustomCorpusType::Yes as i32 },
-            SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
-            TupleList<list<W, allocator<W>>>,
-        >>::serialize_corpus_list(ret, this, v)
-    }
-}
-
+rt::forward!(AggregateOfImplFn as domain_base::ValidateCorpusValue<TupleTuple<TupleCopyableAny>>: validate_corpus_value(&self, ret: Ptr<status::Status>, corpus_value: Ptr<TupleTuple<TupleCopyableAny>>) = Self::validate_corpus_value);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImpl_2 as SerializeCorpus<tuple_1_4>: serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const tuple_1_4) = Self::serialize_corpus_num_type);
-
+rt::forward!(AggregateOfImplI32Vector as ValidateCorpusValueCopyableAny<TupleI32VectorI32>: validate_corpus_value(&self, ret: Ptr<status::Status>, corpus_value: Ptr<TupleI32VectorI32>) = Self::validate_corpus_value);
 #[cfg(feature = "unittests")]
-impl<U: Copy, T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy>
-    ValidateCorpusValue<U, (), (), (), (), ()>
-    for AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>
-where
-    AggregateOfImplValidateCorpusValueClosure<Self, U>: CallWith3Values_2<
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            0,
-            0,
-        >,
-{
-    #[inline(always)]
-    unsafe fn validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: *const U) {
-        AggregateOfImpl4::<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>::validate_corpus_value(
-            ret,
-            this,
-            corpus_value,
-        )
-    }
-}
-
+rt::forward!(AggregateOfImplModule as domain_base::ValidateCorpusValue<TupleList<list<CopyableAny, allocator<CopyableAny>>>>: validate_corpus_value(&self, ret: Ptr<status::Status>, corpus_value: Ptr<TupleList<list<CopyableAny, allocator<CopyableAny>>>>) = Self::validate_corpus_value);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8InRangeImplU8 as ValidateCorpusValue<array<u8, 16>, (), (), (), (), ()>: validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: *const array<u8, 16>) = Self::validate_corpus_value);
+rt::forward!(AggregateOfImplModuleGraphSpec as domain_base::ValidateCorpusValue<TupleU8Tuple>: validate_corpus_value(&self, ret: Ptr<status::Status>, corpus_value: Ptr<TupleU8Tuple>) = Self::validate_corpus_value);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplSimd128 as ValidateCorpusValue<TupleCopyableAnyCopyableAny, (), (), (), (), ()>: validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: *const TupleCopyableAnyCopyableAny) = Self::validate_corpus_value::<CopyableAny, CopyableAny>);
+rt::forward!(AggregateOfImplWasmOpcode as ValidateCorpusValueCopyableAny<TupleElementOfImplCorpusTypeCopyableAny>: validate_corpus_value(&self, ret: Ptr<status::Status>, corpus_value: Ptr<TupleElementOfImplCorpusTypeCopyableAny>) = Self::validate_corpus_value);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplConstructorOfClosure as ValidateCorpusValue<TupleElementOfImplCorpusTypeVariantVariant, (), (), (), (), ()>: validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: *const TupleElementOfImplCorpusTypeVariantVariant) = Self::validate_corpus_value::<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>, bool>);
+rt::forward!(AggregateOfImplDriverActionKind as ValidateCorpusValueCopyableAny<TupleElementOfImplCorpusTypeU8>: validate_corpus_value(&self, ret: Ptr<status::Status>, corpus_value: Ptr<TupleElementOfImplCorpusTypeU8>) = Self::validate_corpus_value);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplStringValue as ValidateCorpusValue<TupleStringBasicStringCopyableAny, (), (), (), (), ()>: validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: *const TupleStringBasicStringCopyableAny) = Self::validate_corpus_value_tuple::<string, ArbitraryImpl<i8>, i8, CopyableAny>);
+rt::forward!(AggregateOfImplU8 as ValidateCorpusValueCopyableAny<TupleU8ElementOfImplCorpusType>: validate_corpus_value(&self, ret: Ptr<status::Status>, corpus_value: Ptr<TupleU8ElementOfImplCorpusType>) = Self::validate_corpus_value);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplI32Vector as ValidateCorpusValue<TupleI32VectorI32, (), (), (), (), ()>: validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: *const TupleI32VectorI32) = Self::validate_corpus_value_tuple::<vector<i32, allocator<i32>>, InRangeImpl<i32>, i32, i32>);
+rt::forward!(AggregateOfImplYes as domain_base::ValidateCorpusValue<TupleElementOfImplCorpusTypeTuple>: validate_corpus_value(&self, ret: Ptr<status::Status>, corpus_value: Ptr<TupleElementOfImplCorpusTypeTuple>) = Self::validate_corpus_value);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8SequenceContainerOfImplI32 as ValidateCorpusValue<TupleI32I32U8, (), (), (), (), ()>: validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: *const TupleI32I32U8) = Self::validate_corpus_value);
+rt::forward!(AggregateOfImplConstructorOfClosure as ValidateCorpusValueCopyableAny<TupleElementOfImplCorpusTypeVariantVariant>: validate_corpus_value(&self, ret: Ptr<status::Status>, corpus_value: Ptr<TupleElementOfImplCorpusTypeVariantVariant>) = Self::validate_corpus_value);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplI32 as domain_base::ValidateCorpusValue<tuple_1_3>: validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: *const tuple_1_3) = Self::validate_corpus_value_i32);
+rt::forward!(AggregateOfImplValType as ValidateCorpusValueCopyableAny<TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>>: validate_corpus_value(&self, ret: Ptr<status::Status>, corpus_value: Ptr<TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>>) = Self::validate_corpus_value);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplI32Set as ValidateCorpusValue<TupleListList<list<i32, allocator<i32>>>, (), (), (), (), ()>: validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: *const TupleListList<list<i32, allocator<i32>>>) = Self::validate_corpus_value_i32);
+rt::forward!(AggregateOfImplRecursionGroup as domain_base::ValidateCorpusValue<TupleList<list<VariantVariant, allocator<VariantVariant>>>>: validate_corpus_value(&self, ret: Ptr<status::Status>, corpus_value: Ptr<TupleList<list<VariantVariant, allocator<VariantVariant>>>>) = Self::validate_corpus_value);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplStringStringSequenceContainerOfImpl as ValidateCorpusValue<TupleStringBasicStringString, (), (), (), (), ()>: validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: *const TupleStringBasicStringString) = Self::validate_corpus_value_string);
+rt::forward!(AggregateOfImpl_2 as domain_base::ValidateCorpusValue<tuple_1_3>: validate_corpus_value(&self, ret: Ptr<status::Status>, corpus_value: Ptr<tuple_1_3>) = Self::validate_corpus_value);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8Domain as ValidateCorpusValue<tuple::tuple<ASTNode, CopyableAny, CopyableAny>, (), (), (), (), ()>: validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: *const tuple::tuple<ASTNode, CopyableAny, CopyableAny>) = Self::validate_corpus_value);
+rt::forward!(AggregateOfImplSubType as ValidateCorpusValueCopyableAny<TupleVariant>: validate_corpus_value(&self, ret: Ptr<status::Status>, corpus_value: Ptr<TupleVariant>) = Self::validate_corpus_value);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU16 as ValidateCorpusValue<tuple::tuple<ASTNode, CopyableAny, CopyableAny>, (), (), (), (), ()>: validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: *const tuple::tuple<ASTNode, CopyableAny, CopyableAny>) = Self::validate_corpus_value);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplStringStringBasicString as ValidateCorpusValue<TupleStringBasicStringI8, (), (), (), (), ()>: validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: *const TupleStringBasicStringI8) = Self::validate_corpus_value::<string, ArbitraryImpl<i8>, string, ContainerDictionary<string>, optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>, i8>);
-
-#[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy, const N: i32, V: Copy, W: Copy>
-    ValidateCorpusValue<TupleList<list<T, allocator<T>>>, (), (), (), (), ()>
-    for AggregateOfImpl1<
-        U,
-        N,
-        SequenceContainerOfImpl<vector<V, allocator<V>>, W, list<T, allocator<T>>>,
-        TupleList<list<T, allocator<T>>>,
-    >
-where
-    W: ValidateCorpusValue<T, (), (), (), (), ()>,
-{
-    #[inline(always)]
-    unsafe fn validate_corpus_value(
-        ret: *mut status::Status,
-        this: *const Self,
-        corpus_value: *const TupleList<list<T, allocator<T>>>,
-    ) {
-        <AggregateOfImpl1<
-            U,
-            N,
-            SequenceContainerOfImpl<vector<V, allocator<V>>, W, list<T, allocator<T>>>,
-            TupleList<list<T, allocator<T>>>,
-        >>::validate_corpus_value::<vector<V, allocator<V>>, W, list<T, allocator<T>>, bool, optional<bool>, ()>(
-            ret,
-            this,
-            corpus_value,
-        )
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplFn as ValidateCorpusValue<TupleTuple<TupleCopyableAny>, (), (), (), (), ()>: validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: *const TupleTuple<TupleCopyableAny>) = Self::validate_corpus_value_string);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplModuleGraphSpec as ValidateCorpusValue<TupleU8Tuple, (), (), (), (), ()>: validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: *const TupleU8Tuple) = Self::validate_corpus_value_module_graph_spec);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplWasmOpcode as ValidateCorpusValue<TupleElementOfImplCorpusTypeCopyableAny, (), (), (), (), ()>: validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: *const TupleElementOfImplCorpusTypeCopyableAny) = Self::validate_corpus_value_element_of_impl_corpus_type::<CopyableAny>);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplDriverActionKind as ValidateCorpusValue<TupleElementOfImplCorpusTypeU8, (), (), (), (), ()>: validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: *const TupleElementOfImplCorpusTypeU8) = Self::validate_corpus_value_element_of_impl_corpus_type::<u8>);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplWasmOpcodeElementOfImplSimd128 as domain_base::ValidateCorpusValueElementOfImplCorpusType<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>: validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: *const TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2) = Self::validate_corpus_value);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8 as ValidateCorpusValue<TupleU8ElementOfImplCorpusType, (), (), (), (), ()>: validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: *const TupleU8ElementOfImplCorpusType) = Self::validate_corpus_value_edge_spec);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplDriverActionSpec as ValidateCorpusValue<TupleU8ListTupleU8, (), (), (), (), ()>: validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: *const TupleU8ListTupleU8) = Self::validate_corpus_value);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8InRangeImplSourceModuleSpec as ValidateCorpusValue<TupleU8ListU8, (), (), (), (), ()>: validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: *const TupleU8ListU8) = Self::validate_corpus_value);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplU8ArbitraryImpl as ValidateCorpusValue<tuple::tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>, (), (), (), (), ()>: validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: *const tuple::tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>) = Self::validate_corpus_value);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplYes as ValidateCorpusValue<TupleElementOfImplCorpusTypeTuple, (), (), (), (), ()>: validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: *const TupleElementOfImplCorpusTypeTuple) = Self::validate_corpus_value_array_type);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplValType as ValidateCorpusValue<TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>, (), (), (), (), ()>: validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: *const TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>) = Self::validate_corpus_value_function_type);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImpl_2 as ValidateCorpusValue<tuple_1_4, (), (), (), (), ()>: validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: *const tuple_1_4) = Self::validate_corpus_value_num_type);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplSubType as ValidateCorpusValue<TupleVariant, (), (), (), (), ()>: validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: *const TupleVariant) = Self::validate_corpus_value_recursion_group);
-
-pub trait ValidateCorpusValue<T, U, V, W, X, Y>: Sized {
-    unsafe fn validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: *const T);
-}
+rt::forward!(AggregateOfImplFieldType as domain_base::ValidateCorpusValue<TupleList<list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>>>: validate_corpus_value(&self, ret: Ptr<status::Status>, corpus_value: Ptr<TupleList<list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>>>) = Self::validate_corpus_value);
 
 #[cfg(feature = "unittests")]
 pub type AggregateOfImplValidateCorpusValueClosureModule = AggregateOfImplValidateCorpusValueClosure<
@@ -11034,13 +8044,13 @@ pub type AggregateOfImplValidateCorpusValueClosure4 = AggregateOfImplValidateCor
 #[cfg(feature = "unittests")]
 pub type AggregateOfImplValidateCorpusValueClosureU8 = AggregateOfImplValidateCorpusValueClosure<
     AggregateOfImplU8ArbitraryImpl,
-    tuple::tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>,
+    tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type AggregateOfImplValidateCorpusValueClosureSimd128 = AggregateOfImplValidateCorpusValueClosure<
     AggregateOfImplSimd128DomainSimd128,
-    tuple::tuple<CopyableAny, CopyableAny, CopyableAny>,
+    tuple<CopyableAny, CopyableAny, CopyableAny>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -11051,7 +8061,7 @@ pub type AggregateOfImplValidateCorpusValueClosureRecursionGroup = AggregateOfIm
 
 #[cfg(feature = "unittests")]
 pub type AggregateOfImplValidateCorpusValueClosureU16 =
-    AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU16, tuple::tuple<ASTNode, CopyableAny, CopyableAny>>;
+    AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU16, tuple<ASTNode, CopyableAny, CopyableAny>>;
 
 #[cfg(feature = "unittests")]
 pub type AggregateOfImplValidateCorpusValueClosureOpKind = AggregateOfImplValidateCorpusValueClosure<
@@ -11074,7 +8084,7 @@ pub type AggregateOfImplValidateCorpusValueClosureWasmOpcode = AggregateOfImplVa
 #[cfg(feature = "unittests")]
 pub type AggregateOfImplValidateCorpusValueClosureFloat32 = AggregateOfImplValidateCorpusValueClosure<
     AggregateOfImplFloat32,
-    tuple::tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>,
+    tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -11085,142 +8095,169 @@ pub type AggregateOfImplValidateCorpusValueClosureFieldType = AggregateOfImplVal
 
 #[cfg(feature = "unittests")]
 pub type AggregateOfImplValidateCorpusValueClosureU8Vector =
-    AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8Domain, tuple::tuple<ASTNode, CopyableAny, CopyableAny>>;
+    AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8Domain, tuple<ASTNode, CopyableAny, CopyableAny>>;
 
 #[cfg(feature = "unittests")]
 pub type AggregateOfImplValidateCorpusValueClosureI32 =
     AggregateOfImplValidateCorpusValueClosure<AggregateOfImplI32Set, TupleListList<list<i32, allocator<i32>>>>;
 
-pub trait ValidateCorpusValueString<T, U>: Sized {
-    unsafe fn validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: *const T);
+pub trait ValidateCorpusValue<T>: Sized {
+    unsafe fn validate_corpus_value(&self, ret: Ptr<status::Status>, corpus_value: Ptr<T>);
 }
 
-pub trait ValidateCorpusValueElementOfImplCorpusType: Sized {
-    unsafe fn validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: ElementOfImplCorpusType);
-}
-
-pub trait GetCopyableAnyTuple<_Tp0, _Tp1>: Sized {
-    unsafe fn get(__t: Self) -> *const _Tp0;
-}
-
-pub trait GetElementOfImplCorpusType<_Tp1>: Sized {
-    unsafe fn get(__t: Self) -> *const ElementOfImplCorpusType;
-}
-
-pub trait GetCopyableAnyTuple_2<_Tp1, _Tp0>: Sized {
-    unsafe fn get(__t: Self) -> *const _Tp1;
-}
-
-pub trait GetElementOfImplCorpusType_2<_Tp1>: Sized {
-    unsafe fn get(__t: Self) -> *const _Tp1;
+pub trait GetI32<_Tp0>: Sized {
+    unsafe fn get(__t: Self) -> Ptr<_Tp0>;
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplValidateCorpusValueClosure<AggregateOfImplI32ArbitraryImpl, array<i32, 4>> as CallWith3Values_2<(), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), 0, 0>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
+rt::forward!(AggregateOfImplValidateCorpusValueClosure<AggregateOfImplI32ArbitraryImpl, array<i32, 4>> as CallWith3Values_2: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8InRangeImplU8, array<u8, 16>> as CallWith15Values: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>, i_6: integral_constant<usize>, i_7: integral_constant<usize>, i_8: integral_constant<usize>, i_9: integral_constant<usize>, i_10: integral_constant<usize>, i_11: integral_constant<usize>, i_12: integral_constant<usize>, i_13: integral_constant<usize>, i_14: integral_constant<usize>, i_15: integral_constant<usize>, i_16: integral_constant<usize>) = Self::call_with_16_args);
+rt::forward!(AggregateOfImplValidateCorpusValueClosure<AggregateOfImplSimd128, TupleCopyableAnyCopyableAny> as CallWithUsize_5: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args_simd128);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplValidateCorpusValueClosureSimd128 as CallWith2Values_2: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call_with_3_args);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplValidateCorpusValueClosure4 as CallWith3Values_2: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplValidateCorpusValueClosure<AggregateOfImplStringValue, TupleStringBasicStringCopyableAny> as CallWithUsize_5: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args_string);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8SequenceContainerOfImplBool, TupleI32I32U8Allocator> as CallWith3Values_2: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8SequenceContainerOfImplI32, TupleI32I32U8> as CallWith2Values_2: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call_with_3_args);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplValidateCorpusValueClosure<AggregateOfImplI32, tuple_1_2> as Call_13: call(&self, i: integral_constant<usize>) = Self::call_with_arg_i32);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplValidateCorpusValueClosure<AggregateOfImplI32InRangeImplSimd128, TupleCopyableAnyTupleCopyableAny> as CallWith3Values_2: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplValidateCorpusValueClosureI32 as CallWithUsize_5: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args::<SetI32AllocatorI32, InRangeImpl<i32>, list<i32, allocator<i32>>, bool, optional_2<bool>>);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, Inner0: Copy, U: Copy, Inner2: Copy, Inner3: Copy, V: Copy, W: Copy, X: Copy>
-    CallWith3Values_2<
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        0,
-        0,
-    >
+impl<T: Copy, const N: i32, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy> CallWithUsize_5
     for AggregateOfImplValidateCorpusValueClosure<
-        AggregateOfImpl4<
+        AggregateOfImpl<
             T,
-            { RequireCustomCorpusType::No as i32 },
-            Inner0,
-            Domain<U>,
-            Inner2,
-            Inner3,
-            tuple_4<V, CopyableAny, W, X>,
+            N,
+            SequenceContainerOfImpl<U, V, W, X, Y>,
+            SequenceContainerOfImpl<U, V, W, X, Y>,
+            Z,
+            TupleSequenceContainerOfImpl<SequenceContainerOfImpl<U, V, W, X, Y>>,
         >,
-        tuple_4<V, CopyableAny, W, X>,
+        Z,
     >
 where
-    Inner0: ValidateCorpusValue<V, (), (), (), (), ()>,
-    *const tuple_4<Inner0, Domain<U>, Inner2, Inner3>: template_utils::Get<*const Inner0, 0, Inner0, Domain<U>, Inner2, Inner3, 0>
-        + template_utils::Get<*const Domain<U>, 1, Inner0, Domain<U>, Inner2, Inner3, 0>
-        + template_utils::Get<*const Inner2, 2, Inner0, Domain<U>, Inner2, Inner3, 0>
-        + template_utils::Get<*const Inner3, 3, Inner0, Domain<U>, Inner2, Inner3, 0>,
-    *const tuple_4<V, CopyableAny, W, X>: template_utils::Get<*const V, 0, V, CopyableAny, W, X, 0>
-        + template_utils::Get<*const CopyableAny, 1, V, CopyableAny, W, X, 0>
-        + template_utils::Get<*const W, 2, V, CopyableAny, W, X, 0>
-        + template_utils::Get<*const X, 3, V, CopyableAny, W, X, 0>,
-    Domain<U>: ValidateCorpusValue<CopyableAny, (), (), (), (), ()>,
-    Inner2: ValidateCorpusValue<W, (), (), (), (), ()>,
-    Inner3: ValidateCorpusValue<X, (), (), (), (), ()>,
+    ContainerOfImplBase<SequenceContainerOfImpl<U, V, W, X, Y>, U, V, W, X, Y>: ValidateCorpusValue<W>,
+    Ptr<Z>: Get<W, 0, W, W> + Get<W, 1, W, W>,
 {
     #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        i: integral_constant<usize>,
-        i_2: integral_constant<usize>,
-        i_3: integral_constant<usize>,
-        i_4: integral_constant<usize>,
-    ) {
+    unsafe fn call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) {
         AggregateOfImplValidateCorpusValueClosure::<
-            AggregateOfImpl4<
+            AggregateOfImpl<
                 T,
-                { RequireCustomCorpusType::No as i32 },
-                Inner0,
-                Domain<U>,
-                Inner2,
-                Inner3,
-                tuple_4<V, CopyableAny, W, X>,
+                N,
+                SequenceContainerOfImpl<U, V, W, X, Y>,
+                SequenceContainerOfImpl<U, V, W, X, Y>,
+                Z,
+                TupleSequenceContainerOfImpl<SequenceContainerOfImpl<U, V, W, X, Y>>,
             >,
-            tuple_4<V, CopyableAny, W, X>,
-        >::call_with_4_args(this, i, i_2, i_3, i_4)
+            Z,
+        >::call_with_2_args::<U, V, W, X, Y>(self, i, i_2)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8SequenceContainerOfImplBool, TupleI32I32U8Allocator> as CallWith3Values_2<(), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), 0, 0>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplValidateCorpusValueClosure<AggregateOfImplI32InRangeImplWasmOpcode, TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny> as CallWith3Values_2<(), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), 0, 0>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplValidateCorpusValueClosureWasmOpcode as CallWith3Values_2<(), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), 0, 0>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplValidateCorpusValueClosure<AggregateOfImplWasmOpcodeElementOfImplSimd128, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2> as CallWith11Values: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>, i_6: integral_constant<usize>, i_7: integral_constant<usize>, i_8: integral_constant<usize>, i_9: integral_constant<usize>, i_10: integral_constant<usize>, i_11: integral_constant<usize>, i_12: integral_constant<usize>) = Self::call_with_12_args);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplValidateCorpusValueClosure<AggregateOfImplWasmOpcodeElementOfImplWasmOpcode, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny> as CallWith8Values: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>, i_6: integral_constant<usize>, i_7: integral_constant<usize>, i_8: integral_constant<usize>, i_9: integral_constant<usize>) = Self::call_with_9_args);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8InRangeImplSourceModuleSpec, TupleU8ListU8> as CallWith4Values: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>) = Self::call_with_5_args);
-#[cfg(feature = "unittests")]
-rt::forward!(AggregateOfImplValidateCorpusValueClosureOpKind as CallWith3Values_2<(), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), 0, 0>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
+impl<T: Copy> CallWith2Values_2
+    for AggregateOfImplValidateCorpusValueClosure<
+        AggregateOfImpl3<
+            tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+            { RequireCustomCorpusType::No as i32 },
+            InGrammarImpl,
+            Domain<Flags<i32, i32, i32>>,
+            Domain<vector<T, allocator<T>>>,
+            ASTNode,
+        >,
+        tuple<ASTNode, CopyableAny, CopyableAny>,
+    >
+{
+    #[inline(always)]
+    unsafe fn call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) {
+        AggregateOfImplValidateCorpusValueClosure::<
+            AggregateOfImpl3<
+                tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+                { RequireCustomCorpusType::No as i32 },
+                InGrammarImpl,
+                Domain<Flags<i32, i32, i32>>,
+                Domain<vector<T, allocator<T>>>,
+                ASTNode,
+            >,
+            tuple<ASTNode, CopyableAny, CopyableAny>,
+        >::call_with_3_args(self, i, i_2, i_3)
+    }
+}
 
-#[cfg(feature = "libv8.so")]
-#[path = "../../../../../../embed/third_party/fuzztest/src/fuzztest/internal/domains/aggregate_of_impl.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplValidateCorpusValueClosure<AggregateOfImplStringStringBasicString, TupleStringBasicStringI8> as Call_13: call(&self, i: integral_constant<usize>) = Self::call_with_arg::<string, ArbitraryImpl<i8>, string, ContainerDictionary<string>, optional<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>>);
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, const N: i32, U: Copy, V: Copy, W: Copy> Call_13
+    for AggregateOfImplValidateCorpusValueClosure<
+        AggregateOfImpl1<
+            T,
+            N,
+            SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+            TupleList<list<W, allocator<W>>>,
+        >,
+        TupleList<list<W, allocator<W>>>,
+    >
+where
+    ContainerOfImplBase<
+        SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+        vector<U, allocator<U>>,
+        V,
+        list<W, allocator<W>>,
+    >: ValidateCorpusValue<list<W, allocator<W>>>,
+{
+    #[inline(always)]
+    unsafe fn call(&self, i: integral_constant<usize>) {
+        AggregateOfImplValidateCorpusValueClosure::<
+            AggregateOfImpl1<
+                T,
+                N,
+                SequenceContainerOfImpl<vector<U, allocator<U>>, V, list<W, allocator<W>>>,
+                TupleList<list<W, allocator<W>>>,
+            >,
+            TupleList<list<W, allocator<W>>>,
+        >::call_with_arg::<vector<U, allocator<U>>, V, list<W, allocator<W>>, bool, optional_2<bool>>(self, i)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplValidateCorpusValueClosure<AggregateOfImplFn, TupleTuple<TupleCopyableAny>> as Call_13: call(&self, i: integral_constant<usize>) = Self::call_with_arg_string);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplValidateCorpusValueClosure<AggregateOfImplI32Vector, TupleI32VectorI32> as CallWithUsize_5: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args_i32);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplValidateCorpusValueClosure<AggregateOfImplModuleGraphSpec, TupleU8Tuple> as Call_13: call(&self, i: integral_constant<usize>) = Self::call_with_arg_module_graph_spec);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplValidateCorpusValueClosure<AggregateOfImplI32InRangeImplWasmOpcode, TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny> as CallWith3Values_2: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplValidateCorpusValueClosureFloat32 as CallWith2Values_2: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call_with_3_args);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplValidateCorpusValueClosure<AggregateOfImplWasmOpcode, TupleElementOfImplCorpusTypeCopyableAny> as CallWithUsize_5: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args_wasm_opcode);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplValidateCorpusValueClosureWasmOpcode as CallWith3Values_2: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplValidateCorpusValueClosure<AggregateOfImplDriverActionKind, TupleElementOfImplCorpusTypeU8> as CallWithUsize_5: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args_driver_action_spec);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplValidateCorpusValueClosure<AggregateOfImplU8, TupleU8ElementOfImplCorpusType> as CallWithUsize_5: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args_edge_spec);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplValidateCorpusValueClosure<AggregateOfImplDriverActionSpec, TupleU8ListTupleU8> as CallWith2Values_2: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call_with_3_args);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplValidateCorpusValueClosureOpKind as CallWith3Values_2: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplValidateCorpusValueClosureU8 as CallWith2Values_2: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call_with_3_args);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplValidateCorpusValueClosure<AggregateOfImplYes, TupleElementOfImplCorpusTypeTuple> as Call_13: call(&self, i: integral_constant<usize>) = Self::call_with_arg_array_type);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplValidateCorpusValueClosure<AggregateOfImplConstructorOfClosure, TupleElementOfImplCorpusTypeVariantVariant> as CallWithUsize_5: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args_field_type);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplValidateCorpusValueClosure<AggregateOfImpl_2, tuple_1_3> as Call_13: call(&self, i: integral_constant<usize>) = Self::call_with_arg_num_type);
+#[cfg(feature = "unittests")]
+rt::forward!(AggregateOfImplValidateCorpusValueClosure<AggregateOfImplSubType, TupleVariant> as CallWithUsize_5: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args_recursion_group);

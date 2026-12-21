@@ -28,16 +28,14 @@
 // From test/unittests/execution/threads-unittest.cc
 
 use std::ptr;
-use crate::lib::memory::{
-    Delete, UniquePtrThreadsTestThreadIdValidationTest, allocator, default_delete, make_unique, unique_ptr,
-};
+use crate::lib::memory::{UniquePtrThreadsTestThreadIdValidationTest, allocator, default_delete, make_unique, unique_ptr};
 use crate::lib::string::string;
 use crate::lib::vector::vector;
 use crate::src::base::logging::{check, v8_fatal};
 use crate::src::base::platform::platform::{Thread, ThreadOptions};
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::base::thread_id::ThreadId;
-use crate::test_::unittests::copies::lib::memory::make_unique_0_thread_id_validation_thread;
+use crate::test_::unittests::copies::lib::memory::make_unique_thread_id_validation_thread;
 use crate::test_::unittests::copies::src::base::logging::cmp_ne_impl_thread_id;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_isolate_with_internal_isolate_mixin;
 use crate::test_::unittests::test_utils::InternalTestWithIsolate;
@@ -45,60 +43,59 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadIdValidationThread {
     pub base: Thread,
-    pub refs: *mut vector<ThreadId, allocator<ThreadId>>,
+    pub refs: Ptr<vector<ThreadId, allocator<ThreadId>>>,
     pub thread_no: i32,
-    pub thread_to_start: *mut Thread,
-    pub semaphore: *mut Semaphore,
+    pub thread_to_start: Ptr<Thread>,
+    pub semaphore: Ptr<Semaphore>,
 }
+
+rt::derives!(ThreadIdValidationThread, base: Thread);
 
 impl ThreadIdValidationThread {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ThreadIdValidationThreadVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ThreadIdValidationThreadVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Thread::destroy(this as *mut Thread); }
-}
+    pub unsafe fn destroy(&self) { Thread::destroy(self); }
 
-rt::forward!(ThreadIdValidationThread as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl ThreadIdValidationThread {
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        thread_to_start: *mut Thread,
-        refs: *mut vector<ThreadId, allocator<ThreadId>>,
+        &self,
+        thread_to_start: Ptr<Thread>,
+        refs: Ptr<vector<ThreadId, allocator<ThreadId>>>,
         thread_no: u32,
-        semaphore: *mut Semaphore,
+        semaphore: Ptr<Semaphore>,
     ) {
-        Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"ThreadRefValidationThread".as_ptr(), 0));
-        (*this).base.vptr = rt::table!(THREAD_ID_VALIDATION_THREAD_VTABLE);
-        (*this).refs = refs;
-        (*this).thread_no = thread_no as i32;
-        (*this).thread_to_start = thread_to_start;
-        (*this).semaphore = semaphore;
+        Thread::construct(self, Ptr::to(&mut ThreadOptions::with_name(c"ThreadRefValidationThread".p(), 0)));
+        self.m().vptr = Ptr::new(rt::table!(THREAD_ID_VALIDATION_THREAD_VTABLE));
+        self.m().refs = refs;
+        self.m().thread_no = thread_no as i32;
+        self.m().thread_to_start = thread_to_start;
+        self.m().semaphore = semaphore;
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
+    pub unsafe fn run(&self) {
         let thread_id = ThreadId::current();
         check!(thread_id.is_valid(), c"thread_id.IsValid()");
-        for i in 0..(*this).thread_no {
-            let _cmp = cmp_ne_impl_thread_id(*vector::index_mut((*this).refs, i as usize), thread_id);
+        for i in 0..self.thread_no {
+            let _cmp = cmp_ne_impl_thread_id(*self.refs.index_mut(i as usize), thread_id);
             rt::check!(_cmp, v8_fatal, c"(*refs_)[i] != thread_id");
         }
-        *vector::index_mut((*this).refs, (*this).thread_no as usize) = thread_id;
-        if !(*this).thread_to_start.is_null() {
-            check!(Thread::start((*this).thread_to_start), c"thread_to_start_->Start()");
+        *self.refs.index_mut(self.thread_no as usize).m() = thread_id;
+        if !self.thread_to_start.is_null() {
+            check!(self.thread_to_start.start(), c"thread_to_start_->Start()");
         }
-        Semaphore::signal((*this).semaphore);
+        self.semaphore.signal();
     }
 }
 
@@ -117,14 +114,14 @@ pub static THREAD_ID_VALIDATION_THREAD_VTABLE: rt::Const<(rt::VTable<ThreadIdVal
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ThreadIdValidationThreadVtable {
-            destroy: ThreadIdValidationThread::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ThreadIdValidationThread::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            run: ThreadIdValidationThread::run,
-            notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
-            dispatch: |p0| unsafe { Thread::dispatch(p0 as *mut Thread) },
+            run: |p0| unsafe { (*p0).run() },
+            notify_started_and_dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).notify_started_and_dispatch() },
+            dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).dispatch() },
         },
     },));
 
@@ -134,99 +131,103 @@ pub struct ThreadsTestThreadIdValidationTest {
     pub base: InternalTestWithIsolate,
 }
 
+rt::derives!(ThreadsTestThreadIdValidationTest, base: InternalTestWithIsolate);
+
 impl ThreadsTestThreadIdValidationTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let n_threads: i32 = 100;
         rt::local!(threads, [unique_ptr<ThreadIdValidationThread, default_delete<ThreadIdValidationThread>>; 100]);
         rt::construct_array(
-            threads as *mut unique_ptr<ThreadIdValidationThread, default_delete<ThreadIdValidationThread>>,
+            threads.cast::<unique_ptr<ThreadIdValidationThread, default_delete<ThreadIdValidationThread>>>(),
             rt::len(threads),
-            |e_1| *e_1 = unique_ptr::<ThreadIdValidationThread, default_delete<ThreadIdValidationThread>>::new(),
+            |e_1| *e_1.m() = unique_ptr::<ThreadIdValidationThread, default_delete<ThreadIdValidationThread>>::new(),
         );
         let _threads = rt::guard(threads);
-        rt::scoped!(vector<ThreadId, allocator<ThreadId>>, refs = vector::with_n_and_value_2(n_threads as usize, &ThreadId::invalid()));
+        rt::scoped!(vector<ThreadId, allocator<ThreadId>>, refs = vector::with_n_and_value_2(n_threads as usize, Ptr::to(&mut ThreadId::invalid())));
         rt::object!(semaphore = Semaphore::construct(0));
         let mut i: i32 = 100 - 1;
         while i >= 0 {
-            let prev: *mut ThreadIdValidationThread = if i == 100 - 1 {
-                ptr::null_mut()
+            let prev: Ptr<ThreadIdValidationThread> = if i == 100 - 1 {
+                Ptr::null()
             } else {
-                (*(threads as *mut unique_ptr<ThreadIdValidationThread, default_delete<ThreadIdValidationThread>>)
-                    .offset(i.wrapping_add(1) as isize))
-                .get()
+                threads
+                    .cast::<unique_ptr<ThreadIdValidationThread, default_delete<ThreadIdValidationThread>>>()
+                    .offset(i.wrapping_add(1) as isize)
+                    .get()
             };
-            unique_ptr::assign_move::<(), (), ()>(
-                (threads as *mut unique_ptr<ThreadIdValidationThread, default_delete<ThreadIdValidationThread>>)
-                    .offset(i as isize),
-                &mut rt::scoped(make_unique_0_thread_id_validation_thread(
-                    prev as *mut Thread,
-                    &raw mut refs,
-                    i as u32,
-                    semaphore,
-                ))
-                .0,
-            );
+            threads
+                .cast::<unique_ptr<ThreadIdValidationThread, default_delete<ThreadIdValidationThread>>>()
+                .offset(i as isize)
+                .assign_move::<(), (), ()>(Ptr::to(
+                    &mut rt::scoped(make_unique_thread_id_validation_thread(
+                        prev.cast(),
+                        refs.p(),
+                        i as u32,
+                        semaphore,
+                    ))
+                    .0,
+                ));
             i -= 1;
         }
-        check!(Thread::start((*threads)[0].arrow() as *mut Thread), c"threads[0]->Start()");
+        check!(threads[0].start(), c"threads[0]->Start()");
         for _ in 0..n_threads {
-            Semaphore::wait(semaphore);
+            semaphore.wait();
         }
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"ThreadsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ThreadIdValidation".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/execution/threads-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"ThreadsTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"ThreadIdValidation".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/execution/threads-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    71,
                 ))
                 .0,
-                71,
-            ))
-            .0,
+            ),
             get_type_id_test_with_isolate_with_internal_isolate_mixin(),
             SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/execution/threads-unittest.cc".as_ptr(),
+                c"../../test/unittests/execution/threads-unittest.cc".p(),
                 71,
             ),
             SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/execution/threads-unittest.cc".as_ptr(),
+                c"../../test/unittests/execution/threads-unittest.cc".p(),
                 71,
             ),
-            UniquePtrThreadsTestThreadIdValidationTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrThreadsTestThreadIdValidationTest>(
                     TestFactoryImpl::<ThreadsTestThreadIdValidationTest>::new_threads_test_thread_id_validation_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl ThreadsTestThreadIdValidationTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(THREADS_TEST_THREAD_ID_VALIDATION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(THREADS_TEST_THREAD_ID_VALIDATION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-    }
+    pub unsafe fn destroy(&self) { InternalTestWithIsolate::destroy(self); }
 }
 
 #[repr(C)]
@@ -246,14 +247,17 @@ pub static THREADS_TEST_THREAD_ID_VALIDATION_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ThreadsTestThreadIdValidationTestVtable {
-        destroy: ThreadsTestThreadIdValidationTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ThreadsTestThreadIdValidationTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ThreadsTestThreadIdValidationTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

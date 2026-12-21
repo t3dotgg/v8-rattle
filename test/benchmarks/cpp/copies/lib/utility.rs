@@ -6,125 +6,77 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// From third_party/libc++/src/include/__utility/pair.h, third_party/libc++/src/include/__utility/try_key_extraction.h
+// From third_party/libc++/src/include/__utility/pair.h
 
 use crate::include::v8_persistent_handle::Global;
 use crate::include::v8_template::ObjectTemplate;
 use crate::lib::string::string;
-use crate::lib::tree::TreeIteratorObjectTemplate;
-use crate::lib::tuple::{get_mut_tuple_ref_2, get_mut_tuple_ref_3, tuple_0, tuple_1, tuple_1_2};
-use crate::lib::utility::{
-    PairI32ValueTypePerFamilyRunReports, PairStringValueTypeCounter, PairStringValueTypeCounterStat,
-    PairStringValueTypeStringBasicString, __priority_tag_1, pair, piecewise_construct_t,
-};
+use crate::lib::tuple::{get_mut_tuple_ref_2, tuple_0, tuple_1};
+use crate::lib::utility::{__integer_sequence, __integer_sequence_0, pair, piecewise_construct_t};
 use crate::test_::benchmarks::cpp::bindings::WrapperTypeInfo;
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::counter::{Counter, CounterFlags};
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::PerFamilyRunReports;
 use crate::third_party::google_benchmark_chrome::src::src::statistics::CounterStat;
+use rt::{Place as _, Ptr, Text as _};
+
+impl pair<i32, PerFamilyRunReports> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.second.destroy(); }
+}
+
+impl pair<string, CounterStat> {
+    #[inline]
+    pub unsafe fn destroy_counter_stat(&self) {
+        self.second.destroy();
+        self.first.destroy();
+    }
+}
+
+impl pair<Ptr<WrapperTypeInfo>, Global<ObjectTemplate>> {
+    #[inline]
+    pub unsafe fn construct_with_u1(&self, __u1: Ptr<WrapperTypeInfo>, __u2: Ptr<Global<ObjectTemplate>>) {
+        self.m().first = __u1;
+        self.second.construct_move(__u2);
+    }
+}
+
+impl pair<string, Counter> {
+    #[inline]
+    pub unsafe fn with_pc_counter(
+        __pc: piecewise_construct_t,
+        mut __first_args: tuple_1<Ptr<string>>,
+        __second_args: tuple_0,
+    ) -> Self {
+        Self::with_piecewise_construct_t_counter(
+            __pc,
+            __first_args.p(),
+            __second_args,
+            rt::zeroed!(__integer_sequence_0),
+            rt::zeroed!(__integer_sequence),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn with_piecewise_construct_t_counter(
+        p1: piecewise_construct_t,
+        __first_args: Ptr<tuple_1<Ptr<string>>>,
+        __second_args: tuple_0,
+        p4: __integer_sequence_0,
+        p5: __integer_sequence,
+    ) -> Self {
+        Self {
+            first: string::new_copy(get_mut_tuple_ref_2(__first_args)),
+            second: Counter::new(0.0, CounterFlags::Defaults, Counter::IS1000),
+        }
+    }
+}
 
 impl rt::Destroy for pair<string, f64> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<string, f64>) { pair::destroy_2(this) }
+    unsafe fn destroy(this: *mut pair<string, f64>) { pair::<string, f64>::destroy(&*this) }
 }
 
 impl rt::Destroy for pair<string, isize> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<string, isize>) { pair::destroy_2(this) }
-}
-
-pub unsafe fn __try_key_extraction_impl_object_template(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(
-        *const *mut WrapperTypeInfo,
-        *mut *mut WrapperTypeInfo,
-        *mut Global<ObjectTemplate>,
-    ) -> pair<TreeIteratorObjectTemplate, bool>
-    + Copy,
-    p3: impl Fn(*mut *mut WrapperTypeInfo, *mut Global<ObjectTemplate>) -> pair<TreeIteratorObjectTemplate, bool> + Copy,
-    __arg1: *mut *mut WrapperTypeInfo,
-    __arg2: *mut Global<ObjectTemplate>,
-) -> pair<TreeIteratorObjectTemplate, bool> {
-    __with_key(__arg1, __arg1, __arg2)
-}
-
-pub unsafe fn __try_key_extraction_impl_counter_stat(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const string, *const string, *mut CounterStat) -> PairStringValueTypeCounterStat + Copy,
-    p3: impl Fn(*const string, *mut CounterStat) -> PairStringValueTypeCounterStat + Copy,
-    __arg1: *const string,
-    __arg2: *mut CounterStat,
-) -> PairStringValueTypeCounterStat {
-    __with_key(__arg1, __arg1, __arg2)
-}
-
-pub unsafe fn __try_key_extraction_impl_string(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const string, *const string, *const string) -> PairStringValueTypeStringBasicString + Copy,
-    p3: impl Fn(*const string, *const string) -> PairStringValueTypeStringBasicString + Copy,
-    __arg1: *const string,
-    __arg2: *const string,
-) -> PairStringValueTypeStringBasicString {
-    __with_key(__arg1, __arg1, __arg2)
-}
-
-pub unsafe fn __try_key_extraction_impl_string_basic_string(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const string, *mut string, *mut string) -> PairStringValueTypeStringBasicString + Copy,
-    p3: impl Fn(*mut string, *mut string) -> PairStringValueTypeStringBasicString + Copy,
-    __arg1: *mut string,
-    __arg2: *mut string,
-) -> PairStringValueTypeStringBasicString {
-    __with_key(__arg1, __arg1, __arg2)
-}
-
-pub unsafe fn __try_key_extraction_impl_piecewise_construct_t_i32(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(
-        *const i32,
-        *const piecewise_construct_t,
-        *mut tuple_1_2<*mut i32>,
-        *mut tuple_0,
-    ) -> PairI32ValueTypePerFamilyRunReports
-    + Copy,
-    p3: impl Fn(*const piecewise_construct_t, *mut tuple_1_2<*mut i32>, *mut tuple_0) -> PairI32ValueTypePerFamilyRunReports
-    + Copy,
-    __pc: *const piecewise_construct_t,
-    __tuple1: *mut tuple_1_2<*mut i32>,
-    __tuple2: *mut tuple_0,
-) -> PairI32ValueTypePerFamilyRunReports {
-    __with_key(get_mut_tuple_ref_3(__tuple1), __pc, __tuple1, __tuple2)
-}
-
-pub unsafe fn __try_key_extraction_impl_piecewise_construct_t_string(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(
-        *const string,
-        *const piecewise_construct_t,
-        *mut tuple_1<*const string>,
-        *mut tuple_0,
-    ) -> PairStringValueTypeCounterStat
-    + Copy,
-    p3: impl Fn(*const piecewise_construct_t, *mut tuple_1<*const string>, *mut tuple_0) -> PairStringValueTypeCounterStat
-    + Copy,
-    __pc: *const piecewise_construct_t,
-    __tuple1: *mut tuple_1<*const string>,
-    __tuple2: *mut tuple_0,
-) -> PairStringValueTypeCounterStat {
-    __with_key(get_mut_tuple_ref_2(__tuple1), __pc, __tuple1, __tuple2)
-}
-
-pub unsafe fn __try_key_extraction_impl_piecewise_construct_t_string_2(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(
-        *const string,
-        *const piecewise_construct_t,
-        *mut tuple_1<*const string>,
-        *mut tuple_0,
-    ) -> PairStringValueTypeCounter
-    + Copy,
-    p3: impl Fn(*const piecewise_construct_t, *mut tuple_1<*const string>, *mut tuple_0) -> PairStringValueTypeCounter
-    + Copy,
-    __pc: *const piecewise_construct_t,
-    __tuple1: *mut tuple_1<*const string>,
-    __tuple2: *mut tuple_0,
-) -> PairStringValueTypeCounter {
-    __with_key(get_mut_tuple_ref_2(__tuple1), __pc, __tuple1, __tuple2)
+    unsafe fn destroy(this: *mut pair<string, isize>) { pair::<string, isize>::destroy(&*this) }
 }

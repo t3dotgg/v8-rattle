@@ -5,20 +5,16 @@
 // From test/unittests/heap/cppgc/write-barrier-unittest.cc
 
 use std::ptr;
-use crate::include::cppgc::heap;
-use crate::include::cppgc::allocation::{
-    AllocationDispatcher, CanContainMixins, ConstructWithObject, New, make_garbage_collected, make_garbage_collected_2,
-};
+use crate::include::cppgc::allocation::{New, make_garbage_collected, make_garbage_collected_4};
 use crate::include::cppgc::common::EmbedderStackState;
-use crate::include::cppgc::garbage_collected::GarbageCollectedMixin;
+use crate::include::cppgc::garbage_collected::{GarbageCollected, GarbageCollectedMixin};
 use crate::include::cppgc::heap::HeapMarkingType;
 use crate::include::cppgc::heap_consistency::HeapConsistency;
 use crate::include::cppgc::internal::pointer_policies::DijkstraWriteBarrierPolicy;
 use crate::include::cppgc::internal::write_barrier::{WriteBarrier, WriteBarrierParams, WriteBarrierType};
 use crate::include::cppgc::member::BasicMember;
-use crate::include::cppgc::platform::Platform;
 use crate::include::cppgc::sentinel_pointer::SENTINEL_POINTER;
-use crate::include::cppgc::trace_trait::{TraceDescriptor, TraceTraitBase};
+use crate::include::cppgc::trace_trait::{Trace, TraceDescriptor, TraceTraitBase};
 use crate::include::cppgc::visitor::Visitor;
 use crate::lib::algorithm::{find_void, find_wrap_iter};
 use crate::lib::initializer_list::initializer_list;
@@ -40,55 +36,50 @@ use crate::lib::memory::{
     UniquePtrWriteBarrierTestSteeleWriteBarrierTriggersWhenMarkingIsOnTest,
     UniquePtrWriteBarrierTestTriggersWhenMarkingIsOnTest,
     UniquePtrWriteBarrierTestWriteBarrierOnUnmarkedMixinApplicationTest, allocator, default_delete, make_unique,
-    make_unique_8, shared_ptr, unique_ptr,
+    shared_ptr, unique_ptr,
 };
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
 use crate::lib::vector::{VectorHeapObjectHeader, vector};
 use crate::opaque::StrongMemberTag;
+use crate::src::copies::lib::memory::make_unique_marker;
 use crate::src::heap::base::worklist::WorklistLocal;
 use crate::src::heap::cppgc_internal::globals::AccessMode;
 use crate::src::heap::cppgc_internal::heap::Heap;
-use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_config::{CollectionType, IsForcedGC, MarkingConfig};
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::marker::{Marker, MarkerBase};
-use crate::src::heap::cppgc_internal::marking_state::{BasicMarkingState, MarkingStateBase, MutatorMarkingState};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ne_void_void;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     get_type_id_no_write_barrier_test, get_type_id_write_barrier_test,
 };
 use crate::test_::unittests::heap::cppgc::test_platform::TestPlatform;
-use crate::test_::unittests::heap::cppgc::tests::{TestWithHeap, TestWithPlatform};
+use crate::test_::unittests::heap::cppgc::tests::TestWithHeap;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_ptr_ptr,
+    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq, expect_eq_2, expect_false, expect_false_2,
+    expect_true, expect_true_2,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IncrementalMarkingScope {
-    pub marker: *mut MarkerBase,
+    pub marker: Ptr<MarkerBase>,
 }
 
 impl IncrementalMarkingScope {
     #[inline]
-    pub unsafe fn new(marker: *mut MarkerBase) -> Self { Self { marker } }
+    pub unsafe fn new(marker: Ptr<MarkerBase>) -> Self { Self { marker } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        MarkerBase::finish_marking((*this).marker, Self::INCREMENTAL_CONFIG.stack_state);
-    }
+    pub unsafe fn destroy(&self) { self.marker.finish_marking(Self::INCREMENTAL_CONFIG.stack_state); }
 
     pub const INCREMENTAL_CONFIG: MarkingConfig = MarkingConfig {
         collection_type: CollectionType::Major,
@@ -100,573 +91,197 @@ impl IncrementalMarkingScope {
 
 impl rt::Destroy for IncrementalMarkingScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut IncrementalMarkingScope) { IncrementalMarkingScope::destroy(this) }
+    unsafe fn destroy(this: *mut IncrementalMarkingScope) { IncrementalMarkingScope::destroy(&*this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExpectWriteBarrierFires {
     pub base: IncrementalMarkingScope,
-    pub marking_worklist: *mut WorklistLocal<TraceDescriptor, 512>,
-    pub write_barrier_worklist: *mut WorklistLocal<*mut HeapObjectHeader, 64>,
-    pub retrace_marked_objects_worklist: *mut WorklistLocal<*mut HeapObjectHeader, 16>,
-    pub objects: vector<*mut rt::c_void, allocator<*mut rt::c_void>>,
-    pub headers: vector<*mut HeapObjectHeader, allocator<*mut HeapObjectHeader>>,
+    pub marking_worklist: Ptr<WorklistLocal<TraceDescriptor, 512>>,
+    pub write_barrier_worklist: Ptr<WorklistLocal<Ptr<HeapObjectHeader>, 64>>,
+    pub retrace_marked_objects_worklist: Ptr<WorklistLocal<Ptr<HeapObjectHeader>, 16>>,
+    pub objects: vector<Ptr<rt::c_void>, allocator<Ptr<rt::c_void>>>,
+    pub headers: vector<Ptr<HeapObjectHeader>, allocator<Ptr<HeapObjectHeader>>>,
 }
+
+rt::derives!(ExpectWriteBarrierFires, base: IncrementalMarkingScope);
 
 impl ExpectWriteBarrierFires {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, marker: *mut MarkerBase, objects: initializer_list<*mut rt::c_void>) {
-        *(this as *mut IncrementalMarkingScope) = IncrementalMarkingScope::new(marker);
-        (*this).marking_worklist = MarkingStateBase::marking_worklist(MarkerBase::mutator_marking_state_for_testing(
-            marker,
-        ) as *mut MarkingStateBase);
-        (*this).write_barrier_worklist = BasicMarkingState::write_barrier_worklist(
-            MarkerBase::mutator_marking_state_for_testing(marker) as *mut BasicMarkingState,
+    pub unsafe fn construct(&self, marker: Ptr<MarkerBase>, objects: initializer_list<Ptr<rt::c_void>>) {
+        *self.p().cast::<IncrementalMarkingScope>().m() = IncrementalMarkingScope::new(marker);
+        self.m().marking_worklist = marker.mutator_marking_state_for_testing().marking_worklist();
+        self.m().write_barrier_worklist = marker.mutator_marking_state_for_testing().write_barrier_worklist();
+        self.m().retrace_marked_objects_worklist =
+            marker.mutator_marking_state_for_testing().retrace_marked_objects_worklist();
+        self.m().objects = vector::from_initializer_list(objects);
+        self.m().headers = vector::<Ptr<HeapObjectHeader>, allocator<Ptr<HeapObjectHeader>>>::new();
+        expect_true!(
+            self.marking_worklist.is_global_empty(),
+            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+            c"marking_worklist_.IsGlobalEmpty()",
+            58
         );
-        (*this).retrace_marked_objects_worklist =
-            MutatorMarkingState::retrace_marked_objects_worklist(MarkerBase::mutator_marking_state_for_testing(marker));
-        (*this).objects = vector::from_initializer_list(objects);
-        (*this).headers = vector::new();
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(WorklistLocal::is_global_empty(
-                        (*this).marking_worklist
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc"),
-                        58,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"marking_worklist_.IsGlobalEmpty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(WorklistLocal::is_global_empty(
-                        (*this).write_barrier_worklist
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc"),
-                        59,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"write_barrier_worklist_.IsGlobalEmpty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            self.write_barrier_worklist.is_global_empty(),
+            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+            c"write_barrier_worklist_.IsGlobalEmpty()",
+            59
+        );
         for object in rt::values(objects.begin(), objects.end()) {
-            vector::push_back(&raw mut (*this).headers, HeapObjectHeader::from_object_mut(object));
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
-                            { AccessMode::NonAtomic as u8 },
-                        >(*vector::back_mut(
-                            &raw mut (*this).headers
-                        ))),
-                        expected_result: false
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc"),
-                            62,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"headers_.back()->IsMarked()".as_ptr(),
-                                    c"true".as_ptr(),
-                                    c"false".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
+            self.headers.push_back_move(HeapObjectHeader::from_object_mut(object));
+            expect_false_2!(
+                (*self.headers.back_mut()).is_marked::<{ AccessMode::NonAtomic as u8 }>(),
+                c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+                c"headers_.back()->IsMarked()",
+                62
+            );
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        {
-            let mut item = rt::room!(TraceDescriptor);
-            while WorklistLocal::pop((*this).marking_worklist, &raw mut item) {
-                let pos = find_wrap_iter(
-                    vector::begin_mut(&raw mut (*this).objects),
-                    vector::end_mut(&raw mut (*this).objects),
-                    &raw const item.base_object_payload,
-                );
-                if !eq_wrap_iter(pos, vector::end_mut(&raw mut (*this).objects)) {
-                    vector::erase_ptr(&raw mut (*this).objects, __wrap_iter::from_ptr(pos));
-                }
-            }
-        }
-        let mut item = ptr::null_mut::<HeapObjectHeader>();
-        while WorklistLocal::pop((*this).write_barrier_worklist, &raw mut item) {
-            let pos = find_void(
-                vector::begin_mut(&raw mut (*this).objects),
-                vector::end_mut(&raw mut (*this).objects),
-                &HeapObjectHeader::object_start(item),
-            );
-            if !eq_wrap_iter(pos, vector::end_mut(&raw mut (*this).objects)) {
-                vector::erase_ptr(&raw mut (*this).objects, __wrap_iter::from_ptr(pos));
-            }
-        }
-        let mut item = ptr::null_mut::<HeapObjectHeader>();
-        while WorklistLocal::pop((*this).retrace_marked_objects_worklist, &raw mut item) {
-            let pos = find_void(
-                vector::begin_mut(&raw mut (*this).objects),
-                vector::end_mut(&raw mut (*this).objects),
-                &HeapObjectHeader::object_start(item),
-            );
-            if !eq_wrap_iter(pos, vector::end_mut(&raw mut (*this).objects)) {
-                vector::erase_ptr(&raw mut (*this).objects, __wrap_iter::from_ptr(pos));
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(vector::empty(&raw const (*this).objects)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc"),
-                        91,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"objects_.empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        for header in
-            rt::values(vector::begin_mut(&raw mut (*this).headers).__i, vector::end_mut(&raw mut (*this).headers).__i)
+    pub unsafe fn destroy(&self) {
         {
             {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
-                            { AccessMode::NonAtomic as u8 },
-                        >(header)),
-                        expected_result: true
+                let mut item = rt::room!(TraceDescriptor);
+                while self.marking_worklist.pop(item.p()) {
+                    let pos = find_wrap_iter::<_, _, *mut rt::c_void>(
+                        self.objects.begin_mut(),
+                        self.objects.end_mut(),
+                        item.base_object_payload.p(),
+                    );
+                    if !eq_wrap_iter(pos, self.objects.end_mut()) {
+                        self.objects.erase_ptr(__wrap_iter::from_ptr(pos));
                     }
+                }
+            }
+            let mut item = Ptr::<HeapObjectHeader>::null();
+            while self.write_barrier_worklist.pop(item.p()) {
+                let pos =
+                    find_void(self.objects.begin_mut(), self.objects.end_mut(), Ptr::to(&mut item.object_start()));
+                if !eq_wrap_iter(pos, self.objects.end_mut()) {
+                    self.objects.erase_ptr(__wrap_iter::from_ptr(pos));
+                }
+            }
+            let mut item = Ptr::<HeapObjectHeader>::null();
+            while self.retrace_marked_objects_worklist.pop(item.p()) {
+                let pos =
+                    find_void(self.objects.begin_mut(), self.objects.end_mut(), Ptr::to(&mut item.object_start()));
+                if !eq_wrap_iter(pos, self.objects.end_mut()) {
+                    self.objects.erase_ptr(__wrap_iter::from_ptr(pos));
+                }
+            }
+            expect_true!(
+                self.objects.empty(),
+                c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+                c"objects_.empty()",
+                91
+            );
+            for header in rt::values(self.headers.begin_mut().__i, self.headers.end_mut().__i) {
+                expect_true!(
+                    header.is_marked::<{ AccessMode::NonAtomic as u8 }>(),
+                    c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+                    c"header->IsMarked()",
+                    93
                 );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc"),
-                            93,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"header->IsMarked()".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
+                header.unmark::<{ AccessMode::NonAtomic as u8 }>();
             }
-            HeapObjectHeader::unmark::<{ AccessMode::NonAtomic as u8 }>(header);
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(WorklistLocal::is_global_empty(
-                        (*this).marking_worklist
-                    )),
-                    expected_result: true
-                }
+            expect_true!(
+                self.marking_worklist.is_global_empty(),
+                c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+                c"marking_worklist_.IsGlobalEmpty()",
+                96
             );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc"),
-                        96,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"marking_worklist_.IsGlobalEmpty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(WorklistLocal::is_global_empty(
-                        (*this).write_barrier_worklist
-                    )),
-                    expected_result: true
-                }
+            expect_true_2!(
+                self.write_barrier_worklist.is_global_empty(),
+                c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+                c"write_barrier_worklist_.IsGlobalEmpty()",
+                97
             );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc"),
-                        97,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"write_barrier_worklist_.IsGlobalEmpty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
         }
-        vector::destroy(&raw mut (*this).headers);
-        vector::destroy(&raw mut (*this).objects);
-        IncrementalMarkingScope::destroy(this as *mut IncrementalMarkingScope);
+        self.headers.destroy();
+        self.objects.destroy();
+        IncrementalMarkingScope::destroy(self);
     }
 }
 
 impl rt::Destroy for ExpectWriteBarrierFires {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ExpectWriteBarrierFires) { ExpectWriteBarrierFires::destroy(this) }
+    unsafe fn destroy(this: *mut ExpectWriteBarrierFires) { ExpectWriteBarrierFires::destroy(&*this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExpectNoWriteBarrierFires {
     pub base: IncrementalMarkingScope,
-    pub marking_worklist: *mut WorklistLocal<TraceDescriptor, 512>,
-    pub write_barrier_worklist: *mut WorklistLocal<*mut HeapObjectHeader, 64>,
+    pub marking_worklist: Ptr<WorklistLocal<TraceDescriptor, 512>>,
+    pub write_barrier_worklist: Ptr<WorklistLocal<Ptr<HeapObjectHeader>, 64>>,
     pub headers: VectorHeapObjectHeader,
 }
 
+rt::derives!(ExpectNoWriteBarrierFires, base: IncrementalMarkingScope);
+
 impl ExpectNoWriteBarrierFires {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, marker: *mut MarkerBase, objects: initializer_list<*mut rt::c_void>) {
-        *(this as *mut IncrementalMarkingScope) = IncrementalMarkingScope::new(marker);
-        (*this).marking_worklist = MarkingStateBase::marking_worklist(MarkerBase::mutator_marking_state_for_testing(
-            marker,
-        ) as *mut MarkingStateBase);
-        (*this).write_barrier_worklist = BasicMarkingState::write_barrier_worklist(
-            MarkerBase::mutator_marking_state_for_testing(marker) as *mut BasicMarkingState,
+    pub unsafe fn construct(&self, marker: Ptr<MarkerBase>, objects: initializer_list<Ptr<rt::c_void>>) {
+        *self.p().cast::<IncrementalMarkingScope>().m() = IncrementalMarkingScope::new(marker);
+        self.m().marking_worklist = marker.mutator_marking_state_for_testing().marking_worklist();
+        self.m().write_barrier_worklist = marker.mutator_marking_state_for_testing().write_barrier_worklist();
+        self.m().headers = VectorHeapObjectHeader::new();
+        expect_true!(
+            self.marking_worklist.is_global_empty(),
+            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+            c"marking_worklist_.IsGlobalEmpty()",
+            119
         );
-        (*this).headers = VectorHeapObjectHeader::new();
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(WorklistLocal::is_global_empty(
-                        (*this).marking_worklist
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc"),
-                        119,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"marking_worklist_.IsGlobalEmpty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(WorklistLocal::is_global_empty(
-                        (*this).write_barrier_worklist
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc"),
-                        120,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"write_barrier_worklist_.IsGlobalEmpty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            self.write_barrier_worklist.is_global_empty(),
+            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+            c"write_barrier_worklist_.IsGlobalEmpty()",
+            120
+        );
         for object in rt::values(objects.begin(), objects.end()) {
             let header = HeapObjectHeader::from_object_mut(object);
-            let a = HeapObjectHeader::is_marked::<{ AccessMode::NonAtomic as u8 }>(header);
-            VectorHeapObjectHeader::emplace_back_with_2_args::<
-                *mut *mut HeapObjectHeader,
-                bool,
-                *mut HeapObjectHeader,
-                bool,
-            >(&raw mut (*this).headers, header, a);
+            let a = header.is_marked::<{ AccessMode::NonAtomic as u8 }>();
+            self.headers.emplace_back_with_2_args::<Ptr<Ptr<HeapObjectHeader>>, bool, _, _>(header, a);
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(WorklistLocal::is_global_empty(
-                        (*this).marking_worklist
-                    )),
-                    expected_result: true
-                }
+    pub unsafe fn destroy(&self) {
+        expect_true!(
+            self.marking_worklist.is_global_empty(),
+            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+            c"marking_worklist_.IsGlobalEmpty()",
+            128
+        );
+        expect_true!(
+            self.write_barrier_worklist.is_global_empty(),
+            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+            c"write_barrier_worklist_.IsGlobalEmpty()",
+            129
+        );
+        for pair in rt::each(self.headers.begin_mut().__i, self.headers.end_mut().__i) {
+            expect_eq_2!(
+                pair.second.p(),
+                Ptr::to(&mut pair.first.is_marked::<{ AccessMode::NonAtomic as u8 }>()),
+                bool,
+                bool,
+                c"pair.second",
+                c"pair.first->IsMarked()",
+                c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+                131
             );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc"),
-                        128,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"marking_worklist_.IsGlobalEmpty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(WorklistLocal::is_global_empty(
-                        (*this).write_barrier_worklist
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc"),
-                        129,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"write_barrier_worklist_.IsGlobalEmpty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        for pair in rt::each(
-            VectorHeapObjectHeader::begin_mut(&raw mut (*this).headers).__i,
-            VectorHeapObjectHeader::end_mut(&raw mut (*this).headers).__i,
-        ) {
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"pair.second".as_ptr(),
-                    c"pair.first->IsMarked()".as_ptr(),
-                    &raw const (*pair).second,
-                    &HeapObjectHeader::is_marked::<{ AccessMode::NonAtomic as u8 }>((*pair).first),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
-                            131,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        VectorHeapObjectHeader::destroy(&raw mut (*this).headers);
-        IncrementalMarkingScope::destroy(this as *mut IncrementalMarkingScope);
+        self.headers.destroy();
+        IncrementalMarkingScope::destroy(self);
     }
 }
 
 impl rt::Destroy for ExpectNoWriteBarrierFires {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ExpectNoWriteBarrierFires) { ExpectNoWriteBarrierFires::destroy(this) }
+    unsafe fn destroy(this: *mut ExpectNoWriteBarrierFires) { ExpectNoWriteBarrierFires::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -677,80 +292,67 @@ pub struct GCed {
 
 impl GCed {
     #[inline]
-    pub unsafe fn new() -> Self { Self { next: BasicMember::from_mutrtcvoid(ptr::null_mut()) } }
+    pub unsafe fn new() -> Self { Self { next: BasicMember::from_ptrrtcvoid(Ptr::null()) } }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, next: *mut Self) { BasicMember::construct(&raw mut (*this).next, next); }
+    pub unsafe fn construct(&self, next: Ptr<Self>) { self.next.construct(next); }
 
     #[inline]
-    pub unsafe fn trace(this: *const Self, v: *mut Visitor) { Visitor::trace(v, &raw const (*this).next); }
+    pub unsafe fn trace(&self, v: Ptr<Visitor>) { v.trace(self.next.p()); }
 
     #[inline]
-    pub unsafe fn is_marked(this: *const Self) -> bool {
-        HeapObjectHeader::is_marked::<{ AccessMode::NonAtomic as u8 }>(HeapObjectHeader::from_object(
-            this as *const rt::c_void,
-        ))
+    pub unsafe fn is_marked(&self) -> bool {
+        HeapObjectHeader::from_object(self.p().cast()).is_marked::<{ AccessMode::NonAtomic as u8 }>()
     }
 
     #[inline]
-    pub unsafe fn set_next(this: *mut Self, next: *mut Self) {
-        <BasicMember<Self, StrongMemberTag, DijkstraWriteBarrierPolicy>>::assign_ptr(&raw mut (*this).next, next);
-    }
+    pub unsafe fn set_next(&self, next: Ptr<Self>) { self.next.assign_ptr(next); }
 
     #[inline]
-    pub unsafe fn next_ref(this: *mut Self) -> *mut BasicMember<Self, StrongMemberTag, DijkstraWriteBarrierPolicy> {
-        &raw mut (*this).next
+    pub unsafe fn next_ref(&self) -> Ptr<BasicMember<Self, StrongMemberTag, DijkstraWriteBarrierPolicy>> {
+        self.next.p()
     }
 }
 
 rt::forward!(GCed as New: new() -> Self = Self::new);
-rt::forward!(GCed as ConstructWithObject<*mut GCed>: construct(this: *mut Self, next: *mut Self) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WriteBarrierTest {
     pub base: TestWithHeap,
-    pub internal_heap: *mut Heap,
-    pub marker: *mut MarkerBase,
+    pub internal_heap: Ptr<Heap>,
+    pub marker: Ptr<MarkerBase>,
 }
+
+rt::derives!(WriteBarrierTest, base: TestWithHeap);
 
 impl WriteBarrierTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeap::construct(this as *mut TestWithHeap);
-        *(this as *mut *const rt::Table) = rt::table!(WRITE_BARRIER_TEST_VTABLE);
-        (*this).internal_heap = Heap::from_mut(TestWithHeap::get_heap(this as *const TestWithHeap));
+    pub unsafe fn construct(&self) {
+        TestWithHeap::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(WRITE_BARRIER_TEST_VTABLE));
+        self.m().internal_heap = Heap::from_mut(self.get_heap());
         // DCHECK_NULL(get_marker_ref().get());
         {
-            rt::temp!(t, shared_ptr<TestPlatform>);
-            rt::temp!(t_2, unique_ptr<Marker, default_delete<Marker>>);
-            let p = (*this).internal_heap;
-            *t.p() = TestWithPlatform::get_platform_handle(&raw const (*this).base.base);
-            *t_2.p() = make_unique_8(
-                p as *mut HeapBase,
-                (*t.live()).get() as *mut Platform,
-                IncrementalMarkingScope::INCREMENTAL_CONFIG,
-            );
-            let a = t_2.live();
-            unique_ptr::assign(TestWithHeap::get_marker_ref(this as *mut TestWithHeap), a);
+            let p = self.internal_heap;
+            rt::scoped!(shared_ptr<TestPlatform>, t = self.get_platform_handle());
+            rt::scoped!(unique_ptr<Marker, default_delete<Marker>>, t_2 = make_unique_marker(p.cast(), t.get().cast(), IncrementalMarkingScope::INCREMENTAL_CONFIG));
+            self.get_marker_ref().assign(t_2.p());
         }
-        (*this).marker = (*TestWithHeap::get_marker_ref(this as *mut TestWithHeap)).get();
-        MarkerBase::start_marking((*this).marker);
+        self.m().marker = self.get_marker_ref().get();
+        self.marker.start_marking();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = rt::table!(WRITE_BARRIER_TEST_VTABLE);
-        MarkerBase::clear_all_worklists_for_testing((*this).marker);
-        unique_ptr::<MarkerBase, default_delete<MarkerBase>>::reset_ptr::<(), (), ()>(
-            TestWithHeap::get_marker_ref(this as *mut TestWithHeap),
-            ptr::null_mut(),
-        );
-        TestWithHeap::destroy(this as *mut TestWithHeap);
+    pub unsafe fn destroy(&self) {
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(WRITE_BARRIER_TEST_VTABLE));
+        self.marker.clear_all_worklists_for_testing();
+        self.get_marker_ref().reset::<(), (), (), ()>(Ptr::null());
+        TestWithHeap::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn marker(this: *const Self) -> *mut MarkerBase { (*this).marker }
+    pub unsafe fn marker(&self) -> Ptr<MarkerBase> { self.marker }
 }
 
 #[repr(C)]
@@ -768,15 +370,18 @@ pub static WRITE_BARRIER_TEST_VTABLE: rt::Const<(rt::VTable<WriteBarrierTestVtab
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WriteBarrierTestVtable {
-        destroy: WriteBarrierTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WriteBarrierTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
         test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -786,15 +391,17 @@ pub struct NoWriteBarrierTest {
     pub base: TestWithHeap,
 }
 
+rt::derives!(NoWriteBarrierTest, base: TestWithHeap);
+
 impl NoWriteBarrierTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeap::construct(this as *mut TestWithHeap);
-        *(this as *mut *const rt::Table) = rt::table!(NO_WRITE_BARRIER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeap::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(NO_WRITE_BARRIER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithHeap::destroy(this as *mut TestWithHeap); }
+    pub unsafe fn destroy(&self) { TestWithHeap::destroy(self); }
 }
 
 #[repr(C)]
@@ -813,15 +420,18 @@ pub static NO_WRITE_BARRIER_TEST_VTABLE: rt::Const<(rt::VTable<NoWriteBarrierTes
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: NoWriteBarrierTestVtable {
-            destroy: NoWriteBarrierTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                NoWriteBarrierTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -835,71 +445,41 @@ pub struct WriteBarrierTestEnableDisableIncrementalMarkingTest {
     pub base: WriteBarrierTest,
 }
 
+rt::derives!(WriteBarrierTestEnableDisableIncrementalMarkingTest, base: WriteBarrierTest);
+
 impl WriteBarrierTestEnableDisableIncrementalMarkingTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let _scope =
-                rt::scoped(IncrementalMarkingScope::new(WriteBarrierTest::marker(this as *const WriteBarrierTest)));
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(WriteBarrier::is_enabled()),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc"),
-                            194,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"WriteBarrier::IsEnabled()".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        let _scope = rt::scoped(IncrementalMarkingScope::new(self.marker()));
+        expect_true_2!(
+            WriteBarrier::is_enabled(),
+            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+            c"WriteBarrier::IsEnabled()",
+            194
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnableDisableIncrementalMarking".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 191)).0, get_type_id_write_barrier_test(), SuiteApiResolver::<WriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 191), SuiteApiResolver::<WriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 191), UniquePtrWriteBarrierTestEnableDisableIncrementalMarkingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWriteBarrierTestEnableDisableIncrementalMarkingTest>(TestFactoryImpl::<WriteBarrierTestEnableDisableIncrementalMarkingTest>::new_write_barrier_test_enable_disable_incremental_marking_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WriteBarrierTest".p(), rt::zeroed!(allocator<i8>))).0), c"EnableDisableIncrementalMarking".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 191)).0), get_type_id_write_barrier_test(), SuiteApiResolver::<WriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 191), SuiteApiResolver::<WriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 191), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWriteBarrierTestEnableDisableIncrementalMarkingTest>(TestFactoryImpl::<WriteBarrierTestEnableDisableIncrementalMarkingTest>::new_write_barrier_test_enable_disable_incremental_marking_test())).0).release().cast())
     };
 }
 
 impl WriteBarrierTestEnableDisableIncrementalMarkingTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WriteBarrierTest::construct(this as *mut WriteBarrierTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(WRITE_BARRIER_TEST_ENABLE_DISABLE_INCREMENTAL_MARKING_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WriteBarrierTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WRITE_BARRIER_TEST_ENABLE_DISABLE_INCREMENTAL_MARKING_TEST_VTABLE));
         // =============================================================================
         // Basic support. ==============================================================
         // =============================================================================
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WriteBarrierTest::destroy(this as *mut WriteBarrierTest); }
+    pub unsafe fn destroy(&self) { WriteBarrierTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -920,15 +500,18 @@ pub static WRITE_BARRIER_TEST_ENABLE_DISABLE_INCREMENTAL_MARKING_TEST_VTABLE: rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WriteBarrierTestEnableDisableIncrementalMarkingTestVtable {
-        destroy: WriteBarrierTestEnableDisableIncrementalMarkingTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WriteBarrierTestEnableDisableIncrementalMarkingTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WriteBarrierTestEnableDisableIncrementalMarkingTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -938,113 +521,47 @@ pub struct WriteBarrierTestTriggersWhenMarkingIsOnTest {
     pub base: WriteBarrierTest,
 }
 
+rt::derives!(WriteBarrierTestTriggersWhenMarkingIsOnTest, base: WriteBarrierTest);
+
 impl WriteBarrierTestTriggersWhenMarkingIsOnTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let object1 = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+    pub unsafe fn test_body(&self) {
+        let object1 = make_garbage_collected::<GCed>(self.get_allocation_handle());
+        let object2 = make_garbage_collected::<GCed>(self.get_allocation_handle());
+        rt::object!(scope = ExpectWriteBarrierFires::construct(self.marker(), initializer_list::of(&[object1.cast()])));
+        expect_false!(
+            object1.is_marked(),
+            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+            c"object1->IsMarked()",
+            203
         );
-        let object2 = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+        object2.set_next(object1);
+        expect_true_2!(
+            object1.is_marked(),
+            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+            c"object1->IsMarked()",
+            205
         );
-        {
-            rt::object!(
-                scope = ExpectWriteBarrierFires::construct(
-                    WriteBarrierTest::marker(this as *const WriteBarrierTest),
-                    initializer_list::of(&[object1 as *mut rt::c_void])
-                )
-            );
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(GCed::is_marked(object1)),
-                        expected_result: false
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc"),
-                            203,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"object1->IsMarked()".as_ptr(),
-                                    c"true".as_ptr(),
-                                    c"false".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            GCed::set_next(object2, object1);
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(GCed::is_marked(object1)),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc"),
-                            205,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"object1->IsMarked()".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-        }
     }
 }
 
-pub static WRITE_BARRIER_TEST_TRIGGERS_WHEN_MARKING_IS_ON_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static WRITE_BARRIER_TEST_TRIGGERS_WHEN_MARKING_IS_ON_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_write_barrier_test_triggers_when_marking_is_on_test_test_info() {
-    *WRITE_BARRIER_TEST_TRIGGERS_WHEN_MARKING_IS_ON_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TriggersWhenMarkingIsOn".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 198)).0, get_type_id_write_barrier_test(), SuiteApiResolver::<WriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 198), SuiteApiResolver::<WriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 198), UniquePtrWriteBarrierTestTriggersWhenMarkingIsOnTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWriteBarrierTestTriggersWhenMarkingIsOnTest>(TestFactoryImpl::<WriteBarrierTestTriggersWhenMarkingIsOnTest>::new_write_barrier_test_triggers_when_marking_is_on_test())).0) as *mut TestFactoryBase)
+    *WRITE_BARRIER_TEST_TRIGGERS_WHEN_MARKING_IS_ON_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WriteBarrierTest".p(), rt::zeroed!(allocator<i8>))).0), c"TriggersWhenMarkingIsOn".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 198)).0), get_type_id_write_barrier_test(), SuiteApiResolver::<WriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 198), SuiteApiResolver::<WriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 198), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWriteBarrierTestTriggersWhenMarkingIsOnTest>(TestFactoryImpl::<WriteBarrierTestTriggersWhenMarkingIsOnTest>::new_write_barrier_test_triggers_when_marking_is_on_test())).0).release().cast())
     };
 }
 
 impl WriteBarrierTestTriggersWhenMarkingIsOnTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WriteBarrierTest::construct(this as *mut WriteBarrierTest);
-        *(this as *mut *const rt::Table) = rt::table!(WRITE_BARRIER_TEST_TRIGGERS_WHEN_MARKING_IS_ON_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WriteBarrierTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WRITE_BARRIER_TEST_TRIGGERS_WHEN_MARKING_IS_ON_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WriteBarrierTest::destroy(this as *mut WriteBarrierTest); }
+    pub unsafe fn destroy(&self) { WriteBarrierTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1064,15 +581,18 @@ pub static WRITE_BARRIER_TEST_TRIGGERS_WHEN_MARKING_IS_ON_TEST_VTABLE: rt::Const
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WriteBarrierTestTriggersWhenMarkingIsOnTestVtable {
-        destroy: WriteBarrierTestTriggersWhenMarkingIsOnTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WriteBarrierTestTriggersWhenMarkingIsOnTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WriteBarrierTestTriggersWhenMarkingIsOnTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1082,106 +602,47 @@ pub struct NoWriteBarrierTestBailoutWhenMarkingIsOffTest {
     pub base: NoWriteBarrierTest,
 }
 
+rt::derives!(NoWriteBarrierTestBailoutWhenMarkingIsOffTest, base: NoWriteBarrierTest);
+
 impl NoWriteBarrierTestBailoutWhenMarkingIsOffTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let object1 = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+    pub unsafe fn test_body(&self) {
+        let object1 = make_garbage_collected::<GCed>(self.get_allocation_handle());
+        let object2 = make_garbage_collected::<GCed>(self.get_allocation_handle());
+        expect_false!(
+            object1.is_marked(),
+            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+            c"object1->IsMarked()",
+            212
         );
-        let object2 = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+        object2.set_next(object1);
+        expect_false_2!(
+            object1.is_marked(),
+            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+            c"object1->IsMarked()",
+            214
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(GCed::is_marked(object1)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc"),
-                        212,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"object1->IsMarked()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        GCed::set_next(object2, object1);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(GCed::is_marked(object1)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc"),
-                        214,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"object1->IsMarked()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
     }
 }
 
-pub static NO_WRITE_BARRIER_TEST_BAILOUT_WHEN_MARKING_IS_OFF_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static NO_WRITE_BARRIER_TEST_BAILOUT_WHEN_MARKING_IS_OFF_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_no_write_barrier_test_bailout_when_marking_is_off_test_test_info() {
-    *NO_WRITE_BARRIER_TEST_BAILOUT_WHEN_MARKING_IS_OFF_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"NoWriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BailoutWhenMarkingIsOff".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 209)).0, get_type_id_no_write_barrier_test(), SuiteApiResolver::<NoWriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 209), SuiteApiResolver::<NoWriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 209), UniquePtrNoWriteBarrierTestBailoutWhenMarkingIsOffTest::release(&mut rt::scoped(make_unique::<_, UniquePtrNoWriteBarrierTestBailoutWhenMarkingIsOffTest>(TestFactoryImpl::<NoWriteBarrierTestBailoutWhenMarkingIsOffTest>::new_no_write_barrier_test_bailout_when_marking_is_off_test())).0) as *mut TestFactoryBase)
+    *NO_WRITE_BARRIER_TEST_BAILOUT_WHEN_MARKING_IS_OFF_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"NoWriteBarrierTest".p(), rt::zeroed!(allocator<i8>))).0), c"BailoutWhenMarkingIsOff".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 209)).0), get_type_id_no_write_barrier_test(), SuiteApiResolver::<NoWriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 209), SuiteApiResolver::<NoWriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 209), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrNoWriteBarrierTestBailoutWhenMarkingIsOffTest>(TestFactoryImpl::<NoWriteBarrierTestBailoutWhenMarkingIsOffTest>::new_no_write_barrier_test_bailout_when_marking_is_off_test())).0).release().cast())
     };
 }
 
 impl NoWriteBarrierTestBailoutWhenMarkingIsOffTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        NoWriteBarrierTest::construct(this as *mut NoWriteBarrierTest);
-        *(this as *mut *const rt::Table) = rt::table!(NO_WRITE_BARRIER_TEST_BAILOUT_WHEN_MARKING_IS_OFF_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        NoWriteBarrierTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(NO_WRITE_BARRIER_TEST_BAILOUT_WHEN_MARKING_IS_OFF_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { NoWriteBarrierTest::destroy(this as *mut NoWriteBarrierTest); }
+    pub unsafe fn destroy(&self) { NoWriteBarrierTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1201,15 +662,18 @@ pub static NO_WRITE_BARRIER_TEST_BAILOUT_WHEN_MARKING_IS_OFF_TEST_VTABLE: rt::Co
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: NoWriteBarrierTestBailoutWhenMarkingIsOffTestVtable {
-        destroy: NoWriteBarrierTestBailoutWhenMarkingIsOffTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            NoWriteBarrierTestBailoutWhenMarkingIsOffTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: NoWriteBarrierTestBailoutWhenMarkingIsOffTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1219,80 +683,42 @@ pub struct WriteBarrierTestBailoutIfMarkedTest {
     pub base: WriteBarrierTest,
 }
 
+rt::derives!(WriteBarrierTestBailoutIfMarkedTest, base: WriteBarrierTest);
+
 impl WriteBarrierTestBailoutIfMarkedTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let object1 = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+    pub unsafe fn test_body(&self) {
+        let object1 = make_garbage_collected::<GCed>(self.get_allocation_handle());
+        let object2 = make_garbage_collected::<GCed>(self.get_allocation_handle());
+        expect_true!(
+            HeapObjectHeader::from_object_mut(object1.cast()).try_mark_atomic(),
+            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+            c"HeapObjectHeader::FromObject(object1).TryMarkAtomic()",
+            220
         );
-        let object2 = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+        rt::object!(
+            scope = ExpectNoWriteBarrierFires::construct(self.marker(), initializer_list::of(&[object1.cast()]))
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::try_mark_atomic(
-                        HeapObjectHeader::from_object_mut(object1 as *mut rt::c_void)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc"),
-                        220,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HeapObjectHeader::FromObject(object1).TryMarkAtomic()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::object!(
-                scope = ExpectNoWriteBarrierFires::construct(
-                    WriteBarrierTest::marker(this as *const WriteBarrierTest),
-                    initializer_list::of(&[object1 as *mut rt::c_void])
-                )
-            );
-            GCed::set_next(object2, object1);
-        }
+        object2.set_next(object1);
     }
 }
 
-pub static WRITE_BARRIER_TEST_BAILOUT_IF_MARKED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static WRITE_BARRIER_TEST_BAILOUT_IF_MARKED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_write_barrier_test_bailout_if_marked_test_test_info() {
-    *WRITE_BARRIER_TEST_BAILOUT_IF_MARKED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BailoutIfMarked".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 217)).0, get_type_id_write_barrier_test(), SuiteApiResolver::<WriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 217), SuiteApiResolver::<WriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 217), UniquePtrWriteBarrierTestBailoutIfMarkedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWriteBarrierTestBailoutIfMarkedTest>(TestFactoryImpl::<WriteBarrierTestBailoutIfMarkedTest>::new_write_barrier_test_bailout_if_marked_test())).0) as *mut TestFactoryBase)
+    *WRITE_BARRIER_TEST_BAILOUT_IF_MARKED_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WriteBarrierTest".p(), rt::zeroed!(allocator<i8>))).0), c"BailoutIfMarked".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 217)).0), get_type_id_write_barrier_test(), SuiteApiResolver::<WriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 217), SuiteApiResolver::<WriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 217), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWriteBarrierTestBailoutIfMarkedTest>(TestFactoryImpl::<WriteBarrierTestBailoutIfMarkedTest>::new_write_barrier_test_bailout_if_marked_test())).0).release().cast())
     };
 }
 
 impl WriteBarrierTestBailoutIfMarkedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WriteBarrierTest::construct(this as *mut WriteBarrierTest);
-        *(this as *mut *const rt::Table) = rt::table!(WRITE_BARRIER_TEST_BAILOUT_IF_MARKED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WriteBarrierTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(WRITE_BARRIER_TEST_BAILOUT_IF_MARKED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WriteBarrierTest::destroy(this as *mut WriteBarrierTest); }
+    pub unsafe fn destroy(&self) { WriteBarrierTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1312,15 +738,18 @@ pub static WRITE_BARRIER_TEST_BAILOUT_IF_MARKED_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WriteBarrierTestBailoutIfMarkedTestVtable {
-        destroy: WriteBarrierTestBailoutIfMarkedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WriteBarrierTestBailoutIfMarkedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WriteBarrierTestBailoutIfMarkedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1330,83 +759,44 @@ pub struct WriteBarrierTestMemberInitializingStoreNoBarrierTest {
     pub base: WriteBarrierTest,
 }
 
+rt::derives!(WriteBarrierTestMemberInitializingStoreNoBarrierTest, base: WriteBarrierTest);
+
 impl WriteBarrierTestMemberInitializingStoreNoBarrierTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut object1 = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+    pub unsafe fn test_body(&self) {
+        let mut object1 = make_garbage_collected::<GCed>(self.get_allocation_handle());
+        rt::object!(
+            scope = ExpectNoWriteBarrierFires::construct(self.marker(), initializer_list::of(&[object1.cast()]))
         );
-        {
-            rt::object!(
-                scope = ExpectNoWriteBarrierFires::construct(
-                    WriteBarrierTest::marker(this as *const WriteBarrierTest),
-                    initializer_list::of(&[object1 as *mut rt::c_void])
-                )
-            );
-            let object2 = make_garbage_collected_2::<GCed, _, { CanContainMixins::No as i32 }>(
-                TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
-                &raw mut object1,
-            );
-            let object2_header = HeapObjectHeader::from_object_mut(object2 as *mut rt::c_void);
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
-                            { AccessMode::NonAtomic as u8 },
-                        >(object2_header)),
-                        expected_result: false
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc"),
-                            233,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"object2_header.IsMarked()".as_ptr(),
-                                    c"true".as_ptr(),
-                                    c"false".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-        }
+        let object2 = make_garbage_collected_4::<GCed, _, _>(self.get_allocation_handle(), object1.p());
+        let object2_header = HeapObjectHeader::from_object_mut(object2.cast());
+        expect_false_2!(
+            object2_header.is_marked::<{ AccessMode::NonAtomic as u8 }>(),
+            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+            c"object2_header.IsMarked()",
+            233
+        );
     }
 }
 
-pub static WRITE_BARRIER_TEST_MEMBER_INITIALIZING_STORE_NO_BARRIER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static WRITE_BARRIER_TEST_MEMBER_INITIALIZING_STORE_NO_BARRIER_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_write_barrier_test_member_initializing_store_no_barrier_test_test_info() {
-    *WRITE_BARRIER_TEST_MEMBER_INITIALIZING_STORE_NO_BARRIER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MemberInitializingStoreNoBarrier".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 227)).0, get_type_id_write_barrier_test(), SuiteApiResolver::<WriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 227), SuiteApiResolver::<WriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 227), UniquePtrWriteBarrierTestMemberInitializingStoreNoBarrierTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWriteBarrierTestMemberInitializingStoreNoBarrierTest>(TestFactoryImpl::<WriteBarrierTestMemberInitializingStoreNoBarrierTest>::new_write_barrier_test_member_initializing_store_no_barrier_test())).0) as *mut TestFactoryBase)
+    *WRITE_BARRIER_TEST_MEMBER_INITIALIZING_STORE_NO_BARRIER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WriteBarrierTest".p(), rt::zeroed!(allocator<i8>))).0), c"MemberInitializingStoreNoBarrier".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 227)).0), get_type_id_write_barrier_test(), SuiteApiResolver::<WriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 227), SuiteApiResolver::<WriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 227), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWriteBarrierTestMemberInitializingStoreNoBarrierTest>(TestFactoryImpl::<WriteBarrierTestMemberInitializingStoreNoBarrierTest>::new_write_barrier_test_member_initializing_store_no_barrier_test())).0).release().cast())
     };
 }
 
 impl WriteBarrierTestMemberInitializingStoreNoBarrierTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WriteBarrierTest::construct(this as *mut WriteBarrierTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(WRITE_BARRIER_TEST_MEMBER_INITIALIZING_STORE_NO_BARRIER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WriteBarrierTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WRITE_BARRIER_TEST_MEMBER_INITIALIZING_STORE_NO_BARRIER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WriteBarrierTest::destroy(this as *mut WriteBarrierTest); }
+    pub unsafe fn destroy(&self) { WriteBarrierTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1427,15 +817,18 @@ pub static WRITE_BARRIER_TEST_MEMBER_INITIALIZING_STORE_NO_BARRIER_TEST_VTABLE: 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WriteBarrierTestMemberInitializingStoreNoBarrierTestVtable {
-        destroy: WriteBarrierTestMemberInitializingStoreNoBarrierTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WriteBarrierTestMemberInitializingStoreNoBarrierTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WriteBarrierTestMemberInitializingStoreNoBarrierTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1445,46 +838,38 @@ pub struct WriteBarrierTestMemberReferenceAssignMemberTest {
     pub base: WriteBarrierTest,
 }
 
+rt::derives!(WriteBarrierTestMemberReferenceAssignMemberTest, base: WriteBarrierTest);
+
 impl WriteBarrierTestMemberReferenceAssignMemberTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let obj = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
-        );
-        let ref_obj = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
-        );
-        let m2 = GCed::next_ref(ref_obj);
+    pub unsafe fn test_body(&self) {
+        let obj = make_garbage_collected::<GCed>(self.get_allocation_handle());
+        let ref_obj = make_garbage_collected::<GCed>(self.get_allocation_handle());
+        let m2 = ref_obj.next_ref();
         rt::local!(BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>, m3 = <BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(obj));
-        {
-            rt::object!(
-                scope = ExpectWriteBarrierFires::construct(
-                    WriteBarrierTest::marker(this as *const WriteBarrierTest),
-                    initializer_list::of(&[obj as *mut rt::c_void])
-                )
-            );
-            BasicMember::assign(m2, m3);
-        }
+        rt::object!(scope = ExpectWriteBarrierFires::construct(self.marker(), initializer_list::of(&[obj.cast()])));
+        m2.assign(m3);
     }
 }
 
-pub static WRITE_BARRIER_TEST_MEMBER_REFERENCE_ASSIGN_MEMBER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static WRITE_BARRIER_TEST_MEMBER_REFERENCE_ASSIGN_MEMBER_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_write_barrier_test_member_reference_assign_member_test_test_info() {
-    *WRITE_BARRIER_TEST_MEMBER_REFERENCE_ASSIGN_MEMBER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MemberReferenceAssignMember".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 237)).0, get_type_id_write_barrier_test(), SuiteApiResolver::<WriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 237), SuiteApiResolver::<WriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 237), UniquePtrWriteBarrierTestMemberReferenceAssignMemberTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWriteBarrierTestMemberReferenceAssignMemberTest>(TestFactoryImpl::<WriteBarrierTestMemberReferenceAssignMemberTest>::new_write_barrier_test_member_reference_assign_member_test())).0) as *mut TestFactoryBase)
+    *WRITE_BARRIER_TEST_MEMBER_REFERENCE_ASSIGN_MEMBER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WriteBarrierTest".p(), rt::zeroed!(allocator<i8>))).0), c"MemberReferenceAssignMember".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 237)).0), get_type_id_write_barrier_test(), SuiteApiResolver::<WriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 237), SuiteApiResolver::<WriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 237), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWriteBarrierTestMemberReferenceAssignMemberTest>(TestFactoryImpl::<WriteBarrierTestMemberReferenceAssignMemberTest>::new_write_barrier_test_member_reference_assign_member_test())).0).release().cast())
     };
 }
 
 impl WriteBarrierTestMemberReferenceAssignMemberTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WriteBarrierTest::construct(this as *mut WriteBarrierTest);
-        *(this as *mut *const rt::Table) = rt::table!(WRITE_BARRIER_TEST_MEMBER_REFERENCE_ASSIGN_MEMBER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WriteBarrierTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WRITE_BARRIER_TEST_MEMBER_REFERENCE_ASSIGN_MEMBER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WriteBarrierTest::destroy(this as *mut WriteBarrierTest); }
+    pub unsafe fn destroy(&self) { WriteBarrierTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1504,15 +889,18 @@ pub static WRITE_BARRIER_TEST_MEMBER_REFERENCE_ASSIGN_MEMBER_TEST_VTABLE: rt::Co
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WriteBarrierTestMemberReferenceAssignMemberTestVtable {
-        destroy: WriteBarrierTestMemberReferenceAssignMemberTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WriteBarrierTestMemberReferenceAssignMemberTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WriteBarrierTestMemberReferenceAssignMemberTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1522,43 +910,36 @@ pub struct WriteBarrierTestMemberSetSentinelValueNoBarrierTest {
     pub base: WriteBarrierTest,
 }
 
+rt::derives!(WriteBarrierTestMemberSetSentinelValueNoBarrierTest, base: WriteBarrierTest);
+
 impl WriteBarrierTestMemberSetSentinelValueNoBarrierTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let obj = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
-        );
-        let m = GCed::next_ref(obj);
-        {
-            rt::object!(
-                scope = ExpectNoWriteBarrierFires::construct(
-                    WriteBarrierTest::marker(this as *const WriteBarrierTest),
-                    initializer_list::<*mut rt::c_void>::new()
-                )
-            );
-            BasicMember::assign_sentinel_pointer(m, SENTINEL_POINTER);
-        }
+    pub unsafe fn test_body(&self) {
+        let obj = make_garbage_collected::<GCed>(self.get_allocation_handle());
+        let m = obj.next_ref();
+        rt::object!(scope = ExpectNoWriteBarrierFires::construct(self.marker(), initializer_list::new()));
+        m.assign_sentinel_pointer(SENTINEL_POINTER);
     }
 }
 
-pub static WRITE_BARRIER_TEST_MEMBER_SET_SENTINEL_VALUE_NO_BARRIER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static WRITE_BARRIER_TEST_MEMBER_SET_SENTINEL_VALUE_NO_BARRIER_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_write_barrier_test_member_set_sentinel_value_no_barrier_test_test_info() {
-    *WRITE_BARRIER_TEST_MEMBER_SET_SENTINEL_VALUE_NO_BARRIER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MemberSetSentinelValueNoBarrier".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 248)).0, get_type_id_write_barrier_test(), SuiteApiResolver::<WriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 248), SuiteApiResolver::<WriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 248), UniquePtrWriteBarrierTestMemberSetSentinelValueNoBarrierTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWriteBarrierTestMemberSetSentinelValueNoBarrierTest>(TestFactoryImpl::<WriteBarrierTestMemberSetSentinelValueNoBarrierTest>::new_write_barrier_test_member_set_sentinel_value_no_barrier_test())).0) as *mut TestFactoryBase)
+    *WRITE_BARRIER_TEST_MEMBER_SET_SENTINEL_VALUE_NO_BARRIER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WriteBarrierTest".p(), rt::zeroed!(allocator<i8>))).0), c"MemberSetSentinelValueNoBarrier".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 248)).0), get_type_id_write_barrier_test(), SuiteApiResolver::<WriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 248), SuiteApiResolver::<WriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 248), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWriteBarrierTestMemberSetSentinelValueNoBarrierTest>(TestFactoryImpl::<WriteBarrierTestMemberSetSentinelValueNoBarrierTest>::new_write_barrier_test_member_set_sentinel_value_no_barrier_test())).0).release().cast())
     };
 }
 
 impl WriteBarrierTestMemberSetSentinelValueNoBarrierTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WriteBarrierTest::construct(this as *mut WriteBarrierTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(WRITE_BARRIER_TEST_MEMBER_SET_SENTINEL_VALUE_NO_BARRIER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WriteBarrierTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WRITE_BARRIER_TEST_MEMBER_SET_SENTINEL_VALUE_NO_BARRIER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WriteBarrierTest::destroy(this as *mut WriteBarrierTest); }
+    pub unsafe fn destroy(&self) { WriteBarrierTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1579,15 +960,18 @@ pub static WRITE_BARRIER_TEST_MEMBER_SET_SENTINEL_VALUE_NO_BARRIER_TEST_VTABLE: 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WriteBarrierTestMemberSetSentinelValueNoBarrierTestVtable {
-        destroy: WriteBarrierTestMemberSetSentinelValueNoBarrierTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WriteBarrierTestMemberSetSentinelValueNoBarrierTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WriteBarrierTestMemberSetSentinelValueNoBarrierTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1597,47 +981,38 @@ pub struct WriteBarrierTestMemberCopySentinelValueNoBarrierTest {
     pub base: WriteBarrierTest,
 }
 
+rt::derives!(WriteBarrierTestMemberCopySentinelValueNoBarrierTest, base: WriteBarrierTest);
+
 impl WriteBarrierTestMemberCopySentinelValueNoBarrierTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let obj1 = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
-        );
-        let m1 = GCed::next_ref(obj1);
-        BasicMember::assign_sentinel_pointer(m1, SENTINEL_POINTER);
-        {
-            rt::object!(
-                scope = ExpectNoWriteBarrierFires::construct(
-                    WriteBarrierTest::marker(this as *const WriteBarrierTest),
-                    initializer_list::<*mut rt::c_void>::new()
-                )
-            );
-            let obj2 = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
-                TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
-            );
-            BasicMember::assign(GCed::next_ref(obj2), m1);
-        }
+    pub unsafe fn test_body(&self) {
+        let obj1 = make_garbage_collected::<GCed>(self.get_allocation_handle());
+        let m1 = obj1.next_ref();
+        m1.assign_sentinel_pointer(SENTINEL_POINTER);
+        rt::object!(scope = ExpectNoWriteBarrierFires::construct(self.marker(), initializer_list::new()));
+        let obj2 = make_garbage_collected::<GCed>(self.get_allocation_handle());
+        obj2.next_ref().assign(m1);
     }
 }
 
-pub static WRITE_BARRIER_TEST_MEMBER_COPY_SENTINEL_VALUE_NO_BARRIER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static WRITE_BARRIER_TEST_MEMBER_COPY_SENTINEL_VALUE_NO_BARRIER_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_write_barrier_test_member_copy_sentinel_value_no_barrier_test_test_info() {
-    *WRITE_BARRIER_TEST_MEMBER_COPY_SENTINEL_VALUE_NO_BARRIER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MemberCopySentinelValueNoBarrier".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 257)).0, get_type_id_write_barrier_test(), SuiteApiResolver::<WriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 257), SuiteApiResolver::<WriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 257), UniquePtrWriteBarrierTestMemberCopySentinelValueNoBarrierTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWriteBarrierTestMemberCopySentinelValueNoBarrierTest>(TestFactoryImpl::<WriteBarrierTestMemberCopySentinelValueNoBarrierTest>::new_write_barrier_test_member_copy_sentinel_value_no_barrier_test())).0) as *mut TestFactoryBase)
+    *WRITE_BARRIER_TEST_MEMBER_COPY_SENTINEL_VALUE_NO_BARRIER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WriteBarrierTest".p(), rt::zeroed!(allocator<i8>))).0), c"MemberCopySentinelValueNoBarrier".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 257)).0), get_type_id_write_barrier_test(), SuiteApiResolver::<WriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 257), SuiteApiResolver::<WriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 257), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWriteBarrierTestMemberCopySentinelValueNoBarrierTest>(TestFactoryImpl::<WriteBarrierTestMemberCopySentinelValueNoBarrierTest>::new_write_barrier_test_member_copy_sentinel_value_no_barrier_test())).0).release().cast())
     };
 }
 
 impl WriteBarrierTestMemberCopySentinelValueNoBarrierTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WriteBarrierTest::construct(this as *mut WriteBarrierTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(WRITE_BARRIER_TEST_MEMBER_COPY_SENTINEL_VALUE_NO_BARRIER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WriteBarrierTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WRITE_BARRIER_TEST_MEMBER_COPY_SENTINEL_VALUE_NO_BARRIER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WriteBarrierTest::destroy(this as *mut WriteBarrierTest); }
+    pub unsafe fn destroy(&self) { WriteBarrierTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1658,15 +1033,18 @@ pub static WRITE_BARRIER_TEST_MEMBER_COPY_SENTINEL_VALUE_NO_BARRIER_TEST_VTABLE:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WriteBarrierTestMemberCopySentinelValueNoBarrierTestVtable {
-        destroy: WriteBarrierTestMemberCopySentinelValueNoBarrierTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WriteBarrierTestMemberCopySentinelValueNoBarrierTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WriteBarrierTestMemberCopySentinelValueNoBarrierTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1681,19 +1059,21 @@ pub struct Mixin {
     pub next: BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>,
 }
 
+rt::derives!(Mixin, base: GarbageCollectedMixin);
+
 impl Mixin {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: GarbageCollectedMixin::new(), next: BasicMember::new() };
-        this.base.vptr = rt::table!(MIXIN_VTABLE);
+        this.vptr = Ptr::new(rt::table!(MIXIN_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) { Visitor::trace(visitor, &raw const (*this).next); }
+    pub unsafe fn trace(&self, visitor: Ptr<Visitor>) { visitor.trace(self.next.p()); }
 
     #[inline]
-    pub unsafe fn bar(this: *mut Self) {}
+    pub unsafe fn bar(&self) {}
 }
 
 #[repr(C)]
@@ -1706,21 +1086,21 @@ pub struct MixinVtable {
 pub static MIXIN_VTABLE: rt::Const<(rt::VTable<MixinVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
-    slots: MixinVtable { trace: Mixin::trace, bar: Mixin::bar },
+    slots: MixinVtable { trace: |p0, p1| unsafe { (*p0).trace(Ptr::new(p1)) }, bar: |p0| unsafe { (*p0).bar() } },
 },));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClassWithVirtual {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl ClassWithVirtual {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(CLASS_WITH_VIRTUAL_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(CLASS_WITH_VIRTUAL_VTABLE)) } }
 
     #[inline]
-    pub unsafe fn foo(this: *mut Self) {}
+    pub unsafe fn foo(&self) {}
 }
 
 #[repr(C)]
@@ -1732,7 +1112,7 @@ pub struct ClassWithVirtualVtable {
 pub static CLASS_WITH_VIRTUAL_VTABLE: rt::Const<(rt::VTable<ClassWithVirtualVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
-    slots: ClassWithVirtualVtable { foo: ClassWithVirtual::foo },
+    slots: ClassWithVirtualVtable { foo: |p0| unsafe { (*p0).foo() } },
 },));
 
 #[repr(C)]
@@ -1742,25 +1122,25 @@ pub struct Child {
     pub base_mixin: Mixin,
 }
 
+rt::derives!(Child, base_class_with_virtual: ClassWithVirtual);
+
 impl Child {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base_class_with_virtual: ClassWithVirtual::new(), base_mixin: Mixin::new() };
-        this.base_class_with_virtual.vptr = rt::table!(CHILD_VTABLE);
-        this.base_mixin.base.vptr = rt::table!(CHILD_VTABLE, 1);
+        this.vptr = Ptr::new(rt::table!(CHILD_VTABLE));
+        this.base_mixin.vptr = Ptr::new(rt::table!(CHILD_VTABLE, 1));
         this
     }
 
     #[inline]
-    pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {
-        Mixin::trace(&raw const (*this).base_mixin, visitor);
-    }
+    pub unsafe fn trace(&self, visitor: Ptr<Visitor>) { self.base_mixin.trace(visitor); }
 
     #[inline]
-    pub unsafe fn foo(this: *mut Self) {}
+    pub unsafe fn foo(&self) {}
 
     #[inline]
-    pub unsafe fn bar(this: *mut Self) {}
+    pub unsafe fn bar(&self) {}
 }
 
 #[repr(C)]
@@ -1775,44 +1155,45 @@ pub static CHILD_VTABLE: rt::Const<(rt::VTable<ChildVtable>, rt::VTable<MixinVta
     rt::VTable {
         offset_to_top: 0,
         type_info: ptr::null(),
-        slots: ChildVtable { foo: Child::foo, trace: Child::trace, bar: Child::bar },
+        slots: ChildVtable {
+            foo: |p0| unsafe { (*p0).foo() },
+            trace: |p0, p1| unsafe { (*p0).trace(Ptr::new(p1)) },
+            bar: |p0| unsafe { (*p0).bar() },
+        },
     },
     rt::VTable {
         offset_to_top: -(offset_of!(Child, base_mixin) as isize),
         type_info: ptr::null(),
         slots: MixinVtable {
             trace: |p0, p1| unsafe {
-                Child::trace((p0 as *const u8).sub(offset_of!(Child, base_mixin)) as *const Child, p1)
+                Ptr::new(p0 as *mut u8).sub(offset_of!(Child, base_mixin)).cast::<Child>().trace(Ptr::new(p1))
             },
-            bar: |p0| unsafe { Child::bar((p0 as *mut u8).sub(offset_of!(Child, base_mixin)) as *mut Child) },
+            bar: |p0| unsafe { Ptr::new(p0 as *mut u8).sub(offset_of!(Child, base_mixin)).cast::<Child>().bar() },
         },
     },
 ));
 
 rt::forward!(Child as New: new() -> Self = Self::new);
+rt::forward!(Child as Trace: trace(&self, visitor: Ptr<Visitor>) = Self::trace);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParentWithMixinPointer {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
     pub mixin: BasicMember<Mixin, StrongMemberTag, DijkstraWriteBarrierPolicy>,
 }
 
 impl ParentWithMixinPointer {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: rt::table!(PARENT_WITH_MIXIN_POINTER_VTABLE), mixin: BasicMember::new() }
+        Self { vptr: Ptr::new(rt::table!(PARENT_WITH_MIXIN_POINTER_VTABLE)), mixin: BasicMember::new() }
     }
 
     #[inline]
-    pub unsafe fn set_mixin(this: *mut Self, mixin: *mut Mixin) {
-        <BasicMember<Mixin, StrongMemberTag, DijkstraWriteBarrierPolicy>>::assign_ptr(&raw mut (*this).mixin, mixin);
-    }
+    pub unsafe fn set_mixin(&self, mixin: Ptr<Mixin>) { self.mixin.assign_ptr(mixin); }
 
     #[inline]
-    pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {
-        Visitor::trace_2(visitor, &raw const (*this).mixin);
-    }
+    pub unsafe fn trace(&self, visitor: Ptr<Visitor>) { visitor.trace_2(self.mixin.p()); }
 }
 
 #[repr(C)]
@@ -1825,10 +1206,13 @@ pub static PARENT_WITH_MIXIN_POINTER_VTABLE: rt::Const<(rt::VTable<ParentWithMix
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: ptr::null(),
-        slots: ParentWithMixinPointerVtable { trace: ParentWithMixinPointer::trace },
+        slots: ParentWithMixinPointerVtable { trace: |p0, p1| unsafe { (*p0).trace(Ptr::new(p1)) } },
     },));
 
+rt::derives!(ParentWithMixinPointer as GarbageCollected<ParentWithMixinPointer>);
+
 rt::forward!(ParentWithMixinPointer as New: new() -> Self = Self::new);
+rt::forward!(ParentWithMixinPointer as Trace: trace(&self, visitor: Ptr<Visitor>) = Self::trace);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1836,76 +1220,53 @@ pub struct WriteBarrierTestWriteBarrierOnUnmarkedMixinApplicationTest {
     pub base: WriteBarrierTest,
 }
 
+rt::derives!(WriteBarrierTestWriteBarrierOnUnmarkedMixinApplicationTest, base: WriteBarrierTest);
+
 impl WriteBarrierTestWriteBarrierOnUnmarkedMixinApplicationTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let parent = make_garbage_collected::<
-            ParentWithMixinPointer,
-            AllocationDispatcher<ParentWithMixinPointer, { CanContainMixins::No as i32 }>,
-            0,
-        >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-        let child = make_garbage_collected::<Child, AllocationDispatcher<Child, { CanContainMixins::Yes as i32 }>, 0>(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
-        );
-        let mixin: *mut Mixin =
-            if child.is_null() { ptr::null_mut() } else { rt::base_after::<ClassWithVirtual, _, _>(child) };
+    pub unsafe fn test_body(&self) {
+        let parent = make_garbage_collected::<ParentWithMixinPointer>(self.get_allocation_handle());
+        let child = make_garbage_collected::<Child>(self.get_allocation_handle());
+        let mixin: Ptr<Mixin> =
+            if child.is_null() { Ptr::null() } else { child.cast::<u8>().add(size_of::<ClassWithVirtual>()).cast() };
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr_ptr(
-                &raw mut gtest_ar,
-                c"static_cast<void*>(child)".as_ptr(),
-                c"static_cast<void*>(mixin)".as_ptr(),
-                &(child as *mut rt::c_void),
-                &(mixin as *mut rt::c_void),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = cmp_helper_ne_void_void(c"static_cast<void*>(child)".p(), c"static_cast<void*>(mixin)".p(), Ptr::to(&mut child.cast()), Ptr::to(&mut mixin.cast())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
+                        c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(),
                         321,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            rt::object!(
-                scope = ExpectWriteBarrierFires::construct(
-                    WriteBarrierTest::marker(this as *const WriteBarrierTest),
-                    initializer_list::of(&[child as *mut rt::c_void])
-                )
-            );
-            ParentWithMixinPointer::set_mixin(parent, mixin);
-        }
+        rt::object!(scope = ExpectWriteBarrierFires::construct(self.marker(), initializer_list::of(&[child.cast()])));
+        parent.set_mixin(mixin);
     }
 }
 
-pub static WRITE_BARRIER_TEST_WRITE_BARRIER_ON_UNMARKED_MIXIN_APPLICATION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static WRITE_BARRIER_TEST_WRITE_BARRIER_ON_UNMARKED_MIXIN_APPLICATION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_write_barrier_test_write_barrier_on_unmarked_mixin_application_test_test_info() {
-    *WRITE_BARRIER_TEST_WRITE_BARRIER_ON_UNMARKED_MIXIN_APPLICATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WriteBarrierOnUnmarkedMixinApplication".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 316)).0, get_type_id_write_barrier_test(), SuiteApiResolver::<WriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 316), SuiteApiResolver::<WriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 316), UniquePtrWriteBarrierTestWriteBarrierOnUnmarkedMixinApplicationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWriteBarrierTestWriteBarrierOnUnmarkedMixinApplicationTest>(TestFactoryImpl::<WriteBarrierTestWriteBarrierOnUnmarkedMixinApplicationTest>::new_write_barrier_test_write_barrier_on_unmarked_mixin_application_test())).0) as *mut TestFactoryBase)
+    *WRITE_BARRIER_TEST_WRITE_BARRIER_ON_UNMARKED_MIXIN_APPLICATION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WriteBarrierTest".p(), rt::zeroed!(allocator<i8>))).0), c"WriteBarrierOnUnmarkedMixinApplication".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 316)).0), get_type_id_write_barrier_test(), SuiteApiResolver::<WriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 316), SuiteApiResolver::<WriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 316), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWriteBarrierTestWriteBarrierOnUnmarkedMixinApplicationTest>(TestFactoryImpl::<WriteBarrierTestWriteBarrierOnUnmarkedMixinApplicationTest>::new_write_barrier_test_write_barrier_on_unmarked_mixin_application_test())).0).release().cast())
     };
 }
 
 impl WriteBarrierTestWriteBarrierOnUnmarkedMixinApplicationTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WriteBarrierTest::construct(this as *mut WriteBarrierTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(WRITE_BARRIER_TEST_WRITE_BARRIER_ON_UNMARKED_MIXIN_APPLICATION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WriteBarrierTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WRITE_BARRIER_TEST_WRITE_BARRIER_ON_UNMARKED_MIXIN_APPLICATION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WriteBarrierTest::destroy(this as *mut WriteBarrierTest); }
+    pub unsafe fn destroy(&self) { WriteBarrierTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1927,15 +1288,18 @@ pub static WRITE_BARRIER_TEST_WRITE_BARRIER_ON_UNMARKED_MIXIN_APPLICATION_TEST_V
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WriteBarrierTestWriteBarrierOnUnmarkedMixinApplicationTestVtable {
-        destroy: WriteBarrierTestWriteBarrierOnUnmarkedMixinApplicationTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WriteBarrierTestWriteBarrierOnUnmarkedMixinApplicationTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WriteBarrierTestWriteBarrierOnUnmarkedMixinApplicationTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1945,113 +1309,59 @@ pub struct WriteBarrierTestNoWriteBarrierOnMarkedMixinApplicationTest {
     pub base: WriteBarrierTest,
 }
 
+rt::derives!(WriteBarrierTestNoWriteBarrierOnMarkedMixinApplicationTest, base: WriteBarrierTest);
+
 impl WriteBarrierTestNoWriteBarrierOnMarkedMixinApplicationTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let parent = make_garbage_collected::<
-            ParentWithMixinPointer,
-            AllocationDispatcher<ParentWithMixinPointer, { CanContainMixins::No as i32 }>,
-            0,
-        >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-        let child = make_garbage_collected::<Child, AllocationDispatcher<Child, { CanContainMixins::Yes as i32 }>, 0>(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+    pub unsafe fn test_body(&self) {
+        let parent = make_garbage_collected::<ParentWithMixinPointer>(self.get_allocation_handle());
+        let child = make_garbage_collected::<Child>(self.get_allocation_handle());
+        expect_true!(
+            HeapObjectHeader::from_object_mut(child.cast()).try_mark_atomic(),
+            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+            c"HeapObjectHeader::FromObject(child).TryMarkAtomic()",
+            332
         );
+        let mixin: Ptr<Mixin> =
+            if child.is_null() { Ptr::null() } else { child.cast::<u8>().add(size_of::<ClassWithVirtual>()).cast() };
         {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::try_mark_atomic(
-                        HeapObjectHeader::from_object_mut(child as *mut rt::c_void)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
+            rt::object!(AssertionResult, mut gtest_ar = cmp_helper_ne_void_void(c"static_cast<void*>(child)".p(), c"static_cast<void*>(mixin)".p(), Ptr::to(&mut child.cast()), Ptr::to(&mut mixin.cast())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc"),
-                        332,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HeapObjectHeader::FromObject(child).TryMarkAtomic()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let mixin: *mut Mixin =
-            if child.is_null() { ptr::null_mut() } else { rt::base_after::<ClassWithVirtual, _, _>(child) };
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr_ptr(
-                &raw mut gtest_ar,
-                c"static_cast<void*>(child)".as_ptr(),
-                c"static_cast<void*>(mixin)".as_ptr(),
-                &(child as *mut rt::c_void),
-                &(mixin as *mut rt::c_void),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
+                        c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(),
                         334,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            rt::object!(
-                scope = ExpectNoWriteBarrierFires::construct(
-                    WriteBarrierTest::marker(this as *const WriteBarrierTest),
-                    initializer_list::of(&[child as *mut rt::c_void])
-                )
-            );
-            ParentWithMixinPointer::set_mixin(parent, mixin);
-        }
+        rt::object!(scope = ExpectNoWriteBarrierFires::construct(self.marker(), initializer_list::of(&[child.cast()])));
+        parent.set_mixin(mixin);
     }
 }
 
-pub static WRITE_BARRIER_TEST_NO_WRITE_BARRIER_ON_MARKED_MIXIN_APPLICATION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static WRITE_BARRIER_TEST_NO_WRITE_BARRIER_ON_MARKED_MIXIN_APPLICATION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_write_barrier_test_no_write_barrier_on_marked_mixin_application_test_test_info() {
-    *WRITE_BARRIER_TEST_NO_WRITE_BARRIER_ON_MARKED_MIXIN_APPLICATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoWriteBarrierOnMarkedMixinApplication".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 328)).0, get_type_id_write_barrier_test(), SuiteApiResolver::<WriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 328), SuiteApiResolver::<WriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 328), UniquePtrWriteBarrierTestNoWriteBarrierOnMarkedMixinApplicationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWriteBarrierTestNoWriteBarrierOnMarkedMixinApplicationTest>(TestFactoryImpl::<WriteBarrierTestNoWriteBarrierOnMarkedMixinApplicationTest>::new_write_barrier_test_no_write_barrier_on_marked_mixin_application_test())).0) as *mut TestFactoryBase)
+    *WRITE_BARRIER_TEST_NO_WRITE_BARRIER_ON_MARKED_MIXIN_APPLICATION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WriteBarrierTest".p(), rt::zeroed!(allocator<i8>))).0), c"NoWriteBarrierOnMarkedMixinApplication".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 328)).0), get_type_id_write_barrier_test(), SuiteApiResolver::<WriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 328), SuiteApiResolver::<WriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 328), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWriteBarrierTestNoWriteBarrierOnMarkedMixinApplicationTest>(TestFactoryImpl::<WriteBarrierTestNoWriteBarrierOnMarkedMixinApplicationTest>::new_write_barrier_test_no_write_barrier_on_marked_mixin_application_test())).0).release().cast())
     };
 }
 
 impl WriteBarrierTestNoWriteBarrierOnMarkedMixinApplicationTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WriteBarrierTest::construct(this as *mut WriteBarrierTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(WRITE_BARRIER_TEST_NO_WRITE_BARRIER_ON_MARKED_MIXIN_APPLICATION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WriteBarrierTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WRITE_BARRIER_TEST_NO_WRITE_BARRIER_ON_MARKED_MIXIN_APPLICATION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WriteBarrierTest::destroy(this as *mut WriteBarrierTest); }
+    pub unsafe fn destroy(&self) { WriteBarrierTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2073,15 +1383,18 @@ pub static WRITE_BARRIER_TEST_NO_WRITE_BARRIER_ON_MARKED_MIXIN_APPLICATION_TEST_
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WriteBarrierTestNoWriteBarrierOnMarkedMixinApplicationTestVtable {
-        destroy: WriteBarrierTestNoWriteBarrierOnMarkedMixinApplicationTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WriteBarrierTestNoWriteBarrierOnMarkedMixinApplicationTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WriteBarrierTestNoWriteBarrierOnMarkedMixinApplicationTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2091,137 +1404,53 @@ pub struct NoWriteBarrierTestWriteBarrierBailoutWhenMarkingIsOffTest {
     pub base: NoWriteBarrierTest,
 }
 
+rt::derives!(NoWriteBarrierTestWriteBarrierBailoutWhenMarkingIsOffTest, base: NoWriteBarrierTest);
+
 impl NoWriteBarrierTestWriteBarrierBailoutWhenMarkingIsOffTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut object1 = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+    pub unsafe fn test_body(&self) {
+        let mut object1 = make_garbage_collected::<GCed>(self.get_allocation_handle());
+        let object2 = make_garbage_collected_4::<GCed, _, _>(self.get_allocation_handle(), object1.p());
+        expect_false!(
+            object1.is_marked(),
+            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+            c"object1->IsMarked()",
+            353
         );
-        let object2 = make_garbage_collected_2::<GCed, _, { CanContainMixins::No as i32 }>(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
-            &raw mut object1,
-        );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(GCed::is_marked(object1)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc"),
-                        353,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"object1->IsMarked()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
         let mut params = WriteBarrierParams::new();
-        let expected: WriteBarrierType = if HeapBase::generational_gc_supported(Heap::from_mut(TestWithHeap::get_heap(
-            &raw const (*this).base.base,
-        )) as *const HeapBase)
-        {
+        let expected: WriteBarrierType = if Heap::from_mut(self.get_heap()).generational_gc_supported() {
             WriteBarrierType::Generational
         } else {
             WriteBarrierType::None
         };
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(&raw mut gtest_ar, c"expected".as_ptr(), c"HeapConsistency::GetWriteBarrierType( object2->next_ref().GetSlotForTesting(), object2->next_ref().Get(), params)".as_ptr(), &raw const expected, &HeapConsistency::get_write_barrier_type_void_void(BasicMember::get_slot_for_testing(GCed::next_ref(object2)) as *const rt::c_void, BasicMember::get(GCed::next_ref(object2)) as *const rt::c_void, &raw mut params));
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
-                        361,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(GCed::is_marked(object1)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc"),
-                        362,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"object1->IsMarked()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_eq!(expected.p(), Ptr::to(&mut HeapConsistency::get_write_barrier_type_void_void(object2.next_ref().get_slot_for_testing().cast(), object2.next_ref().get().cast(), params.p())), WriteBarrierType, WriteBarrierType, c"expected", c"HeapConsistency::GetWriteBarrierType( object2->next_ref().GetSlotForTesting(), object2->next_ref().Get(), params)", c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc", 361);
+        expect_false_2!(
+            object1.is_marked(),
+            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+            c"object1->IsMarked()",
+            362
+        );
     }
 }
 
-pub static NO_WRITE_BARRIER_TEST_WRITE_BARRIER_BAILOUT_WHEN_MARKING_IS_OFF_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static NO_WRITE_BARRIER_TEST_WRITE_BARRIER_BAILOUT_WHEN_MARKING_IS_OFF_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_no_write_barrier_test_write_barrier_bailout_when_marking_is_off_test_test_info() {
-    *NO_WRITE_BARRIER_TEST_WRITE_BARRIER_BAILOUT_WHEN_MARKING_IS_OFF_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"NoWriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WriteBarrierBailoutWhenMarkingIsOff".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 349)).0, get_type_id_no_write_barrier_test(), SuiteApiResolver::<NoWriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 349), SuiteApiResolver::<NoWriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 349), UniquePtrNoWriteBarrierTestWriteBarrierBailoutWhenMarkingIsOffTest::release(&mut rt::scoped(make_unique::<_, UniquePtrNoWriteBarrierTestWriteBarrierBailoutWhenMarkingIsOffTest>(TestFactoryImpl::<NoWriteBarrierTestWriteBarrierBailoutWhenMarkingIsOffTest>::new_no_write_barrier_test_write_barrier_bailout_when_marking_is_off_test())).0) as *mut TestFactoryBase)
+    *NO_WRITE_BARRIER_TEST_WRITE_BARRIER_BAILOUT_WHEN_MARKING_IS_OFF_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"NoWriteBarrierTest".p(), rt::zeroed!(allocator<i8>))).0), c"WriteBarrierBailoutWhenMarkingIsOff".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 349)).0), get_type_id_no_write_barrier_test(), SuiteApiResolver::<NoWriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 349), SuiteApiResolver::<NoWriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 349), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrNoWriteBarrierTestWriteBarrierBailoutWhenMarkingIsOffTest>(TestFactoryImpl::<NoWriteBarrierTestWriteBarrierBailoutWhenMarkingIsOffTest>::new_no_write_barrier_test_write_barrier_bailout_when_marking_is_off_test())).0).release().cast())
     };
 }
 
 impl NoWriteBarrierTestWriteBarrierBailoutWhenMarkingIsOffTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        NoWriteBarrierTest::construct(this as *mut NoWriteBarrierTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(NO_WRITE_BARRIER_TEST_WRITE_BARRIER_BAILOUT_WHEN_MARKING_IS_OFF_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        NoWriteBarrierTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(NO_WRITE_BARRIER_TEST_WRITE_BARRIER_BAILOUT_WHEN_MARKING_IS_OFF_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { NoWriteBarrierTest::destroy(this as *mut NoWriteBarrierTest); }
+    pub unsafe fn destroy(&self) { NoWriteBarrierTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2242,15 +1471,18 @@ pub static NO_WRITE_BARRIER_TEST_WRITE_BARRIER_BAILOUT_WHEN_MARKING_IS_OFF_TEST_
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: NoWriteBarrierTestWriteBarrierBailoutWhenMarkingIsOffTestVtable {
-        destroy: NoWriteBarrierTestWriteBarrierBailoutWhenMarkingIsOffTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            NoWriteBarrierTestWriteBarrierBailoutWhenMarkingIsOffTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: NoWriteBarrierTestWriteBarrierBailoutWhenMarkingIsOffTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2260,142 +1492,51 @@ pub struct WriteBarrierTestDijkstraWriteBarrierTriggersWhenMarkingIsOnTest {
     pub base: WriteBarrierTest,
 }
 
+rt::derives!(WriteBarrierTestDijkstraWriteBarrierTriggersWhenMarkingIsOnTest, base: WriteBarrierTest);
+
 impl WriteBarrierTestDijkstraWriteBarrierTriggersWhenMarkingIsOnTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut object1 = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+    pub unsafe fn test_body(&self) {
+        let mut object1 = make_garbage_collected::<GCed>(self.get_allocation_handle());
+        let object2 = make_garbage_collected_4::<GCed, _, _>(self.get_allocation_handle(), object1.p());
+        rt::object!(scope = ExpectWriteBarrierFires::construct(self.marker(), initializer_list::of(&[object1.cast()])));
+        expect_false!(
+            object1.is_marked(),
+            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+            c"object1->IsMarked()",
+            371
         );
-        let object2 = make_garbage_collected_2::<GCed, _, { CanContainMixins::No as i32 }>(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
-            &raw mut object1,
+        let mut params = WriteBarrierParams::new();
+        expect_eq!(Ptr::to(&mut WriteBarrierType::Marking), Ptr::to(&mut HeapConsistency::get_write_barrier_type_void_void(object2.next_ref().get_slot_for_testing().cast(), object2.next_ref().get().cast(), params.p())), WriteBarrierType, WriteBarrierType, c"WriteBarrierType::kMarking", c"HeapConsistency::GetWriteBarrierType( object2->next_ref().GetSlotForTesting(), object2->next_ref().Get(), params)", c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc", 376);
+        HeapConsistency::dijkstra_write_barrier(params.p(), object2.next_ref().get().cast());
+        expect_true_2!(
+            object1.is_marked(),
+            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+            c"object1->IsMarked()",
+            378
         );
-        {
-            rt::object!(
-                scope = ExpectWriteBarrierFires::construct(
-                    WriteBarrierTest::marker(this as *const WriteBarrierTest),
-                    initializer_list::of(&[object1 as *mut rt::c_void])
-                )
-            );
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(GCed::is_marked(object1)),
-                        expected_result: false
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc"),
-                            371,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"object1->IsMarked()".as_ptr(),
-                                    c"true".as_ptr(),
-                                    c"false".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            let mut params = WriteBarrierParams::new();
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(&raw mut gtest_ar, c"WriteBarrierType::kMarking".as_ptr(), c"HeapConsistency::GetWriteBarrierType( object2->next_ref().GetSlotForTesting(), object2->next_ref().Get(), params)".as_ptr(), &WriteBarrierType::Marking, &HeapConsistency::get_write_barrier_type_void_void(BasicMember::get_slot_for_testing(GCed::next_ref(object2)) as *const rt::c_void, BasicMember::get(GCed::next_ref(object2)) as *const rt::c_void, &raw mut params));
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
-                            376,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            HeapConsistency::dijkstra_write_barrier(
-                &raw const params,
-                BasicMember::get(GCed::next_ref(object2)) as *const rt::c_void,
-            );
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(GCed::is_marked(object1)),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc"),
-                            378,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"object1->IsMarked()".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-        }
     }
 }
 
 pub static WRITE_BARRIER_TEST_DIJKSTRA_WRITE_BARRIER_TRIGGERS_WHEN_MARKING_IS_ON_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_write_barrier_test_dijkstra_write_barrier_triggers_when_marking_is_on_test_test_info() {
-    *WRITE_BARRIER_TEST_DIJKSTRA_WRITE_BARRIER_TRIGGERS_WHEN_MARKING_IS_ON_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DijkstraWriteBarrierTriggersWhenMarkingIsOn".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 366)).0, get_type_id_write_barrier_test(), SuiteApiResolver::<WriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 366), SuiteApiResolver::<WriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 366), UniquePtrWriteBarrierTestDijkstraWriteBarrierTriggersWhenMarkingIsOnTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWriteBarrierTestDijkstraWriteBarrierTriggersWhenMarkingIsOnTest>(TestFactoryImpl::<WriteBarrierTestDijkstraWriteBarrierTriggersWhenMarkingIsOnTest>::new_write_barrier_test_dijkstra_write_barrier_triggers_when_marking_is_on_test())).0) as *mut TestFactoryBase)
+    *WRITE_BARRIER_TEST_DIJKSTRA_WRITE_BARRIER_TRIGGERS_WHEN_MARKING_IS_ON_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WriteBarrierTest".p(), rt::zeroed!(allocator<i8>))).0), c"DijkstraWriteBarrierTriggersWhenMarkingIsOn".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 366)).0), get_type_id_write_barrier_test(), SuiteApiResolver::<WriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 366), SuiteApiResolver::<WriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 366), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWriteBarrierTestDijkstraWriteBarrierTriggersWhenMarkingIsOnTest>(TestFactoryImpl::<WriteBarrierTestDijkstraWriteBarrierTriggersWhenMarkingIsOnTest>::new_write_barrier_test_dijkstra_write_barrier_triggers_when_marking_is_on_test())).0).release().cast())
     };
 }
 
 impl WriteBarrierTestDijkstraWriteBarrierTriggersWhenMarkingIsOnTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WriteBarrierTest::construct(this as *mut WriteBarrierTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(WRITE_BARRIER_TEST_DIJKSTRA_WRITE_BARRIER_TRIGGERS_WHEN_MARKING_IS_ON_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WriteBarrierTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WRITE_BARRIER_TEST_DIJKSTRA_WRITE_BARRIER_TRIGGERS_WHEN_MARKING_IS_ON_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WriteBarrierTest::destroy(this as *mut WriteBarrierTest); }
+    pub unsafe fn destroy(&self) { WriteBarrierTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2417,15 +1558,18 @@ pub static WRITE_BARRIER_TEST_DIJKSTRA_WRITE_BARRIER_TRIGGERS_WHEN_MARKING_IS_ON
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WriteBarrierTestDijkstraWriteBarrierTriggersWhenMarkingIsOnTestVtable {
-        destroy: WriteBarrierTestDijkstraWriteBarrierTriggersWhenMarkingIsOnTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WriteBarrierTestDijkstraWriteBarrierTriggersWhenMarkingIsOnTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WriteBarrierTestDijkstraWriteBarrierTriggersWhenMarkingIsOnTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2435,108 +1579,46 @@ pub struct WriteBarrierTestDijkstraWriteBarrierBailoutIfMarkedTest {
     pub base: WriteBarrierTest,
 }
 
+rt::derives!(WriteBarrierTestDijkstraWriteBarrierBailoutIfMarkedTest, base: WriteBarrierTest);
+
 impl WriteBarrierTestDijkstraWriteBarrierBailoutIfMarkedTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut object1 = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+    pub unsafe fn test_body(&self) {
+        let mut object1 = make_garbage_collected::<GCed>(self.get_allocation_handle());
+        let object2 = make_garbage_collected_4::<GCed, _, _>(self.get_allocation_handle(), object1.p());
+        expect_true!(
+            HeapObjectHeader::from_object_mut(object1.cast()).try_mark_atomic(),
+            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+            c"HeapObjectHeader::FromObject(object1).TryMarkAtomic()",
+            385
         );
-        let object2 = make_garbage_collected_2::<GCed, _, { CanContainMixins::No as i32 }>(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
-            &raw mut object1,
+        rt::object!(
+            scope = ExpectNoWriteBarrierFires::construct(self.marker(), initializer_list::of(&[object1.cast()]))
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::try_mark_atomic(
-                        HeapObjectHeader::from_object_mut(object1 as *mut rt::c_void)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc"),
-                        385,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HeapObjectHeader::FromObject(object1).TryMarkAtomic()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::object!(
-                scope = ExpectNoWriteBarrierFires::construct(
-                    WriteBarrierTest::marker(this as *const WriteBarrierTest),
-                    initializer_list::of(&[object1 as *mut rt::c_void])
-                )
-            );
-            let mut params = WriteBarrierParams::new();
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(&raw mut gtest_ar, c"WriteBarrierType::kMarking".as_ptr(), c"HeapConsistency::GetWriteBarrierType( object2->next_ref().GetSlotForTesting(), object2->next_ref().Get(), params)".as_ptr(), &WriteBarrierType::Marking, &HeapConsistency::get_write_barrier_type_void_void(BasicMember::get_slot_for_testing(GCed::next_ref(object2)) as *const rt::c_void, BasicMember::get(GCed::next_ref(object2)) as *const rt::c_void, &raw mut params));
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
-                            392,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            HeapConsistency::dijkstra_write_barrier(
-                &raw const params,
-                BasicMember::get(GCed::next_ref(object2)) as *const rt::c_void,
-            );
-        }
+        let mut params = WriteBarrierParams::new();
+        expect_eq!(Ptr::to(&mut WriteBarrierType::Marking), Ptr::to(&mut HeapConsistency::get_write_barrier_type_void_void(object2.next_ref().get_slot_for_testing().cast(), object2.next_ref().get().cast(), params.p())), WriteBarrierType, WriteBarrierType, c"WriteBarrierType::kMarking", c"HeapConsistency::GetWriteBarrierType( object2->next_ref().GetSlotForTesting(), object2->next_ref().Get(), params)", c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc", 392);
+        HeapConsistency::dijkstra_write_barrier(params.p(), object2.next_ref().get().cast());
     }
 }
 
-pub static WRITE_BARRIER_TEST_DIJKSTRA_WRITE_BARRIER_BAILOUT_IF_MARKED_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static WRITE_BARRIER_TEST_DIJKSTRA_WRITE_BARRIER_BAILOUT_IF_MARKED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_write_barrier_test_dijkstra_write_barrier_bailout_if_marked_test_test_info() {
-    *WRITE_BARRIER_TEST_DIJKSTRA_WRITE_BARRIER_BAILOUT_IF_MARKED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DijkstraWriteBarrierBailoutIfMarked".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 382)).0, get_type_id_write_barrier_test(), SuiteApiResolver::<WriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 382), SuiteApiResolver::<WriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 382), UniquePtrWriteBarrierTestDijkstraWriteBarrierBailoutIfMarkedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWriteBarrierTestDijkstraWriteBarrierBailoutIfMarkedTest>(TestFactoryImpl::<WriteBarrierTestDijkstraWriteBarrierBailoutIfMarkedTest>::new_write_barrier_test_dijkstra_write_barrier_bailout_if_marked_test())).0) as *mut TestFactoryBase)
+    *WRITE_BARRIER_TEST_DIJKSTRA_WRITE_BARRIER_BAILOUT_IF_MARKED_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WriteBarrierTest".p(), rt::zeroed!(allocator<i8>))).0), c"DijkstraWriteBarrierBailoutIfMarked".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 382)).0), get_type_id_write_barrier_test(), SuiteApiResolver::<WriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 382), SuiteApiResolver::<WriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 382), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWriteBarrierTestDijkstraWriteBarrierBailoutIfMarkedTest>(TestFactoryImpl::<WriteBarrierTestDijkstraWriteBarrierBailoutIfMarkedTest>::new_write_barrier_test_dijkstra_write_barrier_bailout_if_marked_test())).0).release().cast())
     };
 }
 
 impl WriteBarrierTestDijkstraWriteBarrierBailoutIfMarkedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WriteBarrierTest::construct(this as *mut WriteBarrierTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(WRITE_BARRIER_TEST_DIJKSTRA_WRITE_BARRIER_BAILOUT_IF_MARKED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WriteBarrierTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WRITE_BARRIER_TEST_DIJKSTRA_WRITE_BARRIER_BAILOUT_IF_MARKED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WriteBarrierTest::destroy(this as *mut WriteBarrierTest); }
+    pub unsafe fn destroy(&self) { WriteBarrierTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2557,15 +1639,18 @@ pub static WRITE_BARRIER_TEST_DIJKSTRA_WRITE_BARRIER_BAILOUT_IF_MARKED_TEST_VTAB
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WriteBarrierTestDijkstraWriteBarrierBailoutIfMarkedTestVtable {
-        destroy: WriteBarrierTestDijkstraWriteBarrierBailoutIfMarkedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WriteBarrierTestDijkstraWriteBarrierBailoutIfMarkedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WriteBarrierTestDijkstraWriteBarrierBailoutIfMarkedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2580,7 +1665,7 @@ impl InlinedObject {
     pub unsafe fn new() -> Self { Self { ref_: BasicMember::new() } }
 
     #[inline]
-    pub unsafe fn trace(this: *const Self, v: *mut Visitor) { Visitor::trace(v, &raw const (*this).ref_); }
+    pub unsafe fn trace(&self, v: Ptr<Visitor>) { v.trace(self.ref_.p()); }
 }
 
 #[repr(C)]
@@ -2593,24 +1678,20 @@ impl GCedWithInlinedArray {
     pub const NUM_REFERENCES: usize = 4;
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, value2: *mut GCed) {
-        rt::construct_array(
-            &raw mut (*this).objects as *mut InlinedObject,
-            rt::len(&raw const (*this).objects),
-            |e_1| *e_1 = InlinedObject::new(),
-        );
-        BasicMember::construct(&raw mut (*this).objects[2].ref_, value2);
+    pub unsafe fn construct(&self, value2: Ptr<GCed>) {
+        rt::construct_array(self.objects.p().cast::<InlinedObject>(), rt::len(self.objects.p()), |e_1| {
+            *e_1.m() = InlinedObject::new()
+        });
+        self.objects[2].ref_.construct(value2);
     }
 
     #[inline]
-    pub unsafe fn trace(this: *const Self, v: *mut Visitor) {
+    pub unsafe fn trace(&self, v: Ptr<Visitor>) {
         for i in 0..Self::NUM_REFERENCES {
-            Visitor::trace_object_inlined_object(v, (&raw const (*this).objects as *const InlinedObject).add(i));
+            v.trace_object::<_, TraceTraitBase<InlinedObject>>(self.objects.p().cast::<InlinedObject>().add(i));
         }
     }
 }
-
-rt::forward!(GCedWithInlinedArray as ConstructWithObject<*mut GCed>: construct(this: *mut Self, value2: *mut GCed) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2618,145 +1699,58 @@ pub struct WriteBarrierTestDijkstraWriteBarrierRangeTriggersWhenMarkingIsOnTest 
     pub base: WriteBarrierTest,
 }
 
+rt::derives!(WriteBarrierTestDijkstraWriteBarrierRangeTriggersWhenMarkingIsOnTest, base: WriteBarrierTest);
+
 impl WriteBarrierTestDijkstraWriteBarrierRangeTriggersWhenMarkingIsOnTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut object1 = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+    pub unsafe fn test_body(&self) {
+        let mut object1 = make_garbage_collected::<GCed>(self.get_allocation_handle());
+        let object2 = make_garbage_collected_4::<GCedWithInlinedArray, _, _>(self.get_allocation_handle(), object1.p());
+        rt::object!(scope = ExpectWriteBarrierFires::construct(self.marker(), initializer_list::of(&[object1.cast()])));
+        expect_false!(
+            object1.is_marked(),
+            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+            c"object1->IsMarked()",
+            432
         );
-        let object2 = make_garbage_collected_2::<GCedWithInlinedArray, _, { CanContainMixins::No as i32 }>(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
-            &raw mut object1,
+        let mut params = WriteBarrierParams::new();
+        expect_eq!(Ptr::to(&mut WriteBarrierType::Marking), Ptr::to(&mut HeapConsistency::get_write_barrier_type_void_with_callback(object2.objects.p().cast(), params.p(), move || self.get_heap().get_heap_handle())), WriteBarrierType, WriteBarrierType, c"WriteBarrierType::kMarking", c"HeapConsistency::GetWriteBarrierType( object2->objects, params, [this]() -> HeapHandle& { return GetHeap()->GetHeapHandle(); })", c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc", 438);
+        HeapConsistency::dijkstra_write_barrier_range(
+            params.p(),
+            object2.objects.p().cast(),
+            size_of::<InlinedObject>(),
+            4,
+            Some(TraceTraitBase::<InlinedObject>::trace_plain_inlined_object),
         );
-        {
-            rt::object!(
-                scope = ExpectWriteBarrierFires::construct(
-                    WriteBarrierTest::marker(this as *const WriteBarrierTest),
-                    initializer_list::of(&[object1 as *mut rt::c_void])
-                )
-            );
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(GCed::is_marked(object1)),
-                        expected_result: false
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc"),
-                            432,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"object1->IsMarked()".as_ptr(),
-                                    c"true".as_ptr(),
-                                    c"false".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            let mut params = WriteBarrierParams::new();
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(&raw mut gtest_ar, c"WriteBarrierType::kMarking".as_ptr(), c"HeapConsistency::GetWriteBarrierType( object2->objects, params, [this]() -> HeapHandle& { return GetHeap()->GetHeapHandle(); })".as_ptr(), &WriteBarrierType::Marking, &HeapConsistency::get_write_barrier_type_void_with_callback(&raw mut (*object2).objects as *const rt::c_void, &raw mut params, move || heap::Heap::get_heap_handle(TestWithHeap::get_heap(&raw const (*this).base.base))));
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
-                            438,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            HeapConsistency::dijkstra_write_barrier_range(
-                &raw const params,
-                &raw mut (*object2).objects as *const rt::c_void,
-                size_of::<InlinedObject>(),
-                4,
-                Some(TraceTraitBase::<InlinedObject>::trace_inlined_object),
-            );
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(GCed::is_marked(object1)),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc"),
-                            442,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"object1->IsMarked()".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-        }
+        expect_true_2!(
+            object1.is_marked(),
+            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+            c"object1->IsMarked()",
+            442
+        );
     }
 }
 
 pub static WRITE_BARRIER_TEST_DIJKSTRA_WRITE_BARRIER_RANGE_TRIGGERS_WHEN_MARKING_IS_ON_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_write_barrier_test_dijkstra_write_barrier_range_triggers_when_marking_is_on_test_test_info() {
-    *WRITE_BARRIER_TEST_DIJKSTRA_WRITE_BARRIER_RANGE_TRIGGERS_WHEN_MARKING_IS_ON_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DijkstraWriteBarrierRangeTriggersWhenMarkingIsOn".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 426)).0, get_type_id_write_barrier_test(), SuiteApiResolver::<WriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 426), SuiteApiResolver::<WriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 426), UniquePtrWriteBarrierTestDijkstraWriteBarrierRangeTriggersWhenMarkingIsOnTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWriteBarrierTestDijkstraWriteBarrierRangeTriggersWhenMarkingIsOnTest>(TestFactoryImpl::<WriteBarrierTestDijkstraWriteBarrierRangeTriggersWhenMarkingIsOnTest>::new_write_barrier_test_dijkstra_write_barrier_range_triggers_when_marking_is_on_test())).0) as *mut TestFactoryBase)
+    *WRITE_BARRIER_TEST_DIJKSTRA_WRITE_BARRIER_RANGE_TRIGGERS_WHEN_MARKING_IS_ON_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WriteBarrierTest".p(), rt::zeroed!(allocator<i8>))).0), c"DijkstraWriteBarrierRangeTriggersWhenMarkingIsOn".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 426)).0), get_type_id_write_barrier_test(), SuiteApiResolver::<WriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 426), SuiteApiResolver::<WriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 426), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWriteBarrierTestDijkstraWriteBarrierRangeTriggersWhenMarkingIsOnTest>(TestFactoryImpl::<WriteBarrierTestDijkstraWriteBarrierRangeTriggersWhenMarkingIsOnTest>::new_write_barrier_test_dijkstra_write_barrier_range_triggers_when_marking_is_on_test())).0).release().cast())
     };
 }
 
 impl WriteBarrierTestDijkstraWriteBarrierRangeTriggersWhenMarkingIsOnTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WriteBarrierTest::construct(this as *mut WriteBarrierTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(WRITE_BARRIER_TEST_DIJKSTRA_WRITE_BARRIER_RANGE_TRIGGERS_WHEN_MARKING_IS_ON_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WriteBarrierTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(
+            WRITE_BARRIER_TEST_DIJKSTRA_WRITE_BARRIER_RANGE_TRIGGERS_WHEN_MARKING_IS_ON_TEST_VTABLE
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WriteBarrierTest::destroy(this as *mut WriteBarrierTest); }
+    pub unsafe fn destroy(&self) { WriteBarrierTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2778,15 +1772,18 @@ pub static WRITE_BARRIER_TEST_DIJKSTRA_WRITE_BARRIER_RANGE_TRIGGERS_WHEN_MARKING
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WriteBarrierTestDijkstraWriteBarrierRangeTriggersWhenMarkingIsOnTestVtable {
-        destroy: WriteBarrierTestDijkstraWriteBarrierRangeTriggersWhenMarkingIsOnTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WriteBarrierTestDijkstraWriteBarrierRangeTriggersWhenMarkingIsOnTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WriteBarrierTestDijkstraWriteBarrierRangeTriggersWhenMarkingIsOnTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2796,111 +1793,52 @@ pub struct WriteBarrierTestDijkstraWriteBarrierRangeBailoutIfMarkedTest {
     pub base: WriteBarrierTest,
 }
 
+rt::derives!(WriteBarrierTestDijkstraWriteBarrierRangeBailoutIfMarkedTest, base: WriteBarrierTest);
+
 impl WriteBarrierTestDijkstraWriteBarrierRangeBailoutIfMarkedTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut object1 = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+    pub unsafe fn test_body(&self) {
+        let mut object1 = make_garbage_collected::<GCed>(self.get_allocation_handle());
+        let object2 = make_garbage_collected_4::<GCedWithInlinedArray, _, _>(self.get_allocation_handle(), object1.p());
+        expect_true!(
+            HeapObjectHeader::from_object_mut(object1.cast()).try_mark_atomic(),
+            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+            c"HeapObjectHeader::FromObject(object1).TryMarkAtomic()",
+            450
         );
-        let object2 = make_garbage_collected_2::<GCedWithInlinedArray, _, { CanContainMixins::No as i32 }>(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
-            &raw mut object1,
+        rt::object!(
+            scope = ExpectNoWriteBarrierFires::construct(self.marker(), initializer_list::of(&[object1.cast()]))
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::try_mark_atomic(
-                        HeapObjectHeader::from_object_mut(object1 as *mut rt::c_void)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc"),
-                        450,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HeapObjectHeader::FromObject(object1).TryMarkAtomic()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::object!(
-                scope = ExpectNoWriteBarrierFires::construct(
-                    WriteBarrierTest::marker(this as *const WriteBarrierTest),
-                    initializer_list::of(&[object1 as *mut rt::c_void])
-                )
-            );
-            let mut params = WriteBarrierParams::new();
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(&raw mut gtest_ar, c"WriteBarrierType::kMarking".as_ptr(), c"HeapConsistency::GetWriteBarrierType( object2->objects, params, [this]() -> HeapHandle& { return GetHeap()->GetHeapHandle(); })".as_ptr(), &WriteBarrierType::Marking, &HeapConsistency::get_write_barrier_type_void_with_callback(&raw mut (*object2).objects as *const rt::c_void, &raw mut params, move || heap::Heap::get_heap_handle(TestWithHeap::get_heap(&raw const (*this).base.base))));
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
-                            458,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            HeapConsistency::dijkstra_write_barrier_range(
-                &raw const params,
-                &raw mut (*object2).objects as *const rt::c_void,
-                size_of::<InlinedObject>(),
-                4,
-                Some(TraceTraitBase::<InlinedObject>::trace_inlined_object),
-            );
-        }
+        let mut params = WriteBarrierParams::new();
+        expect_eq!(Ptr::to(&mut WriteBarrierType::Marking), Ptr::to(&mut HeapConsistency::get_write_barrier_type_void_with_callback(object2.objects.p().cast(), params.p(), move || self.get_heap().get_heap_handle())), WriteBarrierType, WriteBarrierType, c"WriteBarrierType::kMarking", c"HeapConsistency::GetWriteBarrierType( object2->objects, params, [this]() -> HeapHandle& { return GetHeap()->GetHeapHandle(); })", c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc", 458);
+        HeapConsistency::dijkstra_write_barrier_range(
+            params.p(),
+            object2.objects.p().cast(),
+            size_of::<InlinedObject>(),
+            4,
+            Some(TraceTraitBase::<InlinedObject>::trace_plain_inlined_object),
+        );
     }
 }
 
-pub static WRITE_BARRIER_TEST_DIJKSTRA_WRITE_BARRIER_RANGE_BAILOUT_IF_MARKED_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static WRITE_BARRIER_TEST_DIJKSTRA_WRITE_BARRIER_RANGE_BAILOUT_IF_MARKED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_write_barrier_test_dijkstra_write_barrier_range_bailout_if_marked_test_test_info() {
-    *WRITE_BARRIER_TEST_DIJKSTRA_WRITE_BARRIER_RANGE_BAILOUT_IF_MARKED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DijkstraWriteBarrierRangeBailoutIfMarked".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 446)).0, get_type_id_write_barrier_test(), SuiteApiResolver::<WriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 446), SuiteApiResolver::<WriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 446), UniquePtrWriteBarrierTestDijkstraWriteBarrierRangeBailoutIfMarkedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWriteBarrierTestDijkstraWriteBarrierRangeBailoutIfMarkedTest>(TestFactoryImpl::<WriteBarrierTestDijkstraWriteBarrierRangeBailoutIfMarkedTest>::new_write_barrier_test_dijkstra_write_barrier_range_bailout_if_marked_test())).0) as *mut TestFactoryBase)
+    *WRITE_BARRIER_TEST_DIJKSTRA_WRITE_BARRIER_RANGE_BAILOUT_IF_MARKED_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WriteBarrierTest".p(), rt::zeroed!(allocator<i8>))).0), c"DijkstraWriteBarrierRangeBailoutIfMarked".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 446)).0), get_type_id_write_barrier_test(), SuiteApiResolver::<WriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 446), SuiteApiResolver::<WriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 446), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWriteBarrierTestDijkstraWriteBarrierRangeBailoutIfMarkedTest>(TestFactoryImpl::<WriteBarrierTestDijkstraWriteBarrierRangeBailoutIfMarkedTest>::new_write_barrier_test_dijkstra_write_barrier_range_bailout_if_marked_test())).0).release().cast())
     };
 }
 
 impl WriteBarrierTestDijkstraWriteBarrierRangeBailoutIfMarkedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WriteBarrierTest::construct(this as *mut WriteBarrierTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(WRITE_BARRIER_TEST_DIJKSTRA_WRITE_BARRIER_RANGE_BAILOUT_IF_MARKED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WriteBarrierTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WRITE_BARRIER_TEST_DIJKSTRA_WRITE_BARRIER_RANGE_BAILOUT_IF_MARKED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WriteBarrierTest::destroy(this as *mut WriteBarrierTest); }
+    pub unsafe fn destroy(&self) { WriteBarrierTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2922,15 +1860,18 @@ pub static WRITE_BARRIER_TEST_DIJKSTRA_WRITE_BARRIER_RANGE_BAILOUT_IF_MARKED_TES
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WriteBarrierTestDijkstraWriteBarrierRangeBailoutIfMarkedTestVtable {
-        destroy: WriteBarrierTestDijkstraWriteBarrierRangeBailoutIfMarkedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WriteBarrierTestDijkstraWriteBarrierRangeBailoutIfMarkedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WriteBarrierTestDijkstraWriteBarrierRangeBailoutIfMarkedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2940,119 +1881,57 @@ pub struct WriteBarrierTestSteeleWriteBarrierTriggersWhenMarkingIsOnTest {
     pub base: WriteBarrierTest,
 }
 
+rt::derives!(WriteBarrierTestSteeleWriteBarrierTriggersWhenMarkingIsOnTest, base: WriteBarrierTest);
+
 impl WriteBarrierTestSteeleWriteBarrierTriggersWhenMarkingIsOnTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut object1 = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+    pub unsafe fn test_body(&self) {
+        let mut object1 = make_garbage_collected::<GCed>(self.get_allocation_handle());
+        let object2 = make_garbage_collected_4::<GCed, _, _>(self.get_allocation_handle(), object1.p());
+        rt::object!(scope = ExpectWriteBarrierFires::construct(self.marker(), initializer_list::of(&[object1.cast()])));
+        expect_true!(
+            HeapObjectHeader::from_object_mut(object1.cast()).try_mark_atomic(),
+            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+            c"HeapObjectHeader::FromObject(object1).TryMarkAtomic()",
+            470
         );
-        let object2 = make_garbage_collected_2::<GCed, _, { CanContainMixins::No as i32 }>(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
-            &raw mut object1,
+        let mut params = WriteBarrierParams::new();
+        expect_eq!(
+            Ptr::to(&mut WriteBarrierType::Marking),
+            Ptr::to(&mut HeapConsistency::get_write_barrier_type_void_void(
+                object2.next_ref().cast(),
+                object2.next_ref().get().cast(),
+                params.p()
+            )),
+            WriteBarrierType,
+            WriteBarrierType,
+            c"WriteBarrierType::kMarking",
+            c"HeapConsistency::GetWriteBarrierType( &object2->next_ref(), object2->next_ref().Get(), params)",
+            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+            474
         );
-        {
-            rt::object!(
-                scope = ExpectWriteBarrierFires::construct(
-                    WriteBarrierTest::marker(this as *const WriteBarrierTest),
-                    initializer_list::of(&[object1 as *mut rt::c_void])
-                )
-            );
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::try_mark_atomic(
-                            HeapObjectHeader::from_object_mut(object1 as *mut rt::c_void)
-                        )),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc"),
-                            470,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"HeapObjectHeader::FromObject(object1).TryMarkAtomic()".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            let mut params = WriteBarrierParams::new();
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"WriteBarrierType::kMarking".as_ptr(),
-                    c"HeapConsistency::GetWriteBarrierType( &object2->next_ref(), object2->next_ref().Get(), params)"
-                        .as_ptr(),
-                    &WriteBarrierType::Marking,
-                    &HeapConsistency::get_write_barrier_type_void_void(
-                        GCed::next_ref(object2) as *const rt::c_void,
-                        BasicMember::get(GCed::next_ref(object2)) as *const rt::c_void,
-                        &raw mut params,
-                    ),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
-                            474,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            HeapConsistency::steele_write_barrier(
-                &raw const params,
-                BasicMember::get(GCed::next_ref(object2)) as *const rt::c_void,
-            );
-        }
+        HeapConsistency::steele_write_barrier(params.p(), object2.next_ref().get().cast());
     }
 }
 
-pub static WRITE_BARRIER_TEST_STEELE_WRITE_BARRIER_TRIGGERS_WHEN_MARKING_IS_ON_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static WRITE_BARRIER_TEST_STEELE_WRITE_BARRIER_TRIGGERS_WHEN_MARKING_IS_ON_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_write_barrier_test_steele_write_barrier_triggers_when_marking_is_on_test_test_info() {
-    *WRITE_BARRIER_TEST_STEELE_WRITE_BARRIER_TRIGGERS_WHEN_MARKING_IS_ON_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SteeleWriteBarrierTriggersWhenMarkingIsOn".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 465)).0, get_type_id_write_barrier_test(), SuiteApiResolver::<WriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 465), SuiteApiResolver::<WriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 465), UniquePtrWriteBarrierTestSteeleWriteBarrierTriggersWhenMarkingIsOnTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWriteBarrierTestSteeleWriteBarrierTriggersWhenMarkingIsOnTest>(TestFactoryImpl::<WriteBarrierTestSteeleWriteBarrierTriggersWhenMarkingIsOnTest>::new_write_barrier_test_steele_write_barrier_triggers_when_marking_is_on_test())).0) as *mut TestFactoryBase)
+    *WRITE_BARRIER_TEST_STEELE_WRITE_BARRIER_TRIGGERS_WHEN_MARKING_IS_ON_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WriteBarrierTest".p(), rt::zeroed!(allocator<i8>))).0), c"SteeleWriteBarrierTriggersWhenMarkingIsOn".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 465)).0), get_type_id_write_barrier_test(), SuiteApiResolver::<WriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 465), SuiteApiResolver::<WriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 465), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWriteBarrierTestSteeleWriteBarrierTriggersWhenMarkingIsOnTest>(TestFactoryImpl::<WriteBarrierTestSteeleWriteBarrierTriggersWhenMarkingIsOnTest>::new_write_barrier_test_steele_write_barrier_triggers_when_marking_is_on_test())).0).release().cast())
     };
 }
 
 impl WriteBarrierTestSteeleWriteBarrierTriggersWhenMarkingIsOnTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WriteBarrierTest::construct(this as *mut WriteBarrierTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(WRITE_BARRIER_TEST_STEELE_WRITE_BARRIER_TRIGGERS_WHEN_MARKING_IS_ON_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WriteBarrierTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WRITE_BARRIER_TEST_STEELE_WRITE_BARRIER_TRIGGERS_WHEN_MARKING_IS_ON_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WriteBarrierTest::destroy(this as *mut WriteBarrierTest); }
+    pub unsafe fn destroy(&self) { WriteBarrierTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -3074,15 +1953,18 @@ pub static WRITE_BARRIER_TEST_STEELE_WRITE_BARRIER_TRIGGERS_WHEN_MARKING_IS_ON_T
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WriteBarrierTestSteeleWriteBarrierTriggersWhenMarkingIsOnTestVtable {
-        destroy: WriteBarrierTestSteeleWriteBarrierTriggersWhenMarkingIsOnTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WriteBarrierTestSteeleWriteBarrierTriggersWhenMarkingIsOnTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WriteBarrierTestSteeleWriteBarrierTriggersWhenMarkingIsOnTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3092,82 +1974,51 @@ pub struct WriteBarrierTestSteeleWriteBarrierTriggersEvenIfNotMarkedTest {
     pub base: WriteBarrierTest,
 }
 
+rt::derives!(WriteBarrierTestSteeleWriteBarrierTriggersEvenIfNotMarkedTest, base: WriteBarrierTest);
+
 impl WriteBarrierTestSteeleWriteBarrierTriggersEvenIfNotMarkedTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut object1 = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+    pub unsafe fn test_body(&self) {
+        let mut object1 = make_garbage_collected::<GCed>(self.get_allocation_handle());
+        let object2 = make_garbage_collected_4::<GCed, _, _>(self.get_allocation_handle(), object1.p());
+        rt::object!(scope = ExpectWriteBarrierFires::construct(self.marker(), initializer_list::of(&[object1.cast()])));
+        let mut params = WriteBarrierParams::new();
+        expect_eq!(
+            Ptr::to(&mut WriteBarrierType::Marking),
+            Ptr::to(&mut HeapConsistency::get_write_barrier_type_void_void(
+                object2.next_ref().cast(),
+                object2.next_ref().get().cast(),
+                params.p()
+            )),
+            WriteBarrierType,
+            WriteBarrierType,
+            c"WriteBarrierType::kMarking",
+            c"HeapConsistency::GetWriteBarrierType( &object2->next_ref(), object2->next_ref().Get(), params)",
+            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc",
+            487
         );
-        let object2 = make_garbage_collected_2::<GCed, _, { CanContainMixins::No as i32 }>(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
-            &raw mut object1,
-        );
-        {
-            rt::object!(
-                scope = ExpectWriteBarrierFires::construct(
-                    WriteBarrierTest::marker(this as *const WriteBarrierTest),
-                    initializer_list::of(&[object1 as *mut rt::c_void])
-                )
-            );
-            let mut params = WriteBarrierParams::new();
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"WriteBarrierType::kMarking".as_ptr(),
-                    c"HeapConsistency::GetWriteBarrierType( &object2->next_ref(), object2->next_ref().Get(), params)"
-                        .as_ptr(),
-                    &WriteBarrierType::Marking,
-                    &HeapConsistency::get_write_barrier_type_void_void(
-                        GCed::next_ref(object2) as *const rt::c_void,
-                        BasicMember::get(GCed::next_ref(object2)) as *const rt::c_void,
-                        &raw mut params,
-                    ),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
-                            487,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            HeapConsistency::steele_write_barrier(
-                &raw const params,
-                BasicMember::get(GCed::next_ref(object2)) as *const rt::c_void,
-            );
-        }
+        HeapConsistency::steele_write_barrier(params.p(), object2.next_ref().get().cast());
     }
 }
 
-pub static WRITE_BARRIER_TEST_STEELE_WRITE_BARRIER_TRIGGERS_EVEN_IF_NOT_MARKED_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static WRITE_BARRIER_TEST_STEELE_WRITE_BARRIER_TRIGGERS_EVEN_IF_NOT_MARKED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_write_barrier_test_steele_write_barrier_triggers_even_if_not_marked_test_test_info() {
-    *WRITE_BARRIER_TEST_STEELE_WRITE_BARRIER_TRIGGERS_EVEN_IF_NOT_MARKED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SteeleWriteBarrierTriggersEvenIfNotMarked".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 479)).0, get_type_id_write_barrier_test(), SuiteApiResolver::<WriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 479), SuiteApiResolver::<WriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(), 479), UniquePtrWriteBarrierTestSteeleWriteBarrierTriggersEvenIfNotMarkedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWriteBarrierTestSteeleWriteBarrierTriggersEvenIfNotMarkedTest>(TestFactoryImpl::<WriteBarrierTestSteeleWriteBarrierTriggersEvenIfNotMarkedTest>::new_write_barrier_test_steele_write_barrier_triggers_even_if_not_marked_test())).0) as *mut TestFactoryBase)
+    *WRITE_BARRIER_TEST_STEELE_WRITE_BARRIER_TRIGGERS_EVEN_IF_NOT_MARKED_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WriteBarrierTest".p(), rt::zeroed!(allocator<i8>))).0), c"SteeleWriteBarrierTriggersEvenIfNotMarked".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 479)).0), get_type_id_write_barrier_test(), SuiteApiResolver::<WriteBarrierTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 479), SuiteApiResolver::<WriteBarrierTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".p(), 479), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWriteBarrierTestSteeleWriteBarrierTriggersEvenIfNotMarkedTest>(TestFactoryImpl::<WriteBarrierTestSteeleWriteBarrierTriggersEvenIfNotMarkedTest>::new_write_barrier_test_steele_write_barrier_triggers_even_if_not_marked_test())).0).release().cast())
     };
 }
 
 impl WriteBarrierTestSteeleWriteBarrierTriggersEvenIfNotMarkedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WriteBarrierTest::construct(this as *mut WriteBarrierTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(WRITE_BARRIER_TEST_STEELE_WRITE_BARRIER_TRIGGERS_EVEN_IF_NOT_MARKED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WriteBarrierTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WRITE_BARRIER_TEST_STEELE_WRITE_BARRIER_TRIGGERS_EVEN_IF_NOT_MARKED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WriteBarrierTest::destroy(this as *mut WriteBarrierTest); }
+    pub unsafe fn destroy(&self) { WriteBarrierTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -3189,14 +2040,17 @@ pub static WRITE_BARRIER_TEST_STEELE_WRITE_BARRIER_TRIGGERS_EVEN_IF_NOT_MARKED_T
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WriteBarrierTestSteeleWriteBarrierTriggersEvenIfNotMarkedTestVtable {
-        destroy: WriteBarrierTestSteeleWriteBarrierTriggersEvenIfNotMarkedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WriteBarrierTestSteeleWriteBarrierTriggersEvenIfNotMarkedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WriteBarrierTestSteeleWriteBarrierTriggersEvenIfNotMarkedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

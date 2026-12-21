@@ -9,8 +9,7 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::lib::memory::{
     UniquePtrFatalOutOfMemoryHandlerDeathTestCustomHandlerCrashesTest,
     UniquePtrFatalOutOfMemoryHandlerDeathTestCustomHandlerWithHeapStateTest,
-    UniquePtrFatalOutOfMemoryHandlerDeathTestDefaultHandlerCrashesTest, allocator, default_delete, make_unique,
-    unique_ptr,
+    UniquePtrFatalOutOfMemoryHandlerDeathTestDefaultHandlerCrashesTest, allocator, make_unique,
 };
 use crate::lib::source_location::source_location;
 use crate::lib::string::string;
@@ -18,26 +17,17 @@ use crate::src::base::logging::v8_fatal;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::platform::FatalOutOfMemoryHandler;
 use crate::test_::unittests::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_11_VALUE, SOURCE_LOCATION_IMPL_129_VALUE, SOURCE_LOCATION_IMPL_540_VALUE,
+    SOURCE_LOCATION_IMPL_143_VALUE, SOURCE_LOCATION_IMPL_269_VALUE, SOURCE_LOCATION_IMPL_567_VALUE,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::MatcherString;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
-use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_death_test_internal::{
-    DeathTest, DeathTestAbortReason, ReturnSentinel, TestRole, make_death_test_matcher,
-};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_death_test::expect_death_if_supported;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    always_true, get_test_type_id, make_and_register_test_info,
-};
-use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
-    DeathTestImpl, ForkingDeathTest, exited_unsuccessfully,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -45,99 +35,44 @@ pub struct FatalOutOfMemoryHandlerDeathTestDefaultHandlerCrashesTest {
     pub base: Test,
 }
 
+rt::derives!(FatalOutOfMemoryHandlerDeathTestDefaultHandlerCrashesTest, base: Test);
+
 impl FatalOutOfMemoryHandlerDeathTestDefaultHandlerCrashesTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut jump: i32 = 0;
         let handler = FatalOutOfMemoryHandler::new();
-        loop {
-            if jump == 0 && always_true() {
-                let mut gtest_dt = ptr::null_mut::<DeathTest>();
-                if {
-                    rt::temp!(t, MatcherString);
-                    !DeathTest::create(
-                        c"handler()".as_ptr(),
-                        {
-                            make_death_test_matcher(t.p(), rt::EMPTY.as_ptr());
-                            t.live()
-                        },
-                        c"../../test/unittests/heap/cppgc/platform-unittest.cc".as_ptr(),
-                        16,
-                        &raw mut gtest_dt,
-                    )
-                } {
-                    jump = 1;
-                    continue;
-                }
-                if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
-                    match DeathTest::assume_role(gtest_dt) {
-                        TestRole::OVERSEE_TEST => {
-                            if !DeathTestImpl::passed(
-                                gtest_dt as *mut DeathTestImpl,
-                                exited_unsuccessfully(ForkingDeathTest::wait(gtest_dt as *mut ForkingDeathTest)),
-                            ) {
-                                jump = 1;
-                                continue;
-                            }
-                        }
-                        TestRole::EXECUTE_TEST => {
-                            let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
-                            if always_true() {
-                                FatalOutOfMemoryHandler::call(
-                                    &raw const handler,
-                                    &rt::scoped(string::new()).0,
-                                    SourceLocation::current(source_location {
-                                        __ptr: SOURCE_LOCATION_IMPL_11_VALUE.p(),
-                                    }),
-                                );
-                            }
-                            DeathTestImpl::abort(
-                                gtest_dt as *mut DeathTestImpl,
-                                DeathTestAbortReason::TEST_DID_NOT_DIE,
-                            );
-                        }
-                    }
-                }
-            } else {
-                jump = 0;
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/platform-unittest.cc".as_ptr(),
-                        16,
-                        DeathTest::last_message(),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-            break;
-        }
+        expect_death_if_supported!(
+            handler.call(
+                Ptr::to(&mut rt::scoped(string::new()).0),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_143_VALUE.p() })
+            ),
+            Ptr::new(rt::EMPTY.as_ptr()),
+            jump,
+            c"handler()",
+            c"../../test/unittests/heap/cppgc/platform-unittest.cc",
+            16
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FatalOutOfMemoryHandlerDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DefaultHandlerCrashes".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/platform-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 14)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/platform-unittest.cc".as_ptr(), 14), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/platform-unittest.cc".as_ptr(), 14), UniquePtrFatalOutOfMemoryHandlerDeathTestDefaultHandlerCrashesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFatalOutOfMemoryHandlerDeathTestDefaultHandlerCrashesTest>(TestFactoryImpl::<FatalOutOfMemoryHandlerDeathTestDefaultHandlerCrashesTest>::new_fatal_out_of_memory_handler_death_test_default_handler_crashes_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"FatalOutOfMemoryHandlerDeathTest".p(), rt::zeroed!(allocator<i8>))).0), c"DefaultHandlerCrashes".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/platform-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 14)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/platform-unittest.cc".p(), 14), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/platform-unittest.cc".p(), 14), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrFatalOutOfMemoryHandlerDeathTestDefaultHandlerCrashesTest>(TestFactoryImpl::<FatalOutOfMemoryHandlerDeathTestDefaultHandlerCrashesTest>::new_fatal_out_of_memory_handler_death_test_default_handler_crashes_test())).0).release().cast())
     };
 }
 
 impl FatalOutOfMemoryHandlerDeathTestDefaultHandlerCrashesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(FATAL_OUT_OF_MEMORY_HANDLER_DEATH_TEST_DEFAULT_HANDLER_CRASHES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr =
+            Ptr::new(rt::table!(FATAL_OUT_OF_MEMORY_HANDLER_DEATH_TEST_DEFAULT_HANDLER_CRASHES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -158,26 +93,29 @@ pub static FATAL_OUT_OF_MEMORY_HANDLER_DEATH_TEST_DEFAULT_HANDLER_CRASHES_TEST_V
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: FatalOutOfMemoryHandlerDeathTestDefaultHandlerCrashesTestVtable {
-        destroy: FatalOutOfMemoryHandlerDeathTestDefaultHandlerCrashesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            FatalOutOfMemoryHandlerDeathTestDefaultHandlerCrashesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: FatalOutOfMemoryHandlerDeathTestDefaultHandlerCrashesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
 pub const HEAP_NEEDLE: usize = 0x14;
 
 pub unsafe fn custom_handler_plain(p0: *const string, p1: usize, p2: *mut HeapBase) {
-    custom_handler(p0, rt::same_bytes(p1), p2)
+    custom_handler(Ptr::new(p0), rt::same_bytes(p1), Ptr::new(p2))
 }
 
-pub unsafe fn custom_handler(p1: *const string, p2: SourceLocation, heap: *mut HeapBase) -> ! {
-    if heap == HEAP_NEEDLE as *mut HeapBase {
+pub unsafe fn custom_handler(p1: Ptr<string>, p2: SourceLocation, heap: Ptr<HeapBase>) -> ! {
+    if heap == Ptr::new(HEAP_NEEDLE as *mut HeapBase) {
         rt::fatal!(v8_fatal, c"cust0m h4ndl3r with matching heap");
     }
     rt::fatal!(v8_fatal, c"cust0m h4ndl3r")
@@ -189,101 +127,45 @@ pub struct FatalOutOfMemoryHandlerDeathTestCustomHandlerCrashesTest {
     pub base: Test,
 }
 
+rt::derives!(FatalOutOfMemoryHandlerDeathTestCustomHandlerCrashesTest, base: Test);
+
 impl FatalOutOfMemoryHandlerDeathTestCustomHandlerCrashesTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut jump: i32 = 0;
-        let mut handler = FatalOutOfMemoryHandler::new();
-        FatalOutOfMemoryHandler::set_custom_handler(&raw mut handler, Some(custom_handler_plain));
-        loop {
-            if jump == 0 && always_true() {
-                let mut gtest_dt = ptr::null_mut::<DeathTest>();
-                if {
-                    rt::temp!(t, MatcherString);
-                    !DeathTest::create(
-                        c"handler()".as_ptr(),
-                        {
-                            make_death_test_matcher(t.p(), c"cust0m h4ndl3r".as_ptr());
-                            t.live()
-                        },
-                        c"../../test/unittests/heap/cppgc/platform-unittest.cc".as_ptr(),
-                        36,
-                        &raw mut gtest_dt,
-                    )
-                } {
-                    jump = 1;
-                    continue;
-                }
-                if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
-                    match DeathTest::assume_role(gtest_dt) {
-                        TestRole::OVERSEE_TEST => {
-                            if !DeathTestImpl::passed(
-                                gtest_dt as *mut DeathTestImpl,
-                                exited_unsuccessfully(ForkingDeathTest::wait(gtest_dt as *mut ForkingDeathTest)),
-                            ) {
-                                jump = 1;
-                                continue;
-                            }
-                        }
-                        TestRole::EXECUTE_TEST => {
-                            let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
-                            if always_true() {
-                                FatalOutOfMemoryHandler::call(
-                                    &raw const handler,
-                                    &rt::scoped(string::new()).0,
-                                    SourceLocation::current(source_location {
-                                        __ptr: SOURCE_LOCATION_IMPL_129_VALUE.p(),
-                                    }),
-                                );
-                            }
-                            DeathTestImpl::abort(
-                                gtest_dt as *mut DeathTestImpl,
-                                DeathTestAbortReason::TEST_DID_NOT_DIE,
-                            );
-                        }
-                    }
-                }
-            } else {
-                jump = 0;
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/platform-unittest.cc".as_ptr(),
-                        36,
-                        DeathTest::last_message(),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-            break;
-        }
+        let handler = FatalOutOfMemoryHandler::new();
+        handler.set_custom_handler(Some(custom_handler_plain));
+        expect_death_if_supported!(
+            handler.call(
+                Ptr::to(&mut rt::scoped(string::new()).0),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_567_VALUE.p() })
+            ),
+            c"cust0m h4ndl3r".p(),
+            jump,
+            c"handler()",
+            c"../../test/unittests/heap/cppgc/platform-unittest.cc",
+            36
+        );
     }
 }
 
-pub static FATAL_OUT_OF_MEMORY_HANDLER_DEATH_TEST_CUSTOM_HANDLER_CRASHES_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static FATAL_OUT_OF_MEMORY_HANDLER_DEATH_TEST_CUSTOM_HANDLER_CRASHES_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_fatal_out_of_memory_handler_death_test_custom_handler_crashes_test_test_info() {
-    *FATAL_OUT_OF_MEMORY_HANDLER_DEATH_TEST_CUSTOM_HANDLER_CRASHES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FatalOutOfMemoryHandlerDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CustomHandlerCrashes".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/platform-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 33)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/platform-unittest.cc".as_ptr(), 33), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/platform-unittest.cc".as_ptr(), 33), UniquePtrFatalOutOfMemoryHandlerDeathTestCustomHandlerCrashesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFatalOutOfMemoryHandlerDeathTestCustomHandlerCrashesTest>(TestFactoryImpl::<FatalOutOfMemoryHandlerDeathTestCustomHandlerCrashesTest>::new_fatal_out_of_memory_handler_death_test_custom_handler_crashes_test())).0) as *mut TestFactoryBase)
+    *FATAL_OUT_OF_MEMORY_HANDLER_DEATH_TEST_CUSTOM_HANDLER_CRASHES_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"FatalOutOfMemoryHandlerDeathTest".p(), rt::zeroed!(allocator<i8>))).0), c"CustomHandlerCrashes".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/platform-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 33)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/platform-unittest.cc".p(), 33), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/platform-unittest.cc".p(), 33), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrFatalOutOfMemoryHandlerDeathTestCustomHandlerCrashesTest>(TestFactoryImpl::<FatalOutOfMemoryHandlerDeathTestCustomHandlerCrashesTest>::new_fatal_out_of_memory_handler_death_test_custom_handler_crashes_test())).0).release().cast())
     };
 }
 
 impl FatalOutOfMemoryHandlerDeathTestCustomHandlerCrashesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(FATAL_OUT_OF_MEMORY_HANDLER_DEATH_TEST_CUSTOM_HANDLER_CRASHES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(FATAL_OUT_OF_MEMORY_HANDLER_DEATH_TEST_CUSTOM_HANDLER_CRASHES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -304,15 +186,18 @@ pub static FATAL_OUT_OF_MEMORY_HANDLER_DEATH_TEST_CUSTOM_HANDLER_CRASHES_TEST_VT
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: FatalOutOfMemoryHandlerDeathTestCustomHandlerCrashesTestVtable {
-        destroy: FatalOutOfMemoryHandlerDeathTestCustomHandlerCrashesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            FatalOutOfMemoryHandlerDeathTestCustomHandlerCrashesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: FatalOutOfMemoryHandlerDeathTestCustomHandlerCrashesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -322,103 +207,47 @@ pub struct FatalOutOfMemoryHandlerDeathTestCustomHandlerWithHeapStateTest {
     pub base: Test,
 }
 
+rt::derives!(FatalOutOfMemoryHandlerDeathTestCustomHandlerWithHeapStateTest, base: Test);
+
 impl FatalOutOfMemoryHandlerDeathTestCustomHandlerWithHeapStateTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut jump: i32 = 0;
-        let mut handler = FatalOutOfMemoryHandler::with_heap(HEAP_NEEDLE as *mut HeapBase);
-        FatalOutOfMemoryHandler::set_custom_handler(&raw mut handler, Some(custom_handler_plain));
-        loop {
-            if jump == 0 && always_true() {
-                let mut gtest_dt = ptr::null_mut::<DeathTest>();
-                if {
-                    rt::temp!(t, MatcherString);
-                    !DeathTest::create(
-                        c"handler()".as_ptr(),
-                        {
-                            make_death_test_matcher(t.p(), c"cust0m h4ndl3r with matching heap".as_ptr());
-                            t.live()
-                        },
-                        c"../../test/unittests/heap/cppgc/platform-unittest.cc".as_ptr(),
-                        42,
-                        &raw mut gtest_dt,
-                    )
-                } {
-                    jump = 1;
-                    continue;
-                }
-                if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
-                    match DeathTest::assume_role(gtest_dt) {
-                        TestRole::OVERSEE_TEST => {
-                            if !DeathTestImpl::passed(
-                                gtest_dt as *mut DeathTestImpl,
-                                exited_unsuccessfully(ForkingDeathTest::wait(gtest_dt as *mut ForkingDeathTest)),
-                            ) {
-                                jump = 1;
-                                continue;
-                            }
-                        }
-                        TestRole::EXECUTE_TEST => {
-                            let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
-                            if always_true() {
-                                FatalOutOfMemoryHandler::call(
-                                    &raw const handler,
-                                    &rt::scoped(string::new()).0,
-                                    SourceLocation::current(source_location {
-                                        __ptr: SOURCE_LOCATION_IMPL_540_VALUE.p(),
-                                    }),
-                                );
-                            }
-                            DeathTestImpl::abort(
-                                gtest_dt as *mut DeathTestImpl,
-                                DeathTestAbortReason::TEST_DID_NOT_DIE,
-                            );
-                        }
-                    }
-                }
-            } else {
-                jump = 0;
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/platform-unittest.cc".as_ptr(),
-                        42,
-                        DeathTest::last_message(),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-            break;
-        }
+        let handler = FatalOutOfMemoryHandler::with_heap(Ptr::new(HEAP_NEEDLE as *mut HeapBase));
+        handler.set_custom_handler(Some(custom_handler_plain));
+        expect_death_if_supported!(
+            handler.call(
+                Ptr::to(&mut rt::scoped(string::new()).0),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_269_VALUE.p() })
+            ),
+            c"cust0m h4ndl3r with matching heap".p(),
+            jump,
+            c"handler()",
+            c"../../test/unittests/heap/cppgc/platform-unittest.cc",
+            42
+        );
     }
 }
 
 pub static FATAL_OUT_OF_MEMORY_HANDLER_DEATH_TEST_CUSTOM_HANDLER_WITH_HEAP_STATE_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_fatal_out_of_memory_handler_death_test_custom_handler_with_heap_state_test_test_info() {
-    *FATAL_OUT_OF_MEMORY_HANDLER_DEATH_TEST_CUSTOM_HANDLER_WITH_HEAP_STATE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FatalOutOfMemoryHandlerDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CustomHandlerWithHeapState".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/platform-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 39)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/platform-unittest.cc".as_ptr(), 39), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/platform-unittest.cc".as_ptr(), 39), UniquePtrFatalOutOfMemoryHandlerDeathTestCustomHandlerWithHeapStateTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFatalOutOfMemoryHandlerDeathTestCustomHandlerWithHeapStateTest>(TestFactoryImpl::<FatalOutOfMemoryHandlerDeathTestCustomHandlerWithHeapStateTest>::new_fatal_out_of_memory_handler_death_test_custom_handler_with_heap_state_test())).0) as *mut TestFactoryBase)
+    *FATAL_OUT_OF_MEMORY_HANDLER_DEATH_TEST_CUSTOM_HANDLER_WITH_HEAP_STATE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"FatalOutOfMemoryHandlerDeathTest".p(), rt::zeroed!(allocator<i8>))).0), c"CustomHandlerWithHeapState".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/platform-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 39)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/platform-unittest.cc".p(), 39), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/platform-unittest.cc".p(), 39), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrFatalOutOfMemoryHandlerDeathTestCustomHandlerWithHeapStateTest>(TestFactoryImpl::<FatalOutOfMemoryHandlerDeathTestCustomHandlerWithHeapStateTest>::new_fatal_out_of_memory_handler_death_test_custom_handler_with_heap_state_test())).0).release().cast())
     };
 }
 
 impl FatalOutOfMemoryHandlerDeathTestCustomHandlerWithHeapStateTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            rt::table!(FATAL_OUT_OF_MEMORY_HANDLER_DEATH_TEST_CUSTOM_HANDLER_WITH_HEAP_STATE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr =
+            Ptr::new(rt::table!(FATAL_OUT_OF_MEMORY_HANDLER_DEATH_TEST_CUSTOM_HANDLER_WITH_HEAP_STATE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -440,14 +269,17 @@ pub static FATAL_OUT_OF_MEMORY_HANDLER_DEATH_TEST_CUSTOM_HANDLER_WITH_HEAP_STATE
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: FatalOutOfMemoryHandlerDeathTestCustomHandlerWithHeapStateTestVtable {
-        destroy: FatalOutOfMemoryHandlerDeathTestCustomHandlerWithHeapStateTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            FatalOutOfMemoryHandlerDeathTestCustomHandlerWithHeapStateTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: FatalOutOfMemoryHandlerDeathTestCustomHandlerWithHeapStateTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

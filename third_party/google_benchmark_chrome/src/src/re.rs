@@ -17,6 +17,7 @@
 use crate::lib::regex::{EXTENDED, MATCH_DEFAULT, regex};
 use crate::lib::string::string;
 use crate::test_::benchmarks::cpp::copies::lib::regex::regex_search;
+use rt::{Place as _, Ptr, Text as _};
 
 // clang-format on
 
@@ -32,15 +33,15 @@ pub struct Regex {
 
 impl Regex {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).init = false;
-        regex::construct(&raw mut (*this).re);
+    pub unsafe fn construct(&self) {
+        self.m().init = false;
+        self.re.construct();
     }
 }
 
 impl rt::Destroy for Regex {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Regex) { Regex::destroy(this) }
+    unsafe fn destroy(this: *mut Regex) { Regex::destroy(&*this) }
 }
 
 impl Regex {
@@ -49,25 +50,24 @@ impl Regex {
     /// On failure (and if error is not nullptr), error is populated with a human
     /// readable error message if an error occurs.
     #[inline]
-    pub unsafe fn init(this: *mut Self, spec_: *const string, error: *mut string) -> bool {
+    pub unsafe fn init(&self, spec_: Ptr<string>, error: Ptr<string>) -> bool {
         {
-            rt::temp!(t, regex);
-            regex::construct_with_string(t.p(), spec_, EXTENDED);
-            regex::assign_move(&raw mut (*this).re, t.live());
+            rt::object!(t = regex::construct_with_string(spec_, EXTENDED));
+            self.re.assign_move(t);
         }
-        (*this).init = true;
-        (*this).init
+        self.m().init = true;
+        self.init
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { regex::destroy(&raw mut (*this).re); }
+    pub unsafe fn destroy(&self) { self.re.destroy(); }
 
     /// Returns whether str matches the compiled regular expression.
     #[inline]
-    pub unsafe fn match_(this: *mut Self, str_: *const string) -> bool {
-        if !(*this).init {
+    pub unsafe fn match_(&self, str_: Ptr<string>) -> bool {
+        if !self.init {
             return false;
         }
-        regex_search(str_, &raw const (*this).re, MATCH_DEFAULT)
+        regex_search(str_, self.re.p(), MATCH_DEFAULT)
     }
 }

@@ -5,7 +5,6 @@
 // From experimental/redline/commands/selftest_selection.cc
 
 use std::marker::PhantomData;
-use std::ptr;
 use crate::experimental::redline::base::file_util::{
     base_name, list_files, make_directories, read_file_to_string, redline_data_dir, write_string_to_file,
 };
@@ -14,9 +13,9 @@ use crate::experimental::redline::base::json::{json_pretty, json_quote};
 use crate::experimental::redline::base::json_parser::JsonValue;
 use crate::experimental::redline::base::log::{redline_error, string_printf};
 use crate::experimental::redline::commands::selftest_checker::Checker;
-use crate::experimental::redline::core_::adaptive_selector::{AdaptiveSelector, AdaptiveSelectorSettings, Weight};
-use crate::experimental::redline::core_::builder::{Builder, BuilderSlot, js_type};
-use crate::experimental::redline::core_::component::{Component, ComponentStats};
+use crate::experimental::redline::core_::adaptive_selector::{AdaptiveSelector, AdaptiveSelectorSettings};
+use crate::experimental::redline::core_::builder::{Builder, js_type};
+use crate::experimental::redline::core_::component::ComponentStats;
 use crate::experimental::redline::core_::environment::Environment;
 use crate::experimental::redline::core_::program::{Lineage, Program};
 use crate::experimental::redline::core_::random::Random;
@@ -27,7 +26,6 @@ use crate::experimental::redline::engine::amplifier::{create_amplify_strategy, s
 use crate::experimental::redline::engine::config::{FuzzConfig, FuzzConfigDetail};
 use crate::experimental::redline::engine::prelude::default_prelude;
 use crate::experimental::redline::engine::stages::{CaptureRule, CaptureTrigger, Stage};
-use crate::experimental::redline::fast::ast;
 use crate::experimental::redline::fast::ast::{
     ExpressionStatement, NUM_NODE_KINDS, Node, NodeKind, Statement, TryStatement, node_kind_name, walk,
 };
@@ -41,23 +39,21 @@ use crate::experimental::redline::mutators::mutator::MutatorSet;
 use crate::experimental::redline::mutators::mutators::apply_mutation;
 use crate::imports::abort;
 use crate::lib::algorithm::{any_of_4, count};
-use crate::lib::atomic::atomic;
-use crate::lib::bit_reference::__bit_reference;
 use crate::lib::functional::{function_2, function_3};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::iterator::{__wrap_iter, begin_const, end_const, eq_wrap_iter};
+use crate::lib::iterator::{begin, end, eq_wrap_iter};
 use crate::lib::memory::{
-    ProgramPtr, UniquePtrProgram, allocator, default_delete, eq_unique_ptr, eq_value, make_unique, shared_ptr,
+    ProgramPtr, UniquePtrProgram, allocator, default_delete, eq_unique_ptr, eq_value_ptrrtcvoid, make_unique,
     unique_ptr,
 };
 use crate::lib::string::{
     add_str, add_str_copy, add_string, add_string_copy, add_string_string, add_string_string_copy, eq, eq_str, string,
 };
 use crate::lib::string_view::string_view;
-use crate::lib::type_traits::{Call, CallWithSeed};
-use crate::lib::vector::{VectorStringPairF64, VectorStringPairJsonValue, vector};
-use crate::src::copies::lib::vector::{VectorBool, eq_string};
+use crate::lib::vector::{VectorStringPairF64, eq_2, vector};
+use crate::src::copies::lib::vector::VectorBool;
 use crate::third_party::libc__::src::src::string::to_string_f64;
+use rt::{Place as _, Ptr, Text as _};
 
 /// The fixed seed and sizes of the traces. Changing any of them invalidates
 /// the golden files (regenerate with --write-golden and explain why).
@@ -75,24 +71,20 @@ pub const CORPUS_PICKS: i32 = 1000;
 
 /// A program with a few variables of different types, so that every
 /// generator finds something to work with.
-pub static PROGRAM: rt::Const<*const i8> = rt::Const::new(c"let n = 42;\nlet s = \"text\";\nlet a = [1, 2, 3];\nlet o = {x: 1, y: \"two\"};\nfunction f(p, q) {\n    let t = p + q;\n    for (let i = 0; i < 3; i++) {\n        t += a[i];\n    }\n    return t;\n}\nlet r = f(n, 7);\nclass C {\n    constructor(v) { this.v = v; }\n    get value() { return this.v; }\n}\nlet c = new C(r);\n".as_ptr());
+pub static PROGRAM: rt::Const<Ptr<i8>> = rt::Const::new(Ptr::new(c"let n = 42;\nlet s = \"text\";\nlet a = [1, 2, 3];\nlet o = {x: 1, y: \"two\"};\nfunction f(p, q) {\n    let t = p + q;\n    for (let i = 0; i < 3; i++) {\n        t += a[i];\n    }\n    return t;\n}\nlet r = f(n, 7);\nclass C {\n    constructor(v) { this.v = v; }\n    get value() { return this.v; }\n}\nlet c = new C(r);\n".as_ptr()));
 
-pub unsafe fn parse_or_die(source: *const string, origin: *const string) -> shared_ptr<Program> {
+pub unsafe fn parse_or_die(source: Ptr<string>, origin: Ptr<string>) -> ProgramPtr {
     rt::scoped!(Lineage, lineage = Lineage::new());
-    string::assign_str_str_2(&raw mut lineage.origin, origin);
+    lineage.origin.assign_str_str_2(origin);
     rt::scoped!(string, error = string::new());
     let mut program = Program::parse(
-        string::to_basic_string_view(source),
-        &mut rt::scoped(Lineage::new_copy(&raw const lineage)).0,
-        &raw mut error,
+        source.to_basic_string_view(),
+        Ptr::to(&mut rt::scoped(Lineage::new_copy(lineage.p())).0),
+        error.p(),
     );
-    let _program = rt::guard(&raw mut program);
-    if eq_value(program, ptr::null_mut()) {
-        redline_error!(
-            c"selftest".as_ptr(),
-            c"selection check program does not parse: %s".as_ptr(),
-            string::c_str_i8(&raw const error)
-        );
+    let _program = rt::guard(program.p());
+    if eq_value_ptrrtcvoid(program, Ptr::null()) {
+        redline_error!(c"selftest".p(), c"selection check program does not parse: %s".p(), error.c_str());
         abort();
     }
     core::mem::forget(_program);
@@ -102,72 +94,63 @@ pub unsafe fn parse_or_die(source: *const string, origin: *const string) -> shar
 // --- the four traces ------------------------------------------------------
 
 /// Which mutator is applied: MutatorSet::pick with and without a partner.
-pub unsafe fn trace_mutator_picks(ret: *mut string, mutators: *const MutatorSet) {
+pub unsafe fn trace_mutator_picks(ret: Ptr<string>, mutators: Ptr<MutatorSet>) {
     let mut rng = Random::new(SEED);
-    *ret = string::new();
+    *ret.m() = string::new();
     let _trace = rt::guard(ret);
     for i in 0..MUTATOR_PICKS {
         let has_partner = i % 3 != 0;
-        let m = MutatorSet::pick(mutators, &raw mut rng, has_partner);
-        {
-            rt::temp!(t, string);
-            string_printf(
-                t.p(),
-                c"%d\t%d\t%s\n".as_ptr(),
+        let m = mutators.pick(rng.p(), has_partner);
+        rt::object!(
+            string,
+            t = string_printf(
+                c"%d\t%d\t%s\n".p(),
                 rt::va!(
                     i,
                     if has_partner { 1i32 } else { 0i32 },
-                    if !m.is_null() { string::c_str_i8(Component::name(m as *const Component)) } else { c"-".as_ptr() }
-                ),
-            );
-            string::add_assign(ret, t.live());
-        }
+                    if !m.is_null() { m.name().c_str() } else { c"-".p() }
+                )
+            )
+        );
+        ret.add_assign(t);
     }
     core::mem::forget(_trace);
 }
 
 /// Which generator is chosen for a random insertion slot of the fixed
 /// program: GeneratorSet::pick.
-pub unsafe fn trace_generator_picks(ret: *mut string, generators: *const GeneratorSet, env: *const Environment) {
+pub unsafe fn trace_generator_picks(ret: Ptr<string>, generators: Ptr<GeneratorSet>, env: Ptr<Environment>) {
     let mut rng = Random::new(SEED);
     rt::scoped!(
         ProgramPtr,
-        program = ProgramPtr::from_shared_ptr(
+        program = ProgramPtr::from_shared_ptr_2(Ptr::to(
             &mut rt::scoped(parse_or_die(
-                &rt::scoped(string::with_value(*PROGRAM.p(), rt::zeroed!(allocator<i8>))).0,
-                &rt::scoped(string::with_value(c"selftest".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                Ptr::to(&mut rt::scoped(string::with_value(*PROGRAM.p(), rt::zeroed!(allocator<i8>))).0),
+                Ptr::to(&mut rt::scoped(string::with_value(c"selftest".p(), rt::zeroed!(allocator<i8>))).0)
             ))
             .0
-        )
+        ))
     );
-    *ret = string::new();
+    *ret.m() = string::new();
     let _trace = rt::guard(ret);
     for i in 0..GENERATOR_PICKS {
-        rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = Program::copy_tree(program.arrow()));
-        rt::object!(builder = Builder::construct(tree.get(), &raw mut rng));
-        let slot = Builder::random_insertion_slot(builder);
-        if !BuilderSlot::valid(&raw const slot) {
+        rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = program.arrow().copy_tree());
+        rt::object!(builder = Builder::construct(tree.get(), rng.p()));
+        let slot = builder.random_insertion_slot();
+        if !slot.valid() {
             {
-                rt::temp!(t, string);
-                string_printf(t.p(), c"%d\t(no slot)\n".as_ptr(), rt::va!(i));
-                string::add_assign(ret, t.live());
+                rt::object!(string, t = string_printf(c"%d\t(no slot)\n".p(), rt::va!(i)));
+                ret.add_assign(t);
             }
             continue;
         }
-        rt::object!(GenContext, ctx = make_gen_context(builder, &raw const slot, generators, env));
-        let g = GeneratorSet::pick(generators, ctx);
-        {
-            rt::temp!(t, string);
-            string_printf(
-                t.p(),
-                c"%d\t%s\n".as_ptr(),
-                rt::va!(
-                    i,
-                    if !g.is_null() { string::c_str_i8(Component::name(g as *const Component)) } else { c"-".as_ptr() }
-                ),
-            );
-            string::add_assign(ret, t.live());
-        }
+        rt::object!(GenContext, ctx = make_gen_context(builder, slot.p(), generators, env));
+        let g = generators.pick(ctx);
+        rt::object!(
+            string,
+            t = string_printf(c"%d\t%s\n".p(), rt::va!(i, if !g.is_null() { g.name().c_str() } else { c"-".p() }))
+        );
+        ret.add_assign(t);
     }
     core::mem::forget(_trace);
 }
@@ -175,48 +158,40 @@ pub unsafe fn trace_generator_picks(ret: *mut string, generators: *const Generat
 /// Which generators CodeGen inserts, through the whole mutator (its own
 /// generator filter and slot choice included): the `detail` of each mutation.
 pub unsafe fn trace_code_gen(
-    ret: *mut string,
-    mutators: *const MutatorSet,
-    generators: *const GeneratorSet,
-    env: *const Environment,
+    ret: Ptr<string>,
+    mutators: Ptr<MutatorSet>,
+    generators: Ptr<GeneratorSet>,
+    env: Ptr<Environment>,
 ) {
-    let codegen = MutatorSet::find(mutators, string_view::of(c"CodeGen"));
+    let codegen = mutators.find(string_view::of(c"CodeGen"));
     if codegen.is_null() {
-        *ret = string::with_value(c"(no CodeGen mutator)\n".as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret.m() = string::with_value(c"(no CodeGen mutator)\n".p(), rt::zeroed!(allocator<i8>));
         return;
     }
     let mut rng = Random::new(SEED);
     rt::scoped!(
         ProgramPtr,
-        program = ProgramPtr::from_shared_ptr(
+        program = ProgramPtr::from_shared_ptr_2(Ptr::to(
             &mut rt::scoped(parse_or_die(
-                &rt::scoped(string::with_value(*PROGRAM.p(), rt::zeroed!(allocator<i8>))).0,
-                &rt::scoped(string::with_value(c"selftest".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                Ptr::to(&mut rt::scoped(string::with_value(*PROGRAM.p(), rt::zeroed!(allocator<i8>))).0),
+                Ptr::to(&mut rt::scoped(string::with_value(c"selftest".p(), rt::zeroed!(allocator<i8>))).0)
             ))
             .0
-        )
+        ))
     );
-    *ret = string::new();
+    *ret.m() = string::new();
     let _trace = rt::guard(ret);
     for i in 0..CODE_GEN_MUTATIONS {
         rt::scoped!(string, detail = string::new());
-        rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = apply_mutation(codegen, program.deref(), &rt::scoped(ProgramPtr::from_mutrtcvoid(ptr::null_mut())).0, &raw mut rng, env, generators, /* rounds= */ 1, &raw mut detail, ptr::null_mut()));
-        {
-            rt::temp!(t, string);
-            string_printf(
-                t.p(),
-                c"%d\t%s\n".as_ptr(),
-                rt::va!(
-                    i,
-                    if !eq_unique_ptr(tree, ptr::null_mut()) {
-                        string::c_str_i8(&raw const detail)
-                    } else {
-                        c"noop".as_ptr()
-                    }
-                ),
-            );
-            string::add_assign(ret, t.live());
-        }
+        rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = apply_mutation(codegen, program.deref(), Ptr::to(&mut rt::scoped(ProgramPtr::from_ptrrtcvoid(Ptr::null())).0), rng.p(), env, generators, /* rounds= */ 1, detail.p(), Ptr::null()));
+        rt::object!(
+            string,
+            t = string_printf(
+                c"%d\t%s\n".p(),
+                rt::va!(i, if !eq_unique_ptr(tree, Ptr::null()) { detail.c_str() } else { c"noop".p() })
+            )
+        );
+        ret.add_assign(t);
     }
     core::mem::forget(_trace);
 }
@@ -224,95 +199,77 @@ pub unsafe fn trace_code_gen(
 /// Which corpus program a scheduler picks next and which partner it offers,
 /// with the feedback a fuzzing session would give (every 7th mutation
 /// "interesting").
-pub unsafe fn trace_scheduler(ret: *mut string, name: *const string) {
+pub unsafe fn trace_scheduler(ret: Ptr<string>, name: Ptr<string>) {
     rt::scoped!(string, error = string::new());
     let registry = SelectorRegistry::<Program>::instance();
     rt::scoped!(
         UniquePtrProgram,
-        seeds = SelectorRegistry::create(
-            registry,
-            &rt::scoped(SelectionConfig { strategy: string::new_copy(name), params: JsonValue::new() }).0,
-            &raw mut error
+        seeds = registry.create(
+            Ptr::to(&mut rt::scoped(SelectionConfig { strategy: string::new_copy(name), params: JsonValue::new() }).0),
+            error.p()
         )
     );
-    if eq_unique_ptr(seeds, ptr::null_mut()) {
+    if eq_unique_ptr(seeds, Ptr::null()) {
         {
-            rt::temp!(t, string);
-            add_str_copy(t.p(), c"(".as_ptr(), &raw const error);
-            add_string(ret, t.live(), c")\n".as_ptr());
+            rt::object!(string, t = add_str_copy(c"(".p(), error.p()));
+            add_string(ret, t, c")\n".p());
         }
         return;
     }
     rt::scoped!(
         UniquePtrProgram,
-        partners = SelectorRegistry::create(
-            registry,
-            &rt::scoped(SelectionConfig {
-                strategy: string::with_value(c"uniform-partner".as_ptr(), rt::zeroed!(allocator<i8>)),
-                params: JsonValue::new()
-            })
-            .0,
-            &raw mut error
+        partners = registry.create(
+            Ptr::to(
+                &mut rt::scoped(SelectionConfig {
+                    strategy: string::with_value(c"uniform-partner".p(), rt::zeroed!(allocator<i8>)),
+                    params: JsonValue::new()
+                })
+                .0
+            ),
+            error.p()
         )
     );
-    if eq_unique_ptr(partners, ptr::null_mut()) {
+    if eq_unique_ptr(partners, Ptr::null()) {
         {
-            rt::temp!(t, string);
-            add_str_copy(t.p(), c"(".as_ptr(), &raw const error);
-            add_string(ret, t.live(), c")\n".as_ptr());
+            rt::object!(string, t = add_str_copy(c"(".p(), error.p()));
+            add_string(ret, t, c")\n".p());
         }
         return;
     }
     rt::object!(
-        corpus = Corpus::construct(
-            UniquePtrProgram::new_move(&raw mut seeds),
-            UniquePtrProgram::new_move(&raw mut partners)
-        )
+        corpus = Corpus::construct(UniquePtrProgram::new_move(seeds.p()), UniquePtrProgram::new_move(partners.p()))
     );
     for i in 0..CORPUS_PROGRAMS {
-        {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_3, ProgramPtr);
-            string_printf(t.p(), c"let v%d = %d;\n".as_ptr(), rt::va!(i, i));
-            *t_3.p() = Corpus::add(
-                corpus,
-                parse_or_die(t.live(), {
-                    *t_2.p() = string::with_value(c"selftest".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t_2.live()
-                }),
-            );
-            t_3.live();
-        }
+        rt::object!(string, t = string_printf(c"let v%d = %d;\n".p(), rt::va!(i, i)));
+        rt::scoped!(string, t_2 = string::with_value(c"selftest".p(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(ProgramPtr, t_3 = (*corpus).add(parse_or_die(t, t_2.p())));
     }
     let mut rng = Random::new(SEED);
-    *ret = string::new();
+    *ret.m() = string::new();
     let _trace = rt::guard(ret);
     for i in 0..CORPUS_PICKS {
-        rt::scoped!(ProgramPtr, parent = Corpus::pick(corpus, &raw mut rng));
-        if eq_value(parent, ptr::null_mut()) {
+        rt::scoped!(ProgramPtr, parent = corpus.pick(rng.p()));
+        if eq_value_ptrrtcvoid(parent, Ptr::null()) {
             {
-                rt::temp!(t, string);
-                string_printf(t.p(), c"%d\t-\t-\n".as_ptr(), rt::va!(i));
-                string::add_assign(ret, t.live());
+                rt::object!(string, t = string_printf(c"%d\t-\t-\n".p(), rt::va!(i)));
+                ret.add_assign(t);
             }
             continue;
         }
-        rt::scoped!(ProgramPtr, partner = Corpus::pick_partner(corpus, parent.deref(), &raw mut rng));
-        Corpus::on_result(corpus, parent.deref(), i % 7 == 0);
-        {
-            rt::temp!(t, string);
-            string_printf(
-                t.p(),
-                c"%d\t%u\t%u\n".as_ptr(),
+        rt::scoped!(ProgramPtr, partner = corpus.pick_partner(parent.deref(), rng.p()));
+        corpus.on_result(parent.deref(), i % 7 == 0);
+        rt::object!(
+            string,
+            t = string_printf(
+                c"%d\t%u\t%u\n".p(),
                 rt::va!(
                     i,
-                    (*parent.arrow()).id,
-                    if !eq_value(partner, ptr::null_mut()) { (*partner.arrow()).id } else { 0u32 }
-                ),
-            );
-            string::add_assign(ret, t.live());
-        }
+                    parent.arrow().id,
+                    if !eq_value_ptrrtcvoid(partner, Ptr::null()) { partner.arrow().id } else { 0u32 }
+                )
+            )
+        );
+        ret.add_assign(t);
     }
     core::mem::forget(_trace);
 }
@@ -326,14 +283,14 @@ pub unsafe fn trace_scheduler(ret: *mut string, name: *const string) {
 
 pub const OUTPUTS_PER_COMPONENT: i32 = 5;
 
-pub unsafe fn glimpse(ret: *mut string, source: *const string) {
-    *ret = string::new();
+pub unsafe fn glimpse(ret: Ptr<string>, source: Ptr<string>) {
+    *ret.m() = string::new();
     let _out = rt::guard(ret);
-    for c in rt::values(string::begin(source).__i, string::end(source).__i) {
-        if string::size(ret) >= 70 {
+    for c in rt::values(source.begin().__i, source.end().__i) {
+        if ret.size() >= 70 {
             break;
         }
-        string::add_assign_i8(ret, if c as u8 == b'\n' || c == 9 { b' ' as i8 } else { c });
+        ret.add_assign_i8(if c as u8 == b'\n' || c == 9 { b' ' as i8 } else { c });
     }
     core::mem::forget(_out);
 }
@@ -342,146 +299,135 @@ pub unsafe fn glimpse(ret: *mut string, source: *const string) {
 /// of `program`. Returns the tree and the generated statements in `*out`, or
 /// nullptr if the generator produced nothing.
 pub unsafe fn generate_sample(
-    g: *mut Generator,
+    g: Ptr<Generator>,
     i: i32,
-    program: *const Program,
-    generators: *const GeneratorSet,
-    env: *const Environment,
-    out: *mut vector<*mut Statement, allocator<*mut Statement>>,
+    program: Ptr<Program>,
+    generators: Ptr<GeneratorSet>,
+    env: Ptr<Environment>,
+    out: Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>,
 ) -> unique_ptr<Tree, default_delete<Tree>> {
     let mut rng = Random::new(
         SEED.wrapping_add((i as usize).wrapping_mul(7919))
-            .wrapping_add(Program::hash_source(string::to_basic_string_view(Component::name(g as *const Component)))),
+            .wrapping_add(Program::hash_source(g.name().to_basic_string_view())),
     );
-    rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = Program::copy_tree(program));
-    rt::object!(builder = Builder::construct(tree.get(), &raw mut rng));
+    rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = program.copy_tree());
+    rt::object!(builder = Builder::construct(tree.get(), rng.p()));
     for _ in 0..10i32 {
-        let slot = Builder::random_insertion_slot(builder);
-        if !BuilderSlot::valid(&raw const slot) {
+        let slot = builder.random_insertion_slot();
+        if !slot.valid() {
             break;
         }
-        rt::object!(GenContext, ctx = make_gen_context(builder, &raw const slot, generators, env));
-        if !Generator::applicable(g, ctx) {
+        rt::object!(GenContext, ctx = make_gen_context(builder, slot.p(), generators, env));
+        if !g.applicable(ctx) {
             continue;
         }
-        (*ctx).out = out;
-        if FnGenerator::generate(g as *mut FnGenerator, ctx, out) && !vector::empty(out) {
-            Builder::insert_all(builder, &raw const slot, out);
-            return unique_ptr::new_move(&raw mut tree);
+        ctx.m().out = out;
+        if g.cast::<FnGenerator>().generate(ctx, out) && !out.empty() {
+            builder.insert_all(slot.p(), out);
+            return unique_ptr::new_move(tree.p());
         }
         break;
     }
-    unique_ptr::from_mutrtcvoid(ptr::null_mut())
+    unique_ptr::from_ptrrtcvoid(Ptr::null())
 }
 
-pub unsafe fn trace_generator_outputs(ret: *mut string, generators: *const GeneratorSet, env: *const Environment) {
+pub unsafe fn trace_generator_outputs(ret: Ptr<string>, generators: Ptr<GeneratorSet>, env: Ptr<Environment>) {
     rt::scoped!(
-        shared_ptr<Program>,
+        ProgramPtr,
         program = parse_or_die(
-            &rt::scoped(string::with_value(*PROGRAM.p(), rt::zeroed!(allocator<i8>))).0,
-            &rt::scoped(string::with_value(c"selftest".as_ptr(), rt::zeroed!(allocator<i8>))).0
+            Ptr::to(&mut rt::scoped(string::with_value(*PROGRAM.p(), rt::zeroed!(allocator<i8>))).0),
+            Ptr::to(&mut rt::scoped(string::with_value(c"selftest".p(), rt::zeroed!(allocator<i8>))).0)
         )
     );
-    *ret = string::new();
+    *ret.m() = string::new();
     let _trace = rt::guard(ret);
-    let range = GeneratorSet::candidates(generators);
-    for g in rt::values(vector::begin(range).__i, vector::end(range).__i) {
+    let range = generators.candidates();
+    for g in rt::values(range.begin().__i, range.end().__i) {
         for i in 0..OUTPUTS_PER_COMPONENT {
             rt::scoped!(
-                vector<*mut Statement, allocator<*mut Statement>>,
-                out = vector::<*mut Statement, allocator<*mut Statement>>::new()
+                vector<Ptr<Statement>, allocator<Ptr<Statement>>>,
+                out = vector::<Ptr<Statement>, allocator<Ptr<Statement>>>::new()
             );
-            rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = generate_sample(g, i, program.deref(), generators, env, &raw mut out));
+            rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = generate_sample(g, i, program.deref(), generators, env, out.p()));
             let mut result = rt::room!(string);
-            if !eq_unique_ptr(tree, ptr::null_mut()) {
-                print(&raw mut result, Tree::root(tree.arrow()) as *const Node, &PrintOptions::new());
+            if !eq_unique_ptr(tree, Ptr::null()) {
+                print(result.p(), tree.root().cast(), Ptr::to(&mut PrintOptions::new()));
             } else {
-                result = string::with_value(c"noop".as_ptr(), rt::zeroed!(allocator<i8>));
+                result = string::with_value(c"noop".p(), rt::zeroed!(allocator<i8>));
             }
-            let _result = rt::guard(&raw mut result);
-            {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                string_printf(
-                    t_2.p(),
-                    c"%s\t%d\t%016llx\t%s\n".as_ptr(),
-                    rt::va!(
-                        string::c_str_i8(Component::name(g as *const Component)),
-                        i,
-                        Program::hash_source(string::to_basic_string_view(&raw const result)) as u64,
-                        string::c_str_i8({
-                            glimpse(t.p(), &raw const result);
-                            t.live()
-                        })
-                    ),
-                );
-                string::add_assign(ret, t_2.live());
-            }
+            let _result = rt::guard(result.p());
+            let a = g.name().c_str();
+            let a_2 = Program::hash_source(result.to_basic_string_view()) as u64;
+            rt::object!(string, t = glimpse(result.p()));
+            rt::object!(string, t_2 = string_printf(c"%s\t%d\t%016llx\t%s\n".p(), rt::va!(a, i, a_2, t.c_str())));
+            ret.add_assign(t_2);
         }
     }
     core::mem::forget(_trace);
 }
 
 pub unsafe fn trace_mutator_outputs(
-    ret: *mut string,
-    mutators: *const MutatorSet,
-    generators: *const GeneratorSet,
-    env: *const Environment,
+    ret: Ptr<string>,
+    mutators: Ptr<MutatorSet>,
+    generators: Ptr<GeneratorSet>,
+    env: Ptr<Environment>,
 ) {
     rt::scoped!(
-        shared_ptr<Program>,
+        ProgramPtr,
         program = parse_or_die(
-            &rt::scoped(string::with_value(*PROGRAM.p(), rt::zeroed!(allocator<i8>))).0,
-            &rt::scoped(string::with_value(c"selftest".as_ptr(), rt::zeroed!(allocator<i8>))).0
+            Ptr::to(&mut rt::scoped(string::with_value(*PROGRAM.p(), rt::zeroed!(allocator<i8>))).0),
+            Ptr::to(&mut rt::scoped(string::with_value(c"selftest".p(), rt::zeroed!(allocator<i8>))).0)
         )
     );
     rt::scoped!(
-        shared_ptr<Program>,
+        ProgramPtr,
         partner = parse_or_die(
-            &rt::scoped(string::with_value(
-                c"function g(x) { return x * 2; }\nlet q = [g(1), g(2)];\nlet m = new Map([[1, 'a']]);\n".as_ptr(),
-                rt::zeroed!(allocator<i8>)
-            ))
-            .0,
-            &rt::scoped(string::with_value(c"selftest".as_ptr(), rt::zeroed!(allocator<i8>))).0
+            Ptr::to(
+                &mut rt::scoped(string::with_value(
+                    c"function g(x) { return x * 2; }\nlet q = [g(1), g(2)];\nlet m = new Map([[1, 'a']]);\n".p(),
+                    rt::zeroed!(allocator<i8>)
+                ))
+                .0
+            ),
+            Ptr::to(&mut rt::scoped(string::with_value(c"selftest".p(), rt::zeroed!(allocator<i8>))).0)
         )
     );
-    *ret = string::new();
+    *ret.m() = string::new();
     let _trace = rt::guard(ret);
-    let range = MutatorSet::candidates(mutators);
-    for m in rt::values(vector::begin(range).__i, vector::end(range).__i) {
+    let range = mutators.candidates();
+    for m in rt::values(range.begin().__i, range.end().__i) {
         for i in 0..OUTPUTS_PER_COMPONENT {
-            let mut rng = Random::new((SEED + i as usize * 7919).wrapping_add(Program::hash_source(
-                string::to_basic_string_view(Component::name(m as *const Component)),
-            )));
+            let mut rng = Random::new(
+                (SEED + i as usize * 7919).wrapping_add(Program::hash_source(m.name().to_basic_string_view())),
+            );
             rt::scoped!(string, detail = string::new());
-            rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = apply_mutation(m, program.deref(), &rt::scoped(ProgramPtr::from_shared_ptr_copy(partner)).0, &raw mut rng, env, generators, /* rounds= */ 1, &raw mut detail, ptr::null_mut()));
+            rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = apply_mutation(m, program.deref(), Ptr::to(&mut rt::scoped(ProgramPtr::from_shared_ptr_copy_2(partner)).0), rng.p(), env, generators, /* rounds= */ 1, detail.p(), Ptr::null()));
             let mut result = rt::room!(string);
-            if !eq_unique_ptr(tree, ptr::null_mut()) {
-                print(&raw mut result, Tree::root(tree.arrow()) as *const Node, &PrintOptions::new());
+            if !eq_unique_ptr(tree, Ptr::null()) {
+                print(result.p(), tree.root().cast(), Ptr::to(&mut PrintOptions::new()));
             } else {
-                result = string::with_value(c"noop".as_ptr(), rt::zeroed!(allocator<i8>));
+                result = string::with_value(c"noop".p(), rt::zeroed!(allocator<i8>));
             }
-            let _result = rt::guard(&raw mut result);
-            {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                string_printf(
-                    t_2.p(),
-                    c"%s\t%d\t%016llx\t%s\t%s\n".as_ptr(),
+            let _result = rt::guard(result.p());
+            rt::temp!(t, string);
+            rt::object!(
+                string,
+                t_2 = string_printf(
+                    c"%s\t%d\t%016llx\t%s\t%s\n".p(),
                     rt::va!(
-                        string::c_str_i8(Component::name(m as *const Component)),
+                        m.name().c_str(),
                         i,
-                        Program::hash_source(string::to_basic_string_view(&raw const result)) as u64,
-                        string::c_str_i8(&raw const detail),
-                        string::c_str_i8({
-                            glimpse(t.p(), &raw const result);
+                        Program::hash_source(result.to_basic_string_view()) as u64,
+                        detail.c_str(),
+                        ({
+                            glimpse(t.p(), result.p());
                             t.live()
                         })
-                    ),
-                );
-                string::add_assign(ret, t_2.live());
-            }
+                        .c_str()
+                    )
+                )
+            );
+            ret.add_assign(t_2);
         }
     }
     core::mem::forget(_trace);
@@ -490,87 +436,84 @@ pub unsafe fn trace_mutator_outputs(
 // --- golden comparison ------------------------------------------------------
 
 /// Returns the first line that differs, formatted for a FAIL message.
-pub unsafe fn first_difference(ret: *mut string, expected: *const string, actual: *const string) {
+pub unsafe fn first_difference(ret: Ptr<string>, expected: Ptr<string>, actual: Ptr<string>) {
     let mut line: usize = 1;
     let mut i: usize = 0;
-    while i < string::size(expected)
-        && i < string::size(actual)
-        && *string::index(expected, i) == *string::index(actual, i)
-    {
-        if *string::index(expected, i) as u8 == b'\n' {
+    while i < expected.size() && i < actual.size() && *expected.index(i) == *actual.index(i) {
+        if *expected.index(i) as u8 == b'\n' {
             line = line.wrapping_add(1);
         }
         i += 1;
     }
-    let line_at = |ret: *mut string, s: *const string, pos: usize| {
-        let mut start = string::rfind_2(s, b'\n' as i8, if pos == 0 { 0 } else { pos - 1 });
+    let line_at = |ret: Ptr<string>, s: Ptr<string>, pos: usize| {
+        let mut start = s.rfind_2(b'\n' as i8, if pos == 0 { 0 } else { pos - 1 });
         start = if start == usize::MAX { 0 } else { start.wrapping_add(1) };
-        let end = string::find_2(s, b'\n' as i8, pos);
-        string::substr(ret, s, start, (if end == usize::MAX { string::size(s) } else { end }).wrapping_sub(start));
+        let end = s.find_2(b'\n' as i8, pos);
+        s.substr(ret, start, (if end == usize::MAX { s.size() } else { end }).wrapping_sub(start));
     };
-    {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        string_printf(
-            ret,
-            c"first difference at line %zu: golden '%s', now '%s'".as_ptr(),
-            rt::va!(
-                line,
-                string::c_str_i8({
-                    line_at(t.p(), expected, i);
-                    t.live()
-                }),
-                string::c_str_i8({
-                    line_at(t_2.p(), actual, i);
-                    t_2.live()
-                })
-            ),
-        );
-    }
+    rt::temp!(t, string);
+    rt::temp!(t_2, string);
+    string_printf(
+        ret,
+        c"first difference at line %zu: golden '%s', now '%s'".p(),
+        rt::va!(
+            line,
+            ({
+                line_at(t.p(), expected, i);
+                t.live()
+            })
+            .c_str(),
+            ({
+                line_at(t_2.p(), actual, i);
+                t_2.live()
+            })
+            .c_str()
+        ),
+    );
 }
 
 /// Removes the spaces and tabs at the end of each line. Gerrit marks trailing
 /// whitespace, so the golden files must not have it.
-pub unsafe fn strip_trailing_whitespace(ret: *mut string, text: *const string) {
-    *ret = string::new();
+pub unsafe fn strip_trailing_whitespace(ret: Ptr<string>, text: Ptr<string>) {
+    *ret.m() = string::new();
     let _out = rt::guard(ret);
-    string::reserve(ret, string::size(text));
+    ret.reserve(text.size());
     let mut start: usize = 0;
-    while start < string::size(text) {
-        let newline = string::find_2(text, b'\n' as i8, start);
-        let end: usize = if newline == usize::MAX { string::size(text) } else { newline };
+    while start < text.size() {
+        let newline = text.find_2(b'\n' as i8, start);
+        let end: usize = if newline == usize::MAX { text.size() } else { newline };
         let mut last = end;
-        while last > start && (*string::index(text, last - 1) as u8 == b' ' || *string::index(text, last - 1) == 9) {
+        while last > start && (*text.index(last - 1) as u8 == b' ' || *text.index(last - 1) == 9) {
             last -= 1;
         }
-        string::append_with_pos(ret, text, start, last.wrapping_sub(start));
+        ret.append_with_pos(text, start, last.wrapping_sub(start));
         if newline == usize::MAX {
             break;
         }
-        string::add_assign_i8(ret, b'\n' as i8);
+        ret.add_assign_i8(b'\n' as i8);
         start = newline.wrapping_add(1);
     }
     core::mem::forget(_out);
 }
 
 pub unsafe fn compare_or_write(
-    checker: *mut Checker,
-    check_name: *const string,
-    path: *const string,
-    raw_trace: *const string,
+    checker: Ptr<Checker>,
+    check_name: Ptr<string>,
+    path: Ptr<string>,
+    raw_trace: Ptr<string>,
     write_golden: bool,
 ) {
     rt::object!(string, trace = strip_trailing_whitespace(raw_trace));
     rt::scoped!(string, error = string::new());
     if write_golden {
-        let ok = write_string_to_file(path, string::to_basic_string_view(trace), &raw mut error);
+        let ok = write_string_to_file(path, trace.to_basic_string_view(), error.p());
         {
             rt::temp!(t, string);
-            Checker::check(checker, string::c_str_i8(check_name), ok, {
+            checker.check(check_name.c_str(), ok, {
                 if ok {
-                    add_str_copy(t.p(), c"written: ".as_ptr(), path);
+                    add_str_copy(t.p(), c"written: ".p(), path);
                 } else {
-                    *t.p() = string::new_copy(&raw const error);
+                    *t.p().m() = string::new_copy(error.p());
                 }
                 t.live()
             });
@@ -578,122 +521,80 @@ pub unsafe fn compare_or_write(
         return;
     }
     rt::scoped!(string, golden = string::new());
-    if !read_file_to_string(path, &raw mut golden, &raw mut error) {
+    if !read_file_to_string(path, golden.p(), error.p()) {
         {
-            rt::temp!(t, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            Checker::check(checker, string::c_str_i8(check_name), false, {
-                add_string(
-                    t_2.p(),
-                    {
-                        add_string_string_copy(
-                            t_3.p(),
-                            {
-                                add_string(
-                                    t_4.p(),
-                                    {
-                                        add_str_copy(t.p(), c"cannot read ".as_ptr(), path);
-                                        t.live()
-                                    },
-                                    c" (".as_ptr(),
-                                );
-                                t_4.live()
-                            },
-                            &raw const error,
-                        );
-                        t_3.live()
-                    },
-                    c"); --write-golden creates it".as_ptr(),
-                );
-                t_2.live()
-            });
+            let a = check_name.c_str();
+            rt::object!(string, t = add_str_copy(c"cannot read ".p(), path));
+            rt::object!(string, t_4 = add_string(t, c" (".p()));
+            rt::object!(string, t_3 = add_string_string_copy(t_4, error.p()));
+            rt::object!(string, t_2 = add_string(t_3, c"); --write-golden creates it".p()));
+            checker.check(a, false, t_2);
         }
         return;
     }
-    if eq(&raw const golden, trace) {
-        let lines = count::<_, *const i8>(string::begin(trace), string::end(trace), &(b'\n' as i8)) as usize;
+    if eq(golden.p(), trace) {
+        let lines = count::<_, Ptr<i8>>(trace.begin(), trace.end(), Ptr::to(&mut (b'\n' as i8))) as usize;
         {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            Checker::check(checker, string::c_str_i8(check_name), true, {
-                string_printf(
-                    t_2.p(),
-                    c"%zu picks identical to %s".as_ptr(),
-                    rt::va!(
-                        lines,
-                        string::c_str_i8({
-                            base_name(t.p(), path);
-                            t.live()
-                        })
-                    ),
-                );
-                t_2.live()
-            });
+            let a = check_name.c_str();
+            rt::object!(string, t = base_name(path));
+            rt::object!(string, t_2 = string_printf(c"%zu picks identical to %s".p(), rt::va!(lines, t.c_str())));
+            checker.check(a, true, t_2);
         }
         return;
     }
-    {
-        rt::temp!(t, string);
-        Checker::check(checker, string::c_str_i8(check_name), false, {
-            first_difference(t.p(), &raw const golden, trace);
-            t.live()
-        });
-    }
+    let a = check_name.c_str();
+    rt::object!(string, t = first_difference(golden.p(), trace));
+    checker.check(a, false, t);
 }
 
-/// Parses a JSON `selection` block the way FuzzConfig::Load does and runs the
+/// Parses a JSON `selection` block the way FuzzConfig::load does and runs the
 /// startup validation. Returns the error message ("" when accepted).
-pub unsafe fn selection_error(ret: *mut string, selection_json: *const string) {
+pub unsafe fn selection_error(ret: Ptr<string>, selection_json: Ptr<string>) {
     let mut text = rt::room!(string);
     {
-        rt::temp!(t, string);
-        add_str_copy(t.p(), c"{\"selection\": ".as_ptr(), selection_json);
-        add_string(&raw mut text, t.live(), c"}".as_ptr());
+        rt::object!(string, t = add_str_copy(c"{\"selection\": ".p(), selection_json));
+        add_string(text.p(), t, c"}".p());
     }
-    let _text = rt::guard(&raw mut text);
+    let _text = rt::guard(text.p());
     rt::scoped!(JsonValue, json = JsonValue::new());
     rt::scoped!(string, error = string::new());
-    if !JsonValue::parse(string::to_basic_string_view(&raw const text), &raw mut json, &raw mut error) {
-        add_str_copy(ret, c"test bug, invalid JSON: ".as_ptr(), &raw const error);
+    if !JsonValue::parse(text.to_basic_string_view(), json.p(), error.p()) {
+        add_str_copy(ret, c"test bug, invalid JSON: ".p(), error.p());
         return;
     }
     rt::object!(config = FuzzConfig::construct());
     // The JSON part of the real loader, then the startup validation that
-    // Load() runs last.
-    if !FuzzConfig::load_json_for_test(&raw const json, config, &raw mut error) {
-        *ret = string::new_move(&raw mut error);
+    // load() runs last.
+    if !FuzzConfig::load_json_for_test(json.p(), config, error.p()) {
+        *ret.m() = string::new_move(error.p());
         return;
     }
-    *ret = if FuzzConfig::validate_selection(&raw const (*config).selection, &raw mut error) {
-        string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))
+    *ret.m() = if FuzzConfig::validate_selection(config.selection.p(), error.p()) {
+        string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>))
     } else {
-        string::new_copy(&raw const error)
+        string::new_copy(error.p())
     };
 }
 
-pub unsafe fn check_config_errors(checker: *mut Checker) {
+pub unsafe fn check_config_errors(checker: Ptr<Checker>) {
     for c in rt::each_in(CHECK_CONFIG_ERRORS_CASES.p()) {
         rt::object!(
             string,
-            error = selection_error(&rt::scoped(string::with_value((*c).json, rt::zeroed!(allocator<i8>))).0)
+            error = selection_error(Ptr::to(&mut rt::scoped(string::with_value(c.json, rt::zeroed!(allocator<i8>))).0))
         );
-        let ok: bool = if (*c).accepted {
-            string::empty(error)
-        } else {
-            !string::empty(error) && string::find_str(error, (*c).expect, 0) != usize::MAX
-        };
-        Checker::check(
-            checker,
-            (*c).name,
+        let ok: bool =
+            if c.accepted { error.empty() } else { !error.empty() && error.find_str(c.expect, 0) != usize::MAX };
+        checker.check(
+            c.name,
             ok,
-            &rt::scoped(if string::empty(error) {
-                string::with_value(c"accepted".as_ptr(), rt::zeroed!(allocator<i8>))
-            } else {
-                string::new_copy(error)
-            })
-            .0,
+            Ptr::to(
+                &mut rt::scoped(if error.empty() {
+                    string::with_value(c"accepted".p(), rt::zeroed!(allocator<i8>))
+                } else {
+                    string::new_copy(error)
+                })
+                .0,
+            ),
         );
     }
 }
@@ -701,213 +602,177 @@ pub unsafe fn check_config_errors(checker: *mut Checker) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CheckConfigErrorsCase {
-    pub name: *const i8,
-    pub json: *const i8,
+    pub name: Ptr<i8>,
+    pub json: Ptr<i8>,
     pub accepted: bool,
     /// substring of the error message
-    pub expect: *const i8,
+    pub expect: Ptr<i8>,
 }
 
-pub static CHECK_CONFIG_ERRORS_CASES: rt::Const<[CheckConfigErrorsCase; 9]> = rt::Const::new([CheckConfigErrorsCase { name: c"selection: default block is accepted".as_ptr(), json: c"{}".as_ptr(), accepted: true, expect: rt::EMPTY.as_ptr() }, CheckConfigErrorsCase { name: c"selection: all built-in strategies with parameters are accepted".as_ptr(), json: c"{\"seeds\": {\"strategy\": \"recency\", \"params\": {\"recent_share\": 0.3}},\n             \"partners\": {\"strategy\": \"uniform-partner\", \"params\": {\"tries\": 2}},\n             \"mutators\": {\"strategy\": \"weighted\", \"params\": {\"weights\": {\"Splice\": 4, \"Reorder\": 0}}},\n             \"generators\": {\"strategy\": \"weighted\", \"params\": {\"weights\": {\"JitOptimize\": 10}}}}".as_ptr(), accepted: true, expect: rt::EMPTY.as_ptr() }, CheckConfigErrorsCase { name: c"selection: unknown strategy is an error".as_ptr(), json: c"{\"seeds\": {\"strategy\": \"ml-magic\"}}".as_ptr(), accepted: false, expect: c"unknown selection strategy 'ml-magic'".as_ptr() }, CheckConfigErrorsCase { name: c"selection: unknown parameter is an error".as_ptr(), json: c"{\"seeds\": {\"strategy\": \"tournament\", \"params\": {\"sizes\": 3}}}".as_ptr(), accepted: false, expect: c"unknown parameter 'sizes'".as_ptr() }, CheckConfigErrorsCase { name: c"selection: wrong parameter type is an error".as_ptr(), json: c"{\"partners\": {\"strategy\": \"uniform-partner\", \"params\": {\"tries\": \"four\"}}}".as_ptr(), accepted: false, expect: c"must be a number".as_ptr() }, CheckConfigErrorsCase { name: c"selection: unknown mutator in weights is an error".as_ptr(), json: c"{\"mutators\": {\"strategy\": \"weighted\", \"params\": {\"weights\": {\"Splicer\": 4}}}}".as_ptr(), accepted: false, expect: c"unknown mutator in weights: Splicer".as_ptr() }, CheckConfigErrorsCase { name: c"selection: unknown generator in weights is an error".as_ptr(), json: c"{\"generators\": {\"params\": {\"weights\": {\"JitOptimise\": 1}}}}".as_ptr(), accepted: false, expect: c"unknown generator in weights: JitOptimise".as_ptr() }, CheckConfigErrorsCase { name: c"selection: a parameter the strategy does not take is an error".as_ptr(), json: c"{\"mutators\": {\"strategy\": \"weighted\", \"params\": {\"tries\": 1}}}".as_ptr(), accepted: false, expect: c"unknown parameter 'tries'".as_ptr() }, CheckConfigErrorsCase { name: c"selection: a weight that is not a number is an error".as_ptr(), json: c"{\"mutators\": {\"strategy\": \"weighted\", \"params\": {\"weights\": {\"Splice\": \"many\"}}}}".as_ptr(), accepted: false, expect: c"weight of 'Splice' must be a non-negative number".as_ptr() }]);
+pub static CHECK_CONFIG_ERRORS_CASES: rt::Const<[CheckConfigErrorsCase; 9]> = rt::Const::new([CheckConfigErrorsCase { name: Ptr::new(c"selection: default block is accepted".as_ptr()), json: Ptr::new(c"{}".as_ptr()), accepted: true, expect: Ptr::new(rt::EMPTY.as_ptr()) }, CheckConfigErrorsCase { name: Ptr::new(c"selection: all built-in strategies with parameters are accepted".as_ptr()), json: Ptr::new(c"{\"seeds\": {\"strategy\": \"recency\", \"params\": {\"recent_share\": 0.3}},\n             \"partners\": {\"strategy\": \"uniform-partner\", \"params\": {\"tries\": 2}},\n             \"mutators\": {\"strategy\": \"weighted\", \"params\": {\"weights\": {\"Splice\": 4, \"Reorder\": 0}}},\n             \"generators\": {\"strategy\": \"weighted\", \"params\": {\"weights\": {\"JitOptimize\": 10}}}}".as_ptr()), accepted: true, expect: Ptr::new(rt::EMPTY.as_ptr()) }, CheckConfigErrorsCase { name: Ptr::new(c"selection: unknown strategy is an error".as_ptr()), json: Ptr::new(c"{\"seeds\": {\"strategy\": \"ml-magic\"}}".as_ptr()), accepted: false, expect: Ptr::new(c"unknown selection strategy 'ml-magic'".as_ptr()) }, CheckConfigErrorsCase { name: Ptr::new(c"selection: unknown parameter is an error".as_ptr()), json: Ptr::new(c"{\"seeds\": {\"strategy\": \"tournament\", \"params\": {\"sizes\": 3}}}".as_ptr()), accepted: false, expect: Ptr::new(c"unknown parameter 'sizes'".as_ptr()) }, CheckConfigErrorsCase { name: Ptr::new(c"selection: wrong parameter type is an error".as_ptr()), json: Ptr::new(c"{\"partners\": {\"strategy\": \"uniform-partner\", \"params\": {\"tries\": \"four\"}}}".as_ptr()), accepted: false, expect: Ptr::new(c"must be a number".as_ptr()) }, CheckConfigErrorsCase { name: Ptr::new(c"selection: unknown mutator in weights is an error".as_ptr()), json: Ptr::new(c"{\"mutators\": {\"strategy\": \"weighted\", \"params\": {\"weights\": {\"Splicer\": 4}}}}".as_ptr()), accepted: false, expect: Ptr::new(c"unknown mutator in weights: Splicer".as_ptr()) }, CheckConfigErrorsCase { name: Ptr::new(c"selection: unknown generator in weights is an error".as_ptr()), json: Ptr::new(c"{\"generators\": {\"params\": {\"weights\": {\"JitOptimise\": 1}}}}".as_ptr()), accepted: false, expect: Ptr::new(c"unknown generator in weights: JitOptimise".as_ptr()) }, CheckConfigErrorsCase { name: Ptr::new(c"selection: a parameter the strategy does not take is an error".as_ptr()), json: Ptr::new(c"{\"mutators\": {\"strategy\": \"weighted\", \"params\": {\"tries\": 1}}}".as_ptr()), accepted: false, expect: Ptr::new(c"unknown parameter 'tries'".as_ptr()) }, CheckConfigErrorsCase { name: Ptr::new(c"selection: a weight that is not a number is an error".as_ptr()), json: Ptr::new(c"{\"mutators\": {\"strategy\": \"weighted\", \"params\": {\"weights\": {\"Splice\": \"many\"}}}}".as_ptr()), accepted: false, expect: Ptr::new(c"weight of 'Splice' must be a non-negative number".as_ptr()) }]);
 
 /// The "stages" block: parameters land in the right fields, the block wins
 /// over the flat keys, and mistakes are reported.
-pub unsafe fn check_stage_config(checker: *mut Checker) {
-    let load = |ret: *mut string, text: *const string, config: *mut FuzzConfig| {
+pub unsafe fn check_stage_config(checker: Ptr<Checker>) {
+    let load = |ret: Ptr<string>, text: Ptr<string>, config: Ptr<FuzzConfig>| {
         rt::scoped!(JsonValue, json = JsonValue::new());
         rt::scoped!(string, error = string::new());
-        if !JsonValue::parse(string::to_basic_string_view(text), &raw mut json, &raw mut error) {
-            add_str_copy(ret, c"test bug, invalid JSON: ".as_ptr(), &raw const error);
+        if !JsonValue::parse(text.to_basic_string_view(), json.p(), error.p()) {
+            add_str_copy(ret, c"test bug, invalid JSON: ".p(), error.p());
             return;
         }
-        *ret = if FuzzConfig::load_json_for_test(&raw const json, config, &raw mut error) {
-            string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))
+        *ret.m() = if FuzzConfig::load_json_for_test(json.p(), config, error.p()) {
+            string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>))
         } else {
-            string::new_copy(&raw const error)
+            string::new_copy(error.p())
         };
     };
     {
         rt::object!(config = FuzzConfig::construct());
         let mut error = rt::room!(string);
-        load(&raw mut error, &rt::scoped(string::with_value(c"{\"consecutive_mutations\": 9,\n                \"stages\": {\"prefix\": {\"min_values\": 3, \"extra_values\": 1, \"from_scratch\": false},\n                           \"mutate\": {\"consecutive\": 2, \"rounds\": 1, \"scratch_codegen\": 2, \"log\": \"events\",\n                                      \"capture\": {\"on\": \"timeout,invalid\", \"mutators\": [\"Input\"], \"max\": 3}},\n                           \"check\": {\"min_reruns\": 2, \"max_reruns\": 8, \"capture\": {\"on\": [\"flaky\"]}},\n                           \"minimize\": {\"enabled\": false, \"max_tests\": 12},\n                           \"publish\": {\"save_corpus\": false, \"stats\": false}}}".as_ptr(), rt::zeroed!(allocator<i8>))).0, config);
-        let _error = rt::guard(&raw mut error);
+        load(error.p(), Ptr::to(&mut rt::scoped(string::with_value(c"{\"consecutive_mutations\": 9,\n                \"stages\": {\"prefix\": {\"min_values\": 3, \"extra_values\": 1, \"from_scratch\": false},\n                           \"mutate\": {\"consecutive\": 2, \"rounds\": 1, \"scratch_codegen\": 2, \"log\": \"events\",\n                                      \"capture\": {\"on\": \"timeout,invalid\", \"mutators\": [\"Input\"], \"max\": 3}},\n                           \"check\": {\"min_reruns\": 2, \"max_reruns\": 8, \"capture\": {\"on\": [\"flaky\"]}},\n                           \"minimize\": {\"enabled\": false, \"max_tests\": 12},\n                           \"publish\": {\"save_corpus\": false, \"stats\": false}}}".p(), rt::zeroed!(allocator<i8>))).0), config);
+        let _error = rt::guard(error.p());
         let mut ok: bool = {
             rt::temp!(t, [string; 1]);
             rt::temp!(t_2, vector<string, allocator<string>>);
-            string::empty(&raw const error)
-                && (*config).prefix_min_values == 3
-                && (*config).prefix_extra_values == 1
-                && !(*config).prefix_from_scratch
-                && (*config).consecutive_mutations == 2
-                && (*config).mutation_rounds == 1
-                && (*config).scratch_codegen_links == 2
-                && (*FuzzConfig::stage_mut(config, Stage::Mutate)).events
-                && vector::size(&raw const (*FuzzConfig::stage_mut(config, Stage::Mutate)).capture.on) == 2
-                && eq_string(&raw const (*FuzzConfig::stage_mut(config, Stage::Mutate)).capture.mutators, {
-                    *t.p() = [string::with_value(c"Input".as_ptr(), rt::zeroed!(allocator<i8>))];
-                    *t_2.p() = vector::from_initializer_list_initializer_list(initializer_list::<string>::of(t.live()));
+            error.empty()
+                && config.prefix_min_values == 3
+                && config.prefix_extra_values == 1
+                && !config.prefix_from_scratch
+                && config.consecutive_mutations == 2
+                && config.mutation_rounds == 1
+                && config.scratch_codegen_links == 2
+                && config.stage_mut(Stage::Mutate).events
+                && config.stage_mut(Stage::Mutate).capture.on.size() == 2
+                && eq_2(config.stage_mut(Stage::Mutate).capture.mutators.p(), {
+                    *t.p().m() = [string::with_value(c"Input".p(), rt::zeroed!(allocator<i8>))];
+                    *t_2.p().m() =
+                        vector::from_initializer_list_initializer_list(initializer_list::<string>::of(t.live().raw()));
                     t_2.live()
                 })
-                && (*FuzzConfig::stage_mut(config, Stage::Mutate)).capture.max == 3
-                && (*config).min_reruns == 2
-                && (*config).max_reruns == 8
-                && CaptureRule::matches(
-                    &raw const (*FuzzConfig::stage_mut(config, Stage::Check)).capture,
+                && config.stage_mut(Stage::Mutate).capture.max == 3
+                && config.min_reruns == 2
+                && config.max_reruns == 8
+                && config.stage_mut(Stage::Check).capture.matches(
                     CaptureTrigger::Flaky,
-                    string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
+                    string_view { __data: Ptr::new(rt::EMPTY.as_ptr()), __size: 0, _of: PhantomData },
                 )
-                && !(*config).minimize
-                && (*config).minimizer.max_tests == 12
-                && !(*config).save_corpus
-                && !(*FuzzConfig::stage_mut(config, Stage::Publish)).stats
+                && !config.minimize
+                && config.minimizer.max_tests == 12
+                && !config.save_corpus
+                && !config.stage_mut(Stage::Publish).stats
         };
-        Checker::check(
-            checker,
-            c"stages: block sets the stage parameters and wins over flat keys".as_ptr(),
+        checker.check(
+            c"stages: block sets the stage parameters and wins over flat keys".p(),
             ok,
-            &rt::scoped(if string::empty(&raw const error) {
-                string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))
-            } else {
-                string::new_copy(&raw const error)
-            })
-            .0,
+            Ptr::to(
+                &mut rt::scoped(if error.empty() {
+                    string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>))
+                } else {
+                    string::new_copy(error.p())
+                })
+                .0,
+            ),
         );
         // The block round-trips through to_json (what the start event records).
         rt::scoped!(JsonValue, again = JsonValue::new());
         rt::scoped!(string, parse_error = string::new());
         let round_trip: bool = {
-            rt::temp!(t, string);
-            FuzzConfig::to_json(t.p(), config, FuzzConfigDetail::Compact);
-            JsonValue::parse(string::to_basic_string_view(t.live()), &raw mut again, &raw mut parse_error)
-                && JsonValue::get_int(
-                    JsonValue::get(
-                        JsonValue::get(&raw const again, string_view::of(c"stages")),
-                        string_view::of(c"mutate"),
-                    ),
-                    string_view::of(c"consecutive"),
-                    0,
-                ) == 2
-                && JsonValue::get_int(
-                    JsonValue::get(
-                        JsonValue::get(&raw const again, string_view::of(c"stages")),
-                        string_view::of(c"mutate"),
-                    ),
-                    string_view::of(c"scratch_codegen"),
-                    0,
-                ) == 2
-                && !JsonValue::get_bool(
-                    JsonValue::get(
-                        JsonValue::get(&raw const again, string_view::of(c"stages")),
-                        string_view::of(c"prefix"),
-                    ),
-                    string_view::of(c"from_scratch"),
-                    true,
-                )
-                && JsonValue::is_array(JsonValue::get(
-                    JsonValue::get(
-                        JsonValue::get(
-                            JsonValue::get(&raw const again, string_view::of(c"stages")),
-                            string_view::of(c"mutate"),
-                        ),
-                        string_view::of(c"capture"),
-                    ),
-                    string_view::of(c"on"),
-                ))
-                && !JsonValue::get_bool(
-                    JsonValue::get(
-                        JsonValue::get(&raw const again, string_view::of(c"stages")),
-                        string_view::of(c"minimize"),
-                    ),
-                    string_view::of(c"enabled"),
-                    true,
-                )
+            rt::object!(string, t = config.to_json(FuzzConfigDetail::Compact));
+            JsonValue::parse(t.to_basic_string_view(), again.p(), parse_error.p())
+                && again
+                    .get(string_view::of(c"stages"))
+                    .get(string_view::of(c"mutate"))
+                    .get_int(string_view::of(c"consecutive"), 0)
+                    == 2
+                && again
+                    .get(string_view::of(c"stages"))
+                    .get(string_view::of(c"mutate"))
+                    .get_int(string_view::of(c"scratch_codegen"), 0)
+                    == 2
+                && !again
+                    .get(string_view::of(c"stages"))
+                    .get(string_view::of(c"prefix"))
+                    .get_bool(string_view::of(c"from_scratch"), true)
+                && again
+                    .get(string_view::of(c"stages"))
+                    .get(string_view::of(c"mutate"))
+                    .get(string_view::of(c"capture"))
+                    .get(string_view::of(c"on"))
+                    .is_array()
+                && !again
+                    .get(string_view::of(c"stages"))
+                    .get(string_view::of(c"minimize"))
+                    .get_bool(string_view::of(c"enabled"), true)
         };
-        Checker::check(
-            checker,
-            c"stages: block round-trips through the recorded configuration".as_ptr(),
-            round_trip,
-            &raw const parse_error,
-        );
+        checker.check(c"stages: block round-trips through the recorded configuration".p(), round_trip, parse_error.p());
     }
     for c in rt::each_in(CHECK_STAGE_CONFIG_CASES.p()) {
         rt::object!(config = FuzzConfig::construct());
         let mut error = rt::room!(string);
-        load(&raw mut error, &rt::scoped(string::with_value((*c).json, rt::zeroed!(allocator<i8>))).0, config);
-        let _error = rt::guard(&raw mut error);
-        Checker::check(
-            checker,
-            (*c).name,
-            !string::empty(&raw const error) && string::find_str(&raw const error, (*c).expect, 0) != usize::MAX,
-            &raw const error,
-        );
+        load(error.p(), Ptr::to(&mut rt::scoped(string::with_value(c.json, rt::zeroed!(allocator<i8>))).0), config);
+        let _error = rt::guard(error.p());
+        checker.check(c.name, !error.empty() && error.find_str(c.expect, 0) != usize::MAX, error.p());
     }
     // The flag form of a capture rule.
-    {
-        let mut stage = Stage::Pick;
-        rt::scoped!(CaptureRule, rule = CaptureRule::new());
-        rt::scoped!(string, error = string::new());
-        let mut ok = CaptureRule::from_flag(
-            string_view::of(c"mutate:timeout,crash:Splice,Combine:7"),
-            &raw mut stage,
-            &raw mut rule,
-            &raw mut error,
-        ) && matches!(stage, Stage::Mutate)
-            && vector::size(&raw const rule.on) == 2
-            && vector::<string, allocator<string>>::size_string(&raw const rule.mutators) == 2
-            && rule.max == 7
-            && CaptureRule::matches(&raw const rule, CaptureTrigger::Crash, string_view::of(c"Combine"))
-            && !CaptureRule::matches(&raw const rule, CaptureTrigger::Crash, string_view::of(c"Input"));
-        Checker::check(checker, c"stages: --capture rule parses".as_ptr(), ok, &raw const error);
-        ok =
-            !CaptureRule::from_flag(string_view::of(c"publish:timeout"), &raw mut stage, &raw mut rule, &raw mut error)
-                && string::find_str(&raw const error, c"does not apply".as_ptr(), 0) != usize::MAX;
-        Checker::check(
-            checker,
-            c"stages: --capture with an inapplicable trigger is an error".as_ptr(),
-            ok,
-            &raw const error,
-        );
-    }
+    let mut stage = Stage::Pick;
+    rt::scoped!(CaptureRule, rule = CaptureRule::new());
+    rt::scoped!(string, error = string::new());
+    let mut ok = CaptureRule::from_flag(
+        string_view::of(c"mutate:timeout,crash:Splice,Combine:7"),
+        stage.p(),
+        rule.p(),
+        error.p(),
+    ) && matches!(stage, Stage::Mutate)
+        && rule.on.size() == 2
+        && rule.mutators.size() == 2
+        && rule.max == 7
+        && rule.matches(CaptureTrigger::Crash, string_view::of(c"Combine"))
+        && !rule.matches(CaptureTrigger::Crash, string_view::of(c"Input"));
+    checker.check(c"stages: --capture rule parses".p(), ok, error.p());
+    ok = !CaptureRule::from_flag(string_view::of(c"publish:timeout"), stage.p(), rule.p(), error.p())
+        && error.find_str(c"does not apply".p(), 0) != usize::MAX;
+    checker.check(c"stages: --capture with an inapplicable trigger is an error".p(), ok, error.p());
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CheckStageConfigCase {
-    pub name: *const i8,
-    pub json: *const i8,
-    pub expect: *const i8,
+    pub name: Ptr<i8>,
+    pub json: Ptr<i8>,
+    pub expect: Ptr<i8>,
 }
 
 pub static CHECK_STAGE_CONFIG_CASES: rt::Const<[CheckStageConfigCase; 6]> = rt::Const::new([
     CheckStageConfigCase {
-        name: c"stages: unknown stage is an error".as_ptr(),
-        json: c"{\"stages\": {\"mutat\": {}}}".as_ptr(),
-        expect: c"unknown stage \"mutat\"".as_ptr(),
+        name: Ptr::new(c"stages: unknown stage is an error".as_ptr()),
+        json: Ptr::new(c"{\"stages\": {\"mutat\": {}}}".as_ptr()),
+        expect: Ptr::new(c"unknown stage \"mutat\"".as_ptr()),
     },
     CheckStageConfigCase {
-        name: c"stages: unknown key is an error".as_ptr(),
-        json: c"{\"stages\": {\"mutate\": {\"consecutiv\": 3}}}".as_ptr(),
-        expect: c"unknown key \"consecutiv\" in stages.mutate".as_ptr(),
+        name: Ptr::new(c"stages: unknown key is an error".as_ptr()),
+        json: Ptr::new(c"{\"stages\": {\"mutate\": {\"consecutiv\": 3}}}".as_ptr()),
+        expect: Ptr::new(c"unknown key \"consecutiv\" in stages.mutate".as_ptr()),
     },
     CheckStageConfigCase {
-        name: c"stages: trigger that does not apply is an error".as_ptr(),
-        json: c"{\"stages\": {\"check\": {\"capture\": {\"on\": [\"interesting\"]}}}}".as_ptr(),
-        expect: c"does not apply to the check stage".as_ptr(),
+        name: Ptr::new(c"stages: trigger that does not apply is an error".as_ptr()),
+        json: Ptr::new(c"{\"stages\": {\"check\": {\"capture\": {\"on\": [\"interesting\"]}}}}".as_ptr()),
+        expect: Ptr::new(c"does not apply to the check stage".as_ptr()),
     },
     CheckStageConfigCase {
-        name: c"stages: bad log value is an error".as_ptr(),
-        json: c"{\"stages\": {\"minimize\": {\"log\": \"verbose\"}}}".as_ptr(),
-        expect: c"log must be \"events\" or \"off\"".as_ptr(),
+        name: Ptr::new(c"stages: bad log value is an error".as_ptr()),
+        json: Ptr::new(c"{\"stages\": {\"minimize\": {\"log\": \"verbose\"}}}".as_ptr()),
+        expect: Ptr::new(c"log must be \"events\" or \"off\"".as_ptr()),
     },
     CheckStageConfigCase {
-        name: c"stages: capture.mutators outside mutate is an error".as_ptr(),
-        json: c"{\"stages\": {\"pick\": {\"capture\": {\"mutators\": [\"Splice\"]}}}}".as_ptr(),
-        expect: c"only applies to the mutate stage".as_ptr(),
+        name: Ptr::new(c"stages: capture.mutators outside mutate is an error".as_ptr()),
+        json: Ptr::new(c"{\"stages\": {\"pick\": {\"capture\": {\"mutators\": [\"Splice\"]}}}}".as_ptr()),
+        expect: Ptr::new(c"only applies to the mutate stage".as_ptr()),
     },
     CheckStageConfigCase {
-        name: c"stages: unknown trigger is an error".as_ptr(),
-        json: c"{\"stages\": {\"mutate\": {\"capture\": {\"on\": [\"slow\"]}}}}".as_ptr(),
-        expect: c"unknown capture trigger 'slow'".as_ptr(),
+        name: Ptr::new(c"stages: unknown trigger is an error".as_ptr()),
+        json: Ptr::new(c"{\"stages\": {\"mutate\": {\"capture\": {\"on\": [\"slow\"]}}}}".as_ptr()),
+        expect: Ptr::new(c"unknown capture trigger 'slow'".as_ptr()),
     },
 ]);
 
@@ -923,327 +788,247 @@ pub struct FakeComponent {
 
 impl FakeComponent {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).label = string::new();
-        (*this).base = 1.0;
-        (*this).counters = ComponentStats::new();
+    pub unsafe fn construct(&self) {
+        self.m().label = string::new();
+        self.m().base = 1.0;
+        self.m().counters = ComponentStats::new();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).label); }
+    pub unsafe fn destroy(&self) { self.label.destroy(); }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> *const string { &raw const (*this).label }
+    pub unsafe fn name(&self) -> Ptr<string> { self.label.p() }
 
     #[inline]
-    pub unsafe fn weight(this: *const Self) -> f64 { (*this).base }
+    pub unsafe fn weight(&self) -> f64 { self.base }
 
     #[inline]
-    pub unsafe fn stats(this: *mut Self) -> *mut ComponentStats { &raw mut (*this).counters }
+    pub unsafe fn stats(&self) -> Ptr<ComponentStats> { self.counters.p() }
 }
 
 impl rt::Destroy for FakeComponent {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FakeComponent) { FakeComponent::destroy(this) }
+    unsafe fn destroy(this: *mut FakeComponent) { FakeComponent::destroy(&*this) }
 }
 
-rt::forward!(FakeComponent as Weight: weight(this: *const Self) -> f64 = Self::weight);
-
-pub unsafe fn check_adaptive_window(checker: *mut Checker) {
+pub unsafe fn check_adaptive_window(checker: Ptr<Checker>) {
     let mut settings = AdaptiveSelectorSettings::<FakeComponent>::new();
     settings.prior_executions = 1e01;
     rt::object!(
         selector = AdaptiveSelector::<FakeComponent>::construct(
-            &mut rt::scoped(string::with_value(c"component".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            &mut rt::scoped(VectorStringPairF64::new()).0,
-            &raw const settings
+            Ptr::to(&mut rt::scoped(string::with_value(c"component".p(), rt::zeroed!(allocator<i8>))).0),
+            Ptr::to(&mut rt::scoped(VectorStringPairF64::new()).0),
+            settings.p()
         )
     );
     let mut now_us: usize = 0;
-    {
-        rt::temp!(t, function_2<usize>);
-        function_2::<usize>::construct(t.p(), CheckAdaptiveWindowClosure { now_us: &raw mut now_us });
-        AdaptiveSelector::<FakeComponent>::set_clock_for_testing(selector, t.live());
-    }
+    selector.set_clock_for_testing(Ptr::to(
+        &mut rt::scoped::<function_3<usize>>(rt::function!({
+            let now_us = now_us.p();
+            move || *now_us
+        }))
+        .0,
+    ));
     rt::object!(cheap = FakeComponent::construct());
-    string::assign_str_2(&raw mut (*cheap).label, c"Cheap".as_ptr());
+    cheap.label.assign_str_2(c"Cheap".p());
     rt::object!(costly = FakeComponent::construct());
-    string::assign_str_2(&raw mut (*costly).label, c"Costly".as_ptr());
+    costly.label.assign_str_2(c"Costly".p());
     rt::scoped!(string, error = string::new());
-    let initialized = AdaptiveSelector::initialize(
-        selector,
-        &rt::scoped(vector::from_initializer_list(initializer_list::of(&[cheap, costly]))).0,
-        &raw mut error,
+    let initialized = selector.initialize(
+        Ptr::to(&mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[cheap, costly]))).0),
+        error.p(),
     );
     // Same new edges; Costly spent 10 times more executions for them.
-    atomic::assign(&raw mut (*cheap).counters.new_edges, 100);
-    atomic::assign(&raw mut (*cheap).counters.spent, 1000);
-    atomic::assign(&raw mut (*costly).counters.new_edges, 100);
-    atomic::assign(&raw mut (*costly).counters.spent, 10000);
+    cheap.counters.new_edges.assign(100);
+    cheap.counters.spent.assign(1000);
+    costly.counters.new_edges.assign(100);
+    costly.counters.spent.assign(10000);
     let mut rng = Random::new(1);
     now_us = 1000000;
-    {
-        rt::temp!(t, vector<*mut FakeComponent, allocator<*mut FakeComponent>>);
-        rt::temp!(t_2, function_3<*const FakeComponent>);
-        *t.p() = vector::from_initializer_list(initializer_list::of(&[cheap, costly]));
-        AdaptiveSelector::pick(selector, t.live(), &raw mut rng, {
-            <function_3<*const FakeComponent>>::construct_2(t_2.p(), CheckAdaptiveWindowClosure_2 { _empty: 0 });
-            t_2.live()
-        });
-    }
-    Checker::check(
-        checker,
-        c"adaptive: no weight update before window_sec".as_ptr(),
-        initialized && AdaptiveSelector::weight_of(selector, cheap) == AdaptiveSelector::weight_of(selector, costly),
-        &raw const error,
+    selector.pick(
+        Ptr::to(&mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[cheap, costly]))).0),
+        rng.p(),
+        Ptr::to(
+            &mut rt::scoped::<function_2<*const FakeComponent>>(rt::function!(|_: Ptr<FakeComponent>| -> bool {
+                true
+            }))
+            .0,
+        ),
+    );
+    checker.check(
+        c"adaptive: no weight update before window_sec".p(),
+        initialized && selector.weight_of(cheap) == selector.weight_of(costly),
+        error.p(),
     );
     now_us = 601000000;
-    {
-        rt::temp!(t, vector<*mut FakeComponent, allocator<*mut FakeComponent>>);
-        rt::temp!(t_2, function_3<*const FakeComponent>);
-        *t.p() = vector::from_initializer_list(initializer_list::of(&[cheap, costly]));
-        AdaptiveSelector::pick(selector, t.live(), &raw mut rng, {
-            <function_3<*const FakeComponent>>::construct_2(t_2.p(), CheckAdaptiveWindowClosure_3 { _empty: 0 });
-            t_2.live()
-        });
-    }
-    {
-        rt::temp!(t, string);
-        Checker::check(
-            checker,
-            c"adaptive: the time window updates the weights, and new edges per spent execution favour the cheap one"
-                .as_ptr(),
-            AdaptiveSelector::weight_of(selector, cheap) > AdaptiveSelector::weight_of(selector, costly),
-            {
-                string_printf(
-                    t.p(),
-                    c"Cheap %.2f, Costly %.2f".as_ptr(),
-                    rt::va!(
-                        AdaptiveSelector::weight_of(selector, cheap),
-                        AdaptiveSelector::weight_of(selector, costly)
-                    ),
-                );
-                t.live()
-            },
-        );
-    }
+    selector.pick(
+        Ptr::to(&mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[cheap, costly]))).0),
+        rng.p(),
+        Ptr::to(
+            &mut rt::scoped::<function_2<*const FakeComponent>>(rt::function!(|_: Ptr<FakeComponent>| -> bool {
+                true
+            }))
+            .0,
+        ),
+    );
+    let a = selector.weight_of(cheap) > selector.weight_of(costly);
+    rt::object!(
+        string,
+        t = string_printf(
+            c"Cheap %.2f, Costly %.2f".p(),
+            rt::va!(selector.weight_of(cheap), selector.weight_of(costly))
+        )
+    );
+    checker.check(
+        c"adaptive: the time window updates the weights, and new edges per spent execution favour the cheap one".p(),
+        a,
+        t,
+    );
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CheckAdaptiveWindowClosure {
-    pub now_us: *mut usize,
-}
-
-impl CheckAdaptiveWindowClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> usize { *(*this).now_us }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CheckAdaptiveWindowClosure_2 {
-    pub _empty: u8,
-}
-
-impl CheckAdaptiveWindowClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p1: *const FakeComponent) -> bool { true }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CheckAdaptiveWindowClosure_3 {
-    pub _empty: u8,
-}
-
-impl CheckAdaptiveWindowClosure_3 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p1: *const FakeComponent) -> bool { true }
-}
-
-rt::forward!(CheckAdaptiveWindowClosure as Call<usize, 0>: call(this: *const Self) -> usize = Self::call);
-rt::forward!(CheckAdaptiveWindowClosure_2 as CallWithSeed<*const FakeComponent, bool, 0, 0>: call(this: *const Self, p1: *const FakeComponent) -> bool = Self::call);
-rt::forward!(CheckAdaptiveWindowClosure_3 as CallWithSeed<*const FakeComponent, bool, 0, 0>: call(this: *const Self, p1: *const FakeComponent) -> bool = Self::call);
-
-pub unsafe fn check_amplify_config(checker: *mut Checker) {
+pub unsafe fn check_amplify_config(checker: Ptr<Checker>) {
     for c in rt::each_in(CHECK_AMPLIFY_CONFIG_CASES.p()) {
         rt::scoped!(JsonValue, params = JsonValue::new());
         rt::scoped!(string, error = string::new());
-        JsonValue::parse(string_view::from_value((*c).params), &raw mut params, &raw mut error);
+        JsonValue::parse(string_view::from_value(c.params), params.p(), error.p());
         let built = !eq_unique_ptr(
-            rt::scoped(create_amplify_strategy(
-                string_view::from_value((*c).strategy),
-                &raw const params,
-                &raw mut error,
-            ))
-            .0,
-            ptr::null_mut(),
+            rt::scoped(create_amplify_strategy(string_view::from_value(c.strategy), params.p(), error.p())).0,
+            Ptr::null(),
         );
-        let ok: bool = if (*c).accepted {
-            built
-        } else {
-            !built && string::find_str(&raw const error, (*c).expect, 0) != usize::MAX
-        };
-        Checker::check(
-            checker,
-            (*c).name,
+        let ok: bool = if c.accepted { built } else { !built && error.find_str(c.expect, 0) != usize::MAX };
+        checker.check(
+            c.name,
             ok,
-            &rt::scoped(if built {
-                string::with_value(c"accepted".as_ptr(), rt::zeroed!(allocator<i8>))
-            } else {
-                string::new_copy(&raw const error)
-            })
-            .0,
+            Ptr::to(
+                &mut rt::scoped(if built {
+                    string::with_value(c"accepted".p(), rt::zeroed!(allocator<i8>))
+                } else {
+                    string::new_copy(error.p())
+                })
+                .0,
+            ),
         );
     }
-    {
-        rt::temp!(t, string);
-        Checker::check(
-            checker,
-            c"amplify: --stress-runs follows the run time within [2, max_loops]".as_ptr(),
-            stress_runs_for(215000, 1e01, 100) == 46
-                && stress_runs_for(100, 1e01, 100) == 100
-                && stress_runs_for(60000000, 1e01, 100) == 2,
-            {
-                string_printf(
-                    t.p(),
-                    c"%d, %d, %d".as_ptr(),
-                    rt::va!(
-                        stress_runs_for(215000, 1e01, 100),
-                        stress_runs_for(100, 1e01, 100),
-                        stress_runs_for(60000000, 1e01, 100)
-                    ),
-                );
-                t.live()
-            },
-        );
-    }
+    let a = stress_runs_for(215000, 1e01, 100) == 46
+        && stress_runs_for(100, 1e01, 100) == 100
+        && stress_runs_for(60000000, 1e01, 100) == 2;
+    rt::object!(
+        string,
+        t = string_printf(
+            c"%d, %d, %d".p(),
+            rt::va!(
+                stress_runs_for(215000, 1e01, 100),
+                stress_runs_for(100, 1e01, 100),
+                stress_runs_for(60000000, 1e01, 100)
+            )
+        )
+    );
+    checker.check(c"amplify: --stress-runs follows the run time within [2, max_loops]".p(), a, t);
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CheckAmplifyConfigCase {
-    pub name: *const i8,
-    pub strategy: *const i8,
-    pub params: *const i8,
+    pub name: Ptr<i8>,
+    pub strategy: Ptr<i8>,
+    pub params: Ptr<i8>,
     pub accepted: bool,
     /// substring of the error message
-    pub expect: *const i8,
+    pub expect: Ptr<i8>,
 }
 
-pub static CHECK_AMPLIFY_CONFIG_CASES: rt::Const<[CheckAmplifyConfigCase; 7]> = rt::Const::new([CheckAmplifyConfigCase { name: c"amplify: the default strategy is accepted".as_ptr(), strategy: c"flags".as_ptr(), params: c"{}".as_ptr(), accepted: true, expect: rt::EMPTY.as_ptr() }, CheckAmplifyConfigCase { name: c"amplify: none is accepted".as_ptr(), strategy: c"none".as_ptr(), params: c"{}".as_ptr(), accepted: true, expect: rt::EMPTY.as_ptr() }, CheckAmplifyConfigCase { name: c"amplify: rules are accepted".as_ptr(), strategy: c"flags".as_ptr(), params: c"{\"rules\": [{\"frames\": [\"Heap::\"], \"args\": \"--stress-compaction\"}], \"processes\": 3, \"min_hits\": 2}".as_ptr(), accepted: true, expect: rt::EMPTY.as_ptr() }, CheckAmplifyConfigCase { name: c"amplify: unknown strategy is an error".as_ptr(), strategy: c"magic".as_ptr(), params: c"{}".as_ptr(), accepted: false, expect: c"unknown amplify strategy".as_ptr() }, CheckAmplifyConfigCase { name: c"amplify: unknown param is an error".as_ptr(), strategy: c"flags".as_ptr(), params: c"{\"retries\": 3}".as_ptr(), accepted: false, expect: c"unknown amplify param".as_ptr() }, CheckAmplifyConfigCase { name: c"amplify: min_hits above processes is an error".as_ptr(), strategy: c"flags".as_ptr(), params: c"{\"processes\": 3, \"min_hits\": 4}".as_ptr(), accepted: false, expect: c"min_hits <= processes".as_ptr() }, CheckAmplifyConfigCase { name: c"amplify: a rule without args is an error".as_ptr(), strategy: c"flags".as_ptr(), params: c"{\"rules\": [{\"frames\": [\"Heap::\"]}]}".as_ptr(), accepted: false, expect: c"needs \"frames\"".as_ptr() }]);
+pub static CHECK_AMPLIFY_CONFIG_CASES: rt::Const<[CheckAmplifyConfigCase; 7]> = rt::Const::new([CheckAmplifyConfigCase { name: Ptr::new(c"amplify: the default strategy is accepted".as_ptr()), strategy: Ptr::new(c"flags".as_ptr()), params: Ptr::new(c"{}".as_ptr()), accepted: true, expect: Ptr::new(rt::EMPTY.as_ptr()) }, CheckAmplifyConfigCase { name: Ptr::new(c"amplify: none is accepted".as_ptr()), strategy: Ptr::new(c"none".as_ptr()), params: Ptr::new(c"{}".as_ptr()), accepted: true, expect: Ptr::new(rt::EMPTY.as_ptr()) }, CheckAmplifyConfigCase { name: Ptr::new(c"amplify: rules are accepted".as_ptr()), strategy: Ptr::new(c"flags".as_ptr()), params: Ptr::new(c"{\"rules\": [{\"frames\": [\"Heap::\"], \"args\": \"--stress-compaction\"}], \"processes\": 3, \"min_hits\": 2}".as_ptr()), accepted: true, expect: Ptr::new(rt::EMPTY.as_ptr()) }, CheckAmplifyConfigCase { name: Ptr::new(c"amplify: unknown strategy is an error".as_ptr()), strategy: Ptr::new(c"magic".as_ptr()), params: Ptr::new(c"{}".as_ptr()), accepted: false, expect: Ptr::new(c"unknown amplify strategy".as_ptr()) }, CheckAmplifyConfigCase { name: Ptr::new(c"amplify: unknown param is an error".as_ptr()), strategy: Ptr::new(c"flags".as_ptr()), params: Ptr::new(c"{\"retries\": 3}".as_ptr()), accepted: false, expect: Ptr::new(c"unknown amplify param".as_ptr()) }, CheckAmplifyConfigCase { name: Ptr::new(c"amplify: min_hits above processes is an error".as_ptr()), strategy: Ptr::new(c"flags".as_ptr()), params: Ptr::new(c"{\"processes\": 3, \"min_hits\": 4}".as_ptr()), accepted: false, expect: Ptr::new(c"min_hits <= processes".as_ptr()) }, CheckAmplifyConfigCase { name: Ptr::new(c"amplify: a rule without args is an error".as_ptr()), strategy: Ptr::new(c"flags".as_ptr()), params: Ptr::new(c"{\"rules\": [{\"frames\": [\"Heap::\"]}]}".as_ptr()), accepted: false, expect: Ptr::new(c"needs \"frames\"".as_ptr()) }]);
 
 /// wrap_in_try on a real script (Redline's own prelude): the result parses, and
 /// everything except a leading directive prologue is in one try statement.
-pub unsafe fn check_wrap_in_try(checker: *mut Checker) {
+pub unsafe fn check_wrap_in_try(checker: Ptr<Checker>) {
     rt::object!(
         string,
-        wrapped = wrap_in_try(&rt::scoped(string::with_string_view(default_prelude(), rt::zeroed!(allocator<i8>))).0)
+        wrapped = wrap_in_try(Ptr::to(
+            &mut rt::scoped(string::with_string_view(default_prelude(), rt::zeroed!(allocator<i8>))).0
+        ))
     );
     rt::scoped!(ParseError, error = ParseError::new());
-    rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = if string::empty(wrapped) { unique_ptr::<Tree, default_delete<Tree>>::from_mutrtcvoid(ptr::null_mut()) } else { Parser::parse_script(string::to_basic_string_view(wrapped), &ParseOptions::new(), &raw mut error) });
+    rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = if wrapped.empty() { unique_ptr::<Tree, default_delete<Tree>>::from_ptrrtcvoid(Ptr::null()) } else { Parser::parse_script(wrapped.to_basic_string_view(), Ptr::to(&mut ParseOptions::new()), error.p()) });
     let mut statements: usize = 0;
     let mut last_is_try = false;
-    if !eq_unique_ptr(tree, ptr::null_mut()) && !Tree::root(tree.arrow()).is_null() {
-        let range = &raw mut (*Tree::root(tree.arrow())).body;
-        let mut begin = vector::begin_mut(range);
-        let end = vector::end_mut(range);
+    if !eq_unique_ptr(tree, Ptr::null()) && !tree.root().is_null() {
+        let range = tree.root().body.p();
+        let begin = range.begin_mut();
+        let end = range.end_mut();
         while !eq_wrap_iter(begin, end) {
-            let s = *begin.deref() as *const Statement;
-            let e = Node::as_::<ExpressionStatement, { ExpressionStatement::KIND as u8 }>(s as *const Node);
-            if e.is_null() || !(*e).is_directive {
+            let s = *begin.deref();
+            let e = s.as_::<ExpressionStatement, { ExpressionStatement::KIND as u8 }>();
+            if e.is_null() || !e.is_directive {
                 statements = statements.wrapping_add(1);
             }
-            __wrap_iter::<*mut *mut Statement>::inc(&raw mut begin);
+            begin.inc();
         }
-        last_is_try = !vector::empty(&raw const (*Tree::root(tree.arrow())).body)
-            && !Node::as_mut::<TryStatement, { TryStatement::KIND as u8 }>(*vector::back_mut(
-                &raw mut (*Tree::root(tree.arrow())).body,
-            ) as *mut Node)
-            .is_null();
+        last_is_try = !tree.root().body.empty()
+            && !(*tree.root().body.back_mut()).as_mut::<TryStatement, { TryStatement::KIND as u8 }>().is_null();
     }
     {
         rt::temp!(t, string);
-        Checker::check(
-            checker,
-            c"amplify: WrapInTry puts the program into one try statement that parses".as_ptr(),
+        checker.check(
+            c"amplify: WrapInTry puts the program into one try statement that parses".p(),
             statements == 1 && last_is_try,
             {
-                if eq_unique_ptr(tree, ptr::null_mut()) {
-                    add_str_copy(t.p(), c"does not parse: ".as_ptr(), &raw const error.message);
+                if eq_unique_ptr(tree, Ptr::null()) {
+                    add_str_copy(t.p(), c"does not parse: ".p(), error.message.p());
                 } else {
-                    string_printf(t.p(), c"%zu top-level statements".as_ptr(), rt::va!(statements));
+                    string_printf(t.p(), c"%zu top-level statements".p(), rt::va!(statements));
                 }
                 t.live()
             },
         );
     }
-    {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        Checker::check(
-            checker,
-            c"amplify: WrapInTry of an empty program is empty".as_ptr(),
-            string::empty({
-                wrap_in_try(t_2.p(), {
-                    *t.p() = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                });
-                t_2.live()
-            }),
-            {
-                *t_3.p() = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            },
-        );
-    }
+    rt::scoped!(string, t = string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>)));
+    rt::object!(string, t_2 = wrap_in_try(t.p()));
+    let a = t_2.empty();
+    rt::scoped!(string, t_3 = string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>)));
+    checker.check(c"amplify: WrapInTry of an empty program is empty".p(), a, t_3.p());
 }
 
-pub unsafe fn check_tunables(checker: *mut Checker) {
+pub unsafe fn check_tunables(checker: Ptr<Checker>) {
     let registry = TunableRegistry::instance();
-    TunableRegistry::reset(registry);
-    rt::object!(vector<*const Tunable, allocator<*const Tunable>>, all = TunableRegistry::all(registry));
+    registry.reset();
+    rt::object!(vector<Ptr<Tunable>, allocator<Ptr<Tunable>>>, all = registry.all());
     {
-        rt::temp!(t, string);
-        Checker::check(checker, c"tunables: the registry is populated".as_ptr(), !vector::empty(all), {
-            string_printf(t.p(), c"%zu tunables declared".as_ptr(), rt::va!(vector::size(all)));
-            t.live()
-        });
+        let a = !all.empty();
+        rt::object!(string, t = string_printf(c"%zu tunables declared".p(), rt::va!(all.size())));
+        checker.check(c"tunables: the registry is populated".p(), a, t);
     }
-    if vector::empty(all) {
+    if all.empty() {
         return;
     }
-    let t = *vector::front_mut(all);
+    let t = *all.front_mut();
     rt::scoped!(string, error = string::new());
     // A value inside the range is accepted and visible; the recorded
     // configuration lists it as non-default.
-    let inside: f64 =
-        if Tunable::min(t) == Tunable::max(t) { Tunable::min(t) } else { (Tunable::min(t) + Tunable::max(t)) / 2.0 };
-    let mut ok = TunableRegistry::set(registry, Tunable::name(t), inside, &raw mut error) && Tunable::call(t) == inside;
-    Checker::check(
-        checker,
-        c"tunables: a value in range is set".as_ptr(),
+    let inside: f64 = if t.min() == t.max() { t.min() } else { (t.min() + t.max()) / 2.0 };
+    let mut ok = registry.set(t.name(), inside, error.p()) && t.call() == inside;
+    checker.check(
+        c"tunables: a value in range is set".p(),
         ok,
-        &rt::scoped(if string::empty(&raw const error) {
-            string::with_string_view(Tunable::name(t), rt::zeroed!(allocator<i8>))
-        } else {
-            string::new_copy(&raw const error)
-        })
-        .0,
+        Ptr::to(
+            &mut rt::scoped(if error.empty() {
+                string::with_string_view(t.name(), rt::zeroed!(allocator<i8>))
+            } else {
+                string::new_copy(error.p())
+            })
+            .0,
+        ),
     );
-    rt::object!(string, json = TunableRegistry::non_defaults_json(registry));
+    rt::object!(string, json = registry.non_defaults_json());
     {
         rt::temp!(t_2, string);
-        Checker::check(
-            checker,
-            c"tunables: changed values appear in the recorded configuration".as_ptr(),
-            inside == Tunable::default_value(t)
-                || string::find(
-                    json,
+        checker.check(
+            c"tunables: changed values appear in the recorded configuration".p(),
+            inside == t.default_value()
+                || json.find(
                     {
-                        *t_2.p() = string::with_string_view(Tunable::name(t), rt::zeroed!(allocator<i8>));
+                        *t_2.p().m() = string::with_string_view(t.name(), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     },
                     0,
@@ -1251,230 +1036,162 @@ pub unsafe fn check_tunables(checker: *mut Checker) {
             json,
         );
     }
-    TunableRegistry::reset(registry);
-    Checker::check(
-        checker,
-        c"tunables: Reset restores the default".as_ptr(),
-        Tunable::call(t) == Tunable::default_value(t),
-        &rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
+    registry.reset();
+    checker.check(
+        c"tunables: Reset restores the default".p(),
+        t.call() == t.default_value(),
+        Ptr::to(&mut rt::scoped(string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>))).0),
     );
-    ok = !TunableRegistry::set(registry, Tunable::name(t), Tunable::max(t) + 1.0, &raw mut error)
-        && string::find_str(&raw const error, c"outside its range".as_ptr(), 0) != usize::MAX;
-    Checker::check(checker, c"tunables: a value outside the range is an error".as_ptr(), ok, &raw const error);
-    ok = !TunableRegistry::set(registry, string_view::of(c"generators.NoSuchThing.chance"), 0.5, &raw mut error)
-        && string::find_str(&raw const error, c"unknown tunable".as_ptr(), 0) != usize::MAX;
-    Checker::check(checker, c"tunables: an unknown name is an error".as_ptr(), ok, &raw const error);
+    ok = !registry.set(t.name(), t.max() + 1.0, error.p()) && error.find_str(c"outside its range".p(), 0) != usize::MAX;
+    checker.check(c"tunables: a value outside the range is an error".p(), ok, error.p());
+    ok = !registry.set(string_view::of(c"generators.NoSuchThing.chance"), 0.5, error.p())
+        && error.find_str(c"unknown tunable".p(), 0) != usize::MAX;
+    checker.check(c"tunables: an unknown name is an error".p(), ok, error.p());
     {
-        rt::temp!(t_2, string);
-        rt::temp!(t_4, string);
+        rt::scoped!(string, t_2 = string::with_string_view(t.name(), rt::zeroed!(allocator<i8>)));
+        rt::object!(string, t_4 = add_string(t_2.p(), c"=".p()));
         rt::temp!(t_5, string);
-        rt::temp!(t_3, string);
-        add_string_string(
-            t_3.p(),
-            {
-                add_string(
-                    t_4.p(),
-                    {
-                        *t_2.p() = string::with_string_view(Tunable::name(t), rt::zeroed!(allocator<i8>));
-                        t_2.live()
-                    },
-                    c"=".as_ptr(),
-                );
-                t_4.live()
-            },
-            {
-                to_string_f64(t_5.p(), inside);
+        rt::object!(
+            string,
+            t_3 = add_string_string(t_4, {
+                to_string_f64(t_5.p().raw(), inside);
                 t_5.live()
-            },
+            })
         );
-        ok = TunableRegistry::set_from_list(registry, string::to_basic_string_view(t_3.live()), &raw mut error)
-            && Tunable::call(t) == inside;
+        ok = registry.set_from_list(t_3.to_basic_string_view(), error.p()) && t.call() == inside;
     }
-    Checker::check(checker, c"tunables: --tunable=name=value parses".as_ptr(), ok, &raw const error);
-    TunableRegistry::reset(registry);
-    ok = !TunableRegistry::set_from_list(registry, string_view::of(c"nonsense"), &raw mut error)
-        && string::find_str(&raw const error, c"NAME=VALUE".as_ptr(), 0) != usize::MAX;
-    Checker::check(checker, c"tunables: a malformed --tunable is an error".as_ptr(), ok, &raw const error);
+    checker.check(c"tunables: --tunable=name=value parses".p(), ok, error.p());
+    registry.reset();
+    ok = !registry.set_from_list(string_view::of(c"nonsense"), error.p())
+        && error.find_str(c"NAME=VALUE".p(), 0) != usize::MAX;
+    checker.check(c"tunables: a malformed --tunable is an error".p(), ok, error.p());
     // Through the config loader.
     rt::scoped!(JsonValue, cfg = JsonValue::new());
     rt::object!(config = FuzzConfig::construct());
     rt::scoped!(string, parse = string::new());
-    JsonValue::parse(
-        string_view::of(c"{\"tunables\": {\"generators.NoSuchThing.chance\": 1}}"),
-        &raw mut cfg,
-        &raw mut parse,
-    );
-    ok = !FuzzConfig::load_json_for_test(&raw const cfg, config, &raw mut error)
-        && string::find_str(&raw const error, c"unknown tunable".as_ptr(), 0) != usize::MAX;
-    Checker::check(checker, c"tunables: unknown name in the config file is an error".as_ptr(), ok, &raw const error);
-    TunableRegistry::reset(registry);
+    JsonValue::parse(string_view::of(c"{\"tunables\": {\"generators.NoSuchThing.chance\": 1}}"), cfg.p(), parse.p());
+    ok = !FuzzConfig::load_json_for_test(cfg.p(), config, error.p())
+        && error.find_str(c"unknown tunable".p(), 0) != usize::MAX;
+    checker.check(c"tunables: unknown name in the config file is an error".p(), ok, error.p());
+    registry.reset();
 }
 
 /// The engine options that used to be constants, inline --config JSON, and
 /// the full configuration dump: complete, loadable, identical after a round
 /// trip.
-pub unsafe fn check_config_dump(checker: *mut Checker) {
-    TunableRegistry::reset(TunableRegistry::instance());
+pub unsafe fn check_config_dump(checker: Ptr<Checker>) {
+    TunableRegistry::instance().reset();
     rt::scoped!(string, error = string::new());
     // The engine knobs land in their fields.
     {
         rt::scoped!(JsonValue, json = JsonValue::new());
         rt::object!(config = FuzzConfig::construct());
-        JsonValue::parse(string_view::of(c"{\"introspect_timeout_ms\": 5000, \"crash_reruns_stop_after\": 1,\n                \"stages\": {\"minimize\": {\"probe_timeout_factor\": 2, \"probe_timeout_extra_ms\": 10,\n                                        \"probe_timeout_min_ms\": 30, \"verify_attempts\": 5}}}"), &raw mut json, &raw mut error);
-        let mut ok = FuzzConfig::load_json_for_test(&raw const json, config, &raw mut error)
-            && (*config).introspect_timeout_ms == 5e03
-            && (*config).crash_reruns_stop_after == 1
-            && (*config).probe_timeout_factor == 2.0
-            && (*config).probe_timeout_extra_ms == 1e01
-            && (*config).probe_timeout_min_ms == 3e01
-            && (*config).verify_attempts == 5;
-        Checker::check(checker, c"config: engine options are read from the JSON".as_ptr(), ok, &raw const error);
+        JsonValue::parse(string_view::of(c"{\"introspect_timeout_ms\": 5000, \"crash_reruns_stop_after\": 1,\n                \"stages\": {\"minimize\": {\"probe_timeout_factor\": 2, \"probe_timeout_extra_ms\": 10,\n                                        \"probe_timeout_min_ms\": 30, \"verify_attempts\": 5}}}"), json.p(), error.p());
+        let mut ok = FuzzConfig::load_json_for_test(json.p(), config, error.p())
+            && config.introspect_timeout_ms == 5e03
+            && config.crash_reruns_stop_after == 1
+            && config.probe_timeout_factor == 2.0
+            && config.probe_timeout_extra_ms == 1e01
+            && config.probe_timeout_min_ms == 3e01
+            && config.verify_attempts == 5;
+        checker.check(c"config: engine options are read from the JSON".p(), ok, error.p());
     }
     // Inline JSON on the command line goes through the same reader.
     {
-        let mut argv: [*const i8; 3] = [
-            c"redline".as_ptr(),
-            c"fuzz".as_ptr(),
-            c"--config={\"stages\": {\"minimize\": {\"verify_attempts\": 7}}}".as_ptr(),
-        ];
-        rt::object!(flags = Flags::parse(3, &raw mut argv as *const *const i8, 2));
+        let mut argv: [Ptr<i8>; 3] =
+            [c"redline".p(), c"fuzz".p(), c"--config={\"stages\": {\"minimize\": {\"verify_attempts\": 7}}}".p()];
+        rt::object!(flags = Flags::parse(3, argv.p().cast(), 2));
         rt::object!(config = FuzzConfig::construct());
-        let mut ok =
-            FuzzConfig::load(flags, config, &raw mut error, /* for_run= */ false) && (*config).verify_attempts == 7;
-        Checker::check(checker, c"config: --config accepts inline JSON".as_ptr(), ok, &raw const error);
-        let mut bad: [*const i8; 3] =
-            [c"redline".as_ptr(), c"fuzz".as_ptr(), c"--config={\"stages\": nonsense}".as_ptr()];
+        let mut ok = FuzzConfig::load(flags, config, error.p(), /* for_run= */ false) && config.verify_attempts == 7;
+        checker.check(c"config: --config accepts inline JSON".p(), ok, error.p());
+        let mut bad: [Ptr<i8>; 3] = [c"redline".p(), c"fuzz".p(), c"--config={\"stages\": nonsense}".p()];
         {
-            rt::temp!(t, Flags);
-            Flags::parse(t.p(), 3, &raw mut bad as *const *const i8, 2);
-            Flags::assign_move(flags, t.live());
+            rt::object!(t = Flags::parse(3, bad.p().cast(), 2));
+            flags.assign_move(t);
         }
-        ok = !FuzzConfig::load(flags, config, &raw mut error, /* for_run= */ false)
-            && string::find_str(&raw const error, c"--config:".as_ptr(), 0) != usize::MAX;
-        Checker::check(
-            checker,
-            c"config: malformed inline JSON is an error naming --config".as_ptr(),
-            ok,
-            &raw const error,
-        );
+        ok = !FuzzConfig::load(flags, config, error.p(), /* for_run= */ false)
+            && error.find_str(c"--config:".p(), 0) != usize::MAX;
+        checker.check(c"config: malformed inline JSON is an error naming --config".p(), ok, error.p());
     }
     // The full dump: every tunable and every weight, and it round-trips.
     {
-        string::clear(&raw mut error);
+        error.clear();
         rt::object!(config = FuzzConfig::construct());
-        rt::object!(string, dump = FuzzConfig::to_json(config, FuzzConfigDetail::Full));
+        rt::object!(string, dump = config.to_json(FuzzConfigDetail::Full));
         rt::scoped!(JsonValue, json = JsonValue::new());
-        let mut ok = JsonValue::parse(string::to_basic_string_view(dump), &raw mut json, &raw mut error);
-        let tunables: usize = if ok {
-            VectorStringPairJsonValue::size(JsonValue::as_object(JsonValue::get(
-                &raw const json,
-                string_view::of(c"tunables"),
-            )))
-        } else {
-            0
-        };
+        let mut ok = JsonValue::parse(dump.to_basic_string_view(), json.p(), error.p());
+        let tunables: usize = if ok { json.get(string_view::of(c"tunables")).as_object().size() } else { 0 };
         let weights: usize = if ok {
-            VectorStringPairJsonValue::size(JsonValue::as_object(JsonValue::get(
-                JsonValue::get(
-                    JsonValue::get(
-                        JsonValue::get(&raw const json, string_view::of(c"selection")),
-                        string_view::of(c"mutators"),
-                    ),
-                    string_view::of(c"params"),
-                ),
-                string_view::of(c"weights"),
-            )))
+            json.get(string_view::of(c"selection"))
+                .get(string_view::of(c"mutators"))
+                .get(string_view::of(c"params"))
+                .get(string_view::of(c"weights"))
+                .as_object()
+                .size()
         } else {
             0
         };
         {
             rt::temp!(t, unique_ptr<MutatorSet, default_delete<MutatorSet>>);
             ok = ok
-                && tunables == TunableRegistry::size(TunableRegistry::instance())
+                && tunables == TunableRegistry::instance().size()
                 && weights
-                    == vector::size(MutatorSet::candidates(
-                        (*{
-                            *t.p() = MutatorSet::create_default();
-                            t.live()
-                        })
-                        .arrow(),
-                    ))
-                && JsonValue::has(&raw const json, string_view::of(c"introspect_timeout_ms"))
-                && JsonValue::has(
-                    JsonValue::get(
-                        JsonValue::get(&raw const json, string_view::of(c"stages")),
-                        string_view::of(c"minimize"),
-                    ),
-                    string_view::of(c"verify_attempts"),
-                );
+                    == ({
+                        *t.p().m() = MutatorSet::create_default();
+                        t.live()
+                    })
+                    .candidates()
+                    .size()
+                && json.has(string_view::of(c"introspect_timeout_ms"))
+                && json
+                    .get(string_view::of(c"stages"))
+                    .get(string_view::of(c"minimize"))
+                    .has(string_view::of(c"verify_attempts"));
         }
         {
-            rt::temp!(t, string);
-            Checker::check(
-                checker,
-                c"config: the full dump lists every tunable and every mutator weight".as_ptr(),
-                ok,
-                {
-                    string_printf(t.p(), c"%zu tunables, %zu weights".as_ptr(), rt::va!(tunables, weights));
-                    t.live()
-                },
-            );
+            rt::object!(string, t = string_printf(c"%zu tunables, %zu weights".p(), rt::va!(tunables, weights)));
+            checker.check(c"config: the full dump lists every tunable and every mutator weight".p(), ok, t);
         }
         rt::object!(again = FuzzConfig::construct());
         {
             rt::temp!(t, string);
-            ok = FuzzConfig::load_json_for_test(&raw const json, again, &raw mut error)
+            ok = FuzzConfig::load_json_for_test(json.p(), again, error.p())
                 && eq(
                     {
-                        FuzzConfig::to_json(t.p(), again, FuzzConfigDetail::Full);
+                        again.to_json(t.p(), FuzzConfigDetail::Full);
                         t.live()
                     },
                     dump,
                 );
         }
-        Checker::check(
-            checker,
-            c"config: the full dump loads back to an identical configuration".as_ptr(),
-            ok,
-            &raw const error,
-        );
+        checker.check(c"config: the full dump loads back to an identical configuration".p(), ok, error.p());
         // The compact form only lists what differs from the defaults.
         rt::scoped!(JsonValue, compact = JsonValue::new());
         {
-            rt::temp!(t, string);
-            FuzzConfig::to_json(t.p(), config, FuzzConfigDetail::Compact);
-            ok = JsonValue::parse(string::to_basic_string_view(t.live()), &raw mut compact, &raw mut error)
-                && VectorStringPairJsonValue::empty(JsonValue::as_object(JsonValue::get(
-                    &raw const compact,
-                    string_view::of(c"tunables"),
-                )));
+            rt::object!(string, t = config.to_json(FuzzConfigDetail::Compact));
+            ok = JsonValue::parse(t.to_basic_string_view(), compact.p(), error.p())
+                && compact.get(string_view::of(c"tunables")).as_object().empty();
         }
-        Checker::check(
-            checker,
-            c"config: the compact form lists no tunable when all are at their default".as_ptr(),
-            ok,
-            &raw const error,
-        );
+        checker.check(c"config: the compact form lists no tunable when all are at their default".p(), ok, error.p());
         // The pretty form is the same JSON.
         rt::scoped!(JsonValue, pretty = JsonValue::new());
         {
-            rt::temp!(t, string);
+            rt::object!(string, t = json_pretty(dump.to_basic_string_view(), 2));
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
-            json_pretty(t.p(), string::to_basic_string_view(dump), 2);
-            ok = JsonValue::parse(string::to_basic_string_view(t.live()), &raw mut pretty, &raw mut error)
+            ok = JsonValue::parse(t.to_basic_string_view(), pretty.p(), error.p())
                 && eq(
                     {
-                        JsonValue::to_string(t_2.p(), &raw const pretty);
+                        pretty.to_string(t_2.p());
                         t_2.live()
                     },
                     {
-                        JsonValue::to_string(t_3.p(), &raw const json);
+                        json.to_string(t_3.p());
                         t_3.live()
                     },
                 );
         }
-        Checker::check(checker, c"json: the pretty form parses to the same value".as_ptr(), ok, &raw const error);
+        checker.check(c"json: the pretty form parses to the same value".p(), ok, error.p());
     }
     {
         // Event logs must stay valid UTF-8: UTF-8 is kept, other bytes
@@ -1482,207 +1199,177 @@ pub unsafe fn check_config_dump(checker: *mut Checker) {
         rt::object!(string, quoted = json_quote(string_view::of(c"aé€😀|\xed\xa0\x80|\xff|\xc3")));
         rt::scoped!(
             string,
-            expect = string::with_value(
-                c"\"aé€😀|\\ufffd\\ufffd\\ufffd|\\ufffd|\\ufffd\"".as_ptr(),
-                rt::zeroed!(allocator<i8>)
-            )
+            expect =
+                string::with_value(c"\"aé€😀|\\ufffd\\ufffd\\ufffd|\\ufffd|\\ufffd\"".p(), rt::zeroed!(allocator<i8>))
         );
-        Checker::check(
-            checker,
-            c"json: strings are quoted as valid UTF-8".as_ptr(),
-            eq(quoted, &raw const expect),
-            quoted,
-        );
+        checker.check(c"json: strings are quoted as valid UTF-8".p(), eq(quoted, expect.p()), quoted);
     }
-    TunableRegistry::reset(TunableRegistry::instance());
+    TunableRegistry::instance().reset();
 }
 
 /// A --config flag with the two d8 keys, for the checks of the d8 flags.
-pub static D8_ARGS_CONFIG: rt::Const<*const i8> =
-    rt::Const::new(c"--config={\"d8_args\": [\"--file-a\"], \"d8_extra_args\": [\"--extra-a\"]}".as_ptr());
+pub static D8_ARGS_CONFIG: rt::Const<Ptr<i8>> =
+    rt::Const::new(Ptr::new(c"--config={\"d8_args\": [\"--file-a\"], \"d8_extra_args\": [\"--extra-a\"]}".as_ptr()));
 
 /// Loads the configuration of `redline fuzz ARGS` and returns its d8 flags,
 /// with a space between two flags. If the configuration is not correct, it
 /// returns the error.
-pub unsafe fn loaded_d8_args(ret: *mut string, args: initializer_list<string>) {
+pub unsafe fn loaded_d8_args(ret: Ptr<string>, args: initializer_list<string>) {
     rt::scoped!(
-        vector<*const i8, allocator<*const i8>>,
-        argv =
-            vector::from_initializer_list(initializer_list::<*const i8>::of(&[c"redline".as_ptr(), c"fuzz".as_ptr()]))
+        vector<Ptr<i8>, allocator<Ptr<i8>>>,
+        argv = vector::from_initializer_list(initializer_list::of(&[c"redline".p(), c"fuzz".p()]))
     );
     for arg in rt::each(args.begin(), args.end()) {
-        vector::push_back(&raw mut argv, string::c_str_i8(arg));
+        argv.push_back_move(arg.c_str());
     }
-    rt::object!(flags = Flags::parse(vector::size(&raw const argv) as i32, vector::data_mut(&raw mut argv), 2));
+    rt::object!(flags = Flags::parse(argv.size() as i32, argv.data_mut(), 2));
     rt::object!(config = FuzzConfig::construct());
     rt::scoped!(string, error = string::new());
-    if !FuzzConfig::load(flags, config, &raw mut error, /* for_run= */ false) {
-        add_str_copy(ret, c"error: ".as_ptr(), &raw const error);
+    if !FuzzConfig::load(flags, config, error.p(), /* for_run= */ false) {
+        add_str_copy(ret, c"error: ".p(), error.p());
         return;
     }
-    *ret = string::new();
+    *ret.m() = string::new();
     let _joined = rt::guard(ret);
-    for arg in rt::each(
-        vector::begin_mut(&raw mut (*config).target.args).__i,
-        vector::end_mut(&raw mut (*config).target.args).__i,
-    ) {
-        {
-            rt::temp!(t, string);
-            add_str_copy(t.p(), if string::empty(ret) { rt::EMPTY.as_ptr() } else { c" ".as_ptr() }, arg);
-            string::add_assign(ret, t.live());
-        }
+    for arg in rt::each(config.target.args.begin_mut().__i, config.target.args.end_mut().__i) {
+        rt::object!(string, t = add_str_copy(if ret.empty() { Ptr::new(rt::EMPTY.as_ptr()) } else { c" ".p() }, arg));
+        ret.add_assign(t);
     }
     core::mem::forget(_joined);
 }
 
 /// The flag --d8-args replaces the d8_args key of the configuration. The
 /// d8_extra_args key of the configuration stays after the flags of --d8-args.
-pub unsafe fn check_d8_arg_layers(checker: *mut Checker) {
+pub unsafe fn check_d8_arg_layers(checker: Ptr<Checker>) {
     rt::object!(
         string,
         got = loaded_d8_args(initializer_list::<string>::of(
             &rt::scoped([
                 string::with_value(*D8_ARGS_CONFIG.p(), rt::zeroed!(allocator<i8>)),
-                string::with_value(c"--d8-args=--base-a --base-b".as_ptr(), rt::zeroed!(allocator<i8>)),
-                string::with_value(c"--d8-extra-args=--extra-b".as_ptr(), rt::zeroed!(allocator<i8>))
+                string::with_value(c"--d8-args=--base-a --base-b".p(), rt::zeroed!(allocator<i8>)),
+                string::with_value(c"--d8-extra-args=--extra-b".p(), rt::zeroed!(allocator<i8>))
             ])
             .0
         ))
     );
-    Checker::check(
-        checker,
-        c"config: --d8-args keeps the d8_extra_args of --config".as_ptr(),
-        eq_str(got, c"--base-a --base-b --extra-a --extra-b".as_ptr()),
+    checker.check(
+        c"config: --d8-args keeps the d8_extra_args of --config".p(),
+        eq_str(got, c"--base-a --base-b --extra-a --extra-b".p()),
         got,
     );
-    TunableRegistry::reset(TunableRegistry::instance());
+    TunableRegistry::instance().reset();
 }
 
 /// The "init" and "accept" blocks and stages.minimize.reducers: values land
 /// in their fields, mistakes are reported.
-pub unsafe fn check_strategy_blocks(checker: *mut Checker) {
-    let load = |ret: *mut string, text: *const string, config: *mut FuzzConfig| {
+pub unsafe fn check_strategy_blocks(checker: Ptr<Checker>) {
+    let load = |ret: Ptr<string>, text: Ptr<string>, config: Ptr<FuzzConfig>| {
         rt::scoped!(JsonValue, json = JsonValue::new());
         rt::scoped!(string, error = string::new());
-        if !JsonValue::parse(string::to_basic_string_view(text), &raw mut json, &raw mut error) {
-            add_str_copy(ret, c"test bug, invalid JSON: ".as_ptr(), &raw const error);
+        if !JsonValue::parse(text.to_basic_string_view(), json.p(), error.p()) {
+            add_str_copy(ret, c"test bug, invalid JSON: ".p(), error.p());
             return;
         }
-        if !FuzzConfig::load_json_for_test(&raw const json, config, &raw mut error) {
-            *ret = string::new_move(&raw mut error);
+        if !FuzzConfig::load_json_for_test(json.p(), config, error.p()) {
+            *ret.m() = string::new_move(error.p());
             return;
         }
-        *ret = if FuzzConfig::validate_reducers(&raw const (*config).minimizer_reducers, &raw mut error) {
-            string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))
+        *ret.m() = if FuzzConfig::validate_reducers(config.minimizer_reducers.p(), error.p()) {
+            string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>))
         } else {
-            string::new_copy(&raw const error)
+            string::new_copy(error.p())
         };
     };
     {
         rt::object!(config = FuzzConfig::construct());
         let mut error = rt::room!(string);
-        load(&raw mut error, &rt::scoped(string::with_value(c"{\"init\": {\"strategy\": \"import\", \"params\": {\"paths\": [\"a.js\", \"dir\"], \"root\": \"/r\", \"keep\": \"all\"}},\n                \"accept\": {\"strategy\": \"new-edges\"},\n                \"stages\": {\"minimize\": {\"reducers\": [\"truncate\", \"statements\"]}}}".as_ptr(), rt::zeroed!(allocator<i8>))).0, config);
-        let _error = rt::guard(&raw mut error);
+        load(error.p(), Ptr::to(&mut rt::scoped(string::with_value(c"{\"init\": {\"strategy\": \"import\", \"params\": {\"paths\": [\"a.js\", \"dir\"], \"root\": \"/r\", \"keep\": \"all\"}},\n                \"accept\": {\"strategy\": \"new-edges\"},\n                \"stages\": {\"minimize\": {\"reducers\": [\"truncate\", \"statements\"]}}}".p(), rt::zeroed!(allocator<i8>))).0), config);
+        let _error = rt::guard(error.p());
         let mut ok: bool = {
             rt::temp!(t, [string; 2]);
             rt::temp!(t_2, vector<string, allocator<string>>);
-            rt::temp!(t_3, [string; 2]);
-            rt::temp!(t_4, vector<string, allocator<string>>);
-            string::empty(&raw const error)
-                && eq_string(&raw const (*config).imports, {
-                    *t.p() = [
-                        string::with_value(c"a.js".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        string::with_value(c"dir".as_ptr(), rt::zeroed!(allocator<i8>)),
+            error.empty()
+                && eq_2(config.imports.p(), {
+                    *t.p().m() = [
+                        string::with_value(c"a.js".p(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"dir".p(), rt::zeroed!(allocator<i8>)),
                     ];
-                    *t_2.p() = vector::from_initializer_list_initializer_list(initializer_list::<string>::of(t.live()));
+                    *t_2.p().m() =
+                        vector::from_initializer_list_initializer_list(initializer_list::<string>::of(t.live().raw()));
                     t_2.live()
                 })
-                && eq_str(&raw const (*config).import_root, c"/r".as_ptr())
-                && (*config).import_all
-                && eq_string(&raw const (*config).minimizer_reducers, {
-                    *t_3.p() = [
-                        string::with_value(c"truncate".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        string::with_value(c"statements".as_ptr(), rt::zeroed!(allocator<i8>)),
-                    ];
-                    *t_4.p() =
-                        vector::from_initializer_list_initializer_list(initializer_list::<string>::of(t_3.live()));
-                    t_4.live()
-                })
-        };
-        Checker::check(checker, c"init, accept, reducers: the blocks set their fields".as_ptr(), ok, &raw const error);
-        {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            load(
-                t_2.p(),
-                {
-                    *t.p() = string::with_value(
-                        c"{\"init\": {\"strategy\": \"generate\", \"params\": {\"programs\": 5}}}".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
+                && eq_str(config.import_root.p(), c"/r".p())
+                && config.import_all
+                && {
+                    rt::scoped!(
+                        [string; 2],
+                        t_3 = [
+                            string::with_value(c"truncate".p(), rt::zeroed!(allocator<i8>)),
+                            string::with_value(c"statements".p(), rt::zeroed!(allocator<i8>))
+                        ]
                     );
-                    t.live()
-                },
-                config,
+                    rt::scoped!(vector<string, allocator<string>>, t_4 = vector::from_initializer_list_initializer_list(initializer_list::<string>::of(t_3.p().raw())));
+                    eq_2(config.minimizer_reducers.p(), t_4.p())
+                }
+        };
+        checker.check(c"init, accept, reducers: the blocks set their fields".p(), ok, error.p());
+        {
+            rt::scoped!(
+                string,
+                t = string::with_value(
+                    c"{\"init\": {\"strategy\": \"generate\", \"params\": {\"programs\": 5}}}".p(),
+                    rt::zeroed!(allocator<i8>)
+                )
             );
-            string::assign_move(&raw mut error, t_2.live());
+            rt::temp!(t_2, string);
+            load(t_2.p(), t.p(), config);
+            error.assign_move(t_2.live());
         }
-        ok = string::empty(&raw const error)
-            && vector::<string, allocator<string>>::empty_string(&raw const (*config).imports)
-            && (*config).initial_programs == 5;
-        Checker::check(
-            checker,
-            c"init: generate clears the imports and sets the program count".as_ptr(),
-            ok,
-            &raw const error,
-        );
+        ok = error.empty() && config.imports.empty() && config.initial_programs == 5;
+        checker.check(c"init: generate clears the imports and sets the program count".p(), ok, error.p());
     }
     for c in rt::each_in(CHECK_STRATEGY_BLOCKS_CASES.p()) {
         rt::object!(config = FuzzConfig::construct());
         let mut error = rt::room!(string);
-        load(&raw mut error, &rt::scoped(string::with_value((*c).json, rt::zeroed!(allocator<i8>))).0, config);
-        let _error = rt::guard(&raw mut error);
-        Checker::check(
-            checker,
-            (*c).name,
-            !string::empty(&raw const error) && string::find_str(&raw const error, (*c).expect, 0) != usize::MAX,
-            &raw const error,
-        );
+        load(error.p(), Ptr::to(&mut rt::scoped(string::with_value(c.json, rt::zeroed!(allocator<i8>))).0), config);
+        let _error = rt::guard(error.p());
+        checker.check(c.name, !error.empty() && error.find_str(c.expect, 0) != usize::MAX, error.p());
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CheckStrategyBlocksCase {
-    pub name: *const i8,
-    pub json: *const i8,
-    pub expect: *const i8,
+    pub name: Ptr<i8>,
+    pub json: Ptr<i8>,
+    pub expect: Ptr<i8>,
 }
 
 pub static CHECK_STRATEGY_BLOCKS_CASES: rt::Const<[CheckStrategyBlocksCase; 5]> = rt::Const::new([
     CheckStrategyBlocksCase {
-        name: c"init: unknown strategy is an error".as_ptr(),
-        json: c"{\"init\": {\"strategy\": \"resume\"}}".as_ptr(),
-        expect: c"unknown init strategy".as_ptr(),
+        name: Ptr::new(c"init: unknown strategy is an error".as_ptr()),
+        json: Ptr::new(c"{\"init\": {\"strategy\": \"resume\"}}".as_ptr()),
+        expect: Ptr::new(c"unknown init strategy".as_ptr()),
     },
     CheckStrategyBlocksCase {
-        name: c"init: unknown parameter is an error".as_ptr(),
-        json: c"{\"init\": {\"strategy\": \"generate\", \"params\": {\"paths\": []}}}".as_ptr(),
-        expect: c"unknown parameter \"paths\"".as_ptr(),
+        name: Ptr::new(c"init: unknown parameter is an error".as_ptr()),
+        json: Ptr::new(c"{\"init\": {\"strategy\": \"generate\", \"params\": {\"paths\": []}}}".as_ptr()),
+        expect: Ptr::new(c"unknown parameter \"paths\"".as_ptr()),
     },
     CheckStrategyBlocksCase {
-        name: c"init: bad keep value is an error".as_ptr(),
-        json: c"{\"init\": {\"strategy\": \"import\", \"params\": {\"keep\": \"some\"}}}".as_ptr(),
-        expect: c"keep must be".as_ptr(),
+        name: Ptr::new(c"init: bad keep value is an error".as_ptr()),
+        json: Ptr::new(c"{\"init\": {\"strategy\": \"import\", \"params\": {\"keep\": \"some\"}}}".as_ptr()),
+        expect: Ptr::new(c"keep must be".as_ptr()),
     },
     CheckStrategyBlocksCase {
-        name: c"accept: unknown criterion is an error".as_ptr(),
-        json: c"{\"accept\": {\"strategy\": \"rarity\"}}".as_ptr(),
-        expect: c"unknown accept strategy".as_ptr(),
+        name: Ptr::new(c"accept: unknown criterion is an error".as_ptr()),
+        json: Ptr::new(c"{\"accept\": {\"strategy\": \"rarity\"}}".as_ptr()),
+        expect: Ptr::new(c"unknown accept strategy".as_ptr()),
     },
     CheckStrategyBlocksCase {
-        name: c"minimize: unknown reducer is an error".as_ptr(),
-        json: c"{\"stages\": {\"minimize\": {\"reducers\": [\"statements\", \"shrink\"]}}}".as_ptr(),
-        expect: c"unknown reducer \"shrink\"".as_ptr(),
+        name: Ptr::new(c"minimize: unknown reducer is an error".as_ptr()),
+        json: Ptr::new(c"{\"stages\": {\"minimize\": {\"reducers\": [\"statements\", \"shrink\"]}}}".as_ptr()),
+        expect: Ptr::new(c"unknown reducer \"shrink\"".as_ptr()),
     },
 ]);
 
@@ -1697,54 +1384,57 @@ pub const KIND_SAMPLES: i32 = 40;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UngeneratedKind {
-    pub kind: *const i8,
-    pub reason: *const i8,
+    pub kind: Ptr<i8>,
+    pub reason: Ptr<i8>,
 }
 
 pub static UNGENERATED_KINDS: rt::Const<[UngeneratedKind; 4]> = rt::Const::new([
     UngeneratedKind {
-        kind: c"Program".as_ptr(),
-        reason: c"the root of every tree, never inside generated code".as_ptr(),
-    },
-    UngeneratedKind { kind: c"EmptyStatement".as_ptr(), reason: c"`;` has no behaviour to test".as_ptr() },
-    UngeneratedKind {
-        kind: c"DebuggerStatement".as_ptr(),
-        reason: c"`debugger;` does nothing without an attached debugger, and d8 runs without one".as_ptr(),
+        kind: Ptr::new(c"Program".as_ptr()),
+        reason: Ptr::new(c"the root of every tree, never inside generated code".as_ptr()),
     },
     UngeneratedKind {
-        kind: c"ImportExpression".as_ptr(),
-        reason: c"import() loads module files, and a fuzzed program is one script without modules".as_ptr(),
+        kind: Ptr::new(c"EmptyStatement".as_ptr()),
+        reason: Ptr::new(c"`;` has no behaviour to test".as_ptr()),
+    },
+    UngeneratedKind {
+        kind: Ptr::new(c"DebuggerStatement".as_ptr()),
+        reason: Ptr::new(c"`debugger;` does nothing without an attached debugger, and d8 runs without one".as_ptr()),
+    },
+    UngeneratedKind {
+        kind: Ptr::new(c"ImportExpression".as_ptr()),
+        reason: Ptr::new(c"import() loads module files, and a fuzzed program is one script without modules".as_ptr()),
     },
 ]);
 
 /// Which node kinds appear in the code of any generator.
-pub unsafe fn generated_kinds(ret: *mut VectorBool) {
+pub unsafe fn generated_kinds(ret: Ptr<VectorBool>) {
     rt::scoped!(unique_ptr<GeneratorSet, default_delete<GeneratorSet>>, generators = GeneratorSet::create_default());
     let env = Environment::default();
     rt::scoped!(
-        shared_ptr<Program>,
+        ProgramPtr,
         program = parse_or_die(
-            &rt::scoped(string::with_value(*PROGRAM.p(), rt::zeroed!(allocator<i8>))).0,
-            &rt::scoped(string::with_value(c"selftest".as_ptr(), rt::zeroed!(allocator<i8>))).0
+            Ptr::to(&mut rt::scoped(string::with_value(*PROGRAM.p(), rt::zeroed!(allocator<i8>))).0),
+            Ptr::to(&mut rt::scoped(string::with_value(c"selftest".p(), rt::zeroed!(allocator<i8>))).0)
         )
     );
-    VectorBool::construct_with_bool(ret, NUM_NODE_KINDS as usize, &false);
+    ret.construct_with_bool(NUM_NODE_KINDS as usize, Ptr::to(&mut false));
     let _seen = rt::guard(ret);
-    let range = GeneratorSet::candidates(generators.arrow());
-    for g in rt::values(vector::begin(range).__i, vector::end(range).__i) {
+    let range = generators.candidates();
+    for g in rt::values(range.begin().__i, range.end().__i) {
         for i in 0..KIND_SAMPLES {
             rt::scoped!(
-                vector<*mut Statement, allocator<*mut Statement>>,
-                out = vector::<*mut Statement, allocator<*mut Statement>>::new()
+                vector<Ptr<Statement>, allocator<Ptr<Statement>>>,
+                out = vector::<Ptr<Statement>, allocator<Ptr<Statement>>>::new()
             );
             // The statements live in the tree's arena: keep the tree.
-            rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = generate_sample(g, i, program.deref(), generators.deref(), env, &raw mut out));
-            if eq_unique_ptr(tree, ptr::null_mut()) {
+            rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = generate_sample(g, i, program.deref(), generators.deref(), env, out.p()));
+            if eq_unique_ptr(tree, Ptr::null()) {
                 continue;
             }
-            for statement in rt::values(vector::begin_mut(&raw mut out).__i, vector::end_mut(&raw mut out).__i) {
-                walk(statement as *mut Node, move |node: *mut Node| -> bool {
-                    __bit_reference::assign(&mut VectorBool::index_mut(ret, (*node).kind as usize), true);
+            for statement in rt::values(out.begin_mut().__i, out.end_mut().__i) {
+                walk(statement.cast(), move |node: Ptr<Node>| -> bool {
+                    Ptr::to(&mut ret.index_mut(node.kind as usize)).assign(true);
                     true
                 });
             }
@@ -1753,227 +1443,182 @@ pub unsafe fn generated_kinds(ret: *mut VectorBool) {
     core::mem::forget(_seen);
 }
 
-pub unsafe fn check_edge_cases(checker: *mut Checker) {
+pub unsafe fn check_edge_cases(checker: Ptr<Checker>) {
     // Lexer & Parser edge cases: invalid UTF-8, invalid numeric literals,
     // `for (await using of ...)` disambiguation, and deep expression chains.
     {
         let opts = ParseOptions::new();
         rt::scoped!(ParseError, err = ParseError::new());
         let rejected_overlong: bool = {
-            rt::temp!(t, unique_ptr<Tree, default_delete<Tree>>);
-            rt::temp!(t_2, unique_ptr<Tree, default_delete<Tree>>);
-            *t.p() = Parser::parse_script(string_view::of(c"let \xc0\xaf = 1;"), &raw const opts, &raw mut err);
-            eq_unique_ptr(*t.live(), ptr::null_mut())
-                && eq_unique_ptr(
-                    *{
-                        *t_2.p() = Parser::parse_script(
-                            string_view::of(c"let \xf4\x90\x80\x80 = 1;"),
-                            &raw const opts,
-                            &raw mut err,
-                        );
-                        t_2.live()
-                    },
-                    ptr::null_mut(),
-                )
+            rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, t = Parser::parse_script(string_view::of(c"let \xc0\xaf = 1;"), opts.p(), err.p()));
+            eq_unique_ptr(t, Ptr::null())
+                && {
+                    rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, t_2 = Parser::parse_script(string_view::of(c"let \xf4\x90\x80\x80 = 1;"), opts.p(), err.p()));
+                    eq_unique_ptr(t_2, Ptr::null())
+                }
         };
-        Checker::check(
-            checker,
-            c"lexer: overlong and out-of-range UTF-8 sequences are rejected".as_ptr(),
+        checker.check(
+            c"lexer: overlong and out-of-range UTF-8 sequences are rejected".p(),
             rejected_overlong,
-            &raw const err.message,
+            err.message.p(),
         );
-        let bad_numbers: [*const i8; 7] = [
-            c"let x = 0_1;".as_ptr(),
-            c"let x = 07_7;".as_ptr(),
-            c"let x = 0x1g;".as_ptr(),
-            c"let x = 0b12;".as_ptr(),
-            c"let x = 0o78;".as_ptr(),
-            c"let x = 1n2;".as_ptr(),
-            c"let x = 08a;".as_ptr(),
+        let mut bad_numbers: [Ptr<i8>; 7] = [
+            c"let x = 0_1;".p(),
+            c"let x = 07_7;".p(),
+            c"let x = 0x1g;".p(),
+            c"let x = 0b12;".p(),
+            c"let x = 0o78;".p(),
+            c"let x = 1n2;".p(),
+            c"let x = 08a;".p(),
         ];
         let mut all_bad_rejected = true;
-        for src in rt::values_in(&raw const bad_numbers) {
+        for src in rt::values_in(bad_numbers.p()) {
             if !eq_unique_ptr(
-                rt::scoped(Parser::parse_script(string_view::from_value(src), &raw const opts, &raw mut err)).0,
-                ptr::null_mut(),
+                rt::scoped(Parser::parse_script(string_view::from_value(src), opts.p(), err.p())).0,
+                Ptr::null(),
             ) {
                 all_bad_rejected = false;
                 break;
             }
         }
-        Checker::check(
-            checker,
-            c"lexer: invalid numeric separators and trailing identifier chars are rejected".as_ptr(),
+        checker.check(
+            c"lexer: invalid numeric separators and trailing identifier chars are rejected".p(),
             all_bad_rejected,
-            &raw const err.message,
+            err.message.p(),
         );
         let for_await_using_ok: bool = {
-            rt::temp!(t, unique_ptr<Tree, default_delete<Tree>>);
+            rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, t = Parser::parse_script(string_view::of(c"async function f(x) { for await (using of x) {} }"), opts.p(), err.p()));
             rt::temp!(t_2, unique_ptr<Tree, default_delete<Tree>>);
             rt::temp!(t_3, unique_ptr<Tree, default_delete<Tree>>);
-            rt::temp!(t_4, unique_ptr<Tree, default_delete<Tree>>);
-            *t.p() = Parser::parse_script(
-                string_view::of(c"async function f(x) { for await (using of x) {} }"),
-                &raw const opts,
-                &raw mut err,
-            );
-            !eq_unique_ptr(*t.live(), ptr::null_mut())
+            !eq_unique_ptr(t, Ptr::null())
                 && !eq_unique_ptr(
                     *{
-                        *t_2.p() = Parser::parse_script(
+                        *t_2.p().m() = Parser::parse_script(
                             string_view::of(c"async function f(x) { for (await using y of x) {} }"),
-                            &raw const opts,
-                            &raw mut err,
+                            opts.p(),
+                            err.p(),
                         );
                         t_2.live()
                     },
-                    ptr::null_mut(),
+                    Ptr::null(),
                 )
                 && !eq_unique_ptr(
                     *{
-                        *t_3.p() = Parser::parse_script(
+                        *t_3.p().m() = Parser::parse_script(
                             string_view::of(c"async function f(x) { for (await using of of x) {} }"),
-                            &raw const opts,
-                            &raw mut err,
+                            opts.p(),
+                            err.p(),
                         );
                         t_3.live()
                     },
-                    ptr::null_mut(),
+                    Ptr::null(),
                 )
-                && !eq_unique_ptr(
-                    *{
-                        *t_4.p() = Parser::parse_script(
-                            string_view::of(c"for (using \\u006ff of []) {}"),
-                            &raw const opts,
-                            &raw mut err,
-                        );
-                        t_4.live()
-                    },
-                    ptr::null_mut(),
-                )
+                && {
+                    rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, t_4 = Parser::parse_script(string_view::of(c"for (using \\u006ff of []) {}"), opts.p(), err.p()));
+                    !eq_unique_ptr(t_4, Ptr::null())
+                }
         };
-        Checker::check(
-            checker,
-            c"parser: for-await with 'using' identifier vs declaration".as_ptr(),
+        checker.check(
+            c"parser: for-await with 'using' identifier vs declaration".p(),
             for_await_using_ok,
-            &raw const err.message,
+            err.message.p(),
         );
-        rt::scoped!(string, deep = string::with_value(c"let x = 0".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, deep = string::with_value(c"let x = 0".p(), rt::zeroed!(allocator<i8>)));
         for _ in 0..1300i32 {
-            string::add_assign_2(&raw mut deep, c" + 1".as_ptr());
+            deep.add_assign_2(c" + 1".p());
         }
-        string::add_assign_2(&raw mut deep, c";".as_ptr());
+        deep.add_assign_2(c";".p());
         let deep_rejected: bool = {
-            rt::temp!(t, unique_ptr<Tree, default_delete<Tree>>);
-            *t.p() = Parser::parse_script(string::to_basic_string_view(&raw const deep), &raw const opts, &raw mut err);
-            eq_unique_ptr(*t.live(), ptr::null_mut())
-                && string::find_str(&raw const err.message, c"nesting".as_ptr(), 0) != usize::MAX
+            rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, t = Parser::parse_script(deep.to_basic_string_view(), opts.p(), err.p()));
+            eq_unique_ptr(t, Ptr::null()) && err.message.find_str(c"nesting".p(), 0) != usize::MAX
         };
-        Checker::check(
-            checker,
-            c"parser: excessive binary expression nesting is rejected".as_ptr(),
-            deep_rejected,
-            &raw const err.message,
-        );
+        checker.check(c"parser: excessive binary expression nesting is rejected".p(), deep_rejected, err.message.p());
     }
     // JSON and Random edge cases.
     {
         rt::scoped!(JsonValue, val = JsonValue::new());
         rt::scoped!(string, err = string::new());
-        let surrogate_not_swallowed =
-            JsonValue::parse(string_view::of(c"\"\\uD800\\u0041\""), &raw mut val, &raw mut err)
-                && string::size(JsonValue::as_string(&raw const val)) == 4
-                && *string::back(JsonValue::as_string(&raw const val)) as u8 == b'A';
+        let surrogate_not_swallowed = JsonValue::parse(string_view::of(c"\"\\uD800\\u0041\""), val.p(), err.p())
+            && val.as_string().size() == 4
+            && *val.as_string().back() as u8 == b'A';
         rt::scoped!(JsonValue, pos_huge = JsonValue::new());
         rt::scoped!(JsonValue, neg_huge = JsonValue::new());
-        let clamp_ok = JsonValue::parse(string_view::of(c"1e100"), &raw mut pos_huge, &raw mut err)
-            && JsonValue::as_int(&raw const pos_huge) == isize::MAX
-            && JsonValue::parse(string_view::of(c"-1e100"), &raw mut neg_huge, &raw mut err)
-            && JsonValue::as_int(&raw const neg_huge) == isize::MIN;
-        Checker::check(
-            checker,
-            c"json: non-surrogate \\u after high surrogate and out-of-range as_int()".as_ptr(),
+        let clamp_ok = JsonValue::parse(string_view::of(c"1e100"), pos_huge.p(), err.p())
+            && pos_huge.as_int() == isize::MAX
+            && JsonValue::parse(string_view::of(c"-1e100"), neg_huge.p(), err.p())
+            && neg_huge.as_int() == isize::MIN;
+        checker.check(
+            c"json: non-surrogate \\u after high surrogate and out-of-range as_int()".p(),
             surrogate_not_swallowed && clamp_ok,
-            &raw const err,
+            err.p(),
         );
         let mut rng = Random::new(42);
-        Random::range(&raw mut rng, -isize::MAX - 1, isize::MAX);
+        rng.range(-isize::MAX - 1, isize::MAX);
         rt::scoped!(vector<f64, allocator<f64>>, weights = vector::from_initializer_list(initializer_list::<f64>::of(&[1.0, 0.0])));
         let mut weighted_ok = true;
         for _ in 0..32i32 {
-            if Random::weighted(&raw mut rng, &raw const weights) != 0 {
+            if rng.weighted(weights.p()) != 0 {
                 weighted_ok = false;
             }
         }
-        Checker::check(
-            checker,
-            c"random: full int64 Range and trailing zero weight in Weighted".as_ptr(),
+        checker.check(
+            c"random: full int64 Range and trailing zero weight in Weighted".p(),
             weighted_ok,
-            &rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            Ptr::to(&mut rt::scoped(string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>))).0),
         );
     }
     // CodeGen recursion cap under adversarial tunable settings.
-    {
-        let reg = TunableRegistry::instance();
-        rt::scoped!(string, err = string::new());
-        let set_ok = TunableRegistry::set(reg, string_view::of(c"codegen.argument.reuse_chance"), 0.0, &raw mut err)
-            && TunableRegistry::set(reg, string_view::of(c"codegen.value.variable_chance"), 0.0, &raw mut err)
-            && TunableRegistry::set(reg, string_view::of(c"codegen.argument.optional_stop_chance"), 0.0, &raw mut err)
-            && TunableRegistry::set(reg, string_view::of(c"codegen.expression.max_depth"), 16.0, &raw mut err)
-            && TunableRegistry::set(reg, string_view::of(c"codegen.argument.max_depth"), 16.0, &raw mut err)
-            && TunableRegistry::set(reg, string_view::of(c"codegen.max_expr_depth"), 10.0, &raw mut err);
-        rt::scoped!(unique_ptr<GeneratorSet, default_delete<GeneratorSet>>, generators = GeneratorSet::create_default());
-        let env = Environment::default();
-        let mut rng = Random::new(12345);
-        let mut depth_ok = set_ok;
-        let mut i: i32 = 0;
-        while i < 300 && depth_ok {
-            {
-                rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = make_unique::<_, unique_ptr<Tree, default_delete<Tree>>>(Tree::new()));
-                Tree::set_root(tree.arrow(), Tree::make_2::<ast::Program>(tree.arrow(), -1, -1));
-                rt::object!(builder = Builder::construct(tree.get(), &raw mut rng));
-                rt::object!(ctx = GenContext::construct(builder, generators.deref(), env));
-                let mut cg = CodeGen::new(ctx);
-                let e1 = CodeGen::expression(&raw mut cg, 0);
-                let e2 = CodeGen::builtin_call(&raw mut cg);
-                let e3 = CodeGen::construct(&raw mut cg, js_type::UNKNOWN);
-                if (*ctx).expr_depth != 0 || e1.is_null() || e2.is_null() || e3.is_null() {
-                    depth_ok = false;
-                    break;
-                }
-                vector::push_back(&raw mut (*Tree::root(tree.arrow())).body, CodeGen::stmt(&raw mut cg, e1));
-                vector::push_back(&raw mut (*Tree::root(tree.arrow())).body, CodeGen::stmt(&raw mut cg, e2));
-                vector::push_back(&raw mut (*Tree::root(tree.arrow())).body, CodeGen::stmt(&raw mut cg, e3));
-                rt::scoped!(ParseError, parse_err = ParseError::new());
-                if {
-                    let mut t = rt::room!(PrintOptions);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, unique_ptr<Tree, default_delete<Tree>>);
-                    print(t_2.p(), Tree::root(tree.arrow()) as *const Node, {
-                        t = PrintOptions::new();
-                        &raw const t
-                    });
-                    *t_3.p() = Parser::parse_script(
-                        string::to_basic_string_view(t_2.live()),
-                        &ParseOptions::new(),
-                        &raw mut parse_err,
-                    );
-                    eq_unique_ptr(*t_3.live(), ptr::null_mut())
-                } {
-                    string::assign_str_str_2(&raw mut err, &raw const parse_err.message);
-                    depth_ok = false;
-                }
+    let reg = TunableRegistry::instance();
+    rt::scoped!(string, err = string::new());
+    let set_ok = reg.set(string_view::of(c"codegen.argument.reuse_chance"), 0.0, err.p())
+        && reg.set(string_view::of(c"codegen.value.variable_chance"), 0.0, err.p())
+        && reg.set(string_view::of(c"codegen.argument.optional_stop_chance"), 0.0, err.p())
+        && reg.set(string_view::of(c"codegen.expression.max_depth"), 16.0, err.p())
+        && reg.set(string_view::of(c"codegen.argument.max_depth"), 16.0, err.p())
+        && reg.set(string_view::of(c"codegen.max_expr_depth"), 10.0, err.p());
+    rt::scoped!(unique_ptr<GeneratorSet, default_delete<GeneratorSet>>, generators = GeneratorSet::create_default());
+    let env = Environment::default();
+    let mut rng = Random::new(12345);
+    let mut depth_ok = set_ok;
+    let mut i: i32 = 0;
+    while i < 300 && depth_ok {
+        {
+            rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = make_unique::<_, unique_ptr<Tree, default_delete<Tree>>>(Tree::new()));
+            tree.set_root(tree.make_program(-1, -1));
+            rt::object!(builder = Builder::construct(tree.get(), rng.p()));
+            rt::object!(ctx = GenContext::construct(builder, generators.deref(), env));
+            let cg = CodeGen::new(ctx);
+            let e1 = cg.expression(0);
+            let e2 = cg.builtin_call();
+            let e3 = cg.construct(js_type::UNKNOWN);
+            if ctx.expr_depth != 0 || e1.is_null() || e2.is_null() || e3.is_null() {
+                depth_ok = false;
+                break;
             }
-            i += 1;
+            tree.root().body.push_back_move(cg.stmt(e1));
+            tree.root().body.push_back_move(cg.stmt(e2));
+            tree.root().body.push_back_move(cg.stmt(e3));
+            rt::scoped!(ParseError, parse_err = ParseError::new());
+            if {
+                let mut t = rt::room!(PrintOptions);
+                rt::object!(
+                    string,
+                    t_2 = print(tree.root().cast(), {
+                        t = PrintOptions::new();
+                        t.p()
+                    })
+                );
+                rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, t_3 = Parser::parse_script(t_2.to_basic_string_view(), Ptr::to(&mut ParseOptions::new()), parse_err.p()));
+                eq_unique_ptr(t_3, Ptr::null())
+            } {
+                err.assign_str_str_2(parse_err.message.p());
+                depth_ok = false;
+            }
         }
-        TunableRegistry::reset(reg);
-        Checker::check(
-            checker,
-            c"codegen: expression recursion depth stays bounded".as_ptr(),
-            depth_ok,
-            &raw const err,
-        );
+        i += 1;
     }
+    reg.reset();
+    checker.check(c"codegen: expression recursion depth stays bounded".p(), depth_ok, err.p());
 }
 
 /// Offline checks (no target needed) of the four selection points: which
@@ -1989,155 +1634,96 @@ pub unsafe fn check_edge_cases(checker: *mut Checker) {
 ///
 /// With `write_golden` the traces are written instead of compared (only for
 /// deliberate behaviour changes; say so in the CL description).
-pub unsafe fn run_selection_checks(checker: *mut Checker, testdata_dir: *const string, write_golden: bool) {
+pub unsafe fn run_selection_checks(checker: Ptr<Checker>, testdata_dir: Ptr<string>, write_golden: bool) {
     // Defaults everywhere before the traces are compared.
-    TunableRegistry::reset(TunableRegistry::instance());
+    TunableRegistry::instance().reset();
     check_config_errors(checker);
     check_stage_config(checker);
     check_strategy_blocks(checker);
-    let mut dir = rt::room!(string);
-    add_string_copy(&raw mut dir, testdata_dir, c"/selection".as_ptr());
-    let _dir = rt::guard(&raw mut dir);
+    rt::object!(string, mut dir = add_string_copy(testdata_dir, c"/selection".p()));
     rt::scoped!(string, error = string::new());
-    if write_golden && !make_directories(&raw const dir, &raw mut error) {
-        Checker::check(checker, c"selection: create golden directory".as_ptr(), false, &raw const error);
+    if write_golden && !make_directories(dir.p(), error.p()) {
+        checker.check(c"selection: create golden directory".p(), false, error.p());
         return;
     }
     rt::scoped!(unique_ptr<MutatorSet, default_delete<MutatorSet>>, mutators = MutatorSet::create_default());
     rt::scoped!(unique_ptr<GeneratorSet, default_delete<GeneratorSet>>, generators = GeneratorSet::create_default());
     let env = Environment::default();
     {
-        rt::temp!(t, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, string);
-        *t.p() =
-            string::with_value(c"selection: mutator picks match the golden trace".as_ptr(), rt::zeroed!(allocator<i8>));
-        compare_or_write(
-            checker,
-            t.live(),
-            {
-                add_string_copy(t_3.p(), &raw const dir, c"/mutators.trace".as_ptr());
-                t_3.live()
-            },
-            {
-                trace_mutator_picks(t_2.p(), mutators.deref());
-                t_2.live()
-            },
-            write_golden,
+        rt::scoped!(
+            string,
+            t = string::with_value(c"selection: mutator picks match the golden trace".p(), rt::zeroed!(allocator<i8>))
         );
+        rt::object!(string, t_3 = add_string_copy(dir.p(), c"/mutators.trace".p()));
+        rt::object!(string, t_2 = trace_mutator_picks(mutators.deref()));
+        compare_or_write(checker, t.p(), t_3, t_2, write_golden);
     }
     {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        *t.p() = string::with_value(
-            c"selection: generator picks match the golden trace".as_ptr(),
-            rt::zeroed!(allocator<i8>),
+        rt::scoped!(
+            string,
+            t = string::with_value(
+                c"selection: generator picks match the golden trace".p(),
+                rt::zeroed!(allocator<i8>)
+            )
         );
-        compare_or_write(
-            checker,
-            t.live(),
-            {
-                add_string_copy(t_2.p(), &raw const dir, c"/generators.trace".as_ptr());
-                t_2.live()
-            },
-            {
-                trace_generator_picks(t_3.p(), generators.deref(), env);
-                t_3.live()
-            },
-            write_golden,
-        );
+        rt::object!(string, t_2 = add_string_copy(dir.p(), c"/generators.trace".p()));
+        rt::object!(string, t_3 = trace_generator_picks(generators.deref(), env));
+        compare_or_write(checker, t.p(), t_2, t_3, write_golden);
     }
     {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        *t.p() = string::with_value(
-            c"selection: CodeGen insertions match the golden trace".as_ptr(),
-            rt::zeroed!(allocator<i8>),
+        rt::scoped!(
+            string,
+            t = string::with_value(
+                c"selection: CodeGen insertions match the golden trace".p(),
+                rt::zeroed!(allocator<i8>)
+            )
         );
-        compare_or_write(
-            checker,
-            t.live(),
-            {
-                add_string_copy(t_2.p(), &raw const dir, c"/codegen.trace".as_ptr());
-                t_2.live()
-            },
-            {
-                trace_code_gen(t_3.p(), mutators.deref(), generators.deref(), env);
-                t_3.live()
-            },
-            write_golden,
-        );
+        rt::object!(string, t_2 = add_string_copy(dir.p(), c"/codegen.trace".p()));
+        rt::object!(string, t_3 = trace_code_gen(mutators.deref(), generators.deref(), env));
+        compare_or_write(checker, t.p(), t_2, t_3, write_golden);
     }
     {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        *t.p() = string::with_value(
-            c"components: every generator's output matches the golden trace".as_ptr(),
-            rt::zeroed!(allocator<i8>),
+        rt::scoped!(
+            string,
+            t = string::with_value(
+                c"components: every generator's output matches the golden trace".p(),
+                rt::zeroed!(allocator<i8>)
+            )
         );
-        compare_or_write(
-            checker,
-            t.live(),
-            {
-                add_string_copy(t_2.p(), &raw const dir, c"/generator_outputs.trace".as_ptr());
-                t_2.live()
-            },
-            {
-                trace_generator_outputs(t_3.p(), generators.deref(), env);
-                t_3.live()
-            },
-            write_golden,
-        );
+        rt::object!(string, t_2 = add_string_copy(dir.p(), c"/generator_outputs.trace".p()));
+        rt::object!(string, t_3 = trace_generator_outputs(generators.deref(), env));
+        compare_or_write(checker, t.p(), t_2, t_3, write_golden);
     }
     {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        *t.p() = string::with_value(
-            c"components: every mutator's output matches the golden trace".as_ptr(),
-            rt::zeroed!(allocator<i8>),
+        rt::scoped!(
+            string,
+            t = string::with_value(
+                c"components: every mutator's output matches the golden trace".p(),
+                rt::zeroed!(allocator<i8>)
+            )
         );
-        compare_or_write(
-            checker,
-            t.live(),
-            {
-                add_string_copy(t_2.p(), &raw const dir, c"/mutator_outputs.trace".as_ptr());
-                t_2.live()
-            },
-            {
-                trace_mutator_outputs(t_3.p(), mutators.deref(), generators.deref(), env);
-                t_3.live()
-            },
-            write_golden,
-        );
+        rt::object!(string, t_2 = add_string_copy(dir.p(), c"/mutator_outputs.trace".p()));
+        rt::object!(string, t_3 = trace_mutator_outputs(mutators.deref(), generators.deref(), env));
+        compare_or_write(checker, t.p(), t_2, t_3, write_golden);
     }
     {
-        let mut t = rt::room!([*const i8; 4]);
-        *(&raw mut t as *mut *const i8) = c"uniform".as_ptr();
-        *(&raw mut t as *mut *const i8).add(1) = c"recency".as_ptr();
-        *(&raw mut t as *mut *const i8).add(2) = c"tournament".as_ptr();
-        *(&raw mut t as *mut *const i8).add(3) = c"productive".as_ptr();
-        let range = initializer_list::<*const i8>::of(&raw mut t);
+        let mut t = rt::room!([Ptr<i8>; 4]);
+        *t.p().cast::<Ptr<i8>>().m() = c"uniform".p();
+        *t.p().cast::<Ptr<i8>>().add(1).m() = c"recency".p();
+        *t.p().cast::<Ptr<i8>>().add(2).m() = c"tournament".p();
+        *t.p().cast::<Ptr<i8>>().add(3).m() = c"productive".p();
+        let range = initializer_list::<Ptr<i8>>::of(t.p().raw());
         for at_1 in rt::each(range.begin(), range.end()) {
             rt::scoped!(string, name = string::with_value(*at_1, rt::zeroed!(allocator<i8>)));
-            rt::scoped!(
-                string,
-                check = string::with_value(c"selection: scheduler '".as_ptr(), rt::zeroed!(allocator<i8>))
-            );
-            string::add_assign(&raw mut check, &raw const name);
-            string::add_assign_2(&raw mut check, c"' picks match the golden trace".as_ptr());
-            rt::scoped!(string, path = string::new_copy(&raw const dir));
-            string::add_assign_2(&raw mut path, c"/scheduler_".as_ptr());
-            string::add_assign(&raw mut path, &raw const name);
-            string::add_assign_2(&raw mut path, c".trace".as_ptr());
-            {
-                rt::temp!(t_2, string);
-                trace_scheduler(t_2.p(), &raw const name);
-                compare_or_write(checker, &raw const check, &raw const path, t_2.live(), write_golden);
-            }
+            rt::scoped!(string, check = string::with_value(c"selection: scheduler '".p(), rt::zeroed!(allocator<i8>)));
+            check.add_assign(name.p());
+            check.add_assign_2(c"' picks match the golden trace".p());
+            rt::scoped!(string, path = string::new_copy(dir.p()));
+            path.add_assign_2(c"/scheduler_".p());
+            path.add_assign(name.p());
+            path.add_assign_2(c".trace".p());
+            rt::object!(string, t_2 = trace_scheduler(name.p()));
+            compare_or_write(checker, check.p(), path.p(), t_2, write_golden);
         }
     }
     check_tunables(checker);
@@ -2152,39 +1738,39 @@ pub unsafe fn run_selection_checks(checker: *mut Checker, testdata_dir: *const s
 /// Offline: every FAST node kind comes out of at least one generator, except
 /// the kinds on a short list with a reason each (DESIGN.md 9). A new node
 /// kind fails this check until a generator produces it or it is listed.
-pub unsafe fn run_node_kind_checks(checker: *mut Checker) {
-    TunableRegistry::reset(TunableRegistry::instance());
+pub unsafe fn run_node_kind_checks(checker: Ptr<Checker>) {
+    TunableRegistry::instance().reset();
     rt::object!(VectorBool, seen = generated_kinds());
     rt::scoped!(vector<string, allocator<string>>, missing = vector::<string, allocator<string>>::new());
     rt::scoped!(vector<string, allocator<string>>, stale = vector::<string, allocator<string>>::new());
     for i in 0..NUM_NODE_KINDS {
         let mut name = node_kind_name(NodeKind::from_raw(i as u8));
         let listed = any_of_4(
-            begin_const::<UngeneratedKind, 4>(UNGENERATED_KINDS.p()),
-            end_const::<UngeneratedKind, 4>(UNGENERATED_KINDS.p()),
+            begin::<UngeneratedKind, 4>(UNGENERATED_KINDS.p()),
+            end::<UngeneratedKind, 4>(UNGENERATED_KINDS.p()),
             {
-                let name = &raw const name;
+                let name = name.p();
                 move |k: UngeneratedKind| {
-                    eq_str(&rt::scoped(string::with_value(k.kind, rt::zeroed!(allocator<i8>))).0, *name)
+                    eq_str(Ptr::to(&mut rt::scoped(string::with_value(k.kind, rt::zeroed!(allocator<i8>))).0), *name)
                 }
             },
         );
-        if !VectorBool::index(seen, i as usize) && !listed {
-            vector::<string, allocator<string>>::emplace_back_str(&raw mut missing, &raw mut name);
+        if !seen.index(i as usize) && !listed {
+            missing.emplace_back_with_arg_3::<Ptr<Ptr<i8>>, _>(name.p());
         }
-        if VectorBool::index(seen, i as usize) && listed {
-            vector::<string, allocator<string>>::emplace_back_str(&raw mut stale, &raw mut name);
+        if seen.index(i as usize) && listed {
+            stale.emplace_back_with_arg_3::<Ptr<Ptr<i8>>, _>(name.p());
         }
     }
-    let join = |ret: *mut string, names: *const vector<string, allocator<string>>| {
-        *ret = string::new();
+    let join = |ret: Ptr<string>, names: Ptr<vector<string, allocator<string>>>| {
+        *ret.m() = string::new();
         let _out = rt::guard(ret);
-        for name in rt::each(vector::begin(names).__i, vector::end(names).__i) {
-            {
-                rt::temp!(t, string);
-                add_str_copy(t.p(), if string::empty(ret) { rt::EMPTY.as_ptr() } else { c", ".as_ptr() }, name);
-                string::add_assign(ret, t.live());
-            }
+        for name in rt::each(names.begin().__i, names.end().__i) {
+            rt::object!(
+                string,
+                t = add_str_copy(if ret.empty() { Ptr::new(rt::EMPTY.as_ptr()) } else { c", ".p() }, name)
+            );
+            ret.add_assign(t);
         }
         core::mem::forget(_out);
     };
@@ -2192,198 +1778,122 @@ pub unsafe fn run_node_kind_checks(checker: *mut Checker) {
         rt::temp!(t, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, string);
-        Checker::check(
-            checker,
-            c"node kinds: every FAST node kind comes out of a generator".as_ptr(),
-            vector::<string, allocator<string>>::empty_string(&raw const missing),
-            {
-                if vector::<string, allocator<string>>::empty_string(&raw const missing) {
-                    string_printf(t_2.p(), c"%d kinds".as_ptr(), rt::va!(NUM_NODE_KINDS));
-                } else {
-                    add_string(
-                        t_2.p(),
-                        {
-                            add_str(t_3.p(), c"no generator produces ".as_ptr(), {
-                                join(t.p(), &raw const missing);
-                                t.live()
-                            });
-                            t_3.live()
-                        },
-                        c" (add a generator, or list the kind in kUngeneratedKinds with a reason)".as_ptr(),
-                    );
-                }
-                t_2.live()
-            },
-        );
+        checker.check(c"node kinds: every FAST node kind comes out of a generator".p(), missing.empty(), {
+            if missing.empty() {
+                string_printf(t_2.p(), c"%d kinds".p(), rt::va!(NUM_NODE_KINDS));
+            } else {
+                join(t.p(), missing.p());
+                add_str(t_3.p(), c"no generator produces ".p(), t.live());
+                add_string(
+                    t_2.p(),
+                    t_3.live(),
+                    c" (add a generator, or list the kind in kUngeneratedKinds with a reason)".p(),
+                );
+            }
+            t_2.live()
+        });
     }
-    {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        Checker::check(
-            checker,
-            c"node kinds: the list of ungenerated kinds is up to date".as_ptr(),
-            vector::<string, allocator<string>>::empty_string(&raw const stale),
-            {
-                if vector::<string, allocator<string>>::empty_string(&raw const stale) {
-                    *t_3.p() = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
-                } else {
-                    add_string(
-                        t_3.p(),
-                        {
-                            add_str(t_2.p(), c"generators now produce ".as_ptr(), {
-                                join(t.p(), &raw const stale);
-                                t.live()
-                            });
-                            t_2.live()
-                        },
-                        c": remove them from kUngeneratedKinds".as_ptr(),
-                    );
-                }
-                t_3.live()
-            },
-        );
-    }
+    rt::temp!(t, string);
+    rt::temp!(t_2, string);
+    rt::temp!(t_3, string);
+    checker.check(c"node kinds: the list of ungenerated kinds is up to date".p(), stale.empty(), {
+        if stale.empty() {
+            *t_3.p().m() = string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>));
+        } else {
+            join(t.p(), stale.p());
+            add_str(t_2.p(), c"generators now produce ".p(), t.live());
+            add_string(t_3.p(), t_2.live(), c": remove them from kUngeneratedKinds".p());
+        }
+        t_3.live()
+    });
 }
 
 /// Offline: every preset in experimental/redline/presets loads and names only
 /// existing strategies, mutators and generators. Skipped if the directory is not
 /// found.
-pub unsafe fn run_preset_checks(checker: *mut Checker) {
+pub unsafe fn run_preset_checks(checker: Ptr<Checker>) {
     rt::object!(
         string,
-        dir = redline_data_dir(&rt::scoped(string::with_value(c"presets".as_ptr(), rt::zeroed!(allocator<i8>))).0)
+        dir = redline_data_dir(Ptr::to(
+            &mut rt::scoped(string::with_value(c"presets".p(), rt::zeroed!(allocator<i8>))).0
+        ))
     );
-    Checker::check(checker, c"presets: locate experimental/redline/presets".as_ptr(), !string::empty(dir), dir);
-    if string::empty(dir) {
+    checker.check(c"presets: locate experimental/redline/presets".p(), !dir.empty(), dir);
+    if dir.empty() {
         return;
     }
-    rt::object!(vector<string, allocator<string>>, files = list_files(dir, &rt::scoped(string::with_value(c".json".as_ptr(), rt::zeroed!(allocator<i8>))).0));
-    Checker::check(
-        checker,
-        c"presets: the directory has presets".as_ptr(),
-        !vector::<string, allocator<string>>::empty_string(files),
-        dir,
-    );
-    for path in rt::each(vector::begin_mut(files).__i, vector::end_mut(files).__i) {
+    rt::object!(vector<string, allocator<string>>, files = list_files(dir, Ptr::to(&mut rt::scoped(string::with_value(c".json".p(), rt::zeroed!(allocator<i8>))).0)));
+    checker.check(c"presets: the directory has presets".p(), !files.empty(), dir);
+    for path in rt::each(files.begin_mut().__i, files.end_mut().__i) {
         // The same path as `redline fuzz --preset=FILE`: the preset, then
         // the validation that every configuration goes through.
-        let mut arg = rt::room!(string);
-        add_str_copy(&raw mut arg, c"--preset=".as_ptr(), path);
-        let _arg = rt::guard(&raw mut arg);
-        let mut argv: [*const i8; 3] = [c"redline".as_ptr(), c"fuzz".as_ptr(), string::c_str_i8(&raw const arg)];
-        rt::object!(flags = Flags::parse(3, &raw mut argv as *const *const i8, 2));
+        rt::object!(string, mut arg = add_str_copy(c"--preset=".p(), path));
+        let mut argv: [Ptr<i8>; 3] = [c"redline".p(), c"fuzz".p(), arg.c_str()];
+        rt::object!(flags = Flags::parse(3, argv.p().cast(), 2));
         rt::object!(config = FuzzConfig::construct());
         rt::scoped!(string, error = string::new());
-        let ok = FuzzConfig::load(flags, config, &raw mut error, /* for_run= */ false);
+        let ok = FuzzConfig::load(flags, config, error.p(), /* for_run= */ false);
         {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_3, string);
-            add_string(
-                t_3.p(),
-                {
-                    add_str(t_2.p(), c"presets: ".as_ptr(), {
-                        base_name(t.p(), path);
-                        t.live()
-                    });
-                    t_2.live()
-                },
-                c" loads".as_ptr(),
-            );
-            Checker::check(checker, string::c_str_i8(t_3.live()), ok, &raw const error);
+            rt::object!(string, t = base_name(path));
+            rt::object!(string, t_2 = add_str(c"presets: ".p(), t));
+            rt::object!(string, t_3 = add_string(t_2, c" loads".p()));
+            checker.check(t_3.c_str(), ok, error.p());
         }
         // The flag --d8-args keeps the d8_extra_args of the preset. A d8_args
         // key in --config removes them.
         rt::scoped!(string, text = string::new());
         rt::scoped!(JsonValue, json = JsonValue::new());
         if !ok
-            || !read_file_to_string(path, &raw mut text, &raw mut error)
-            || !JsonValue::parse(string::to_basic_string_view(&raw const text), &raw mut json, &raw mut error)
-            || !JsonValue::is_array(JsonValue::get(&raw const json, string_view::of(c"d8_extra_args")))
-            || vector::empty(JsonValue::as_array(JsonValue::get(&raw const json, string_view::of(c"d8_extra_args"))))
+            || !read_file_to_string(path, text.p(), error.p())
+            || !JsonValue::parse(text.to_basic_string_view(), json.p(), error.p())
+            || !json.get(string_view::of(c"d8_extra_args")).is_array()
+            || json.get(string_view::of(c"d8_extra_args")).as_array().empty()
         {
             continue;
         }
         rt::scoped!(string, preset_flags = string::new());
-        let range = JsonValue::as_array(JsonValue::get(&raw const json, string_view::of(c"d8_extra_args")));
-        for flag in rt::each(vector::begin(range).__i, vector::end(range).__i) {
-            if JsonValue::is_string(flag) {
-                {
-                    rt::temp!(t, string);
-                    add_str_copy(t.p(), c" ".as_ptr(), JsonValue::as_string(flag));
-                    string::add_assign(&raw mut preset_flags, t.live());
-                }
+        let range = json.get(string_view::of(c"d8_extra_args")).as_array();
+        for flag in rt::each(range.begin().__i, range.end().__i) {
+            if flag.is_string() {
+                rt::object!(string, t = add_str_copy(c" ".p(), flag.as_string()));
+                preset_flags.add_assign(t);
             }
         }
         rt::object!(
             string,
             got = loaded_d8_args(initializer_list::<string>::of(
                 &rt::scoped([
-                    string::new_copy(&raw const arg),
-                    string::with_value(c"--d8-args=--base-a".as_ptr(), rt::zeroed!(allocator<i8>)),
-                    string::with_value(c"--d8-extra-args=--extra-b".as_ptr(), rt::zeroed!(allocator<i8>))
+                    string::new_copy(arg.p()),
+                    string::with_value(c"--d8-args=--base-a".p(), rt::zeroed!(allocator<i8>)),
+                    string::with_value(c"--d8-extra-args=--extra-b".p(), rt::zeroed!(allocator<i8>))
                 ])
                 .0
             ))
         );
         {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_4, string);
-            add_str(t_2.p(), c"presets: --d8-args keeps the d8_extra_args of ".as_ptr(), {
-                base_name(t.p(), path);
-                t.live()
-            });
-            Checker::check(
-                checker,
-                string::c_str_i8(t_2.live()),
-                eq(got, {
-                    add_string(
-                        t_4.p(),
-                        {
-                            add_str_copy(t_3.p(), c"--base-a".as_ptr(), &raw const preset_flags);
-                            t_3.live()
-                        },
-                        c" --extra-b".as_ptr(),
-                    );
-                    t_4.live()
-                }),
-                got,
-            );
+            rt::object!(string, t = base_name(path));
+            rt::object!(string, t_2 = add_str(c"presets: --d8-args keeps the d8_extra_args of ".p(), t));
+            let a = t_2.c_str();
+            rt::object!(string, t_3 = add_str_copy(c"--base-a".p(), preset_flags.p()));
+            rt::object!(string, t_4 = add_string(t_3, c" --extra-b".p()));
+            checker.check(a, eq(got, t_4), got);
         }
         {
-            rt::temp!(t, [string; 4]);
-            rt::temp!(t_2, string);
-            loaded_d8_args(
-                t_2.p(),
-                initializer_list::<string>::of({
-                    *t.p() = [
-                        string::new_copy(&raw const arg),
-                        string::with_value(*D8_ARGS_CONFIG.p(), rt::zeroed!(allocator<i8>)),
-                        string::with_value(c"--d8-args=--base-a".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        string::with_value(c"--d8-extra-args=--extra-b".as_ptr(), rt::zeroed!(allocator<i8>)),
-                    ];
-                    t.live()
-                }),
+            rt::scoped!(
+                [string; 4],
+                t = [
+                    string::new_copy(arg.p()),
+                    string::with_value(*D8_ARGS_CONFIG.p(), rt::zeroed!(allocator<i8>)),
+                    string::with_value(c"--d8-args=--base-a".p(), rt::zeroed!(allocator<i8>)),
+                    string::with_value(c"--d8-extra-args=--extra-b".p(), rt::zeroed!(allocator<i8>))
+                ]
             );
-            string::assign_move(got, t_2.live());
+            rt::object!(string, t_2 = loaded_d8_args(initializer_list::<string>::of(t.p().raw())));
+            got.assign_move(t_2);
         }
-        {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            add_str(t_2.p(), c"presets: a d8_args key removes the d8_extra_args of ".as_ptr(), {
-                base_name(t.p(), path);
-                t.live()
-            });
-            Checker::check(
-                checker,
-                string::c_str_i8(t_2.live()),
-                eq_str(got, c"--base-a --extra-a --extra-b".as_ptr()),
-                got,
-            );
-        }
+        rt::object!(string, t = base_name(path));
+        rt::object!(string, t_2 = add_str(c"presets: a d8_args key removes the d8_extra_args of ".p(), t));
+        checker.check(t_2.c_str(), eq_str(got, c"--base-a --extra-a --extra-b".p()), got);
     }
-    TunableRegistry::reset(TunableRegistry::instance());
+    TunableRegistry::instance().reset();
 }

@@ -18,10 +18,12 @@
 //
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/bits/types/stack_t.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct stack_t {
-    pub ss_sp: *mut rt::c_void,
+    pub ss_sp: Ptr<rt::c_void>,
     pub ss_flags: i32,
     pub ss_size: usize,
 }

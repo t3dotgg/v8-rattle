@@ -4,16 +4,16 @@
 //
 // From src/snapshot/references.h
 
-use std::ptr;
 use crate::lib::unordered_map::{UnorderedMapSerializerReference, eq_hash_const_iterator};
 use crate::src::base::bit_field::{BIT_FIELD_MASK_2, BIT_FIELD_SHIFT_2, BitField};
 use crate::src::base::hashmap::DefaultAllocationPolicy;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::DirectHandle;
+use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::Object;
 use crate::src::objects::tagged::{TaggedHeapObject, TaggedObject};
 use crate::src::utils::identity_map::IdentityMap;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Values must be contiguous and start at 0 since they're directly used as
 /// array indices.
@@ -112,7 +112,7 @@ impl SerializerReference {
 }
 
 // SerializerReference has to fit in an IdentityMap value field.
-const _: () = assert!(size_of::<SerializerReference>() <= size_of::<*mut rt::c_void>());
+const _: () = assert!(size_of::<SerializerReference>() <= size_of::<Ptr<rt::c_void>>());
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -124,16 +124,16 @@ pub struct SerializerReferenceMap {
 
 impl SerializerReferenceMap {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        UnorderedMapSerializerReference::destroy(&raw mut (*this).backing_store_map);
-        IdentityMap::<SerializerReference, DefaultAllocationPolicy>::destroy(&raw mut (*this).map);
+    pub unsafe fn destroy(&self) {
+        self.backing_store_map.destroy_2();
+        self.map.destroy();
     }
 
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate) -> Self {
+    pub unsafe fn new(isolate: Ptr<Isolate>) -> Self {
         Self {
             map: IdentityMap::<SerializerReference, DefaultAllocationPolicy>::new(
-                Isolate::heap_mut(isolate),
+                isolate.heap_mut(),
                 rt::zeroed!(DefaultAllocationPolicy),
             ),
             backing_store_map: UnorderedMapSerializerReference::new(),
@@ -142,56 +142,45 @@ impl SerializerReferenceMap {
     }
 
     #[inline]
-    pub unsafe fn lookup_reference(this: *const Self, object: TaggedHeapObject) -> *const SerializerReference {
-        IdentityMap::find_tagged(&raw const (*this).map, TaggedObject::from_tagged_impl(object.base))
+    pub unsafe fn lookup_reference(&self, object: TaggedHeapObject) -> Ptr<SerializerReference> {
+        self.map.find_tagged(TaggedObject::from_tagged_impl(object.base))
     }
 
     #[inline]
-    pub unsafe fn lookup_reference_direct_handle(
-        this: *const Self,
-        object: DirectHandle<HeapObject>,
-    ) -> *const SerializerReference {
-        IdentityMap::find(&raw const (*this).map, DirectHandle::<Object>::from_direct_handle_heap_object(object))
+    pub unsafe fn lookup_reference_direct_handle(&self, object: DirectHandle<HeapObject>) -> Ptr<SerializerReference> {
+        self.map.find(DirectHandle::<Object, Handle<Object>>::from_direct_handle_heap_object(object))
     }
 
     #[inline]
-    pub unsafe fn lookup_backing_store(
-        this: *const Self,
-        backing_store: *mut rt::c_void,
-    ) -> *const SerializerReference {
-        let it = UnorderedMapSerializerReference::find(&raw const (*this).backing_store_map, &raw const backing_store);
-        if eq_hash_const_iterator(it, UnorderedMapSerializerReference::end(&raw const (*this).backing_store_map)) {
-            return ptr::null();
+    pub unsafe fn lookup_backing_store(&self, backing_store: Ptr<rt::c_void>) -> Ptr<SerializerReference> {
+        let it = self.backing_store_map.find(backing_store.p());
+        if eq_hash_const_iterator(it, self.backing_store_map.end()) {
+            return Ptr::null();
         }
-        &raw const (*it.arrow()).second
+        it.second.p()
     }
 
     #[inline]
-    pub unsafe fn add(this: *mut Self, object: TaggedHeapObject, reference: SerializerReference) {
-        rt::dcheck!(Self::lookup_reference(this, object).is_null());
-        IdentityMap::insert_tagged(&raw mut (*this).map, TaggedObject::from_tagged_impl(object.base), reference);
+    pub unsafe fn add(&self, object: TaggedHeapObject, reference: SerializerReference) {
+        rt::dcheck!(self.lookup_reference(object).is_null());
+        self.map.insert_tagged(TaggedObject::from_tagged_impl(object.base), reference);
     }
 
     #[inline]
-    pub unsafe fn add_backing_store(
-        this: *mut Self,
-        mut backing_store: *mut rt::c_void,
-        mut reference: SerializerReference,
-    ) {
+    pub unsafe fn add_backing_store(&self, mut backing_store: Ptr<rt::c_void>, mut reference: SerializerReference) {
         // DCHECK(backing_store_map.find(backing_store) == backing_store_map.end());
-        UnorderedMapSerializerReference::emplace::<*mut *mut rt::c_void, *mut SerializerReference, SerializerReference>(
-            &raw mut (*this).backing_store_map,
-            &raw mut backing_store,
-            &raw mut reference,
+        self.backing_store_map.emplace::<Ptr<Ptr<rt::c_void>>, Ptr<SerializerReference>, SerializerReference>(
+            backing_store.p(),
+            reference.p(),
         );
     }
 
     #[inline]
-    pub unsafe fn add_attached_reference(this: *mut Self, object: TaggedHeapObject) -> SerializerReference {
-        let v = (*this).attached_reference_index;
-        (*this).attached_reference_index = v.wrapping_add(1);
+    pub unsafe fn add_attached_reference(&self, object: TaggedHeapObject) -> SerializerReference {
+        let v = self.attached_reference_index;
+        self.m().attached_reference_index = v.wrapping_add(1);
         let reference = SerializerReference::attached_reference(v as u32);
-        IdentityMap::insert_tagged(&raw mut (*this).map, TaggedObject::from_tagged_impl(object.base), reference);
+        self.map.insert_tagged(TaggedObject::from_tagged_impl(object.base), reference);
         reference
     }
 }

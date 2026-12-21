@@ -1,5 +1,7 @@
 // From third_party/fp16/src/include/fp16/fp16.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 /// Convert a 16-bit floating-point number in IEEE half-precision format, in bit representation, to
 /// a 32-bit floating-point number in IEEE single-precision format.
 ///
@@ -7,7 +9,7 @@
 /// floating-point operations and bitcasts between integer and floating-point variables.
 #[inline]
 pub unsafe fn fp16_ieee_to_fp32_value(h: u16) -> f32 {
-    let mut fp16 = Fp16IeeeToFp32ValueUnion { as_bits: h };
+    let fp16 = Fp16IeeeToFp32ValueUnion { as_bits: h };
     rt::f16_to_f32(*fp16.as_value())
 }
 
@@ -19,7 +21,7 @@ pub struct Fp16IeeeToFp32ValueUnion {
 
 impl Fp16IeeeToFp32ValueUnion {
     #[inline(always)]
-    pub unsafe fn as_value(&self) -> *mut rt::f16 { &raw const self.as_bits as *mut rt::f16 }
+    pub unsafe fn as_value(&self) -> Ptr<rt::f16> { Ptr::new(&raw const self.as_bits as *mut rt::f16) }
 }
 
 /// Convert a 32-bit floating-point number in IEEE single-precision format to a 16-bit floating-point number in
@@ -29,7 +31,7 @@ impl Fp16IeeeToFp32ValueUnion {
 /// floating-point operations and bitcasts between integer and floating-point variables.
 #[inline]
 pub unsafe fn fp16_ieee_from_fp32_value(f: f32) -> u16 {
-    let mut fp16 = Fp16IeeeFromFp32ValueUnion { as_value: rt::f16_from_f32(f) };
+    let fp16 = Fp16IeeeFromFp32ValueUnion { as_value: rt::f16_from_f32(f) };
     *fp16.as_bits()
 }
 
@@ -41,5 +43,5 @@ pub struct Fp16IeeeFromFp32ValueUnion {
 
 impl Fp16IeeeFromFp32ValueUnion {
     #[inline(always)]
-    pub unsafe fn as_bits(&self) -> *mut u16 { &raw const self.as_value as *mut u16 }
+    pub unsafe fn as_bits(&self) -> Ptr<u16> { Ptr::new(&raw const self.as_value as *mut u16) }
 }

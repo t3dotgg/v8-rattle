@@ -4,44 +4,30 @@
 //
 // From src/compiler/backend/register-allocator-verifier.cc, src/compiler/backend/register-allocator-verifier.h
 
-use std::ptr;
 use crate::lib::map;
 use crate::lib::functional::less;
-use crate::lib::map::{
-    LazySynthThreeWayComparatorAssessment, LazySynthThreeWayComparatorI32InstructionOperand, MapBlockAssessments,
-    MapConstIteratorAssessment, MapConstIteratorI32InstructionOperand, MapDelayedAssessments, MapIteratorAssessment,
-    MapIteratorBlockAssessments, MapIteratorDelayedAssessments, MapIteratorI32InstructionOperand, MapPairZoneAllocator,
-    eq, ne,
-};
-use crate::lib::optional::{NULLOPT, optional};
+use crate::lib::map::{MapConstIteratorAssessment, eq, ne};
+use crate::lib::optional::{NULLOPT, optional_2};
 use crate::lib::ostream::{ostream, print_str};
-use crate::lib::queue::QueuePendingAssessment;
 use crate::lib::set::{SetInstructionOperandZoneAllocator, SetRpoNumberZoneAllocator, SetZoneIntAllocator};
-use crate::lib::tree::{
-    CallWithValue, TreeNodeAssessment, TreeNodeI32InstructionOperand, __tree_node, __tree_node_2,
-    ne_tree_const_iterator,
-};
-use crate::lib::utility::{__lazy_synth_three_way_comparator_2, make_pair, pair};
-use crate::src::base::logging::{
-    check, check_eq, check_lt_4, check_not_null, check_null, check_with_msg_2, cmp_eq_impl_ptr_9, cmp_ne_impl_3,
-    v8_fatal,
-};
+use crate::lib::tree::ne_tree_const_iterator;
+use crate::lib::utility::{make_pair, pair};
+use crate::src::base::logging::{check, check_eq, check_lt_2, check_not_null, check_null, check_with_msg_2, v8_fatal};
 use crate::src::codegen::machine_type::{MachineRepresentation, can_be_tagged_or_compressed_pointer, element_size_log2_of};
 use crate::src::common::globals::MIN_INT;
 use crate::src::compiler::backend::instruction::{
     AllocatedOperand, BasicPolicy, ConstantOperand, ExtendedPolicy, GapPosition, ImmediateOperand, ImmediateType,
     Instruction, InstructionBlock, InstructionOperand, InstructionSequence, LocationKind, LocationOperand,
-    MoveOperands, ParallelMove, PhiInstruction, ReferenceMap, RpoNumber, UnallocatedOperand, print_instruction_operand,
+    ParallelMove, PhiInstruction, ReferenceMap, RpoNumber, UnallocatedOperand, print_instruction_operand,
 };
 use crate::src::compiler::frame::Frame;
-use crate::src::copies::base::logging::cmp_ne_impl_constraint_type;
-use crate::src::copies::lib::ostream::endl;
+use crate::src::copies::lib::ostream::endl_plain;
 use crate::src::utils::ostreams::StdoutStream;
-use crate::src::zone::zone::{ConstructWithZone, Zone};
+use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
-    InstructionBlocks, InstructionOperandVector, Instructions, IntVector, ZoneMap, ZoneQueue, ZoneSetI32,
-    ZoneSetInstructionOperand, ZoneSetRpoNumber, ZoneVector,
+    ZoneMap, ZoneQueue, ZoneSetI32, ZoneSetInstructionOperand, ZoneSetRpoNumber, ZoneVector,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 // The register allocator validator traverses instructions in the instruction
 // sequence, and verifies the correctness of machine operand substitutions of
@@ -93,7 +79,7 @@ pub struct Assessment {
 
 impl Assessment {
     #[inline]
-    pub unsafe fn kind(this: *const Self) -> AssessmentKind { (*this).kind }
+    pub unsafe fn kind(&self) -> AssessmentKind { self.kind }
 
     #[inline]
     pub unsafe fn new(kind: AssessmentKind) -> Self { Self { kind } }
@@ -110,49 +96,39 @@ impl Assessment {
 #[derive(Clone, Copy)]
 pub struct PendingAssessment {
     pub base: Assessment,
-    pub origin: *const InstructionBlock,
+    pub origin: Ptr<InstructionBlock>,
     pub operand: InstructionOperand,
     pub aliases: ZoneSetI32,
 }
 
+rt::derives!(PendingAssessment, base: Assessment);
+
 impl PendingAssessment {
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        zone: *mut Zone,
-        origin: *const InstructionBlock,
-        operand: InstructionOperand,
-    ) {
-        *(this as *mut Assessment) = Assessment::new(AssessmentKind::Pending);
-        (*this).origin = origin;
-        (*this).operand = operand;
-        ZoneSetI32::construct(&raw mut (*this).aliases, zone);
+    pub unsafe fn construct(&self, zone: Ptr<Zone>, origin: Ptr<InstructionBlock>, operand: InstructionOperand) {
+        *self.p().cast::<Assessment>().m() = Assessment::new(AssessmentKind::Pending);
+        self.m().origin = origin;
+        self.m().operand = operand;
+        self.aliases.construct(zone);
     }
 
     #[inline]
-    pub unsafe fn cast(assessment: *mut Assessment) -> *mut Self {
-        check!(matches!(Assessment::kind(assessment), AssessmentKind::Pending), c"assessment->kind() == Pending");
-        assessment as *mut Self
+    pub unsafe fn cast(assessment: Ptr<Assessment>) -> Ptr<Self> {
+        check!(matches!(assessment.kind(), AssessmentKind::Pending), c"assessment->kind() == Pending");
+        assessment.cast()
     }
 
     #[inline]
-    pub unsafe fn origin(this: *const Self) -> *const InstructionBlock { (*this).origin }
+    pub unsafe fn origin(&self) -> Ptr<InstructionBlock> { self.origin }
 
     #[inline]
-    pub unsafe fn operand(this: *const Self) -> InstructionOperand { (*this).operand }
+    pub unsafe fn operand(&self) -> InstructionOperand { self.operand }
 
     #[inline]
-    pub unsafe fn is_alias_of(this: *const Self, vreg: i32) -> bool {
-        SetZoneIntAllocator::count::<()>(&raw const (*this).aliases.base, &raw const vreg) > 0
-    }
+    pub unsafe fn is_alias_of(&self, vreg: i32) -> bool { SetZoneIntAllocator::count(&self.aliases, vreg.p()) > 0 }
 
     #[inline]
-    pub unsafe fn add_alias(this: *mut Self, vreg: i32) {
-        SetZoneIntAllocator::insert_copy::<__tree_node_2<i32>, (), (), ()>(
-            &raw mut (*this).aliases.base,
-            &raw const vreg,
-        );
-    }
+    pub unsafe fn add_alias(&self, vreg: i32) { SetZoneIntAllocator::insert_copy_2(&self.aliases, vreg.p()); }
 }
 
 /// FinalAssessments are associated to operands that we know to be a certain
@@ -164,6 +140,8 @@ pub struct FinalAssessment {
     pub virtual_register: i32,
 }
 
+rt::derives!(FinalAssessment, base: Assessment);
+
 impl FinalAssessment {
     #[inline]
     pub unsafe fn new(virtual_register: i32) -> Self {
@@ -171,12 +149,12 @@ impl FinalAssessment {
     }
 
     #[inline]
-    pub unsafe fn virtual_register(this: *const Self) -> i32 { (*this).virtual_register }
+    pub unsafe fn virtual_register(&self) -> i32 { self.virtual_register }
 
     #[inline]
-    pub unsafe fn cast(assessment: *const Assessment) -> *const Self {
-        check!(matches!(Assessment::kind(assessment), AssessmentKind::Final), c"assessment->kind() == Final");
-        assessment as *const Self
+    pub unsafe fn cast(assessment: Ptr<Assessment>) -> Ptr<Self> {
+        check!(matches!(assessment.kind(), AssessmentKind::Final), c"assessment->kind() == Final");
+        assessment.cast()
     }
 }
 
@@ -188,162 +166,135 @@ pub struct OperandAsKeyLess {
 
 impl OperandAsKeyLess {
     #[inline]
-    pub unsafe fn call(self, a: *const InstructionOperand, b: *const InstructionOperand) -> bool {
-        InstructionOperand::compare_canonicalized(a, b)
+    pub unsafe fn call(self, a: Ptr<InstructionOperand>, b: Ptr<InstructionOperand>) -> bool {
+        a.compare_canonicalized(b)
     }
 }
-
-rt::forward!(OperandAsKeyLess as CallWithValue<InstructionOperand, InstructionOperand>: call(this: Self, a: *const InstructionOperand, b: *const InstructionOperand) -> bool = Self::call);
 
 /// Assessments associated with a basic block.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BlockAssessments {
-    pub map: ZoneMap<InstructionOperand, *mut Assessment, OperandAsKeyLess>,
-    pub map_for_moves: ZoneMap<InstructionOperand, *mut Assessment, OperandAsKeyLess>,
+    pub map: ZoneMap<InstructionOperand, Ptr<Assessment>, OperandAsKeyLess>,
+    pub map_for_moves: ZoneMap<InstructionOperand, Ptr<Assessment>, OperandAsKeyLess>,
     /// TODOC(dmercadier): how do stack slots become stale exactly? What are the
     /// implications of a stack slot being stale?
     pub stale_ref_stack_slots: ZoneSetInstructionOperand,
     pub spill_slot_delta: i32,
     pub max_stack_slot_width: i32,
-    pub zone: *mut Zone,
-    pub sequence: *const InstructionSequence,
+    pub zone: Ptr<Zone>,
+    pub sequence: Ptr<InstructionSequence>,
 }
 
 impl BlockAssessments {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ZoneSetInstructionOperand::destroy(&raw mut (*this).stale_ref_stack_slots);
-        ZoneMap::destroy(&raw mut (*this).map_for_moves);
-        ZoneMap::destroy(&raw mut (*this).map);
+    pub unsafe fn destroy(&self) {
+        self.stale_ref_stack_slots.destroy();
+        self.map_for_moves.destroy();
+        self.map.destroy();
     }
 
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        zone: *mut Zone,
-        spill_slot_delta: i32,
-        sequence: *const InstructionSequence,
-    ) {
-        ZoneMap::construct(&raw mut (*this).map, zone);
-        ZoneMap::construct(&raw mut (*this).map_for_moves, zone);
-        ZoneSetInstructionOperand::construct(&raw mut (*this).stale_ref_stack_slots, zone);
-        (*this).spill_slot_delta = spill_slot_delta;
-        (*this).max_stack_slot_width = 1;
-        (*this).zone = zone;
-        (*this).sequence = sequence;
+    pub unsafe fn construct(&self, zone: Ptr<Zone>, spill_slot_delta: i32, sequence: Ptr<InstructionSequence>) {
+        self.map.construct(zone);
+        self.map_for_moves.construct(zone);
+        self.stale_ref_stack_slots.construct(zone);
+        self.m().spill_slot_delta = spill_slot_delta;
+        self.m().max_stack_slot_width = 1;
+        self.m().zone = zone;
+        self.m().sequence = sequence;
     }
 
     #[inline]
-    pub unsafe fn drop(this: *mut Self, operand: InstructionOperand) {
-        if InstructionOperand::is_any_stack_slot(&raw const operand) {
-            Self::drop_interfering_stack_slots(this, operand);
+    pub unsafe fn drop_(&self, operand: InstructionOperand) {
+        if operand.is_any_stack_slot() {
+            self.drop_interfering_stack_slots(operand);
             return;
         }
-        MapPairZoneAllocator::<InstructionOperand, *mut Assessment, OperandAsKeyLess, TreeNodeAssessment>::erase_value::<
-            LazySynthThreeWayComparatorAssessment,
-            (),
-        >(&raw mut (*this).map.base, &raw const operand);
-        SetInstructionOperandZoneAllocator::erase_value::<
-            __lazy_synth_three_way_comparator_2<OperandAsKeyLess, InstructionOperand>,
-            (),
-        >(&raw mut (*this).stale_ref_stack_slots.base, &raw const operand);
+        self.map.erase_value(operand.p());
+        SetInstructionOperandZoneAllocator::erase_value(&self.stale_ref_stack_slots, operand.p());
     }
 
     #[inline]
-    pub unsafe fn add_definition(this: *mut Self, operand: InstructionOperand, virtual_register: i32) {
-        if InstructionOperand::is_any_stack_slot(&raw const operand) {
-            Self::drop_interfering_stack_slots(this, operand);
+    pub unsafe fn add_definition(&self, operand: InstructionOperand, virtual_register: i32) {
+        if operand.is_any_stack_slot() {
+            self.drop_interfering_stack_slots(operand);
         } else {
-            let existent =
-                MapPairZoneAllocator::find_mut_instruction_operand(&raw mut (*this).map.base, &raw const operand);
-            if ne(existent, MapPairZoneAllocator::end_mut(&raw mut (*this).map.base)) {
+            let existent = self.map.find_mut(operand.p());
+            if ne(existent, self.map.end_mut()) {
                 // Drop the assignment
-                MapPairZoneAllocator::erase(&raw mut (*this).map.base, existent);
+                self.map.erase(existent);
                 // Destination operand is no longer a stale reference.
-                SetInstructionOperandZoneAllocator::erase_value::<
-                    __lazy_synth_three_way_comparator_2<OperandAsKeyLess, InstructionOperand>,
-                    (),
-                >(&raw mut (*this).stale_ref_stack_slots.base, &raw const operand);
+                SetInstructionOperandZoneAllocator::erase_value(&self.stale_ref_stack_slots, operand.p());
             }
         }
-        let a = Zone::make((*this).zone, FinalAssessment::new(virtual_register));
-        MapPairZoneAllocator::insert_instruction_operand(&raw mut (*this).map.base, &mut make_pair(operand, a));
+        self.map.insert_2::<pair<InstructionOperand, Ptr<FinalAssessment>>, Ptr<FinalAssessment>>(Ptr::to(&mut {
+            let a = self.zone.make(FinalAssessment::new(virtual_register));
+            make_pair::<Ptr<InstructionOperand>, Ptr<FinalAssessment>, _, _, InstructionOperand, Ptr<FinalAssessment>>(
+                operand, a,
+            )
+        }));
     }
 
     #[inline]
-    pub unsafe fn copy_from(this: *mut Self, other: *const Self) {
-        check!(MapPairZoneAllocator::empty(&raw const (*this).map.base), c"map_.empty()");
+    pub unsafe fn copy_from(&self, other: Ptr<Self>) {
+        check!(self.map.empty(), c"map_.empty()");
         check!(
-            SetInstructionOperandZoneAllocator::empty(&raw const (*this).stale_ref_stack_slots.base),
+            SetInstructionOperandZoneAllocator::empty(&self.stale_ref_stack_slots),
             c"stale_ref_stack_slots_.empty()"
         );
         check_not_null!(other, c"(other) != nullptr");
-        MapPairZoneAllocator::insert_with_last(
-            &raw mut (*this).map.base,
-            MapPairZoneAllocator::begin(&raw const (*other).map.base),
-            MapPairZoneAllocator::end(&raw const (*other).map.base),
+        self.map.insert_with_last::<MapConstIteratorAssessment>(other.map.begin(), other.map.end());
+        SetInstructionOperandZoneAllocator::insert_copy_with_last(
+            &self.stale_ref_stack_slots,
+            SetInstructionOperandZoneAllocator::begin(&other.stale_ref_stack_slots),
+            SetInstructionOperandZoneAllocator::end(&other.stale_ref_stack_slots),
         );
-        SetInstructionOperandZoneAllocator::insert_copy_with_last_tree_const_iterator::<
-            __lazy_synth_three_way_comparator_2<OperandAsKeyLess, InstructionOperand>,
-        >(
-            &raw mut (*this).stale_ref_stack_slots.base,
-            SetInstructionOperandZoneAllocator::begin(&raw const (*other).stale_ref_stack_slots.base),
-            SetInstructionOperandZoneAllocator::end(&raw const (*other).stale_ref_stack_slots.base),
-        );
-        (*this).max_stack_slot_width = (*other).max_stack_slot_width;
+        self.m().max_stack_slot_width = other.max_stack_slot_width;
     }
 
     #[inline]
-    pub unsafe fn max_stack_slot_width(this: *const Self) -> i32 { (*this).max_stack_slot_width }
+    pub unsafe fn max_stack_slot_width(&self) -> i32 { self.max_stack_slot_width }
 
     #[inline]
-    pub unsafe fn update_max_stack_slot_width(this: *mut Self, width: i32) {
-        (*this).max_stack_slot_width = (*this).max_stack_slot_width.max(width);
+    pub unsafe fn update_max_stack_slot_width(&self, width: i32) {
+        self.m().max_stack_slot_width = self.max_stack_slot_width.max(width);
     }
 
     #[inline]
-    pub unsafe fn map_mut(this: *mut Self) -> *mut ZoneMap<InstructionOperand, *mut Assessment, OperandAsKeyLess> {
-        &raw mut (*this).map
-    }
+    pub unsafe fn map_mut(&self) -> Ptr<ZoneMap<InstructionOperand, Ptr<Assessment>, OperandAsKeyLess>> { self.map.p() }
 
     #[inline]
-    pub unsafe fn map(this: *const Self) -> *const ZoneMap<InstructionOperand, *mut Assessment, OperandAsKeyLess> {
-        &raw const (*this).map
-    }
+    pub unsafe fn map(&self) -> Ptr<ZoneMap<InstructionOperand, Ptr<Assessment>, OperandAsKeyLess>> { self.map.p() }
 
     #[inline]
-    pub unsafe fn stale_ref_stack_slots_mut(this: *mut Self) -> *mut ZoneSetInstructionOperand {
-        &raw mut (*this).stale_ref_stack_slots
-    }
+    pub unsafe fn stale_ref_stack_slots_mut(&self) -> Ptr<ZoneSetInstructionOperand> { self.stale_ref_stack_slots.p() }
 
     #[inline]
-    pub unsafe fn stale_ref_stack_slots(this: *const Self) -> *const ZoneSetInstructionOperand {
-        &raw const (*this).stale_ref_stack_slots
-    }
+    pub unsafe fn stale_ref_stack_slots(&self) -> Ptr<ZoneSetInstructionOperand> { self.stale_ref_stack_slots.p() }
 
     #[inline]
-    pub unsafe fn spill_slot_delta(this: *const Self) -> i32 { (*this).spill_slot_delta }
+    pub unsafe fn spill_slot_delta(&self) -> i32 { self.spill_slot_delta }
 }
 
 #[cfg(feature = "unittests")]
 impl rt::Destroy for BlockAssessments {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BlockAssessments) { BlockAssessments::destroy(this) }
+    unsafe fn destroy(this: *mut BlockAssessments) { BlockAssessments::destroy(&*this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegisterAllocatorVerifier {
-    pub zone: *mut Zone,
-    pub sequence: *const InstructionSequence,
+    pub zone: Ptr<Zone>,
+    pub sequence: Ptr<InstructionSequence>,
     pub constraints: ZoneVector<InstructionConstraint>,
-    pub assessments: ZoneMap<RpoNumber, *mut BlockAssessments, less<RpoNumber>>,
-    pub outstanding_assessments: ZoneMap<RpoNumber, *mut DelayedAssessments, less<RpoNumber>>,
+    pub assessments: ZoneMap<RpoNumber, Ptr<BlockAssessments>, less<RpoNumber>>,
+    pub outstanding_assessments: ZoneMap<RpoNumber, Ptr<DelayedAssessments>, less<RpoNumber>>,
     pub spill_slot_delta: i32,
     /// TODO(chromium:725559): remove after we understand this bug's root cause.
-    pub caller_info: *const i8,
+    pub caller_info: Ptr<i8>,
 }
 
 #[repr(u32)]
@@ -378,9 +329,9 @@ pub struct RegisterAllocatorVerifierOperandConstraint {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InstructionConstraint {
-    pub instruction: *const Instruction,
+    pub instruction: Ptr<Instruction>,
     pub operand_constaints_size: usize,
-    pub operand_constraints: *mut RegisterAllocatorVerifierOperandConstraint,
+    pub operand_constraints: Ptr<RegisterAllocatorVerifierOperandConstraint>,
 }
 
 #[repr(C)]
@@ -391,149 +342,124 @@ pub struct DelayedAssessments {
 
 impl DelayedAssessments {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, zone: *mut Zone) { ZoneMap::construct(&raw mut (*this).map, zone); }
+    pub unsafe fn construct(&self, zone: Ptr<Zone>) { self.map.construct(zone); }
 
     #[inline]
-    pub unsafe fn map(this: *const Self) -> *const ZoneMap<InstructionOperand, i32, OperandAsKeyLess> {
-        &raw const (*this).map
-    }
+    pub unsafe fn map(&self) -> Ptr<ZoneMap<InstructionOperand, i32, OperandAsKeyLess>> { self.map.p() }
 
     #[inline]
-    pub unsafe fn add_delayed_assessment(this: *mut Self, op: InstructionOperand, vreg: i32) {
-        let it = MapPairZoneAllocator::find_mut_instruction_operand(&raw mut (*this).map.base, &raw const op);
-        if eq(it, MapPairZoneAllocator::end_mut(&raw mut (*this).map.base)) {
-            MapPairZoneAllocator::<InstructionOperand, i32, OperandAsKeyLess, TreeNodeI32InstructionOperand>::insert_pair::<LazySynthThreeWayComparatorI32InstructionOperand, ()>(&raw mut (*this).map.base, &mut make_pair(op, vreg));
+    pub unsafe fn add_delayed_assessment(&self, op: InstructionOperand, vreg: i32) {
+        let it = self.map.find_mut(op.p());
+        if eq(it, self.map.end_mut()) {
+            self.map.insert(Ptr::to(
+                &mut make_pair::<Ptr<InstructionOperand>, Ptr<i32>, _, _, InstructionOperand, i32>(op, vreg),
+            ));
         } else {
-            check_eq!((*MapIteratorI32InstructionOperand::arrow(&raw const it)).second, vreg, c"it->second == vreg");
+            check_eq!(it.arrow().second, vreg, c"it->second == vreg");
         }
     }
 }
 
 impl RegisterAllocatorVerifier {
     #[inline]
-    pub unsafe fn zone(this: *const Self) -> *mut Zone { (*this).zone }
+    pub unsafe fn zone(&self) -> Ptr<Zone> { self.zone }
 
     #[inline]
-    pub unsafe fn sequence(this: *const Self) -> *const InstructionSequence { (*this).sequence }
+    pub unsafe fn sequence(&self) -> Ptr<InstructionSequence> { self.sequence }
 
     #[inline]
-    pub unsafe fn constraints(this: *mut Self) -> *mut ZoneVector<InstructionConstraint> {
-        &raw mut (*this).constraints
-    }
+    pub unsafe fn constraints(&self) -> Ptr<ZoneVector<InstructionConstraint>> { self.constraints.p() }
 
     #[inline]
-    pub unsafe fn spill_slot_delta(this: *const Self) -> i32 { (*this).spill_slot_delta }
+    pub unsafe fn spill_slot_delta(&self) -> i32 { self.spill_slot_delta }
 }
 
-rt::forward!(DelayedAssessments as ConstructWithZone: construct(this: *mut Self, zone: *mut Zone) = Self::construct);
-
-pub unsafe fn operand_count(instr: *const Instruction) -> usize {
-    Instruction::input_count(instr)
-        .wrapping_add(Instruction::output_count(instr))
-        .wrapping_add(Instruction::temp_count(instr))
+pub unsafe fn operand_count(instr: Ptr<Instruction>) -> usize {
+    instr.input_count().wrapping_add(instr.output_count()).wrapping_add(instr.temp_count())
 }
 
-pub unsafe fn verify_empty_gaps(instr: *const Instruction) {
+pub unsafe fn verify_empty_gaps(instr: Ptr<Instruction>) {
     let mut i = GapPosition::FIRST_GAP_POSITION as i32;
     while i <= GapPosition::LAST_GAP_POSITION as i32 {
         let inner_pos = GapPosition::from_raw(i as u32);
-        check_null!(
-            Instruction::get_parallel_move(instr, inner_pos),
-            c"(instr->GetParallelMove(inner_pos)) == nullptr"
-        );
+        check_null!(instr.get_parallel_move(inner_pos), c"(instr->GetParallelMove(inner_pos)) == nullptr");
         i += 1;
     }
 }
 
-pub unsafe fn verify_allocated_gaps(instr: *const Instruction, caller_info: *const i8) {
+pub unsafe fn verify_allocated_gaps(instr: Ptr<Instruction>, caller_info: Ptr<i8>) {
     let mut i = GapPosition::FIRST_GAP_POSITION as i32;
     while i <= GapPosition::LAST_GAP_POSITION as i32 {
         'next: {
             let inner_pos = GapPosition::from_raw(i as u32);
-            let moves = Instruction::get_parallel_move(instr, inner_pos);
+            let moves = instr.get_parallel_move(inner_pos);
             if moves.is_null() {
                 break 'next;
             }
-            for at_1 in rt::each(
-                ZoneVector::begin(moves as *const ZoneVector<*mut MoveOperands>),
-                ZoneVector::end(moves as *const ZoneVector<*mut MoveOperands>),
-            ) {
-                let move_ = *at_1 as *const MoveOperands;
-                if MoveOperands::is_redundant(move_) {
+            for at_1 in rt::each(moves.begin(), moves.end()) {
+                let move_ = *at_1;
+                if move_.is_redundant() {
                     continue;
                 }
-                check_with_msg_2!(
-                    (*MoveOperands::source(move_)).is_allocated() || (*MoveOperands::source(move_)).is_constant(),
-                    caller_info
-                );
-                check_with_msg_2!((*MoveOperands::destination(move_)).is_allocated(), caller_info);
+                check_with_msg_2!(move_.source().is_allocated() || move_.source().is_constant(), caller_info);
+                check_with_msg_2!(move_.destination().is_allocated(), caller_info);
             }
         }
         i += 1;
     }
 }
 
-pub unsafe fn get_value(imm: *const ImmediateOperand) -> i32 {
-    match (*imm).type_() {
-        ImmediateType::INLINE_INT32 => (*imm).inline_int32_value(),
-        ImmediateType::INLINE_INT64 => (*imm).inline_int64_value() as i32,
-        ImmediateType::INDEXED_RPO | ImmediateType::INDEXED_IMM => (*imm).indexed_value(),
+pub unsafe fn get_value(imm: Ptr<ImmediateOperand>) -> i32 {
+    match imm.type_() {
+        ImmediateType::INLINE_INT32 => imm.inline_int32_value(),
+        ImmediateType::INLINE_INT64 => imm.inline_int64_value() as i32,
+        ImmediateType::INDEXED_RPO | ImmediateType::INDEXED_IMM => imm.indexed_value(),
     }
 }
 
 impl RegisterAllocatorVerifier {
-    pub unsafe fn construct(
-        this: *mut Self,
-        zone: *mut Zone,
-        sequence: *const InstructionSequence,
-        frame: *const Frame,
-    ) {
-        (*this).zone = zone;
-        (*this).sequence = sequence;
-        (*this).constraints = ZoneVector::new(zone);
-        ZoneMap::construct(&raw mut (*this).assessments, zone);
-        ZoneMap::construct(&raw mut (*this).outstanding_assessments, zone);
-        (*this).spill_slot_delta =
-            Frame::get_total_frame_slot_count(frame).wrapping_sub(Frame::get_spill_slot_count(frame));
-        (*this).caller_info = ptr::null();
-        ZoneVector::reserve(
-            &raw mut (*this).constraints,
-            Instructions::size(InstructionSequence::instructions(sequence)),
-        );
+    pub unsafe fn construct(&self, zone: Ptr<Zone>, sequence: Ptr<InstructionSequence>, frame: Ptr<Frame>) {
+        self.m().zone = zone;
+        self.m().sequence = sequence;
+        self.m().constraints = ZoneVector::<InstructionConstraint>::new(zone);
+        self.assessments.construct(zone);
+        self.outstanding_assessments.construct(zone);
+        self.m().spill_slot_delta = frame.get_total_frame_slot_count().wrapping_sub(frame.get_spill_slot_count());
+        self.m().caller_info = Ptr::null();
+        self.constraints.reserve(sequence.instructions().size());
         // TODO(dcarney): model unique constraints.
         // Construct OperandConstraints for all InstructionOperands, eliminating
         // SameAsInput along the way.
-        let range = InstructionSequence::instructions(sequence);
-        for at_1 in rt::each(Instructions::begin(range), Instructions::end(range)) {
-            let instr = *at_1 as *const Instruction;
+        let range = sequence.instructions();
+        for at_1 in rt::each(range.begin(), range.end()) {
+            let instr = *at_1;
             // All gaps should be totally unallocated at this point.
             verify_empty_gaps(instr);
             let operand_count = self::operand_count(instr);
-            let op_constraints =
-                Zone::allocate_array::<RegisterAllocatorVerifierOperandConstraint>(zone, operand_count);
+            let op_constraints = zone.allocate_array::<RegisterAllocatorVerifierOperandConstraint>(operand_count);
             let mut count: usize = 0;
             let mut i: usize = 0;
-            while i < Instruction::input_count(instr) {
-                Self::build_constraint(this, Instruction::input_at(instr, i), op_constraints.add(count));
+            while i < instr.input_count() {
+                self.build_constraint(instr.input_at(i), op_constraints.add(count));
                 Self::verify_input(op_constraints.add(count));
                 i += 1;
                 count = count.wrapping_add(1);
             }
             let mut i: usize = 0;
-            while i < Instruction::temp_count(instr) {
-                Self::build_constraint(this, Instruction::temp_at(instr, i), op_constraints.add(count));
+            while i < instr.temp_count() {
+                self.build_constraint(instr.temp_at(i), op_constraints.add(count));
                 Self::verify_temp(op_constraints.add(count));
                 i += 1;
                 count = count.wrapping_add(1);
             }
             let mut i: usize = 0;
-            while i < Instruction::output_count(instr) {
-                Self::build_constraint(this, Instruction::output_at(instr, i), op_constraints.add(count));
-                if matches!((*op_constraints.add(count)).type_, ConstraintType::SameAsInput) {
-                    let input_index = (*op_constraints.add(count)).value;
-                    check_lt_4!(input_index, Instruction::input_count(instr), c"input_index < instr->InputCount()");
-                    (*op_constraints.add(count)).type_ = (*op_constraints.offset(input_index as isize)).type_;
-                    (*op_constraints.add(count)).value = (*op_constraints.offset(input_index as isize)).value;
+            while i < instr.output_count() {
+                self.build_constraint(instr.output_at(i), op_constraints.add(count));
+                if matches!(op_constraints.add(count).type_, ConstraintType::SameAsInput) {
+                    let input_index = op_constraints.add(count).value;
+                    check_lt_2!(input_index, instr.input_count(), c"input_index < instr->InputCount()");
+                    op_constraints.add(count).m().type_ = op_constraints.offset(input_index as isize).type_;
+                    op_constraints.add(count).m().value = op_constraints.offset(input_index as isize).value;
                 }
                 Self::verify_output(op_constraints.add(count));
                 i += 1;
@@ -544,70 +470,67 @@ impl RegisterAllocatorVerifier {
                 operand_constaints_size: operand_count,
                 operand_constraints: op_constraints,
             };
-            ZoneVector::push_back_copy(Self::constraints(this), &raw const instr_constraint);
+            self.constraints().push_back_copy(instr_constraint.p());
         }
     }
 
-    pub unsafe fn verify_input(constraint: *const RegisterAllocatorVerifierOperandConstraint) {
-        let _cmp = cmp_ne_impl_constraint_type(ConstraintType::SameAsInput, (*constraint).type_);
+    pub unsafe fn verify_input(constraint: Ptr<RegisterAllocatorVerifierOperandConstraint>) {
+        let _cmp = !matches!(constraint.type_, ConstraintType::SameAsInput);
         rt::check!(_cmp, v8_fatal, c"kSameAsInput != constraint.type_");
-        if !matches!((*constraint).type_, ConstraintType::Immediate) {
-            let _cmp = cmp_ne_impl_3(InstructionOperand::INVALID_VIRTUAL_REGISTER, (*constraint).virtual_register);
+        if !matches!(constraint.type_, ConstraintType::Immediate) {
+            let _cmp = InstructionOperand::INVALID_VIRTUAL_REGISTER != constraint.virtual_register;
             rt::check!(_cmp, v8_fatal, c"InstructionOperand::kInvalidVirtualRegister != constraint.virtual_register_");
         }
     }
 
-    pub unsafe fn verify_temp(constraint: *const RegisterAllocatorVerifierOperandConstraint) {
-        let _cmp = cmp_ne_impl_constraint_type(ConstraintType::SameAsInput, (*constraint).type_);
+    pub unsafe fn verify_temp(constraint: Ptr<RegisterAllocatorVerifierOperandConstraint>) {
+        let _cmp = !matches!(constraint.type_, ConstraintType::SameAsInput);
         rt::check!(_cmp, v8_fatal, c"kSameAsInput != constraint.type_");
-        let _cmp = cmp_ne_impl_constraint_type(ConstraintType::Immediate, (*constraint).type_);
+        let _cmp = !matches!(constraint.type_, ConstraintType::Immediate);
         rt::check!(_cmp, v8_fatal, c"kImmediate != constraint.type_");
-        let _cmp = cmp_ne_impl_constraint_type(ConstraintType::Constant, (*constraint).type_);
+        let _cmp = !matches!(constraint.type_, ConstraintType::Constant);
         rt::check!(_cmp, v8_fatal, c"kConstant != constraint.type_");
     }
 
-    pub unsafe fn verify_output(constraint: *const RegisterAllocatorVerifierOperandConstraint) {
-        let _cmp = cmp_ne_impl_constraint_type(ConstraintType::Immediate, (*constraint).type_);
+    pub unsafe fn verify_output(constraint: Ptr<RegisterAllocatorVerifierOperandConstraint>) {
+        let _cmp = !matches!(constraint.type_, ConstraintType::Immediate);
         rt::check!(_cmp, v8_fatal, c"kImmediate != constraint.type_");
-        let _cmp = cmp_ne_impl_3(InstructionOperand::INVALID_VIRTUAL_REGISTER, (*constraint).virtual_register);
+        let _cmp = InstructionOperand::INVALID_VIRTUAL_REGISTER != constraint.virtual_register;
         rt::check!(_cmp, v8_fatal, c"InstructionOperand::kInvalidVirtualRegister != constraint.virtual_register_");
     }
 
-    pub unsafe fn verify_assignment(this: *mut Self, caller_info: *const i8) {
-        (*this).caller_info = caller_info;
+    pub unsafe fn verify_assignment(&self, caller_info: Ptr<i8>) {
+        self.m().caller_info = caller_info;
         check!(
-            Instructions::size(InstructionSequence::instructions(Self::sequence(this)))
-                == ZoneVector::size(Self::constraints(this)),
+            self.sequence().instructions().size() == self.constraints().size(),
             c"sequence()->instructions().size() == constraints()->size()"
         );
-        let mut instr_it = InstructionSequence::begin(Self::sequence(this));
-        let range = Self::constraints(this);
-        for instr_constraint in rt::each(ZoneVector::begin_mut(range), ZoneVector::end_mut(range)) {
-            let instr = (*instr_constraint).instruction;
+        let mut instr_it = self.sequence().begin();
+        let range = self.constraints();
+        for instr_constraint in rt::each(range.begin_mut(), range.end_mut()) {
+            let instr = instr_constraint.instruction;
             // All gaps should be totally allocated at this point.
-            verify_allocated_gaps(instr, (*this).caller_info);
-            let operand_count = (*instr_constraint).operand_constaints_size;
-            let op_constraints =
-                (*instr_constraint).operand_constraints as *const RegisterAllocatorVerifierOperandConstraint;
-            let _cmp = cmp_eq_impl_ptr_9(instr, *instr_it);
-            rt::check!(_cmp, v8_fatal, c"instr == *instr_it");
+            verify_allocated_gaps(instr, self.caller_info);
+            let operand_count = instr_constraint.operand_constaints_size;
+            let op_constraints = instr_constraint.operand_constraints;
+            check_eq!(instr, *instr_it, c"instr == *instr_it");
             check!(operand_count == self::operand_count(instr), c"operand_count == OperandCount(instr)");
             let mut count: usize = 0;
             let mut i: usize = 0;
-            while i < Instruction::input_count(instr) {
-                Self::check_constraint(this, Instruction::input_at(instr, i), op_constraints.add(count));
+            while i < instr.input_count() {
+                self.check_constraint(instr.input_at(i), op_constraints.add(count));
                 i += 1;
                 count = count.wrapping_add(1);
             }
             let mut i: usize = 0;
-            while i < Instruction::temp_count(instr) {
-                Self::check_constraint(this, Instruction::temp_at(instr, i), op_constraints.add(count));
+            while i < instr.temp_count() {
+                self.check_constraint(instr.temp_at(i), op_constraints.add(count));
                 i += 1;
                 count = count.wrapping_add(1);
             }
             let mut i: usize = 0;
-            while i < Instruction::output_count(instr) {
-                Self::check_constraint(this, Instruction::output_at(instr, i), op_constraints.add(count));
+            while i < instr.output_count() {
+                self.check_constraint(instr.output_at(i), op_constraints.add(count));
                 i += 1;
                 count = count.wrapping_add(1);
             }
@@ -616,69 +539,68 @@ impl RegisterAllocatorVerifier {
     }
 
     pub unsafe fn build_constraint(
-        this: *mut Self,
-        op: *const InstructionOperand,
-        constraint: *mut RegisterAllocatorVerifierOperandConstraint,
+        &self,
+        op: Ptr<InstructionOperand>,
+        constraint: Ptr<RegisterAllocatorVerifierOperandConstraint>,
     ) {
-        (*constraint).value = MIN_INT;
-        (*constraint).virtual_register = InstructionOperand::INVALID_VIRTUAL_REGISTER;
-        if (*op).is_constant() {
-            (*constraint).type_ = ConstraintType::Constant;
-            (*constraint).value = (*ConstantOperand::cast(op)).virtual_register();
-            (*constraint).virtual_register = (*constraint).value;
-        } else if (*op).is_immediate() {
+        constraint.m().value = MIN_INT;
+        constraint.m().virtual_register = InstructionOperand::INVALID_VIRTUAL_REGISTER;
+        if op.is_constant() {
+            constraint.m().type_ = ConstraintType::Constant;
+            constraint.m().value = ConstantOperand::cast(op).virtual_register();
+            constraint.m().virtual_register = constraint.value;
+        } else if op.is_immediate() {
             let imm = ImmediateOperand::cast(op);
-            (*constraint).type_ = ConstraintType::Immediate;
-            (*constraint).value = get_value(imm);
+            constraint.m().type_ = ConstraintType::Immediate;
+            constraint.m().value = get_value(imm);
         } else {
-            check!((*op).is_unallocated(), c"op->IsUnallocated()");
+            check!(op.is_unallocated(), c"op->IsUnallocated()");
             let unallocated = UnallocatedOperand::cast(op);
-            let vreg = (*unallocated).virtual_register();
-            (*constraint).virtual_register = vreg;
-            if matches!((*unallocated).basic_policy(), BasicPolicy::FIXED_SLOT) {
-                (*constraint).type_ = ConstraintType::FixedSlot;
-                (*constraint).value = (*unallocated).fixed_slot_index();
+            let vreg = unallocated.virtual_register();
+            constraint.m().virtual_register = vreg;
+            if matches!(unallocated.basic_policy(), BasicPolicy::FIXED_SLOT) {
+                constraint.m().type_ = ConstraintType::FixedSlot;
+                constraint.m().value = unallocated.fixed_slot_index();
             } else {
-                match (*unallocated).extended_policy() {
+                match unallocated.extended_policy() {
                     ExtendedPolicy::REGISTER_OR_SLOT | ExtendedPolicy::NONE => {
-                        if InstructionSequence::is_fp(Self::sequence(this), vreg) {
-                            (*constraint).type_ = ConstraintType::RegisterOrSlotFP;
+                        if self.sequence().is_fp(vreg) {
+                            constraint.m().type_ = ConstraintType::RegisterOrSlotFP;
                         } else {
-                            (*constraint).type_ = ConstraintType::RegisterOrSlot;
+                            constraint.m().type_ = ConstraintType::RegisterOrSlot;
                         }
                     }
                     ExtendedPolicy::REGISTER_OR_SLOT_OR_CONSTANT => {
-                        rt::dcheck!(!InstructionSequence::is_fp(Self::sequence(this), vreg));
-                        (*constraint).type_ = ConstraintType::RegisterOrSlotOrConstant;
+                        rt::dcheck!(!self.sequence().is_fp(vreg));
+                        constraint.m().type_ = ConstraintType::RegisterOrSlotOrConstant;
                     }
                     ExtendedPolicy::FIXED_REGISTER => {
-                        if (*unallocated).has_secondary_storage() {
-                            (*constraint).type_ = ConstraintType::RegisterAndSlot;
-                            (*constraint).spilled_slot = (*unallocated).get_secondary_storage();
+                        if unallocated.has_secondary_storage() {
+                            constraint.m().type_ = ConstraintType::RegisterAndSlot;
+                            constraint.m().spilled_slot = unallocated.get_secondary_storage();
                         } else {
-                            (*constraint).type_ = ConstraintType::FixedRegister;
+                            constraint.m().type_ = ConstraintType::FixedRegister;
                         }
-                        (*constraint).value = (*unallocated).fixed_register_index();
+                        constraint.m().value = unallocated.fixed_register_index();
                     }
                     ExtendedPolicy::FIXED_FP_REGISTER => {
-                        (*constraint).type_ = ConstraintType::FixedFPRegister;
-                        (*constraint).value = (*unallocated).fixed_register_index();
+                        constraint.m().type_ = ConstraintType::FixedFPRegister;
+                        constraint.m().value = unallocated.fixed_register_index();
                     }
                     ExtendedPolicy::MUST_HAVE_REGISTER => {
-                        if InstructionSequence::is_fp(Self::sequence(this), vreg) {
-                            (*constraint).type_ = ConstraintType::FPRegister;
+                        if self.sequence().is_fp(vreg) {
+                            constraint.m().type_ = ConstraintType::FPRegister;
                         } else {
-                            (*constraint).type_ = ConstraintType::Register;
+                            constraint.m().type_ = ConstraintType::Register;
                         }
                     }
                     ExtendedPolicy::MUST_HAVE_SLOT => {
-                        (*constraint).type_ = ConstraintType::Slot;
-                        (*constraint).value =
-                            element_size_log2_of(InstructionSequence::get_representation(Self::sequence(this), vreg));
+                        constraint.m().type_ = ConstraintType::Slot;
+                        constraint.m().value = element_size_log2_of(self.sequence().get_representation(vreg));
                     }
                     ExtendedPolicy::SAME_AS_INPUT => {
-                        (*constraint).type_ = ConstraintType::SameAsInput;
-                        (*constraint).value = (*unallocated).input_index();
+                        constraint.m().type_ = ConstraintType::SameAsInput;
+                        constraint.m().value = unallocated.input_index();
                     }
                 }
             }
@@ -686,549 +608,344 @@ impl RegisterAllocatorVerifier {
     }
 
     pub unsafe fn check_constraint(
-        this: *mut Self,
-        op: *const InstructionOperand,
-        constraint: *const RegisterAllocatorVerifierOperandConstraint,
+        &self,
+        op: Ptr<InstructionOperand>,
+        constraint: Ptr<RegisterAllocatorVerifierOperandConstraint>,
     ) {
-        match (*constraint).type_ {
+        match constraint.type_ {
             ConstraintType::Constant => {
-                check_with_msg_2!((*op).is_constant(), (*this).caller_info);
+                check_with_msg_2!(op.is_constant(), self.caller_info);
                 check_eq!(
-                    (*ConstantOperand::cast(op)).virtual_register(),
-                    (*constraint).value,
+                    ConstantOperand::cast(op).virtual_register(),
+                    constraint.value,
                     c"ConstantOperand::cast(op)->virtual_register() == constraint->value_"
                 );
             }
             ConstraintType::Immediate => {
-                check_with_msg_2!((*op).is_immediate(), (*this).caller_info);
+                check_with_msg_2!(op.is_immediate(), self.caller_info);
                 let imm = ImmediateOperand::cast(op);
                 let value = get_value(imm);
-                check_eq!(value, (*constraint).value, c"value == constraint->value_");
+                check_eq!(value, constraint.value, c"value == constraint->value_");
             }
             ConstraintType::Register => {
-                check_with_msg_2!(InstructionOperand::is_register(op), (*this).caller_info);
+                check_with_msg_2!(op.is_register(), self.caller_info);
             }
             ConstraintType::FPRegister => {
-                check_with_msg_2!(InstructionOperand::is_fp_register(op), (*this).caller_info);
+                check_with_msg_2!(op.is_fp_register(), self.caller_info);
             }
             ConstraintType::FixedRegister | ConstraintType::RegisterAndSlot => {
-                check_with_msg_2!(InstructionOperand::is_register(op), (*this).caller_info);
+                check_with_msg_2!(op.is_register(), self.caller_info);
                 check_eq!(
-                    (*LocationOperand::cast(op)).register_code(),
-                    (*constraint).value,
+                    LocationOperand::cast(op).register_code(),
+                    constraint.value,
                     c"LocationOperand::cast(op)->register_code() == constraint->value_"
                 );
             }
             ConstraintType::FixedFPRegister => {
-                check_with_msg_2!(InstructionOperand::is_fp_register(op), (*this).caller_info);
+                check_with_msg_2!(op.is_fp_register(), self.caller_info);
                 check_eq!(
-                    (*LocationOperand::cast(op)).register_code(),
-                    (*constraint).value,
+                    LocationOperand::cast(op).register_code(),
+                    constraint.value,
                     c"LocationOperand::cast(op)->register_code() == constraint->value_"
                 );
             }
             ConstraintType::FixedSlot => {
-                check_with_msg_2!(
-                    InstructionOperand::is_stack_slot(op) || InstructionOperand::is_fp_stack_slot(op),
-                    (*this).caller_info
-                );
+                check_with_msg_2!(op.is_stack_slot() || op.is_fp_stack_slot(), self.caller_info);
                 check_eq!(
-                    (*LocationOperand::cast(op)).index(),
-                    (*constraint).value,
+                    LocationOperand::cast(op).index(),
+                    constraint.value,
                     c"LocationOperand::cast(op)->index() == constraint->value_"
                 );
             }
             ConstraintType::Slot => {
-                check_with_msg_2!(
-                    InstructionOperand::is_stack_slot(op) || InstructionOperand::is_fp_stack_slot(op),
-                    (*this).caller_info
-                );
+                check_with_msg_2!(op.is_stack_slot() || op.is_fp_stack_slot(), self.caller_info);
                 check_eq!(
-                    element_size_log2_of((*LocationOperand::cast(op)).representation()),
-                    (*constraint).value,
+                    element_size_log2_of(LocationOperand::cast(op).representation()),
+                    constraint.value,
                     c"ElementSizeLog2Of(LocationOperand::cast(op)->representation()) == constraint->value_"
                 );
             }
             ConstraintType::RegisterOrSlot => {
-                check_with_msg_2!(
-                    InstructionOperand::is_register(op) || InstructionOperand::is_stack_slot(op),
-                    (*this).caller_info
-                );
+                check_with_msg_2!(op.is_register() || op.is_stack_slot(), self.caller_info);
             }
             ConstraintType::RegisterOrSlotFP => {
-                check_with_msg_2!(
-                    InstructionOperand::is_fp_register(op) || InstructionOperand::is_fp_stack_slot(op),
-                    (*this).caller_info
-                );
+                check_with_msg_2!(op.is_fp_register() || op.is_fp_stack_slot(), self.caller_info);
             }
             ConstraintType::RegisterOrSlotOrConstant => {
-                check_with_msg_2!(
-                    InstructionOperand::is_register(op) || InstructionOperand::is_stack_slot(op) || (*op).is_constant(),
-                    (*this).caller_info
-                );
+                check_with_msg_2!(op.is_register() || op.is_stack_slot() || op.is_constant(), self.caller_info);
             }
             ConstraintType::SameAsInput => {
-                check_with_msg_2!(false, (*this).caller_info);
+                check_with_msg_2!(false, self.caller_info);
             }
         }
     }
 }
 
 impl BlockAssessments {
-    pub unsafe fn drop_interfering_stack_slots(this: *mut Self, op: InstructionOperand) {
-        rt::dcheck!(InstructionOperand::is_any_stack_slot(&raw const op));
-        let loc = LocationOperand::cast_instruction_operand(&raw const op);
+    pub unsafe fn drop_interfering_stack_slots(&self, op: InstructionOperand) {
+        rt::dcheck!(op.is_any_stack_slot());
+        let loc = LocationOperand::cast_instruction_operand(op.p());
         let num_slots = loc.num_stack_slots();
-        (*this).max_stack_slot_width = (*this).max_stack_slot_width.max(num_slots);
+        self.m().max_stack_slot_width = self.max_stack_slot_width.max(num_slots);
         let index = loc.index();
-        MapPairZoneAllocator::<InstructionOperand, *mut Assessment, OperandAsKeyLess, TreeNodeAssessment>::erase_value::<
-            LazySynthThreeWayComparatorAssessment,
-            (),
-        >(&raw mut (*this).map.base, &raw const op);
-        SetInstructionOperandZoneAllocator::erase_value::<
-            __lazy_synth_three_way_comparator_2<OperandAsKeyLess, InstructionOperand>,
-            (),
-        >(&raw mut (*this).stale_ref_stack_slots.base, &raw const op);
+        self.map.erase_value(op.p());
+        SetInstructionOperandZoneAllocator::erase_value(&self.stale_ref_stack_slots, op.p());
         // Erase any stack slots at lower indices covered by `op`.
         for i in index.wrapping_sub(num_slots).wrapping_add(1)..index {
             let probe = AllocatedOperand::new(LocationKind::STACK_SLOT, MachineRepresentation::Word32, i);
-            MapPairZoneAllocator::<InstructionOperand, *mut Assessment, OperandAsKeyLess, TreeNodeAssessment>::erase_value::<LazySynthThreeWayComparatorAssessment, ()>(&raw mut (*this).map.base, &raw const probe.base.base);
-            SetInstructionOperandZoneAllocator::erase_value::<
-                __lazy_synth_three_way_comparator_2<OperandAsKeyLess, InstructionOperand>,
-                (),
-            >(&raw mut (*this).stale_ref_stack_slots.base, &raw const probe.base.base);
+            self.map.erase_value(probe.base.base.p());
+            SetInstructionOperandZoneAllocator::erase_value(&self.stale_ref_stack_slots, probe.base.base.p());
         }
         // Erase any wider stack slots anchored at higher indices that overlap `op`.
         let mut i = index.wrapping_add(1);
-        while i < index.wrapping_add((*this).max_stack_slot_width) {
+        while i < index.wrapping_add(self.max_stack_slot_width) {
             let probe = AllocatedOperand::new(LocationKind::STACK_SLOT, MachineRepresentation::Word32, i);
-            let it = MapPairZoneAllocator::find_mut_instruction_operand(
-                &raw mut (*this).map.base,
-                &raw const probe.base.base,
-            );
-            if ne(it, MapPairZoneAllocator::end_mut(&raw mut (*this).map.base))
-                && InstructionOperand::interferes_with(
-                    &raw const (*MapIteratorAssessment::arrow(&raw const it)).first,
-                    &raw const op,
-                )
-            {
-                SetInstructionOperandZoneAllocator::erase_value::<
-                    __lazy_synth_three_way_comparator_2<OperandAsKeyLess, InstructionOperand>,
-                    (),
-                >(
-                    &raw mut (*this).stale_ref_stack_slots.base,
-                    &raw const (*MapIteratorAssessment::arrow(&raw const it)).first,
-                );
-                MapPairZoneAllocator::erase(&raw mut (*this).map.base, it);
+            let it = self.map.find_mut(probe.base.base.p());
+            if ne(it, self.map.end_mut()) && it.arrow().first.interferes_with(op.p()) {
+                SetInstructionOperandZoneAllocator::erase_value(&self.stale_ref_stack_slots, it.arrow().first.p());
+                self.map.erase(it);
             }
             i += 1;
         }
     }
 
-    pub unsafe fn perform_moves(this: *mut Self, instruction: *const Instruction) {
-        let first = Instruction::get_parallel_move(instruction, GapPosition::START);
-        Self::perform_parallel_moves(this, first);
-        let last = Instruction::get_parallel_move(instruction, GapPosition::END);
-        Self::perform_parallel_moves(this, last);
+    pub unsafe fn perform_moves(&self, instruction: Ptr<Instruction>) {
+        let first = instruction.get_parallel_move(GapPosition::START);
+        self.perform_parallel_moves(first);
+        let last = instruction.get_parallel_move(GapPosition::END);
+        self.perform_parallel_moves(last);
     }
 
-    pub unsafe fn perform_parallel_moves(this: *mut Self, moves: *const ParallelMove) {
+    pub unsafe fn perform_parallel_moves(&self, moves: Ptr<ParallelMove>) {
         if moves.is_null() {
             return;
         }
-        check!(MapPairZoneAllocator::empty(&raw const (*this).map_for_moves.base), c"map_for_moves_.empty()");
+        check!(self.map_for_moves.empty(), c"map_for_moves_.empty()");
         let mut has_complex_dest = false;
-        for move_ in rt::values(
-            ZoneVector::begin(moves as *const ZoneVector<*mut MoveOperands>),
-            ZoneVector::end(moves as *const ZoneVector<*mut MoveOperands>),
-        ) {
-            if MoveOperands::is_eliminated(move_) || MoveOperands::is_redundant(move_) {
+        for move_ in rt::values(moves.begin(), moves.end()) {
+            if move_.is_eliminated() || move_.is_redundant() {
                 continue;
             }
-            let it = MapPairZoneAllocator::find_mut_instruction_operand(
-                &raw mut (*this).map.base,
-                MoveOperands::source_mut(move_),
-            );
+            let it = self.map.find_mut(move_.source_mut());
             // The RHS of a parallel move should have been already assessed.
-            check!(ne(it, MapPairZoneAllocator::end_mut(&raw mut (*this).map.base)), c"it != map_.end()");
+            check!(ne(it, self.map.end_mut()), c"it != map_.end()");
             // The LHS of a parallel move should not have been assigned in this
             // parallel move, nor interfere with any other destination in this parallel
             // move.
-            let dest = MoveOperands::destination_mut(move_) as *const InstructionOperand;
+            let dest = move_.destination_mut();
             check!(
-                eq(
-                    MapPairZoneAllocator::find_mut_instruction_operand(&raw mut (*this).map_for_moves.base, dest),
-                    MapPairZoneAllocator::end_mut(&raw mut (*this).map_for_moves.base)
-                ),
+                eq(self.map_for_moves.find_mut(dest), self.map_for_moves.end_mut()),
                 c"map_for_moves_.find(dest) == map_for_moves_.end()"
             );
-            has_complex_dest = has_complex_dest || InstructionOperand::has_complex_aliasing(dest);
+            has_complex_dest = has_complex_dest || dest.has_complex_aliasing();
             if has_complex_dest {
-                let mut begin = MapPairZoneAllocator::begin_mut(&raw mut (*this).map_for_moves.base);
-                let end = MapPairZoneAllocator::end_mut(&raw mut (*this).map_for_moves.base);
+                let begin = self.map_for_moves.begin_mut();
+                let end = self.map_for_moves.end_mut();
                 while ne(begin, end) {
-                    let prev = MapIteratorAssessment::deref(&raw const begin)
-                        as *const pair<InstructionOperand, *mut Assessment>;
-                    check!(
-                        !InstructionOperand::interferes_with(&raw const (*prev).first, dest),
-                        c"!prev.first.InterferesWith(dest)"
-                    );
-                    MapIteratorAssessment::inc(&raw mut begin);
+                    let prev = begin.deref();
+                    check!(!prev.first.interferes_with(dest), c"!prev.first.InterferesWith(dest)");
+                    begin.inc();
                 }
             }
             // The RHS of a parallel move should not be a stale reference.
             check!(
-                !Self::is_stale_reference_stack_slot(
-                    this,
-                    *MoveOperands::source_mut(move_),
-                    optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT)
-                ),
+                !self.is_stale_reference_stack_slot(*move_.source_mut(), optional_2::from_nullopt_t(NULLOPT)),
                 c"!IsStaleReferenceStackSlot(move->source())"
             );
             // Copy the assessment to the destination.
-            *MapPairZoneAllocator::<InstructionOperand, *mut Assessment, OperandAsKeyLess, TreeNodeAssessment>::index_copy(&raw mut (*this).map_for_moves.base, dest) = (*MapIteratorAssessment::arrow(&raw const it)).second;
+            *self.map_for_moves.index_copy(dest).m() = it.arrow().second;
         }
-        let mut begin = MapPairZoneAllocator::begin_mut(&raw mut (*this).map_for_moves.base);
-        let end = MapPairZoneAllocator::end_mut(&raw mut (*this).map_for_moves.base);
+        let begin = self.map_for_moves.begin_mut();
+        let end = self.map_for_moves.end_mut();
         while ne(begin, end) {
-            let pair =
-                MapIteratorAssessment::deref(&raw const begin) as *const pair<InstructionOperand, *mut Assessment>;
-            Self::drop(this, (*pair).first);
-            MapIteratorAssessment::inc(&raw mut begin);
+            let pair = begin.deref();
+            self.drop_(pair.first);
+            begin.inc();
         }
-        let mut begin_2 = MapPairZoneAllocator::begin_mut(&raw mut (*this).map_for_moves.base);
-        let end_2 = MapPairZoneAllocator::end_mut(&raw mut (*this).map_for_moves.base);
+        let begin_2 = self.map_for_moves.begin_mut();
+        let end_2 = self.map_for_moves.end_mut();
         while ne(begin_2, end_2) {
-            let pair =
-                MapIteratorAssessment::deref(&raw const begin_2) as *const pair<InstructionOperand, *mut Assessment>;
+            let pair = begin_2.deref();
             // Re-insert the existing key for the new assignment so that it has the
             // correct representation (which is ignored by the canonicalizing map
             // comparator).
-            MapPairZoneAllocator::<InstructionOperand, *mut Assessment, OperandAsKeyLess, TreeNodeAssessment>::insert_instruction_operand_2(&raw mut (*this).map.base, pair);
-            MapIteratorAssessment::inc(&raw mut begin_2);
+            self.map.insert_instruction_operand(pair);
+            begin_2.inc();
         }
-        MapPairZoneAllocator::clear(&raw mut (*this).map_for_moves.base);
+        self.map_for_moves.clear();
     }
 
-    pub unsafe fn drop_registers(this: *mut Self) {
-        let mut iterator = MapPairZoneAllocator::begin_mut(Self::map_mut(this)
-            as *mut MapPairZoneAllocator<InstructionOperand, *mut Assessment, OperandAsKeyLess, TreeNodeAssessment>);
-        let end = MapPairZoneAllocator::end_mut(Self::map_mut(this)
-            as *mut MapPairZoneAllocator<InstructionOperand, *mut Assessment, OperandAsKeyLess, TreeNodeAssessment>);
+    pub unsafe fn drop_registers(&self) {
+        let iterator = self.map_mut().begin_mut();
+        let end = self.map_mut().end_mut();
         while ne(iterator, end) {
             let current = iterator;
-            MapIteratorAssessment::inc(&raw mut iterator);
-            let op = (*MapIteratorAssessment::arrow(&raw const current)).first;
-            if InstructionOperand::is_any_register(&raw const op) {
-                MapPairZoneAllocator::erase(
-                    Self::map_mut(this)
-                        as *mut MapPairZoneAllocator<
-                            InstructionOperand,
-                            *mut Assessment,
-                            OperandAsKeyLess,
-                            TreeNodeAssessment,
-                        >,
-                    current,
-                );
+            iterator.inc();
+            let op = current.arrow().first;
+            if op.is_any_register() {
+                self.map_mut().erase(current);
             }
         }
     }
 
-    pub unsafe fn check_reference_map(this: *mut Self, reference_map: *const ReferenceMap) {
+    pub unsafe fn check_reference_map(&self, reference_map: Ptr<ReferenceMap>) {
         // First mark all existing reference stack spill slots as stale.
-        let range = Self::map_mut(this);
-        let mut begin = MapPairZoneAllocator::begin_mut(
-            range
-                as *mut MapPairZoneAllocator<InstructionOperand, *mut Assessment, OperandAsKeyLess, TreeNodeAssessment>,
-        );
-        let end = MapPairZoneAllocator::end_mut(
-            range
-                as *mut MapPairZoneAllocator<InstructionOperand, *mut Assessment, OperandAsKeyLess, TreeNodeAssessment>,
-        );
+        let range = self.map_mut();
+        let begin = range.begin_mut();
+        let end = range.end_mut();
         while ne(begin, end) {
-            let pair = *MapIteratorAssessment::deref(&raw const begin);
+            let pair = *begin.deref();
             let mut op = pair.first;
-            if InstructionOperand::is_stack_slot(&raw const op) {
-                let loc_op = LocationOperand::cast_mut(&raw mut op) as *const LocationOperand;
+            if op.is_stack_slot() {
+                let loc_op = LocationOperand::cast_mut(op.p());
                 // Only mark arguments that are spill slots as stale, the reference map
                 // doesn't track arguments or fixed stack slots, which are implicitly
                 // tracked by the GC.
-                if can_be_tagged_or_compressed_pointer((*loc_op).representation())
-                    && (*loc_op).index() >= Self::spill_slot_delta(this)
+                if can_be_tagged_or_compressed_pointer(loc_op.representation())
+                    && loc_op.index() >= self.spill_slot_delta()
                 {
-                    SetInstructionOperandZoneAllocator::insert_copy::<
-                        __tree_node<InstructionOperand, InstructionOperand>,
-                        __lazy_synth_three_way_comparator_2<OperandAsKeyLess, InstructionOperand>,
-                        (),
-                        __lazy_synth_three_way_comparator_2<OperandAsKeyLess, InstructionOperand>,
-                    >(
-                        Self::stale_ref_stack_slots_mut(this) as *mut SetInstructionOperandZoneAllocator, &raw const op
-                    );
+                    SetInstructionOperandZoneAllocator::insert_copy(&*self.stale_ref_stack_slots_mut(), op.p());
                 }
             }
-            MapIteratorAssessment::inc(&raw mut begin);
+            begin.inc();
         }
         // Now remove any stack spill slots in the reference map from the list of
         // stale slots.
-        let range_2 = ReferenceMap::reference_operands(reference_map);
-        for ref_map_operand in
-            rt::values(InstructionOperandVector::begin(range_2), InstructionOperandVector::end(range_2))
-        {
-            if InstructionOperand::is_stack_slot(&raw const ref_map_operand) {
-                let pair = MapPairZoneAllocator::find_mut_instruction_operand(
-                    Self::map_mut(this)
-                        as *mut MapPairZoneAllocator<
-                            InstructionOperand,
-                            *mut Assessment,
-                            OperandAsKeyLess,
-                            TreeNodeAssessment,
-                        >,
-                    &raw const ref_map_operand,
-                );
-                check!(
-                    ne(
-                        pair,
-                        MapPairZoneAllocator::end_mut(Self::map_mut(this)
-                            as *mut MapPairZoneAllocator<
-                                InstructionOperand,
-                                *mut Assessment,
-                                OperandAsKeyLess,
-                                TreeNodeAssessment,
-                            >)
-                    ),
-                    c"pair != map().end()"
-                );
-                SetInstructionOperandZoneAllocator::erase_value::<
-                    __lazy_synth_three_way_comparator_2<OperandAsKeyLess, InstructionOperand>,
-                    (),
-                >(
-                    Self::stale_ref_stack_slots_mut(this) as *mut SetInstructionOperandZoneAllocator,
-                    &raw const (*MapIteratorAssessment::arrow(&raw const pair)).first,
+        let range_2 = reference_map.reference_operands();
+        for ref_map_operand in rt::values(range_2.begin(), range_2.end()) {
+            if ref_map_operand.is_stack_slot() {
+                let pair = self.map_mut().find_mut(ref_map_operand.p());
+                check!(ne(pair, self.map_mut().end_mut()), c"pair != map().end()");
+                SetInstructionOperandZoneAllocator::erase_value(
+                    &*self.stale_ref_stack_slots_mut(),
+                    pair.arrow().first.p(),
                 );
             }
         }
     }
 
-    pub unsafe fn is_stale_reference_stack_slot(
-        this: *mut Self,
-        mut op: InstructionOperand,
-        mut vreg: optional<i32>,
-    ) -> bool {
-        if !InstructionOperand::is_stack_slot(&raw const op) {
+    pub unsafe fn is_stale_reference_stack_slot(&self, mut op: InstructionOperand, vreg: optional_2<i32>) -> bool {
+        if !op.is_stack_slot() {
             return false;
         }
-        if vreg.base.base.base.base.base.has_value()
-            && !InstructionSequence::is_reference((*this).sequence, *optional::deref_mut(&raw mut vreg))
-        {
+        if vreg.has_value() && !self.sequence.is_reference(*vreg.deref_mut()) {
             return false;
         }
-        let loc_op = LocationOperand::cast_mut(&raw mut op) as *const LocationOperand;
-        can_be_tagged_or_compressed_pointer((*loc_op).representation())
+        let loc_op = LocationOperand::cast_mut(op.p());
+        can_be_tagged_or_compressed_pointer(loc_op.representation())
             && ne_tree_const_iterator(
-                SetInstructionOperandZoneAllocator::find_mut::<
-                    __tree_node<InstructionOperand, InstructionOperand>,
-                    __lazy_synth_three_way_comparator_2<OperandAsKeyLess, InstructionOperand>,
-                    (),
-                >(
-                    Self::stale_ref_stack_slots_mut(this) as *mut SetInstructionOperandZoneAllocator, &raw const op
-                ),
-                SetInstructionOperandZoneAllocator::end_mut(
-                    Self::stale_ref_stack_slots_mut(this) as *mut SetInstructionOperandZoneAllocator
-                ),
+                SetInstructionOperandZoneAllocator::find_mut(&*self.stale_ref_stack_slots_mut(), op.p()),
+                SetInstructionOperandZoneAllocator::end_mut(&*self.stale_ref_stack_slots_mut()),
             )
     }
 
-    pub unsafe fn print(this: *const Self) {
+    pub unsafe fn print(&self) {
         rt::object!(os = StdoutStream::construct());
-        let range = Self::map(this);
-        let mut begin = MapPairZoneAllocator::begin(
-            range
-                as *const MapPairZoneAllocator<
-                    InstructionOperand,
-                    *mut Assessment,
-                    OperandAsKeyLess,
-                    TreeNodeAssessment,
-                >,
-        );
-        let end = MapPairZoneAllocator::end(
-            range
-                as *const MapPairZoneAllocator<
-                    InstructionOperand,
-                    *mut Assessment,
-                    OperandAsKeyLess,
-                    TreeNodeAssessment,
-                >,
-        );
+        let range = self.map();
+        let begin = range.begin();
+        let end = range.end();
         while map::ne_tree_const_iterator(begin, end) {
-            let pair = MapConstIteratorAssessment::deref(&raw const begin);
-            let op = (*pair).first;
-            let assessment = (*pair).second as *const Assessment;
+            let pair = begin.deref();
+            let op = pair.first;
+            let assessment = pair.second;
             // Use operator<< so we can write the assessment on the same
             // line.
-            print_str(print_instruction_operand(os as *mut ostream, &raw const op), c" : ".as_ptr());
-            if matches!(Assessment::kind(assessment), AssessmentKind::Final) {
-                ostream::shl_i32(
-                    print_str(os as *mut ostream, c"v".as_ptr()),
-                    FinalAssessment::virtual_register(FinalAssessment::cast(assessment)),
-                );
+            print_str(print_instruction_operand(os.cast(), op.p()), c" : ".p());
+            if matches!(assessment.kind(), AssessmentKind::Final) {
+                print_str(os.cast(), c"v".p()).shl_i32(FinalAssessment::cast(assessment).virtual_register());
             } else {
-                print_str(os as *mut ostream, c"P".as_ptr());
+                print_str(os.cast(), c"P".p());
             }
             if ne_tree_const_iterator(
-                SetInstructionOperandZoneAllocator::find::<
-                    __tree_node<InstructionOperand, InstructionOperand>,
-                    __lazy_synth_three_way_comparator_2<OperandAsKeyLess, InstructionOperand>,
-                    (),
-                >(
-                    Self::stale_ref_stack_slots(this) as *const SetInstructionOperandZoneAllocator, &raw const op
-                ),
-                SetInstructionOperandZoneAllocator::end(
-                    Self::stale_ref_stack_slots(this) as *const SetInstructionOperandZoneAllocator
-                ),
+                SetInstructionOperandZoneAllocator::find(&*self.stale_ref_stack_slots(), op.p()),
+                SetInstructionOperandZoneAllocator::end(&*self.stale_ref_stack_slots()),
             ) {
-                print_str(os as *mut ostream, c" (stale reference)".as_ptr());
+                print_str(os.cast(), c" (stale reference)".p());
             }
-            ostream::shl(os as *mut ostream, Some(endl));
-            MapConstIteratorAssessment::inc(&raw mut begin);
+            os.cast::<ostream>().shl(Some(endl_plain));
+            begin.inc();
         }
-        ostream::shl(os as *mut ostream, Some(endl));
+        os.cast::<ostream>().shl(Some(endl_plain));
     }
 }
 
 impl RegisterAllocatorVerifier {
-    pub unsafe fn create_for_block(this: *mut Self, block: *const InstructionBlock) -> *mut BlockAssessments {
-        let current_block_id = InstructionBlock::rpo_number(block);
-        let ret_ = Zone::make_block_assessments(
-            Self::zone(this),
-            Self::zone(this),
-            Self::spill_slot_delta(this),
-            (*this).sequence,
-        );
-        if InstructionBlock::predecessor_count(block) == 0 {
+    pub unsafe fn create_for_block(&self, block: Ptr<InstructionBlock>) -> Ptr<BlockAssessments> {
+        let current_block_id = block.rpo_number();
+        let ret_ = self.zone().make_block_assessments(self.zone(), self.spill_slot_delta(), self.sequence);
+        if block.predecessor_count() == 0 {
             // TODO(mtrofin): the following check should hold, however, in certain
             // unit tests it is invalidated by the last block. Investigate and
             // normalize the CFG.
             // CHECK_EQ(0, current_block_id.to_int());
             // The phi size test below is because we can, technically, have phi
             // instructions with one argument. Some tests expose that, too.
-        } else if InstructionBlock::predecessor_count(block) == 1 && ZoneVector::empty(InstructionBlock::phis(block)) {
-            let prev_block = *MapBlockAssessments::index_copy(
-                &raw mut (*this).assessments.base,
-                ZoneVector::index(InstructionBlock::predecessors(block), 0),
-            ) as *const BlockAssessments;
-            BlockAssessments::copy_from(ret_, prev_block);
+        } else if block.predecessor_count() == 1 && block.phis().empty() {
+            let prev_block = *self.assessments.index_copy(block.predecessors().index(0));
+            ret_.copy_from(prev_block);
         } else {
-            let range = InstructionBlock::predecessors(block);
-            for pred_id in rt::values(ZoneVector::begin(range), ZoneVector::end(range)) {
+            let range = block.predecessors();
+            for pred_id in rt::values(range.begin(), range.end()) {
                 // For every operand coming from any of the predecessors, create an
                 // Unfinalized assessment.
-                let iterator = MapBlockAssessments::find_mut(&raw mut (*this).assessments.base, &raw const pred_id);
-                if eq(iterator, MapBlockAssessments::end_mut(&raw mut (*this).assessments.base)) {
+                let iterator = self.assessments.find_mut(pred_id.p());
+                if eq(iterator, self.assessments.end_mut()) {
                     // This block is the head of a loop, and this predecessor is the
                     // loopback
                     // arc.
                     // Validate this is a loop case, otherwise the CFG is malformed.
                     check!(pred_id.ge(current_block_id), c"pred_id >= current_block_id");
-                    check!(InstructionBlock::is_loop_header(block), c"block->IsLoopHeader()");
+                    check!(block.is_loop_header(), c"block->IsLoopHeader()");
                     continue;
                 }
-                let pred_assessments =
-                    (*MapIteratorBlockAssessments::arrow(&raw const iterator)).second as *const BlockAssessments;
+                let pred_assessments = iterator.arrow().second;
                 check_not_null!(pred_assessments, c"(pred_assessments) != nullptr");
-                BlockAssessments::update_max_stack_slot_width(
-                    ret_,
-                    BlockAssessments::max_stack_slot_width(pred_assessments),
-                );
-                let range_2 = BlockAssessments::map(pred_assessments);
-                let mut begin = MapPairZoneAllocator::begin(
-                    range_2
-                        as *const MapPairZoneAllocator<
-                            InstructionOperand,
-                            *mut Assessment,
-                            OperandAsKeyLess,
-                            TreeNodeAssessment,
-                        >,
-                );
-                let end = MapPairZoneAllocator::end(
-                    range_2
-                        as *const MapPairZoneAllocator<
-                            InstructionOperand,
-                            *mut Assessment,
-                            OperandAsKeyLess,
-                            TreeNodeAssessment,
-                        >,
-                );
+                ret_.update_max_stack_slot_width(pred_assessments.max_stack_slot_width());
+                let range_2 = pred_assessments.map();
+                let begin = range_2.begin();
+                let end = range_2.end();
                 while map::ne_tree_const_iterator(begin, end) {
-                    let pair = *MapConstIteratorAssessment::deref(&raw const begin);
+                    let pair = *begin.deref();
                     let operand = pair.first;
-                    let existing = MapPairZoneAllocator::find_mut_instruction_operand(
-                        BlockAssessments::map_mut(ret_)
-                            as *mut MapPairZoneAllocator<
-                                InstructionOperand,
-                                *mut Assessment,
-                                OperandAsKeyLess,
-                                TreeNodeAssessment,
-                            >,
-                        &raw const operand,
-                    );
-                    if eq(
-                        existing,
-                        MapPairZoneAllocator::end_mut(BlockAssessments::map_mut(ret_)
-                            as *mut MapPairZoneAllocator<
-                                InstructionOperand,
-                                *mut Assessment,
-                                OperandAsKeyLess,
-                                TreeNodeAssessment,
-                            >),
-                    ) {
-                        MapPairZoneAllocator::insert_instruction_operand::<PendingAssessment>(
-                            BlockAssessments::map_mut(ret_)
-                                as *mut MapPairZoneAllocator<
-                                    InstructionOperand,
-                                    *mut Assessment,
-                                    OperandAsKeyLess,
-                                    TreeNodeAssessment,
-                                >,
-                            &mut {
-                                let a =
-                                    Zone::make_pending_assessment(Self::zone(this), Self::zone(this), block, operand);
-                                make_pair(operand, a)
-                            },
-                        );
-                    } else if InstructionOperand::is_any_stack_slot(&raw const operand)
-                        && LocationOperand::cast_instruction_operand(&raw const operand).num_stack_slots()
-                            > LocationOperand::cast_instruction_operand(
-                                &raw const (*MapIteratorAssessment::arrow(&raw const existing)).first,
-                            )
-                            .num_stack_slots()
+                    let existing = ret_.map_mut().find_mut(operand.p());
+                    if eq(existing, ret_.map_mut().end_mut()) {
+                        ret_.map_mut()
+                            .insert_2::<pair<InstructionOperand, Ptr<PendingAssessment>>, Ptr<PendingAssessment>>(
+                                Ptr::to(&mut {
+                                    let a = self.zone().make_pending_assessment(self.zone(), block, operand);
+                                    make_pair::<
+                                        Ptr<InstructionOperand>,
+                                        Ptr<PendingAssessment>,
+                                        _,
+                                        _,
+                                        InstructionOperand,
+                                        Ptr<PendingAssessment>,
+                                    >(operand, a)
+                                }),
+                            );
+                    } else if operand.is_any_stack_slot()
+                        && LocationOperand::cast_instruction_operand(operand.p()).num_stack_slots()
+                            > LocationOperand::cast_instruction_operand(existing.arrow().first.p()).num_stack_slots()
                     {
-                        let assessment = (*MapIteratorAssessment::arrow(&raw const existing)).second;
-                        MapPairZoneAllocator::erase(
-                            BlockAssessments::map_mut(ret_)
-                                as *mut MapPairZoneAllocator<
-                                    InstructionOperand,
-                                    *mut Assessment,
-                                    OperandAsKeyLess,
-                                    TreeNodeAssessment,
-                                >,
-                            existing,
-                        );
-                        MapPairZoneAllocator::<InstructionOperand, *mut Assessment, OperandAsKeyLess, TreeNodeAssessment>::insert_pair::<LazySynthThreeWayComparatorAssessment, ()>(BlockAssessments::map_mut(ret_) as *mut MapPairZoneAllocator<InstructionOperand, *mut Assessment, OperandAsKeyLess, TreeNodeAssessment>, &mut make_pair(operand, assessment));
+                        let assessment = existing.arrow().second;
+                        ret_.map_mut().erase(existing);
+                        ret_.map_mut().insert(Ptr::to(&mut make_pair::<
+                            Ptr<InstructionOperand>,
+                            Ptr<Ptr<Assessment>>,
+                            _,
+                            _,
+                            InstructionOperand,
+                            Ptr<Assessment>,
+                        >(operand, assessment)));
                     }
-                    MapConstIteratorAssessment::inc(&raw mut begin);
+                    begin.inc();
                 }
                 // Any references stack slots that became stale in predecessors will be
                 // stale here.
-                SetInstructionOperandZoneAllocator::insert_copy_with_last_tree_const_iterator::<
-                    __lazy_synth_three_way_comparator_2<OperandAsKeyLess, InstructionOperand>,
-                >(
-                    BlockAssessments::stale_ref_stack_slots_mut(ret_) as *mut SetInstructionOperandZoneAllocator,
-                    SetInstructionOperandZoneAllocator::begin(
-                        BlockAssessments::stale_ref_stack_slots(pred_assessments)
-                            as *const SetInstructionOperandZoneAllocator,
-                    ),
-                    SetInstructionOperandZoneAllocator::end(BlockAssessments::stale_ref_stack_slots(pred_assessments)
-                        as *const SetInstructionOperandZoneAllocator),
+                SetInstructionOperandZoneAllocator::insert_copy_with_last(
+                    &*ret_.stale_ref_stack_slots_mut(),
+                    SetInstructionOperandZoneAllocator::begin(&*pred_assessments.stale_ref_stack_slots()),
+                    SetInstructionOperandZoneAllocator::end(&*pred_assessments.stale_ref_stack_slots()),
                 );
             }
         }
@@ -1238,43 +955,42 @@ impl RegisterAllocatorVerifier {
     /// Prove that this operand is an alias of this virtual register in the given
     /// block. Update the assessment if that's the case.
     pub unsafe fn validate_pending_assessment(
-        this: *mut Self,
+        &self,
         block_id: RpoNumber,
-        assessment: *mut PendingAssessment,
+        assessment: Ptr<PendingAssessment>,
         virtual_register: i32,
     ) {
-        if PendingAssessment::is_alias_of(assessment, virtual_register) {
+        if assessment.is_alias_of(virtual_register) {
             return;
         }
         // When validating a pending assessment, it is possible some of the
         // assessments for the original operand (the one where the assessment was
         // created for first) are also pending. To avoid recursion, we use a work
         // list. To deal with cycles, we keep a set of seen nodes.
-        rt::object!(
-            local_zone = Zone::construct(Zone::allocator(Self::zone(this)), c"ValidatePendingAssessment".as_ptr())
-        );
+        rt::object!(local_zone = Zone::construct(self.zone().allocator(), c"ValidatePendingAssessment".p()));
         rt::scoped!(
-            ZoneQueue<pair<*const PendingAssessment, i32>>,
-            worklist = ZoneQueue::<pair<*const PendingAssessment, i32>>::new(local_zone)
+            ZoneQueue<pair<Ptr<PendingAssessment>, i32>>,
+            worklist = ZoneQueue::<pair<Ptr<PendingAssessment>, i32>>::new(local_zone)
         );
         rt::object!(seen = ZoneSetRpoNumber::construct(local_zone));
-        QueuePendingAssessment::push::<32>(
-            &raw mut worklist.base,
-            &mut pair::<*const PendingAssessment, i32>::from_pair(make_pair(assessment, virtual_register)),
-        );
-        SetRpoNumberZoneAllocator::insert_copy::<__tree_node_2<RpoNumber>, (), (), ()>(
-            seen as *mut SetRpoNumberZoneAllocator,
-            &raw const block_id,
-        );
-        while !QueuePendingAssessment::empty(&raw const worklist.base) {
-            let work = *QueuePendingAssessment::front(&raw mut worklist.base);
+        worklist.push(Ptr::to(&mut pair::from_pair_2(make_pair::<
+            Ptr<Ptr<PendingAssessment>>,
+            Ptr<i32>,
+            _,
+            _,
+            Ptr<PendingAssessment>,
+            i32,
+        >(assessment, virtual_register))));
+        SetRpoNumberZoneAllocator::insert_copy_2(&*seen, block_id.p());
+        while !worklist.empty() {
+            let work = *worklist.front();
             let current_assessment = work.first;
             let current_virtual_register = work.second;
-            let current_operand = PendingAssessment::operand(current_assessment);
-            QueuePendingAssessment::pop::<32>(&raw mut worklist.base);
-            let origin = PendingAssessment::origin(current_assessment);
+            let current_operand = current_assessment.operand();
+            worklist.pop();
+            let origin = current_assessment.origin();
             check!(
-                InstructionBlock::predecessor_count(origin) > 1 || !ZoneVector::empty(InstructionBlock::phis(origin)),
+                origin.predecessor_count() > 1 || !origin.phis().empty(),
                 c"origin->PredecessorCount() > 1 || !origin->phis().empty()"
             );
             // Check if the virtual register is a phi first, instead of relying on
@@ -1282,73 +998,44 @@ impl RegisterAllocatorVerifier {
             // v1 = phi v0 v0, which structurally is identical to v0 having been
             // defined at the top of a diamond, and arriving at the node joining the
             // diamond's branches.
-            let mut phi: *const PhiInstruction = ptr::null();
-            let range = InstructionBlock::phis(origin);
-            for at_1 in rt::each(ZoneVector::begin(range), ZoneVector::end(range)) {
-                let candidate = *at_1 as *const PhiInstruction;
-                if PhiInstruction::virtual_register(candidate) == current_virtual_register {
+            let mut phi: Ptr<PhiInstruction> = Ptr::null();
+            let range = origin.phis();
+            for at_1 in rt::each(range.begin(), range.end()) {
+                let candidate = *at_1;
+                if candidate.virtual_register() == current_virtual_register {
                     phi = candidate;
                     break;
                 }
             }
             let mut op_index: i32 = 0;
-            let range_2 = InstructionBlock::predecessors(origin);
-            for pred in rt::values(ZoneVector::begin(range_2), ZoneVector::end(range_2)) {
-                let expected: i32 = if !phi.is_null() {
-                    *IntVector::index(PhiInstruction::operands(phi), op_index as usize)
-                } else {
-                    current_virtual_register
-                };
+            let range_2 = origin.predecessors();
+            for pred in rt::values(range_2.begin(), range_2.end()) {
+                let expected: i32 =
+                    if !phi.is_null() { *phi.operands().index(op_index as usize) } else { current_virtual_register };
                 op_index = op_index.wrapping_add(1);
-                let pred_assignment = MapBlockAssessments::find_mut(&raw mut (*this).assessments.base, &raw const pred);
-                if eq(pred_assignment, MapBlockAssessments::end_mut(&raw mut (*this).assessments.base)) {
-                    check!(InstructionBlock::is_loop_header(origin), c"origin->IsLoopHeader()");
-                    let pair { first: todo_iter, second: inserted } = MapDelayedAssessments::try_emplace_rpo_number(
-                        &raw mut (*this).outstanding_assessments.base,
-                        &raw const pred,
-                    );
-                    let set = &raw mut (*MapIteratorDelayedAssessments::arrow(&raw const todo_iter)).second;
+                let pred_assignment = self.assessments.find_mut(pred.p());
+                if eq(pred_assignment, self.assessments.end_mut()) {
+                    check!(origin.is_loop_header(), c"origin->IsLoopHeader()");
+                    let pair { first: todo_iter, second: inserted } =
+                        self.outstanding_assessments.try_emplace_rpo_number(pred.p());
+                    let set = todo_iter.arrow().second.p();
                     if inserted {
-                        *set = Zone::make_zone::<DelayedAssessments>(Self::zone(this), Self::zone(this));
+                        *set.m() = self.zone().make_delayed_assessments(self.zone());
                     }
-                    DelayedAssessments::add_delayed_assessment(*set, current_operand, expected);
+                    (*set).add_delayed_assessment(current_operand, expected);
                     continue;
                 }
-                let pred_assessments =
-                    (*MapIteratorBlockAssessments::arrow(&raw const pred_assignment)).second as *const BlockAssessments;
-                let found_contribution = MapPairZoneAllocator::<
-                    InstructionOperand,
-                    *mut Assessment,
-                    OperandAsKeyLess,
-                    TreeNodeAssessment,
-                >::find::<LazySynthThreeWayComparatorAssessment, ()>(
-                    BlockAssessments::map(pred_assessments)
-                        as *const MapPairZoneAllocator<
-                            InstructionOperand,
-                            *mut Assessment,
-                            OperandAsKeyLess,
-                            TreeNodeAssessment,
-                        >,
-                    &raw const current_operand,
-                );
+                let pred_assessments = pred_assignment.arrow().second;
+                let found_contribution = pred_assessments.map().find(current_operand.p());
                 check!(
-                    map::ne_tree_const_iterator(
-                        found_contribution,
-                        MapPairZoneAllocator::end(BlockAssessments::map(pred_assessments)
-                            as *const MapPairZoneAllocator<
-                                InstructionOperand,
-                                *mut Assessment,
-                                OperandAsKeyLess,
-                                TreeNodeAssessment,
-                            >)
-                    ),
+                    map::ne_tree_const_iterator(found_contribution, pred_assessments.map().end()),
                     c"found_contribution != pred_assessments->map().end()"
                 );
-                let contribution = (*MapConstIteratorAssessment::arrow(&raw const found_contribution)).second;
-                match Assessment::kind(contribution) {
+                let contribution = found_contribution.arrow().second;
+                match contribution.kind() {
                     AssessmentKind::Final => {
                         check_eq!(
-                            FinalAssessment::virtual_register(FinalAssessment::cast(contribution)),
+                            FinalAssessment::cast(contribution).virtual_register(),
                             expected,
                             c"FinalAssessment::cast(contribution)->virtual_register() == expected"
                         );
@@ -1356,17 +1043,10 @@ impl RegisterAllocatorVerifier {
                     AssessmentKind::Pending => {
                         // This happens if we have a diamond feeding into another one, and
                         // the inner one never being used - other than for carrying the value.
-                        let next = PendingAssessment::cast(contribution) as *const PendingAssessment;
-                        let inserted = SetRpoNumberZoneAllocator::insert_copy::<__tree_node_2<RpoNumber>, (), (), ()>(
-                            seen as *mut SetRpoNumberZoneAllocator,
-                            &raw const pred,
-                        )
-                        .second;
+                        let next = PendingAssessment::cast(contribution);
+                        let inserted = SetRpoNumberZoneAllocator::insert_copy_2(&*seen, pred.p()).second;
                         if inserted {
-                            QueuePendingAssessment::push::<32>(
-                                &raw mut worklist.base,
-                                &mut pair::with_u1(next, expected),
-                            );
+                            worklist.push(Ptr::to(&mut pair::with_u1(next, expected)));
                         }
                         // Note that we do not want to finalize pending assessments at the
                         // beginning of a block - which is the information we'd have
@@ -1376,56 +1056,36 @@ impl RegisterAllocatorVerifier {
                 }
             }
         }
-        PendingAssessment::add_alias(assessment, virtual_register);
+        assessment.add_alias(virtual_register);
     }
 
     pub unsafe fn validate_use(
-        this: *mut Self,
+        &self,
         block_id: RpoNumber,
-        current_assessments: *mut BlockAssessments,
+        current_assessments: Ptr<BlockAssessments>,
         op: InstructionOperand,
         virtual_register: i32,
     ) {
-        let iterator = MapPairZoneAllocator::find_mut_instruction_operand(
-            BlockAssessments::map_mut(current_assessments)
-                as *mut MapPairZoneAllocator<InstructionOperand, *mut Assessment, OperandAsKeyLess, TreeNodeAssessment>,
-            &raw const op,
-        );
+        let iterator = current_assessments.map_mut().find_mut(op.p());
         // We should have seen this operand before.
-        check!(
-            ne(
-                iterator,
-                MapPairZoneAllocator::end_mut(BlockAssessments::map_mut(current_assessments)
-                    as *mut MapPairZoneAllocator<
-                        InstructionOperand,
-                        *mut Assessment,
-                        OperandAsKeyLess,
-                        TreeNodeAssessment,
-                    >)
-            ),
-            c"iterator != current_assessments->map().end()"
-        );
-        let assessment = (*MapIteratorAssessment::arrow(&raw const iterator)).second;
+        check!(ne(iterator, current_assessments.map_mut().end_mut()), c"iterator != current_assessments->map().end()");
+        let assessment = iterator.arrow().second;
         // The operand shouldn't be a stale reference stack slot.
         check!(
-            !BlockAssessments::is_stale_reference_stack_slot(
-                current_assessments,
-                op,
-                optional::from_value_ref(virtual_register)
-            ),
+            !current_assessments.is_stale_reference_stack_slot(op, optional_2::from_value_2(virtual_register)),
             c"!current_assessments->IsStaleReferenceStackSlot(op, virtual_register)"
         );
-        match Assessment::kind(assessment) {
+        match assessment.kind() {
             AssessmentKind::Final => {
                 check_eq!(
-                    FinalAssessment::virtual_register(FinalAssessment::cast(assessment)),
+                    FinalAssessment::cast(assessment).virtual_register(),
                     virtual_register,
                     c"FinalAssessment::cast(assessment)->virtual_register() == virtual_register"
                 );
             }
             AssessmentKind::Pending => {
                 let pending = PendingAssessment::cast(assessment);
-                Self::validate_pending_assessment(this, block_id, pending, virtual_register);
+                self.validate_pending_assessment(block_id, pending, virtual_register);
             }
         }
     }
@@ -1433,76 +1093,59 @@ impl RegisterAllocatorVerifier {
     /// Disable coverage tracing for `verify_gap_moves` and methods called from this.
     /// This speeds up many large fuzzer test cases, and coverage of these
     /// verification methods is not helpful for covering the code better.
-    pub unsafe fn verify_gap_moves(this: *mut Self) {
-        check!(MapBlockAssessments::empty(&raw const (*this).assessments.base), c"assessments_.empty()");
-        check!(
-            MapDelayedAssessments::empty(&raw const (*this).outstanding_assessments.base),
-            c"outstanding_assessments_.empty()"
-        );
-        let block_count = InstructionBlocks::size(InstructionSequence::instruction_blocks(Self::sequence(this)));
+    pub unsafe fn verify_gap_moves(&self) {
+        check!(self.assessments.empty(), c"assessments_.empty()");
+        check!(self.outstanding_assessments.empty(), c"outstanding_assessments_.empty()");
+        let block_count = self.sequence().instruction_blocks().size();
         for block_index in 0..block_count {
-            let block =
-                *InstructionBlocks::index(InstructionSequence::instruction_blocks(Self::sequence(this)), block_index)
-                    as *const InstructionBlock;
-            let block_assessments = Self::create_for_block(this, block);
-            let mut instr_index = InstructionBlock::code_start(block);
-            while instr_index < InstructionBlock::code_end(block) {
-                let instr_constraint = ZoneVector::index_mut(&raw mut (*this).constraints, instr_index as usize)
-                    as *const InstructionConstraint;
-                let instr = (*instr_constraint).instruction;
-                BlockAssessments::perform_moves(block_assessments, instr);
-                let op_constraints =
-                    (*instr_constraint).operand_constraints as *const RegisterAllocatorVerifierOperandConstraint;
+            let block = *self.sequence().instruction_blocks().index(block_index);
+            let block_assessments = self.create_for_block(block);
+            let mut instr_index = block.code_start();
+            while instr_index < block.code_end() {
+                let instr_constraint = self.constraints.index_mut(instr_index as usize);
+                let instr = instr_constraint.instruction;
+                block_assessments.perform_moves(instr);
+                let op_constraints = instr_constraint.operand_constraints;
                 let mut count: usize = 0;
                 let mut i: usize = 0;
-                while i < Instruction::input_count(instr) {
+                while i < instr.input_count() {
                     'next: {
-                        if matches!((*op_constraints.add(count)).type_, ConstraintType::Immediate) {
+                        if matches!(op_constraints.add(count).type_, ConstraintType::Immediate) {
                             break 'next;
                         }
-                        let virtual_register = (*op_constraints.add(count)).virtual_register;
-                        let op = *Instruction::input_at(instr, i);
-                        Self::validate_use(
-                            this,
-                            InstructionBlock::rpo_number(block),
-                            block_assessments,
-                            op,
-                            virtual_register,
-                        );
+                        let virtual_register = op_constraints.add(count).virtual_register;
+                        let op = *instr.input_at(i);
+                        self.validate_use(block.rpo_number(), block_assessments, op, virtual_register);
                     }
                     i += 1;
                     count = count.wrapping_add(1);
                 }
                 let mut i: usize = 0;
-                while i < Instruction::temp_count(instr) {
-                    BlockAssessments::drop(block_assessments, *Instruction::temp_at(instr, i));
+                while i < instr.temp_count() {
+                    block_assessments.drop_(*instr.temp_at(i));
                     i += 1;
                     count = count.wrapping_add(1);
                 }
-                if Instruction::is_call(instr) {
-                    BlockAssessments::drop_registers(block_assessments);
+                if instr.is_call() {
+                    block_assessments.drop_registers();
                 }
-                if Instruction::has_reference_map(instr) {
-                    BlockAssessments::check_reference_map(block_assessments, Instruction::reference_map(instr));
+                if instr.has_reference_map() {
+                    block_assessments.check_reference_map(instr.reference_map());
                 }
                 let mut i: usize = 0;
-                while i < Instruction::output_count(instr) {
-                    let virtual_register = (*op_constraints.add(count)).virtual_register;
-                    BlockAssessments::add_definition(
-                        block_assessments,
-                        *Instruction::output_at(instr, i),
-                        virtual_register,
-                    );
-                    if matches!((*op_constraints.add(count)).type_, ConstraintType::RegisterAndSlot) {
-                        let reg_op = AllocatedOperand::cast(Instruction::output_at(instr, i));
-                        let rep = (*reg_op).base.representation();
+                while i < instr.output_count() {
+                    let virtual_register = op_constraints.add(count).virtual_register;
+                    block_assessments.add_definition(*instr.output_at(i), virtual_register);
+                    if matches!(op_constraints.add(count).type_, ConstraintType::RegisterAndSlot) {
+                        let reg_op = AllocatedOperand::cast(instr.output_at(i));
+                        let rep = reg_op.representation();
                         let stack_op = AllocatedOperand::make(
-                            Self::zone(this),
+                            self.zone(),
                             LocationKind::STACK_SLOT,
                             rep,
-                            (*op_constraints.add(i)).spilled_slot,
-                        ) as *const AllocatedOperand;
-                        BlockAssessments::add_definition(block_assessments, (*stack_op).base.base, virtual_register);
+                            op_constraints.add(i).spilled_slot,
+                        );
+                        block_assessments.add_definition(stack_op.base.base, virtual_register);
                     }
                     i += 1;
                     count = count.wrapping_add(1);
@@ -1511,92 +1154,47 @@ impl RegisterAllocatorVerifier {
             }
             // Now commit the assessments for this block. If there are any delayed
             // assessments, validate_pending_assessment should see this block, too.
-            *MapBlockAssessments::index(&raw mut (*this).assessments.base, &mut InstructionBlock::rpo_number(block)) =
-                block_assessments;
-            let todo_iter = MapDelayedAssessments::find_mut(
-                &raw mut (*this).outstanding_assessments.base,
-                &InstructionBlock::rpo_number(block),
-            );
-            if eq(todo_iter, MapDelayedAssessments::end_mut(&raw mut (*this).outstanding_assessments.base)) {
+            *self.assessments.index(Ptr::to(&mut block.rpo_number())).m() = block_assessments;
+            let todo_iter = self.outstanding_assessments.find_mut(Ptr::to(&mut block.rpo_number()));
+            if eq(todo_iter, self.outstanding_assessments.end_mut()) {
                 continue;
             }
-            let todo = (*MapIteratorDelayedAssessments::arrow(&raw const todo_iter)).second;
-            let range = DelayedAssessments::map(todo);
-            let mut begin = MapPairZoneAllocator::begin(
-                range
-                    as *const MapPairZoneAllocator<
-                        InstructionOperand,
-                        i32,
-                        OperandAsKeyLess,
-                        TreeNodeI32InstructionOperand,
-                    >,
-            );
-            let end = MapPairZoneAllocator::end(
-                range
-                    as *const MapPairZoneAllocator<
-                        InstructionOperand,
-                        i32,
-                        OperandAsKeyLess,
-                        TreeNodeI32InstructionOperand,
-                    >,
-            );
+            let todo = todo_iter.arrow().second;
+            let range = todo.map();
+            let begin = range.begin();
+            let end = range.end();
             while map::ne_tree_const_iterator(begin, end) {
-                let pair = *MapConstIteratorI32InstructionOperand::deref(&raw const begin);
+                let pair = *begin.deref();
                 let op = pair.first;
                 let vreg = pair.second;
-                let found_op = MapPairZoneAllocator::find_mut_instruction_operand(
-                    BlockAssessments::map_mut(block_assessments)
-                        as *mut MapPairZoneAllocator<
-                            InstructionOperand,
-                            *mut Assessment,
-                            OperandAsKeyLess,
-                            TreeNodeAssessment,
-                        >,
-                    &raw const op,
-                );
+                let found_op = block_assessments.map_mut().find_mut(op.p());
                 check!(
-                    ne(
-                        found_op,
-                        MapPairZoneAllocator::end_mut(BlockAssessments::map_mut(block_assessments)
-                            as *mut MapPairZoneAllocator<
-                                InstructionOperand,
-                                *mut Assessment,
-                                OperandAsKeyLess,
-                                TreeNodeAssessment,
-                            >)
-                    ),
+                    ne(found_op, block_assessments.map_mut().end_mut()),
                     c"found_op != block_assessments->map().end()"
                 );
                 // This block is a jump back to the loop header, ensure that the op hasn't
                 // become a stale reference during the blocks in the loop.
                 check!(
-                    !BlockAssessments::is_stale_reference_stack_slot(
-                        block_assessments,
-                        op,
-                        optional::from_value_ref(vreg)
-                    ),
+                    !block_assessments.is_stale_reference_stack_slot(op, optional_2::from_value_2(vreg)),
                     c"!block_assessments->IsStaleReferenceStackSlot(op, vreg)"
                 );
-                match Assessment::kind((*MapIteratorAssessment::arrow(&raw const found_op)).second) {
+                match found_op.arrow().second.kind() {
                     AssessmentKind::Final => {
                         check_eq!(
-                            FinalAssessment::virtual_register(FinalAssessment::cast(
-                                (*MapIteratorAssessment::arrow(&raw const found_op)).second
-                            )),
+                            FinalAssessment::cast(found_op.arrow().second).virtual_register(),
                             vreg,
                             c"FinalAssessment::cast(found_op->second)->virtual_register() == vreg"
                         );
                     }
                     AssessmentKind::Pending => {
-                        Self::validate_pending_assessment(
-                            this,
-                            InstructionBlock::rpo_number(block),
-                            PendingAssessment::cast((*MapIteratorAssessment::arrow(&raw const found_op)).second),
+                        self.validate_pending_assessment(
+                            block.rpo_number(),
+                            PendingAssessment::cast(found_op.arrow().second),
                             vreg,
                         );
                     }
                 }
-                MapConstIteratorI32InstructionOperand::inc(&raw mut begin);
+                begin.inc();
             }
         }
     }

@@ -1,4 +1,5 @@
 pub mod gtest;
+#[cfg(feature = "v8")]
 pub mod gtest_assertion_result;
 #[cfg(feature = "testing")]
 pub mod gtest_death_test;
@@ -10,7 +11,6 @@ pub mod gtest_message;
 pub mod gtest_param_test;
 #[cfg(feature = "unittests")]
 pub mod gtest_pred_impl;
-#[cfg(feature = "v8")]
 pub mod gtest_printers;
 #[cfg(feature = "testing")]
 pub mod gtest_spi;

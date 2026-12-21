@@ -97,8 +97,8 @@ macro_rules! tier0_list {
         ASM(DeoptimizationEntry_Lazy, DeoptimizationEntry)
         ASM(DeoptimizationEntry_LazyAfterFastCall, DeoptimizationEntry)
         // GC write barrier.
-        TFC(RecordWriteSaveFP, WriteBarrier)
-        TFC(RecordWriteIgnoreFP, WriteBarrier)
+        ASM(RecordWriteSaveFP, WriteBarrier)
+        ASM(RecordWriteIgnoreFP, WriteBarrier)
         TFC(EphemeronKeyBarrierSaveFP, WriteBarrier)
         TFC(EphemeronKeyBarrierIgnoreFP, WriteBarrier)
     } };
@@ -108,6 +108,8 @@ pub(crate) use tier0_list;
 macro_rules! adaptor_list {
     ([$($next:tt)+] $($before:tt)*) => { $($next)+! { $($before)*
         // GC write barriers
+        TFC(RecordWriteGenericSaveFP, WriteBarrier)
+        TFC(RecordWriteGenericIgnoreFP, WriteBarrier)
         TFC(TrustedPointerBarrierSaveFP, TrustedPointerWriteBarrier)
         TFC(TrustedPointerBarrierIgnoreFP, TrustedPointerWriteBarrier)
         // Adaptors for CPP builtins with various formal parameter counts.
@@ -365,6 +367,7 @@ macro_rules! tier1_list {
         TFH(DefineKeyedOwnIC_Megamorphic, StoreNoFeedback)
         TFH(LoadGlobalIC_NoFeedback, LoadGlobalNoFeedback)
         TFH(LoadIC_FunctionPrototype, LoadWithVector)
+        TFS(LoadIC_NativeDataProperty, NeedsContext(true), kName, kAccessorInfo, kHolder)
         TFH(LoadIC_StringLength, LoadWithVector)
         TFH(LoadIC_StringWrapperLength, LoadWithVector)
         TFH(LoadIC_NoFeedback, LoadNoFeedback)
@@ -666,6 +669,7 @@ macro_rules! tier1_list {
         // ICs
         TFH(LoadIC, LoadWithVector)
         TFH(LoadIC_Megamorphic, LoadWithVector)
+        TFH(LoadIC_Handler, LoadWithVectorAndHandler)
         TFH(LoadIC_Noninlined, LoadWithVector)
         TFH(LoadICTrampoline, Load)
         TFH(LoadICUninitializedBaseline, LoadBaseline)
@@ -691,6 +695,7 @@ macro_rules! tier1_list {
         TFH(LoadSuperIC, LoadWithReceiverAndVector)
         TFH(LoadSuperICBaseline, LoadWithReceiverBaseline)
         TFH(KeyedLoadIC, KeyedLoadWithVector)
+        TFH(KeyedLoadIC_Handler, LoadWithVectorAndHandler)
         TFH(EnumeratedKeyedLoadIC, EnumeratedKeyedLoad)
         TFH(KeyedLoadIC_Megamorphic, KeyedLoadWithVector)
         TFH(KeyedLoadICTrampoline, KeyedLoad)
@@ -702,6 +707,7 @@ macro_rules! tier1_list {
         TFH(StoreGlobalICBaseline, StoreGlobalBaseline)
         TFH(StoreIC, StoreWithVector)
         TFH(StoreIC_Megamorphic, StoreWithVector)
+        TFH(StoreIC_Handler, StoreWithVectorAndHandler)
         TFH(StoreICTrampoline, Store)
         TFH(StoreICTrampoline_Megamorphic, Store)
         TFH(StoreICBaseline, StoreBaseline)
@@ -1001,6 +1007,8 @@ macro_rules! tier1_list {
         CPP(RegExpEscape, JSParameterCount(1))
         // RegExp helpers
         TFS(RegExpExecAtom, NeedsContext(true), kRegExp, kString, kLastIndex, kMatchInfo)
+        TFS(RegExpConstructResult, NeedsContext(true), kRegExp, kMatchInfo, kString)
+        TFS(RegExpAddNamedCaptures, NeedsContext(true), kRegExp, kResult)
         ASM(RegExpInterpreterTrampoline, RegExpTrampoline)
         ASM(RegExpExperimentalTrampoline, RegExpTrampoline)
         // Set

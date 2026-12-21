@@ -4,42 +4,36 @@
 //
 // From src/compiler/turboshaft/stack-check-lowering-reducer.h
 
-use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::lib::initializer_list::initializer_list;
 use crate::src::base::flags::Flags;
-use crate::src::base::iterator::iterator_range;
 use crate::src::base::strong_alias::{CanThrow, LazyDeoptOnThrow};
-use crate::src::base::template_meta_programming::list::List1WasmJSLoweringReducer;
 use crate::src::codegen::interface_descriptors::NoContextDescriptor;
 use crate::src::common::globals::{BranchHint, StubCallMode};
-use crate::src::compiler::frame_states::{FrameStateInfo, FrameStateType};
+use crate::src::compiler::frame_states::FrameStateType;
 use crate::src::compiler::globals::StackCheckKind;
-use crate::src::compiler::linkage::{CallDescriptor, CallDescriptorFlag, Linkage};
+use crate::src::compiler::linkage::{CallDescriptorFlag, Linkage};
 use crate::src::compiler::operator::OperatorProperty;
 use crate::src::compiler::turboshaft::assembler::{
     AssemblerData, AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, AssemblerMaglevAssertTypesReducer,
     AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer,
     AssemblerOpInterfaceMaglevAssertTypesReducer, ConditionWithHint,
     ControlFlowHelperIfStateDeadCodeEliminationReducer, ControlFlowHelperIfStateMaglevAssertTypesReducer,
-    EmitProjectionReducer, GraphEmitter, ReducerBase, StackBottom,
 };
-use crate::src::compiler::turboshaft::branch_elimination_reducer::{Construct, Destroy};
 use crate::src::compiler::turboshaft::call_descriptors_util::NoArguments;
 use crate::src::compiler::turboshaft::dead_code_elimination_reducer::DeadCodeEliminationReducer;
-use crate::src::compiler::turboshaft::graph::{Graph, OperationIterator};
 use crate::src::compiler::turboshaft::growable_stacks_reducer::GrowableStacksReducer;
-use crate::src::compiler::turboshaft::index::{AnyOrNone, ConstOrV, LazyFrameState, None_, OptionalV, V, Word32, Word64};
+use crate::src::compiler::turboshaft::index::{ConstOrV, LazyFrameState, None_, OptionalV, V, Word32, Word64};
 use crate::src::compiler::turboshaft::operations::{
-    FrameStateOp, JSStackCheckOpKind, LoadOpKind, OpEffects, Operation, OperationT, TSCallDescriptor, WasmStackCheckOp,
+    FrameStateOp, JSStackCheckOpKind, LoadOpKind, OpEffects, OperationT, TSCallDescriptor,
 };
 use crate::src::compiler::turboshaft::representations::MemoryRepresentation;
 use crate::src::compiler::turboshaft::runtime_call_descriptors::{
-    HandleNoHeapWritesInterrupts, RuntimeDescriptor, RuntimeStackGuard, StackGuardWithGap, StackGuardWithGapArguments,
+    HandleNoHeapWritesInterrupts, RuntimeStackGuard, StackGuardWithGap, StackGuardWithGapArguments,
 };
 use crate::src::compiler::turboshaft::store_store_elimination_reducer::StoreStoreEliminationReducer;
 use crate::src::compiler::turboshaft::uniform_reducer_adapter::{
-    ReduceJsStackCheck, ReduceWasmStackCheck, UniformReducerAdapter,
+    Construct_3, Destroy, ReduceJsStackCheckWithContext, ReduceWasmStackCheckWithKind, UniformReducerAdapter,
 };
 use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer;
 use crate::src::compiler::turboshaft::wasm_js_lowering_reducer::WasmJSLoweringReducer;
@@ -48,6 +42,7 @@ use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::gen_::intl_wasm::interface_descriptors::WasmStackGuardDescriptor;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::objects::Object;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -55,49 +50,18 @@ pub struct StackCheckLoweringReducer<Next> {
     pub base: Next,
 }
 
-impl<Next: Copy> StackCheckLoweringReducer<Next> {
-    #[inline]
-    pub unsafe fn construct<T: Copy>(this: *mut Self)
-    where
-        Next: Construct<T, (), (), (), (), (), (), (), (), ()>,
-    {
-        <Next as Construct<T, (), (), (), (), (), (), (), (), ()>>::construct(this as *mut Next);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self)
-    where
-        Next: Destroy,
-    {
-        <Next as Destroy>::destroy(this as *mut Next);
-    }
-
-    #[inline]
-    pub unsafe fn asm<T: Copy>(this: *mut Self) -> *mut T {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut T
-    }
-}
-
-impl<Next: Copy, T: Copy> Construct<T, (), (), (), (), (), (), (), (), ()> for StackCheckLoweringReducer<Next>
-where
-    Next: Construct<T, (), (), (), (), (), (), (), (), ()>,
-{
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { StackCheckLoweringReducer::<Next>::construct::<T>(this) }
-}
-
-impl<Next: Copy> Destroy for StackCheckLoweringReducer<Next>
-where
-    Next: Destroy,
-{
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { StackCheckLoweringReducer::<Next>::destroy(this) }
-}
+rt::derives!([Next: Copy] StackCheckLoweringReducer<Next>, base: Next);
 
 impl StackCheckLoweringReducer<GrowableStacksReducer> {
     #[inline]
+    pub unsafe fn construct(&self) { GrowableStacksReducer::construct(self); }
+
+    #[inline]
+    pub unsafe fn destroy(&self) { GrowableStacksReducer::destroy(self); }
+
+    #[inline]
     pub unsafe fn reduce_js_stack_check(
-        this: *mut Self,
+        &self,
         context: V<Context>,
         frame_state: OptionalV<LazyFrameState>,
         kind: JSStackCheckOpKind,
@@ -105,28 +69,24 @@ impl StackCheckLoweringReducer<GrowableStacksReducer> {
         if FlagValues::VERIFY_WRITE_BARRIERS.to_value() {
             // The stack check/safepoint might trigger GC, so write barriers cannot be
             // eliminated across it.
-            AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::store_off_heap(
-                rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                    AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
-                >(this)),
-                AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::isolate_field::<
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                        AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
-                    >(this)),
-                    IsolateFieldId::LastYoungAllocation,
-                ),
-                AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::int_ptr_constant(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                        AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
-                    >(this)),
-                    0,
+            rt::base_after!(
+                self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                AssemblerData,
+                AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+            )
+            .store_off_heap(
+                rt::base_after!(
+                    self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
                 )
+                .isolate_field(IsolateFieldId::LastYoungAllocation),
+                rt::base_after!(
+                    self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                )
+                .int_ptr_constant(0)
                 .base,
                 MemoryRepresentation::uint_ptr(),
                 0,
@@ -137,119 +97,181 @@ impl StackCheckLoweringReducer<GrowableStacksReducer> {
                 // Loads of the stack limit should not be load-eliminated as it can be
                 // modified by another thread.
                 let limit = V::<Word64>::from_op_index(
-                    AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::load(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                            AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
-                        >(this)),
-                        AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::isolate_field::<
-                            (),
-                            (),
-                            (),
-                            (),
-                            (),
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
-                            >(this)),
-                            IsolateFieldId::JsLimit,
-                        ),
-                        LoadOpKind::not_load_eliminable(&mut LoadOpKind::raw_aligned()),
+                    rt::base_after!(
+                        self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                        AssemblerData,
+                        AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                    )
+                    .load(
+                        rt::base_after!(
+                            self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                            AssemblerData,
+                            AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                        )
+                        .isolate_field(IsolateFieldId::JsLimit),
+                        Ptr::to(&mut LoadOpKind::raw_aligned()).not_load_eliminable(),
                         MemoryRepresentation::uint_ptr(),
                         0,
                     ),
                 );
-                {
-                    let mut state = rt::room!(ControlFlowHelperIfStateDeadCodeEliminationReducer);
-                    if AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::control_flow_helper_bind_if_not(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), ConditionWithHint::new(AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::stack_pointer_greater_than(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), limit, StackCheckKind::JSFunctionEntry), BranchHint::True), &raw mut state) {
-                        AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::call_runtime_lazy_frame_state_2::<StackGuardWithGap, _, Object, { StackGuardWithGap::FUNCTION as i32 }, { StackGuardWithGap::CAN_TRIGGER_LAZY_DEOPT }>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), OptionalV::from_v(frame_state.value()), context, &StackGuardWithGapArguments { gap: AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::stack_check_offset::<GrowableStacksReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this))) }, LazyDeoptOnThrow::new(false));
-                        AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), &raw mut state);
-                    }
-                    AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::control_flow_helper_end_if(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                            AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
-                        >(this)),
-                        &raw mut state,
+                let mut state = rt::room!(ControlFlowHelperIfStateDeadCodeEliminationReducer);
+                if rt::base_after!(
+                    self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                )
+                .control_flow_helper_bind_if_not(
+                    ConditionWithHint::new(
+                        rt::base_after!(
+                            self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                            AssemblerData,
+                            AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                        )
+                        .stack_pointer_greater_than(limit, StackCheckKind::JSFunctionEntry),
+                        BranchHint::True,
+                    ),
+                    state.p(),
+                ) {
+                    rt::base_after!(
+                        self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                        AssemblerData,
+                        AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                    )
+                    .call_runtime_lazy_frame_state::<StackGuardWithGap, _, Object, 0, false, ()>(
+                        OptionalV::from_v(frame_state.value()),
+                        context,
+                        Ptr::to(&mut StackGuardWithGapArguments {
+                            gap: rt::base_after!(
+                                self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                                AssemblerData,
+                                AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                            )
+                            .stack_check_offset(),
+                        }),
+                        LazyDeoptOnThrow::new(false),
                     );
+                    rt::base_after!(
+                        self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                        AssemblerData,
+                        AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                    )
+                    .control_flow_helper_finish_if_block(state.p());
                 }
+                rt::base_after!(
+                    self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                )
+                .control_flow_helper_end_if(state.p());
             }
             JSStackCheckOpKind::BuiltinEntry => {
                 let stack_limit = V::<Word64>::from_op_index(
-                    AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::load_off_heap(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                            AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
-                        >(this)),
-                        AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::isolate_field::<
-                            (),
-                            (),
-                            (),
-                            (),
-                            (),
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
-                            >(this)),
-                            IsolateFieldId::JsLimit,
-                        ),
+                    rt::base_after!(
+                        self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                        AssemblerData,
+                        AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                    )
+                    .load_off_heap(
+                        rt::base_after!(
+                            self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                            AssemblerData,
+                            AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                        )
+                        .isolate_field(IsolateFieldId::JsLimit),
                         MemoryRepresentation::uint_ptr(),
                     ),
                 );
-                {
-                    let mut state = rt::room!(ControlFlowHelperIfStateDeadCodeEliminationReducer);
-                    if AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::control_flow_helper_bind_if_not(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), ConditionWithHint::new(AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::stack_pointer_greater_than(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), stack_limit, StackCheckKind::CodeStubAssembler), BranchHint::True), &raw mut state) {
-                        AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::call_runtime_no_arguments::<RuntimeStackGuard, Object, { RuntimeStackGuard::FUNCTION as i32 }, { RuntimeStackGuard::CAN_TRIGGER_LAZY_DEOPT }, RuntimeDescriptor<RuntimeStackGuard>, (), (), (), (), ()>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), context, &NoArguments { _empty: 0 });
-                        AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), &raw mut state);
-                    }
-                    AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::control_flow_helper_end_if(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                            AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
-                        >(this)),
-                        &raw mut state,
-                    );
+                let mut state = rt::room!(ControlFlowHelperIfStateDeadCodeEliminationReducer);
+                if rt::base_after!(
+                    self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                )
+                .control_flow_helper_bind_if_not(
+                    ConditionWithHint::new(
+                        rt::base_after!(
+                            self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                            AssemblerData,
+                            AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                        )
+                        .stack_pointer_greater_than(stack_limit, StackCheckKind::CodeStubAssembler),
+                        BranchHint::True,
+                    ),
+                    state.p(),
+                ) {
+                    rt::base_after!(self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(), AssemblerData, AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer).call_runtime::<RuntimeStackGuard, _, Object, { RuntimeStackGuard::FUNCTION as i32 }, { RuntimeStackGuard::CAN_TRIGGER_LAZY_DEOPT }, ()>(context, Ptr::to(&mut NoArguments { _empty: 0 }));
+                    rt::base_after!(
+                        self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                        AssemblerData,
+                        AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                    )
+                    .control_flow_helper_finish_if_block(state.p());
                 }
+                rt::base_after!(
+                    self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                )
+                .control_flow_helper_end_if(state.p());
             }
             JSStackCheckOpKind::Loop => {
                 let limit = V::<Word32>::from_op_index(
-                    AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::load(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                            AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
-                        >(this)),
-                        AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::isolate_field::<
-                            (),
-                            (),
-                            (),
-                            (),
-                            (),
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
-                            >(this)),
-                            IsolateFieldId::NoHeapWriteInterruptRequest,
-                        ),
-                        LoadOpKind::not_load_eliminable(&mut LoadOpKind::raw_aligned()),
+                    rt::base_after!(
+                        self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                        AssemblerData,
+                        AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                    )
+                    .load(
+                        rt::base_after!(
+                            self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                            AssemblerData,
+                            AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                        )
+                        .isolate_field(IsolateFieldId::NoHeapWriteInterruptRequest),
+                        Ptr::to(&mut LoadOpKind::raw_aligned()).not_load_eliminable(),
                         MemoryRepresentation::uint8(),
                         0,
                     ),
                 );
-                {
-                    let mut state = rt::room!(ControlFlowHelperIfStateDeadCodeEliminationReducer);
-                    if AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::control_flow_helper_bind_if_not(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), ConditionWithHint::new(AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::word32_equal_growable_stacks_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), ConstOrV::<Word32, u32>::from_v(limit), ConstOrV::<Word32, u32>::new(0)), BranchHint::True), &raw mut state) {
-                        AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::call_runtime_lazy_frame_state::<HandleNoHeapWritesInterrupts, Object, { HandleNoHeapWritesInterrupts::FUNCTION as i32 }, { HandleNoHeapWritesInterrupts::CAN_TRIGGER_LAZY_DEOPT }, (), (), (), ()>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), OptionalV::from_v(frame_state.value()), context, &NoArguments { _empty: 0 }, LazyDeoptOnThrow::new(false));
-                        AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), &raw mut state);
-                    }
-                    AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::control_flow_helper_end_if(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                            AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
-                        >(this)),
-                        &raw mut state,
-                    );
+                let mut state = rt::room!(ControlFlowHelperIfStateDeadCodeEliminationReducer);
+                if rt::base_after!(
+                    self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                )
+                .control_flow_helper_bind_if_not(
+                    ConditionWithHint::new(
+                        rt::base_after!(
+                            self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                            AssemblerData,
+                            AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                        )
+                        .word32_equal(<ConstOrV<Word32, u32>>::from_v(limit), <ConstOrV<Word32, u32>>::new(0)),
+                        BranchHint::True,
+                    ),
+                    state.p(),
+                ) {
+                    rt::base_after!(self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(), AssemblerData, AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer).call_runtime_lazy_frame_state::<HandleNoHeapWritesInterrupts, _, Object, { HandleNoHeapWritesInterrupts::FUNCTION as i32 }, { HandleNoHeapWritesInterrupts::CAN_TRIGGER_LAZY_DEOPT }, ()>(OptionalV::from_v(frame_state.value()), context, Ptr::to(&mut NoArguments { _empty: 0 }), LazyDeoptOnThrow::new(false));
+                    rt::base_after!(
+                        self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                        AssemblerData,
+                        AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                    )
+                    .control_flow_helper_finish_if_block(state.p());
                 }
+                rt::base_after!(
+                    self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                )
+                .control_flow_helper_end_if(state.p());
             }
         }
         V::invalid()
     }
 
     #[inline]
-    pub unsafe fn reduce_wasm_stack_check(this: *mut Self, kind: JSStackCheckOpKind) -> V<None_> {
+    pub unsafe fn reduce_wasm_stack_check(&self, kind: JSStackCheckOpKind) -> V<None_> {
         if matches!(kind, JSStackCheckOpKind::FunctionEntry) {
             // As an optimization, skip stack checks in leaf functions. Rely on
             // their callers checking the stack height instead.
@@ -260,45 +282,42 @@ impl StackCheckLoweringReducer<GrowableStacksReducer> {
             // We must not eliminate the stack check in this case, even if it is a
             // leaf function, to ensure enough stack space is reserved for deopt.
             let mut has_liftoff_frame = false;
-            let range =
-                Graph::all_operations(AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer::input_graph(
-                    Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this),
-                ));
-            let mut begin = iterator_range::begin_2(&raw const range);
-            let end = iterator_range::end_2(&raw const range);
+            let range = self
+                .asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>()
+                .input_graph()
+                .all_operations();
+            let begin = range.begin();
+            let end = range.end();
             while begin.ne(end) {
-                let op = OperationIterator::<*const Graph>::deref(&raw mut begin);
-                let frame_state = Operation::try_cast::<FrameStateOp, { OperationT::<FrameStateOp>::OPCODE as u8 }>(op);
+                let op = begin.deref_const();
+                let frame_state = op.try_cast::<FrameStateOp, { OperationT::<FrameStateOp>::OPCODE as u8 }>();
                 if !frame_state.is_null() {
-                    if matches!(
-                        FrameStateInfo::type_((*(*frame_state).data).frame_state_info),
-                        FrameStateType::LiftoffFunction
-                    ) {
+                    if matches!(frame_state.data.frame_state_info.type_(), FrameStateType::LiftoffFunction) {
                         has_liftoff_frame = true;
                         break;
                     }
                 }
-                OperationIterator::<*const Graph>::inc(&raw mut begin);
+                begin.inc();
             }
-            if DeadCodeEliminationReducer::is_leaf_function(
-                (Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this) as *const u8)
-                    .add(size_of::<AssemblerData>())
-                    as *const DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer>>,
-            ) && !has_liftoff_frame
+            if rt::base_after!(
+                self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                AssemblerData,
+                DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer>>
+            )
+            .is_leaf_function()
+                && !has_liftoff_frame
             {
                 return V::invalid();
             }
             if V8_FLAGS.wasm_growable_stacks.to_value() {
                 // wasm_stack_check should be lowered by GrowableStacksReducer
                 // in a special way.
-                return GrowableStacksReducer::reduce_wasm_stack_check(this as *mut GrowableStacksReducer, kind);
+                return GrowableStacksReducer::reduce_wasm_stack_check(self, kind);
             }
             let entry_call_descriptor = Linkage::get_stub_call_descriptor(
                 /* zone */
-                AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer::graph_zone(Self::asm::<
-                    AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
-                >(this)),
-                /* descriptor */ &WasmStackGuardDescriptor::new().base.base,
+                self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>().graph_zone(),
+                /* descriptor */ Ptr::to(&mut WasmStackGuardDescriptor::new().base.base),
                 /* stack parameter count */ 0,
                 <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
                     /* flags */ CallDescriptorFlag::NoFlags,
@@ -307,65 +326,111 @@ impl StackCheckLoweringReducer<GrowableStacksReducer> {
                     /* properties */ OperatorProperty::NoProperties,
                 ),
                 StubCallMode::CallWasmRuntimeStub,
-            ) as *const CallDescriptor; // stub call mode
+            ); // stub call mode
             let entry_ts_call_descriptor = TSCallDescriptor::create(
                 entry_call_descriptor,
                 CanThrow::new(true),
                 LazyDeoptOnThrow::new(false),
-                AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer::graph_zone(Self::asm::<
-                    AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
-                >(this)),
-                ptr::null(),
+                self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>().graph_zone(),
+                Ptr::null(),
             );
             // Loads of the stack limit should not be load-eliminated as it can be
             // modified by another thread.
             let limit = V::<Word64>::from_op_index(
-                AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::load(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                        AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
-                    >(this)),
-                    AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::isolate_field::<
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                    >(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                            AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
-                        >(this)),
-                        IsolateFieldId::JsLimit,
-                    ),
-                    LoadOpKind::not_load_eliminable(&mut LoadOpKind::raw_aligned()),
+                rt::base_after!(
+                    self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                )
+                .load(
+                    rt::base_after!(
+                        self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                        AssemblerData,
+                        AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                    )
+                    .isolate_field(IsolateFieldId::JsLimit),
+                    Ptr::to(&mut LoadOpKind::raw_aligned()).not_load_eliminable(),
                     MemoryRepresentation::uint_ptr(),
                     0,
                 ),
             );
             {
                 let mut state = rt::room!(ControlFlowHelperIfStateDeadCodeEliminationReducer);
-                if AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::control_flow_helper_bind_if_not(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), ConditionWithHint::new(AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::stack_pointer_greater_than(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), limit, StackCheckKind::Wasm), BranchHint::True), &raw mut state) {
-                    let gap = AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::change_int32_to_int_ptr(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::untag_smi_3::<GrowableStacksReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::stack_check_offset::<GrowableStacksReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this))))));
-                    let target = AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::relocatable_wasm_builtin_call_target_2::<GrowableStacksReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), builtin::WasmStackGuard);
-                    AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::call::<AnyOrNone>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), V::from_v(target), initializer_list::of(&[gap.base]), entry_ts_call_descriptor, OpEffects::new().can_call_anything());
-                    AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), &raw mut state);
+                if rt::base_after!(
+                    self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                )
+                .control_flow_helper_bind_if_not(
+                    ConditionWithHint::new(
+                        rt::base_after!(
+                            self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                            AssemblerData,
+                            AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                        )
+                        .stack_pointer_greater_than(limit, StackCheckKind::Wasm),
+                        BranchHint::True,
+                    ),
+                    state.p(),
+                ) {
+                    let gap = rt::base_after!(
+                        self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                        AssemblerData,
+                        AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                    )
+                    .change_int32_to_int_ptr(ConstOrV::from_v(
+                        rt::base_after!(
+                            self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                            AssemblerData,
+                            AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                        )
+                        .untag_smi(
+                            rt::base_after!(
+                                self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                                AssemblerData,
+                                AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                            )
+                            .stack_check_offset(),
+                        ),
+                    ));
+                    let target = rt::base_after!(
+                        self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                        AssemblerData,
+                        AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                    )
+                    .relocatable_wasm_builtin_call_target(builtin::WasmStackGuard);
+                    rt::base_after!(
+                        self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                        AssemblerData,
+                        AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                    )
+                    .call(
+                        V::from_v_word64_word_with_bits(target),
+                        initializer_list::of(&[gap.base]),
+                        entry_ts_call_descriptor,
+                        OpEffects::new().can_call_anything(),
+                    );
+                    rt::base_after!(
+                        self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                        AssemblerData,
+                        AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                    )
+                    .control_flow_helper_finish_if_block(state.p());
                 }
-                AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::control_flow_helper_end_if(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                        AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
-                    >(this)),
-                    &raw mut state,
-                );
+                rt::base_after!(
+                    self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                )
+                .control_flow_helper_end_if(state.p());
             }
             return V::invalid();
         }
         // DCHECK_EQ(kind, WasmStackCheckOp::Kind::Loop);
         // TODO(14108): Cache descriptor.
         let loop_call_descriptor = Linkage::get_stub_call_descriptor(
-            /* zone */
-            AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer::graph_zone(Self::asm::<
-                AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
-            >(this)),
-            /* descriptor */ &NoContextDescriptor::new().base.base,
+            /* zone */ self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>().graph_zone(),
+            /* descriptor */ Ptr::to(&mut NoContextDescriptor::new().base.base),
             /* stack parameter count */ 0,
             <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
                 /* flags */ CallDescriptorFlag::NoFlags,
@@ -374,50 +439,81 @@ impl StackCheckLoweringReducer<GrowableStacksReducer> {
                 /* properties */ OperatorProperty::NoProperties,
             ),
             StubCallMode::CallWasmRuntimeStub,
-        ) as *const CallDescriptor; // stub call mode
+        ); // stub call mode
         let loop_ts_call_descriptor = TSCallDescriptor::create(
             loop_call_descriptor,
             CanThrow::new(false),
             LazyDeoptOnThrow::new(false),
-            AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer::graph_zone(Self::asm::<
-                AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
-            >(this)),
-            ptr::null(),
+            self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>().graph_zone(),
+            Ptr::null(),
         );
-        let limit =
-            V::<Word32>::from_op_index(AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::load(
-                rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                    AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
-                >(this)),
-                AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::isolate_field::<
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                        AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
-                    >(this)),
-                    IsolateFieldId::NoHeapWriteInterruptRequest,
-                ),
-                LoadOpKind::not_load_eliminable(&mut LoadOpKind::raw_aligned()),
+        let limit = V::<Word32>::from_op_index(
+            rt::base_after!(
+                self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                AssemblerData,
+                AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+            )
+            .load(
+                rt::base_after!(
+                    self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                )
+                .isolate_field(IsolateFieldId::NoHeapWriteInterruptRequest),
+                Ptr::to(&mut LoadOpKind::raw_aligned()).not_load_eliminable(),
                 MemoryRepresentation::uint8(),
                 0,
-            ));
+            ),
+        );
         {
             let mut state = rt::room!(ControlFlowHelperIfStateDeadCodeEliminationReducer);
-            if AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::control_flow_helper_bind_if_not(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), ConditionWithHint::new(AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::word32_equal_growable_stacks_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), ConstOrV::<Word32, u32>::from_v(limit), ConstOrV::<Word32, u32>::new(0)), BranchHint::True), &raw mut state) {
-                let target = AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::relocatable_wasm_builtin_call_target_2::<GrowableStacksReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), builtin::WasmStackGuardLoop);
-                AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::call::<AnyOrNone>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), V::from_v(target), initializer_list::new(), loop_ts_call_descriptor, OpEffects::new().can_call_anything());
-                AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), &raw mut state);
+            if rt::base_after!(
+                self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                AssemblerData,
+                AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+            )
+            .control_flow_helper_bind_if_not(
+                ConditionWithHint::new(
+                    rt::base_after!(
+                        self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                        AssemblerData,
+                        AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                    )
+                    .word32_equal(<ConstOrV<Word32, u32>>::from_v(limit), <ConstOrV<Word32, u32>>::new(0)),
+                    BranchHint::True,
+                ),
+                state.p(),
+            ) {
+                let target = rt::base_after!(
+                    self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                )
+                .relocatable_wasm_builtin_call_target(builtin::WasmStackGuardLoop);
+                rt::base_after!(
+                    self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                )
+                .call(
+                    V::from_v_word64_word_with_bits(target),
+                    initializer_list::new(),
+                    loop_ts_call_descriptor,
+                    OpEffects::new().can_call_anything(),
+                );
+                rt::base_after!(
+                    self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+                )
+                .control_flow_helper_finish_if_block(state.p());
             }
-            AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::control_flow_helper_end_if(
-                rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                    AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
-                >(this)),
-                &raw mut state,
-            );
+            rt::base_after!(
+                self.asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(),
+                AssemblerData,
+                AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer
+            )
+            .control_flow_helper_end_if(state.p());
         }
         V::invalid()
     }
@@ -425,8 +521,14 @@ impl StackCheckLoweringReducer<GrowableStacksReducer> {
 
 impl StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>> {
     #[inline]
+    pub unsafe fn construct(&self) { StoreStoreEliminationReducer::<WasmJSLoweringReducer>::construct(self); }
+
+    #[inline]
+    pub unsafe fn destroy(&self) { StoreStoreEliminationReducer::<WasmJSLoweringReducer>::destroy(self); }
+
+    #[inline]
     pub unsafe fn reduce_js_stack_check(
-        this: *mut Self,
+        &self,
         context: V<Context>,
         frame_state: OptionalV<LazyFrameState>,
         kind: JSStackCheckOpKind,
@@ -434,16 +536,24 @@ impl StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReduce
         if FlagValues::VERIFY_WRITE_BARRIERS.to_value() {
             // The stack check/safepoint might trigger GC, so write barriers cannot be
             // eliminated across it.
-            AssemblerOpInterfaceMaglevAssertTypesReducer::store_off_heap(
-                rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                AssemblerOpInterfaceMaglevAssertTypesReducer::isolate_field::<(), (), (), (), ()>(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                    IsolateFieldId::LastYoungAllocation,
-                ),
-                AssemblerOpInterfaceMaglevAssertTypesReducer::int_ptr_constant(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                    0,
+            rt::base_after!(
+                self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                AssemblerData,
+                AssemblerOpInterfaceMaglevAssertTypesReducer
+            )
+            .store_off_heap(
+                rt::base_after!(
+                    self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceMaglevAssertTypesReducer
                 )
+                .isolate_field(IsolateFieldId::LastYoungAllocation),
+                rt::base_after!(
+                    self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceMaglevAssertTypesReducer
+                )
+                .int_ptr_constant(0)
                 .base,
                 MemoryRepresentation::uint_ptr(),
                 0,
@@ -453,175 +563,182 @@ impl StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReduce
             JSStackCheckOpKind::FunctionEntry => {
                 // Loads of the stack limit should not be load-eliminated as it can be
                 // modified by another thread.
-                let limit = V::<Word64>::from_op_index(AssemblerOpInterfaceMaglevAssertTypesReducer::load(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                    AssemblerOpInterfaceMaglevAssertTypesReducer::isolate_field::<(), (), (), (), ()>(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                        IsolateFieldId::JsLimit,
+                let limit = V::<Word64>::from_op_index(
+                    rt::base_after!(
+                        self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                        AssemblerData,
+                        AssemblerOpInterfaceMaglevAssertTypesReducer
+                    )
+                    .load(
+                        rt::base_after!(
+                            self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                            AssemblerData,
+                            AssemblerOpInterfaceMaglevAssertTypesReducer
+                        )
+                        .isolate_field(IsolateFieldId::JsLimit),
+                        Ptr::to(&mut LoadOpKind::raw_aligned()).not_load_eliminable(),
+                        MemoryRepresentation::uint_ptr(),
+                        0,
                     ),
-                    LoadOpKind::not_load_eliminable(&mut LoadOpKind::raw_aligned()),
-                    MemoryRepresentation::uint_ptr(),
-                    0,
-                ));
-                {
-                    let mut state = rt::room!(ControlFlowHelperIfStateMaglevAssertTypesReducer);
-                    if AssemblerOpInterfaceMaglevAssertTypesReducer::control_flow_helper_bind_if_not(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                        ConditionWithHint::new(
-                            AssemblerOpInterfaceMaglevAssertTypesReducer::stack_pointer_greater_than(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(
-                                    this,
-                                )),
-                                limit,
-                                StackCheckKind::JSFunctionEntry,
-                            ),
-                            BranchHint::True,
-                        ),
-                        &raw mut state,
-                    ) {
-                        AssemblerOpInterfaceMaglevAssertTypesReducer::call_runtime_lazy_frame_state_2::<
-                            StackGuardWithGap,
-                            _,
-                            Object,
-                            { StackGuardWithGap::FUNCTION as i32 },
-                            { StackGuardWithGap::CAN_TRIGGER_LAZY_DEOPT },
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                            OptionalV::from_v(frame_state.value()),
-                            context,
-                            &StackGuardWithGapArguments {
-                                gap: AssemblerOpInterfaceMaglevAssertTypesReducer::stack_check_offset::<
-                                    StoreStoreEliminationReducer<WasmJSLoweringReducer>,
-                                >(rt::base_after::<AssemblerData, _, _>(
-                                    Self::asm::<AssemblerMaglevAssertTypesReducer>(this),
-                                )),
-                            },
-                            LazyDeoptOnThrow::new(false),
-                        );
-                        AssemblerOpInterfaceMaglevAssertTypesReducer::control_flow_helper_finish_if_block(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                            &raw mut state,
-                        );
-                    }
-                    AssemblerOpInterfaceMaglevAssertTypesReducer::control_flow_helper_end_if(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                        &raw mut state,
+                );
+                let mut state = rt::room!(ControlFlowHelperIfStateMaglevAssertTypesReducer);
+                if rt::base_after!(
+                    self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceMaglevAssertTypesReducer
+                )
+                .control_flow_helper_bind_if_not(
+                    ConditionWithHint::new(
+                        rt::base_after!(
+                            self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                            AssemblerData,
+                            AssemblerOpInterfaceMaglevAssertTypesReducer
+                        )
+                        .stack_pointer_greater_than(limit, StackCheckKind::JSFunctionEntry),
+                        BranchHint::True,
+                    ),
+                    state.p(),
+                ) {
+                    rt::base_after!(
+                        self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                        AssemblerData,
+                        AssemblerOpInterfaceMaglevAssertTypesReducer
+                    )
+                    .call_runtime_lazy_frame_state::<StackGuardWithGap, _, Object, 0, false, ()>(
+                        OptionalV::from_v(frame_state.value()),
+                        context,
+                        Ptr::to(&mut StackGuardWithGapArguments {
+                            gap: rt::base_after!(
+                                self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                                AssemblerData,
+                                AssemblerOpInterfaceMaglevAssertTypesReducer
+                            )
+                            .stack_check_offset(),
+                        }),
+                        LazyDeoptOnThrow::new(false),
                     );
+                    rt::base_after!(
+                        self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                        AssemblerData,
+                        AssemblerOpInterfaceMaglevAssertTypesReducer
+                    )
+                    .control_flow_helper_finish_if_block(state.p());
                 }
+                rt::base_after!(
+                    self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceMaglevAssertTypesReducer
+                )
+                .control_flow_helper_end_if(state.p());
             }
             JSStackCheckOpKind::BuiltinEntry => {
-                let stack_limit =
-                    V::<Word64>::from_op_index(AssemblerOpInterfaceMaglevAssertTypesReducer::load_off_heap(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                        AssemblerOpInterfaceMaglevAssertTypesReducer::isolate_field::<(), (), (), (), ()>(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                            IsolateFieldId::JsLimit,
-                        ),
+                let stack_limit = V::<Word64>::from_op_index(
+                    rt::base_after!(
+                        self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                        AssemblerData,
+                        AssemblerOpInterfaceMaglevAssertTypesReducer
+                    )
+                    .load_off_heap(
+                        rt::base_after!(
+                            self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                            AssemblerData,
+                            AssemblerOpInterfaceMaglevAssertTypesReducer
+                        )
+                        .isolate_field(IsolateFieldId::JsLimit),
                         MemoryRepresentation::uint_ptr(),
-                    ));
-                {
-                    let mut state = rt::room!(ControlFlowHelperIfStateMaglevAssertTypesReducer);
-                    if AssemblerOpInterfaceMaglevAssertTypesReducer::control_flow_helper_bind_if_not(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                        ConditionWithHint::new(
-                            AssemblerOpInterfaceMaglevAssertTypesReducer::stack_pointer_greater_than(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(
-                                    this,
-                                )),
-                                stack_limit,
-                                StackCheckKind::CodeStubAssembler,
-                            ),
-                            BranchHint::True,
-                        ),
-                        &raw mut state,
-                    ) {
-                        AssemblerOpInterfaceMaglevAssertTypesReducer::call_runtime_no_arguments::<
-                            RuntimeStackGuard,
-                            Object,
-                            { RuntimeStackGuard::FUNCTION as i32 },
-                            { RuntimeStackGuard::CAN_TRIGGER_LAZY_DEOPT },
-                            RuntimeDescriptor<RuntimeStackGuard>,
-                            (),
-                            (),
-                            (),
-                            (),
-                            (),
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                            context,
-                            &NoArguments { _empty: 0 },
-                        );
-                        AssemblerOpInterfaceMaglevAssertTypesReducer::control_flow_helper_finish_if_block(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                            &raw mut state,
-                        );
-                    }
-                    AssemblerOpInterfaceMaglevAssertTypesReducer::control_flow_helper_end_if(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                        &raw mut state,
-                    );
+                    ),
+                );
+                let mut state = rt::room!(ControlFlowHelperIfStateMaglevAssertTypesReducer);
+                if rt::base_after!(
+                    self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceMaglevAssertTypesReducer
+                )
+                .control_flow_helper_bind_if_not(
+                    ConditionWithHint::new(
+                        rt::base_after!(
+                            self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                            AssemblerData,
+                            AssemblerOpInterfaceMaglevAssertTypesReducer
+                        )
+                        .stack_pointer_greater_than(stack_limit, StackCheckKind::CodeStubAssembler),
+                        BranchHint::True,
+                    ),
+                    state.p(),
+                ) {
+                    rt::base_after!(self.asm::<AssemblerMaglevAssertTypesReducer>(), AssemblerData, AssemblerOpInterfaceMaglevAssertTypesReducer).call_runtime::<RuntimeStackGuard, _, Object, { RuntimeStackGuard::FUNCTION as i32 }, { RuntimeStackGuard::CAN_TRIGGER_LAZY_DEOPT }, ()>(context, Ptr::to(&mut NoArguments { _empty: 0 }));
+                    rt::base_after!(
+                        self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                        AssemblerData,
+                        AssemblerOpInterfaceMaglevAssertTypesReducer
+                    )
+                    .control_flow_helper_finish_if_block(state.p());
                 }
+                rt::base_after!(
+                    self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceMaglevAssertTypesReducer
+                )
+                .control_flow_helper_end_if(state.p());
             }
             JSStackCheckOpKind::Loop => {
-                let limit = V::<Word32>::from_op_index(AssemblerOpInterfaceMaglevAssertTypesReducer::load(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                    AssemblerOpInterfaceMaglevAssertTypesReducer::isolate_field::<(), (), (), (), ()>(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                        IsolateFieldId::NoHeapWriteInterruptRequest,
+                let limit = V::<Word32>::from_op_index(
+                    rt::base_after!(
+                        self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                        AssemblerData,
+                        AssemblerOpInterfaceMaglevAssertTypesReducer
+                    )
+                    .load(
+                        rt::base_after!(
+                            self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                            AssemblerData,
+                            AssemblerOpInterfaceMaglevAssertTypesReducer
+                        )
+                        .isolate_field(IsolateFieldId::NoHeapWriteInterruptRequest),
+                        Ptr::to(&mut LoadOpKind::raw_aligned()).not_load_eliminable(),
+                        MemoryRepresentation::uint8(),
+                        0,
                     ),
-                    LoadOpKind::not_load_eliminable(&mut LoadOpKind::raw_aligned()),
-                    MemoryRepresentation::uint8(),
-                    0,
-                ));
-                {
-                    let mut state = rt::room!(ControlFlowHelperIfStateMaglevAssertTypesReducer);
-                    if AssemblerOpInterfaceMaglevAssertTypesReducer::control_flow_helper_bind_if_not(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                        ConditionWithHint::new(
-                            AssemblerOpInterfaceMaglevAssertTypesReducer::word32_equal_stack_check_lowering_reducer(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(
-                                    this,
-                                )),
-                                ConstOrV::<Word32, u32>::from_v(limit),
-                                ConstOrV::<Word32, u32>::new(0),
-                            ),
-                            BranchHint::True,
-                        ),
-                        &raw mut state,
-                    ) {
-                        AssemblerOpInterfaceMaglevAssertTypesReducer::call_runtime_lazy_frame_state::<
-                            HandleNoHeapWritesInterrupts,
-                            Object,
-                            { HandleNoHeapWritesInterrupts::FUNCTION as i32 },
-                            { HandleNoHeapWritesInterrupts::CAN_TRIGGER_LAZY_DEOPT },
-                            (),
-                            (),
-                            (),
-                            (),
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                            OptionalV::from_v(frame_state.value()),
-                            context,
-                            &NoArguments { _empty: 0 },
-                            LazyDeoptOnThrow::new(false),
-                        );
-                        AssemblerOpInterfaceMaglevAssertTypesReducer::control_flow_helper_finish_if_block(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                            &raw mut state,
-                        );
-                    }
-                    AssemblerOpInterfaceMaglevAssertTypesReducer::control_flow_helper_end_if(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                        &raw mut state,
-                    );
+                );
+                let mut state = rt::room!(ControlFlowHelperIfStateMaglevAssertTypesReducer);
+                if rt::base_after!(
+                    self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceMaglevAssertTypesReducer
+                )
+                .control_flow_helper_bind_if_not(
+                    ConditionWithHint::new(
+                        rt::base_after!(
+                            self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                            AssemblerData,
+                            AssemblerOpInterfaceMaglevAssertTypesReducer
+                        )
+                        .word32_equal(<ConstOrV<Word32, u32>>::from_v(limit), <ConstOrV<Word32, u32>>::new(0)),
+                        BranchHint::True,
+                    ),
+                    state.p(),
+                ) {
+                    rt::base_after!(self.asm::<AssemblerMaglevAssertTypesReducer>(), AssemblerData, AssemblerOpInterfaceMaglevAssertTypesReducer).call_runtime_lazy_frame_state::<HandleNoHeapWritesInterrupts, _, Object, { HandleNoHeapWritesInterrupts::FUNCTION as i32 }, { HandleNoHeapWritesInterrupts::CAN_TRIGGER_LAZY_DEOPT }, ()>(OptionalV::from_v(frame_state.value()), context, Ptr::to(&mut NoArguments { _empty: 0 }), LazyDeoptOnThrow::new(false));
+                    rt::base_after!(
+                        self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                        AssemblerData,
+                        AssemblerOpInterfaceMaglevAssertTypesReducer
+                    )
+                    .control_flow_helper_finish_if_block(state.p());
                 }
+                rt::base_after!(
+                    self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceMaglevAssertTypesReducer
+                )
+                .control_flow_helper_end_if(state.p());
             }
         }
         V::invalid()
     }
 
     #[inline]
-    pub unsafe fn reduce_wasm_stack_check(this: *mut Self, kind: JSStackCheckOpKind) -> V<None_> {
+    pub unsafe fn reduce_wasm_stack_check(&self, kind: JSStackCheckOpKind) -> V<None_> {
         if matches!(kind, JSStackCheckOpKind::FunctionEntry) {
             // As an optimization, skip stack checks in leaf functions. Rely on
             // their callers checking the stack height instead.
@@ -632,60 +749,42 @@ impl StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReduce
             // We must not eliminate the stack check in this case, even if it is a
             // leaf function, to ensure enough stack space is reserved for deopt.
             let mut has_liftoff_frame = false;
-            let range = Graph::all_operations(AssemblerMaglevAssertTypesReducer::input_graph(Self::asm::<
-                AssemblerMaglevAssertTypesReducer,
-            >(this)));
-            let mut begin = iterator_range::begin_2(&raw const range);
-            let end = iterator_range::end_2(&raw const range);
+            let range = self.asm::<AssemblerMaglevAssertTypesReducer>().input_graph().all_operations();
+            let begin = range.begin();
+            let end = range.end();
             while begin.ne(end) {
-                let op = OperationIterator::<*const Graph>::deref(&raw mut begin);
-                let frame_state = Operation::try_cast::<FrameStateOp, { OperationT::<FrameStateOp>::OPCODE as u8 }>(op);
+                let op = begin.deref_const();
+                let frame_state = op.try_cast::<FrameStateOp, { OperationT::<FrameStateOp>::OPCODE as u8 }>();
                 if !frame_state.is_null() {
-                    if matches!(
-                        FrameStateInfo::type_((*(*frame_state).data).frame_state_info),
-                        FrameStateType::LiftoffFunction
-                    ) {
+                    if matches!(frame_state.data.frame_state_info.type_(), FrameStateType::LiftoffFunction) {
                         has_liftoff_frame = true;
                         break;
                     }
                 }
-                OperationIterator::<*const Graph>::inc(&raw mut begin);
+                begin.inc();
             }
-            if DeadCodeEliminationReducer::is_leaf_function(
-                (Self::asm::<AssemblerMaglevAssertTypesReducer>(this) as *const u8).add(size_of::<AssemblerData>())
-                    as *const DeadCodeEliminationReducer<
-                        StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>>,
-                    >,
-            ) && !has_liftoff_frame
+            if rt::base_after!(
+                self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                AssemblerData,
+                DeadCodeEliminationReducer<
+                    StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>>,
+                >
+            )
+            .is_leaf_function()
+                && !has_liftoff_frame
             {
                 return V::invalid();
             }
             if V8_FLAGS.wasm_growable_stacks.to_value() {
                 // wasm_stack_check should be lowered by GrowableStacksReducer
                 // in a special way.
-                return V::from_op_index(UniformReducerAdapter::reduce_wasm_stack_check::<
-                    EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>,
-                    AssemblerMaglevAssertTypesReducer,
-                    WasmStackCheckOp,
-                    WasmStackCheckOp,
-                    AssemblerMaglevAssertTypesReducer,
-                    GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>,
-                    GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>,
-                    (),
-                    ReducerBase<
-                        GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>,
-                    >,
-                >(
-                    this as *mut UniformReducerAdapter<
-                        ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>,
-                    >,
-                    kind,
-                ));
+                return V::from_op_index(UniformReducerAdapter::<
+                    ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>,
+                >::reduce_wasm_stack_check(self, kind));
             }
             let entry_call_descriptor = Linkage::get_stub_call_descriptor(
-                /* zone */
-                AssemblerMaglevAssertTypesReducer::graph_zone(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                /* descriptor */ &WasmStackGuardDescriptor::new().base.base,
+                /* zone */ self.asm::<AssemblerMaglevAssertTypesReducer>().graph_zone(),
+                /* descriptor */ Ptr::to(&mut WasmStackGuardDescriptor::new().base.base),
                 /* stack parameter count */ 0,
                 <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
                     /* flags */ CallDescriptorFlag::NoFlags,
@@ -694,86 +793,111 @@ impl StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReduce
                     /* properties */ OperatorProperty::NoProperties,
                 ),
                 StubCallMode::CallWasmRuntimeStub,
-            ) as *const CallDescriptor; // stub call mode
+            ); // stub call mode
             let entry_ts_call_descriptor = TSCallDescriptor::create(
                 entry_call_descriptor,
                 CanThrow::new(true),
                 LazyDeoptOnThrow::new(false),
-                AssemblerMaglevAssertTypesReducer::graph_zone(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                ptr::null(),
+                self.asm::<AssemblerMaglevAssertTypesReducer>().graph_zone(),
+                Ptr::null(),
             );
             // Loads of the stack limit should not be load-eliminated as it can be
             // modified by another thread.
-            let limit = V::<Word64>::from_op_index(AssemblerOpInterfaceMaglevAssertTypesReducer::load(
-                rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                AssemblerOpInterfaceMaglevAssertTypesReducer::isolate_field::<(), (), (), (), ()>(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                    IsolateFieldId::JsLimit,
+            let limit = V::<Word64>::from_op_index(
+                rt::base_after!(
+                    self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceMaglevAssertTypesReducer
+                )
+                .load(
+                    rt::base_after!(
+                        self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                        AssemblerData,
+                        AssemblerOpInterfaceMaglevAssertTypesReducer
+                    )
+                    .isolate_field(IsolateFieldId::JsLimit),
+                    Ptr::to(&mut LoadOpKind::raw_aligned()).not_load_eliminable(),
+                    MemoryRepresentation::uint_ptr(),
+                    0,
                 ),
-                LoadOpKind::not_load_eliminable(&mut LoadOpKind::raw_aligned()),
-                MemoryRepresentation::uint_ptr(),
-                0,
-            ));
+            );
             {
                 let mut state = rt::room!(ControlFlowHelperIfStateMaglevAssertTypesReducer);
-                if AssemblerOpInterfaceMaglevAssertTypesReducer::control_flow_helper_bind_if_not(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
+                if rt::base_after!(
+                    self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceMaglevAssertTypesReducer
+                )
+                .control_flow_helper_bind_if_not(
                     ConditionWithHint::new(
-                        AssemblerOpInterfaceMaglevAssertTypesReducer::stack_pointer_greater_than(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                            limit,
-                            StackCheckKind::Wasm,
-                        ),
+                        rt::base_after!(
+                            self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                            AssemblerData,
+                            AssemblerOpInterfaceMaglevAssertTypesReducer
+                        )
+                        .stack_pointer_greater_than(limit, StackCheckKind::Wasm),
                         BranchHint::True,
                     ),
-                    &raw mut state,
+                    state.p(),
                 ) {
-                    let gap = AssemblerOpInterfaceMaglevAssertTypesReducer::change_int32_to_int_ptr(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                        ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceMaglevAssertTypesReducer::untag_smi_3::<
-                            StoreStoreEliminationReducer<WasmJSLoweringReducer>,
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                            AssemblerOpInterfaceMaglevAssertTypesReducer::stack_check_offset::<
-                                StoreStoreEliminationReducer<WasmJSLoweringReducer>,
-                            >(rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                AssemblerMaglevAssertTypesReducer,
-                            >(
-                                this
-                            ))),
-                        )),
-                    );
-                    let target = AssemblerOpInterfaceMaglevAssertTypesReducer::relocatable_wasm_builtin_call_target_2::<
-                        StoreStoreEliminationReducer<WasmJSLoweringReducer>,
-                    >(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                        builtin::WasmStackGuard,
-                    );
-                    AssemblerOpInterfaceMaglevAssertTypesReducer::call::<AnyOrNone>(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                        V::from_v(target),
+                    let gap = rt::base_after!(
+                        self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                        AssemblerData,
+                        AssemblerOpInterfaceMaglevAssertTypesReducer
+                    )
+                    .change_int32_to_int_ptr(ConstOrV::from_v(
+                        rt::base_after!(
+                            self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                            AssemblerData,
+                            AssemblerOpInterfaceMaglevAssertTypesReducer
+                        )
+                        .untag_smi(
+                            rt::base_after!(
+                                self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                                AssemblerData,
+                                AssemblerOpInterfaceMaglevAssertTypesReducer
+                            )
+                            .stack_check_offset(),
+                        ),
+                    ));
+                    let target = rt::base_after!(
+                        self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                        AssemblerData,
+                        AssemblerOpInterfaceMaglevAssertTypesReducer
+                    )
+                    .relocatable_wasm_builtin_call_target(builtin::WasmStackGuard);
+                    rt::base_after!(
+                        self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                        AssemblerData,
+                        AssemblerOpInterfaceMaglevAssertTypesReducer
+                    )
+                    .call(
+                        V::from_v_word64_word_with_bits(target),
                         initializer_list::of(&[gap.base]),
                         entry_ts_call_descriptor,
                         OpEffects::new().can_call_anything(),
                     );
-                    AssemblerOpInterfaceMaglevAssertTypesReducer::control_flow_helper_finish_if_block(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                        &raw mut state,
-                    );
+                    rt::base_after!(
+                        self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                        AssemblerData,
+                        AssemblerOpInterfaceMaglevAssertTypesReducer
+                    )
+                    .control_flow_helper_finish_if_block(state.p());
                 }
-                AssemblerOpInterfaceMaglevAssertTypesReducer::control_flow_helper_end_if(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                    &raw mut state,
-                );
+                rt::base_after!(
+                    self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceMaglevAssertTypesReducer
+                )
+                .control_flow_helper_end_if(state.p());
             }
             return V::invalid();
         }
         // DCHECK_EQ(kind, WasmStackCheckOp::Kind::Loop);
         // TODO(14108): Cache descriptor.
         let loop_call_descriptor = Linkage::get_stub_call_descriptor(
-            /* zone */
-            AssemblerMaglevAssertTypesReducer::graph_zone(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-            /* descriptor */ &NoContextDescriptor::new().base.base,
+            /* zone */ self.asm::<AssemblerMaglevAssertTypesReducer>().graph_zone(),
+            /* descriptor */ Ptr::to(&mut NoContextDescriptor::new().base.base),
             /* stack parameter count */ 0,
             <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
                 /* flags */ CallDescriptorFlag::NoFlags,
@@ -782,66 +906,97 @@ impl StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReduce
                 /* properties */ OperatorProperty::NoProperties,
             ),
             StubCallMode::CallWasmRuntimeStub,
-        ) as *const CallDescriptor; // stub call mode
+        ); // stub call mode
         let loop_ts_call_descriptor = TSCallDescriptor::create(
             loop_call_descriptor,
             CanThrow::new(false),
             LazyDeoptOnThrow::new(false),
-            AssemblerMaglevAssertTypesReducer::graph_zone(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-            ptr::null(),
+            self.asm::<AssemblerMaglevAssertTypesReducer>().graph_zone(),
+            Ptr::null(),
         );
-        let limit = V::<Word32>::from_op_index(AssemblerOpInterfaceMaglevAssertTypesReducer::load(
-            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-            AssemblerOpInterfaceMaglevAssertTypesReducer::isolate_field::<(), (), (), (), ()>(
-                rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                IsolateFieldId::NoHeapWriteInterruptRequest,
+        let limit = V::<Word32>::from_op_index(
+            rt::base_after!(
+                self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                AssemblerData,
+                AssemblerOpInterfaceMaglevAssertTypesReducer
+            )
+            .load(
+                rt::base_after!(
+                    self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceMaglevAssertTypesReducer
+                )
+                .isolate_field(IsolateFieldId::NoHeapWriteInterruptRequest),
+                Ptr::to(&mut LoadOpKind::raw_aligned()).not_load_eliminable(),
+                MemoryRepresentation::uint8(),
+                0,
             ),
-            LoadOpKind::not_load_eliminable(&mut LoadOpKind::raw_aligned()),
-            MemoryRepresentation::uint8(),
-            0,
-        ));
+        );
         {
             let mut state = rt::room!(ControlFlowHelperIfStateMaglevAssertTypesReducer);
-            if AssemblerOpInterfaceMaglevAssertTypesReducer::control_flow_helper_bind_if_not(
-                rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
+            if rt::base_after!(
+                self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                AssemblerData,
+                AssemblerOpInterfaceMaglevAssertTypesReducer
+            )
+            .control_flow_helper_bind_if_not(
                 ConditionWithHint::new(
-                    AssemblerOpInterfaceMaglevAssertTypesReducer::word32_equal_stack_check_lowering_reducer(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                        ConstOrV::<Word32, u32>::from_v(limit),
-                        ConstOrV::<Word32, u32>::new(0),
-                    ),
+                    rt::base_after!(
+                        self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                        AssemblerData,
+                        AssemblerOpInterfaceMaglevAssertTypesReducer
+                    )
+                    .word32_equal(<ConstOrV<Word32, u32>>::from_v(limit), <ConstOrV<Word32, u32>>::new(0)),
                     BranchHint::True,
                 ),
-                &raw mut state,
+                state.p(),
             ) {
-                let target = AssemblerOpInterfaceMaglevAssertTypesReducer::relocatable_wasm_builtin_call_target_2::<
-                    StoreStoreEliminationReducer<WasmJSLoweringReducer>,
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                    builtin::WasmStackGuardLoop,
-                );
-                AssemblerOpInterfaceMaglevAssertTypesReducer::call::<AnyOrNone>(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                    V::from_v(target),
+                let target = rt::base_after!(
+                    self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceMaglevAssertTypesReducer
+                )
+                .relocatable_wasm_builtin_call_target(builtin::WasmStackGuardLoop);
+                rt::base_after!(
+                    self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceMaglevAssertTypesReducer
+                )
+                .call(
+                    V::from_v_word64_word_with_bits(target),
                     initializer_list::new(),
                     loop_ts_call_descriptor,
                     OpEffects::new().can_call_anything(),
                 );
-                AssemblerOpInterfaceMaglevAssertTypesReducer::control_flow_helper_finish_if_block(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                    &raw mut state,
-                );
+                rt::base_after!(
+                    self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceMaglevAssertTypesReducer
+                )
+                .control_flow_helper_finish_if_block(state.p());
             }
-            AssemblerOpInterfaceMaglevAssertTypesReducer::control_flow_helper_end_if(
-                rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                &raw mut state,
-            );
+            rt::base_after!(
+                self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                AssemblerData,
+                AssemblerOpInterfaceMaglevAssertTypesReducer
+            )
+            .control_flow_helper_end_if(state.p());
         }
         V::invalid()
     }
 }
 
-rt::forward!(StackCheckLoweringReducer<GrowableStacksReducer> as ReduceJsStackCheck: reduce_js_stack_check(this: *mut Self, context: V<Context>, frame_state: OptionalV<LazyFrameState>, kind: JSStackCheckOpKind) -> V<None_> = Self::reduce_js_stack_check);
-rt::forward!(StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>> as ReduceJsStackCheck: reduce_js_stack_check(this: *mut Self, context: V<Context>, frame_state: OptionalV<LazyFrameState>, kind: JSStackCheckOpKind) -> V<None_> = Self::reduce_js_stack_check);
-rt::forward!(StackCheckLoweringReducer<GrowableStacksReducer> as ReduceWasmStackCheck: reduce_wasm_stack_check(this: *mut Self, kind: JSStackCheckOpKind) -> V<None_> = Self::reduce_wasm_stack_check);
-rt::forward!(StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>> as ReduceWasmStackCheck: reduce_wasm_stack_check(this: *mut Self, kind: JSStackCheckOpKind) -> V<None_> = Self::reduce_wasm_stack_check);
+rt::forward!(StackCheckLoweringReducer<GrowableStacksReducer> as Construct_3: construct(&self) = Self::construct);
+rt::forward!(StackCheckLoweringReducer<GrowableStacksReducer> as Destroy: destroy(&self) = Self::destroy);
+rt::forward!(StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>> as Construct_3: construct(&self) = Self::construct);
+rt::forward!(StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>> as Destroy: destroy(&self) = Self::destroy);
+
+impl<Next: Copy> StackCheckLoweringReducer<Next> {
+    #[inline]
+    pub unsafe fn asm<T: Copy>(&self) -> Ptr<T> { self.p().cast::<u8>().sub(size_of::<AssemblerData>()).cast() }
+}
+
+rt::forward!(StackCheckLoweringReducer<GrowableStacksReducer> as ReduceJsStackCheckWithContext: reduce_js_stack_check(&self, context: V<Context>, frame_state: OptionalV<LazyFrameState>, kind: JSStackCheckOpKind) -> V<None_> = Self::reduce_js_stack_check);
+rt::forward!(StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>> as ReduceJsStackCheckWithContext: reduce_js_stack_check(&self, context: V<Context>, frame_state: OptionalV<LazyFrameState>, kind: JSStackCheckOpKind) -> V<None_> = Self::reduce_js_stack_check);
+rt::forward!(StackCheckLoweringReducer<GrowableStacksReducer> as ReduceWasmStackCheckWithKind: reduce_wasm_stack_check(&self, kind: JSStackCheckOpKind) -> V<None_> = Self::reduce_wasm_stack_check);
+rt::forward!(StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>> as ReduceWasmStackCheckWithKind: reduce_wasm_stack_check(&self, kind: JSStackCheckOpKind) -> V<None_> = Self::reduce_wasm_stack_check);

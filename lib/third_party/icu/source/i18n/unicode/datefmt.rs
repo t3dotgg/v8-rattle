@@ -33,6 +33,7 @@ use crate::lib::third_party::icu::source::i18n::unicode::fpositer::FieldPosition
 use crate::lib::third_party::icu::source::i18n::unicode::numfmt::NumberFormat;
 use crate::lib::third_party::icu::source::i18n::unicode::timezone::TimeZone;
 use crate::lib::third_party::icu::source::i18n::unicode::udat::UDateFormatBooleanAttribute;
+use rt::{Place as _, Ptr, Text as _};
 
 /// DateFormat is an abstract class for a family of classes that convert dates and
 /// times from their internal representations to textual form and back again in a
@@ -136,16 +137,18 @@ pub struct DateFormat {
     /// to implement date/time formatting. Subclasses should generally initialize
     /// this to the default calendar for the locale associated with this DateFormat.
     /// @stable ICU 2.4
-    pub f_calendar: *mut Calendar,
+    pub f_calendar: Ptr<Calendar>,
     /// The number formatter that DateFormat uses to format numbers in dates and
     /// times. Subclasses should generally initialize this to the default number
     /// format for the locale associated with this DateFormat.
     /// @stable ICU 2.4
-    pub f_number_format: *mut NumberFormat,
+    pub f_number_format: Ptr<NumberFormat>,
     /// enum set of active boolean attributes for this instance
     pub f_bool_flags: EnumSet,
     pub f_capitalization_context: UDisplayContext,
 }
+
+rt::derives!(DateFormat, base: Format);
 
 /// Constants for various style patterns. These reflect the order of items in
 /// the DateTimePatterns resource. There are 4 time patterns, 4 date patterns,

@@ -12,17 +12,17 @@ use crate::include::v8_platform::{PageAllocatorVtable, PlatformVtable, VirtualAd
 pub static ALLOCATE_CRASH_KEY_CALLBACK: rt::Global<Option<unsafe extern "C" fn(*const i8, i32) -> *mut rt::c_void>> =
     rt::Global::new(None);
 
-pub static SET_CRASH_KEY_CALLBACK: rt::Global<Option<unsafe extern "C" fn(*mut rt::c_void, string_view)>> =
+pub static SET_CRASH_KEY_CALLBACK: rt::Global<Option<unsafe extern "C" fn(*mut rt::c_void, rt::Words<u64, u64>)>> =
     rt::Global::new(None);
 
 impl V8 {
-    pub unsafe fn initialize_platform(platform: *mut Platform) {
+    pub unsafe fn initialize_platform(platform: Ptr<Platform>) {
         advance_startup_state(V8StartupState::PlatformInitializing);
         check!((*V8_PLATFORM.p()).is_null(), c"!platform_");
         check_not_null!(platform, c"(platform) != nullptr");
-        *V8_PLATFORM.p() = platform;
+        *V8_PLATFORM.p().m() = platform;
         let object = *V8_PLATFORM.p();
-        set_print_stack_trace(((**(object as *const *const PlatformVtable)).get_stack_trace_printer)(object));
+        set_print_stack_trace(((*object.cast::<Ptr<PlatformVtable>>()).get_stack_trace_printer)(object.raw()));
         TracingCategoryObserver::set_up();
         // Initialization needs to happen on platform-level, as this sets up some
         // cppgc internals that are needed to allow gracefully failing during cppgc
@@ -40,7 +40,7 @@ impl V8 {
         SynchronizationPointSupport::initialize();
         // Setting `g_abort_mode` needs to happen before `enforce_flag_implications` so
         // it can apply to flag contradictions.
-        *G_ABORT_MODE.p() = choose_abort_mode();
+        *G_ABORT_MODE.p().m() = choose_abort_mode();
         FlagList::enforce_flag_implications();
         // Initialize the default FlagList::Hash.
         FlagList::hash();
@@ -53,19 +53,8 @@ impl V8 {
         // Verify the abort mode was not changed by flag implications.
         if V8_FLAGS.trace_turbo.to_value() {
             // Create an empty file shared by the process (e.g. the wasm engine).
-            {
-                rt::temp!(t, string);
-                rt::temp!(t_2, ofstream);
-                ofstream::construct_with_c_str(
-                    t_2.p(),
-                    string::c_str_i8({
-                        Isolate::get_turbo_cfg_file_name(t.p(), ptr::null_mut());
-                        t.live()
-                    }),
-                    ios_base::TRUNC,
-                );
-                t_2.live();
-            }
+            rt::object!(string, t = Isolate::get_turbo_cfg_file_name(Ptr::null()));
+            rt::object!(t_2 = ofstream::construct_with_c_str(t.c_str(), ios_base::TRUNC));
         }
         // The --jitless and --interpreted-frames-native-stack flags are incompatible
         // since the latter requires code generation while the former prohibits code
@@ -77,13 +66,13 @@ impl V8 {
         OS::initialize(V8_FLAGS.gc_fake_mmap.to_value());
         if V8_FLAGS.random_seed.to_value() != 0 {
             let object = get_platform_page_allocator();
-            ((**(object as *const *const PageAllocatorVtable)).set_random_mmap_seed)(
-                object,
+            ((*object.cast::<Ptr<PageAllocatorVtable>>()).set_random_mmap_seed)(
+                object.raw(),
                 V8_FLAGS.random_seed.to_value() as isize,
             );
             let object_2 = get_platform_virtual_address_space();
-            ((**(object_2 as *const *const VirtualAddressSpaceVtable)).set_random_seed)(
-                object_2,
+            ((*object_2.cast::<Ptr<VirtualAddressSpaceVtable>>()).set_random_seed)(
+                object_2.raw(),
                 V8_FLAGS.random_seed.to_value() as isize,
             );
         }
@@ -93,15 +82,15 @@ impl V8 {
         // Fetch the ThreadIsolatedAllocator once since we need to keep the pointer in
         // protected memory.
         let object = Self::get_current_platform();
-        ThreadIsolation::initialize(((**(object as *const *const PlatformVtable)).get_thread_isolated_allocator)(
-            object,
-        ));
+        ThreadIsolation::initialize(Ptr::new(((*object.cast::<Ptr<PlatformVtable>>()).get_thread_isolated_allocator)(
+            object.raw(),
+        )));
         // If enabled, the sandbox must be initialized first.
         Sandbox::initialize_default_once_per_process(
             Self::get_current_platform(),
             get_platform_virtual_address_space(),
         );
-        let _cmp = cmp_eq_impl_usize(SANDBOX_SIZE, Sandbox::size(Sandbox::current()));
+        let _cmp = SANDBOX_SIZE == Sandbox::current().size();
         rt::check!(_cmp, v8_fatal, c"kSandboxSize == Sandbox::current()->size()");
         // Enable sandbox testing mode if requested.
         //
@@ -126,23 +115,28 @@ impl V8 {
         Bootstrapper::initialize_once_per_process();
         CallDescriptors::initialize_once_per_process();
         WasmEngine::initialize_once_per_process();
-        ExternalReferenceTable::initialize_once_per_isolate_group(IsolateGroup::external_ref_table(
-            IsolateGroup::current(),
-        ));
+        ExternalReferenceTable::initialize_once_per_isolate_group(IsolateGroup::current().external_ref_table());
         advance_startup_state(V8StartupState::V8Initialized);
     }
 
     pub unsafe fn set_crash_key_callbacks(
         allocate_callback: Option<unsafe extern "C" fn(*const i8, i32) -> *mut rt::c_void>,
-        set_callback: Option<unsafe extern "C" fn(*mut rt::c_void, string_view)>,
+        set_callback: Option<unsafe extern "C" fn(*mut rt::c_void, rt::Words<u64, u64>)>,
     ) {
-        check_eq_4!(
+        check_eq!(
             allocate_callback.is_some(),
             set_callback.is_some(),
             c"allocate_callback != nullptr == set_callback != nullptr"
         );
-        *ALLOCATE_CRASH_KEY_CALLBACK.p() = allocate_callback;
-        *SET_CRASH_KEY_CALLBACK.p() = set_callback;
+        *ALLOCATE_CRASH_KEY_CALLBACK.p().m() = allocate_callback;
+        *SET_CRASH_KEY_CALLBACK.p().m() = set_callback;
+    }
+
+    pub unsafe fn set_crash_key(crash_key: Ptr<rt::c_void>, value: string_view) {
+        if crash_key.is_null() {
+            return;
+        }
+        rt::known(*SET_CRASH_KEY_CALLBACK.p())(crash_key.raw(), rt::same_bytes(value));
     }
 }
 

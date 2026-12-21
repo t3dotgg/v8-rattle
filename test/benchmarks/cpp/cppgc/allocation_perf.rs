@@ -5,22 +5,21 @@
 // From test/benchmarks/cpp/cppgc/allocation_perf.cc
 
 use std::ptr;
-use crate::include::cppgc::heap;
-use crate::include::cppgc::allocation::{
-    AllocationDispatcher, CanContainMixins, make_garbage_collected_allocation_handle,
-    make_garbage_collected_allocation_handle_4,
-};
+use crate::include::cppgc::allocation::make_garbage_collected;
 use crate::include::cppgc::heap_consistency::NoGarbageCollectionScope;
-use crate::lib::memory::{Delete, allocator, default_delete, make_unique_2, unique_ptr};
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
 use crate::lib::string::string;
-use crate::src::base::lazy_instance::Construct;
 use crate::src::heap::cppgc_internal::globals::LARGE_OBJECT_SIZE_THRESHOLD;
 use crate::src::heap::cppgc_internal::heap::Heap;
 use crate::test_::benchmarks::cpp::cppgc::benchmark_utils::BenchmarkWithHeap;
+use crate::test_::benchmarks::cpp::cppgc::copies::lib::memory::{
+    make_unique_allocate_large_benchmark, make_unique_allocate_tiny_benchmark,
+};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::{Benchmark, Fixture};
-use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::{State, StateIterator};
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::State;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::utils::do_not_optimize;
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_register::register_benchmark_internal;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -34,60 +33,44 @@ pub struct AllocateTinyBenchmark {
     pub base: BenchmarkWithHeap,
 }
 
+rt::derives!(AllocateTinyBenchmark, base: BenchmarkWithHeap);
+
 impl AllocateTinyBenchmark {
-    pub unsafe fn benchmark_case(this: *mut Self, st: *mut State) {
-        rt::object!(
-            no_gc = NoGarbageCollectionScope::construct(
-                &raw mut (*Heap::from_mut(BenchmarkWithHeap::heap(this as *const BenchmarkWithHeap)))
-                    .base_heap_base
-                    .base_heap_handle
-            )
-        );
-        let mut begin = State::begin(st);
-        let end = State::end(st);
-        while begin.ne(&raw const end) {
-            let mut result = make_garbage_collected_allocation_handle::<
-                TinyObject,
-                AllocationDispatcher<TinyObject, { CanContainMixins::No as i32 }>,
-                0,
-            >(heap::Heap::get_allocation_handle(BenchmarkWithHeap::heap(
-                this as *const BenchmarkWithHeap,
-            )));
-            do_not_optimize(&raw mut result);
-            StateIterator::inc(&raw mut begin);
+    pub unsafe fn benchmark_case(&self, st: Ptr<State>) {
+        rt::object!(no_gc = NoGarbageCollectionScope::construct(Heap::from_mut(self.heap()).base_heap_handle.p()));
+        let begin = st.begin();
+        let end = st.end();
+        while begin.ne(end.p()) {
+            let mut result = make_garbage_collected::<TinyObject>(self.heap().get_allocation_handle());
+            do_not_optimize(result.p());
+            begin.inc();
         }
-        State::set_bytes_processed(st, State::iterations(st).wrapping_mul(size_of::<TinyObject>() as isize));
+        st.set_bytes_processed(st.iterations().wrapping_mul(size_of::<TinyObject>() as isize));
     }
 
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const AllocateTinyBenchmarkVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<AllocateTinyBenchmarkVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { BenchmarkWithHeap::destroy(this as *mut BenchmarkWithHeap); }
+    pub unsafe fn destroy(&self) { BenchmarkWithHeap::destroy(self); }
 }
 
-pub static BENCHMARK_UNIQ_2_ALLOCATE_TINY_BENCHMARK: rt::Late<*const Benchmark> = rt::Late::zeroed();
+pub static BENCHMARK_UNIQ_2_ALLOCATE_TINY_BENCHMARK: rt::Late<Ptr<Benchmark>> = rt::Late::zeroed();
 
 pub unsafe fn start_benchmark_uniq_2_allocate_tiny_benchmark() {
-    *BENCHMARK_UNIQ_2_ALLOCATE_TINY_BENCHMARK.start() = {
-        register_benchmark_internal(unique_ptr::<Benchmark, default_delete<Benchmark>>::from_unique_ptr(
-            &mut rt::scoped(make_unique_2::<AllocateTinyBenchmark>()).0,
-        ))
+    *BENCHMARK_UNIQ_2_ALLOCATE_TINY_BENCHMARK.start().m() = {
+        register_benchmark_internal(unique_ptr::<Benchmark, default_delete<Benchmark>>::from_unique_ptr(Ptr::to(
+            &mut rt::scoped(make_unique_allocate_tiny_benchmark()).0,
+        )))
     };
 }
 
-rt::forward!(AllocateTinyBenchmark as Construct: construct(this: *mut Self) = Self::construct);
-rt::forward!(AllocateTinyBenchmark as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
 impl AllocateTinyBenchmark {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        BenchmarkWithHeap::construct(this as *mut BenchmarkWithHeap);
-        *(this as *mut *const rt::Table) = rt::table!(ALLOCATE_TINY_BENCHMARK_VTABLE);
-        Benchmark::set_name(
-            this as *mut Benchmark,
-            &rt::scoped(string::with_value(c"Allocate/Tiny".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-        );
+    pub unsafe fn construct(&self) {
+        BenchmarkWithHeap::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(ALLOCATE_TINY_BENCHMARK_VTABLE));
+        self.set_name(Ptr::to(&mut rt::scoped(string::with_value(c"Allocate/Tiny".p(), rt::zeroed!(allocator<i8>))).0));
     }
 }
 
@@ -109,17 +92,17 @@ pub static ALLOCATE_TINY_BENCHMARK_VTABLE: rt::Const<(rt::VTable<AllocateTinyBen
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: AllocateTinyBenchmarkVtable {
-            destroy: AllocateTinyBenchmark::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                AllocateTinyBenchmark::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            run: |p0, p1| unsafe { Fixture::run(p0 as *mut Fixture, p1) },
-            set_up: |p0, p1| unsafe { Fixture::set_up(p0 as *mut Fixture, p1) },
-            tear_down: |p0, p1| unsafe { Fixture::tear_down(p0 as *mut Fixture, p1) },
-            set_up_2: |p0, p1| unsafe { BenchmarkWithHeap::set_up(p0 as *mut BenchmarkWithHeap, p1) },
-            tear_down_2: |p0, p1| unsafe { BenchmarkWithHeap::tear_down(p0 as *mut BenchmarkWithHeap, p1) },
-            benchmark_case: AllocateTinyBenchmark::benchmark_case,
+            run: |p0, p1| unsafe { Ptr::new(p0 as *mut Fixture).run(Ptr::new(p1)) },
+            set_up: |p0, p1| unsafe { Ptr::new(p0 as *mut Fixture).set_up(Ptr::new(p1)) },
+            tear_down: |p0, p1| unsafe { Ptr::new(p0 as *mut Fixture).tear_down(Ptr::new(p1)) },
+            set_up_2: |p0, p1| unsafe { Ptr::new(p0 as *mut BenchmarkWithHeap).set_up(Ptr::new(p1)) },
+            tear_down_2: |p0, p1| unsafe { Ptr::new(p0 as *mut BenchmarkWithHeap).tear_down(Ptr::new(p1)) },
+            benchmark_case: |p0, p1| unsafe { (*p0).benchmark_case(Ptr::new(p1)) },
         },
     },));
 
@@ -135,60 +118,46 @@ pub struct AllocateLargeBenchmark {
     pub base: BenchmarkWithHeap,
 }
 
+rt::derives!(AllocateLargeBenchmark, base: BenchmarkWithHeap);
+
 impl AllocateLargeBenchmark {
-    pub unsafe fn benchmark_case(this: *mut Self, st: *mut State) {
-        rt::object!(
-            no_gc = NoGarbageCollectionScope::construct(
-                &raw mut (*Heap::from_mut(BenchmarkWithHeap::heap(this as *const BenchmarkWithHeap)))
-                    .base_heap_base
-                    .base_heap_handle
-            )
-        );
-        let mut begin = State::begin(st);
-        let end = State::end(st);
-        while begin.ne(&raw const end) {
-            let mut result = make_garbage_collected_allocation_handle_4::<
-                LargeObject,
-                AllocationDispatcher<LargeObject, { CanContainMixins::No as i32 }>,
-                0,
-            >(heap::Heap::get_allocation_handle(BenchmarkWithHeap::heap(
-                this as *const BenchmarkWithHeap,
-            )));
-            do_not_optimize(&raw mut result);
-            StateIterator::inc(&raw mut begin);
+    pub unsafe fn benchmark_case(&self, st: Ptr<State>) {
+        rt::object!(no_gc = NoGarbageCollectionScope::construct(Heap::from_mut(self.heap()).base_heap_handle.p()));
+        let begin = st.begin();
+        let end = st.end();
+        while begin.ne(end.p()) {
+            let mut result = make_garbage_collected::<LargeObject>(self.heap().get_allocation_handle());
+            do_not_optimize(result.p());
+            begin.inc();
         }
-        State::set_bytes_processed(st, State::iterations(st).wrapping_mul(size_of::<LargeObject>() as isize));
+        st.set_bytes_processed(st.iterations().wrapping_mul(size_of::<LargeObject>() as isize));
     }
 
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const AllocateLargeBenchmarkVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<AllocateLargeBenchmarkVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { BenchmarkWithHeap::destroy(this as *mut BenchmarkWithHeap); }
+    pub unsafe fn destroy(&self) { BenchmarkWithHeap::destroy(self); }
 }
 
-pub static BENCHMARK_UNIQ_3_ALLOCATE_LARGE_BENCHMARK: rt::Late<*const Benchmark> = rt::Late::zeroed();
+pub static BENCHMARK_UNIQ_3_ALLOCATE_LARGE_BENCHMARK: rt::Late<Ptr<Benchmark>> = rt::Late::zeroed();
 
 pub unsafe fn start_benchmark_uniq_3_allocate_large_benchmark() {
-    *BENCHMARK_UNIQ_3_ALLOCATE_LARGE_BENCHMARK.start() = {
-        register_benchmark_internal(unique_ptr::<Benchmark, default_delete<Benchmark>>::from_unique_ptr(
-            &mut rt::scoped(make_unique_2::<AllocateLargeBenchmark>()).0,
-        ))
+    *BENCHMARK_UNIQ_3_ALLOCATE_LARGE_BENCHMARK.start().m() = {
+        register_benchmark_internal(unique_ptr::<Benchmark, default_delete<Benchmark>>::from_unique_ptr(Ptr::to(
+            &mut rt::scoped(make_unique_allocate_large_benchmark()).0,
+        )))
     };
 }
 
-rt::forward!(AllocateLargeBenchmark as Construct: construct(this: *mut Self) = Self::construct);
-rt::forward!(AllocateLargeBenchmark as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
 impl AllocateLargeBenchmark {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        BenchmarkWithHeap::construct(this as *mut BenchmarkWithHeap);
-        *(this as *mut *const rt::Table) = rt::table!(ALLOCATE_LARGE_BENCHMARK_VTABLE);
-        Benchmark::set_name(
-            this as *mut Benchmark,
-            &rt::scoped(string::with_value(c"Allocate/Large".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-        );
+    pub unsafe fn construct(&self) {
+        BenchmarkWithHeap::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(ALLOCATE_LARGE_BENCHMARK_VTABLE));
+        self.set_name(Ptr::to(
+            &mut rt::scoped(string::with_value(c"Allocate/Large".p(), rt::zeroed!(allocator<i8>))).0,
+        ));
     }
 }
 
@@ -210,16 +179,16 @@ pub static ALLOCATE_LARGE_BENCHMARK_VTABLE: rt::Const<(rt::VTable<AllocateLargeB
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: AllocateLargeBenchmarkVtable {
-            destroy: AllocateLargeBenchmark::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                AllocateLargeBenchmark::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            run: |p0, p1| unsafe { Fixture::run(p0 as *mut Fixture, p1) },
-            set_up: |p0, p1| unsafe { Fixture::set_up(p0 as *mut Fixture, p1) },
-            tear_down: |p0, p1| unsafe { Fixture::tear_down(p0 as *mut Fixture, p1) },
-            set_up_2: |p0, p1| unsafe { BenchmarkWithHeap::set_up(p0 as *mut BenchmarkWithHeap, p1) },
-            tear_down_2: |p0, p1| unsafe { BenchmarkWithHeap::tear_down(p0 as *mut BenchmarkWithHeap, p1) },
-            benchmark_case: AllocateLargeBenchmark::benchmark_case,
+            run: |p0, p1| unsafe { Ptr::new(p0 as *mut Fixture).run(Ptr::new(p1)) },
+            set_up: |p0, p1| unsafe { Ptr::new(p0 as *mut Fixture).set_up(Ptr::new(p1)) },
+            tear_down: |p0, p1| unsafe { Ptr::new(p0 as *mut Fixture).tear_down(Ptr::new(p1)) },
+            set_up_2: |p0, p1| unsafe { Ptr::new(p0 as *mut BenchmarkWithHeap).set_up(Ptr::new(p1)) },
+            tear_down_2: |p0, p1| unsafe { Ptr::new(p0 as *mut BenchmarkWithHeap).tear_down(Ptr::new(p1)) },
+            benchmark_case: |p0, p1| unsafe { (*p0).benchmark_case(Ptr::new(p1)) },
         },
     },));

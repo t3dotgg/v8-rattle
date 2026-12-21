@@ -4,42 +4,38 @@
 //
 // From src/heap/cppgc-internal/marking-visitor.cc, src/heap/cppgc-internal/marking-visitor.h
 
+use std::ptr;
 use crate::include::cppgc::internal::member_storage::{CompressedPointer, RawPointer};
 use crate::include::cppgc::liveness_broker::LivenessBroker;
 use crate::include::cppgc::member::{SIZEOF_COMPRESSED_MEMBER, SIZE_OF_UNCOMPRESSED_MEMBER};
 use crate::include::cppgc::trace_trait::TraceDescriptor;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::memory::ConstructWithIsolateGroup;
 use crate::lib::string_view::string_view;
 use crate::src::base::synchronization_point_support::synchronization_point_test_only;
 use crate::src::heap::base::stack::{StackVisitor, StackVisitorVtable};
-use crate::src::heap::base::worklist::WorklistLocal;
 use crate::src::heap::cppgc_internal::globals::AccessMode;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
-use crate::src::heap::cppgc_internal::marking_state::{
-    BasicMarkingState, ConcurrentMarkingState, MarkingStateBase, MutatorMarkingState,
-};
+use crate::src::heap::cppgc_internal::marking_state::{BasicMarkingState, ConcurrentMarkingState, MutatorMarkingState};
 use crate::src::heap::cppgc_internal::marking_worklists::ConcurrentMarkingBailoutItem;
-use crate::src::heap::cppgc_internal::remembered_set::OldToNewRememberedSet;
 use crate::src::heap::cppgc_internal::visitor::{ConservativeTracingVisitor, RootVisitorBase, VisitorBase};
 use rt::offset_of;
-use std::ptr;
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::memory::Delete;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkingVisitorBase {
     pub base: VisitorBase,
-    pub marking_state: *mut BasicMarkingState,
+    pub marking_state: Ptr<BasicMarkingState>,
 }
+
+rt::derives!(MarkingVisitorBase, base: VisitorBase);
 
 impl MarkingVisitorBase {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VisitorBase::destroy(this as *mut VisitorBase); }
+    pub unsafe fn destroy(&self) { VisitorBase::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -77,7 +73,7 @@ pub struct MarkingVisitorBaseVtable {
         Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>,
         *const rt::c_void,
     ),
-    pub handle_movable_reference: unsafe fn(*mut MarkingVisitorBase, *mut *const rt::c_void),
+    pub handle_movable_reference: unsafe fn(*mut MarkingVisitorBase, *mut Ptr<rt::c_void>),
     pub visit_multiple_uncompressed_member: unsafe fn(
         *mut MarkingVisitorBase,
         *const rt::c_void,
@@ -98,23 +94,29 @@ pub static MARKING_VISITOR_BASE_VTABLE: rt::Const<(rt::VTable<MarkingVisitorBase
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: MarkingVisitorBaseVtable {
-            destroy: MarkingVisitorBase::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                MarkingVisitorBase::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            register_weak_callback: MarkingVisitorBase::register_weak_callback,
+            register_weak_callback: |p0, p1, p2| unsafe { (*p0).register_weak_callback(p1, Ptr::new(p2)) },
             defer_trace_to_mutator_thread_if_concurrent: |p0, p1, p2, p3| unsafe {
-                Visitor::defer_trace_to_mutator_thread_if_concurrent(p0 as *mut Visitor, p1, p2, p3)
+                Ptr::new(p0 as *mut Visitor).defer_trace_to_mutator_thread_if_concurrent(Ptr::new(p1), p2, p3)
             },
-            is_concurrent: |p0| unsafe { Visitor::is_concurrent(p0 as *const Visitor) },
-            visit: MarkingVisitorBase::visit,
-            visit_weak: MarkingVisitorBase::visit_weak,
-            visit_ephemeron: MarkingVisitorBase::visit_ephemeron,
-            visit_weak_container: MarkingVisitorBase::visit_weak_container,
-            handle_movable_reference: MarkingVisitorBase::handle_movable_reference,
-            visit_multiple_uncompressed_member: MarkingVisitorBase::visit_multiple_uncompressed_member,
-            visit_multiple_compressed_member: MarkingVisitorBase::visit_multiple_compressed_member,
+            is_concurrent: |p0| unsafe { Ptr::new(p0 as *mut Visitor).is_concurrent() },
+            visit: |p0, p1, p2| unsafe { (*p0).visit(Ptr::new(p1), p2) },
+            visit_weak: |p0, p1, p2, p3, p4| unsafe { (*p0).visit_weak(Ptr::new(p1), p2, p3, Ptr::new(p4)) },
+            visit_ephemeron: |p0, p1, p2, p3| unsafe { (*p0).visit_ephemeron(Ptr::new(p1), Ptr::new(p2), p3) },
+            visit_weak_container: |p0, p1, p2, p3, p4, p5| unsafe {
+                (*p0).visit_weak_container(Ptr::new(p1), p2, p3, p4, Ptr::new(p5))
+            },
+            handle_movable_reference: |p0, p1| unsafe { (*p0).handle_movable_reference(Ptr::new(p1)) },
+            visit_multiple_uncompressed_member: |p0, p1, p2, p3| unsafe {
+                (*p0).visit_multiple_uncompressed_member(Ptr::new(p1), p2, p3)
+            },
+            visit_multiple_compressed_member: |p0, p1, p2, p3| unsafe {
+                (*p0).visit_multiple_compressed_member(Ptr::new(p1), p2, p3)
+            },
         },
     },));
 
@@ -124,9 +126,11 @@ pub struct MutatorMarkingVisitor {
     pub base: MarkingVisitorBase,
 }
 
+rt::derives!(MutatorMarkingVisitor, base: MarkingVisitorBase);
+
 impl MutatorMarkingVisitor {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { MarkingVisitorBase::destroy(this as *mut MarkingVisitorBase); }
+    pub unsafe fn destroy(&self) { MarkingVisitorBase::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -164,7 +168,7 @@ pub struct MutatorMarkingVisitorVtable {
         Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>,
         *const rt::c_void,
     ),
-    pub handle_movable_reference: unsafe fn(*mut MutatorMarkingVisitor, *mut *const rt::c_void),
+    pub handle_movable_reference: unsafe fn(*mut MutatorMarkingVisitor, *mut Ptr<rt::c_void>),
     pub visit_multiple_uncompressed_member: unsafe fn(
         *mut MutatorMarkingVisitor,
         *const rt::c_void,
@@ -185,36 +189,36 @@ pub static MUTATOR_MARKING_VISITOR_VTABLE: rt::Const<(rt::VTable<MutatorMarkingV
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: MutatorMarkingVisitorVtable {
-            destroy: MutatorMarkingVisitor::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                MutatorMarkingVisitor::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             register_weak_callback: |p0, p1, p2| unsafe {
-                MarkingVisitorBase::register_weak_callback(p0 as *mut MarkingVisitorBase, p1, p2)
+                Ptr::new(p0 as *mut MarkingVisitorBase).register_weak_callback(p1, Ptr::new(p2))
             },
             defer_trace_to_mutator_thread_if_concurrent: |p0, p1, p2, p3| unsafe {
-                Visitor::defer_trace_to_mutator_thread_if_concurrent(p0 as *mut Visitor, p1, p2, p3)
+                Ptr::new(p0 as *mut Visitor).defer_trace_to_mutator_thread_if_concurrent(Ptr::new(p1), p2, p3)
             },
-            is_concurrent: |p0| unsafe { Visitor::is_concurrent(p0 as *const Visitor) },
-            visit: |p0, p1, p2| unsafe { MarkingVisitorBase::visit(p0 as *mut MarkingVisitorBase, p1, p2) },
+            is_concurrent: |p0| unsafe { Ptr::new(p0 as *mut Visitor).is_concurrent() },
+            visit: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut MarkingVisitorBase).visit(Ptr::new(p1), p2) },
             visit_weak: |p0, p1, p2, p3, p4| unsafe {
-                MarkingVisitorBase::visit_weak(p0 as *mut MarkingVisitorBase, p1, p2, p3, p4)
+                Ptr::new(p0 as *mut MarkingVisitorBase).visit_weak(Ptr::new(p1), p2, p3, Ptr::new(p4))
             },
             visit_ephemeron: |p0, p1, p2, p3| unsafe {
-                MarkingVisitorBase::visit_ephemeron(p0 as *mut MarkingVisitorBase, p1, p2, p3)
+                Ptr::new(p0 as *mut MarkingVisitorBase).visit_ephemeron(Ptr::new(p1), Ptr::new(p2), p3)
             },
             visit_weak_container: |p0, p1, p2, p3, p4, p5| unsafe {
-                MarkingVisitorBase::visit_weak_container(p0 as *mut MarkingVisitorBase, p1, p2, p3, p4, p5)
+                Ptr::new(p0 as *mut MarkingVisitorBase).visit_weak_container(Ptr::new(p1), p2, p3, p4, Ptr::new(p5))
             },
             handle_movable_reference: |p0, p1| unsafe {
-                MarkingVisitorBase::handle_movable_reference(p0 as *mut MarkingVisitorBase, p1)
+                Ptr::new(p0 as *mut MarkingVisitorBase).handle_movable_reference(Ptr::new(p1))
             },
             visit_multiple_uncompressed_member: |p0, p1, p2, p3| unsafe {
-                MarkingVisitorBase::visit_multiple_uncompressed_member(p0 as *mut MarkingVisitorBase, p1, p2, p3)
+                Ptr::new(p0 as *mut MarkingVisitorBase).visit_multiple_uncompressed_member(Ptr::new(p1), p2, p3)
             },
             visit_multiple_compressed_member: |p0, p1, p2, p3| unsafe {
-                MarkingVisitorBase::visit_multiple_compressed_member(p0 as *mut MarkingVisitorBase, p1, p2, p3)
+                Ptr::new(p0 as *mut MarkingVisitorBase).visit_multiple_compressed_member(Ptr::new(p1), p2, p3)
             },
         },
     },));
@@ -225,16 +229,18 @@ pub struct ConcurrentMarkingVisitor {
     pub base: MarkingVisitorBase,
 }
 
+rt::derives!(ConcurrentMarkingVisitor, base: MarkingVisitorBase);
+
 impl ConcurrentMarkingVisitor {
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ConcurrentMarkingVisitorVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ConcurrentMarkingVisitorVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { MarkingVisitorBase::destroy(this as *mut MarkingVisitorBase); }
+    pub unsafe fn destroy(&self) { MarkingVisitorBase::destroy(self); }
 
     #[inline]
-    pub unsafe fn is_concurrent(this: *const Self) -> bool { true }
+    pub unsafe fn is_concurrent(&self) -> bool { true }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -273,7 +279,7 @@ pub struct ConcurrentMarkingVisitorVtable {
         Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>,
         *const rt::c_void,
     ),
-    pub handle_movable_reference: unsafe fn(*mut ConcurrentMarkingVisitor, *mut *const rt::c_void),
+    pub handle_movable_reference: unsafe fn(*mut ConcurrentMarkingVisitor, *mut Ptr<rt::c_void>),
     pub visit_multiple_uncompressed_member: unsafe fn(
         *mut ConcurrentMarkingVisitor,
         *const rt::c_void,
@@ -294,52 +300,52 @@ pub static CONCURRENT_MARKING_VISITOR_VTABLE: rt::Const<(rt::VTable<ConcurrentMa
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ConcurrentMarkingVisitorVtable {
-            destroy: ConcurrentMarkingVisitor::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ConcurrentMarkingVisitor::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             register_weak_callback: |p0, p1, p2| unsafe {
-                MarkingVisitorBase::register_weak_callback(p0 as *mut MarkingVisitorBase, p1, p2)
+                Ptr::new(p0 as *mut MarkingVisitorBase).register_weak_callback(p1, Ptr::new(p2))
             },
-            defer_trace_to_mutator_thread_if_concurrent:
-                ConcurrentMarkingVisitor::defer_trace_to_mutator_thread_if_concurrent,
-            is_concurrent: ConcurrentMarkingVisitor::is_concurrent,
-            visit: |p0, p1, p2| unsafe { MarkingVisitorBase::visit(p0 as *mut MarkingVisitorBase, p1, p2) },
+            defer_trace_to_mutator_thread_if_concurrent: |p0, p1, p2, p3| unsafe {
+                (*p0).defer_trace_to_mutator_thread_if_concurrent(Ptr::new(p1), p2, p3)
+            },
+            is_concurrent: |p0| unsafe { (*p0).is_concurrent() },
+            visit: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut MarkingVisitorBase).visit(Ptr::new(p1), p2) },
             visit_weak: |p0, p1, p2, p3, p4| unsafe {
-                MarkingVisitorBase::visit_weak(p0 as *mut MarkingVisitorBase, p1, p2, p3, p4)
+                Ptr::new(p0 as *mut MarkingVisitorBase).visit_weak(Ptr::new(p1), p2, p3, Ptr::new(p4))
             },
             visit_ephemeron: |p0, p1, p2, p3| unsafe {
-                MarkingVisitorBase::visit_ephemeron(p0 as *mut MarkingVisitorBase, p1, p2, p3)
+                Ptr::new(p0 as *mut MarkingVisitorBase).visit_ephemeron(Ptr::new(p1), Ptr::new(p2), p3)
             },
             visit_weak_container: |p0, p1, p2, p3, p4, p5| unsafe {
-                MarkingVisitorBase::visit_weak_container(p0 as *mut MarkingVisitorBase, p1, p2, p3, p4, p5)
+                Ptr::new(p0 as *mut MarkingVisitorBase).visit_weak_container(Ptr::new(p1), p2, p3, p4, Ptr::new(p5))
             },
             handle_movable_reference: |p0, p1| unsafe {
-                MarkingVisitorBase::handle_movable_reference(p0 as *mut MarkingVisitorBase, p1)
+                Ptr::new(p0 as *mut MarkingVisitorBase).handle_movable_reference(Ptr::new(p1))
             },
             visit_multiple_uncompressed_member: |p0, p1, p2, p3| unsafe {
-                MarkingVisitorBase::visit_multiple_uncompressed_member(p0 as *mut MarkingVisitorBase, p1, p2, p3)
+                Ptr::new(p0 as *mut MarkingVisitorBase).visit_multiple_uncompressed_member(Ptr::new(p1), p2, p3)
             },
             visit_multiple_compressed_member: |p0, p1, p2, p3| unsafe {
-                MarkingVisitorBase::visit_multiple_compressed_member(p0 as *mut MarkingVisitorBase, p1, p2, p3)
+                Ptr::new(p0 as *mut MarkingVisitorBase).visit_multiple_compressed_member(Ptr::new(p1), p2, p3)
             },
         },
     },));
-
-#[cfg(not(feature = "libv8.so"))]
-rt::forward!(ConcurrentMarkingVisitor as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RootMarkingVisitor {
     pub base: RootVisitorBase,
-    pub mutator_marking_state: *mut MutatorMarkingState,
+    pub mutator_marking_state: Ptr<MutatorMarkingState>,
 }
+
+rt::derives!(RootMarkingVisitor, base: RootVisitorBase);
 
 impl RootMarkingVisitor {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RootVisitorBase::destroy(this as *mut RootVisitorBase); }
+    pub unsafe fn destroy(&self) { RootVisitorBase::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -365,14 +371,14 @@ pub static ROOT_MARKING_VISITOR_VTABLE: rt::Const<(rt::VTable<RootMarkingVisitor
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: RootMarkingVisitorVtable {
-            destroy: RootMarkingVisitor::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                RootMarkingVisitor::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            visit_root: |p0, p1, p2, p3| unsafe { RootMarkingVisitor::visit_root(p0, p1, p2, rt::same_bytes(p3)) },
+            visit_root: |p0, p1, p2, p3| unsafe { (*p0).visit_root(Ptr::new(p1), p2, rt::same_bytes(p3)) },
             visit_weak_root: |p0, p1, p2, p3, p4, p5| unsafe {
-                RootMarkingVisitor::visit_weak_root(p0, p1, p2, p3, p4, rt::same_bytes(p5))
+                (*p0).visit_weak_root(Ptr::new(p1), p2, p3, Ptr::new(p4), rt::same_bytes(p5))
             },
         },
     },));
@@ -382,14 +388,16 @@ pub static ROOT_MARKING_VISITOR_VTABLE: rt::Const<(rt::VTable<RootMarkingVisitor
 pub struct ConservativeMarkingVisitor {
     pub base_conservative_tracing_visitor: ConservativeTracingVisitor,
     pub base_stack_visitor: StackVisitor,
-    pub marking_state: *mut MutatorMarkingState,
+    pub marking_state: Ptr<MutatorMarkingState>,
 }
+
+rt::derives!(ConservativeMarkingVisitor, base_conservative_tracing_visitor: ConservativeTracingVisitor);
 
 impl ConservativeMarkingVisitor {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        StackVisitor::destroy(&raw mut (*this).base_stack_visitor);
-        ConservativeTracingVisitor::destroy(this as *mut ConservativeTracingVisitor);
+    pub unsafe fn destroy(&self) {
+        self.base_stack_visitor.destroy();
+        ConservativeTracingVisitor::destroy(self);
     }
 }
 
@@ -416,17 +424,21 @@ pub static CONSERVATIVE_MARKING_VISITOR_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ConservativeMarkingVisitorVtable {
-            destroy: ConservativeMarkingVisitor::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ConservativeMarkingVisitor::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             trace_conservatively_if_needed: |p0, p1| unsafe {
-                ConservativeTracingVisitor::trace_conservatively_if_needed(p0 as *mut ConservativeTracingVisitor, p1)
+                Ptr::new(p0 as *mut ConservativeTracingVisitor).trace_conservatively_if_needed(Ptr::new(p1))
             },
-            visit_fully_constructed_conservatively: ConservativeMarkingVisitor::visit_fully_constructed_conservatively,
-            visit_in_construction_conservatively: ConservativeMarkingVisitor::visit_in_construction_conservatively,
-            visit_pointer: ConservativeMarkingVisitor::visit_pointer,
+            visit_fully_constructed_conservatively: |p0, p1| unsafe {
+                (*p0).visit_fully_constructed_conservatively(Ptr::new(p1))
+            },
+            visit_in_construction_conservatively: |p0, p1, p2| unsafe {
+                (*p0).visit_in_construction_conservatively(Ptr::new(p1), p2)
+            },
+            visit_pointer: |p0, p1| unsafe { (*p0).visit_pointer(Ptr::new(p1)) },
         },
     },
     rt::VTable {
@@ -434,63 +446,60 @@ pub static CONSERVATIVE_MARKING_VISITOR_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: StackVisitorVtable {
             destroy: |p0| unsafe {
-                ConservativeMarkingVisitor::destroy(
-                    (p0 as *mut u8).sub(offset_of!(ConservativeMarkingVisitor, base_stack_visitor))
-                        as *mut ConservativeMarkingVisitor,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(ConservativeMarkingVisitor, base_stack_visitor))
+                    .cast::<ConservativeMarkingVisitor>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                ConservativeMarkingVisitor::destroy(
-                    (p0 as *mut u8).sub(offset_of!(ConservativeMarkingVisitor, base_stack_visitor))
-                        as *mut ConservativeMarkingVisitor,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(ConservativeMarkingVisitor, base_stack_visitor))
+                    .cast::<ConservativeMarkingVisitor>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(ConservativeMarkingVisitor, base_stack_visitor)) as *mut rt::c_void
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(ConservativeMarkingVisitor, base_stack_visitor))
+                        .cast::<rt::c_void>(),
                 );
             },
             visit_pointer: |p0, p1| unsafe {
-                ConservativeMarkingVisitor::visit_pointer(
-                    (p0 as *mut u8).sub(offset_of!(ConservativeMarkingVisitor, base_stack_visitor))
-                        as *mut ConservativeMarkingVisitor,
-                    p1,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(ConservativeMarkingVisitor, base_stack_visitor))
+                    .cast::<ConservativeMarkingVisitor>()
+                    .visit_pointer(Ptr::new(p1))
             },
         },
     },
 ));
 
 impl MarkingVisitorBase {
-    pub unsafe fn construct(this: *mut Self, heap: *mut HeapBase, marking_state: *mut BasicMarkingState) {
-        *(this as *mut VisitorBase) = VisitorBase::new();
-        (*this).base.base.vptr = rt::table!(MARKING_VISITOR_BASE_VTABLE);
-        (*this).marking_state = marking_state;
+    pub unsafe fn construct(&self, heap: Ptr<HeapBase>, marking_state: Ptr<BasicMarkingState>) {
+        *self.p().cast::<VisitorBase>().m() = VisitorBase::new();
+        self.m().vptr = Ptr::new(rt::table!(MARKING_VISITOR_BASE_VTABLE));
+        self.m().marking_state = marking_state;
     }
 
-    pub unsafe fn visit(this: *mut Self, object: *const rt::c_void, desc: TraceDescriptor) {
-        MarkingStateBase::mark_and_push_void((*this).marking_state as *mut MarkingStateBase, object, desc);
+    pub unsafe fn visit(&self, object: Ptr<rt::c_void>, desc: TraceDescriptor) {
+        self.marking_state.mark_and_push_void(object, desc);
     }
 
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn visit_multiple_uncompressed_member(
-        this: *mut Self,
-        start: *const rt::c_void,
+        &self,
+        start: Ptr<rt::c_void>,
         len: usize,
         get_trace_descriptor: Option<unsafe fn(*const rt::c_void) -> TraceDescriptor>,
     ) {
-        let mut it = start as *const i8;
+        let mut it = start.cast::<i8>();
         let end = it.add(len.wrapping_mul(SIZE_OF_UNCOMPRESSED_MEMBER));
         while it < end {
             'next: {
-                let current = it as *const RawPointer;
-                let object = RawPointer::load_atomic(current);
+                let current = it.cast::<RawPointer>();
+                let object = current.load_atomic();
                 if object.is_null() {
                     break 'next;
                 }
-                MarkingStateBase::mark_and_push_void(
-                    (*this).marking_state as *mut MarkingStateBase,
-                    object,
-                    rt::known(get_trace_descriptor)(object),
-                );
+                self.marking_state.mark_and_push_void(object, rt::known(get_trace_descriptor)(object.raw()));
             }
             it = it.add(SIZE_OF_UNCOMPRESSED_MEMBER);
         }
@@ -498,25 +507,21 @@ impl MarkingVisitorBase {
 
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn visit_multiple_compressed_member(
-        this: *mut Self,
-        start: *const rt::c_void,
+        &self,
+        start: Ptr<rt::c_void>,
         len: usize,
         get_trace_descriptor: Option<unsafe fn(*const rt::c_void) -> TraceDescriptor>,
     ) {
-        let mut it = start as *const i8;
+        let mut it = start.cast::<i8>();
         let end = it.add(len.wrapping_mul(SIZEOF_COMPRESSED_MEMBER));
         while it < end {
             'next: {
-                let current = it as *const CompressedPointer;
-                let object = CompressedPointer::load_atomic(current);
+                let current = it.cast::<CompressedPointer>();
+                let object = current.load_atomic();
                 if object.is_null() {
                     break 'next;
                 }
-                MarkingStateBase::mark_and_push_void(
-                    (*this).marking_state as *mut MarkingStateBase,
-                    object,
-                    rt::known(get_trace_descriptor)(object),
-                );
+                self.marking_state.mark_and_push_void(object, rt::known(get_trace_descriptor)(object.raw()));
             }
             it = it.add(SIZEOF_COMPRESSED_MEMBER);
         }
@@ -524,193 +529,153 @@ impl MarkingVisitorBase {
 
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn visit_weak(
-        this: *mut Self,
-        object: *const rt::c_void,
+        &self,
+        object: Ptr<rt::c_void>,
         desc: TraceDescriptor,
         weak_callback: Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>,
-        weak_member: *const rt::c_void,
+        weak_member: Ptr<rt::c_void>,
     ) {
-        BasicMarkingState::register_weak_reference_if_needed(
-            (*this).marking_state,
-            object,
-            desc,
-            weak_callback,
-            weak_member,
-        );
+        self.marking_state.register_weak_reference_if_needed(object, desc, weak_callback, weak_member);
     }
 
-    pub unsafe fn visit_ephemeron(
-        this: *mut Self,
-        key: *const rt::c_void,
-        value: *const rt::c_void,
-        value_desc: TraceDescriptor,
-    ) {
-        BasicMarkingState::process_ephemeron((*this).marking_state, key, value, value_desc, &raw mut (*this).base.base);
+    pub unsafe fn visit_ephemeron(&self, key: Ptr<rt::c_void>, value: Ptr<rt::c_void>, value_desc: TraceDescriptor) {
+        self.marking_state.process_ephemeron(key, value, value_desc, self.base.base.p());
     }
 
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn visit_weak_container(
-        this: *mut Self,
-        object: *const rt::c_void,
+        &self,
+        object: Ptr<rt::c_void>,
         strong_desc: TraceDescriptor,
         weak_desc: TraceDescriptor,
         callback: Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>,
-        data: *const rt::c_void,
+        data: Ptr<rt::c_void>,
     ) {
-        BasicMarkingState::process_weak_container((*this).marking_state, object, weak_desc, callback, data);
+        self.marking_state.process_weak_container(object, weak_desc, callback, data);
     }
 
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn register_weak_callback(
-        this: *mut Self,
+        &self,
         callback: Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>,
-        object: *const rt::c_void,
+        object: Ptr<rt::c_void>,
     ) {
-        BasicMarkingState::register_weak_custom_callback((*this).marking_state, callback, object);
+        self.marking_state.register_weak_custom_callback(callback, object);
     }
 
-    pub unsafe fn handle_movable_reference(this: *mut Self, slot: *mut *const rt::c_void) {
-        BasicMarkingState::register_movable_reference((*this).marking_state, slot);
+    pub unsafe fn handle_movable_reference(&self, slot: Ptr<Ptr<rt::c_void>>) {
+        self.marking_state.register_movable_reference(slot);
     }
 }
 
 impl ConservativeMarkingVisitor {
     pub unsafe fn construct(
-        this: *mut Self,
-        heap: *mut HeapBase,
-        marking_state: *mut MutatorMarkingState,
-        visitor: *mut Visitor,
+        &self,
+        heap: Ptr<HeapBase>,
+        marking_state: Ptr<MutatorMarkingState>,
+        visitor: Ptr<Visitor>,
     ) {
-        ConservativeTracingVisitor::construct(
-            this as *mut ConservativeTracingVisitor,
-            heap,
-            HeapBase::page_backend_mut(heap),
-            visitor,
-        );
-        (*this).base_stack_visitor = StackVisitor::new();
-        (*this).base_conservative_tracing_visitor.vptr = rt::table!(CONSERVATIVE_MARKING_VISITOR_VTABLE);
-        (*this).base_stack_visitor.vptr = rt::table!(CONSERVATIVE_MARKING_VISITOR_VTABLE, 1);
-        (*this).marking_state = marking_state;
+        ConservativeTracingVisitor::construct(self, heap, heap.page_backend_mut(), visitor);
+        self.m().base_stack_visitor = StackVisitor::new();
+        self.m().vptr = Ptr::new(rt::table!(CONSERVATIVE_MARKING_VISITOR_VTABLE));
+        self.m().base_stack_visitor.vptr = Ptr::new(rt::table!(CONSERVATIVE_MARKING_VISITOR_VTABLE, 1));
+        self.m().marking_state = marking_state;
     }
 
-    pub unsafe fn visit_fully_constructed_conservatively(this: *mut Self, header: *mut HeapObjectHeader) {
-        if !HeapObjectHeader::is_marked::<{ AccessMode::Atomic as u8 }>(header) {
+    pub unsafe fn visit_fully_constructed_conservatively(&self, header: Ptr<HeapObjectHeader>) {
+        if !header.is_marked::<{ AccessMode::Atomic as u8 }>() {
             synchronization_point_test_only!(string_view::of(
                 c"ConservativeMarkingVisitor::VisitFullyConstructedConservatively"
             ));
-            ConservativeTracingVisitor::visit_fully_constructed_conservatively(
-                this as *mut ConservativeTracingVisitor,
-                header,
-            );
+            ConservativeTracingVisitor::visit_fully_constructed_conservatively(self, header);
         }
         // `is_marked_weak_container` contains a lock which synchronizes with the
         // concurrent marker.
-        if MutatorMarkingState::is_marked_weak_container((*this).marking_state, header) {
-            MutatorMarkingState::re_trace_marked_weak_container(
-                (*this).marking_state,
-                (*this).base_conservative_tracing_visitor.visitor,
-                header,
-            );
+        if self.marking_state.is_marked_weak_container(header) {
+            self.marking_state.re_trace_marked_weak_container(self.visitor, header);
         }
     }
 
     pub unsafe fn visit_in_construction_conservatively(
-        this: *mut Self,
-        header: *mut HeapObjectHeader,
+        &self,
+        header: Ptr<HeapObjectHeader>,
         callback: Option<unsafe fn(*mut ConservativeTracingVisitor, *const HeapObjectHeader)>,
     ) {
-        rt::dcheck!(!MutatorMarkingState::is_marked_weak_container((*this).marking_state, header));
+        rt::dcheck!(!self.marking_state.is_marked_weak_container(header));
         // In construction objects found through conservative can be marked if they
         // hold a reference to themselves.
-        if !MutatorMarkingState::mark_no_push((*this).marking_state, header) {
+        if !self.marking_state.mark_no_push(header) {
             return;
         }
-        BasicMarkingState::account_marked_bytes((*this).marking_state as *mut BasicMarkingState, header);
+        self.marking_state.account_marked_bytes(header);
         // An in-construction object can add a reference to a young object that may
         // miss the write-barrier on an initializing store. Remember object in the
         // root-set to be retraced on the next GC.
-        if HeapBase::generational_gc_supported((*this).base_conservative_tracing_visitor.heap) {
-            OldToNewRememberedSet::add_in_construction_object_to_be_retraced(
-                HeapBase::remembered_set((*this).base_conservative_tracing_visitor.heap),
-                header,
-            );
+        if self.heap.generational_gc_supported() {
+            self.heap.remembered_set().add_in_construction_object_to_be_retraced(header);
         }
-        rt::known(callback)(this as *mut ConservativeTracingVisitor, header);
+        rt::known(callback)(self.p().raw() as *mut ConservativeTracingVisitor, header.raw());
     }
 }
 
 impl MutatorMarkingVisitor {
-    pub unsafe fn construct(this: *mut Self, heap: *mut HeapBase, marking_state: *mut MutatorMarkingState) {
-        MarkingVisitorBase::construct(this as *mut MarkingVisitorBase, heap, marking_state as *mut BasicMarkingState);
-        *(this as *mut *const rt::Table) = rt::table!(MUTATOR_MARKING_VISITOR_VTABLE);
+    pub unsafe fn construct(&self, heap: Ptr<HeapBase>, marking_state: Ptr<MutatorMarkingState>) {
+        MarkingVisitorBase::construct(self, heap, marking_state.cast());
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(MUTATOR_MARKING_VISITOR_VTABLE));
     }
 }
 
 impl RootMarkingVisitor {
-    pub unsafe fn construct(this: *mut Self, marking_state: *mut MutatorMarkingState) {
-        *(this as *mut RootVisitorBase) = RootVisitorBase::new();
-        (*this).base.base.vptr = rt::table!(ROOT_MARKING_VISITOR_VTABLE);
-        (*this).mutator_marking_state = marking_state;
+    pub unsafe fn construct(&self, marking_state: Ptr<MutatorMarkingState>) {
+        *self.p().cast::<RootVisitorBase>().m() = RootVisitorBase::new();
+        self.m().vptr = Ptr::new(rt::table!(ROOT_MARKING_VISITOR_VTABLE));
+        self.m().mutator_marking_state = marking_state;
     }
 
-    pub unsafe fn visit_root(this: *mut Self, object: *const rt::c_void, desc: TraceDescriptor, p3: SourceLocation) {
-        MarkingStateBase::mark_and_push_void((*this).mutator_marking_state as *mut MarkingStateBase, object, desc);
+    pub unsafe fn visit_root(&self, object: Ptr<rt::c_void>, desc: TraceDescriptor, p3: SourceLocation) {
+        self.mutator_marking_state.mark_and_push_void(object, desc);
     }
 
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn visit_weak_root(
-        this: *mut Self,
-        object: *const rt::c_void,
+        &self,
+        object: Ptr<rt::c_void>,
         desc: TraceDescriptor,
         weak_callback: Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>,
-        weak_root: *const rt::c_void,
+        weak_root: Ptr<rt::c_void>,
         p5: SourceLocation,
     ) {
-        MutatorMarkingState::invoke_weak_roots_callback_if_needed(
-            (*this).mutator_marking_state,
-            object,
-            desc,
-            weak_callback,
-            weak_root,
-        );
+        self.mutator_marking_state.invoke_weak_roots_callback_if_needed(object, desc, weak_callback, weak_root);
     }
 }
 
 impl ConcurrentMarkingVisitor {
-    pub unsafe fn construct(this: *mut Self, heap: *mut HeapBase, marking_state: *mut ConcurrentMarkingState) {
-        MarkingVisitorBase::construct(this as *mut MarkingVisitorBase, heap, marking_state as *mut BasicMarkingState);
-        *(this as *mut *const rt::Table) = rt::table!(CONCURRENT_MARKING_VISITOR_VTABLE);
+    pub unsafe fn construct(&self, heap: Ptr<HeapBase>, marking_state: Ptr<ConcurrentMarkingState>) {
+        MarkingVisitorBase::construct(self, heap, marking_state.cast());
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(CONCURRENT_MARKING_VISITOR_VTABLE));
     }
 }
 
-rt::forward!(ConcurrentMarkingVisitor as ConstructWithIsolateGroup<HeapBase, *mut ConcurrentMarkingState>: construct(this: *mut Self, heap: *mut HeapBase, marking_state: *mut ConcurrentMarkingState) = Self::construct);
-
 impl ConservativeMarkingVisitor {
-    pub unsafe fn visit_pointer(this: *mut Self, address: *const rt::c_void) {
-        ConservativeTracingVisitor::dyn_trace_conservatively_if_needed(
-            this as *mut ConservativeTracingVisitor,
-            address,
-        );
-    }
+    pub unsafe fn visit_pointer(&self, address: Ptr<rt::c_void>) { self.dyn_trace_conservatively_if_needed(address); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl ConcurrentMarkingVisitor {
     pub unsafe fn defer_trace_to_mutator_thread_if_concurrent(
-        this: *mut Self,
-        parameter: *const rt::c_void,
+        &self,
+        parameter: Ptr<rt::c_void>,
         callback: Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
         deferred_size: usize,
     ) -> bool {
-        WorklistLocal::push(
-            BasicMarkingState::concurrent_marking_bailout_worklist((*this).base.marking_state),
-            ConcurrentMarkingBailoutItem { parameter, callback, bailedout_size: deferred_size },
-        );
-        ConcurrentMarkingState::account_deferred_marked_bytes(
-            (*this).base.marking_state as *mut ConcurrentMarkingState,
-            BasePage::from_payload_mut(parameter as *mut rt::c_void),
-            deferred_size,
-        );
+        self.marking_state.concurrent_marking_bailout_worklist().push(ConcurrentMarkingBailoutItem {
+            parameter,
+            callback,
+            bailedout_size: deferred_size,
+        });
+        self.marking_state
+            .cast::<ConcurrentMarkingState>()
+            .account_deferred_marked_bytes(BasePage::from_payload_mut(parameter), deferred_size);
         true
     }
 }

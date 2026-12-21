@@ -6,6 +6,7 @@
 
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::simulator::GeneratedCode;
+use rt::{Place as _, Ptr, Text as _};
 
 impl GeneratedCode<unsafe fn() -> i32> {
     #[inline]

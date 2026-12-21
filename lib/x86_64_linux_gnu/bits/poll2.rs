@@ -20,6 +20,7 @@
 
 use crate::imports::__poll_alias;
 use crate::lib::x86_64_linux_gnu::sys::poll::pollfd;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Poll the file descriptors described by the NFDS structures starting at
 /// FDS.  If TIMEOUT is nonzero and not -1, allow TIMEOUT milliseconds for
@@ -30,4 +31,7 @@ use crate::lib::x86_64_linux_gnu::sys::poll::pollfd;
 /// This function is a cancellation point and therefore not marked with
 /// __THROW.
 #[inline(always)]
-pub unsafe fn poll(__fds: *mut pollfd, __nfds: usize, __timeout: i32) -> i32 { __poll_alias(__fds, __nfds, __timeout) }
+pub unsafe fn poll(__fds: *mut pollfd, __nfds: usize, __timeout: i32) -> i32 {
+    let __fds = Ptr::new(__fds);
+    __poll_alias(__fds.raw(), __nfds, __timeout)
+}

@@ -7,24 +7,25 @@
 use std::marker::PhantomData;
 use std::ptr;
 use crate::include::v8_maybe::NewWithZone;
-use crate::lib::memory::{ConstructWithImpl, Delete, allocator, default_delete, make_unique_with_args_move_2, unique_ptr};
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
 use crate::lib::span::span;
 use crate::lib::unordered_map::{UnorderedMapValueUniquePtr, eq, eq_hash_const_iterator};
-use crate::lib::utility::{make_pair_3, pair};
-use crate::lib::vector::{VectorValueUniquePtr, vector};
-use crate::src::copies::lib::vector::erase;
+use crate::lib::utility::{make_pair_2, pair};
+use crate::lib::vector::{VectorValueUniquePtr, erase_2, vector};
+use crate::src::copies::lib::memory::make_unique_with_args_object;
 use crate::src::inspector::string_16::String16;
 use crate::src::inspector::string_util::{Binary, StringUtil};
 use crate::third_party::inspector_protocol::crdtp::cbor::{
-    CBORTokenTag, CBORTokenizer, EnvelopeEncoder, encode_binary, encode_double, encode_false, encode_from_latin1,
-    encode_from_utf16, encode_indefinite_length_array_start, encode_indefinite_length_map_start, encode_int32,
-    encode_null, encode_stop, encode_string8, encode_true, parse_cbor,
+    CBORTokenTag, EnvelopeEncoder, encode_binary, encode_double, encode_false, encode_from_latin1, encode_from_utf16,
+    encode_indefinite_length_array_start, encode_indefinite_length_map_start, encode_int32, encode_null, encode_stop,
+    encode_string8, encode_true, parse_cbor,
 };
 use crate::third_party::inspector_protocol::crdtp::error_support::ErrorSupport;
 use crate::third_party::inspector_protocol::crdtp::parser_handler::ParserHandler;
 use crate::third_party::inspector_protocol::crdtp::protocol_core::{DeserializerState, Serialize};
 use crate::third_party::inspector_protocol::crdtp::serializable::Serializable;
 use crate::third_party::inspector_protocol::crdtp::status::{Error, Status};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -32,6 +33,8 @@ pub struct Value {
     pub base: Serializable,
     pub m_type: ValueType,
 }
+
+rt::derives!(Value, base: Serializable);
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -49,30 +52,30 @@ pub enum ValueType {
 
 impl Value {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ValueVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ValueVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Serializable::destroy(this as *mut Serializable); }
+    pub unsafe fn destroy(&self) { Serializable::destroy(self); }
 
     #[inline]
     pub unsafe fn null() -> unique_ptr<Self, default_delete<Self>> {
-        unique_ptr::with_ptr(rt::new_at(rt::operator_new(size_of::<Self>()) as *mut Self, Self::new()))
+        unique_ptr::with_ptr(rt::new_at(rt::operator_new(size_of::<Self>()).cast::<Self>(), Self::new()))
     }
 
     #[inline]
-    pub unsafe fn type_(this: *const Self) -> ValueType { (*this).m_type }
+    pub unsafe fn type_(&self) -> ValueType { self.m_type }
 
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: Serializable::new(), m_type: ValueType::TypeNull };
-        this.base.vptr = rt::table!(VALUE_VTABLE);
+        this.vptr = Ptr::new(rt::table!(VALUE_VTABLE));
         this
     }
 
     #[inline]
     pub unsafe fn with_type(type_: ValueType) -> Self {
         let mut this = Self { base: Serializable::new(), m_type: type_ };
-        this.base.vptr = rt::table!(VALUE_VTABLE);
+        this.vptr = Ptr::new(rt::table!(VALUE_VTABLE));
         this
     }
 }
@@ -95,22 +98,20 @@ pub static VALUE_VTABLE: rt::Const<(rt::VTable<ValueVtable>,)> = rt::Const::new(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ValueVtable {
-        append_serialized: Value::append_serialized,
-        destroy: Value::destroy,
+        append_serialized: |p0, p1| unsafe { (*p0).append_serialized(Ptr::new(p1)) },
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Value::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        as_boolean: Value::as_boolean,
-        as_double: Value::as_double,
-        as_integer: Value::as_integer,
-        as_string: Value::as_string,
-        as_binary: Value::as_binary,
-        clone: Value::clone,
+        as_boolean: |p0, p1| unsafe { (*p0).as_boolean(Ptr::new(p1)) },
+        as_double: |p0, p1| unsafe { (*p0).as_double(Ptr::new(p1)) },
+        as_integer: |p0, p1| unsafe { (*p0).as_integer(Ptr::new(p1)) },
+        as_string: |p0, p1| unsafe { (*p0).as_string(Ptr::new(p1)) },
+        as_binary: |p0, p1| unsafe { (*p0).as_binary(Ptr::new(p1)) },
+        clone: |p0| unsafe { (*p0).clone() },
     },
 },));
-
-rt::forward!(Value as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -121,58 +122,56 @@ pub struct FundamentalValue {
 
 impl FundamentalValue {
     #[inline(always)]
-    pub unsafe fn m_bool_value(&self) -> *mut bool { &raw const self.m_double_value as *mut bool }
+    pub unsafe fn m_bool_value(&self) -> Ptr<bool> { Ptr::new(&raw const self.m_double_value as *mut bool) }
 
     #[inline(always)]
-    pub unsafe fn m_integer_value(&self) -> *mut i32 { &raw const self.m_double_value as *mut i32 }
+    pub unsafe fn m_integer_value(&self) -> Ptr<i32> { Ptr::new(&raw const self.m_double_value as *mut i32) }
 }
+
+rt::derives!(FundamentalValue, base: Value);
 
 impl FundamentalValue {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const FundamentalValueVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<FundamentalValueVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Value::destroy(this as *mut Value); }
-}
+    pub unsafe fn destroy(&self) { Value::destroy(self); }
 
-rt::forward!(FundamentalValue as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl FundamentalValue {
     #[inline]
     pub unsafe fn create(value: bool) -> unique_ptr<Self, default_delete<Self>> {
-        unique_ptr::with_ptr(rt::new_at(rt::operator_new(size_of::<Self>()) as *mut Self, Self::new(value)))
+        unique_ptr::with_ptr(rt::new_at(rt::operator_new(size_of::<Self>()).cast::<Self>(), Self::new(value)))
     }
 
     #[inline]
     pub unsafe fn create_i32(value: i32) -> unique_ptr<Self, default_delete<Self>> {
-        unique_ptr::with_ptr(rt::new_at(rt::operator_new(size_of::<Self>()) as *mut Self, Self::from_i32(value)))
+        unique_ptr::with_ptr(rt::new_at(rt::operator_new(size_of::<Self>()).cast::<Self>(), Self::from_i32(value)))
     }
 
     #[inline]
     pub unsafe fn create_f64(value: f64) -> unique_ptr<Self, default_delete<Self>> {
-        unique_ptr::with_ptr(rt::new_at(rt::operator_new(size_of::<Self>()) as *mut Self, Self::from_f64(value)))
+        unique_ptr::with_ptr(rt::new_at(rt::operator_new(size_of::<Self>()).cast::<Self>(), Self::from_f64(value)))
     }
 
     #[inline]
     pub unsafe fn new(value: bool) -> Self {
         let mut this = Self { base: Value::with_type(ValueType::TypeBoolean), m_double_value: 0.0 };
-        this.base.base.vptr = rt::table!(FUNDAMENTAL_VALUE_VTABLE);
-        *this.m_bool_value() = value;
+        this.vptr = Ptr::new(rt::table!(FUNDAMENTAL_VALUE_VTABLE));
+        *this.m_bool_value().m() = value;
         this
     }
 
     #[inline]
     pub unsafe fn from_i32(value: i32) -> Self {
         let mut this = Self { base: Value::with_type(ValueType::TypeInteger), m_double_value: 0.0 };
-        this.base.base.vptr = rt::table!(FUNDAMENTAL_VALUE_VTABLE);
-        *this.m_integer_value() = value;
+        this.vptr = Ptr::new(rt::table!(FUNDAMENTAL_VALUE_VTABLE));
+        *this.m_integer_value().m() = value;
         this
     }
 
     #[inline]
     pub unsafe fn from_f64(value: f64) -> Self {
         let mut this = Self { base: Value::with_type(ValueType::TypeDouble), m_double_value: value };
-        this.base.base.vptr = rt::table!(FUNDAMENTAL_VALUE_VTABLE);
+        this.vptr = Ptr::new(rt::table!(FUNDAMENTAL_VALUE_VTABLE));
         this
     }
 }
@@ -195,18 +194,18 @@ pub static FUNDAMENTAL_VALUE_VTABLE: rt::Const<(rt::VTable<FundamentalValueVtabl
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: FundamentalValueVtable {
-        append_serialized: FundamentalValue::append_serialized,
-        destroy: FundamentalValue::destroy,
+        append_serialized: |p0, p1| unsafe { (*p0).append_serialized(Ptr::new(p1)) },
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            FundamentalValue::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        as_boolean: FundamentalValue::as_boolean,
-        as_double: FundamentalValue::as_double,
-        as_integer: FundamentalValue::as_integer,
-        as_string: |p0, p1| unsafe { Value::as_string(p0 as *const Value, p1) },
-        as_binary: |p0, p1| unsafe { Value::as_binary(p0 as *const Value, p1) },
-        clone: FundamentalValue::clone,
+        as_boolean: |p0, p1| unsafe { (*p0).as_boolean(Ptr::new(p1)) },
+        as_double: |p0, p1| unsafe { (*p0).as_double(Ptr::new(p1)) },
+        as_integer: |p0, p1| unsafe { (*p0).as_integer(Ptr::new(p1)) },
+        as_string: |p0, p1| unsafe { Ptr::new(p0 as *mut Value).as_string(Ptr::new(p1)) },
+        as_binary: |p0, p1| unsafe { Ptr::new(p0 as *mut Value).as_binary(Ptr::new(p1)) },
+        clone: |p0| unsafe { (*p0).clone() },
     },
 },));
 
@@ -217,46 +216,44 @@ pub struct StringValue {
     pub m_string_value: String16,
 }
 
+rt::derives!(StringValue, base: Value);
+
 impl StringValue {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const StringValueVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<StringValueVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(STRING_VALUE_VTABLE);
-        String16::destroy(&raw mut (*this).m_string_value);
-        Value::destroy(this as *mut Value);
-    }
-}
-
-rt::forward!(StringValue as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl StringValue {
-    #[inline]
-    pub unsafe fn create(value: *const String16) -> unique_ptr<Self, default_delete<Self>> {
-        unique_ptr::with_ptr(rt::new_at(rt::operator_new(size_of::<Self>()) as *mut Self, Self::new(value)))
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(STRING_VALUE_VTABLE));
+        self.m_string_value.destroy();
+        Value::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn create_str(value: *const i8) -> unique_ptr<Self, default_delete<Self>> {
-        let p = rt::operator_new(size_of::<Self>()) as *mut Self;
-        Self::construct(p, value);
+    pub unsafe fn create(value: Ptr<String16>) -> unique_ptr<Self, default_delete<Self>> {
+        unique_ptr::with_ptr(rt::new_at(rt::operator_new(size_of::<Self>()).cast::<Self>(), Self::new(value)))
+    }
+
+    #[inline]
+    pub unsafe fn create_str(value: Ptr<i8>) -> unique_ptr<Self, default_delete<Self>> {
+        let p = rt::operator_new(size_of::<Self>()).cast::<Self>();
+        p.construct(value);
         unique_ptr::with_ptr(p)
     }
 
     #[inline]
-    pub unsafe fn new(value: *const String16) -> Self {
+    pub unsafe fn new(value: Ptr<String16>) -> Self {
         let mut this =
             Self { base: Value::with_type(ValueType::TypeString), m_string_value: String16::new_copy(value) };
-        this.base.base.vptr = rt::table!(STRING_VALUE_VTABLE);
+        this.vptr = Ptr::new(rt::table!(STRING_VALUE_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, value: *const i8) {
-        *(this as *mut Value) = Value::with_type(ValueType::TypeString);
-        (*this).base.base.vptr = rt::table!(STRING_VALUE_VTABLE);
-        String16::construct_from_str(&raw mut (*this).m_string_value, value);
+    pub unsafe fn construct(&self, value: Ptr<i8>) {
+        *self.p().cast::<Value>().m() = Value::with_type(ValueType::TypeString);
+        self.m().vptr = Ptr::new(rt::table!(STRING_VALUE_VTABLE));
+        self.m_string_value.construct_from_str(value);
     }
 }
 
@@ -278,18 +275,18 @@ pub static STRING_VALUE_VTABLE: rt::Const<(rt::VTable<StringValueVtable>,)> = rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: StringValueVtable {
-        append_serialized: StringValue::append_serialized,
-        destroy: StringValue::destroy,
+        append_serialized: |p0, p1| unsafe { (*p0).append_serialized(Ptr::new(p1)) },
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            StringValue::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        as_boolean: |p0, p1| unsafe { Value::as_boolean(p0 as *const Value, p1) },
-        as_double: |p0, p1| unsafe { Value::as_double(p0 as *const Value, p1) },
-        as_integer: |p0, p1| unsafe { Value::as_integer(p0 as *const Value, p1) },
-        as_string: StringValue::as_string,
-        as_binary: |p0, p1| unsafe { Value::as_binary(p0 as *const Value, p1) },
-        clone: StringValue::clone,
+        as_boolean: |p0, p1| unsafe { Ptr::new(p0 as *mut Value).as_boolean(Ptr::new(p1)) },
+        as_double: |p0, p1| unsafe { Ptr::new(p0 as *mut Value).as_double(Ptr::new(p1)) },
+        as_integer: |p0, p1| unsafe { Ptr::new(p0 as *mut Value).as_integer(Ptr::new(p1)) },
+        as_string: |p0, p1| unsafe { (*p0).as_string(Ptr::new(p1)) },
+        as_binary: |p0, p1| unsafe { Ptr::new(p0 as *mut Value).as_binary(Ptr::new(p1)) },
+        clone: |p0| unsafe { (*p0).clone() },
     },
 },));
 
@@ -300,30 +297,28 @@ pub struct BinaryValue {
     pub m_binary_value: Binary,
 }
 
+rt::derives!(BinaryValue, base: Value);
+
 impl BinaryValue {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const BinaryValueVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<BinaryValueVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(BINARY_VALUE_VTABLE);
-        Binary::destroy(&raw mut (*this).m_binary_value);
-        Value::destroy(this as *mut Value);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(BINARY_VALUE_VTABLE));
+        self.m_binary_value.destroy();
+        Value::destroy(self);
     }
-}
 
-rt::forward!(BinaryValue as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl BinaryValue {
     #[inline]
     pub unsafe fn create(value: Binary) -> unique_ptr<Self, default_delete<Self>> {
-        unique_ptr::with_ptr(rt::new_at(rt::operator_new(size_of::<Self>()) as *mut Self, Self::new(value)))
+        unique_ptr::with_ptr(rt::new_at(rt::operator_new(size_of::<Self>()).cast::<Self>(), Self::new(value)))
     }
 
     #[inline]
     pub unsafe fn new(value: Binary) -> Self {
         let mut this = Self { base: Value::with_type(ValueType::TypeBinary), m_binary_value: Binary::new_copy(value) };
-        this.base.base.vptr = rt::table!(BINARY_VALUE_VTABLE);
+        this.vptr = Ptr::new(rt::table!(BINARY_VALUE_VTABLE));
         this
     }
 }
@@ -346,18 +341,18 @@ pub static BINARY_VALUE_VTABLE: rt::Const<(rt::VTable<BinaryValueVtable>,)> = rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BinaryValueVtable {
-        append_serialized: BinaryValue::append_serialized,
-        destroy: BinaryValue::destroy,
+        append_serialized: |p0, p1| unsafe { (*p0).append_serialized(Ptr::new(p1)) },
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BinaryValue::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        as_boolean: |p0, p1| unsafe { Value::as_boolean(p0 as *const Value, p1) },
-        as_double: |p0, p1| unsafe { Value::as_double(p0 as *const Value, p1) },
-        as_integer: |p0, p1| unsafe { Value::as_integer(p0 as *const Value, p1) },
-        as_string: |p0, p1| unsafe { Value::as_string(p0 as *const Value, p1) },
-        as_binary: BinaryValue::as_binary,
-        clone: BinaryValue::clone,
+        as_boolean: |p0, p1| unsafe { Ptr::new(p0 as *mut Value).as_boolean(Ptr::new(p1)) },
+        as_double: |p0, p1| unsafe { Ptr::new(p0 as *mut Value).as_double(Ptr::new(p1)) },
+        as_integer: |p0, p1| unsafe { Ptr::new(p0 as *mut Value).as_integer(Ptr::new(p1)) },
+        as_string: |p0, p1| unsafe { Ptr::new(p0 as *mut Value).as_string(Ptr::new(p1)) },
+        as_binary: |p0, p1| unsafe { (*p0).as_binary(Ptr::new(p1)) },
+        clone: |p0| unsafe { (*p0).clone() },
     },
 },));
 
@@ -369,70 +364,61 @@ pub struct DictionaryValue {
     pub m_order: vector<String16, allocator<String16>>,
 }
 
+rt::derives!(DictionaryValue, base: Value);
+
 impl DictionaryValue {
     #[inline]
     pub unsafe fn create() -> unique_ptr<Self, default_delete<Self>> {
-        let p = rt::operator_new(size_of::<Self>()) as *mut Self;
-        Self::construct(p);
+        let p = rt::operator_new(size_of::<Self>()).cast::<Self>();
+        p.construct();
         unique_ptr::with_ptr(p)
     }
 
     #[inline]
-    pub unsafe fn cast(value: *mut Value) -> *mut Self {
-        if value.is_null() || !matches!(Value::type_(value), ValueType::TypeObject) {
-            return ptr::null_mut();
+    pub unsafe fn cast(value: Ptr<Value>) -> Ptr<Self> {
+        if value.is_null() || !matches!(value.type_(), ValueType::TypeObject) {
+            return Ptr::null();
         }
-        value as *mut Self
+        value.cast()
     }
 
     #[inline]
     pub unsafe fn cast_unique_ptr(
         mut value: unique_ptr<Value, default_delete<Value>>,
     ) -> unique_ptr<Self, default_delete<Self>> {
-        let _value = rt::guard(&raw mut value);
+        let _value = rt::guard(value.p());
         let dictionary_value = Self::cast(value.get());
         if !dictionary_value.is_null() {
-            unique_ptr::release(&raw mut value);
+            value.release();
         }
         unique_ptr::with_ptr(dictionary_value)
     }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { UnorderedMapValueUniquePtr::size(&raw const (*this).m_data) }
+    pub unsafe fn size(&self) -> usize { self.m_data.size() }
 
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const DictionaryValueVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<DictionaryValueVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn set<T: Copy>(this: *mut Self, key: *const String16, value: *mut unique_ptr<T, default_delete<T>>) {
+    pub unsafe fn set<T: Copy>(&self, key: Ptr<String16>, value: Ptr<unique_ptr<T, default_delete<T>>>) {
         // DCHECK(value);
-        let is_new = eq(
-            UnorderedMapValueUniquePtr::find_mut(&raw mut (*this).m_data, key),
-            UnorderedMapValueUniquePtr::end_mut(&raw mut (*this).m_data),
-        );
-        unique_ptr::assign(UnorderedMapValueUniquePtr::index_copy_4(&raw mut (*this).m_data, key), value);
+        let is_new = eq(self.m_data.find_mut(key), self.m_data.end_mut());
+        let value_2 = value;
+        self.m_data.index_copy(key).assign(value_2);
         if is_new {
-            vector::push_back_copy_3(&raw mut (*this).m_order, key);
+            self.m_order.push_back_copy_2(key);
         }
     }
 
     #[inline]
-    pub unsafe fn set_value_(
-        this: *mut Self,
-        key: *const String16,
-        value: *mut unique_ptr<Value, default_delete<Value>>,
-    ) {
+    pub unsafe fn set_value_(&self, key: Ptr<String16>, value: Ptr<unique_ptr<Value, default_delete<Value>>>) {
         // DCHECK(value);
-        let is_new = eq(
-            UnorderedMapValueUniquePtr::find_mut(&raw mut (*this).m_data, key),
-            UnorderedMapValueUniquePtr::end_mut(&raw mut (*this).m_data),
-        );
-        unique_ptr::assign_move::<(), (), ()>(
-            UnorderedMapValueUniquePtr::index_copy_4(&raw mut (*this).m_data, key),
-            value,
-        );
+        let is_new = eq(self.m_data.find_mut(key), self.m_data.end_mut());
+        let value_2 = value;
+        self.m_data.index_copy(key).assign_move::<(), (), ()>(value_2);
         if is_new {
-            vector::push_back_copy_3(&raw mut (*this).m_order, key);
+            self.m_order.push_back_copy_2(key);
         }
     }
 }
@@ -455,22 +441,20 @@ pub static DICTIONARY_VALUE_VTABLE: rt::Const<(rt::VTable<DictionaryValueVtable>
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DictionaryValueVtable {
-        append_serialized: DictionaryValue::append_serialized,
-        destroy: DictionaryValue::destroy,
+        append_serialized: |p0, p1| unsafe { (*p0).append_serialized(Ptr::new(p1)) },
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DictionaryValue::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        as_boolean: |p0, p1| unsafe { Value::as_boolean(p0 as *const Value, p1) },
-        as_double: |p0, p1| unsafe { Value::as_double(p0 as *const Value, p1) },
-        as_integer: |p0, p1| unsafe { Value::as_integer(p0 as *const Value, p1) },
-        as_string: |p0, p1| unsafe { Value::as_string(p0 as *const Value, p1) },
-        as_binary: |p0, p1| unsafe { Value::as_binary(p0 as *const Value, p1) },
-        clone: DictionaryValue::clone,
+        as_boolean: |p0, p1| unsafe { Ptr::new(p0 as *mut Value).as_boolean(Ptr::new(p1)) },
+        as_double: |p0, p1| unsafe { Ptr::new(p0 as *mut Value).as_double(Ptr::new(p1)) },
+        as_integer: |p0, p1| unsafe { Ptr::new(p0 as *mut Value).as_integer(Ptr::new(p1)) },
+        as_string: |p0, p1| unsafe { Ptr::new(p0 as *mut Value).as_string(Ptr::new(p1)) },
+        as_binary: |p0, p1| unsafe { Ptr::new(p0 as *mut Value).as_binary(Ptr::new(p1)) },
+        clone: |p0| unsafe { (*p0).clone() },
     },
 },));
-
-rt::forward!(DictionaryValue as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -479,26 +463,26 @@ pub struct ListValue {
     pub m_data: VectorValueUniquePtr,
 }
 
+rt::derives!(ListValue, base: Value);
+
 impl ListValue {
     #[inline]
     pub unsafe fn create() -> unique_ptr<Self, default_delete<Self>> {
-        let p = rt::operator_new(size_of::<Self>()) as *mut Self;
-        Self::construct(p);
+        let p = rt::operator_new(size_of::<Self>()).cast::<Self>();
+        p.construct();
         unique_ptr::with_ptr(p)
     }
 
     #[inline]
-    pub unsafe fn cast(value: *mut Value) -> *mut Self {
-        if value.is_null() || !matches!(Value::type_(value), ValueType::TypeArray) {
-            return ptr::null_mut();
+    pub unsafe fn cast(value: Ptr<Value>) -> Ptr<Self> {
+        if value.is_null() || !matches!(value.type_(), ValueType::TypeArray) {
+            return Ptr::null();
         }
-        value as *mut Self
+        value.cast()
     }
 
     #[inline]
-    pub unsafe fn reserve(this: *mut Self, capacity: usize) {
-        VectorValueUniquePtr::reserve(&raw mut (*this).m_data, capacity);
-    }
+    pub unsafe fn reserve(&self, capacity: usize) { self.m_data.reserve(capacity); }
 }
 
 #[repr(C)]
@@ -519,18 +503,18 @@ pub static LIST_VALUE_VTABLE: rt::Const<(rt::VTable<ListValueVtable>,)> = rt::Co
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ListValueVtable {
-        append_serialized: ListValue::append_serialized,
-        destroy: ListValue::destroy,
+        append_serialized: |p0, p1| unsafe { (*p0).append_serialized(Ptr::new(p1)) },
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ListValue::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        as_boolean: |p0, p1| unsafe { Value::as_boolean(p0 as *const Value, p1) },
-        as_double: |p0, p1| unsafe { Value::as_double(p0 as *const Value, p1) },
-        as_integer: |p0, p1| unsafe { Value::as_integer(p0 as *const Value, p1) },
-        as_string: |p0, p1| unsafe { Value::as_string(p0 as *const Value, p1) },
-        as_binary: |p0, p1| unsafe { Value::as_binary(p0 as *const Value, p1) },
-        clone: ListValue::clone,
+        as_boolean: |p0, p1| unsafe { Ptr::new(p0 as *mut Value).as_boolean(Ptr::new(p1)) },
+        as_double: |p0, p1| unsafe { Ptr::new(p0 as *mut Value).as_double(Ptr::new(p1)) },
+        as_integer: |p0, p1| unsafe { Ptr::new(p0 as *mut Value).as_integer(Ptr::new(p1)) },
+        as_string: |p0, p1| unsafe { Ptr::new(p0 as *mut Value).as_string(Ptr::new(p1)) },
+        as_binary: |p0, p1| unsafe { Ptr::new(p0 as *mut Value).as_binary(Ptr::new(p1)) },
+        clone: |p0| unsafe { (*p0).clone() },
     },
 },));
 
@@ -551,6 +535,8 @@ pub struct Object {
     pub m_object: unique_ptr<DictionaryValue, default_delete<DictionaryValue>>,
 }
 
+rt::derives!(Object, base: Serializable);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectVtable {
@@ -563,11 +549,11 @@ pub static OBJECT_VTABLE: rt::Const<(rt::VTable<ObjectVtable>,)> = rt::Const::ne
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ObjectVtable {
-        append_serialized: Object::append_serialized,
-        destroy: Object::destroy,
+        append_serialized: |p0, p1| unsafe { (*p0).append_serialized(Ptr::new(p1)) },
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Object::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
@@ -581,14 +567,14 @@ pub struct ProtocolTypeTraits<T> {
 
 impl<T: Copy> ProtocolTypeTraits<T> {
     #[inline]
-    pub unsafe fn serialize(value: *const Value, bytes: *mut vector<u8, allocator<u8>>) {
-        Value::dyn_append_serialized(value, bytes);
+    pub unsafe fn serialize(value: Ptr<Value>, bytes: Ptr<vector<u8, allocator<u8>>>) {
+        value.dyn_append_serialized(bytes);
     }
 }
 
 impl<T: Copy> Serialize<Value> for ProtocolTypeTraits<T> {
     #[inline(always)]
-    unsafe fn serialize(value: *const Value, bytes: *mut vector<u8, allocator<u8>>) {
+    unsafe fn serialize(value: Ptr<Value>, bytes: Ptr<vector<u8, allocator<u8>>>) {
         ProtocolTypeTraits::<T>::serialize(value, bytes)
     }
 }
@@ -630,6 +616,8 @@ pub struct ValueParserHandler {
     pub pending_key: String16,
 }
 
+rt::derives!(ValueParserHandler, base: ParserHandler);
+
 impl ValueParserHandler {
     #[inline]
     pub unsafe fn new() -> Self {
@@ -641,17 +629,17 @@ impl ValueParserHandler {
             key_is_pending: false,
             pending_key: String16::new(),
         };
-        this.base.vptr = rt::table!(VALUE_PARSER_HANDLER_VTABLE);
+        this.vptr = Ptr::new(rt::table!(VALUE_PARSER_HANDLER_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(VALUE_PARSER_HANDLER_VTABLE);
-        String16::destroy(&raw mut (*this).pending_key);
-        vector::destroy(&raw mut (*this).stack);
-        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).root);
-        ParserHandler::destroy(this as *mut ParserHandler);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(VALUE_PARSER_HANDLER_VTABLE));
+        self.pending_key.destroy();
+        self.stack.destroy();
+        self.root.destroy::<(), (), (), ()>();
+        ParserHandler::destroy(self);
     }
 }
 
@@ -661,22 +649,22 @@ impl ValueParserHandler {
 #[derive(Clone, Copy)]
 pub struct ContainerState {
     pub is_dict: bool,
-    pub dict: *mut DictionaryValue,
+    pub dict: Ptr<DictionaryValue>,
 }
 
 impl ContainerState {
     #[inline(always)]
-    pub unsafe fn list(&self) -> *mut *mut ListValue { &raw const self.dict as *mut *mut ListValue }
+    pub unsafe fn list(&self) -> Ptr<Ptr<ListValue>> { Ptr::new(&raw const self.dict as *mut Ptr<ListValue>) }
 }
 
 impl ContainerState {
     #[inline]
-    pub unsafe fn new(dict: *mut DictionaryValue) -> Self { Self { is_dict: true, dict } }
+    pub unsafe fn new(dict: Ptr<DictionaryValue>) -> Self { Self { is_dict: true, dict } }
 
     #[inline]
-    pub unsafe fn from_list_value(list: *mut ListValue) -> Self {
-        let mut this = Self { is_dict: false, dict: ptr::null_mut() };
-        *this.list() = list;
+    pub unsafe fn from_list_value(list: Ptr<ListValue>) -> Self {
+        let this = Self { is_dict: false, dict: Ptr::null() };
+        *this.list().m() = list;
         this
     }
 }
@@ -684,184 +672,152 @@ impl ContainerState {
 impl ValueParserHandler {
     /// Provides the parsed protocol::Value.
     #[inline]
-    pub unsafe fn release_root(this: *mut Self) -> unique_ptr<Value, default_delete<Value>> {
-        unique_ptr::new_move(&raw mut (*this).root)
+    pub unsafe fn release_root(&self) -> unique_ptr<Value, default_delete<Value>> {
+        unique_ptr::new_move(self.root.p())
     }
 
     /// The first parsing error encountered; |status().ok()| is the default.
     #[inline]
-    pub unsafe fn status(this: *const Self) -> Status { (*this).status }
+    pub unsafe fn status(&self) -> Status { self.status }
 
     ///
     /// Implementation of  ParserHandler.
     #[inline]
-    pub unsafe fn handle_map_begin(this: *mut Self) {
-        if !(*this).status.ok() {
+    pub unsafe fn handle_map_begin(&self) {
+        if !self.status.ok() {
             return;
         }
         rt::scoped!(unique_ptr<DictionaryValue, default_delete<DictionaryValue>>, dict = DictionaryValue::create());
         let dict_ptr = dict.get();
-        Self::add_value_to_parent(this, unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(&raw mut dict));
-        vector::emplace_back_with_arg(&raw mut (*this).stack, dict_ptr);
+        self.add_value_to_parent(unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(dict.p()));
+        self.stack.emplace_back_with_arg::<Ptr<Ptr<DictionaryValue>>, _>(dict_ptr);
     }
 
     #[inline]
-    pub unsafe fn handle_map_end(this: *mut Self) {
-        if !(*this).status.ok() {
+    pub unsafe fn handle_map_end(&self) {
+        if !self.status.ok() {
             return;
         }
         // DCHECK(!stack.empty());
         // DCHECK(stack.back().is_dict);
-        vector::pop_back(&raw mut (*this).stack);
+        self.stack.pop_back();
     }
 
     #[inline]
-    pub unsafe fn handle_array_begin(this: *mut Self) {
-        if !(*this).status.ok() {
+    pub unsafe fn handle_array_begin(&self) {
+        if !self.status.ok() {
             return;
         }
         rt::scoped!(unique_ptr<ListValue, default_delete<ListValue>>, list = ListValue::create());
         let list_ptr = list.get();
-        Self::add_value_to_parent(this, unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(&raw mut list));
-        vector::emplace_back_with_arg(&raw mut (*this).stack, list_ptr);
+        self.add_value_to_parent(unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(list.p()));
+        self.stack.emplace_back_with_arg::<Ptr<Ptr<ListValue>>, _>(list_ptr);
     }
 
     #[inline]
-    pub unsafe fn handle_array_end(this: *mut Self) {
-        if !(*this).status.ok() {
+    pub unsafe fn handle_array_end(&self) {
+        if !self.status.ok() {
             return;
         }
         // DCHECK(!stack.empty());
         // DCHECK(!stack.back().is_dict);
-        vector::pop_back(&raw mut (*this).stack);
+        self.stack.pop_back();
     }
 
     #[inline]
-    pub unsafe fn handle_string8(this: *mut Self, chars: span<u8, *const u8>) {
-        {
-            rt::temp!(t, String16);
-            StringUtil::from_utf8(t.p(), chars.data(), chars.size());
-            Self::add_string_to_parent(this, t.live());
-        }
+    pub unsafe fn handle_string8(&self, chars: span<u8>) {
+        rt::object!(String16, t = StringUtil::from_utf8(chars.data(), chars.size()));
+        self.add_string_to_parent(t);
     }
 
     #[inline]
-    pub unsafe fn handle_string16(this: *mut Self, chars: span<u16, *const u16>) {
-        {
-            rt::temp!(t, String16);
-            StringUtil::from_utf16_le(t.p(), chars.data(), chars.size());
-            Self::add_string_to_parent(this, t.live());
-        }
+    pub unsafe fn handle_string16(&self, chars: span<u16>) {
+        rt::object!(String16, t = StringUtil::from_utf16_le(chars.data(), chars.size()));
+        self.add_string_to_parent(t);
     }
 
     #[inline]
-    pub unsafe fn handle_binary(this: *mut Self, bytes: span<u8, *const u8>) {
-        Self::add_value_to_parent(
-            this,
-            unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(
-                &mut rt::scoped(BinaryValue::create(rt::scoped(Binary::from_span(bytes)).0)).0,
-            ),
-        );
+    pub unsafe fn handle_binary(&self, bytes: span<u8>) {
+        self.add_value_to_parent(unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(Ptr::to(
+            &mut rt::scoped(BinaryValue::create(rt::scoped(Binary::from_span(bytes)).0)).0,
+        )));
     }
 
     #[inline]
-    pub unsafe fn handle_double(this: *mut Self, value: f64) {
-        Self::add_value_to_parent(
-            this,
-            unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(
-                &mut rt::scoped(FundamentalValue::create_f64(value)).0,
-            ),
-        );
+    pub unsafe fn handle_double(&self, value: f64) {
+        self.add_value_to_parent(unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(Ptr::to(
+            &mut rt::scoped(FundamentalValue::create_f64(value)).0,
+        )));
     }
 
     #[inline]
-    pub unsafe fn handle_int32(this: *mut Self, value: i32) {
-        Self::add_value_to_parent(
-            this,
-            unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(
-                &mut rt::scoped(FundamentalValue::create_i32(value)).0,
-            ),
-        );
+    pub unsafe fn handle_int32(&self, value: i32) {
+        self.add_value_to_parent(unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(Ptr::to(
+            &mut rt::scoped(FundamentalValue::create_i32(value)).0,
+        )));
     }
 
     #[inline]
-    pub unsafe fn handle_bool(this: *mut Self, value: bool) {
-        Self::add_value_to_parent(
-            this,
-            unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(
-                &mut rt::scoped(FundamentalValue::create(value)).0,
-            ),
-        );
+    pub unsafe fn handle_bool(&self, value: bool) {
+        self.add_value_to_parent(unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(Ptr::to(
+            &mut rt::scoped(FundamentalValue::create(value)).0,
+        )));
     }
 
     #[inline]
-    pub unsafe fn handle_null(this: *mut Self) { Self::add_value_to_parent(this, Value::null()); }
+    pub unsafe fn handle_null(&self) { self.add_value_to_parent(Value::null()); }
 
     #[inline]
-    pub unsafe fn handle_error(this: *mut Self, error: Status) { (*this).status = error; }
+    pub unsafe fn handle_error(&self, error: Status) { self.m().status = error; }
 
     ///
     /// Adding strings and values to the parent value.
     /// Strings are handled separately because they can be keys for
     /// dictionary values.
     #[inline]
-    pub unsafe fn add_string_to_parent(this: *mut Self, str_: *mut String16) {
-        if !(*this).status.ok() {
+    pub unsafe fn add_string_to_parent(&self, str_: Ptr<String16>) {
+        if !self.status.ok() {
             return;
         }
-        if !(*this).root.to_bool() {
-            rt::dcheck!(!(*this).key_is_pending);
-            unique_ptr::assign(&raw mut (*this).root, &mut rt::scoped(StringValue::create(str_)).0);
-        } else if (*vector::back_mut(&raw mut (*this).stack)).is_dict {
+        if !self.root.to_bool() {
+            rt::dcheck!(!self.key_is_pending);
+            self.root.assign(Ptr::to(&mut rt::scoped(StringValue::create(str_)).0));
+        } else if self.stack.back_mut().is_dict {
             // If we already have a pending key, then this is the value of the
             // key/value pair. Otherwise, it's the new pending key.
-            if (*this).key_is_pending {
-                DictionaryValue::set_string(
-                    (*vector::back_mut(&raw mut (*this).stack)).dict,
-                    &raw const (*this).pending_key,
-                    str_,
-                );
-                (*this).key_is_pending = false;
+            if self.key_is_pending {
+                self.stack.back_mut().dict.set_string(self.pending_key.p(), str_);
+                self.m().key_is_pending = false;
             } else {
-                String16::assign_move(&raw mut (*this).pending_key, str_);
-                (*this).key_is_pending = true;
+                self.pending_key.assign_move(str_);
+                self.m().key_is_pending = true;
             }
         } else {
             // Top of the stack is a list.
-            rt::dcheck!(!(*this).key_is_pending);
-            ListValue::push_value(
-                *(*vector::back_mut(&raw mut (*this).stack)).list(),
-                unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(
-                    &mut rt::scoped(StringValue::create(str_)).0,
-                ),
-            );
+            rt::dcheck!(!self.key_is_pending);
+            (*self.stack.back_mut().list()).push_value(unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(
+                Ptr::to(&mut rt::scoped(StringValue::create(str_)).0),
+            ));
         }
     }
 
     #[inline]
-    pub unsafe fn add_value_to_parent(this: *mut Self, mut value: unique_ptr<Value, default_delete<Value>>) {
-        let _value = rt::guard(&raw mut value);
-        if !(*this).status.ok() {
+    pub unsafe fn add_value_to_parent(&self, mut value: unique_ptr<Value, default_delete<Value>>) {
+        let _value = rt::guard(value.p());
+        if !self.status.ok() {
             return;
         }
-        if !(*this).root.to_bool() {
-            rt::dcheck!(!(*this).key_is_pending);
-            unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).root, &raw mut value);
-        } else if (*vector::back_mut(&raw mut (*this).stack)).is_dict {
-            rt::dcheck!((*this).key_is_pending);
-            DictionaryValue::set_value(
-                (*vector::back_mut(&raw mut (*this).stack)).dict,
-                &raw const (*this).pending_key,
-                unique_ptr::new_move(&raw mut value),
-            );
-            (*this).key_is_pending = false;
+        if !self.root.to_bool() {
+            rt::dcheck!(!self.key_is_pending);
+            self.root.assign_move::<(), (), ()>(value.p());
+        } else if self.stack.back_mut().is_dict {
+            rt::dcheck!(self.key_is_pending);
+            self.stack.back_mut().dict.set_value(self.pending_key.p(), unique_ptr::new_move(value.p()));
+            self.m().key_is_pending = false;
         } else {
             // Top of the stack is a list.
-            rt::dcheck!(!(*this).key_is_pending);
-            ListValue::push_value(
-                *(*vector::back_mut(&raw mut (*this).stack)).list(),
-                unique_ptr::new_move(&raw mut value),
-            );
+            rt::dcheck!(!self.key_is_pending);
+            (*self.stack.back_mut().list()).push_value(unique_ptr::new_move(value.p()));
         }
     }
 }
@@ -875,9 +831,9 @@ pub struct ValueParserHandlerVtable {
     pub handle_map_end: unsafe fn(*mut ValueParserHandler),
     pub handle_array_begin: unsafe fn(*mut ValueParserHandler),
     pub handle_array_end: unsafe fn(*mut ValueParserHandler),
-    pub handle_string8: unsafe fn(*mut ValueParserHandler, span<u8, *const u8>),
-    pub handle_string16: unsafe fn(*mut ValueParserHandler, span<u16, *const u16>),
-    pub handle_binary: unsafe fn(*mut ValueParserHandler, span<u8, *const u8>),
+    pub handle_string8: unsafe fn(*mut ValueParserHandler, span<u8>),
+    pub handle_string16: unsafe fn(*mut ValueParserHandler, span<u16>),
+    pub handle_binary: unsafe fn(*mut ValueParserHandler, span<u8>),
     pub handle_double: unsafe fn(*mut ValueParserHandler, f64),
     pub handle_int32: unsafe fn(*mut ValueParserHandler, i32),
     pub handle_bool: unsafe fn(*mut ValueParserHandler, bool),
@@ -887,7 +843,7 @@ pub struct ValueParserHandlerVtable {
 
 impl rt::Destroy for ValueParserHandler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ValueParserHandler) { ValueParserHandler::destroy(this) }
+    unsafe fn destroy(this: *mut ValueParserHandler) { ValueParserHandler::destroy(&*this) }
 }
 
 pub static VALUE_PARSER_HANDLER_VTABLE: rt::Const<(rt::VTable<ValueParserHandlerVtable>,)> =
@@ -895,161 +851,161 @@ pub static VALUE_PARSER_HANDLER_VTABLE: rt::Const<(rt::VTable<ValueParserHandler
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ValueParserHandlerVtable {
-            destroy: ValueParserHandler::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ValueParserHandler::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            handle_map_begin: ValueParserHandler::handle_map_begin,
-            handle_map_end: ValueParserHandler::handle_map_end,
-            handle_array_begin: ValueParserHandler::handle_array_begin,
-            handle_array_end: ValueParserHandler::handle_array_end,
-            handle_string8: ValueParserHandler::handle_string8,
-            handle_string16: ValueParserHandler::handle_string16,
-            handle_binary: ValueParserHandler::handle_binary,
-            handle_double: ValueParserHandler::handle_double,
-            handle_int32: ValueParserHandler::handle_int32,
-            handle_bool: ValueParserHandler::handle_bool,
-            handle_null: ValueParserHandler::handle_null,
-            handle_error: ValueParserHandler::handle_error,
+            handle_map_begin: |p0| unsafe { (*p0).handle_map_begin() },
+            handle_map_end: |p0| unsafe { (*p0).handle_map_end() },
+            handle_array_begin: |p0| unsafe { (*p0).handle_array_begin() },
+            handle_array_end: |p0| unsafe { (*p0).handle_array_end() },
+            handle_string8: |p0, p1| unsafe { (*p0).handle_string8(p1) },
+            handle_string16: |p0, p1| unsafe { (*p0).handle_string16(p1) },
+            handle_binary: |p0, p1| unsafe { (*p0).handle_binary(p1) },
+            handle_double: |p0, p1| unsafe { (*p0).handle_double(p1) },
+            handle_int32: |p0, p1| unsafe { (*p0).handle_int32(p1) },
+            handle_bool: |p0, p1| unsafe { (*p0).handle_bool(p1) },
+            handle_null: |p0| unsafe { (*p0).handle_null() },
+            handle_error: |p0, p1| unsafe { (*p0).handle_error(p1) },
         },
     },));
 
-rt::forward!(ContainerState as NewWithZone<*mut DictionaryValue, (), false, (), (), false>: new(dict: *mut DictionaryValue) -> Self = Self::new);
-rt::forward!(ContainerState as NewWithZone<*mut ListValue, (), false, (), (), false>: new(list: *mut ListValue) -> Self = Self::from_list_value);
+rt::forward!(ContainerState as NewWithZone<Ptr<DictionaryValue>, false, (), (), (), false>: new(dict: Ptr<DictionaryValue>) -> Self = Self::new);
+rt::forward!(ContainerState as NewWithZone<Ptr<ListValue>, false, (), (), (), false>: new(list: Ptr<ListValue>) -> Self = Self::from_list_value);
 
 impl Value {
-    pub unsafe fn parse_binary(data: *const u8, size: usize) -> unique_ptr<Self, default_delete<Self>> {
+    pub unsafe fn parse_binary(data: Ptr<u8>, size: usize) -> unique_ptr<Self, default_delete<Self>> {
         rt::scoped!(ValueParserHandler, handler = ValueParserHandler::new());
-        parse_cbor(span::<u8, *const u8>::with_first(data, size), &raw mut handler as *mut ParserHandler);
+        parse_cbor(span::with_first(data, size), handler.p().cast());
         // TODO(johannes): We have decent error info in handler.status(); provide
         // a richer interface that makes this available to client code.
-        if ValueParserHandler::status(&raw const handler).ok() {
-            return ValueParserHandler::release_root(&raw mut handler);
+        if handler.status().ok() {
+            return handler.release_root();
         }
-        unique_ptr::from_mutrtcvoid(ptr::null_mut())
+        unique_ptr::from_ptrrtcvoid(Ptr::null())
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_as_boolean(this: *const Self, p1: *mut bool) -> bool {
-        ((**(this as *const *const ValueVtable)).as_boolean)(this, p1)
+    pub unsafe fn dyn_as_boolean(&self, p1: Ptr<bool>) -> bool {
+        ((*self.p().cast::<Ptr<ValueVtable>>()).as_boolean)(self.p().raw(), p1.raw())
     }
 
-    pub unsafe fn as_boolean(this: *const Self, p1: *mut bool) -> bool { false }
+    pub unsafe fn as_boolean(&self, p1: Ptr<bool>) -> bool { false }
 
     #[inline(always)]
-    pub unsafe fn dyn_as_double(this: *const Self, p1: *mut f64) -> bool {
-        ((**(this as *const *const ValueVtable)).as_double)(this, p1)
+    pub unsafe fn dyn_as_double(&self, p1: Ptr<f64>) -> bool {
+        ((*self.p().cast::<Ptr<ValueVtable>>()).as_double)(self.p().raw(), p1.raw())
     }
 
-    pub unsafe fn as_double(this: *const Self, p1: *mut f64) -> bool { false }
+    pub unsafe fn as_double(&self, p1: Ptr<f64>) -> bool { false }
 
     #[inline(always)]
-    pub unsafe fn dyn_as_integer(this: *const Self, p1: *mut i32) -> bool {
-        ((**(this as *const *const ValueVtable)).as_integer)(this, p1)
+    pub unsafe fn dyn_as_integer(&self, p1: Ptr<i32>) -> bool {
+        ((*self.p().cast::<Ptr<ValueVtable>>()).as_integer)(self.p().raw(), p1.raw())
     }
 
-    pub unsafe fn as_integer(this: *const Self, p1: *mut i32) -> bool { false }
+    pub unsafe fn as_integer(&self, p1: Ptr<i32>) -> bool { false }
 
     #[inline(always)]
-    pub unsafe fn dyn_as_string(this: *const Self, p1: *mut String16) -> bool {
-        ((**(this as *const *const ValueVtable)).as_string)(this, p1)
+    pub unsafe fn dyn_as_string(&self, p1: Ptr<String16>) -> bool {
+        ((*self.p().cast::<Ptr<ValueVtable>>()).as_string)(self.p().raw(), p1.raw())
     }
 
-    pub unsafe fn as_string(this: *const Self, p1: *mut String16) -> bool { false }
+    pub unsafe fn as_string(&self, p1: Ptr<String16>) -> bool { false }
 
-    pub unsafe fn as_binary(this: *const Self, p1: *mut Binary) -> bool { false }
+    pub unsafe fn as_binary(&self, p1: Ptr<Binary>) -> bool { false }
 
     #[inline(always)]
-    pub unsafe fn dyn_append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
-        ((**(this as *const *const ValueVtable)).append_serialized)(this, bytes)
+    pub unsafe fn dyn_append_serialized(&self, bytes: Ptr<vector<u8, allocator<u8>>>) {
+        ((*self.p().cast::<Ptr<ValueVtable>>()).append_serialized)(self.p().raw(), bytes.raw())
     }
 
-    pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
-        rt::dcheck!(matches!((*this).m_type, ValueType::TypeNull));
-        vector::push_back(bytes, encode_null());
+    pub unsafe fn append_serialized(&self, bytes: Ptr<vector<u8, allocator<u8>>>) {
+        rt::dcheck!(matches!(self.m_type, ValueType::TypeNull));
+        bytes.push_back_move(encode_null());
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_clone(this: *const Self) -> unique_ptr<Self, default_delete<Self>> {
-        ((**(this as *const *const ValueVtable)).clone)(this)
+    pub unsafe fn dyn_clone(&self) -> unique_ptr<Self, default_delete<Self>> {
+        ((*self.p().cast::<Ptr<ValueVtable>>()).clone)(self.p().raw())
     }
 
-    pub unsafe fn clone(this: *const Self) -> unique_ptr<Self, default_delete<Self>> { Self::null() }
+    pub unsafe fn clone(&self) -> unique_ptr<Self, default_delete<Self>> { Self::null() }
 }
 
 impl FundamentalValue {
-    pub unsafe fn as_boolean(this: *const Self, output: *mut bool) -> bool {
-        if !matches!(Value::type_(this as *const Value), ValueType::TypeBoolean) {
+    pub unsafe fn as_boolean(&self, output: Ptr<bool>) -> bool {
+        if !matches!(self.type_(), ValueType::TypeBoolean) {
             return false;
         }
-        *output = *(*this).m_bool_value();
+        *output.m() = *self.m_bool_value();
         true
     }
 
-    pub unsafe fn as_double(this: *const Self, output: *mut f64) -> bool {
-        if matches!(Value::type_(this as *const Value), ValueType::TypeDouble) {
-            *output = (*this).m_double_value;
+    pub unsafe fn as_double(&self, output: Ptr<f64>) -> bool {
+        if matches!(self.type_(), ValueType::TypeDouble) {
+            *output.m() = self.m_double_value;
             return true;
         }
-        if matches!(Value::type_(this as *const Value), ValueType::TypeInteger) {
-            *output = *(*this).m_integer_value() as f64;
+        if matches!(self.type_(), ValueType::TypeInteger) {
+            *output.m() = *self.m_integer_value() as f64;
             return true;
         }
         false
     }
 
-    pub unsafe fn as_integer(this: *const Self, output: *mut i32) -> bool {
-        if !matches!(Value::type_(this as *const Value), ValueType::TypeInteger) {
+    pub unsafe fn as_integer(&self, output: Ptr<i32>) -> bool {
+        if !matches!(self.type_(), ValueType::TypeInteger) {
             return false;
         }
-        *output = *(*this).m_integer_value();
+        *output.m() = *self.m_integer_value();
         true
     }
 
-    pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
-        match Value::type_(this as *const Value) {
+    pub unsafe fn append_serialized(&self, bytes: Ptr<vector<u8, allocator<u8>>>) {
+        match self.type_() {
             ValueType::TypeDouble => {
-                encode_double((*this).m_double_value, bytes);
+                encode_double(self.m_double_value, bytes);
             }
             ValueType::TypeInteger => {
-                encode_int32(*(*this).m_integer_value(), bytes);
+                encode_int32(*self.m_integer_value(), bytes);
             }
             ValueType::TypeBoolean => {
-                vector::push_back(bytes, if *(*this).m_bool_value() { encode_true() } else { encode_false() });
+                bytes.push_back_move(if *self.m_bool_value() { encode_true() } else { encode_false() });
             }
             // DCHECK(false);
             _ => {}
         }
     }
 
-    pub unsafe fn clone(this: *const Self) -> unique_ptr<Value, default_delete<Value>> {
-        match Value::type_(this as *const Value) {
+    pub unsafe fn clone(&self) -> unique_ptr<Value, default_delete<Value>> {
+        match self.type_() {
             ValueType::TypeDouble => {
-                return unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(
-                    &mut rt::scoped(Self::create_f64((*this).m_double_value)).0,
-                );
+                return unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(Ptr::to(
+                    &mut rt::scoped(Self::create_f64(self.m_double_value)).0,
+                ));
             }
             ValueType::TypeInteger => {
-                return unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(
-                    &mut rt::scoped(Self::create_i32(*(*this).m_integer_value())).0,
-                );
+                return unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(Ptr::to(
+                    &mut rt::scoped(Self::create_i32(*self.m_integer_value())).0,
+                ));
             }
             ValueType::TypeBoolean => {
-                return unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(
-                    &mut rt::scoped(Self::create(*(*this).m_bool_value())).0,
-                );
+                return unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(Ptr::to(
+                    &mut rt::scoped(Self::create(*self.m_bool_value())).0,
+                ));
             }
             // DCHECK(false);
             _ => {}
         }
-        unique_ptr::from_mutrtcvoid(ptr::null_mut())
+        unique_ptr::from_ptrrtcvoid(Ptr::null())
     }
 }
 
 impl StringValue {
-    pub unsafe fn as_string(this: *const Self, output: *mut String16) -> bool {
-        String16::assign(output, &raw const (*this).m_string_value);
+    pub unsafe fn as_string(&self, output: Ptr<String16>) -> bool {
+        output.assign(self.m_string_value.p());
         true
     }
 }
@@ -1063,306 +1019,267 @@ impl StringValue {
 /// - Select a format that's cheap to convert to. E.g., we don't
 ///   have LATIN1 on the wire, so we call encode_from_latin1 which
 ///   transcodes to UTF8 if needed.
-pub unsafe fn encode_string(s: *const String16, out: *mut vector<u8, allocator<u8>>) {
+pub unsafe fn encode_string(s: Ptr<String16>, out: Ptr<vector<u8, allocator<u8>>>) {
     if StringUtil::character_count(s) == 0 {
-        encode_string8(span::<u8, *const u8>::new(), out); // Empty string.
+        encode_string8(span::new(), out); // Empty string.
     } else if !StringUtil::characters_latin1(s).is_null() {
-        encode_from_latin1(
-            span::<u8, *const u8>::with_first(StringUtil::characters_latin1(s), StringUtil::character_count(s)),
-            out,
-        );
+        encode_from_latin1(span::with_first(StringUtil::characters_latin1(s), StringUtil::character_count(s)), out);
     } else if !StringUtil::characters_utf16(s).is_null() {
-        encode_from_utf16(
-            span::<u16, *const u16>::with_first(StringUtil::characters_utf16(s), StringUtil::character_count(s)),
-            out,
-        );
+        encode_from_utf16(span::with_first(StringUtil::characters_utf16(s), StringUtil::character_count(s)), out);
     } else if !StringUtil::characters_utf8(s).is_null() {
-        encode_string8(
-            span::<u8, *const u8>::with_first(StringUtil::characters_utf8(s), StringUtil::character_count(s)),
-            out,
-        );
+        encode_string8(span::with_first(StringUtil::characters_utf8(s), StringUtil::character_count(s)), out);
     }
 }
 
 impl StringValue {
-    pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
-        encode_string(&raw const (*this).m_string_value, bytes);
+    pub unsafe fn append_serialized(&self, bytes: Ptr<vector<u8, allocator<u8>>>) {
+        encode_string(self.m_string_value.p(), bytes);
     }
 
-    pub unsafe fn clone(this: *const Self) -> unique_ptr<Value, default_delete<Value>> {
-        unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(
-            &mut rt::scoped(Self::create(&raw const (*this).m_string_value)).0,
-        )
+    pub unsafe fn clone(&self) -> unique_ptr<Value, default_delete<Value>> {
+        unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(Ptr::to(
+            &mut rt::scoped(Self::create(self.m_string_value.p())).0,
+        ))
     }
 }
 
 impl BinaryValue {
-    pub unsafe fn as_binary(this: *const Self, output: *mut Binary) -> bool {
-        Binary::assign(output, (*this).m_binary_value);
+    pub unsafe fn as_binary(&self, output: Ptr<Binary>) -> bool {
+        output.assign(self.m_binary_value);
         true
     }
 
-    pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
-        encode_binary(
-            span::<u8, *const u8>::with_first((*this).m_binary_value.data(), (*this).m_binary_value.size()),
-            bytes,
-        );
+    pub unsafe fn append_serialized(&self, bytes: Ptr<vector<u8, allocator<u8>>>) {
+        encode_binary(span::with_first(self.m_binary_value.data(), self.m_binary_value.size()), bytes);
     }
 
-    pub unsafe fn clone(this: *const Self) -> unique_ptr<Value, default_delete<Value>> {
-        unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(
-            &mut rt::scoped(Self::create((*this).m_binary_value)).0,
-        )
+    pub unsafe fn clone(&self) -> unique_ptr<Value, default_delete<Value>> {
+        unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(Ptr::to(
+            &mut rt::scoped(Self::create(self.m_binary_value)).0,
+        ))
     }
 }
 
 impl DictionaryValue {
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(DICTIONARY_VALUE_VTABLE);
-        vector::destroy_2(&raw mut (*this).m_order);
-        UnorderedMapValueUniquePtr::destroy_6(&raw mut (*this).m_data);
-        Value::destroy(this as *mut Value);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(DICTIONARY_VALUE_VTABLE));
+        self.m_order.destroy_2();
+        self.m_data.destroy();
+        Value::destroy(self);
     }
 
-    pub unsafe fn set_boolean(this: *mut Self, name: *const String16, value: bool) {
-        Self::set_value(
-            this,
+    pub unsafe fn set_boolean(&self, name: Ptr<String16>, value: bool) {
+        self.set_value(
             name,
-            unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(
+            unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(Ptr::to(
                 &mut rt::scoped(FundamentalValue::create(value)).0,
-            ),
+            )),
         );
     }
 
-    pub unsafe fn set_integer(this: *mut Self, name: *const String16, value: i32) {
-        Self::set_value(
-            this,
+    pub unsafe fn set_integer(&self, name: Ptr<String16>, value: i32) {
+        self.set_value(
             name,
-            unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(
+            unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(Ptr::to(
                 &mut rt::scoped(FundamentalValue::create_i32(value)).0,
-            ),
+            )),
         );
     }
 
-    pub unsafe fn set_double(this: *mut Self, name: *const String16, value: f64) {
-        Self::set_value(
-            this,
+    pub unsafe fn set_double(&self, name: Ptr<String16>, value: f64) {
+        self.set_value(
             name,
-            unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(
+            unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(Ptr::to(
                 &mut rt::scoped(FundamentalValue::create_f64(value)).0,
-            ),
+            )),
         );
     }
 
-    pub unsafe fn set_string(this: *mut Self, name: *const String16, value: *const String16) {
-        Self::set_value(
-            this,
+    pub unsafe fn set_string(&self, name: Ptr<String16>, value: Ptr<String16>) {
+        self.set_value(
             name,
-            unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(&mut rt::scoped(StringValue::create(value)).0),
+            unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(Ptr::to(
+                &mut rt::scoped(StringValue::create(value)).0,
+            )),
         );
     }
 
-    pub unsafe fn set_value(
-        this: *mut Self,
-        name: *const String16,
-        mut value: unique_ptr<Value, default_delete<Value>>,
-    ) {
-        let _value = rt::guard(&raw mut value);
-        Self::set_value_(this, name, &raw mut value);
+    pub unsafe fn set_value(&self, name: Ptr<String16>, mut value: unique_ptr<Value, default_delete<Value>>) {
+        let _value = rt::guard(value.p());
+        self.set_value_(name, value.p());
     }
 
-    pub unsafe fn set_object(
-        this: *mut Self,
-        name: *const String16,
-        mut value: unique_ptr<Self, default_delete<Self>>,
-    ) {
-        let _value = rt::guard(&raw mut value);
-        Self::set(this, name, &raw mut value);
+    pub unsafe fn set_object(&self, name: Ptr<String16>, mut value: unique_ptr<Self, default_delete<Self>>) {
+        let _value = rt::guard(value.p());
+        self.set(name, value.p());
     }
 
-    pub unsafe fn set_array(
-        this: *mut Self,
-        name: *const String16,
-        mut value: unique_ptr<ListValue, default_delete<ListValue>>,
-    ) {
-        let _value = rt::guard(&raw mut value);
-        Self::set(this, name, &raw mut value);
+    pub unsafe fn set_array(&self, name: Ptr<String16>, mut value: unique_ptr<ListValue, default_delete<ListValue>>) {
+        let _value = rt::guard(value.p());
+        self.set(name, value.p());
     }
 
-    pub unsafe fn get_boolean(this: *const Self, name: *const String16, output: *mut bool) -> bool {
-        let value = Self::get(this, name);
+    pub unsafe fn get_boolean(&self, name: Ptr<String16>, output: Ptr<bool>) -> bool {
+        let value = self.get(name);
         if value.is_null() {
             return false;
         }
-        Value::dyn_as_boolean(value, output)
+        value.dyn_as_boolean(output)
     }
 
-    pub unsafe fn get_integer(this: *const Self, name: *const String16, output: *mut i32) -> bool {
-        let value = Self::get(this, name);
+    pub unsafe fn get_integer(&self, name: Ptr<String16>, output: Ptr<i32>) -> bool {
+        let value = self.get(name);
         if value.is_null() {
             return false;
         }
-        Value::dyn_as_integer(value, output)
+        value.dyn_as_integer(output)
     }
 
-    pub unsafe fn get_double(this: *const Self, name: *const String16, output: *mut f64) -> bool {
-        let value = Self::get(this, name);
+    pub unsafe fn get_double(&self, name: Ptr<String16>, output: Ptr<f64>) -> bool {
+        let value = self.get(name);
         if value.is_null() {
             return false;
         }
-        Value::dyn_as_double(value, output)
+        value.dyn_as_double(output)
     }
 
-    pub unsafe fn get_string(this: *const Self, name: *const String16, output: *mut String16) -> bool {
-        let value = Self::get(this, name);
+    pub unsafe fn get_string(&self, name: Ptr<String16>, output: Ptr<String16>) -> bool {
+        let value = self.get(name);
         if value.is_null() {
             return false;
         }
-        Value::dyn_as_string(value, output)
+        value.dyn_as_string(output)
     }
 
-    pub unsafe fn get_object(this: *const Self, name: *const String16) -> *mut Self {
-        Self::cast(Self::get(this, name))
-    }
+    pub unsafe fn get_object(&self, name: Ptr<String16>) -> Ptr<Self> { Self::cast(self.get(name)) }
 
-    pub unsafe fn get_array(this: *const Self, name: *const String16) -> *mut ListValue {
-        ListValue::cast(Self::get(this, name))
-    }
+    pub unsafe fn get_array(&self, name: Ptr<String16>) -> Ptr<ListValue> { ListValue::cast(self.get(name)) }
 
-    pub unsafe fn get(this: *const Self, name: *const String16) -> *mut Value {
-        let it = UnorderedMapValueUniquePtr::find_3(&raw const (*this).m_data, name);
-        if eq_hash_const_iterator(it, UnorderedMapValueUniquePtr::end(&raw const (*this).m_data)) {
-            return ptr::null_mut();
+    pub unsafe fn get(&self, name: Ptr<String16>) -> Ptr<Value> {
+        let it = self.m_data.find_3(name);
+        if eq_hash_const_iterator(it, self.m_data.end()) {
+            return Ptr::null();
         }
-        (*it.arrow()).second.get()
+        it.second.get()
     }
 
-    pub unsafe fn at(ret: *mut pair<String16, *mut Value>, this: *const Self, index: usize) {
-        rt::scoped!(String16, key = String16::new_copy(vector::index(&raw const (*this).m_order, index)));
-        make_pair_3(
+    pub unsafe fn at(&self, ret: Ptr<pair<String16, Ptr<Value>>>, index: usize) {
+        rt::scoped!(String16, key = String16::new_copy(self.m_order.index(index)));
+        make_pair_2::<Ptr<String16>, Ptr<Value>, _, _, _>(
             ret,
-            &raw const key,
-            &mut (*UnorderedMapValueUniquePtr::find_3(&raw const (*this).m_data, &raw const key).arrow()).second.get(),
+            key.p(),
+            Ptr::to(&mut self.m_data.find_3(key.p()).second.get()),
         );
     }
 
-    pub unsafe fn boolean_property(this: *const Self, name: *const String16, default_value: bool) -> bool {
+    pub unsafe fn boolean_property(&self, name: Ptr<String16>, default_value: bool) -> bool {
         let mut result = default_value;
-        Self::get_boolean(this, name, &raw mut result);
+        self.get_boolean(name, result.p());
         result
     }
 
-    pub unsafe fn integer_property(this: *const Self, name: *const String16, default_value: i32) -> i32 {
+    pub unsafe fn integer_property(&self, name: Ptr<String16>, default_value: i32) -> i32 {
         let mut result = default_value;
-        Self::get_integer(this, name, &raw mut result);
+        self.get_integer(name, result.p());
         result
     }
 
-    pub unsafe fn double_property(this: *const Self, name: *const String16, default_value: f64) -> f64 {
+    pub unsafe fn double_property(&self, name: Ptr<String16>, default_value: f64) -> f64 {
         let mut result = default_value;
-        Self::get_double(this, name, &raw mut result);
+        self.get_double(name, result.p());
         result
     }
 
-    pub unsafe fn remove(this: *mut Self, name: *const String16) {
-        UnorderedMapValueUniquePtr::erase_value_3(&raw mut (*this).m_data, name);
-        erase(&raw mut (*this).m_order, name);
+    pub unsafe fn remove(&self, name: Ptr<String16>) {
+        self.m_data.erase_value_3(name);
+        erase_2::<String16, String16>(self.m_order.p(), name);
     }
 
-    pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
-        let mut encoder = EnvelopeEncoder::new();
-        EnvelopeEncoder::encode_start(&raw mut encoder, bytes);
-        vector::push_back(bytes, encode_indefinite_length_map_start());
+    pub unsafe fn append_serialized(&self, bytes: Ptr<vector<u8, allocator<u8>>>) {
+        let encoder = EnvelopeEncoder::new();
+        encoder.encode_start(bytes);
+        bytes.push_back_move(encode_indefinite_length_map_start());
         let mut i: usize = 0;
-        while i < vector::size(&raw const (*this).m_order) {
-            let key = vector::index(&raw const (*this).m_order, i);
-            let value = UnorderedMapValueUniquePtr::find_3(&raw const (*this).m_data, key);
+        while i < self.m_order.size() {
+            let key = self.m_order.index(i);
+            let value = self.m_data.find_3(key);
             // DCHECK(value != m_data.cend() && value->second);
             encode_string(key, bytes);
-            Value::dyn_append_serialized((*value.arrow()).second.arrow(), bytes);
+            value.second.dyn_append_serialized(bytes);
             i += 1;
         }
-        vector::push_back(bytes, encode_stop());
-        EnvelopeEncoder::encode_stop(&raw mut encoder, bytes);
+        bytes.push_back_move(encode_stop());
+        encoder.encode_stop(bytes);
     }
 
-    pub unsafe fn clone(this: *const Self) -> unique_ptr<Value, default_delete<Value>> {
+    pub unsafe fn clone(&self) -> unique_ptr<Value, default_delete<Value>> {
         rt::scoped!(unique_ptr<Self, default_delete<Self>>, result = Self::create());
         let mut i: usize = 0;
-        while i < vector::size(&raw const (*this).m_order) {
+        while i < self.m_order.size() {
             {
-                rt::scoped!(String16, key = String16::new_copy(vector::index(&raw const (*this).m_order, i)));
-                let value = UnorderedMapValueUniquePtr::find_3(&raw const (*this).m_data, &raw const key);
+                rt::scoped!(String16, key = String16::new_copy(self.m_order.index(i)));
+                let value = self.m_data.find_3(key.p());
                 // DCHECK(value != m_data.cend() && value->second);
-                Self::set_value(result.arrow(), &raw const key, Value::dyn_clone((*value.arrow()).second.arrow()));
+                result.set_value(key.p(), (*value.second).dyn_clone());
             }
             i += 1;
         }
-        unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(&raw mut result)
+        unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(result.p())
     }
 
-    pub unsafe fn construct(this: *mut Self) {
-        *(this as *mut Value) = Value::with_type(ValueType::TypeObject);
-        (*this).base.base.vptr = rt::table!(DICTIONARY_VALUE_VTABLE);
-        (*this).m_data = UnorderedMapValueUniquePtr::new();
-        (*this).m_order = vector::new();
+    pub unsafe fn construct(&self) {
+        *self.p().cast::<Value>().m() = Value::with_type(ValueType::TypeObject);
+        self.m().vptr = Ptr::new(rt::table!(DICTIONARY_VALUE_VTABLE));
+        self.m().m_data = UnorderedMapValueUniquePtr::new();
+        self.m().m_order = vector::<String16, allocator<String16>>::new();
     }
 }
 
 impl ListValue {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ListValueVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ListValueVtable>>()).delete)(self.p().raw()) }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(LIST_VALUE_VTABLE);
-        VectorValueUniquePtr::destroy_2(&raw mut (*this).m_data);
-        Value::destroy(this as *mut Value);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(LIST_VALUE_VTABLE));
+        self.m_data.destroy_2();
+        Value::destroy(self);
     }
-}
 
-rt::forward!(ListValue as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl ListValue {
-    pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
-        let mut encoder = EnvelopeEncoder::new();
-        EnvelopeEncoder::encode_start(&raw mut encoder, bytes);
-        vector::push_back(bytes, encode_indefinite_length_array_start());
+    pub unsafe fn append_serialized(&self, bytes: Ptr<vector<u8, allocator<u8>>>) {
+        let encoder = EnvelopeEncoder::new();
+        encoder.encode_start(bytes);
+        bytes.push_back_move(encode_indefinite_length_array_start());
         let mut i: usize = 0;
-        while i < VectorValueUniquePtr::size(&raw const (*this).m_data) {
-            Value::dyn_append_serialized((*VectorValueUniquePtr::index(&raw const (*this).m_data, i)).arrow(), bytes);
+        while i < self.m_data.size() {
+            self.m_data.index(i).dyn_append_serialized(bytes);
             i += 1;
         }
-        vector::push_back(bytes, encode_stop());
-        EnvelopeEncoder::encode_stop(&raw mut encoder, bytes);
+        bytes.push_back_move(encode_stop());
+        encoder.encode_stop(bytes);
     }
 
-    pub unsafe fn clone(this: *const Self) -> unique_ptr<Value, default_delete<Value>> {
+    pub unsafe fn clone(&self) -> unique_ptr<Value, default_delete<Value>> {
         rt::scoped!(unique_ptr<Self, default_delete<Self>>, result = Self::create());
-        for value in rt::each(
-            VectorValueUniquePtr::begin(&raw const (*this).m_data).__i,
-            VectorValueUniquePtr::end(&raw const (*this).m_data).__i,
-        ) {
-            Self::push_value(result.arrow(), Value::dyn_clone((*value).arrow()));
+        for value in rt::each(self.m_data.begin().__i, self.m_data.end().__i) {
+            result.push_value((*value).dyn_clone());
         }
-        unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(&raw mut result)
+        unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(result.p())
     }
 
-    pub unsafe fn construct(this: *mut Self) {
-        *(this as *mut Value) = Value::with_type(ValueType::TypeArray);
-        (*this).base.base.vptr = rt::table!(LIST_VALUE_VTABLE);
-        (*this).m_data = VectorValueUniquePtr::new();
+    pub unsafe fn construct(&self) {
+        *self.p().cast::<Value>().m() = Value::with_type(ValueType::TypeArray);
+        self.m().vptr = Ptr::new(rt::table!(LIST_VALUE_VTABLE));
+        self.m().m_data = VectorValueUniquePtr::new();
     }
 
-    pub unsafe fn push_value(this: *mut Self, mut value: unique_ptr<Value, default_delete<Value>>) {
-        let _value = rt::guard(&raw mut value);
+    pub unsafe fn push_value(&self, mut value: unique_ptr<Value, default_delete<Value>>) {
+        let _value = rt::guard(value.p());
         // DCHECK(value);
-        VectorValueUniquePtr::push_back_move(&raw mut (*this).m_data, &raw mut value);
+        self.m_data.push_back(value.p());
     }
 
     // DCHECK_LT(index, m_data.size());
-    pub unsafe fn at(this: *mut Self, index: usize) -> *mut Value {
-        (*VectorValueUniquePtr::index_mut(&raw mut (*this).m_data, index)).get()
-    }
+    pub unsafe fn at(&self, index: usize) -> Ptr<Value> { self.m_data.index_mut(index).get() }
 }
 
 impl Object {
@@ -1374,182 +1291,158 @@ impl Object {
 
     // #include "Object.h"
 
-    pub unsafe fn from_value(value: *mut Value, errors: *mut ErrorSupport) -> unique_ptr<Self, default_delete<Self>> {
+    pub unsafe fn from_value(value: Ptr<Value>, errors: Ptr<ErrorSupport>) -> unique_ptr<Self, default_delete<Self>> {
         let mut dictionary = DictionaryValue::cast(value);
         if dictionary.is_null() {
-            ErrorSupport::add_error(errors, c"object expected".as_ptr());
-            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+            errors.add_error(c"object expected".p());
+            return unique_ptr::from_ptrrtcvoid(Ptr::null());
         }
-        dictionary = unique_ptr::release(&mut rt::scoped(DictionaryValue::clone(dictionary)).0) as *mut DictionaryValue;
-        let p = rt::operator_new(size_of::<Self>()) as *mut Self;
-        Self::construct(p, unique_ptr::with_ptr(dictionary));
+        dictionary = Ptr::to(&mut rt::scoped((*dictionary).clone()).0).release().cast();
+        let p = rt::operator_new(size_of::<Self>()).cast::<Self>();
+        p.construct(unique_ptr::with_ptr(dictionary));
         unique_ptr::with_ptr(p)
     }
 
     /// Implements Serializable.
-    pub unsafe fn append_serialized(this: *const Self, out: *mut vector<u8, allocator<u8>>) {
-        DictionaryValue::append_serialized((*this).m_object.arrow(), out);
+    pub unsafe fn append_serialized(&self, out: Ptr<vector<u8, allocator<u8>>>) {
+        self.m_object.append_serialized(out);
     }
 
-    pub unsafe fn to_value(this: *const Self) -> unique_ptr<DictionaryValue, default_delete<DictionaryValue>> {
-        DictionaryValue::cast_unique_ptr(DictionaryValue::clone((*this).m_object.arrow()))
+    pub unsafe fn to_value(&self) -> unique_ptr<DictionaryValue, default_delete<DictionaryValue>> {
+        DictionaryValue::cast_unique_ptr((*self.m_object.arrow().cast::<DictionaryValue>()).clone())
     }
 
-    pub unsafe fn clone(this: *const Self) -> unique_ptr<Self, default_delete<Self>> {
-        let p = rt::operator_new(size_of::<Self>()) as *mut Self;
-        Self::construct(p, DictionaryValue::cast_unique_ptr(DictionaryValue::clone((*this).m_object.arrow())));
+    pub unsafe fn clone(&self) -> unique_ptr<Self, default_delete<Self>> {
+        let p = rt::operator_new(size_of::<Self>()).cast::<Self>();
+        p.construct(DictionaryValue::cast_unique_ptr((*self.m_object.arrow().cast::<DictionaryValue>()).clone()));
         unique_ptr::with_ptr(p)
     }
 
-    pub unsafe fn construct(this: *mut Self, mut object: unique_ptr<DictionaryValue, default_delete<DictionaryValue>>) {
-        let _object = rt::guard(&raw mut object);
-        *(this as *mut Serializable) = Serializable::new();
-        (*this).base.vptr = rt::table!(OBJECT_VTABLE);
-        (*this).m_object = unique_ptr::new_move(&raw mut object);
+    pub unsafe fn construct(&self, mut object: unique_ptr<DictionaryValue, default_delete<DictionaryValue>>) {
+        let _object = rt::guard(object.p());
+        *self.p().cast::<Serializable>().m() = Serializable::new();
+        self.m().vptr = Ptr::new(rt::table!(OBJECT_VTABLE));
+        self.m().m_object = unique_ptr::new_move(object.p());
     }
-}
 
-rt::forward!(Object as ConstructWithImpl<unique_ptr<DictionaryValue, default_delete<DictionaryValue>>>: construct(this: *mut Self, object: unique_ptr<DictionaryValue, default_delete<DictionaryValue>>) = Self::construct);
-
-impl Object {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ObjectVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ObjectVtable>>()).delete)(self.p().raw()) }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(OBJECT_VTABLE);
-        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_object);
-        Serializable::destroy(this as *mut Serializable);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(OBJECT_VTABLE));
+        self.m_object.destroy::<(), (), (), ()>();
+        Serializable::destroy(self);
     }
 }
-
-rt::forward!(Object as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 // using v8_inspector::protocol::encode_string;
 
-pub unsafe fn read_value(state: *mut DeserializerState) -> unique_ptr<Value, default_delete<Value>> {
-    let tokenizer = DeserializerState::tokenizer(state);
-    match CBORTokenizer::token_tag(tokenizer) {
-        CBORTokenTag::TRUE_VALUE => unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(
+pub unsafe fn read_value(state: Ptr<DeserializerState>) -> unique_ptr<Value, default_delete<Value>> {
+    let tokenizer = state.tokenizer();
+    match tokenizer.token_tag() {
+        CBORTokenTag::TRUE_VALUE => unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(Ptr::to(
             &mut rt::scoped(FundamentalValue::create(true)).0,
-        ),
-        CBORTokenTag::FALSE_VALUE => unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(
+        )),
+        CBORTokenTag::FALSE_VALUE => unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(Ptr::to(
             &mut rt::scoped(FundamentalValue::create(false)).0,
-        ),
+        )),
         CBORTokenTag::NULL_VALUE => Value::null(),
-        CBORTokenTag::INT32 => unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(
-            &mut rt::scoped(FundamentalValue::create_i32(CBORTokenizer::get_int32(tokenizer))).0,
-        ),
-        CBORTokenTag::DOUBLE => unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(
-            &mut rt::scoped(FundamentalValue::create_f64(CBORTokenizer::get_double(tokenizer))).0,
-        ),
+        CBORTokenTag::INT32 => unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(Ptr::to(
+            &mut rt::scoped(FundamentalValue::create_i32(tokenizer.get_int32())).0,
+        )),
+        CBORTokenTag::DOUBLE => unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(Ptr::to(
+            &mut rt::scoped(FundamentalValue::create_f64(tokenizer.get_double())).0,
+        )),
         CBORTokenTag::STRING8 => {
-            let str_ = CBORTokenizer::get_string8(tokenizer);
-            {
-                rt::temp!(t, String16);
-                rt::temp!(t_2, unique_ptr<StringValue, default_delete<StringValue>>);
-                StringUtil::from_utf8(t.p(), str_.data(), str_.size());
-                *t_2.p() = StringValue::create(t.live());
-                unique_ptr::<Value, default_delete<Value>>::from_unique_ptr::<
-                    StringValue,
-                    unique_ptr<StringValue, default_delete<StringValue>>,
-                >(t_2.live())
-            }
+            let str_ = tokenizer.get_string8();
+            rt::object!(String16, t = StringUtil::from_utf8(str_.data(), str_.size()));
+            rt::scoped!(unique_ptr<StringValue, default_delete<StringValue>>, t_2 = StringValue::create(t));
+            unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(t_2.p())
         }
         CBORTokenTag::STRING16 => {
-            let str_ = CBORTokenizer::get_string16_wire_rep(tokenizer);
-            {
-                rt::temp!(t, String16);
-                rt::temp!(t_2, unique_ptr<StringValue, default_delete<StringValue>>);
-                StringUtil::from_utf16_le(t.p(), str_.data() as *const u16, str_.size() / 2);
-                *t_2.p() = StringValue::create(t.live());
-                unique_ptr::<Value, default_delete<Value>>::from_unique_ptr::<
-                    StringValue,
-                    unique_ptr<StringValue, default_delete<StringValue>>,
-                >(t_2.live())
-            }
+            let str_ = tokenizer.get_string16_wire_rep();
+            rt::object!(String16, t = StringUtil::from_utf16_le(str_.data().cast(), str_.size() / 2));
+            rt::scoped!(unique_ptr<StringValue, default_delete<StringValue>>, t_2 = StringValue::create(t));
+            unique_ptr::<Value, default_delete<Value>>::from_unique_ptr(t_2.p())
         }
         CBORTokenTag::ENVELOPE => {
-            let env = CBORTokenizer::get_envelope(tokenizer);
+            let env = tokenizer.get_envelope();
             Value::parse_binary(env.data(), env.size())
         }
         // Intentionally not supported.
         // Should not be encountered outside of envelope.
         _ => {
-            DeserializerState::register_error(state, Error::CBOR_UNSUPPORTED_VALUE);
-            unique_ptr::<Value, default_delete<Value>>::from_mutrtcvoid(ptr::null_mut())
+            state.register_error(Error::CBOR_UNSUPPORTED_VALUE);
+            unique_ptr::<Value, default_delete<Value>>::from_ptrrtcvoid(Ptr::null())
         }
     }
 }
 
 impl ProtocolTypeTraitsValue {
     pub unsafe fn deserialize(
-        state: *mut DeserializerState,
-        value: *mut unique_ptr<Value, default_delete<Value>>,
+        state: Ptr<DeserializerState>,
+        value: Ptr<unique_ptr<Value, default_delete<Value>>>,
     ) -> bool {
         rt::scoped!(unique_ptr<Value, default_delete<Value>>, result = read_value(state));
         if !result.to_bool() {
             return false;
         }
-        unique_ptr::assign_move::<(), (), ()>(value, &raw mut result);
+        value.assign_move::<(), (), ()>(result.p());
         true
     }
 
     pub unsafe fn serialize(
-        value: *const unique_ptr<Value, default_delete<Value>>,
-        bytes: *mut vector<u8, allocator<u8>>,
+        value: Ptr<unique_ptr<Value, default_delete<Value>>>,
+        bytes: Ptr<vector<u8, allocator<u8>>>,
     ) {
-        Value::dyn_append_serialized((*value).arrow(), bytes);
+        value.dyn_append_serialized(bytes);
     }
 }
 
 impl ProtocolTypeTraitsDictionaryValue {
     pub unsafe fn deserialize(
-        state: *mut DeserializerState,
-        value: *mut unique_ptr<DictionaryValue, default_delete<DictionaryValue>>,
+        state: Ptr<DeserializerState>,
+        value: Ptr<unique_ptr<DictionaryValue, default_delete<DictionaryValue>>>,
     ) -> bool {
         rt::scoped!(unique_ptr<Value, default_delete<Value>>, res = unique_ptr::<Value, default_delete<Value>>::new());
-        if !ProtocolTypeTraitsValue::deserialize(state, &raw mut res) {
+        if !ProtocolTypeTraitsValue::deserialize(state, res.p()) {
             return false;
         }
-        if !matches!(Value::type_(res.arrow()), ValueType::TypeObject) {
-            DeserializerState::register_error(state, Error::BINDINGS_DICTIONARY_VALUE_EXPECTED);
+        if !matches!(res.type_(), ValueType::TypeObject) {
+            state.register_error(Error::BINDINGS_DICTIONARY_VALUE_EXPECTED);
             return false;
         }
-        unique_ptr::assign_move::<(), (), ()>(
-            value,
-            &mut rt::scoped(DictionaryValue::cast_unique_ptr(unique_ptr::new_move(&raw mut res))).0,
-        );
+        value.assign_move::<(), (), ()>(Ptr::to(
+            &mut rt::scoped(DictionaryValue::cast_unique_ptr(unique_ptr::new_move(res.p()))).0,
+        ));
         true
     }
 
     pub unsafe fn serialize(
-        value: *const unique_ptr<DictionaryValue, default_delete<DictionaryValue>>,
-        bytes: *mut vector<u8, allocator<u8>>,
+        value: Ptr<unique_ptr<DictionaryValue, default_delete<DictionaryValue>>>,
+        bytes: Ptr<vector<u8, allocator<u8>>>,
     ) {
-        DictionaryValue::append_serialized((*value).arrow(), bytes);
+        value.append_serialized(bytes);
     }
 }
 
 impl ProtocolTypeTraitsObject {
     pub unsafe fn deserialize(
-        state: *mut DeserializerState,
-        value: *mut unique_ptr<Object, default_delete<Object>>,
+        state: Ptr<DeserializerState>,
+        value: Ptr<unique_ptr<Object, default_delete<Object>>>,
     ) -> bool {
         rt::scoped!(unique_ptr<DictionaryValue, default_delete<DictionaryValue>>, res = DictionaryValue::create());
-        if ProtocolTypeTraitsDictionaryValue::deserialize(state, &raw mut res) {
-            unique_ptr::assign_move::<(), (), ()>(
-                value,
-                &mut rt::scoped(make_unique_with_args_move_2::<Object, _>(&raw mut res)).0,
-            );
+        if ProtocolTypeTraitsDictionaryValue::deserialize(state, res.p()) {
+            value.assign_move::<(), (), ()>(Ptr::to(&mut rt::scoped(make_unique_with_args_object(res.p())).0));
             return true;
         }
         false
     }
 
     pub unsafe fn serialize(
-        value: *const unique_ptr<Object, default_delete<Object>>,
-        bytes: *mut vector<u8, allocator<u8>>,
+        value: Ptr<unique_ptr<Object, default_delete<Object>>>,
+        bytes: Ptr<vector<u8, allocator<u8>>>,
     ) {
-        Object::append_serialized((*value).arrow(), bytes);
+        value.append_serialized(bytes);
     }
 }

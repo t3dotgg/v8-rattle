@@ -12,27 +12,28 @@ use crate::src::handles::global_handles::GlobalHandles;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::objects::abstract_code::AbstractCode;
 use crate::src::profiler::profile_generator::CodeEntry;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakCodeRegistry {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     /// Invariant: Entries will always be removed here before the
     /// InstructionStreamMap is destroyed. CodeEntries should not be freed while
     /// their heap objects exist.
-    pub entries: vector<*mut CodeEntry, allocator<*mut CodeEntry>>,
+    pub entries: vector<Ptr<CodeEntry>, allocator<Ptr<CodeEntry>>>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakCodeRegistryListener {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl WeakCodeRegistryListener {
     #[inline(always)]
-    pub unsafe fn on_heap_object_deletion(this: *mut Self, entry: *mut CodeEntry) {
-        ((**(this as *const *const WeakCodeRegistryListenerVtable)).on_heap_object_deletion)(this, entry)
+    pub unsafe fn on_heap_object_deletion(&self, entry: Ptr<CodeEntry>) {
+        ((*self.p().cast::<Ptr<WeakCodeRegistryListenerVtable>>()).on_heap_object_deletion)(self.p().raw(), entry.raw())
     }
 }
 
@@ -44,7 +45,7 @@ pub struct WeakCodeRegistryListenerVtable {
 
 impl WeakCodeRegistryListener {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(WEAK_CODE_REGISTRY_LISTENER_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(WEAK_CODE_REGISTRY_LISTENER_VTABLE)) } }
 }
 
 pub static WEAK_CODE_REGISTRY_LISTENER_VTABLE: rt::Const<(rt::VTable<WeakCodeRegistryListenerVtable>,)> =
@@ -56,64 +57,60 @@ pub static WEAK_CODE_REGISTRY_LISTENER_VTABLE: rt::Const<(rt::VTable<WeakCodeReg
 
 impl WeakCodeRegistry {
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate) -> Self { Self { isolate, entries: vector::new() } }
+    pub unsafe fn new(isolate: Ptr<Isolate>) -> Self { Self { isolate, entries: vector::new() } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        Self::clear(this);
-        vector::destroy(&raw mut (*this).entries);
+    pub unsafe fn destroy(&self) {
+        self.clear();
+        self.entries.destroy();
     }
 }
 
-pub unsafe fn untrack(entry: *mut CodeEntry) {
-    let heap_object_location_address = CodeEntry::heap_object_location_address(entry);
+pub unsafe fn untrack(entry: Ptr<CodeEntry>) {
+    let heap_object_location_address = entry.heap_object_location_address();
     if !heap_object_location_address.is_null() {
         GlobalHandles::destroy_with_location(*heap_object_location_address);
-        *heap_object_location_address = ptr::null_mut();
+        *heap_object_location_address.m() = Ptr::null();
     }
 }
 
 impl WeakCodeRegistry {
-    pub unsafe fn track(this: *mut Self, entry: *mut CodeEntry, code: DirectHandle<AbstractCode>) {
-        rt::dcheck!((*CodeEntry::heap_object_location_address(entry)).is_null());
-        let handle = GlobalHandles::create(Isolate::global_handles((*this).isolate), code.deref());
-        let heap_object_location_address = CodeEntry::heap_object_location_address(entry);
-        *heap_object_location_address = handle.base.location();
+    pub unsafe fn track(&self, entry: Ptr<CodeEntry>, code: DirectHandle<AbstractCode>) {
+        rt::dcheck!((*entry.heap_object_location_address()).is_null());
+        let handle = self.isolate.global_handles().create(code.deref());
+        let heap_object_location_address = entry.heap_object_location_address();
+        *heap_object_location_address.m() = handle.base.location();
         GlobalHandles::make_weak(heap_object_location_address);
-        vector::push_back_copy(&raw mut (*this).entries, entry);
+        self.entries.push_back_copy(entry);
     }
 
     /// Removes all dead code objects from the registry, invoking the provided
     /// listener for each new CodeEntry that is no longer referenced on the heap
     /// (if set).
-    pub unsafe fn sweep(this: *mut Self, listener: *mut WeakCodeRegistryListener) {
+    pub unsafe fn sweep(&self, listener: Ptr<WeakCodeRegistryListener>) {
         rt::scoped!(
-            vector<*mut CodeEntry, allocator<*mut CodeEntry>>,
-            alive_entries = vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::new()
+            vector<Ptr<CodeEntry>, allocator<Ptr<CodeEntry>>>,
+            alive_entries = vector::<Ptr<CodeEntry>, allocator<Ptr<CodeEntry>>>::new()
         );
-        for entry in
-            rt::values(vector::begin_mut(&raw mut (*this).entries).__i, vector::end_mut(&raw mut (*this).entries).__i)
-        {
+        for entry in rt::values(self.entries.begin_mut().__i, self.entries.end_mut().__i) {
             // Mark the CodeEntry as being deleted on the heap if the heap object
             // location was nulled, indicating the object was freed.
-            if (*CodeEntry::heap_object_location_address(entry)).is_null() {
+            if (*entry.heap_object_location_address()).is_null() {
                 if !listener.is_null() {
-                    WeakCodeRegistryListener::on_heap_object_deletion(listener, entry);
+                    listener.on_heap_object_deletion(entry);
                 }
             } else {
-                vector::push_back_copy(&raw mut alive_entries, entry);
+                alive_entries.push_back_copy(entry);
             }
         }
-        vector::assign_move(&raw mut (*this).entries, &raw mut alive_entries);
+        self.entries.assign_move(alive_entries.p());
     }
 
     /// Removes all heap object tracking from stored CodeEntries.
-    pub unsafe fn clear(this: *mut Self) {
-        for entry in
-            rt::values(vector::begin_mut(&raw mut (*this).entries).__i, vector::end_mut(&raw mut (*this).entries).__i)
-        {
+    pub unsafe fn clear(&self) {
+        for entry in rt::values(self.entries.begin_mut().__i, self.entries.end_mut().__i) {
             untrack(entry);
         }
-        vector::clear(&raw mut (*this).entries);
+        self.entries.clear();
     }
 }

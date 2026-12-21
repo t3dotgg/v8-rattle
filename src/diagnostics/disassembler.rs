@@ -8,6 +8,7 @@
 use crate::lib::ostream::ostream;
 use crate::src::codegen::code_reference::CodeReference;
 use crate::src::execution::isolate::Isolate;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -17,10 +18,10 @@ pub struct Disassembler {
 
 impl Disassembler {
     pub unsafe fn decode(
-        isolate: *mut Isolate,
-        os: *mut ostream,
-        begin: *mut u8,
-        end: *mut u8,
+        isolate: Ptr<Isolate>,
+        os: Ptr<ostream>,
+        begin: Ptr<u8>,
+        end: Ptr<u8>,
         code: CodeReference,
         current_pc: usize,
         range_limit: usize,

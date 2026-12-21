@@ -17,9 +17,10 @@ use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::mu
 use crate::third_party::llvm_libc::src::src::__support::big_int::BigInt;
 use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair;
 use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
-pub unsafe fn sincos_eval(u: NumberPair, sin_u: *mut NumberPair, cos_u: *mut NumberPair) -> f64 {
+pub unsafe fn sincos_eval(u: NumberPair, sin_u: Ptr<NumberPair>, cos_u: Ptr<NumberPair>) -> f64 {
     // Evaluate sin(y) = sin(x - k * (pi/128))
     // We use the degree-7 Taylor approximation:
     //   sin(y) ~ y - y^3/3! + y^5/5! - y^7/7!
@@ -74,12 +75,10 @@ pub unsafe fn sincos_eval(u: NumberPair, sin_u: *mut NumberPair, cos_u: *mut Num
     let cos_lo = multiply_add(u_hi_4, r2, s2);
     // Overall, |cos(y) - (v_hi + cos_lo)| < 2*ulp(u_hi^4) < 2^-75.
 
-    *sin_u = exact_add_fast2_sum(u.hi, sin_lo);
-    *cos_u = exact_add_fast2_sum(v.hi, cos_lo);
+    *sin_u.m() = exact_add_fast2_sum(u.hi, sin_lo);
+    *cos_u.m() = exact_add_fast2_sum(v.hi, cos_lo);
     multiply_add(
-        FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
-            &FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(u_hi_3).base.abs(),
-        ),
+        FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(u_hi_3).abs().get_val(),
         4.440892098500626e-16,
         2.465190328815662e-32,
     )
@@ -87,35 +86,35 @@ pub unsafe fn sincos_eval(u: NumberPair, sin_u: *mut NumberPair, cos_u: *mut Num
 
 #[inline]
 pub unsafe fn sincos_eval_dyadic_float(
-    u: *const DyadicFloat<128, 2>,
-    sin_u: *mut DyadicFloat<128, 2>,
-    cos_u: *mut DyadicFloat<128, 2>,
+    u: Ptr<DyadicFloat<128, 2>>,
+    sin_u: Ptr<DyadicFloat<128, 2>>,
+    cos_u: Ptr<DyadicFloat<128, 2>>,
 ) {
     let u_sq = quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(u, u);
     // sin(u) ~ x - x^3/3! + x^5/5! - x^7/7! + x^9/9! - x^11/11! + x^13/13!
     // cos(u) ~ 1 - x^2/2 + x^4/4! - x^6/6! + x^8/8! - x^10/10! + x^12/12!
-    *sin_u = quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(
+    *sin_u.m() = quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(
         u,
-        &polyeval_with_value_with_6_args(
-            &raw const u_sq,
-            &raw const (*SIN_COEFFS.p())[0],
-            &raw const (*SIN_COEFFS.p())[1],
-            &raw const (*SIN_COEFFS.p())[2],
-            &raw const (*SIN_COEFFS.p())[3],
-            &raw const (*SIN_COEFFS.p())[4],
-            &raw const (*SIN_COEFFS.p())[5],
-            &raw const (*SIN_COEFFS.p())[6],
-        ),
+        Ptr::to(&mut polyeval_with_value_with_6_args(
+            u_sq.p(),
+            SIN_COEFFS.p()[0].p(),
+            SIN_COEFFS.p()[1].p(),
+            SIN_COEFFS.p()[2].p(),
+            SIN_COEFFS.p()[3].p(),
+            SIN_COEFFS.p()[4].p(),
+            SIN_COEFFS.p()[5].p(),
+            SIN_COEFFS.p()[6].p(),
+        )),
     );
-    *cos_u = polyeval_with_value_with_6_args(
-        &raw const u_sq,
-        &raw const (*COS_COEFFS.p())[0],
-        &raw const (*COS_COEFFS.p())[1],
-        &raw const (*COS_COEFFS.p())[2],
-        &raw const (*COS_COEFFS.p())[3],
-        &raw const (*COS_COEFFS.p())[4],
-        &raw const (*COS_COEFFS.p())[5],
-        &raw const (*COS_COEFFS.p())[6],
+    *cos_u.m() = polyeval_with_value_with_6_args(
+        u_sq.p(),
+        COS_COEFFS.p()[0].p(),
+        COS_COEFFS.p()[1].p(),
+        COS_COEFFS.p()[2].p(),
+        COS_COEFFS.p()[3].p(),
+        COS_COEFFS.p()[4].p(),
+        COS_COEFFS.p()[5].p(),
+        COS_COEFFS.p()[6].p(),
     );
 }
 

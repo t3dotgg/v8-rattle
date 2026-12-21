@@ -4,51 +4,45 @@
 //
 // From include/v8-maybe.h
 
-use std::ptr;
 use crate::include::v8_maybe::Maybe;
 use crate::src::api::api::from_just_is_nothing;
+use rt::{Place as _, Ptr, Text as _};
 
 impl Maybe<f32> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: 0.0 } }
+    pub unsafe fn new_f32() -> Self { Self { has_value: false, value: 0.0 } }
 }
 
-impl Maybe<*mut rt::c_void> {
+impl Maybe<Ptr<rt::c_void>> {
     /// An alias for |from_just|. Will crash if the Maybe<> is nothing.
     #[inline(always)]
-    pub unsafe fn to_checked_mutrtcvoid(this: *const Self) -> *mut rt::c_void { Self::from_just_mutrtcvoid(this) }
+    pub unsafe fn to_checked_ptrrtcvoid(&self) -> Ptr<rt::c_void> { self.from_just_ptrrtcvoid() }
 
     /// Converts this Maybe<> to a value of type T. If this Maybe<> is
     /// nothing (empty), V8 will crash the process.
     #[inline(always)]
-    pub unsafe fn from_just_mutrtcvoid(this: *const Self) -> *mut rt::c_void {
-        if !(*this).is_just() {
+    pub unsafe fn from_just_ptrrtcvoid(&self) -> Ptr<rt::c_void> {
+        if !self.is_just() {
             from_just_is_nothing();
         }
-        ptr::null_mut()
+        Ptr::null()
     }
 
     #[inline]
-    pub unsafe fn with_move_mutrtcvoid(t: *mut *mut rt::c_void) -> Self {
-        Self { has_value: true, value: ptr::null_mut() }
-    }
+    pub unsafe fn with_move_ptrrtcvoid(t: Ptr<Ptr<rt::c_void>>) -> Self { Self { has_value: true, value: Ptr::null() } }
 }
 
 impl Maybe<u32> {
     #[inline(always)]
-    pub unsafe fn eq(this: *const Self, other: *const Self) -> bool {
-        (*this).is_just() == (*other).is_just()
-            && (!(*this).is_just() || Self::from_just(this) == Self::from_just(other))
+    pub unsafe fn eq(&self, other: Ptr<Self>) -> bool {
+        self.is_just() == other.is_just() && (!self.is_just() || self.from_just() == other.from_just())
     }
 }
-
-#[inline]
-pub unsafe fn nothing() -> Maybe<f32> { Maybe::<f32>::new() }
 
 /// Don't use forwarding references here but instead use two overloads.
 /// Forwarding references only work when type deduction takes place, which is not
 /// the case for callsites such as Just<Type>(t).
 #[inline]
-pub unsafe fn just(t: *mut *mut rt::c_void) -> Maybe<*mut rt::c_void> {
-    Maybe::<*mut rt::c_void>::with_move_mutrtcvoid(t)
+pub unsafe fn just(t: Ptr<Ptr<rt::c_void>>) -> Maybe<Ptr<rt::c_void>> {
+    Maybe::<Ptr<rt::c_void>>::with_move_ptrrtcvoid(t)
 }

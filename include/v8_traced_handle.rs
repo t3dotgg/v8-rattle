@@ -10,20 +10,16 @@ use crate::include::v8_internal::ValueHelper;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_maybe::New;
-use crate::lib::atomic::{MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, __atomic_base, __cxx_atomic_base_impl, memory_order};
+use crate::lib::atomic::{
+    AtomicBaseFalse, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, __cxx_atomic_base_impl, memory_order,
+};
 use crate::src::api::api::{
     copy_traced_reference, dispose_traced_reference, globalize_traced_reference, move_traced_reference,
 };
-use crate::src::execution::isolate;
-use crate::test_::unittests::heap::heap_utils::Get;
-use std::ptr;
+use rt::{Place as _, Ptr, Text as _};
 use std::marker::PhantomData;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_internal::HandleHelper;
-#[cfg(not(feature = "libv8.so"))]
-use crate::include::v8_object::Object;
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::heap::memory_pool::Ctor;
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -48,43 +44,36 @@ pub struct TracedReferenceBase {
     pub base: IndirectHandleBase,
 }
 
+rt::derives!(TracedReferenceBase, base: IndirectHandleBase);
+
 impl TracedReferenceBase {
     /// Construct a Local<Data> from this handle.
     #[inline(always)]
-    pub unsafe fn get(this: *const Self, isolate: *mut Isolate) -> Local<Data> {
-        if (*this).base.is_empty() {
+    pub unsafe fn get(&self, isolate: Ptr<Isolate>) -> Local<Data> {
+        if self.is_empty() {
             return Local::new();
         }
-        Local::make_ptr(isolate, IndirectHandleBase::value::<Data>(this as *const IndirectHandleBase))
+        Local::make_ptr(isolate, self.value::<Data>())
     }
 
     /// Returns true if this TracedReference is empty, i.e., has not been
-    /// assigned an object. This version of IsEmpty is thread-safe.
+    /// assigned an object. This version of is_empty is thread-safe.
     #[inline]
-    pub unsafe fn is_empty_thread_safe(this: *const Self) -> bool { Self::get_slot_thread_safe(this).is_null() }
+    pub unsafe fn is_empty_thread_safe(&self) -> bool { self.get_slot_thread_safe().is_null() }
 
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { base: IndirectHandleBase::new() } }
 
     /// Update this reference in a thread-safe way.
     #[inline]
-    pub unsafe fn set_slot_thread_safe(this: *mut Self, new_val: *mut usize, order: memory_order) {
-        __atomic_base::store(
-            IndirectHandleBase::slot_mut(this as *mut IndirectHandleBase)
-                as *mut __atomic_base<*mut usize, __cxx_atomic_base_impl<*mut usize>>,
-            new_val,
-            order,
-        );
+    pub unsafe fn set_slot_thread_safe(&self, new_val: Ptr<usize>, order: memory_order) {
+        self.slot_mut().cast::<AtomicBaseFalse<Ptr<usize>, __cxx_atomic_base_impl<Ptr<usize>>>>().store(new_val, order);
     }
 
     /// Get this reference in a thread-safe way
     #[inline]
-    pub unsafe fn get_slot_thread_safe(this: *const Self) -> *const usize {
-        __atomic_base::<*mut usize, __cxx_atomic_base_impl<*mut usize>>::load(
-            IndirectHandleBase::slot(this as *const IndirectHandleBase)
-                as *const __atomic_base<*mut usize, __cxx_atomic_base_impl<*mut usize>>,
-            MEMORY_ORDER_RELAXED,
-        )
+    pub unsafe fn get_slot_thread_safe(&self) -> Ptr<usize> {
+        self.slot().cast::<AtomicBaseFalse<Ptr<usize>, __cxx_atomic_base_impl<Ptr<usize>>>>().load(MEMORY_ORDER_RELAXED)
     }
 }
 
@@ -107,11 +96,13 @@ pub struct BasicTracedReference<T> {
     pub _of: PhantomData<T>,
 }
 
+rt::derives!([T: Copy] BasicTracedReference<T>, base: TracedReferenceBase);
+
 impl<T: Copy> BasicTracedReference<T> {
     /// Construct a Local<T> from this handle.
     #[inline]
-    pub unsafe fn get(this: *const Self, isolate: *mut Isolate) -> Local<T> {
-        Local::make_basic_traced_reference(isolate, this)
+    pub unsafe fn get(&self, isolate: Ptr<Isolate>) -> Local<T> {
+        Local::make_basic_traced_reference(isolate, self.p())
     }
 
     /// An empty BasicTracedReference without storage cell.
@@ -121,26 +112,19 @@ impl<T: Copy> BasicTracedReference<T> {
     /// --- Implementation ---
     #[inline(always)]
     pub unsafe fn new_from_non_empty_value(
-        isolate: *mut Isolate,
-        that: *mut T,
-        slot: *mut *mut usize,
+        isolate: Ptr<Isolate>,
+        that: Ptr<T>,
+        slot: Ptr<Ptr<usize>>,
         store_mode: TracedReferenceStoreMode,
         reference_handling: TracedReferenceHandling,
-    ) -> *mut usize {
+    ) -> Ptr<usize> {
         globalize_traced_reference(
-            isolate as *mut isolate::Isolate,
+            isolate.cast(),
             ValueHelper::value_as_address(that),
-            slot as *mut usize,
+            slot.cast(),
             store_mode,
             reference_handling,
         )
-    }
-}
-
-impl<T: Copy> Get<T> for BasicTracedReference<T> {
-    #[inline(always)]
-    unsafe fn get(this: *const Self, isolate: *mut Isolate) -> Local<T> {
-        BasicTracedReference::<T>::get(this, isolate)
     }
 }
 
@@ -154,6 +138,8 @@ pub struct TracedReference<T> {
     pub _of: PhantomData<T>,
 }
 
+rt::derives!([T: Copy] TracedReference<T>, base: BasicTracedReference<T>);
+
 impl<T: Copy> TracedReference<T> {
     /// An empty TracedReference without storage cell.
     #[inline(always)]
@@ -164,17 +150,16 @@ impl<T: Copy> TracedReference<T> {
     /// When the Local is non-empty, a new storage cell is created
     /// pointing to the same object.
     #[inline]
-    pub unsafe fn construct_with_isolate(this: *mut Self, isolate: *mut Isolate, that: Local<T>) {
-        *(this as *mut BasicTracedReference<T>) = BasicTracedReference::new();
-        if that.base.base.is_empty() {
+    pub unsafe fn construct_with_isolate(&self, isolate: Ptr<Isolate>, that: Local<T>) {
+        *self.p().cast::<BasicTracedReference<T>>().m() = BasicTracedReference::new();
+        if that.base.is_empty() {
             return;
         }
-        TracedReferenceBase::set_slot_thread_safe(
-            &raw mut (*this).base.base,
+        self.set_slot_thread_safe(
             BasicTracedReference::new_from_non_empty_value(
                 isolate,
-                Local::deref(&raw const that),
-                IndirectHandleBase::slot_mut(&raw mut (*this).base.base.base),
+                that.deref(),
+                self.slot_mut(),
                 TracedReferenceStoreMode::InitializingStore,
                 TracedReferenceHandling::Default,
             ),
@@ -183,22 +168,21 @@ impl<T: Copy> TracedReference<T> {
     }
 
     #[inline(always)]
-    pub unsafe fn as_<S: Copy>(this: *const Self) -> *mut TracedReference<S> { this as *mut TracedReference<S> }
+    pub unsafe fn as_<S: Copy>(&self) -> Ptr<TracedReference<S>> { self.p().cast() }
 
     /// Always resets the reference. Creates a new reference from `other` if it is
     /// non-empty.
     #[inline(always)]
-    pub unsafe fn reset(this: *mut Self, isolate: *mut Isolate, other: *const Local<T>) {
-        TracedReferenceBase::reset(&raw mut (*this).base.base);
-        if (*other).base.base.is_empty() {
+    pub unsafe fn reset(&self, isolate: Ptr<Isolate>, other: Ptr<Local<T>>) {
+        TracedReferenceBase::reset(self);
+        if other.base.is_empty() {
             return;
         }
-        TracedReferenceBase::set_slot_thread_safe(
-            &raw mut (*this).base.base,
+        self.set_slot_thread_safe(
             BasicTracedReference::new_from_non_empty_value(
                 isolate,
-                Local::deref(other),
-                IndirectHandleBase::slot_mut(&raw mut (*this).base.base.base),
+                (*other).deref(),
+                self.slot_mut(),
                 TracedReferenceStoreMode::AssigningStore,
                 TracedReferenceHandling::Default,
             ),
@@ -207,17 +191,16 @@ impl<T: Copy> TracedReference<T> {
     }
 
     #[inline(always)]
-    pub unsafe fn reset_2<S: Copy>(this: *mut Self, isolate: *mut Isolate, other: *const Local<S>) {
-        TracedReferenceBase::reset(&raw mut (*this).base.base);
-        if (*other).base.base.is_empty() {
+    pub unsafe fn reset_2<S: Copy>(&self, isolate: Ptr<Isolate>, other: Ptr<Local<S>>) {
+        TracedReferenceBase::reset(self);
+        if other.base.is_empty() {
             return;
         }
-        TracedReferenceBase::set_slot_thread_safe(
-            &raw mut (*this).base.base,
-            BasicTracedReference::new_from_non_empty_value(
+        self.set_slot_thread_safe(
+            BasicTracedReference::<T>::new_from_non_empty_value(
                 isolate,
-                Local::deref(other) as *mut T,
-                IndirectHandleBase::slot_mut(&raw mut (*this).base.base.base),
+                (*other).deref().cast(),
+                self.slot_mut(),
                 TracedReferenceStoreMode::AssigningStore,
                 TracedReferenceHandling::Default,
             ),
@@ -227,29 +210,23 @@ impl<T: Copy> TracedReference<T> {
 
     /// Move assignment operator initializing TracedReference from an existing one.
     #[inline(always)]
-    pub unsafe fn assign_move(this: *mut Self, rhs: *mut Self) -> *mut Self {
-        if this != rhs {
-            move_traced_reference(
-                IndirectHandleBase::slot_mut(&raw mut (*rhs).base.base.base),
-                IndirectHandleBase::slot_mut(&raw mut (*this).base.base.base),
-            );
+    pub unsafe fn assign_move(&self, rhs: Ptr<Self>) -> Ptr<Self> {
+        if self.p() != rhs {
+            move_traced_reference(rhs.slot_mut(), self.slot_mut());
         }
-        this
+        self.p()
     }
 
     /// Copy assignment operator initializing TracedReference from an existing one.
     #[inline(always)]
-    pub unsafe fn assign_rhs(this: *mut Self, rhs: *const Self) -> *mut Self {
-        if this as *const Self != rhs {
-            TracedReferenceBase::reset(&raw mut (*this).base.base);
-            if !(*rhs).base.base.base.is_empty() {
-                copy_traced_reference(
-                    IndirectHandleBase::slot(&raw const (*rhs).base.base.base) as *const *const usize,
-                    IndirectHandleBase::slot_mut(&raw mut (*this).base.base.base),
-                );
+    pub unsafe fn assign_rhs(&self, rhs: Ptr<Self>) -> Ptr<Self> {
+        if self.p() != rhs {
+            TracedReferenceBase::reset(self);
+            if !rhs.is_empty() {
+                copy_traced_reference(rhs.slot(), self.slot_mut());
             }
         }
-        this
+        self.p()
     }
 }
 
@@ -258,31 +235,28 @@ impl<T: Copy> New for TracedReference<T> {
     unsafe fn new() -> Self { TracedReference::<T>::new() }
 }
 
-#[cfg(feature = "unittests")]
-rt::forward!(TracedReference<Object> as Ctor<*mut TracedReference<Object>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
-
 impl TracedReferenceBase {
-    /// If non-empty, destroy the underlying storage cell. |IsEmpty| will return
+    /// If non-empty, destroy the underlying storage cell. |is_empty| will return
     /// true after this call.
     #[inline(always)]
-    pub unsafe fn reset(this: *mut Self) {
-        if (*this).base.is_empty() {
+    pub unsafe fn reset(&self) {
+        if self.is_empty() {
             return;
         }
-        dispose_traced_reference(*IndirectHandleBase::slot_mut(this as *mut IndirectHandleBase));
-        Self::set_slot_thread_safe(this, ptr::null_mut(), MEMORY_ORDER_RELAXED);
+        dispose_traced_reference(*self.slot_mut());
+        self.set_slot_thread_safe(Ptr::null(), MEMORY_ORDER_RELAXED);
     }
 }
 
 #[cfg(feature = "unittests")]
 #[inline(always)]
-pub unsafe fn eq(lhs: TracedReferenceBase, rhs: *const TracedReferenceBase) -> bool {
+pub unsafe fn eq(lhs: TracedReferenceBase, rhs: Ptr<TracedReferenceBase>) -> bool {
     HandleHelper::equal_handles_traced_reference_base(lhs, rhs)
 }
 
 #[cfg(feature = "unittests")]
 #[inline(always)]
-pub unsafe fn ne(lhs: TracedReferenceBase, rhs: *const TracedReferenceBase) -> bool { !eq(lhs, rhs) }
+pub unsafe fn ne(lhs: TracedReferenceBase, rhs: Ptr<TracedReferenceBase>) -> bool { !eq(lhs, rhs) }
 
 #[cfg(feature = "libv8.so")]
 #[path = "../embed/include/v8_traced_handle.rs"]

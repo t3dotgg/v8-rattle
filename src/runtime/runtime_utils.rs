@@ -5,6 +5,9 @@
 // From src/runtime/runtime-utils.h
 
 use crate::src::objects::tagged::TaggedObject;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 // A mechanism to return a pair of Object pointers in registers (if possible).
 // How this is achieved is calling convention-dependent.
@@ -24,7 +27,7 @@ pub struct ObjectPair {
 
 #[inline]
 pub unsafe fn make_pair(x: TaggedObject, y: TaggedObject) -> ObjectPair {
-    let result = ObjectPair { x: x.base.ptr(), y: y.base.ptr() };
+    let result = ObjectPair { x: x.ptr(), y: y.ptr() };
     // Pointers x and y returned in rax and rdx, in AMD-x64-abi.
     // In Win64 they are assigned to a hidden first argument.
     result

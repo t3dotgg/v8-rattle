@@ -38,6 +38,8 @@ use crate::src::base::string_format::OpShl;
 use crate::src::compiler::operator;
 use crate::third_party::googletest::src::googlemock::src::gmock::StreamableToString;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::ShlI8;
+use rt::{Place as _, Ptr, Text as _};
 
 /// The Message class works like an ostream repeater.
 ///
@@ -74,23 +76,19 @@ pub struct Message {
 
 impl Message {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<stringstream, default_delete<stringstream>>::destroy_stringstream(&raw mut (*this).ss);
-    }
+    pub unsafe fn destroy(&self) { self.ss.destroy::<(), (), (), ()>(); }
 
     /// Copy constructor.
     #[inline]
-    pub unsafe fn new_copy(msg: *const Self) -> Self {
-        let p = rt::operator_new(size_of::<stringstream>()) as *mut stringstream;
-        stringstream::construct(p);
+    pub unsafe fn new_copy(msg: Ptr<Self>) -> Self {
+        let p = rt::operator_new(size_of::<stringstream>()).cast::<stringstream>();
+        p.construct();
         let this = Self { ss: unique_ptr::with_ptr(p) };
         // NOLINT
         {
-            rt::temp!(t, string);
-            print_string((this.ss.deref() as *mut u8).add(16) as *mut ostream, {
-                Self::get_string(t.p(), msg);
-                t.live()
-            });
+            let a = this.ss.deref().cast::<u8>().add(16).cast::<ostream>();
+            rt::object!(string, t = msg.get_string());
+            print_string(a, t);
         }
         this
     }
@@ -99,9 +97,9 @@ impl Message {
     /// GoogleTest with ABSL, this overload is only enabled if the value does not
     /// have an AbslStringify definition.
     #[inline]
-    pub unsafe fn shl_3<T: Copy, U: Copy>(this: *mut Self, val: T) -> *mut Self
+    pub unsafe fn shl_3<T: Copy, U: Copy>(&self, val: T) -> Ptr<Self>
     where
-        *mut ostream: OpShl<T, U>,
+        Ptr<ostream>: OpShl<T, U>,
     {
         // Some libraries overload << for STL containers.  These
         // overloads are defined in the global namespace instead of ::std.
@@ -117,12 +115,12 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        <*mut ostream as OpShl<T, U>>::op_shl(((*this).ss.deref() as *mut u8).add(16) as *mut ostream, val);
-        this
+        <Ptr<ostream> as OpShl<T, U>>::op_shl(self.ss.deref().cast::<u8>().add(16).cast(), val);
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn shl_i8_array<const N: usize>(this: *mut Self, val: *const [i8; N]) -> *mut Self {
+    pub unsafe fn shl_i8_array<const N: usize>(&self, val: Ptr<[i8; N]>) -> Ptr<Self> {
         // Some libraries overload << for STL containers.  These
         // overloads are defined in the global namespace instead of ::std.
         //
@@ -137,12 +135,12 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        print_str(((*this).ss.deref() as *mut u8).add(16) as *mut ostream, val as *const i8);
-        this
+        print_str(self.ss.deref().cast::<u8>().add(16).cast(), val.cast());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn shl<T: Copy>(this: *mut Self, val: T) -> *mut Self
+    pub unsafe fn shl<T: Copy>(&self, val: T) -> Ptr<Self>
     where
         ostream: Shl<T>,
     {
@@ -160,14 +158,14 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        <ostream as Shl<T>>::shl(((*this).ss.deref() as *mut u8).add(16) as *mut ostream, val);
-        this
+        <ostream as Shl<T>>::shl(&self.ss.deref().cast::<u8>().add(16).cast::<ostream>(), val);
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn shl_2<T: Copy>(this: *mut Self, val: T) -> *mut Self
+    pub unsafe fn shl_2<T: Copy>(&self, val: T) -> Ptr<Self>
     where
-        *mut ostream: operator::OpShl<T>,
+        Ptr<ostream>: operator::OpShl<T>,
     {
         // Some libraries overload << for STL containers.  These
         // overloads are defined in the global namespace instead of ::std.
@@ -183,28 +181,8 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        <*mut ostream as operator::OpShl<T>>::op_shl(((*this).ss.deref() as *mut u8).add(16) as *mut ostream, val);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn shl_string(this: *mut Self, val: *const string) -> *mut Self {
-        // Some libraries overload << for STL containers.  These
-        // overloads are defined in the global namespace instead of ::std.
-        //
-        // C++'s symbol lookup rule (i.e. Koenig lookup) says that these
-        // overloads are visible in either the std namespace or the global
-        // namespace, but not other namespaces, including the testing
-        // namespace which Google Test's Message class is in.
-        //
-        // To allow STL containers (and other types that has a << operator
-        // defined in the global namespace) to be used in Google Test
-        // assertions, testing::Message must access the custom << operator
-        // from the global namespace.  With this using declaration,
-        // overloads of << defined in the global namespace and those
-        // visible via Koenig lookup are both exposed in this function.
-        print_string(((*this).ss.deref() as *mut u8).add(16) as *mut ostream, val);
-        this
+        <Ptr<ostream> as operator::OpShl<T>>::op_shl(self.ss.deref().cast::<u8>().add(16).cast(), val);
+        self.p()
     }
 
     /// Streams a pointer value to this object.
@@ -221,25 +199,34 @@ impl Message {
     /// ensure consistent result across compilers, we always treat NULL
     /// as "(null)".
     #[inline]
-    pub unsafe fn shl_i8_2(this: *mut Self, pointer: *mut i8) -> *mut Self {
+    pub unsafe fn shl_4(&self, pointer: Ptr<i8>) -> Ptr<Self> {
         // NOLINT
         if pointer.is_null() {
-            print_str(((*this).ss.deref() as *mut u8).add(16) as *mut ostream, c"(null)".as_ptr());
+            print_str(self.ss.deref().cast::<u8>().add(16).cast(), c"(null)".p());
         } else {
-            print_str(((*this).ss.deref() as *mut u8).add(16) as *mut ostream, pointer);
+            print_str(self.ss.deref().cast::<u8>().add(16).cast(), pointer);
         }
-        this
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn shl_i8_const(this: *mut Self, pointer: *const i8) -> *mut Self {
-        // NOLINT
-        if pointer.is_null() {
-            print_str(((*this).ss.deref() as *mut u8).add(16) as *mut ostream, c"(null)".as_ptr());
-        } else {
-            print_str(((*this).ss.deref() as *mut u8).add(16) as *mut ostream, pointer);
-        }
-        this
+    pub unsafe fn shl_string(&self, val: Ptr<string>) -> Ptr<Self> {
+        // Some libraries overload << for STL containers.  These
+        // overloads are defined in the global namespace instead of ::std.
+        //
+        // C++'s symbol lookup rule (i.e. Koenig lookup) says that these
+        // overloads are visible in either the std namespace or the global
+        // namespace, but not other namespaces, including the testing
+        // namespace which Google Test's Message class is in.
+        //
+        // To allow STL containers (and other types that has a << operator
+        // defined in the global namespace) to be used in Google Test
+        // assertions, testing::Message must access the custom << operator
+        // from the global namespace.  With this using declaration,
+        // overloads of << defined in the global namespace and those
+        // visible via Koenig lookup are both exposed in this function.
+        print_string(self.ss.deref().cast::<u8>().add(16).cast(), val);
+        self.p()
     }
 
     /// Since the basic IO manipulators are overloaded for both narrow
@@ -249,70 +236,70 @@ impl Message {
     /// endl or other basic IO manipulators to Message will confuse the
     /// compiler.
     #[inline]
-    pub unsafe fn shl_fn(this: *mut Self, val: Option<unsafe fn(*mut ostream) -> *mut ostream>) -> *mut Self {
-        ostream::shl(((*this).ss.deref() as *mut u8).add(16) as *mut ostream, val);
-        this
+    pub unsafe fn shl_fn(&self, val: Option<unsafe fn(*mut ostream) -> *mut ostream>) -> Ptr<Self> {
+        self.ss.deref().cast::<u8>().add(16).cast::<ostream>().shl(val);
+        self.p()
     }
 
     /// Instead of 1/0, we want to see true/false for bool values.
     #[inline]
-    pub unsafe fn shl_bool(this: *mut Self, b: bool) -> *mut Self {
-        Self::shl_i8_const(this, if b { c"true".as_ptr() } else { c"false".as_ptr() })
-    }
+    pub unsafe fn shl_bool(&self, b: bool) -> Ptr<Self> { self.shl_4(if b { c"true".p() } else { c"false".p() }) }
 }
 
 impl rt::Destroy for Message {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Message) { Message::destroy(this) }
+    unsafe fn destroy(this: *mut Message) { Message::destroy(&*this) }
 }
 
-impl<const N: usize> gtest_assertion_result::Shl<[i8; N]> for Message {
+impl<const N: usize> ShlI8<[i8; N]> for Message {
     #[inline(always)]
-    unsafe fn shl(this: *mut Self, val: *const [i8; N]) -> *mut Self { Message::shl_i8_array::<N>(this, val) }
+    unsafe fn shl(&self, val: Ptr<[i8; N]>) -> Ptr<Message> { Message::shl_i8_array::<N>(self, val) }
 }
 
-rt::forward!(Message as gtest_assertion_result::Shl<string>: shl(this: *mut Self, val: *const string) -> *mut Self = Self::shl_string);
+rt::forward!(Message as gtest_assertion_result::Shl<f64, f64>: shl(&self, val: f64) -> Ptr<Message> = Self::shl::<f64>);
+rt::forward!(Message as gtest_assertion_result::Shl<f32, f32>: shl(&self, val: f32) -> Ptr<Message> = Self::shl::<f32>);
+rt::forward!(Message as gtest_assertion_result::Shl<i32, i32>: shl(&self, val: i32) -> Ptr<Message> = Self::shl::<i32>);
+rt::forward!(Message as gtest_assertion_result::Shl<i64, i64>: shl(&self, val: i64) -> Ptr<Message> = Self::shl::<i64>);
+rt::forward!(Message as gtest_assertion_result::Shl<isize, isize>: shl(&self, val: isize) -> Ptr<Message> = Self::shl::<isize>);
+rt::forward!(Message as gtest_assertion_result::Shl<i16, i16>: shl(&self, val: i16) -> Ptr<Message> = Self::shl::<i16>);
+rt::forward!(Message as gtest_assertion_result::Shl<u32, u32>: shl(&self, val: u32) -> Ptr<Message> = Self::shl::<u32>);
+rt::forward!(Message as gtest_assertion_result::Shl<u64, u64>: shl(&self, val: u64) -> Ptr<Message> = Self::shl::<u64>);
+rt::forward!(Message as gtest_assertion_result::Shl<usize, usize>: shl(&self, val: usize) -> Ptr<Message> = Self::shl::<usize>);
+rt::forward!(Message as gtest_assertion_result::Shl<u16, u16>: shl(&self, val: u16) -> Ptr<Message> = Self::shl::<u16>);
+rt::forward!(Message as ShlI8<string>: shl(&self, val: Ptr<string>) -> Ptr<Message> = Self::shl_string);
+
+impl gtest_assertion_result::Shl<Ptr<i8>, i8> for Message {
+    #[inline(always)]
+    unsafe fn shl(&self, pointer: Ptr<i8>) -> Ptr<Message> { Message::shl_4(self, pointer) }
+}
 
 /// Streams a Message to an ostream.
 #[inline]
-pub unsafe fn print_message(os: *mut ostream, sb: *const Message) -> *mut ostream {
-    rt::temp!(t, string);
-    Message::get_string(t.p(), sb);
-    print_string(os, t.live())
+pub unsafe fn print_message(os: Ptr<ostream>, sb: Ptr<Message>) -> Ptr<ostream> {
+    rt::object!(string, t = sb.get_string());
+    print_string(os, t)
 }
 
-rt::forward!(*mut ostream as operator::OpShl<*const Message>: op_shl(os: Self, sb: *const Message) -> Self = print_message);
+rt::forward!(Ptr<ostream> as operator::OpShl<Ptr<Message>>: op_shl(os: Self, sb: Ptr<Message>) -> Self = print_message);
 
 /// Converts a streamable value to an std::string.  A NULL pointer is
 /// converted to "(null)".  When the input value is a ::string,
 /// ::std::string, ::wstring, or ::std::wstring object, each NUL
 /// character in it is replaced with "\\0".
-pub unsafe fn streamable_to_string_i8(ret: *mut string, streamable: *const *mut i8) {
-    {
-        rt::temp!(t, Message);
-        Message::construct(t.p());
-        Message::get_string(ret, Message::shl_i8_2(t.live(), *streamable));
-    }
-}
-
-pub unsafe fn streamable_to_string<T: Copy>(ret: *mut string, streamable: *const T)
+pub unsafe fn streamable_to_string<T: Copy, U: Copy>(ret: Ptr<string>, streamable: Ptr<T>)
 where
-    ostream: Shl<T>,
+    Message: gtest_assertion_result::Shl<T, U>,
 {
-    {
-        rt::temp!(t, Message);
-        Message::construct(t.p());
-        Message::get_string(ret, Message::shl(t.live(), *streamable));
-    }
+    rt::object!(t = Message::construct());
+    <Message as gtest_assertion_result::Shl<T, U>>::shl(&t, *streamable).get_string(ret);
 }
 
-pub unsafe fn streamable_to_string_i32(ret: *mut string, streamable: *const *mut i32) {
-    {
-        rt::temp!(t, Message);
-        Message::construct(t.p());
-        Message::get_string(ret, Message::shl_i32_mut(t.live(), *streamable));
-    }
+pub unsafe fn streamable_to_string_i32(ret: Ptr<string>, streamable: Ptr<Ptr<i32>>) {
+    rt::object!(t = Message::construct());
+    t.shl_i32_mut(*streamable).get_string(ret);
 }
 
-rt::forward!(*mut string as StreamableToString<i8, *mut i8>: streamable_to_string(ret: Self, streamable: *const *mut i8) = streamable_to_string_i8);
-rt::forward!(*mut string as StreamableToString<i32, *mut i32>: streamable_to_string(ret: Self, streamable: *const *mut i32) = streamable_to_string_i32);
+rt::forward!(Ptr<string> as StreamableToString<Ptr<i8>>: streamable_to_string(ret: Self, streamable: Ptr<Ptr<i8>>) = streamable_to_string::<Ptr<i8>, i8>);
+rt::forward!(Ptr<string> as StreamableToString<i32>: streamable_to_string(ret: Self, streamable: Ptr<i32>) = streamable_to_string::<i32, i32>);
+rt::forward!(Ptr<string> as StreamableToString<isize>: streamable_to_string(ret: Self, streamable: Ptr<isize>) = streamable_to_string::<isize, isize>);
+rt::forward!(Ptr<string> as StreamableToString<Ptr<i32>>: streamable_to_string(ret: Self, streamable: Ptr<Ptr<i32>>) = streamable_to_string_i32);

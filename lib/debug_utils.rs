@@ -9,6 +9,7 @@
 // From third_party/libc++/src/include/__debug_utils/randomize_range.h
 
 use crate::lib::iterator::__wrap_iter;
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
-pub unsafe fn __debug_randomize_range(__first: __wrap_iter<*mut f64>, __last: __wrap_iter<*mut f64>) {}
+pub unsafe fn __debug_randomize_range(__first: __wrap_iter<Ptr<f64>>, __last: __wrap_iter<Ptr<f64>>) {}

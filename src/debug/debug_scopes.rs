@@ -4,39 +4,34 @@
 //
 // From src/debug/debug-scopes.cc, src/debug/debug-scopes.h
 
-use std::ptr;
-use crate::include::v8_maybe::{Maybe, just};
+use crate::include::v8_maybe::just;
 use crate::lib::functional::function_12;
-use crate::lib::optional::{NULLOPT, __optional_storage_base, optional};
-use crate::lib::type_traits::CallWithStream;
+use crate::lib::optional::{NULLOPT, optional_3};
 use crate::lib::utility::pair;
 use crate::src::ast::modules::{CellIndexKind, SourceTextModuleDescriptor};
-use crate::src::base::logging::{check, check_ge, check_implies, check_lt, check_lt_2, unreachable, v8_fatal};
-use crate::src::base::strong_alias::{AllowAllocation, SafeHeapObjectSize};
+use crate::src::base::logging::{check, check_ge, check_implies, check_lt, unreachable, v8_fatal};
+use crate::src::base::strong_alias::AllowAllocation;
 use crate::src::builtins::accessors::Accessors;
 use crate::src::common::globals::{
     ACQUIRE_LOAD, AllocationHint, AllocationType, InitializationFlag, MaybeAssignedFlag, NO_SOURCE_POSITION, ScopeType,
     ShouldThrow, VariableAllocationInfo, VariableLocation, VariableMode,
 };
-use crate::src::copies::base::logging::cmp_lt_impl_lhs_u32_u32;
 use crate::src::debug::debug::BreakLocation;
 use crate::src::debug::debug_frames::FrameInspector;
 use crate::src::debug::debug_scope_info::{
     DebugScriptScope, DebugVariableInfo, ensure_debug_script_scope_info, find_closure_scope, find_eval_outer_scope,
     find_innermost_scope, is_debugger_visible_parent,
 };
-use crate::src::execution::frames::{CommonFrame, CommonFrameWithJSLinkage, JavaScriptFrame};
+use crate::src::execution::frames::JavaScriptFrame;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged, handle, indirect_handle_with_isolate};
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
+use crate::src::handles::handles::{
+    DirectHandle, Handle, Handle_2, direct_handle_tagged, handle, indirect_handle_with_isolate,
+};
 use crate::src::objects::casting::{cast, checked_cast_tagged};
-use crate::src::objects::cell::Cell;
 use crate::src::objects::contexts::{Context, ContextField, ScriptContextTable};
 use crate::src::objects::debug_objects::DebugScriptScopeInfo;
 use crate::src::objects::elements_kind::ElementsKind;
-use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, TaggedArrayBase};
-use crate::src::objects::fixed_array_base::FixedArrayBase;
+use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray};
 use crate::src::objects::heap_object::{
     CastTraitsInternalizedString, HeapObject, is_context, is_js_object_heap_object, is_native_context_heap_object,
 };
@@ -45,20 +40,22 @@ use crate::src::objects::js_generator::JSGeneratorObject;
 use crate::src::objects::js_objects::{JSGlobalProxy, JSObject, JSReceiver};
 use crate::src::objects::keys::{GetKeysConversion, KeyAccumulator, KeyCollectionMode};
 use crate::src::objects::lookup::{LookupIterator, LookupIteratorConfiguration};
-use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball_predicates::{
-    is_optimized_out_object, is_tdz_hole_object, is_the_hole_object, is_undefined, is_undefined_object,
+    is_optimized_out_object, is_stale_register_object, is_tdz_hole_object, is_the_hole_object, is_undefined,
+    is_undefined_object,
 };
 use crate::src::objects::property_details::{ENUMERABLE_STRINGS, NONE};
-use crate::src::objects::scope_info::{LocalNamesRange, LocalNamesRangeIterator, ScopeInfo, VariableLookupResult, ne};
+use crate::src::objects::scope_info::{ScopeInfo, VariableLookupResult, ne};
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::source_text_module::SourceTextModule;
 use crate::src::objects::string::{InternalizedString, String};
-use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
-use crate::src::objects::union::JSAny;
+use crate::src::objects::tagged::{Tagged, TaggedObject};
+use rt::{Place as _, Ptr, Text as _};
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::fixed_array::TaggedArrayBase, src::objects::heap_object::is_string};
 
 /// Iterate over the actual scopes visible from a stack frame or from a closure.
 /// The iteration proceeds from the innermost visible nested scope outwards.
@@ -67,13 +64,13 @@ use crate::src::objects::union::JSAny;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScopeIterator {
-    pub isolate: *mut Isolate,
-    pub frame_inspector: *mut FrameInspector,
-    pub generator: Handle<JSGeneratorObject>,
+    pub isolate: Ptr<Isolate>,
+    pub frame_inspector: Ptr<FrameInspector>,
+    pub generator: Handle_2<JSGeneratorObject>,
     /// The currently-executing function from the inspected frame, or null if this
     /// ScopeIterator has already iterated to any Scope outside that function.
-    pub function: Handle<JSFunction>,
-    pub context: Handle<Context>,
+    pub function: Handle_2<JSFunction>,
+    pub context: Handle_2<Context>,
     /// The script and serialized scope tree containing the current scope. These
     /// start out as the paused script and move on to the caller's script when
     /// iteration leaves the root scope of a direct eval script.
@@ -81,8 +78,8 @@ pub struct ScopeIterator {
     /// once iteration leaves the outermost scope tree.
     /// `start_scope_index` and `closure_scope_index` always index into the
     /// paused script's scope tree.
-    pub script: Handle<Script>,
-    pub debug_scope_info: Handle<DebugScriptScopeInfo>,
+    pub script: Handle_2<Script>,
+    pub debug_scope_info: Handle_2<DebugScriptScopeInfo>,
     pub start_scope_index: i32,
     pub closure_scope_index: i32,
     pub current_scope_index: i32,
@@ -155,418 +152,347 @@ impl ScopeIterator {
 
     /// More scopes?
     #[inline]
-    pub unsafe fn done(this: *const Self) -> bool { (*this).context.base.is_null() }
+    pub unsafe fn done(&self) -> bool { self.context.base.is_null() }
 
     #[inline]
-    pub unsafe fn get_script(this: *const Self) -> DirectHandle<Script> { DirectHandle::from_handle((*this).script) }
+    pub unsafe fn get_script(&self) -> DirectHandle<Script> { DirectHandle::from_handle(self.script) }
 
     /// Whether the current scope is backed by a scope in `debug_scope_info`.
     #[inline]
-    pub unsafe fn has_scope(this: *const Self) -> bool { (*this).current_scope_index != -1 }
+    pub unsafe fn has_scope(&self) -> bool { self.current_scope_index != -1 }
 
     /// Whether the current scope is backed by `debug_scope_info` and belongs to
     /// the paused function (i.e. its stack-allocated variables are available).
     #[inline]
-    pub unsafe fn in_inner_scope(this: *const Self) -> bool {
-        !(*this).function.base.is_null() && Self::has_scope(this)
-    }
+    pub unsafe fn in_inner_scope(&self) -> bool { !self.function.base.is_null() && self.has_scope() }
 
     #[inline]
-    pub unsafe fn needs_and_has_context(this: *const Self) -> bool {
-        Self::needs_context(this) && Self::has_context(this)
-    }
+    pub unsafe fn needs_and_has_context(&self) -> bool { self.needs_context() && self.has_context() }
 
     #[inline]
     // DCHECK(has_context());
-    pub unsafe fn current_context(this: *const Self) -> Handle<Context> { (*this).context }
+    pub unsafe fn current_context(&self) -> Handle_2<Context> { self.context }
 
     #[inline]
-    pub unsafe fn current_debug_scope(this: *const Self) -> optional<DebugScriptScope> {
-        if (*this).current_scope_index == -1 {
-            return optional::from_nullopt_t(NULLOPT);
+    pub unsafe fn current_debug_scope(&self) -> optional_3<DebugScriptScope> {
+        if self.current_scope_index == -1 {
+            return optional_3::from_nullopt_t(NULLOPT);
         }
-        optional::from_value(Self::current_scope(this))
+        optional_3::from_value(self.current_scope())
     }
 
     /// Returns the innermost runtime context at the current position. Unlike
     /// current_context(), this is also valid for scopes without their own context.
     #[inline]
-    pub unsafe fn evaluation_context(this: *const Self) -> Handle<Context> { (*this).context }
+    pub unsafe fn evaluation_context(&self) -> Handle_2<Context> { self.context }
 
     #[inline]
-    pub unsafe fn current_scope(this: *const Self) -> DebugScriptScope {
-        DebugScriptScope::from_index(DirectHandle::from_handle((*this).debug_scope_info), (*this).current_scope_index)
+    pub unsafe fn current_scope(&self) -> DebugScriptScope {
+        DebugScriptScope::from_index(DirectHandle::from_handle(self.debug_scope_info), self.current_scope_index)
     }
 
     #[inline]
-    pub unsafe fn closure_scope(this: *const Self) -> DebugScriptScope {
-        DebugScriptScope::from_index(DirectHandle::from_handle((*this).debug_scope_info), (*this).closure_scope_index)
+    pub unsafe fn closure_scope(&self) -> DebugScriptScope {
+        DebugScriptScope::from_index(DirectHandle::from_handle(self.debug_scope_info), self.closure_scope_index)
     }
 
     #[inline]
-    pub unsafe fn get_frame(this: *const Self) -> *mut JavaScriptFrame {
-        FrameInspector::javascript_frame((*this).frame_inspector)
-    }
+    pub unsafe fn get_frame(&self) -> Ptr<JavaScriptFrame> { self.frame_inspector.javascript_frame() }
 }
 
 impl rt::Destroy for ScopeIterator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ScopeIterator) { ScopeIterator::destroy(this) }
+    unsafe fn destroy(this: *mut ScopeIterator) { ScopeIterator::destroy(&*this) }
 }
 
 impl ScopeIterator {
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, frame_inspector: *mut FrameInspector) {
-        (*this).isolate = isolate;
-        (*this).frame_inspector = frame_inspector;
-        (*this).generator = Handle::new();
-        (*this).function = FrameInspector::get_function((*this).frame_inspector);
-        (*this).context = Handle::new();
-        (*this).script = FrameInspector::get_script((*this).frame_inspector);
-        (*this).debug_scope_info = Handle::new();
-        (*this).start_scope_index = -1;
-        (*this).closure_scope_index = -1;
-        (*this).current_scope_index = -1;
-        (*this).seen_script_scope = false;
-        (*this).ignore_nested_scopes = false;
-        if !is_context(FrameInspector::get_context(frame_inspector).deref_object()) {
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>, frame_inspector: Ptr<FrameInspector>) {
+        self.m().isolate = isolate;
+        self.m().frame_inspector = frame_inspector;
+        self.m().generator = Handle_2::<JSGeneratorObject>::new();
+        self.m().function = self.frame_inspector.get_function();
+        self.m().context = Handle_2::<Context>::new();
+        self.m().script = self.frame_inspector.get_script();
+        self.m().debug_scope_info = Handle_2::<DebugScriptScopeInfo>::new();
+        self.m().start_scope_index = -1;
+        self.m().closure_scope_index = -1;
+        self.m().current_scope_index = -1;
+        self.m().seen_script_scope = false;
+        self.m().ignore_nested_scopes = false;
+        if !is_context(frame_inspector.get_context().deref_object()) {
             // Optimized frame, context or function cannot be materialized. Give up.
             return;
         }
-        (*this).context = cast::<Context, Object, _, _>(FrameInspector::get_context(frame_inspector));
+        self.m().context = cast::<Context, Object, _, Handle_2<Context>>(frame_inspector.get_context());
         // We should not instantiate a ScopeIterator for wasm frames.
         // DCHECK_NE(Script::Type::Wasm, frame_inspector->get_script()->type());
-        Self::try_parse_and_retrieve_scopes(this);
+        self.try_parse_and_retrieve_scopes();
     }
 
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     /// Similar to JSFunction::GetName return the function's name or it's inferred
     /// name.
-    pub unsafe fn get_function_debug_name(this: *const Self) -> DirectHandle<Object> {
-        if !(*this).function.base.is_null() {
+    pub unsafe fn get_function_debug_name(&self) -> DirectHandle<Object, Handle<Object>> {
+        if !self.function.base.is_null() {
             return DirectHandle::from_direct_handle(JSFunction::get_debug_name(
-                (*this).isolate,
-                DirectHandle::from_handle((*this).function),
+                self.isolate,
+                DirectHandle::from_handle(self.function),
                 AllowAllocation::new(true),
             ));
         }
-        if Self::has_scope(this) {
+        if self.has_scope() {
             // If the enclosing function has no context, `context->closure_context()`
             // belongs to some further outer function and can't be used for the name.
-            let mut scope = optional::from_value(Self::current_scope(this));
-            while __optional_storage_base::has_value_2(&raw const scope.base.base.base.base.base)
-                && !DebugScriptScope::is_function_scope(optional::arrow_mut(&raw mut scope))
-            {
-                scope = DebugScriptScope::parent(optional::arrow_mut(&raw mut scope));
+            let mut scope = optional_3::from_value(self.current_scope());
+            while scope.base.has_value_2() && !scope.arrow_mut_2().is_function_scope() {
+                scope = scope.arrow_mut_2().parent();
             }
-            if !__optional_storage_base::has_value_2(&raw const scope.base.base.base.base.base)
-                || !DebugScriptScope::needs_context(optional::arrow_mut(&raw mut scope))
-            {
-                return DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(Isolate::factory(
-                    (*this).isolate,
-                )
-                    as *mut FactoryBase<Factory>));
+            if !scope.base.has_value_2() || !scope.arrow_mut_2().needs_context() {
+                return DirectHandle::from_handle_undefined(self.isolate.factory().undefined_value());
             }
         }
-        if !is_native_context_heap_object((*this).context.deref().base) {
-            let closure_info = Context::scope_info(Context::closure_context((*this).context.arrow().arrow()).arrow());
-            let debug_name =
-                DirectHandle::with_object(ScopeInfo::function_debug_name(closure_info.arrow()), (*this).isolate);
-            if String::length(debug_name.arrow().arrow().arrow()) > 0 {
+        if !is_native_context_heap_object(self.context.deref().base) {
+            let closure_info = self.context.closure_context().scope_info();
+            let debug_name = <DirectHandle<String>>::with_object(closure_info.function_debug_name(), self.isolate);
+            if debug_name.length() > 0 {
                 return DirectHandle::from_direct_handle(debug_name);
             }
         }
-        DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
-            Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>
-        ))
+        DirectHandle::from_handle_undefined(self.isolate.factory().undefined_value())
     }
 
-    pub unsafe fn construct_with_function(this: *mut Self, isolate: *mut Isolate, function: DirectHandle<JSFunction>) {
-        (*this).isolate = isolate;
-        (*this).frame_inspector = ptr::null_mut();
-        (*this).generator = Handle::new();
-        (*this).function = Handle::new();
-        (*this).context = Handle::with_object(JSFunction::context(function.arrow().arrow().arrow()), isolate);
-        (*this).script = Handle::new();
-        (*this).debug_scope_info = Handle::new();
-        (*this).start_scope_index = -1;
-        (*this).closure_scope_index = -1;
-        (*this).current_scope_index = -1;
-        (*this).seen_script_scope = false;
-        (*this).ignore_nested_scopes = false;
-        if !SharedFunctionInfo::is_subject_to_debugging(JSFunction::shared(function.arrow().arrow().arrow()).arrow()) {
-            (*this).context = Handle::new();
+    pub unsafe fn construct_with_function(&self, isolate: Ptr<Isolate>, function: DirectHandle<JSFunction>) {
+        self.m().isolate = isolate;
+        self.m().frame_inspector = Ptr::null();
+        self.m().generator = Handle_2::<JSGeneratorObject>::new();
+        self.m().function = Handle_2::<JSFunction>::new();
+        self.m().context = Handle_2::with_object(function.context(), isolate);
+        self.m().script = Handle_2::<Script>::new();
+        self.m().debug_scope_info = Handle_2::<DebugScriptScopeInfo>::new();
+        self.m().start_scope_index = -1;
+        self.m().closure_scope_index = -1;
+        self.m().current_scope_index = -1;
+        self.m().seen_script_scope = false;
+        self.m().ignore_nested_scopes = false;
+        if !function.shared().is_subject_to_debugging() {
+            self.m().context = Handle_2::<Context>::new();
             return;
         }
-        (*this).script = handle::<Script, Tagged<Script>>(
-            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
-                JSFunction::shared(function.arrow().arrow().arrow()).arrow(),
-            )),
+        self.m().script = handle::<_, Handle_2<Script>>(
+            cast::<Script, HeapObject, _, Tagged<Script>>(function.shared().script()),
             isolate,
         );
-        Self::unwrap_evaluation_context(this);
+        self.unwrap_evaluation_context();
     }
 
-    pub unsafe fn construct_with_generator(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        generator: Handle<JSGeneratorObject>,
-    ) {
-        (*this).isolate = isolate;
-        (*this).frame_inspector = ptr::null_mut();
-        (*this).generator = generator;
-        (*this).function = Handle::with_object(JSGeneratorObject::function(generator.arrow().arrow()), isolate);
-        (*this).context = Handle::with_object(JSGeneratorObject::context(generator.arrow().arrow()), isolate);
-        (*this).script = Handle::with_object(
-            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
-                JSFunction::shared((*this).function.arrow().arrow()).arrow(),
-            )),
+    pub unsafe fn construct_with_generator(&self, isolate: Ptr<Isolate>, generator: Handle_2<JSGeneratorObject>) {
+        self.m().isolate = isolate;
+        self.m().frame_inspector = Ptr::null();
+        self.m().generator = generator;
+        self.m().function = Handle_2::with_object(generator.function(), isolate);
+        self.m().context = Handle_2::with_object(generator.context(), isolate);
+        self.m().script = Handle_2::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(self.function.shared().script()),
             isolate,
         );
-        (*this).debug_scope_info = Handle::new();
-        (*this).start_scope_index = -1;
-        (*this).closure_scope_index = -1;
-        (*this).current_scope_index = -1;
-        (*this).seen_script_scope = false;
-        (*this).ignore_nested_scopes = false;
-        check!(
-            SharedFunctionInfo::is_subject_to_debugging(JSFunction::shared((*this).function.arrow().arrow()).arrow()),
-            c"function_->shared()->IsSubjectToDebugging()"
-        );
-        Self::try_parse_and_retrieve_scopes(this);
+        self.m().debug_scope_info = Handle_2::<DebugScriptScopeInfo>::new();
+        self.m().start_scope_index = -1;
+        self.m().closure_scope_index = -1;
+        self.m().current_scope_index = -1;
+        self.m().seen_script_scope = false;
+        self.m().ignore_nested_scopes = false;
+        check!(self.function.shared().is_subject_to_debugging(), c"function_->shared()->IsSubjectToDebugging()");
+        self.try_parse_and_retrieve_scopes();
     }
 
     /// Restart to the first scope and context.
-    pub unsafe fn restart(this: *mut Self) {
-        rt::dcheck!(!(*this).frame_inspector.is_null());
-        (*this).function = FrameInspector::get_function((*this).frame_inspector);
-        (*this).context = cast::<Context, Object, _, _>(FrameInspector::get_context((*this).frame_inspector));
+    pub unsafe fn restart(&self) {
+        rt::dcheck!(!self.frame_inspector.is_null());
+        self.m().function = self.frame_inspector.get_function();
+        self.m().context = cast::<Context, Object, _, Handle_2<Context>>(self.frame_inspector.get_context());
         // Iteration may have moved on to the caller's script of a direct eval.
-        (*this).script = FrameInspector::get_script((*this).frame_inspector);
-        (*this).debug_scope_info =
-            ensure_debug_script_scope_info((*this).isolate, DirectHandle::from_handle((*this).script));
-        (*this).current_scope_index = (*this).start_scope_index;
-        rt::dcheck!((*this).current_scope_index != -1);
-        if (*this).ignore_nested_scopes {
-            Self::unwind_to_closure_context(this);
+        self.m().script = self.frame_inspector.get_script();
+        self.m().debug_scope_info =
+            ensure_debug_script_scope_info(self.isolate, DirectHandle::from_handle(self.script));
+        self.m().current_scope_index = self.start_scope_index;
+        rt::dcheck!(self.current_scope_index != -1);
+        if self.ignore_nested_scopes {
+            self.unwind_to_closure_context();
         }
-        Self::unwrap_evaluation_context(this);
-        (*this).seen_script_scope = false;
+        self.unwrap_evaluation_context();
+        self.m().seen_script_scope = false;
     }
 
-    pub unsafe fn try_parse_and_retrieve_scopes(this: *mut Self) {
+    pub unsafe fn try_parse_and_retrieve_scopes(&self) {
         // Catch the case when the debugger stops in an internal function.
-        let shared_info =
-            DirectHandle::with_object(JSFunction::shared((*this).function.arrow().arrow()), (*this).isolate);
-        if is_undefined(SharedFunctionInfo::script(shared_info.arrow().arrow().arrow())) {
-            (*this).start_scope_index = -1;
-            (*this).closure_scope_index = -1;
-            (*this).current_scope_index = (*this).closure_scope_index;
-            (*this).context = handle::<Context, Tagged<Context>>(
-                JSFunction::context((*this).function.arrow().arrow()),
-                (*this).isolate,
-            );
-            (*this).function = Handle::new();
+        let shared_info = <DirectHandle<SharedFunctionInfo>>::with_object(self.function.shared(), self.isolate);
+        if is_undefined(shared_info.script()) {
+            self.m().start_scope_index = -1;
+            self.m().closure_scope_index = -1;
+            self.m().current_scope_index = self.closure_scope_index;
+            self.m().context = handle::<_, Handle_2<Context>>(self.function.context(), self.isolate);
+            self.m().function = Handle_2::<JSFunction>::new();
             return;
         }
         let mut ignore_nested_scopes = false;
-        if SharedFunctionInfo::has_break_info(shared_info.arrow().arrow().arrow(), (*this).isolate)
-            && !(*this).frame_inspector.is_null()
-        {
+        if shared_info.has_break_info(self.isolate) && !self.frame_inspector.is_null() {
             // The source position at return is always the end of the function,
             // which is not consistent with the current scope chain. Therefore all
             // nested with, catch and block contexts are skipped, and we can only
             // inspect the function scope.
             // This can only happen if we set a break point inside right before the
             // return, which requires a debug info to be available.
-            let debug_info = Handle::with_object(
-                SharedFunctionInfo::get_debug_info(shared_info.arrow().arrow().arrow(), (*this).isolate),
-                (*this).isolate,
-            );
+            let debug_info = Handle_2::with_object(shared_info.get_debug_info(self.isolate), self.isolate);
             // Find the break point where execution has stopped.
-            let location = BreakLocation::from_frame(debug_info, Self::get_frame(this));
-            ignore_nested_scopes = BreakLocation::is_return(&raw const location);
+            let location = BreakLocation::from_frame(debug_info, self.get_frame());
+            ignore_nested_scopes = location.is_return();
         }
-        let script = DirectHandle::with_object(
-            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
-                shared_info.arrow().arrow().arrow(),
-            )),
-            (*this).isolate,
+        let script = <DirectHandle<Script>>::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(shared_info.script()),
+            self.isolate,
         );
-        (*this).debug_scope_info = ensure_debug_script_scope_info((*this).isolate, script);
-        if (*this).debug_scope_info.base.is_null() {
+        self.m().debug_scope_info = ensure_debug_script_scope_info(self.isolate, script);
+        if self.debug_scope_info.base.is_null() {
             // A failed reparse indicates that the preparser has diverged from the
             // parser, that the preparse data given to the initial parse was faulty, or
             // a stack overflow.
             // Silently fail by presenting an empty context chain.
-            (*this).context = Handle::new();
+            self.m().context = Handle_2::<Context>::new();
             return;
         }
-        let mut debug_closure_scope =
-            find_closure_scope(DirectHandle::from_handle((*this).debug_scope_info), shared_info.deref());
-        if !__optional_storage_base::has_value_2(&raw const debug_closure_scope.base.base.base.base.base) {
-            (*this).context = Handle::new();
+        let debug_closure_scope =
+            find_closure_scope(DirectHandle::from_handle(self.debug_scope_info), shared_info.deref());
+        if !debug_closure_scope.base.has_value_2() {
+            self.m().context = Handle_2::<Context>::new();
             return;
         }
-        (*this).closure_scope_index = (*optional::arrow_mut(&raw mut debug_closure_scope)).scope_index();
-        (*this).start_scope_index =
-            find_innermost_scope(*optional::deref_mut_2(&raw mut debug_closure_scope), Self::get_source_position(this))
-                .scope_index();
-        (*this).current_scope_index = (*this).start_scope_index;
+        self.m().closure_scope_index = debug_closure_scope.arrow_mut_2().scope_index();
+        self.m().start_scope_index =
+            find_innermost_scope(*debug_closure_scope.deref_mut(), self.get_source_position()).scope_index();
+        self.m().current_scope_index = self.start_scope_index;
         if ignore_nested_scopes {
-            (*this).ignore_nested_scopes = true;
-            (*this).current_scope_index = (*this).closure_scope_index;
-            (*this).start_scope_index = (*this).current_scope_index;
-            Self::unwind_to_closure_context(this);
+            self.m().ignore_nested_scopes = true;
+            self.m().current_scope_index = self.closure_scope_index;
+            self.m().start_scope_index = self.current_scope_index;
+            self.unwind_to_closure_context();
         }
-        Self::unwrap_evaluation_context(this);
+        self.unwrap_evaluation_context();
     }
 
-    pub unsafe fn unwind_to_closure_context(this: *mut Self) {
-        rt::dcheck!((*this).ignore_nested_scopes);
-        rt::dcheck!((*this).current_scope_index == (*this).closure_scope_index);
+    pub unsafe fn unwind_to_closure_context(&self) {
+        rt::dcheck!(self.ignore_nested_scopes);
+        rt::dcheck!(self.current_scope_index == self.closure_scope_index);
         // ignore_nested_scopes is only used for the return-position breakpoint,
         // so we can safely assume that the closure context for the current
         // function exists if it needs one. The `Return` bytecode does not pop
         // block, catch or with contexts, so the frame's context may still be one
         // of those. If the closure scope doesn't need a context, the scopes outside
         // of it start with the function's context.
-        if DebugScriptScope::needs_context(&Self::closure_scope(this)) {
-            (*this).context = handle::<Context, Tagged<Context>>(
-                Context::closure_context((*this).context.arrow().arrow()),
-                (*this).isolate,
-            );
+        if self.closure_scope().needs_context() {
+            self.m().context = handle::<_, Handle_2<Context>>(self.context.closure_context(), self.isolate);
         } else {
-            (*this).context = handle::<Context, Tagged<Context>>(
-                JSFunction::context((*this).function.arrow().arrow()),
-                (*this).isolate,
-            );
+            self.m().context = handle::<_, Handle_2<Context>>(self.function.context(), self.isolate);
         }
     }
 
     pub unsafe fn unwrap_evaluation_context_with_context(context: Tagged<Context>) -> Tagged<Context> {
-        if !Context::is_debug_evaluate_context(context.arrow()) {
+        if !context.is_debug_evaluate_context() {
             return context;
         }
         let mut current = context;
         loop {
-            let wrapped = Context::get_no_cell(current.arrow(), ContextField::WRAPPED_CONTEXT_INDEX as i32);
+            let wrapped = current.get_no_cell(ContextField::WRAPPED_CONTEXT_INDEX as i32);
             if is_context(wrapped) {
                 current = cast::<Context, Object, _, Tagged<Context>>(wrapped);
             } else {
                 // DCHECK(!current->previous().is_null());
-                current = Context::previous(current.arrow());
+                current = current.previous();
             }
-            if !Context::is_debug_evaluate_context(current.arrow()) {
+            if !current.is_debug_evaluate_context() {
                 break;
             }
         }
         current
     }
 
-    pub unsafe fn unwrap_evaluation_context(this: *mut Self) {
-        (*this).context = handle::<Context, Tagged<Context>>(
-            Self::unwrap_evaluation_context_with_context((*this).context.deref()),
-            (*this).isolate,
+    pub unsafe fn unwrap_evaluation_context(&self) {
+        self.m().context = handle::<_, Handle_2<Context>>(
+            Self::unwrap_evaluation_context_with_context(self.context.deref()),
+            self.isolate,
         );
     }
 
-    pub unsafe fn materialize_scope_details(this: *mut Self) -> DirectHandle<JSObject> {
+    pub unsafe fn materialize_scope_details(&self) -> DirectHandle<JSObject> {
         // Calculate the size of the result.
-        let details = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
-            Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
+        let details = <DirectHandle<FixedArray>>::from_handle(self.isolate.factory().new_fixed_array(
             Self::SCOPE_DETAILS_SIZE as u32,
             AllocationType::Young,
             AllocationHint::new(),
         ));
         // Fill in scope details.
-        <TaggedArrayBase<FixedArray, Object>>::set(
-            details.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-            Self::SCOPE_DETAILS_TYPE_INDEX as u32,
-            Smi::from_int(Self::type_(this) as i32),
-        );
-        let scope_object = DirectHandle::from_handle(Self::scope_object(this, ScopeIteratorMode::ALL));
-        <TaggedArrayBase<FixedArray, Object>>::set_value(
-            details.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+        details.set(Self::SCOPE_DETAILS_TYPE_INDEX as u32, Smi::from_int(self.type_() as i32));
+        let scope_object = <DirectHandle<JSObject>>::from_handle(self.scope_object(ScopeIteratorMode::ALL));
+        details.set_value(
             Self::SCOPE_DETAILS_OBJECT_INDEX as u32,
             TaggedObject::from_tagged_impl(scope_object.deref().base.base),
             DEFAULT_MODE,
         );
-        if matches!(Self::type_(this), ScopeIteratorScopeType::ScopeTypeGlobal)
-            || matches!(Self::type_(this), ScopeIteratorScopeType::ScopeTypeScript)
+        if matches!(self.type_(), ScopeIteratorScopeType::ScopeTypeGlobal)
+            || matches!(self.type_(), ScopeIteratorScopeType::ScopeTypeScript)
         {
-            return DirectHandle::from_handle_js_array(Factory::new_js_array_with_elements(
-                Isolate::factory((*this).isolate),
+            return DirectHandle::from_handle_js_array(self.isolate.factory().new_js_array_with_elements(
                 DirectHandle::from_direct_handle_fixed_array(details),
                 ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
                 AllocationType::Young,
             ));
-        } else if Self::has_context(this) {
-            let closure_name = Self::get_function_debug_name(this);
-            <TaggedArrayBase<FixedArray, Object>>::set_value(
-                details.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                Self::SCOPE_DETAILS_NAME_INDEX as u32,
-                closure_name.deref_object(),
-                DEFAULT_MODE,
-            );
-            <TaggedArrayBase<FixedArray, Object>>::set(
-                details.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                Self::SCOPE_DETAILS_START_POSITION_INDEX as u32,
-                Smi::from_int(Self::start_position(this)),
-            );
-            <TaggedArrayBase<FixedArray, Object>>::set(
-                details.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                Self::SCOPE_DETAILS_END_POSITION_INDEX as u32,
-                Smi::from_int(Self::end_position(this)),
-            );
-            if Self::in_inner_scope(this) {
-                <TaggedArrayBase<FixedArray, Object>>::set_value(
-                    details.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+        } else if self.has_context() {
+            let closure_name = self.get_function_debug_name();
+            details.set_value(Self::SCOPE_DETAILS_NAME_INDEX as u32, closure_name.deref_object(), DEFAULT_MODE);
+            details.set(Self::SCOPE_DETAILS_START_POSITION_INDEX as u32, Smi::from_int(self.start_position()));
+            details.set(Self::SCOPE_DETAILS_END_POSITION_INDEX as u32, Smi::from_int(self.end_position()));
+            if self.in_inner_scope() {
+                details.set_value(
                     Self::SCOPE_DETAILS_FUNCTION_INDEX as u32,
-                    TaggedObject::from_tagged_impl((*this).function.deref().base.base),
+                    TaggedObject::from_tagged_impl(self.function.deref().base.base),
                     DEFAULT_MODE,
                 );
             }
         }
-        DirectHandle::from_handle_js_array(Factory::new_js_array_with_elements(
-            Isolate::factory((*this).isolate),
+        DirectHandle::from_handle_js_array(self.isolate.factory().new_js_array_with_elements(
             DirectHandle::from_direct_handle_fixed_array(details),
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             AllocationType::Young,
         ))
     }
 
-    pub unsafe fn has_position_info(this: *mut Self) -> bool {
-        Self::has_scope(this) || !is_native_context_heap_object((*this).context.deref().base)
+    pub unsafe fn has_position_info(&self) -> bool {
+        self.has_scope() || !is_native_context_heap_object(self.context.deref().base)
     }
 
-    pub unsafe fn start_position(this: *mut Self) -> i32 {
-        if Self::has_scope(this) {
-            return DebugScriptScope::start_position(&Self::current_scope(this));
+    pub unsafe fn start_position(&self) -> i32 {
+        if self.has_scope() {
+            return self.current_scope().start_position();
         }
-        if is_native_context_heap_object((*this).context.deref().base) {
+        if is_native_context_heap_object(self.context.deref().base) {
             return 0;
         }
-        ScopeInfo::start_position(
-            Context::scope_info(Context::closure_context((*this).context.arrow().arrow()).arrow()).arrow(),
-        )
+        self.context.closure_context().scope_info().start_position()
     }
 
-    pub unsafe fn end_position(this: *mut Self) -> i32 {
-        if Self::has_scope(this) {
-            return DebugScriptScope::end_position(&Self::current_scope(this));
+    pub unsafe fn end_position(&self) -> i32 {
+        if self.has_scope() {
+            return self.current_scope().end_position();
         }
-        if is_native_context_heap_object((*this).context.deref().base) {
+        if is_native_context_heap_object(self.context.deref().base) {
             return 0;
         }
-        ScopeInfo::end_position(
-            Context::scope_info(Context::closure_context((*this).context.arrow().arrow()).arrow()).arrow(),
-        )
+        self.context.closure_context().scope_info().end_position()
     }
 
     /// Returns whether the current scope declares any variables.
-    pub unsafe fn declares_locals(this: *const Self, mode: ScopeIteratorMode) -> bool {
-        let type_ = Self::type_(this);
+    pub unsafe fn declares_locals(&self, mode: ScopeIteratorMode) -> bool {
+        let type_ = self.type_();
         if matches!(type_, ScopeIteratorScopeType::ScopeTypeWith) {
             return matches!(mode, ScopeIteratorMode::ALL);
         }
@@ -574,11 +500,10 @@ impl ScopeIterator {
             return matches!(mode, ScopeIteratorMode::ALL);
         }
         let mut declares_local = false;
-        let visitor = DeclaresLocalsClosure { declares_local: &raw mut declares_local };
+        let visitor = DeclaresLocalsClosure { declares_local: declares_local.p() };
         {
-            rt::temp!(t, function_12);
-            function_12::construct(t.p(), visitor);
-            Self::visit_scope(this, t.live(), mode);
+            rt::object!(function_12, t = function_12::construct::<DeclaresLocalsClosure>(visitor));
+            self.visit_scope(t, mode);
         }
         declares_local
     }
@@ -587,28 +512,26 @@ impl ScopeIterator {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeclaresLocalsClosure {
-    pub declares_local: *mut bool,
+    pub declares_local: Ptr<bool>,
 }
 
 impl DeclaresLocalsClosure {
     #[inline]
     pub unsafe fn call(
-        this: *const Self,
+        &self,
         name: DirectHandle<String>,
-        value: DirectHandle<Object>,
+        value: DirectHandle<Object, Handle<Object>>,
         scope_type: ScopeIteratorScopeType,
     ) -> bool {
-        *(*this).declares_local = true;
+        *self.declares_local.m() = true;
         true
     }
 }
 
-rt::forward!(DeclaresLocalsClosure as CallWithStream<DirectHandle<String>, DirectHandle<Object>, ScopeIteratorScopeType, bool>: call(this: *const Self, name: DirectHandle<String>, value: DirectHandle<Object>, scope_type: ScopeIteratorScopeType) -> bool = Self::call);
-
 impl ScopeIterator {
     /// Classifies the variables declared by the current scope.
-    pub unsafe fn get_variable_info(this: *const Self, mode: ScopeIteratorMode) -> ScopeIteratorVariableInfo {
-        let type_ = Self::type_(this);
+    pub unsafe fn get_variable_info(&self, mode: ScopeIteratorMode) -> ScopeIteratorVariableInfo {
+        let type_ = self.type_();
         // `with` and global scopes are backed by arbitrary objects. Consistent with
         // declares_locals(), we treat them as having available variables.
         if matches!(type_, ScopeIteratorScopeType::ScopeTypeWith | ScopeIteratorScopeType::ScopeTypeGlobal) {
@@ -619,11 +542,10 @@ impl ScopeIterator {
             };
         }
         let mut result = ScopeIteratorVariableInfo::Empty;
-        let visitor = GetVariableInfoClosure { result: &raw mut result };
+        let visitor = GetVariableInfoClosure { result: result.p() };
         {
-            rt::temp!(t, function_12);
-            function_12::construct(t.p(), visitor);
-            Self::visit_scope(this, t.live(), mode);
+            rt::object!(function_12, t = function_12::construct::<GetVariableInfoClosure>(visitor));
+            self.visit_scope(t, mode);
         }
         result
     }
@@ -632,72 +554,69 @@ impl ScopeIterator {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GetVariableInfoClosure {
-    pub result: *mut ScopeIteratorVariableInfo,
+    pub result: Ptr<ScopeIteratorVariableInfo>,
 }
 
 impl GetVariableInfoClosure {
     #[inline]
     pub unsafe fn call(
-        this: *const Self,
+        &self,
         name: DirectHandle<String>,
-        value: DirectHandle<Object>,
+        value: DirectHandle<Object, Handle<Object>>,
         scope_type: ScopeIteratorScopeType,
     ) -> bool {
         // Keep in sync with scope_object(), which installs the "value unavailable"
         // accessor for these values.
         if is_optimized_out_object(value.deref_object()) || is_tdz_hole_object(value.deref_object()) {
-            *(*this).result = ScopeIteratorVariableInfo::AllUnavailable;
+            *self.result.m() = ScopeIteratorVariableInfo::AllUnavailable;
             return false;
         }
-        *(*this).result = ScopeIteratorVariableInfo::Available;
+        *self.result.m() = ScopeIteratorVariableInfo::Available;
         true
     }
 }
 
-rt::forward!(GetVariableInfoClosure as CallWithStream<DirectHandle<String>, DirectHandle<Object>, ScopeIteratorScopeType, bool>: call(this: *const Self, name: DirectHandle<String>, value: DirectHandle<Object>, scope_type: ScopeIteratorScopeType) -> bool = Self::call);
-
 impl ScopeIterator {
     /// Returns whether the current scope should be ignored by debugger scope
     /// numbers.
-    pub unsafe fn should_ignore(this: *const Self) -> bool {
+    pub unsafe fn should_ignore(&self) -> bool {
         // Empty scopes are reported (e.g. so that they can be matched against
         // source maps), except for an empty script scope or eval scope. The latter
         // is also the root scope of wrapped functions and Function() functions.
-        (matches!(Self::type_(this), ScopeIteratorScopeType::ScopeTypeScript)
-            || (Self::has_scope(this)
-                && matches!(DebugScriptScope::scope_type(&Self::current_scope(this)), ScopeType::EVAL_SCOPE)))
-            && !Self::declares_locals(this, ScopeIteratorMode::ALL)
+        (matches!(self.type_(), ScopeIteratorScopeType::ScopeTypeScript)
+            || (self.has_scope() && matches!(self.current_scope().scope_type(), ScopeType::EVAL_SCOPE)))
+            && !self.declares_locals(ScopeIteratorMode::ALL)
     }
 
     /// Advances the iterator by the given scope number, skipping ignored scopes.
     /// Returns true if the scope was found, false otherwise.
-    pub unsafe fn advance_to_scope_number(this: *mut Self, mut scope_number: i32) -> bool {
-        while !Self::done(this) && Self::should_ignore(this) {
-            Self::next(this);
+    pub unsafe fn advance_to_scope_number(&self, mut scope_number: i32) -> bool {
+        while !self.done() && self.should_ignore() {
+            self.next();
         }
-        while !Self::done(this) && scope_number > 0 {
+        while !self.done() && scope_number > 0 {
             scope_number -= 1;
-            Self::next(this);
-            while !Self::done(this) && Self::should_ignore(this) {
-                Self::next(this);
+            self.next();
+            while !self.done() && self.should_ignore() {
+                self.next();
             }
         }
-        scope_number == 0 && !Self::done(this)
+        scope_number == 0 && !self.done()
     }
 
-    pub unsafe fn in_paused_function_scopes(this: *const Self) -> bool {
-        if (*this).function.base.is_null() || !Self::has_scope(this) {
+    pub unsafe fn in_paused_function_scopes(&self) -> bool {
+        if self.function.base.is_null() || !self.has_scope() {
             return false;
         }
         // `function` is only reset after Next() has moved past the closure scope,
         // so explicitly check that the closure scope is (an ancestor of) the current
         // scope.
-        let mut scope = optional::from_value(Self::current_scope(this));
-        while __optional_storage_base::has_value_2(&raw const scope.base.base.base.base.base) {
-            if (*optional::arrow_mut(&raw mut scope)).scope_index() == (*this).closure_scope_index {
+        let mut scope = optional_3::from_value(self.current_scope());
+        while scope.base.has_value_2() {
+            if scope.arrow_mut_2().scope_index() == self.closure_scope_index {
                 return true;
             }
-            scope = DebugScriptScope::parent(optional::arrow_mut(&raw mut scope));
+            scope = scope.arrow_mut_2().parent();
         }
         false
     }
@@ -723,22 +642,22 @@ impl ScopeIterator {
     /// except for top-level script/module code which executes directly in its own
     /// ScriptContext/ModuleContext), making unique_id_in_script() comparison with
     /// `current_scope()` meaningful.
-    pub unsafe fn context_belongs_to_current_script(this: *const Self) -> bool {
-        if !Self::has_scope(this) {
+    pub unsafe fn context_belongs_to_current_script(&self) -> bool {
+        if !self.has_scope() {
             return true;
         }
-        let closure_created_in_own_context = DebugScriptScope::is_script_scope(&Self::current_scope(this))
-            || DebugScriptScope::is_module_scope(&Self::current_scope(this));
+        let closure_created_in_own_context =
+            self.current_scope().is_script_scope() || self.current_scope().is_module_scope();
         // 1. While we are still inside the scopes of the paused function,
         // *context == unwrap_evaluation_context(function->context()) indicates that
         // none of the paused function's own contexts have been pushed yet (e.g.
         // pausing in a function before context allocation). Top-level script and
         // module functions are the exception because they execute directly within
         // their own ScriptContext / ModuleContext.
-        if Self::in_paused_function_scopes(this) {
+        if self.in_paused_function_scopes() {
             if !closure_created_in_own_context
-                && (*this).context.deref().base.base.eq(Self::unwrap_evaluation_context_with_context(
-                    JSFunction::context((*this).function.arrow().arrow()),
+                && self.context.deref().base.base.eq(Self::unwrap_evaluation_context_with_context(
+                    self.function.context(),
                 )
                 .base
                 .base)
@@ -751,18 +670,16 @@ impl ScopeIterator {
         // ScopeInfo chain. If context matches the eval call site's ScopeInfo or any
         // enclosing caller scope, the runtime context chain has already unwound into
         // the caller script, so context does not belong to script.
-        if Script::has_eval_from_scope_info((*this).script.arrow().arrow()) {
-            let mut eval_caller = cast::<ScopeInfo, Object, _, Tagged<ScopeInfo>>(Script::eval_from_scope_info(
-                (*this).script.arrow().arrow(),
-            ));
+        if self.script.has_eval_from_scope_info() {
+            let mut eval_caller = cast::<ScopeInfo, Object, _, Tagged<ScopeInfo>>(self.script.eval_from_scope_info());
             loop {
-                if Context::scope_info((*this).context.arrow().arrow()).base.base.eq(eval_caller.base.base) {
+                if self.context.scope_info().base.base.eq(eval_caller.base.base) {
                     return false;
                 }
-                if !ScopeInfo::has_outer_scope_info(eval_caller.arrow()) {
+                if !eval_caller.has_outer_scope_info() {
                     break;
                 }
-                eval_caller = ScopeInfo::outer_scope_info_2(eval_caller.arrow());
+                eval_caller = eval_caller.outer_scope_info_2();
             }
         }
         // 3. For any other inner scope not in the paused function, reaching a
@@ -770,37 +687,35 @@ impl ScopeIterator {
         // allocated by the current script have been unwound, unless current_scope()
         // is itself the top-level script or module scope.
         if !closure_created_in_own_context
-            && (is_native_context_heap_object((*this).context.deref().base)
-                || Context::is_script_context((*this).context.arrow().arrow())
-                || Context::is_module_context((*this).context.arrow().arrow()))
+            && (is_native_context_heap_object(self.context.deref().base)
+                || self.context.is_script_context()
+                || self.context.is_module_context())
         {
             return false;
         }
         true
     }
 
-    pub unsafe fn has_context(this: *const Self) -> bool {
-        if Self::has_scope(this) && Self::needs_context(this) {
+    pub unsafe fn has_context(&self) -> bool {
+        if self.has_scope() && self.needs_context() {
             // In rare cases we pause in a scope that doesn't have its context pushed
             // yet. E.g. when pausing in for-of loop headers (see
             // https://crbug.com/399002824).
-            if !Self::context_belongs_to_current_script(this) {
+            if !self.context_belongs_to_current_script() {
                 return false;
             }
             // Otherwise, context belongs to the same script as current_scope() and
             // we can detect a not-yet-pushed context by comparing the scope ID of the
             // parsed scope and the runtime scope.
-            if DebugScriptScope::unique_id_in_script(&Self::current_scope(this))
-                != ScopeInfo::unique_id_in_script(Context::scope_info((*this).context.arrow().arrow()).arrow())
-            {
+            if self.current_scope().unique_id_in_script() != self.context.scope_info().unique_id_in_script() {
                 return false;
             }
         }
-        !Self::has_scope(this) || Self::needs_context(this)
+        !self.has_scope() || self.needs_context()
     }
 
-    pub unsafe fn needs_context(this: *const Self) -> bool {
-        let needs_context = DebugScriptScope::needs_context(&Self::current_scope(this));
+    pub unsafe fn needs_context(&self) -> bool {
+        let needs_context = self.current_scope().needs_context();
         // We try very hard to ensure that a function's context is already
         // available when we pause right at the beginning of that function.
         // This can be tricky when we pause via stack check or via
@@ -810,38 +725,37 @@ impl ScopeIterator {
         // We check this by ensuring that the current context is not the closure
         // context should the function need one. In that case the function has already
         // pushed the context and we are good.
-        check_implies!(needs_context && (*this).current_scope_index == (*this).closure_scope_index && (DebugScriptScope::is_function_scope(&Self::current_scope(this)) || DebugScriptScope::is_eval_scope(&Self::current_scope(this))) && !(*this).function.base.is_null(), Self::unwrap_evaluation_context_with_context(JSFunction::context((*this).function.arrow().arrow())).base.base.ne((*this).context.deref().base.base), c"needs_context && current_scope_index_ == closure_scope_index_ && (current_scope().is_function_scope() || current_scope().is_eval_scope()) && !function_.is_null() implies UnwrapEvaluationContext(function_->context()) != *context_");
+        check_implies!(needs_context && self.current_scope_index == self.closure_scope_index && (self.current_scope().is_function_scope() || self.current_scope().is_eval_scope()) && !self.function.base.is_null(), Self::unwrap_evaluation_context_with_context(self.function.context()).base.base.ne(self.context.deref().base.base), c"needs_context && current_scope_index_ == closure_scope_index_ && (current_scope().is_function_scope() || current_scope().is_eval_scope()) && !function_.is_null() implies UnwrapEvaluationContext(function_->context()) != *context_");
         needs_context
     }
 
-    pub unsafe fn advance_one_context(this: *mut Self) {
+    pub unsafe fn advance_one_context(&self) {
         // DCHECK(!IsNativeContext(*context));
         // DCHECK(!context->previous().is_null());
-        (*this).context =
-            handle::<Context, Tagged<Context>>(Context::previous((*this).context.arrow().arrow()), (*this).isolate);
+        self.m().context = handle::<_, Handle_2<Context>>(self.context.previous(), self.isolate);
     }
 
-    pub unsafe fn advance_scope(this: *mut Self) {
-        rt::dcheck!(Self::has_scope(this));
-        if Self::needs_and_has_context(this) {
+    pub unsafe fn advance_scope(&self) {
+        rt::dcheck!(self.has_scope());
+        if self.needs_and_has_context() {
             // current_scope() needs a context so moving one scope up requires us to
             // also move up one context.
-            Self::advance_one_context(this);
+            self.advance_one_context();
         }
-        let origin = Self::current_scope(this);
-        let mut parent = DebugScriptScope::parent(&raw const origin);
-        while __optional_storage_base::has_value_2(&raw const parent.base.base.base.base.base) {
-            (*this).current_scope_index = (*optional::arrow_mut(&raw mut parent)).scope_index();
-            if is_debugger_visible_parent(&raw const origin, optional::deref_mut_2(&raw mut parent)) {
+        let origin = self.current_scope();
+        let mut parent = origin.parent();
+        while parent.base.has_value_2() {
+            self.m().current_scope_index = parent.arrow_mut_2().scope_index();
+            if is_debugger_visible_parent(origin.p(), parent.deref_mut()) {
                 return;
             }
-            if Self::needs_and_has_context(this) {
-                Self::advance_one_context(this);
+            if self.needs_and_has_context() {
+                self.advance_one_context();
             }
-            parent = DebugScriptScope::parent(optional::arrow_mut(&raw mut parent));
+            parent = parent.arrow_mut_2().parent();
         }
-        let mut outer = find_eval_outer_scope((*this).isolate, DirectHandle::from_handle((*this).script));
-        if optional::to_bool_2(&raw const outer) {
+        let outer = find_eval_outer_scope(self.isolate, DirectHandle::from_handle(self.script));
+        if outer.to_bool_2() {
             // The root scope of the paused script is either the closure scope itself
             // or one of its ancestors, so we have left the paused function by now.
             // Reset `function` right away: `closure_scope_index` indexes into the
@@ -853,70 +767,63 @@ impl ScopeIterator {
             // `try_parse_and_retrieve_scopes()`, `find_eval_outer_scope()` lands on the
             // innermost scope at the eval call site (such as the outer block scope
             // of a `for (let ...)` loop when eval is called in the initializer).
-            (*this).function = Handle::new();
-            (*this).script = handle::<Script, Tagged<Script>>(
-                cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
-                    Script::eval_from_shared((*this).script.arrow().arrow()).arrow(),
-                )),
-                (*this).isolate,
+            self.m().function = Handle_2::<JSFunction>::new();
+            self.m().script = handle::<_, Handle_2<Script>>(
+                cast::<Script, HeapObject, _, Tagged<Script>>(self.script.eval_from_shared().script()),
+                self.isolate,
             );
-            (*this).debug_scope_info = handle::<DebugScriptScopeInfo, Tagged<DebugScriptScopeInfo>>(
-                (*optional::arrow_mut(&raw mut outer)).info().deref(),
-                (*this).isolate,
-            );
-            (*this).current_scope_index = (*optional::arrow_mut(&raw mut outer)).scope_index();
+            self.m().debug_scope_info =
+                handle::<_, Handle_2<DebugScriptScopeInfo>>(outer.arrow_mut_2().info().deref(), self.isolate);
+            self.m().current_scope_index = outer.arrow_mut_2().scope_index();
         } else {
             // We left the root of the outermost scope tree we can reach (e.g. the
             // root of an indirect eval, a `new Function` or a wrapped function).
             // Continue with the runtime context chain.
-            (*this).current_scope_index = -1;
+            self.m().current_scope_index = -1;
         }
     }
 
-    pub unsafe fn advance_context(this: *mut Self) { Self::advance_one_context(this); }
+    pub unsafe fn advance_context(&self) { self.advance_one_context(); }
 
     /// Move to the next scope.
-    pub unsafe fn next(this: *mut Self) {
-        rt::dcheck!(!Self::done(this));
-        let scope_type = Self::type_(this);
+    pub unsafe fn next(&self) {
+        rt::dcheck!(!self.done());
+        let scope_type = self.type_();
         if matches!(scope_type, ScopeIteratorScopeType::ScopeTypeGlobal) {
             // The global scope is always the last in the chain.
             // DCHECK(IsNativeContext(*context));
-            (*this).context = Handle::new();
-            rt::dcheck!(Self::done(this));
+            self.m().context = Handle_2::<Context>::new();
+            rt::dcheck!(self.done());
             return;
         }
-        let leaving_closure = (*this).current_scope_index == (*this).closure_scope_index;
+        let leaving_closure = self.current_scope_index == self.closure_scope_index;
         if matches!(scope_type, ScopeIteratorScopeType::ScopeTypeScript) {
-            rt::dcheck!(!Self::has_scope(this) || DebugScriptScope::is_script_scope(&Self::current_scope(this)));
-            (*this).seen_script_scope = true;
-            if Context::is_script_context((*this).context.arrow().arrow()) {
-                (*this).context = handle::<Context, Tagged<Context>>(
-                    Context::previous((*this).context.arrow().arrow()),
-                    (*this).isolate,
-                );
+            rt::dcheck!(!self.has_scope() || self.current_scope().is_script_scope());
+            self.m().seen_script_scope = true;
+            if self.context.is_script_context() {
+                self.m().context = handle::<_, Handle_2<Context>>(self.context.previous(), self.isolate);
             }
-            (*this).current_scope_index = -1;
-        } else if Self::has_scope(this) {
-            Self::advance_scope(this);
+            self.m().current_scope_index = -1;
+        } else if self.has_scope() {
+            self.advance_scope();
         } else {
-            Self::advance_context(this);
+            self.advance_context();
         }
-        Self::unwrap_evaluation_context(this);
+        self.unwrap_evaluation_context();
         // DCHECK_IMPLIES(has_scope() && needs_and_has_context(), current_scope().unique_id_in_script() ==
         //     context->scope_info()->unique_id_in_script());
         if leaving_closure {
-            (*this).function = Handle::new();
+            self.m().function = Handle_2::<JSFunction>::new();
         }
     }
 
     /// Return the type of the current scope.
-    pub unsafe fn type_(this: *const Self) -> ScopeIteratorScopeType {
-        rt::dcheck!(!Self::done(this));
-        if Self::has_scope(this) {
-            match DebugScriptScope::scope_type(&Self::current_scope(this)) {
+    pub unsafe fn type_(&self) -> ScopeIteratorScopeType {
+        rt::dcheck!(!self.done());
+        if self.has_scope() {
+            match self.current_scope().scope_type() {
                 ScopeType::FUNCTION_SCOPE => {
-                    return if Self::in_inner_scope(this) {
+                    return if self.in_inner_scope() {
                         ScopeIteratorScopeType::ScopeTypeLocal
                     } else {
                         ScopeIteratorScopeType::ScopeTypeClosure
@@ -928,7 +835,7 @@ impl ScopeIterator {
                 ScopeType::CATCH_SCOPE => return ScopeIteratorScopeType::ScopeTypeCatch,
                 ScopeType::BLOCK_SCOPE | ScopeType::CLASS_SCOPE => return ScopeIteratorScopeType::ScopeTypeBlock,
                 ScopeType::EVAL_SCOPE => {
-                    return if Self::in_inner_scope(this) {
+                    return if self.in_inner_scope() {
                         ScopeIteratorScopeType::ScopeTypeEval
                     } else {
                         ScopeIteratorScopeType::ScopeTypeClosure
@@ -941,32 +848,32 @@ impl ScopeIterator {
                 }
             }
         }
-        if is_native_context_heap_object((*this).context.deref().base) {
+        if is_native_context_heap_object(self.context.deref().base) {
             // DCHECK(is_js_global_object(context->global_object()));
             // If we are at the native context and have not yet seen script scope,
             // fake it.
-            return if (*this).seen_script_scope {
+            return if self.seen_script_scope {
                 ScopeIteratorScopeType::ScopeTypeGlobal
             } else {
                 ScopeIteratorScopeType::ScopeTypeScript
             };
         }
-        if Context::is_function_context((*this).context.arrow().arrow())
-            || Context::is_eval_context((*this).context.arrow().arrow())
-            || Context::is_debug_evaluate_context((*this).context.arrow().arrow())
+        if self.context.is_function_context()
+            || self.context.is_eval_context()
+            || self.context.is_debug_evaluate_context()
         {
             return ScopeIteratorScopeType::ScopeTypeClosure;
         }
-        if Context::is_catch_context((*this).context.arrow().arrow()) {
+        if self.context.is_catch_context() {
             return ScopeIteratorScopeType::ScopeTypeCatch;
         }
-        if Context::is_block_context((*this).context.arrow().arrow()) {
+        if self.context.is_block_context() {
             return ScopeIteratorScopeType::ScopeTypeBlock;
         }
-        if Context::is_module_context((*this).context.arrow().arrow()) {
+        if self.context.is_module_context() {
             return ScopeIteratorScopeType::ScopeTypeModule;
         }
-        if Context::is_script_context((*this).context.arrow().arrow()) {
+        if self.context.is_script_context() {
             return ScopeIteratorScopeType::ScopeTypeScript;
         }
         // DCHECK(context->is_with_context());
@@ -974,27 +881,26 @@ impl ScopeIterator {
     }
 
     /// Return the JavaScript object with the content of the current scope.
-    pub unsafe fn scope_object(this: *mut Self, mode: ScopeIteratorMode) -> Handle<JSObject> {
-        rt::dcheck!(!Self::done(this));
-        let type_ = Self::type_(this);
+    pub unsafe fn scope_object(&self, mode: ScopeIteratorMode) -> Handle_2<JSObject> {
+        rt::dcheck!(!self.done());
+        let type_ = self.type_();
         if matches!(type_, ScopeIteratorScopeType::ScopeTypeGlobal) {
             rt::dcheck!(matches!(mode, ScopeIteratorMode::ALL));
-            return Handle::from_handle(handle::<JSGlobalProxy, Tagged<JSGlobalProxy>>(
-                Context::global_proxy((*this).context.arrow().arrow()),
-                (*this).isolate,
+            return Handle_2::from_handle(handle::<_, Handle_2<JSGlobalProxy>>(
+                self.context.global_proxy(),
+                self.isolate,
             ));
         }
         if matches!(type_, ScopeIteratorScopeType::ScopeTypeWith) {
             rt::dcheck!(matches!(mode, ScopeIteratorMode::ALL));
-            rt::dcheck!(Self::has_context(this));
-            return Self::with_context_extension(this);
+            rt::dcheck!(self.has_context());
+            return self.with_context_extension();
         }
-        let scope = Factory::new_slow_js_object_with_null_proto(Isolate::factory((*this).isolate));
-        let visitor = ScopeObjectClosure { this_: this, scope };
+        let scope = self.isolate.factory().new_slow_js_object_with_null_proto();
+        let visitor = ScopeObjectClosure { this_: self.p(), scope };
         {
-            rt::temp!(t, function_12);
-            function_12::construct(t.p(), visitor);
-            Self::visit_scope(this, t.live(), mode);
+            rt::object!(function_12, t = function_12::construct::<ScopeObjectClosure>(visitor));
+            self.visit_scope(t, mode);
         }
         scope
     }
@@ -1003,47 +909,43 @@ impl ScopeIterator {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScopeObjectClosure {
-    pub this_: *mut ScopeIterator,
-    pub scope: Handle<JSObject>,
+    pub this_: Ptr<ScopeIterator>,
+    pub scope: Handle_2<JSObject>,
 }
 
 impl ScopeObjectClosure {
     #[inline]
     pub unsafe fn call(
-        this: *const Self,
+        &self,
         name: DirectHandle<String>,
-        value: DirectHandle<Object>,
+        value: DirectHandle<Object, Handle<Object>>,
         scope_type: ScopeIteratorScopeType,
     ) -> bool {
         rt::dcheck!(!is_the_hole_object(value.deref_object()));
         if is_optimized_out_object(value.deref_object()) {
             JSObject::set_accessor(
-                DirectHandle::from_handle((*this).scope),
+                DirectHandle::from_handle(self.scope),
                 DirectHandle::from_direct_handle(name),
-                DirectHandle::from_handle(Factory::value_unavailable_accessor(Isolate::factory(
-                    (*(*this).this_).isolate,
-                ))),
+                DirectHandle::from_handle(self.this_.isolate.factory().value_unavailable_accessor()),
                 NONE,
             )
             .check();
         } else if is_tdz_hole_object(value.deref_object()) {
             let is_overriden_repl_let = matches!(scope_type, ScopeIteratorScopeType::ScopeTypeScript)
                 && JSReceiver::has_own_property_name(
-                    (*(*this).this_).isolate,
-                    DirectHandle::from_handle_js_object((*this).scope),
+                    self.this_.isolate,
+                    DirectHandle::from_handle_js_object(self.scope),
                     DirectHandle::from_direct_handle(name),
                 )
-                .from_maybe(&true);
+                .from_maybe(Ptr::to(&mut true));
             if !is_overriden_repl_let {
                 // We also use the hole to represent overridden let-declarations via
                 // REPL mode in a script context. Don't install the unavailable accessor
                 // in that case.
                 JSObject::set_accessor(
-                    DirectHandle::from_handle((*this).scope),
+                    DirectHandle::from_handle(self.scope),
                     DirectHandle::from_direct_handle(name),
-                    DirectHandle::from_handle(Factory::value_unavailable_accessor(Isolate::factory(
-                        (*(*this).this_).isolate,
-                    ))),
+                    DirectHandle::from_handle(self.this_.isolate.factory().value_unavailable_accessor()),
                     NONE,
                 )
                 .check();
@@ -1052,8 +954,8 @@ impl ScopeObjectClosure {
             // Overwrite properties. Sometimes names in the same scope can collide,
             // e.g. with extension objects introduced via local eval.
             JSReceiver::create_data_property(
-                (*(*this).this_).isolate,
-                DirectHandle::from_handle_js_object((*this).scope),
+                self.this_.isolate,
+                DirectHandle::from_handle_js_object(self.scope),
                 DirectHandle::from_direct_handle(name),
                 value,
                 just(ShouldThrow::DontThrow),
@@ -1064,30 +966,28 @@ impl ScopeObjectClosure {
     }
 }
 
-rt::forward!(ScopeObjectClosure as CallWithStream<DirectHandle<String>, DirectHandle<Object>, ScopeIteratorScopeType, bool>: call(this: *const Self, name: DirectHandle<String>, value: DirectHandle<Object>, scope_type: ScopeIteratorScopeType) -> bool = Self::call);
-
 impl ScopeIterator {
     /// Helper functions.
-    pub unsafe fn visit_scope(this: *const Self, visitor: *const function_12, mode: ScopeIteratorMode) {
-        match Self::type_(this) {
+    pub unsafe fn visit_scope(&self, visitor: Ptr<function_12>, mode: ScopeIteratorMode) {
+        match self.type_() {
             ScopeIteratorScopeType::ScopeTypeLocal
             | ScopeIteratorScopeType::ScopeTypeClosure
             | ScopeIteratorScopeType::ScopeTypeCatch
             | ScopeIteratorScopeType::ScopeTypeBlock
             | ScopeIteratorScopeType::ScopeTypeEval => {
-                Self::visit_local_scope(this, visitor, mode, Self::type_(this));
+                self.visit_local_scope(visitor, mode, self.type_());
             }
             ScopeIteratorScopeType::ScopeTypeModule => {
-                if Self::has_scope(this) {
-                    Self::visit_local_scope(this, visitor, mode, Self::type_(this));
+                if self.has_scope() {
+                    self.visit_local_scope(visitor, mode, self.type_());
                     return;
                 }
                 rt::dcheck!(matches!(mode, ScopeIteratorMode::ALL));
-                Self::visit_module_scope(this, visitor);
+                self.visit_module_scope(visitor);
             }
             ScopeIteratorScopeType::ScopeTypeScript => {
                 rt::dcheck!(matches!(mode, ScopeIteratorMode::ALL));
-                Self::visit_script_scope(this, visitor);
+                self.visit_script_scope(visitor);
             }
             ScopeIteratorScopeType::ScopeTypeWith | ScopeIteratorScopeType::ScopeTypeGlobal => {
                 unreachable!();
@@ -1096,89 +996,86 @@ impl ScopeIterator {
     }
 
     /// Set variable value and return true on success.
-    pub unsafe fn set_variable_value(this: *mut Self, mut name: Handle<String>, value: DirectHandle<Object>) -> bool {
-        rt::dcheck!(!Self::done(this));
-        name = Factory::internalize_string_string(Isolate::factory((*this).isolate), name);
+    pub unsafe fn set_variable_value(
+        &self,
+        mut name: Handle_2<String>,
+        value: DirectHandle<Object, Handle<Object>>,
+    ) -> bool {
+        rt::dcheck!(!self.done());
+        name = self.isolate.factory().internalize_string_string(name);
         // Synthetic variables are compiler-introduced and not exposed to the user, so
         // they may carry values outside the JSAny type and must not be overwritten.
         if ScopeInfo::variable_is_synthetic(name.deref()) {
             return false;
         }
-        match Self::type_(this) {
+        match self.type_() {
             ScopeIteratorScopeType::ScopeTypeGlobal | ScopeIteratorScopeType::ScopeTypeWith => {}
             ScopeIteratorScopeType::ScopeTypeEval
             | ScopeIteratorScopeType::ScopeTypeBlock
             | ScopeIteratorScopeType::ScopeTypeCatch
             | ScopeIteratorScopeType::ScopeTypeModule => {
-                if Self::has_scope(this) {
-                    if Self::set_local_variable_value(this, DirectHandle::from_handle(name), value) {
+                if self.has_scope() {
+                    if self.set_local_variable_value(DirectHandle::from_handle(name), value) {
                         return true;
                     }
                 } else {
-                    if matches!(Self::type_(this), ScopeIteratorScopeType::ScopeTypeModule)
-                        && Self::set_module_variable_value(this, DirectHandle::from_handle(name), value)
+                    if matches!(self.type_(), ScopeIteratorScopeType::ScopeTypeModule)
+                        && self.set_module_variable_value(DirectHandle::from_handle(name), value)
                     {
                         return true;
                     }
-                    if Self::set_context_variable_value(this, DirectHandle::from_handle(name), value) {
+                    if self.set_context_variable_value(DirectHandle::from_handle(name), value) {
                         return true;
                     }
                 }
                 // The varblock scope of a sloppy function with non-simple parameters
                 // can hold eval-introduced variables on its context extension object.
                 // Mirror visit_local_scope, which lists them.
-                if Self::has_context(this)
-                    && ScopeInfo::sloppy_eval_can_extend_vars(
-                        Context::scope_info((*this).context.arrow().arrow()).arrow(),
-                    )
-                {
-                    return Self::set_context_extension_value(this, DirectHandle::from_handle(name), value);
+                if self.has_context() && self.context.scope_info().sloppy_eval_can_extend_vars() {
+                    return self.set_context_extension_value(DirectHandle::from_handle(name), value);
                 }
                 return false;
             }
             ScopeIteratorScopeType::ScopeTypeLocal | ScopeIteratorScopeType::ScopeTypeClosure => {
-                if Self::has_scope(this) {
-                    if Self::set_local_variable_value(this, DirectHandle::from_handle(name), value) {
+                if self.has_scope() {
+                    if self.set_local_variable_value(DirectHandle::from_handle(name), value) {
                         return true;
                     }
-                    if !Self::has_context(this) {
+                    if !self.has_context() {
                         return false;
                     }
-                } else if Self::set_context_variable_value(this, DirectHandle::from_handle(name), value) {
+                } else if self.set_context_variable_value(DirectHandle::from_handle(name), value) {
                     return true;
                 }
                 // The above functions only set variables statically declared in the
                 // function. There may be eval-introduced variables. Check them in
                 // set_context_extension_value.
-                return Self::set_context_extension_value(this, DirectHandle::from_handle(name), value);
+                return self.set_context_extension_value(DirectHandle::from_handle(name), value);
             }
             ScopeIteratorScopeType::ScopeTypeScript => {
-                return Self::set_script_variable_value(this, DirectHandle::from_handle(name), value);
+                return self.set_script_variable_value(DirectHandle::from_handle(name), value);
             }
         }
         false
     }
 
-    pub unsafe fn closure_scope_has_this_reference(this: *const Self) -> bool {
+    pub unsafe fn closure_scope_has_this_reference(&self) -> bool {
         // closure_scope_index can be -1 if parsing failed.
-        (*this).closure_scope_index != -1
-            && !DebugScriptScope::has_this_declaration(&Self::closure_scope(this))
-            && DebugScriptScope::has_this_reference(&Self::closure_scope(this))
+        self.closure_scope_index != -1
+            && !self.closure_scope().has_this_declaration()
+            && self.closure_scope().has_this_reference()
     }
 
-    pub unsafe fn get_source_position(this: *const Self) -> i32 {
-        if !(*this).frame_inspector.is_null() {
-            FrameInspector::get_source_position((*this).frame_inspector)
+    pub unsafe fn get_source_position(&self) -> i32 {
+        if !self.frame_inspector.is_null() {
+            self.frame_inspector.get_source_position()
         } else {
-            rt::dcheck!(!(*this).generator.base.is_null());
+            rt::dcheck!(!self.generator.base.is_null());
             SharedFunctionInfo::ensure_source_positions_available(
-                (*this).isolate,
-                direct_handle_tagged::<SharedFunctionInfo, Tagged<SharedFunctionInfo>>(
-                    JSFunction::shared(JSGeneratorObject::function((*this).generator.arrow().arrow()).arrow()),
-                    (*this).isolate,
-                ),
+                self.isolate,
+                direct_handle_tagged(self.generator.function().shared(), self.isolate),
             );
-            JSGeneratorObject::source_position((*this).generator.arrow().arrow())
+            self.generator.source_position()
         }
     }
 
@@ -1201,7 +1098,7 @@ impl ScopeIterator {
     ///    earlier bindings initialized to `undefined` conservatively appear as
     ///    unavailable until the declaration finishes. This is working as
     ///    intended.
-    pub unsafe fn is_local_in_tdz(this: *const Self, var: *const DebugVariableInfo, value: TaggedObject) -> bool {
+    pub unsafe fn is_local_in_tdz(&self, var: Ptr<DebugVariableInfo>, value: TaggedObject) -> bool {
         if is_the_hole_object(value) || is_tdz_hole_object(value) {
             return true;
         }
@@ -1211,85 +1108,64 @@ impl ScopeIterator {
         // static get_source_position() <= var.initializer_position heuristic rather
         // than scanning BytecodeArray and SourcePositionTable in the debugger. In
         // multi-binding destructuring declarations (`let [a, b = (debugger, 2)] =
-        // [undefined]`), ParserBase::ParseVariableDeclarations assigns the end
+        // [undefined]`), ParserBase::parse_variable_declarations assigns the end
         // position of the entire declaration as initializer_position for all
         // bindings in the pattern, so earlier bindings initialized to `undefined`
         // conservatively appear unavailable (<value unavailable>) on read-side
         // scope inspection while paused mid-declaration until the declaration
         // finishes. We consider this edge case working as intended.
-        if (*var).is_hole_initialization_elided
+        if var.is_hole_initialization_elided
             && is_undefined_object(value)
-            && (*var).initializer_position != NO_SOURCE_POSITION
-            && Self::get_source_position(this) != NO_SOURCE_POSITION
-            && Self::get_source_position(this) <= (*var).initializer_position
+            && var.initializer_position != NO_SOURCE_POSITION
+            && self.get_source_position() != NO_SOURCE_POSITION
+            && self.get_source_position() <= var.initializer_position
         {
             return true;
         }
         false
     }
 
-    pub unsafe fn visit_script_scope(this: *const Self, visitor: *const function_12) {
-        let script_contexts = DirectHandle::with_object(
-            Context::script_context_table(
-                Context::native_context((*this).context.arrow().arrow()).arrow() as *const Context
-            ),
-            (*this).isolate,
+    pub unsafe fn visit_script_scope(&self, visitor: Ptr<function_12>) {
+        let script_contexts = <DirectHandle<ScriptContextTable>>::with_object(
+            self.context.native_context().script_context_table(),
+            self.isolate,
         );
         // Skip the first script since that just declares 'this'.
-        let len = *SafeHeapObjectSize::value_move(&mut ScriptContextTable::length(
-            script_contexts.arrow().arrow().arrow(),
-            ACQUIRE_LOAD,
-        ));
+        let len = *Ptr::to(&mut script_contexts.length(ACQUIRE_LOAD)).value_move();
         for i in 1..len {
-            let context = DirectHandle::with_object(
-                ScriptContextTable::get(script_contexts.arrow().arrow().arrow(), i),
-                (*this).isolate,
-            );
-            let scope_info =
-                DirectHandle::with_object(Context::scope_info(context.arrow().arrow().arrow()), (*this).isolate);
-            if Self::visit_context_locals(this, visitor, scope_info, context, ScopeIteratorScopeType::ScopeTypeScript) {
+            let context = <DirectHandle<Context>>::with_object(script_contexts.get(i), self.isolate);
+            let scope_info = <DirectHandle<ScopeInfo>>::with_object(context.scope_info(), self.isolate);
+            if self.visit_context_locals(visitor, scope_info, context, ScopeIteratorScopeType::ScopeTypeScript) {
                 return;
             }
         }
     }
 
-    pub unsafe fn visit_module_scope(this: *const Self, visitor: *const function_12) {
+    pub unsafe fn visit_module_scope(&self, visitor: Ptr<function_12>) {
         // DCHECK(context->is_module_context());
-        let scope_info =
-            DirectHandle::with_object(Context::scope_info((*this).context.arrow().arrow()), (*this).isolate);
-        if Self::visit_context_locals(
-            this,
+        let scope_info = <DirectHandle<ScopeInfo>>::with_object(self.context.scope_info(), self.isolate);
+        if self.visit_context_locals(
             visitor,
             scope_info,
-            DirectHandle::from_handle((*this).context),
+            DirectHandle::from_handle(self.context),
             ScopeIteratorScopeType::ScopeTypeModule,
         ) {
             return;
         }
-        let module_variable_count = ScopeInfo::module_variable_count_2(scope_info.arrow().arrow().arrow());
-        let module = DirectHandle::with_object(Context::module((*this).context.arrow().arrow()), (*this).isolate);
+        let module_variable_count = scope_info.module_variable_count_2();
+        let module = <DirectHandle<SourceTextModule>>::with_object(self.context.module(), self.isolate);
         for i in 0..module_variable_count {
             let mut index: i32 = 0;
             let mut raw_name = <Tagged<String>>::new();
-            ScopeInfo::module_variable(
-                scope_info.arrow().arrow().arrow(),
-                i,
-                &raw mut raw_name,
-                &raw mut index,
-                ptr::null_mut(),
-                ptr::null_mut(),
-                ptr::null_mut(),
-                ptr::null_mut(),
-            );
+            scope_info.module_variable(i, raw_name.p(), index.p(), Ptr::null(), Ptr::null(), Ptr::null(), Ptr::null());
             if ScopeInfo::variable_is_synthetic(raw_name) {
                 continue;
             }
-            let name = handle::<String, Tagged<String>>(raw_name, (*this).isolate);
-            let value = SourceTextModule::load_variable((*this).isolate, module, index);
-            if function_12::call(
-                visitor,
-                DirectHandle::from_handle(name),
-                DirectHandle::from_handle(value),
+            let name = handle::<_, Handle_2<String>>(raw_name, self.isolate);
+            let value = SourceTextModule::load_variable(self.isolate, module, index);
+            if visitor.call(
+                <DirectHandle<String>>::from_handle(name),
+                DirectHandle::<Object, Handle<Object>>::from_handle(value),
                 ScopeIteratorScopeType::ScopeTypeModule,
             ) {
                 return;
@@ -1298,139 +1174,115 @@ impl ScopeIterator {
     }
 
     pub unsafe fn visit_context_locals(
-        this: *const Self,
-        visitor: *const function_12,
+        &self,
+        visitor: Ptr<function_12>,
         scope_info: DirectHandle<ScopeInfo>,
         context: DirectHandle<Context>,
         scope_type: ScopeIteratorScopeType,
     ) -> bool {
         // Fill all context locals to the context extension.
         let range = ScopeInfo::iterate_local_names(scope_info);
-        let mut begin = LocalNamesRange::begin(&raw const range);
-        let end = LocalNamesRange::end(&raw const range);
+        let begin = range.begin();
+        let end = range.end();
         while ne(begin, end) {
             'next: {
-                let it = LocalNamesRangeIterator::deref(&raw const begin);
-                let name =
-                    Handle::with_object(LocalNamesRangeIterator::<DirectHandle<ScopeInfo>>::name(it), (*this).isolate);
+                let it = begin.deref();
+                let name = Handle_2::with_object(it.name(), self.isolate);
                 if ScopeInfo::variable_is_synthetic(name.deref()) {
                     break 'next;
                 }
-                let context_index = ScopeInfo::context_header_length(scope_info.arrow().arrow().arrow())
-                    .wrapping_add(LocalNamesRangeIterator::index(it));
+                let context_index = scope_info.context_header_length().wrapping_add(it.index());
                 let value = indirect_handle_with_isolate(
-                    Context::get_context(context, context_index, (*this).isolate),
-                    (*this).isolate,
+                    Context::get_context(context, context_index, self.isolate),
+                    self.isolate,
                 );
-                if function_12::call(
-                    visitor,
-                    DirectHandle::from_handle(name),
-                    DirectHandle::from_handle(value),
+                if visitor.call(
+                    <DirectHandle<String>>::from_handle(name),
+                    DirectHandle::<Object, Handle<Object>>::from_handle(value),
                     scope_type,
                 ) {
                     return true;
                 }
             }
-            LocalNamesRangeIterator::inc(&raw mut begin);
+            begin.inc();
         }
         false
     }
 
     pub unsafe fn visit_locals(
-        this: *const Self,
-        visitor: *const function_12,
+        &self,
+        visitor: Ptr<function_12>,
         mode: ScopeIteratorMode,
         scope_type: ScopeIteratorScopeType,
     ) -> bool {
-        if matches!(mode, ScopeIteratorMode::STACK)
-            && DebugScriptScope::has_this_declaration(&Self::current_scope(this))
-        {
-            rt::dcheck!(Self::in_inner_scope(this));
+        if matches!(mode, ScopeIteratorMode::STACK) && self.current_scope().has_this_declaration() {
+            rt::dcheck!(self.in_inner_scope());
             // TODO(bmeurer): We should refactor the general variable lookup
             // around "this", since the current way is rather hacky when the
             // receiver is context-allocated.
-            let pair { first: this_alloc, second: this_index } =
-                DebugScriptScope::receiver_info(&Self::current_scope(this));
+            let pair { first: this_alloc, second: this_index } = self.current_scope().receiver_info();
             let receiver: Handle<Object> = if matches!(this_alloc, VariableAllocationInfo::CONTEXT) {
-                handle::<Object, TaggedObject>(
-                    Context::get_no_cell((*this).context.arrow().arrow(), this_index),
-                    (*this).isolate,
-                )
-            } else if (*this).frame_inspector.is_null() {
-                Handle::<Object>::from_handle(handle::<JSAny, TaggedUnion<JSAny, TaggedObject>>(
-                    JSGeneratorObject::receiver((*this).generator.arrow().arrow()),
-                    (*this).isolate,
-                ))
+                handle::<_, Handle<Object>>(self.context.get_no_cell(this_index), self.isolate)
+            } else if self.frame_inspector.is_null() {
+                Handle::<Object>::from_handle_js_any(handle(self.generator.receiver(), self.isolate))
             } else {
-                FrameInspector::get_receiver((*this).frame_inspector)
+                self.frame_inspector.get_receiver()
             };
-            if function_12::call(
-                visitor,
-                DirectHandle::<String>::from_handle_internalized_string(FactoryBase::this_string::<Isolate>(
-                    Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                )),
-                DirectHandle::from_handle(receiver),
+            if visitor.call(
+                <DirectHandle<String>>::from_handle_internalized_string(self.isolate.factory().this_string()),
+                DirectHandle::<Object, Handle<Object>>::from_handle(receiver),
                 scope_type,
             ) {
                 return true;
             }
         }
-        if DebugScriptScope::has_function_variable(&Self::current_scope(this)) {
-            let pair { first: fn_alloc, second: fn_index } =
-                DebugScriptScope::function_variable_info(&Self::current_scope(this));
+        if self.current_scope().has_function_variable() {
+            let pair { first: fn_alloc, second: fn_index } = self.current_scope().function_variable_info();
             if !matches!(mode, ScopeIteratorMode::STACK) || !matches!(fn_alloc, VariableAllocationInfo::CONTEXT) {
-                let name = DirectHandle::with_object(
-                    <Tagged<String>>::from_tagged(DebugScriptScope::function_variable_name(&Self::current_scope(this))),
-                    (*this).isolate,
+                let name = <DirectHandle<String>>::with_object(
+                    <Tagged<String>>::from_tagged(self.current_scope().function_variable_name()),
+                    self.isolate,
                 );
-                let function_value: Handle<Object> = if Self::in_inner_scope(this) {
-                    Handle::<Object>::from_handle::<JSFunction>(if (*this).frame_inspector.is_null() {
-                        (*this).function
+                let function_value: Handle<Object> = if self.in_inner_scope() {
+                    Handle::<Object>::from_handle::<JSFunction>(if self.frame_inspector.is_null() {
+                        self.function
                     } else {
-                        FrameInspector::get_function((*this).frame_inspector)
+                        self.frame_inspector.get_function()
                     })
-                } else if matches!(fn_alloc, VariableAllocationInfo::CONTEXT) && Self::has_context(this) {
-                    check_lt_2!(
+                } else if matches!(fn_alloc, VariableAllocationInfo::CONTEXT) && self.has_context() {
+                    check_lt!(
                         fn_index as u32,
-                        Context::length((*this).context.arrow().arrow()) as u32,
+                        self.context.length() as u32,
                         c"static_cast<unsigned>(fn_index) < static_cast<unsigned>(context_->length())"
                     );
                     indirect_handle_with_isolate(
-                        Context::get_context(DirectHandle::from_handle((*this).context), fn_index, (*this).isolate),
-                        (*this).isolate,
+                        Context::get_context(DirectHandle::from_handle(self.context), fn_index, self.isolate),
+                        self.isolate,
                     )
                 } else {
-                    Handle::<Object>::from_handle(FactoryBase::optimized_out::<Isolate>(Isolate::factory(
-                        (*this).isolate,
-                    )
-                        as *mut FactoryBase<Factory>))
+                    Handle::<Object>::from_handle(self.isolate.factory().optimized_out())
                 };
-                if function_12::call(visitor, name, DirectHandle::from_handle(function_value), scope_type) {
+                if visitor.call(name, DirectHandle::<Object, Handle<Object>>::from_handle(function_value), scope_type) {
                     return true;
                 }
             }
         }
-        let scope = Self::current_scope(this);
-        let pair { first: args_alloc, second: args_index } = DebugScriptScope::arguments_info(&raw const scope);
+        let scope = self.current_scope();
+        let pair { first: args_alloc, second: args_index } = scope.arguments_info();
         let mut i: i32 = 0;
-        while i < DebugScriptScope::variable_count(&raw const scope) {
+        while i < scope.variable_count() {
             'next: {
-                let var = DebugScriptScope::variable(&raw const scope, i);
+                let var = scope.variable(i);
                 // Create a handle for the name right away: computing the value below can
                 // allocate (e.g. Context::Get boxing a double ContextCell), and the GC may
                 // move the string.
-                let name = DirectHandle::with_object(var.name, (*this).isolate);
+                let name = <DirectHandle<InternalizedString>>::with_object(var.name, self.isolate);
                 if var.is_synthetic {
                     // We want to materialize "new.target" for debug-evaluate.
                     if !matches!(mode, ScopeIteratorMode::STACK)
                         || !String::equals(
-                            name.arrow().arrow().arrow() as *const String,
-                            Tagged::from_tagged(
-                                FactoryBase::dot_new_target_string::<Isolate>(
-                                    Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>
-                                )
-                                .deref(),
-                            ),
+                            &name,
+                            Tagged::from_tagged(self.isolate.factory().dot_new_target_string().deref()),
                         )
                     {
                         break 'next;
@@ -1445,110 +1297,84 @@ impl ScopeIterator {
                     // REPL declared variables are ignored for now.
                     VariableLocation::REPL_GLOBAL | VariableLocation::UNALLOCATED => break 'next,
                     VariableLocation::PARAMETER => {
-                        if !Self::in_inner_scope(this) {
-                            value = Handle::<Object>::from_handle(FactoryBase::optimized_out::<Isolate>(
-                                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                            ));
-                        } else if (*this).frame_inspector.is_null() {
+                        if !self.in_inner_scope() {
+                            value = Handle::<Object>::from_handle(self.isolate.factory().optimized_out());
+                        } else if self.frame_inspector.is_null() {
                             // Get the variable from the suspended generator.
-                            rt::dcheck!(!(*this).generator.base.is_null());
-                            let parameters_and_registers =
-                                JSGeneratorObject::parameters_and_registers((*this).generator.arrow().arrow());
+                            rt::dcheck!(!self.generator.base.is_null());
+                            let parameters_and_registers = self.generator.parameters_and_registers();
                             check_ge!(index, 0, c"index >= 0");
-                            check_lt_2!(
+                            check_lt!(
                                 index as u32,
-                                *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
-                                    parameters_and_registers.arrow() as *const FixedArrayBase
-                                )),
+                                *Ptr::to(&mut parameters_and_registers.ulength()).value_move(),
                                 c"static_cast<uint32_t>(index) < parameters_and_registers->ulength().value()"
                             );
-                            value = handle::<Object, TaggedObject>(
-                                <TaggedArrayBase<FixedArray, Object>>::get(
-                                    parameters_and_registers.arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                                    index as u32,
-                                ),
-                                (*this).isolate,
-                            );
+                            value =
+                                handle::<_, Handle<Object>>(parameters_and_registers.get(index as u32), self.isolate);
                         } else if var.is_receiver {
-                            value = FrameInspector::get_receiver((*this).frame_inspector);
+                            value = self.frame_inspector.get_receiver();
                         } else {
-                            let frame = Self::get_frame(this);
-                            if JavaScriptFrame::is_unoptimized(frame) {
+                            let frame = self.get_frame();
+                            if frame.is_unoptimized() {
                                 check_ge!(index, 0, c"index >= 0");
-                                let _cmp = cmp_lt_impl_lhs_u32_u32(
-                                    index as u32,
-                                    JavaScriptFrame::get_actual_argument_count(frame).max(
-                                        CommonFrameWithJSLinkage::dyn_compute_parameters_count(
-                                            frame as *const CommonFrameWithJSLinkage,
-                                        ),
-                                    ),
-                                );
+                                let _cmp = (index as u32)
+                                    < frame.get_actual_argument_count().max(frame.dyn_compute_parameters_count());
                                 rt::check!(_cmp, v8_fatal, c"static_cast<uint32_t>(index) < std::max(frame->GetActualArgumentCount(), frame->ComputeParametersCount())");
                             }
-                            value = FrameInspector::get_parameter((*this).frame_inspector, index);
+                            value = self.frame_inspector.get_parameter(index);
                         }
                     }
                     VariableLocation::LOCAL => {
-                        if !Self::in_inner_scope(this) {
-                            value = Handle::<Object>::from_handle(FactoryBase::optimized_out::<Isolate>(
-                                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                            ));
-                        } else if (*this).frame_inspector.is_null() {
+                        if !self.in_inner_scope() {
+                            value = Handle::<Object>::from_handle(self.isolate.factory().optimized_out());
+                        } else if self.frame_inspector.is_null() {
                             // Get the variable from the suspended generator.
-                            rt::dcheck!(!(*this).generator.base.is_null());
-                            let parameters_and_registers =
-                                JSGeneratorObject::parameters_and_registers((*this).generator.arrow().arrow());
-                            let parameter_count = ScopeInfo::parameter_count(
-                                SharedFunctionInfo::scope_info(
-                                    JSFunction::shared((*this).function.arrow().arrow()).arrow(),
-                                )
-                                .arrow(),
-                            );
+                            rt::dcheck!(!self.generator.base.is_null());
+                            let parameters_and_registers = self.generator.parameters_and_registers();
+                            let parameter_count = self.function.shared().scope_info().parameter_count();
                             index = index.wrapping_add(parameter_count);
                             check_ge!(index, 0, c"index >= 0");
-                            check_lt_2!(
+                            check_lt!(
                                 index as u32,
-                                *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
-                                    parameters_and_registers.arrow() as *const FixedArrayBase
-                                )),
+                                *Ptr::to(&mut parameters_and_registers.ulength()).value_move(),
                                 c"static_cast<uint32_t>(index) < parameters_and_registers->ulength().value()"
                             );
-                            value = handle::<Object, TaggedObject>(
-                                <TaggedArrayBase<FixedArray, Object>>::get(
-                                    parameters_and_registers.arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                                    index as u32,
-                                ),
-                                (*this).isolate,
-                            );
-                            if Self::is_local_in_tdz(this, &raw const var, value.deref_object()) {
-                                value = Handle::<Object>::from_handle(FactoryBase::tdz_hole_value::<Isolate>(
-                                    Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                                ));
+                            value =
+                                handle::<_, Handle<Object>>(parameters_and_registers.get(index as u32), self.isolate);
+                            if is_stale_register_object(value.deref_object()) {
+                                // Optimized code doesn't store registers that are dead when it
+                                // suspends the generator.
+                                value = Handle::<Object>::from_handle(self.isolate.factory().optimized_out());
+                            } else if self.is_local_in_tdz(var.p(), value.deref_object()) {
+                                value = Handle::<Object>::from_handle(self.isolate.factory().tdz_hole_value());
                             }
                         } else {
-                            let frame = Self::get_frame(this);
-                            if JavaScriptFrame::is_unoptimized(frame) {
+                            let frame = self.get_frame();
+                            if frame.is_unoptimized() {
                                 check_ge!(index, 0, c"index >= 0");
                                 check_lt!(
                                     index,
-                                    CommonFrame::compute_expressions_count(frame as *const CommonFrame),
+                                    frame.compute_expressions_count(),
                                     c"index < frame->ComputeExpressionsCount()"
                                 );
                             }
-                            value = FrameInspector::get_expression((*this).frame_inspector, index);
+                            value = self.frame_inspector.get_expression(index);
+                            if is_stale_register_object(value.deref_object()) {
+                                // The interpreter has resumed a generator that optimized code
+                                // suspended, see above.
+                                value = Handle::<Object>::from_handle(self.isolate.factory().optimized_out());
+                            }
                             if is_optimized_out_object(value.deref_object()) {
                                 // We'll rematerialize this later.
                                 if matches!(args_alloc, VariableAllocationInfo::STACK) && args_index == var.index {
                                     break 'next;
                                 }
-                            } else if Self::is_local_in_tdz(this, &raw const var, value.deref_object()) {
+                            } else if self.is_local_in_tdz(var.p(), value.deref_object()) {
                                 // Variables that are `undefined` could also mean an elided hole
                                 // write. We explicitly check the static scope information if we
                                 // are currently stopped before the variable is actually initialized
                                 // which means we are in the middle of that var's TDZ.
-                                value = Handle::<Object>::from_handle(FactoryBase::tdz_hole_value::<Isolate>(
-                                    Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                                ));
+                                value = Handle::<Object>::from_handle(self.isolate.factory().tdz_hole_value());
                             }
                         }
                     }
@@ -1556,25 +1382,23 @@ impl ScopeIterator {
                         if matches!(mode, ScopeIteratorMode::STACK) {
                             break 'next;
                         }
-                        if !Self::has_context(this) {
+                        if !self.has_context() {
                             // If the context was not yet pushed we report the variable as
                             // unavailable.
-                            value = Handle::<Object>::from_handle(FactoryBase::tdz_hole_value::<Isolate>(
-                                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                            ));
+                            value = Handle::<Object>::from_handle(self.isolate.factory().tdz_hole_value());
                             break 'switch;
                         }
                         // DCHECK_EQ(context->scope_info()->context_slot_index(*name), index);
                         // Context::get() only DCHECKs the index. Make sure a context that is
                         // out of sync with the parsed scope can't cause an out-of-bounds read.
-                        check_lt_2!(
+                        check_lt!(
                             index as u32,
-                            Context::length((*this).context.arrow().arrow()) as u32,
+                            self.context.length() as u32,
                             c"static_cast<unsigned>(index) < static_cast<unsigned>(context_->length())"
                         );
                         value = indirect_handle_with_isolate(
-                            Context::get_context(DirectHandle::from_handle((*this).context), index, (*this).isolate),
-                            (*this).isolate,
+                            Context::get_context(DirectHandle::from_handle(self.context), index, self.isolate),
+                            self.isolate,
                         );
                     }
                     VariableLocation::MODULE => {
@@ -1582,17 +1406,13 @@ impl ScopeIterator {
                             break 'next;
                         }
                         // if (var->is_export()) continue;
-                        let module = DirectHandle::with_object(
-                            Context::module((*this).context.arrow().arrow()),
-                            (*this).isolate,
-                        );
-                        value = SourceTextModule::load_variable((*this).isolate, module, var.index);
+                        let module = <DirectHandle<SourceTextModule>>::with_object(self.context.module(), self.isolate);
+                        value = SourceTextModule::load_variable(self.isolate, module, var.index);
                     }
                 }
-                if function_12::call(
-                    visitor,
-                    DirectHandle::<String>::from_direct_handle_internalized_string(name),
-                    DirectHandle::from_handle(value),
+                if visitor.call(
+                    <DirectHandle<String>>::from_direct_handle_internalized_string(name),
+                    DirectHandle::<Object, Handle<Object>>::from_handle(value),
                     scope_type,
                 ) {
                     return true;
@@ -1605,49 +1425,39 @@ impl ScopeIterator {
 
     /// Retrieve the with-context extension object. If the extension object is
     /// a proxy, return an empty object.
-    pub unsafe fn with_context_extension(this: *mut Self) -> Handle<JSObject> {
-        check!(Context::is_with_context((*this).context.arrow().arrow()), c"context_->IsWithContext()");
-        if !is_js_object_heap_object(Context::extension_receiver((*this).context.arrow().arrow()).base) {
+    pub unsafe fn with_context_extension(&self) -> Handle_2<JSObject> {
+        check!(self.context.is_with_context(), c"context_->IsWithContext()");
+        if !is_js_object_heap_object(self.context.extension_receiver().base) {
             // DCHECK(is_js_proxy(context->extension_receiver()) || is_wasm_object(context->extension_receiver()));
-            return Factory::new_slow_js_object_with_null_proto(Isolate::factory((*this).isolate));
+            return self.isolate.factory().new_slow_js_object_with_null_proto();
         }
-        handle::<JSObject, Tagged<JSObject>>(
-            cast::<JSObject, JSReceiver, _, Tagged<JSObject>>(Context::extension_receiver(
-                (*this).context.arrow().arrow(),
-            )),
-            (*this).isolate,
-        )
+        handle(cast::<JSObject, JSReceiver, _, Tagged<JSObject>>(self.context.extension_receiver()), self.isolate)
     }
 
     /// Create a plain JSObject which materializes the block scope for the specified
     /// block context.
     pub unsafe fn visit_local_scope(
-        this: *const Self,
-        visitor: *const function_12,
+        &self,
+        visitor: Ptr<function_12>,
         mode: ScopeIteratorMode,
         scope_type: ScopeIteratorScopeType,
     ) {
-        if Self::has_scope(this) {
-            if Self::visit_locals(this, visitor, mode, scope_type) {
+        if self.has_scope() {
+            if self.visit_locals(visitor, mode, scope_type) {
                 return;
             }
             if matches!(mode, ScopeIteratorMode::STACK)
-                && matches!(Self::type_(this), ScopeIteratorScopeType::ScopeTypeLocal)
+                && matches!(self.type_(), ScopeIteratorScopeType::ScopeTypeLocal)
             {
                 // Hide |this| in arrow functions that may be embedded in other functions
                 // but don't force |this| to be context-allocated. Otherwise we'd find the
                 // wrong |this| value.
-                if !DebugScriptScope::has_this_declaration(&Self::closure_scope(this))
-                    && !DebugScriptScope::has_this_reference(&Self::closure_scope(this))
-                {
-                    if function_12::call(
-                        visitor,
-                        DirectHandle::<String>::from_handle_internalized_string(FactoryBase::this_string::<Isolate>(
-                            Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                        )),
-                        DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
-                            Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                        )),
+                if !self.closure_scope().has_this_declaration() && !self.closure_scope().has_this_reference() {
+                    if visitor.call(
+                        <DirectHandle<String>>::from_handle_internalized_string(self.isolate.factory().this_string()),
+                        DirectHandle::<Object, Handle<Object>>::from_handle_undefined(
+                            self.isolate.factory().undefined_value(),
+                        ),
                         scope_type,
                     ) {
                         return;
@@ -1658,22 +1468,14 @@ impl ScopeIterator {
                 // suspended generators. We'd need to read the arguments out from the
                 // suspended generator rather than from an activation as
                 // function_get_arguments does.
-                if !(*this).frame_inspector.is_null() && !DebugScriptScope::is_arrow_scope(&Self::closure_scope(this)) {
-                    let pair { first: args_alloc, second: args_index } =
-                        DebugScriptScope::arguments_info(&Self::closure_scope(this));
+                if !self.frame_inspector.is_null() && !self.closure_scope().is_arrow_scope() {
+                    let pair { first: args_alloc, second: args_index } = self.closure_scope().arguments_info();
                     let mut arguments_optimized_out = false;
                     if matches!(args_alloc, VariableAllocationInfo::NONE) {
                         let mut i: i32 = 0;
-                        while i < DebugScriptScope::variable_count(&Self::closure_scope(this)) {
-                            let var = DebugScriptScope::variable(&Self::closure_scope(this), i);
-                            if var.name.base.base.eq(FactoryBase::arguments_string_2::<Isolate>(Isolate::factory(
-                                (*this).isolate,
-                            )
-                                as *mut FactoryBase<Factory>)
-                            .deref()
-                            .base
-                            .base)
-                            {
+                        while i < self.closure_scope().variable_count() {
+                            let var = self.closure_scope().variable(i);
+                            if var.name.base.base.eq(self.isolate.factory().arguments_string_2().deref().base.base) {
                                 if matches!(var.mode, VariableMode::Var)
                                     && matches!(var.location, VariableLocation::UNALLOCATED)
                                 {
@@ -1684,33 +1486,27 @@ impl ScopeIterator {
                             i += 1;
                         }
                     }
-                    let frame = Self::get_frame(this);
+                    let frame = self.get_frame();
                     if !arguments_optimized_out && matches!(args_alloc, VariableAllocationInfo::STACK) {
-                        if JavaScriptFrame::is_unoptimized(frame) {
+                        if frame.is_unoptimized() {
                             check_ge!(args_index, 0, c"args_index >= 0");
                             check_lt!(
                                 args_index,
-                                CommonFrame::compute_expressions_count(frame as *const CommonFrame),
+                                frame.compute_expressions_count(),
                                 c"args_index < frame->ComputeExpressionsCount()"
                             );
                         }
-                        arguments_optimized_out = is_optimized_out_object(
-                            FrameInspector::get_expression((*this).frame_inspector, args_index).deref_object(),
-                        );
+                        arguments_optimized_out =
+                            is_optimized_out_object(self.frame_inspector.get_expression(args_index).deref_object());
                     }
                     if arguments_optimized_out {
-                        let arguments = Accessors::function_get_arguments(
-                            frame,
-                            FrameInspector::inlined_frame_index((*this).frame_inspector),
-                        );
-                        if function_12::call(
-                            visitor,
-                            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::arguments_string_2::<
-                                Isolate,
-                            >(
-                                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                            )),
-                            DirectHandle::<Object>::from_handle_js_object(arguments),
+                        let arguments =
+                            Accessors::function_get_arguments(frame, self.frame_inspector.inlined_frame_index());
+                        if visitor.call(
+                            <DirectHandle<String>>::from_handle_internalized_string(
+                                self.isolate.factory().arguments_string_2(),
+                            ),
+                            DirectHandle::<Object, Handle<Object>>::from_handle_js_object(arguments),
                             scope_type,
                         ) {
                             return;
@@ -1720,33 +1516,25 @@ impl ScopeIterator {
             }
         } else {
             rt::dcheck!(matches!(mode, ScopeIteratorMode::ALL));
-            let scope_info =
-                DirectHandle::with_object(Context::scope_info((*this).context.arrow().arrow()), (*this).isolate);
-            if Self::visit_context_locals(
-                this,
-                visitor,
-                scope_info,
-                DirectHandle::from_handle((*this).context),
-                scope_type,
-            ) {
+            let scope_info = <DirectHandle<ScopeInfo>>::with_object(self.context.scope_info(), self.isolate);
+            if self.visit_context_locals(visitor, scope_info, DirectHandle::from_handle(self.context), scope_type) {
                 return;
             }
         }
-        if matches!(mode, ScopeIteratorMode::ALL) && Self::has_context(this) {
+        if matches!(mode, ScopeIteratorMode::ALL) && self.has_context() {
             // DCHECK(!context->is_script_context());
             // DCHECK(!IsNativeContext(*context));
             // DCHECK(!context->is_with_context());
-            if !ScopeInfo::sloppy_eval_can_extend_vars(Context::scope_info((*this).context.arrow().arrow()).arrow()) {
+            if !self.context.scope_info().sloppy_eval_can_extend_vars() {
                 return;
             }
-            if Context::extension_object((*this).context.arrow().arrow()).base.is_null() {
+            if self.context.extension_object().base.is_null() {
                 return;
             }
-            let extension =
-                DirectHandle::with_object(Context::extension_object((*this).context.arrow().arrow()), (*this).isolate);
-            let keys = DirectHandle::from_handle(
+            let extension = <DirectHandle<JSObject>>::with_object(self.context.extension_object(), self.isolate);
+            let keys = <DirectHandle<FixedArray>>::from_handle(
                 KeyAccumulator::get_keys_isolate(
-                    (*this).isolate,
+                    self.isolate,
                     DirectHandle::from_direct_handle_js_object(extension),
                     KeyCollectionMode::OwnOnly,
                     ENUMERABLE_STRINGS,
@@ -1756,29 +1544,20 @@ impl ScopeIterator {
                 )
                 .to_handle_checked(),
             );
-            let keys_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
-                keys.arrow().arrow().arrow() as *const FixedArrayBase
-            ));
+            let keys_len = *Ptr::to(&mut keys.ulength()).value_move();
             for i in 0..keys_len {
                 // Names of variables introduced by eval are strings.
-                // DCHECK(IsString(keys->get(i)));
-                let key = Handle::with_object(
-                    cast::<String, Object, _, Tagged<String>>(<TaggedArrayBase<FixedArray, Object>>::get(
-                        keys.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        i,
-                    )),
-                    (*this).isolate,
-                );
+                rt::dcheck!(is_string(<TaggedArrayBase<FixedArray, Object>>::get(&keys, i)));
+                let key = Handle_2::with_object(cast::<String, Object, _, Tagged<String>>(keys.get(i)), self.isolate);
                 let value = JSReceiver::get_data_property_isolate(
-                    (*this).isolate,
+                    self.isolate,
                     DirectHandle::from_direct_handle_js_object(extension),
                     DirectHandle::from_handle_string(key),
                     AllowAllocation::new(true),
                 );
-                if function_12::call(
-                    visitor,
-                    DirectHandle::from_handle(key),
-                    DirectHandle::from_handle(value),
+                if visitor.call(
+                    <DirectHandle<String>>::from_handle(key),
+                    DirectHandle::<Object, Handle<Object>>::from_handle(value),
                     scope_type,
                 ) {
                     return;
@@ -1812,18 +1591,18 @@ impl ScopeIterator {
     ///   when the initializer executes. We intentionally do not care about this
     ///   edge case and consider it working as intended.
     pub unsafe fn set_local_variable_value(
-        this: *mut Self,
+        &self,
         variable_name: DirectHandle<String>,
-        new_value: DirectHandle<Object>,
+        new_value: DirectHandle<Object, Handle<Object>>,
     ) -> bool {
         let internalized_name =
             checked_cast_tagged::<InternalizedString, _, Tagged<InternalizedString>, CastTraitsInternalizedString, _>(
                 variable_name.deref(),
             );
-        let scope = Self::current_scope(this);
+        let scope = self.current_scope();
         let mut i: i32 = 0;
-        while i < DebugScriptScope::variable_count(&raw const scope) {
-            let var = DebugScriptScope::variable(&raw const scope, i);
+        while i < scope.variable_count() {
+            let var = scope.variable(i);
             if var.name.base.base.eq(internalized_name.base.base) {
                 let mut index = var.index;
                 match var.location {
@@ -1836,74 +1615,55 @@ impl ScopeIterator {
                         return false;
                     }
                     VariableLocation::PARAMETER => {
-                        if !Self::in_inner_scope(this) || var.is_receiver {
+                        if !self.in_inner_scope() || var.is_receiver {
                             return false;
                         }
                         rt::dcheck!(matches!(var.mode, VariableMode::Var));
-                        if (*this).frame_inspector.is_null() {
+                        if self.frame_inspector.is_null() {
                             // Set the variable in the suspended generator.
-                            rt::dcheck!(!(*this).generator.base.is_null());
-                            let parameters_and_registers = DirectHandle::with_object(
-                                JSGeneratorObject::parameters_and_registers((*this).generator.arrow().arrow()),
-                                (*this).isolate,
+                            rt::dcheck!(!self.generator.base.is_null());
+                            let parameters_and_registers = <DirectHandle<FixedArray>>::with_object(
+                                self.generator.parameters_and_registers(),
+                                self.isolate,
                             );
                             check_ge!(index, 0, c"index >= 0");
-                            check_lt_2!(
+                            check_lt!(
                                 index as u32,
-                                *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
-                                    parameters_and_registers.arrow().arrow().arrow() as *const FixedArrayBase
-                                )),
+                                *Ptr::to(&mut parameters_and_registers.ulength()).value_move(),
                                 c"static_cast<uint32_t>(index) < parameters_and_registers->ulength().value()"
                             );
-                            <TaggedArrayBase<FixedArray, Object>>::set_value(
-                                parameters_and_registers.arrow().arrow().arrow()
-                                    as *mut TaggedArrayBase<FixedArray, Object>,
-                                index as u32,
-                                new_value.deref_object(),
-                                DEFAULT_MODE,
-                            );
+                            parameters_and_registers.set_value(index as u32, new_value.deref_object(), DEFAULT_MODE);
                         } else {
-                            let frame = Self::get_frame(this);
-                            if !JavaScriptFrame::is_unoptimized(frame) {
+                            let frame = self.get_frame();
+                            if !frame.is_unoptimized() {
                                 return false;
                             }
-                            JavaScriptFrame::set_parameter_value(frame, index, new_value.deref_object());
+                            frame.set_parameter_value(index, new_value.deref_object());
                         }
                         return true;
                     }
                     VariableLocation::LOCAL => {
-                        if !Self::in_inner_scope(this) {
+                        if !self.in_inner_scope() {
                             return false;
                         }
-                        if (*this).frame_inspector.is_null() {
+                        if self.frame_inspector.is_null() {
                             // Set the variable in the suspended generator.
-                            rt::dcheck!(!(*this).generator.base.is_null());
-                            let parameter_count = ScopeInfo::parameter_count(
-                                SharedFunctionInfo::scope_info(
-                                    JSFunction::shared((*this).function.arrow().arrow()).arrow(),
-                                )
-                                .arrow(),
-                            );
+                            rt::dcheck!(!self.generator.base.is_null());
+                            let parameter_count = self.function.shared().scope_info().parameter_count();
                             index = index.wrapping_add(parameter_count);
-                            let parameters_and_registers = DirectHandle::with_object(
-                                JSGeneratorObject::parameters_and_registers((*this).generator.arrow().arrow()),
-                                (*this).isolate,
+                            let parameters_and_registers = <DirectHandle<FixedArray>>::with_object(
+                                self.generator.parameters_and_registers(),
+                                self.isolate,
                             );
                             check_ge!(index, 0, c"index >= 0");
-                            check_lt_2!(
+                            check_lt!(
                                 index as u32,
-                                *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
-                                    parameters_and_registers.arrow().arrow().arrow() as *const FixedArrayBase
-                                )),
+                                *Ptr::to(&mut parameters_and_registers.ulength()).value_move(),
                                 c"static_cast<uint32_t>(index) < parameters_and_registers->ulength().value()"
                             );
-                            let current_val = <TaggedArrayBase<FixedArray, Object>>::get(
-                                parameters_and_registers.arrow().arrow().arrow()
-                                    as *const TaggedArrayBase<FixedArray, Object>,
-                                index as u32,
-                            );
+                            let current_val = parameters_and_registers.get(index as u32);
                             // Intentional: set_local_variable_value intentionally checks only
-                            // actual hole values (IsTheHole / is_tdz_hole) and does not call
+                            // actual hole values (is_the_hole / is_tdz_hole) and does not call
                             // is_local_in_tdz:
                             // 1. Context, script, and module lexical slots never elide TdzHole
                             //    initialization, and writing over TdzHole via Context::Set
@@ -1933,29 +1693,22 @@ impl ScopeIterator {
                             if is_the_hole_object(current_val) || is_tdz_hole_object(current_val) {
                                 return false;
                             }
-                            <TaggedArrayBase<FixedArray, Object>>::set_value(
-                                parameters_and_registers.arrow().arrow().arrow()
-                                    as *mut TaggedArrayBase<FixedArray, Object>,
-                                index as u32,
-                                new_value.deref_object(),
-                                DEFAULT_MODE,
-                            );
+                            parameters_and_registers.set_value(index as u32, new_value.deref_object(), DEFAULT_MODE);
                         } else {
                             // Set the variable on the stack.
-                            let frame = Self::get_frame(this);
-                            if !JavaScriptFrame::is_unoptimized(frame) {
+                            let frame = self.get_frame();
+                            if !frame.is_unoptimized() {
                                 return false;
                             }
                             check_ge!(index, 0, c"index >= 0");
                             check_lt!(
                                 index,
-                                CommonFrame::compute_expressions_count(frame as *const CommonFrame),
+                                frame.compute_expressions_count(),
                                 c"index < frame->ComputeExpressionsCount()"
                             );
-                            let current_val = DirectHandle::from_handle(FrameInspector::get_expression(
-                                (*this).frame_inspector,
-                                index,
-                            ));
+                            let current_val = DirectHandle::<Object, Handle<Object>>::from_handle(
+                                self.frame_inspector.get_expression(index),
+                            );
                             if is_optimized_out_object(current_val.deref_object()) {
                                 return false;
                             }
@@ -1966,12 +1719,12 @@ impl ScopeIterator {
                             {
                                 return false;
                             }
-                            CommonFrame::set_expression(frame as *mut CommonFrame, index, new_value.deref_object());
+                            frame.set_expression(index, new_value.deref_object());
                         }
                         return true;
                     }
                     VariableLocation::CONTEXT => {
-                        if !Self::has_context(this) {
+                        if !self.has_context() {
                             return false;
                         }
                         // We know of at least one open bug where the context and scope chain
@@ -1979,45 +1732,36 @@ impl ScopeIterator {
                         // Skip the write if the context's ScopeInfo doesn't know anything
                         // about this variable.
                         let mut lookup_result = rt::room!(VariableLookupResult);
-                        if ScopeInfo::context_slot_index_with_lookup_result(
-                            Context::scope_info((*this).context.arrow().arrow()).arrow(),
-                            variable_name.deref(),
-                            &raw mut lookup_result,
-                        ) != index
+                        if self
+                            .context
+                            .scope_info()
+                            .context_slot_index_with_lookup_result(variable_name.deref(), lookup_result.p())
+                            != index
                         {
                             return false;
                         }
-                        check_lt_2!(
+                        check_lt!(
                             index as u32,
-                            Context::length((*this).context.arrow().arrow()) as u32,
+                            self.context.length() as u32,
                             c"static_cast<unsigned>(index) < static_cast<unsigned>(context_->length())"
                         );
-                        if Context::is_element_tdz_hole((*this).context.arrow().arrow(), index) {
+                        if self.context.is_element_tdz_hole(index) {
                             return false;
                         }
-                        Context::set_context(
-                            DirectHandle::from_handle((*this).context),
-                            index,
-                            new_value,
-                            (*this).isolate,
-                        );
+                        Context::set_context(DirectHandle::from_handle(self.context), index, new_value, self.isolate);
                         if matches!(lookup_result.maybe_assigned_flag, MaybeAssignedFlag::NotAssigned) {
                             // Mutating a NotAssigned context slot via the debugger invalidates
                             // compiler assumptions that NotAssigned slots are immutable.
-                            Isolate::mark_context_slot_not_assigned_is_unreliable((*this).isolate);
+                            self.isolate.mark_context_slot_not_assigned_is_unreliable();
                         }
                         return true;
                     }
                     VariableLocation::MODULE => {
-                        if !Self::has_context(this) || !DebugVariableInfo::is_export(&raw const var) {
+                        if !self.has_context() || !var.is_export() {
                             return false;
                         }
-                        let module = DirectHandle::with_object(
-                            Context::module((*this).context.arrow().arrow()),
-                            (*this).isolate,
-                        );
-                        let current_val =
-                            Cell::value(SourceTextModule::get_cell(module.arrow().arrow().arrow(), var.index).arrow());
+                        let module = <DirectHandle<SourceTextModule>>::with_object(self.context.module(), self.isolate);
+                        let current_val = module.get_cell(var.index).value();
                         if is_the_hole_object(current_val) || is_tdz_hole_object(current_val) {
                             return false;
                         }
@@ -2032,89 +1776,84 @@ impl ScopeIterator {
     }
 
     pub unsafe fn set_context_extension_value(
-        this: *mut Self,
+        &self,
         variable_name: DirectHandle<String>,
-        new_value: DirectHandle<Object>,
+        new_value: DirectHandle<Object, Handle<Object>>,
     ) -> bool {
-        if !Context::has_extension((*this).context.arrow().arrow()) {
+        if !self.context.has_extension() {
             return false;
         }
         // DCHECK(is_js_context_extension_object(context->extension_object()));
-        let ext =
-            DirectHandle::with_object(Context::extension_object((*this).context.arrow().arrow()), (*this).isolate);
+        let ext = <DirectHandle<JSObject>>::with_object(self.context.extension_object(), self.isolate);
         rt::local!(
             it = LookupIterator::construct(
-                (*this).isolate,
-                DirectHandle::<JSAny>::from_direct_handle_js_object(ext),
-                DirectHandle::<Name>::from_direct_handle(variable_name),
+                self.isolate,
+                DirectHandle::from_direct_handle_js_object(ext),
+                DirectHandle::from_direct_handle(variable_name),
                 LookupIteratorConfiguration::OWN
             )
         );
         let maybe = JSReceiver::has_property(it);
         // DCHECK(maybe.is_just());
-        if !Maybe::from_just(&raw const maybe) {
+        if !maybe.from_just() {
             return false;
         }
         check!(
-            Maybe::to_checked(&Object::set_data_property(it, new_value)),
+            Object::set_data_property(it, new_value).to_checked(),
             c"Object::SetDataProperty(&it, new_value).ToChecked()"
         );
         true
     }
 
     pub unsafe fn set_context_variable_value(
-        this: *mut Self,
+        &self,
         variable_name: DirectHandle<String>,
-        new_value: DirectHandle<Object>,
+        new_value: DirectHandle<Object, Handle<Object>>,
     ) -> bool {
         let mut lookup_result = rt::room!(VariableLookupResult);
-        let slot_index = ScopeInfo::context_slot_index_with_lookup_result(
-            Context::scope_info((*this).context.arrow().arrow()).arrow(),
-            variable_name.deref(),
-            &raw mut lookup_result,
-        );
+        let slot_index =
+            self.context.scope_info().context_slot_index_with_lookup_result(variable_name.deref(), lookup_result.p());
         if slot_index < 0 {
             return false;
         }
-        check_lt_2!(
+        check_lt!(
             slot_index as u32,
-            Context::length((*this).context.arrow().arrow()) as u32,
+            self.context.length() as u32,
             c"static_cast<unsigned>(slot_index) < static_cast<unsigned>(context_->length())"
         );
-        if Context::is_element_tdz_hole((*this).context.arrow().arrow(), slot_index) {
+        if self.context.is_element_tdz_hole(slot_index) {
             return false;
         }
-        Context::set_context(DirectHandle::from_handle((*this).context), slot_index, new_value, (*this).isolate);
+        Context::set_context(DirectHandle::from_handle(self.context), slot_index, new_value, self.isolate);
         if matches!(lookup_result.maybe_assigned_flag, MaybeAssignedFlag::NotAssigned) {
             // Mutating a NotAssigned context slot via the debugger invalidates
             // compiler assumptions that NotAssigned slots are immutable.
-            Isolate::mark_context_slot_not_assigned_is_unreliable((*this).isolate);
+            self.isolate.mark_context_slot_not_assigned_is_unreliable();
         }
         true
     }
 
     pub unsafe fn set_module_variable_value(
-        this: *mut Self,
+        &self,
         variable_name: DirectHandle<String>,
-        new_value: DirectHandle<Object>,
+        new_value: DirectHandle<Object, Handle<Object>>,
     ) -> bool {
         let mut mode = VariableMode::Let;
         let mut init_flag = InitializationFlag::NeedsInitialization;
         let mut maybe_assigned_flag = MaybeAssignedFlag::NotAssigned;
-        let cell_index = ScopeInfo::module_index(
-            Context::scope_info((*this).context.arrow().arrow()).arrow(),
+        let cell_index = self.context.scope_info().module_index(
             variable_name.deref(),
-            &raw mut mode,
-            &raw mut init_flag,
-            &raw mut maybe_assigned_flag,
-            ptr::null_mut(),
+            mode.p(),
+            init_flag.p(),
+            maybe_assigned_flag.p(),
+            Ptr::null(),
         );
         // Setting imports is currently not supported.
         if !matches!(SourceTextModuleDescriptor::get_cell_index_kind(cell_index), CellIndexKind::Export) {
             return false;
         }
-        let module = DirectHandle::with_object(Context::module((*this).context.arrow().arrow()), (*this).isolate);
-        let current_val = Cell::value(SourceTextModule::get_cell(module.arrow().arrow().arrow(), cell_index).arrow());
+        let module = <DirectHandle<SourceTextModule>>::with_object(self.context.module(), self.isolate);
+        let current_val = module.get_cell(cell_index).value();
         if is_the_hole_object(current_val) || is_tdz_hole_object(current_val) {
             return false;
         }
@@ -2123,35 +1862,31 @@ impl ScopeIterator {
     }
 
     pub unsafe fn set_script_variable_value(
-        this: *mut Self,
+        &self,
         variable_name: DirectHandle<String>,
-        new_value: DirectHandle<Object>,
+        new_value: DirectHandle<Object, Handle<Object>>,
     ) -> bool {
-        let script_contexts = DirectHandle::with_object(
-            Context::script_context_table(
-                Context::native_context((*this).context.arrow().arrow()).arrow() as *const Context
-            ),
-            (*this).isolate,
+        let script_contexts = <DirectHandle<ScriptContextTable>>::with_object(
+            self.context.native_context().script_context_table(),
+            self.isolate,
         );
         let mut lookup_result = rt::room!(VariableLookupResult);
-        if ScriptContextTable::lookup(script_contexts.arrow().arrow().arrow(), variable_name, &raw mut lookup_result) {
-            let script_context = DirectHandle::with_object(
-                ScriptContextTable::get(script_contexts.arrow().arrow().arrow(), lookup_result.context_index),
-                (*this).isolate,
-            );
-            check_lt_2!(
+        if script_contexts.lookup(variable_name, lookup_result.p()) {
+            let script_context =
+                <DirectHandle<Context>>::with_object(script_contexts.get(lookup_result.context_index), self.isolate);
+            check_lt!(
                 lookup_result.slot_index as u32,
-                Context::length(script_context.arrow().arrow().arrow()) as u32,
+                script_context.length() as u32,
                 c"static_cast<unsigned>(lookup_result.slot_index) < static_cast<unsigned>(script_context->length())"
             );
-            if Context::is_element_tdz_hole(script_context.arrow().arrow().arrow(), lookup_result.slot_index) {
+            if script_context.is_element_tdz_hole(lookup_result.slot_index) {
                 return false;
             }
-            Context::set_context(script_context, lookup_result.slot_index, new_value, (*this).isolate);
+            Context::set_context(script_context, lookup_result.slot_index, new_value, self.isolate);
             if matches!(lookup_result.maybe_assigned_flag, MaybeAssignedFlag::NotAssigned) {
                 // Mutating a NotAssigned context slot via the debugger invalidates
                 // compiler assumptions that NotAssigned slots are immutable.
-                Isolate::mark_context_slot_not_assigned_is_unreliable((*this).isolate);
+                self.isolate.mark_context_slot_not_assigned_is_unreliable();
             }
             return true;
         }

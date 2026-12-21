@@ -6,9 +6,6 @@
 
 use std::ptr;
 use crate::imports::stdout;
-use crate::include::v8_data::Data;
-use crate::include::v8_local_handle::{Local, MaybeLocal};
-use crate::include::v8_value::Value;
 use crate::lib::functional::function_6;
 use crate::lib::memory::{
     UniquePtrPreParserTestDefaultExpressionIsNotThisTest, UniquePtrPreParserTestLazyFunctionLengthTest,
@@ -19,23 +16,20 @@ use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::lib::vector::vector;
 use crate::src::api::api::Utils;
-use crate::src::ast::ast::FunctionLiteral;
-use crate::src::ast::scopes::Scope;
-use crate::src::base::logging::{check, check_eq, cmp_eq_impl_i32_lhs, v8_fatal};
+use crate::src::base::logging::{check, check_eq, check_eq_3, v8_fatal};
 use crate::src::base::macros::arraysize;
 use crate::src::base::strings::snprintf;
 use crate::src::base::strong_alias::ReportStatisticsMode;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::common::globals::ScriptEventType;
-use crate::src::copies::base::logging::{cmp_eq_impl_i32_2, cmp_eq_impl_u8_u8};
-use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
+use crate::src::copies::base::logging::cmp_eq_impl_i32;
+use crate::src::handles::handles::{DirectHandle, DirectHandleString, Handle, HandleScope, Handle_2};
 use crate::src::objects::casting::cast;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::objects::Object;
-use crate::src::objects::shared_function_info::{PreparseData, SharedFunctionInfo, UncompiledDataWithPreparseData};
+use crate::src::objects::script::Script;
+use crate::src::objects::shared_function_info::{PreparseData, SharedFunctionInfo};
+use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::parsing::parse_info::{
@@ -43,9 +37,7 @@ use crate::src::parsing::parse_info::{
 };
 use crate::src::parsing::parsing::{parse_function, parse_program};
 use crate::src::parsing::preparse_data::{ConsumedPreparseData, PreparseDataBuilderByteData};
-use crate::src::parsing::preparse_data_impl::{
-    BaseConsumedPreparseDataByteData, ReadingScope, ZonePreparseData, ZoneVectorWrapper,
-};
+use crate::src::parsing::preparse_data_impl::{BaseConsumedPreparseDataByteData, ReadingScope, ZoneVectorWrapper};
 use crate::src::parsing::preparser::PreParserExpression;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::zone::zone::Zone;
@@ -55,19 +47,13 @@ use crate::test_::unittests::parser::scope_test_helper::ScopeTestHelper;
 use crate::test_::unittests::parser::unicode_helpers::utf8_length_helper;
 use crate::test_::unittests::test_utils::{TestWithIsolate, TestWithNativeContext};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_false, expect_false_2, expect_true,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 pub type SkipTests = u32;
 pub const DONT_SKIP: SkipTests = 0;
@@ -91,16 +77,16 @@ pub struct PreParserTest {
     pub base: TestWithNativeContext,
 }
 
+rt::derives!(PreParserTest, base: TestWithNativeContext);
+
 impl PreParserTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithNativeContext::destroy_test_with_context(this as *mut TestWithNativeContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithNativeContext::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContext::construct_test_with_context(this as *mut TestWithNativeContext);
-        *(this as *mut *const rt::Table) = rt::table!(PRE_PARSER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithNativeContext::construct_test_with_context(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(PRE_PARSER_TEST_VTABLE));
     }
 }
 
@@ -119,15 +105,18 @@ pub static PRE_PARSER_TEST_VTABLE: rt::Const<(rt::VTable<PreParserTestVtable>,)>
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PreParserTestVtable {
-        destroy: PreParserTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PreParserTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
         test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -137,49 +126,43 @@ pub struct PreParserTestLazyFunctionLengthTest {
     pub base: PreParserTest,
 }
 
+rt::derives!(PreParserTestLazyFunctionLengthTest, base: PreParserTest);
+
 impl PreParserTestLazyFunctionLengthTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let script_source: *const i8 = c"function lazy(a, b, c) { } lazy".as_ptr();
-        let lazy_function = DirectHandle::from_handle(TestWithNativeContext::run_js_js_function(
-            this as *mut TestWithNativeContext,
-            script_source,
-        ));
-        let shared = DirectHandle::with_object(
-            JSFunction::shared(lazy_function.arrow().arrow().arrow()),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
-        let _cmp = cmp_eq_impl_i32_2(3, SharedFunctionInfo::length(shared.arrow().arrow().arrow()));
+    pub unsafe fn test_body(&self) {
+        let script_source = c"function lazy(a, b, c) { } lazy".p();
+        let lazy_function = <DirectHandle<JSFunction>>::from_handle(self.run_js_js_function(script_source));
+        let shared =
+            <DirectHandle<SharedFunctionInfo>>::with_object(lazy_function.shared(), TestWithIsolate::i_isolate(self));
+        let _cmp = cmp_eq_impl_i32(3, shared.length());
         rt::check!(_cmp, v8_fatal, c"3 == shared->length()");
-        let length = DirectHandle::from_handle(TestWithNativeContext::run_js_smi(
-            this as *mut TestWithNativeContext,
-            c"lazy.length".as_ptr(),
-        ));
+        let length = DirectHandle::<Smi, Handle<Smi>>::from_handle(self.run_js_smi(c"lazy.length".p()));
         let mut value: i32 = 0;
         check!(
-            Object::to_int32_object(TaggedObject::from_tagged_impl(length.deref_smi().base), &raw mut value),
+            Object::to_int32_object(TaggedObject::from_tagged_impl(length.deref_smi().base), value.p()),
             c"Object::ToInt32(*length, &value)"
         );
         check_eq!(3, value, c"3 == value");
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LazyFunctionLength".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 49)).0, get_type_id_pre_parser_test(), SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 49), SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 49), UniquePtrPreParserTestLazyFunctionLengthTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPreParserTestLazyFunctionLengthTest>(TestFactoryImpl::<PreParserTestLazyFunctionLengthTest>::new_pre_parser_test_lazy_function_length_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"PreParserTest".p(), rt::zeroed!(allocator<i8>))).0), c"LazyFunctionLength".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/preparser-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 49)).0), get_type_id_pre_parser_test(), SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".p(), 49), SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".p(), 49), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrPreParserTestLazyFunctionLengthTest>(TestFactoryImpl::<PreParserTestLazyFunctionLengthTest>::new_pre_parser_test_lazy_function_length_test())).0).release().cast())
     };
 }
 
 impl PreParserTestLazyFunctionLengthTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        PreParserTest::construct(this as *mut PreParserTest);
-        *(this as *mut *const rt::Table) = rt::table!(PRE_PARSER_TEST_LAZY_FUNCTION_LENGTH_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        PreParserTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(PRE_PARSER_TEST_LAZY_FUNCTION_LENGTH_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { PreParserTest::destroy(this as *mut PreParserTest); }
+    pub unsafe fn destroy(&self) { PreParserTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -199,15 +182,18 @@ pub static PRE_PARSER_TEST_LAZY_FUNCTION_LENGTH_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PreParserTestLazyFunctionLengthTestVtable {
-        destroy: PreParserTestLazyFunctionLengthTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PreParserTestLazyFunctionLengthTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: PreParserTestLazyFunctionLengthTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -217,10 +203,12 @@ pub struct PreParserTestPreParserScopeAnalysisTest {
     pub base: PreParserTest,
 }
 
+rt::derives!(PreParserTestPreParserScopeAnalysisTest, base: PreParserTest);
+
 impl PreParserTestPreParserScopeAnalysisTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        let factory = Isolate::factory(isolate);
+    pub unsafe fn test_body(&self) {
+        let isolate = TestWithIsolate::i_isolate(self);
+        let factory = isolate.factory();
         // Normal case (test function at the laziness boundary):
         // Arrow functions (they can never be at the laziness boundary):
         // Repeat the above mentioned cases with global 'use strict'
@@ -228,7 +216,7 @@ impl PreParserTestPreParserScopeAnalysisTest {
         // Methods containing skippable functions.
         // Corner case: function expression with name "arguments".
         // FIXME(marja): Generators and async functions
-        let mut outers: [TestBodyOuter; 11] = [TestBodyOuter { code: c"function test(%s) { %s function skippable() { } } test;".as_ptr(), strict_outer: false, strict_test_function: false, arrow: false }, TestBodyOuter { code: c"var test2 = function test(%s) { %s function skippable() { } }; test2".as_ptr(), strict_outer: false, strict_test_function: false, arrow: false }, TestBodyOuter { code: c"function test() { (%s) => { %s }; function skippable() { } } test;".as_ptr(), strict_outer: false, strict_test_function: false, arrow: true }, TestBodyOuter { code: c"'use strict'; function test(%s) { %s function skippable() { } } test;".as_ptr(), strict_outer: true, strict_test_function: false, arrow: false }, TestBodyOuter { code: c"'use strict'; var test2 = function test(%s) { %s \nfunction skippable() { } }; test2".as_ptr(), strict_outer: true, strict_test_function: false, arrow: false }, TestBodyOuter { code: c"'use strict'; function test() { (%s) => { %s };\nfunction skippable() { } } test;".as_ptr(), strict_outer: true, strict_test_function: false, arrow: true }, TestBodyOuter { code: c"function test(%s) { 'use strict'; %s function skippable() { } } test;".as_ptr(), strict_outer: false, strict_test_function: true, arrow: false }, TestBodyOuter { code: c"var test2 = function test(%s) { 'use strict'; %s \nfunction skippable() { } }; test2".as_ptr(), strict_outer: false, strict_test_function: true, arrow: false }, TestBodyOuter { code: c"function test() { 'use strict'; (%s) => { %s };\nfunction skippable() { } } test;".as_ptr(), strict_outer: false, strict_test_function: true, arrow: true }, TestBodyOuter { code: c"function get_method() {\n  class MyClass { test_method(%s) { %s function skippable() { } } }\n  var o = new MyClass(); return o.test_method;\n}\nget_method();".as_ptr(), strict_outer: true, strict_test_function: true, arrow: false }, TestBodyOuter { code: c"var test = function arguments(%s) { %s function skippable() { } };\ntest;\n".as_ptr(), strict_outer: false, strict_test_function: false, arrow: false }];
+        let mut outers: [TestBodyOuter; 11] = [TestBodyOuter { code: c"function test(%s) { %s function skippable() { } } test;".p(), strict_outer: false, strict_test_function: false, arrow: false }, TestBodyOuter { code: c"var test2 = function test(%s) { %s function skippable() { } }; test2".p(), strict_outer: false, strict_test_function: false, arrow: false }, TestBodyOuter { code: c"function test() { (%s) => { %s }; function skippable() { } } test;".p(), strict_outer: false, strict_test_function: false, arrow: true }, TestBodyOuter { code: c"'use strict'; function test(%s) { %s function skippable() { } } test;".p(), strict_outer: true, strict_test_function: false, arrow: false }, TestBodyOuter { code: c"'use strict'; var test2 = function test(%s) { %s \nfunction skippable() { } }; test2".p(), strict_outer: true, strict_test_function: false, arrow: false }, TestBodyOuter { code: c"'use strict'; function test() { (%s) => { %s };\nfunction skippable() { } } test;".p(), strict_outer: true, strict_test_function: false, arrow: true }, TestBodyOuter { code: c"function test(%s) { 'use strict'; %s function skippable() { } } test;".p(), strict_outer: false, strict_test_function: true, arrow: false }, TestBodyOuter { code: c"var test2 = function test(%s) { 'use strict'; %s \nfunction skippable() { } }; test2".p(), strict_outer: false, strict_test_function: true, arrow: false }, TestBodyOuter { code: c"function test() { 'use strict'; (%s) => { %s };\nfunction skippable() { } } test;".p(), strict_outer: false, strict_test_function: true, arrow: true }, TestBodyOuter { code: c"function get_method() {\n  class MyClass { test_method(%s) { %s function skippable() { } } }\n  var o = new MyClass(); return o.test_method;\n}\nget_method();".p(), strict_outer: true, strict_test_function: true, arrow: false }, TestBodyOuter { code: c"var test = function arguments(%s) { %s function skippable() { } };\ntest;\n".p(), strict_outer: false, strict_test_function: false, arrow: false }];
         // Simple cases
         // Var declarations and assignments.
         // Let declarations and assignments.
@@ -277,809 +265,776 @@ impl PreParserTestPreParserScopeAnalysisTest {
         // Shadowing the catch variable
         // Classes
         rt::local!(inners, [TestBodyInner; 369]);
-        *(inners as *mut TestBodyInner) = TestBodyInner::new(c"var1;".as_ptr());
-        *(inners as *mut TestBodyInner).add(1) = TestBodyInner::new(c"var1 = 5;".as_ptr());
-        *(inners as *mut TestBodyInner).add(2) = TestBodyInner::new(c"if (true) {}".as_ptr());
-        *(inners as *mut TestBodyInner).add(3) = TestBodyInner::new(c"function f1() {}".as_ptr());
-        *(inners as *mut TestBodyInner).add(4) = TestBodyInner::new(c"test;".as_ptr());
-        *(inners as *mut TestBodyInner).add(5) = TestBodyInner::new(c"test2;".as_ptr());
-        *(inners as *mut TestBodyInner).add(6) = TestBodyInner::new(c"var var1;".as_ptr());
-        *(inners as *mut TestBodyInner).add(7) = TestBodyInner::new(c"var var1; var1 = 5;".as_ptr());
-        *(inners as *mut TestBodyInner).add(8) = TestBodyInner::with_skip_and_precise(
-            c"if (true) { var var1; }".as_ptr(),
+        *inners.cast::<TestBodyInner>().m() = TestBodyInner::new(c"var1;".p());
+        *inners.cast::<TestBodyInner>().add(1).m() = TestBodyInner::new(c"var1 = 5;".p());
+        *inners.cast::<TestBodyInner>().add(2).m() = TestBodyInner::new(c"if (true) {}".p());
+        *inners.cast::<TestBodyInner>().add(3).m() = TestBodyInner::new(c"function f1() {}".p());
+        *inners.cast::<TestBodyInner>().add(4).m() = TestBodyInner::new(c"test;".p());
+        *inners.cast::<TestBodyInner>().add(5).m() = TestBodyInner::new(c"test2;".p());
+        *inners.cast::<TestBodyInner>().add(6).m() = TestBodyInner::new(c"var var1;".p());
+        *inners.cast::<TestBodyInner>().add(7).m() = TestBodyInner::new(c"var var1; var1 = 5;".p());
+        *inners.cast::<TestBodyInner>().add(8).m() =
+            TestBodyInner::with_skip_and_precise(c"if (true) { var var1; }".p(), DONT_SKIP, PreciseMaybeAssigned::NO);
+        *inners.cast::<TestBodyInner>().add(9).m() = TestBodyInner::new(c"if (true) { var var1; var1 = 5; }".p());
+        *inners.cast::<TestBodyInner>().add(10).m() = TestBodyInner::new(c"var var1; function f() { var1; }".p());
+        *inners.cast::<TestBodyInner>().add(11).m() =
+            TestBodyInner::new(c"var var1; var1 = 5; function f() { var1; }".p());
+        *inners.cast::<TestBodyInner>().add(12).m() = TestBodyInner::new(c"var var1; function f() { var1 = 5; }".p());
+        *inners.cast::<TestBodyInner>().add(13).m() =
+            TestBodyInner::new(c"function f1() { f2(); } function f2() {}".p());
+        *inners.cast::<TestBodyInner>().add(14).m() = TestBodyInner::new(c"let var1;".p());
+        *inners.cast::<TestBodyInner>().add(15).m() = TestBodyInner::new(c"let var1; var1 = 5;".p());
+        *inners.cast::<TestBodyInner>().add(16).m() = TestBodyInner::new(c"if (true) { let var1; }".p());
+        *inners.cast::<TestBodyInner>().add(17).m() = TestBodyInner::new(c"if (true) { let var1; var1 = 5; }".p());
+        *inners.cast::<TestBodyInner>().add(18).m() = TestBodyInner::new(c"let var1; function f() { var1; }".p());
+        *inners.cast::<TestBodyInner>().add(19).m() =
+            TestBodyInner::new(c"let var1; var1 = 5; function f() { var1; }".p());
+        *inners.cast::<TestBodyInner>().add(20).m() = TestBodyInner::new(c"let var1; function f() { var1 = 5; }".p());
+        *inners.cast::<TestBodyInner>().add(21).m() = TestBodyInner::new(c"const var1 = 5;".p());
+        *inners.cast::<TestBodyInner>().add(22).m() = TestBodyInner::new(c"if (true) { const var1 = 5; }".p());
+        *inners.cast::<TestBodyInner>().add(23).m() = TestBodyInner::new(c"const var1 = 5; function f() { var1; }".p());
+        *inners.cast::<TestBodyInner>().add(24).m() = TestBodyInner::new(c"function f1() { let var2; }".p());
+        *inners.cast::<TestBodyInner>().add(25).m() =
+            TestBodyInner::new(c"var var1 = function f1() { let var2; };".p());
+        *inners.cast::<TestBodyInner>().add(26).m() =
+            TestBodyInner::new(c"let var1 = function f1() { let var2; };".p());
+        *inners.cast::<TestBodyInner>().add(27).m() =
+            TestBodyInner::new(c"const var1 = function f1() { let var2; };".p());
+        *inners.cast::<TestBodyInner>().add(28).m() = TestBodyInner::new(c"var var1 = function() { let var2; };".p());
+        *inners.cast::<TestBodyInner>().add(29).m() = TestBodyInner::new(c"let var1 = function() { let var2; };".p());
+        *inners.cast::<TestBodyInner>().add(30).m() = TestBodyInner::new(c"const var1 = function() { let var2; };".p());
+        *inners.cast::<TestBodyInner>().add(31).m() = TestBodyInner::new(c"function *f1() { let var2; }".p());
+        *inners.cast::<TestBodyInner>().add(32).m() =
+            TestBodyInner::new(c"let var1 = function *f1() { let var2; };".p());
+        *inners.cast::<TestBodyInner>().add(33).m() = TestBodyInner::new(c"let var1 = function*() { let var2; };".p());
+        *inners.cast::<TestBodyInner>().add(34).m() = TestBodyInner::new(c"async function f1() { let var2; }".p());
+        *inners.cast::<TestBodyInner>().add(35).m() =
+            TestBodyInner::new(c"let var1 = async function f1() { let var2; };".p());
+        *inners.cast::<TestBodyInner>().add(36).m() =
+            TestBodyInner::new(c"let var1 = async function() { let var2; };".p());
+        *inners.cast::<TestBodyInner>().add(37).m() = TestBodyInner::new(c"var var1; var var1;".p());
+        *inners.cast::<TestBodyInner>().add(38).m() = TestBodyInner::new(c"var var1; var var1; var1 = 5;".p());
+        *inners.cast::<TestBodyInner>().add(39).m() = TestBodyInner::new(c"var var1; if (true) { var var1; }".p());
+        *inners.cast::<TestBodyInner>().add(40).m() = TestBodyInner::new(c"if (true) { var var1; var var1; }".p());
+        *inners.cast::<TestBodyInner>().add(41).m() =
+            TestBodyInner::new(c"var var1; if (true) { var var1; var1 = 5; }".p());
+        *inners.cast::<TestBodyInner>().add(42).m() =
+            TestBodyInner::new(c"if (true) { var var1; var var1; var1 = 5; }".p());
+        *inners.cast::<TestBodyInner>().add(43).m() =
+            TestBodyInner::new(c"var var1; var var1; function f() { var1; }".p());
+        *inners.cast::<TestBodyInner>().add(44).m() =
+            TestBodyInner::new(c"var var1; var var1; function f() { var1 = 5; }".p());
+        *inners.cast::<TestBodyInner>().add(45).m() = TestBodyInner::new(c"var var1; if (true) { var var1; }".p());
+        *inners.cast::<TestBodyInner>().add(46).m() = TestBodyInner::new(c"var var1; if (true) { let var1; }".p());
+        *inners.cast::<TestBodyInner>().add(47).m() = TestBodyInner::new(c"let var1; if (true) { let var1; }".p());
+        *inners.cast::<TestBodyInner>().add(48).m() =
+            TestBodyInner::new(c"var var1; if (true) { const var1 = 0; }".p());
+        *inners.cast::<TestBodyInner>().add(49).m() =
+            TestBodyInner::new(c"const var1 = 0; if (true) { const var1 = 0; }".p());
+        *inners.cast::<TestBodyInner>().add(50).m() =
+            TestBodyInner::new(c"if (true) { if (true) { function f() { var var1 = 5; } } }".p());
+        *inners.cast::<TestBodyInner>().add(51).m() = TestBodyInner::new(c"arguments;".p());
+        *inners.cast::<TestBodyInner>().add(52).m() = TestBodyInner::with_skip(c"arguments = 5;".p(), SKIP_STRICT);
+        *inners.cast::<TestBodyInner>().add(53).m() = TestBodyInner::new(c"if (true) { arguments; }".p());
+        *inners.cast::<TestBodyInner>().add(54).m() =
+            TestBodyInner::with_skip(c"if (true) { arguments = 5; }".p(), SKIP_STRICT);
+        *inners.cast::<TestBodyInner>().add(55).m() = TestBodyInner::new(c"() => { arguments; };".p());
+        *inners.cast::<TestBodyInner>().add(56).m() =
+            TestBodyInner::with_source(c"var1, var2, var3".p(), c"arguments;".p());
+        *inners.cast::<TestBodyInner>().add(57).m() =
+            TestBodyInner::with_source_and_skip(c"var1, var2, var3".p(), c"arguments = 5;".p(), SKIP_STRICT);
+        *inners.cast::<TestBodyInner>().add(58).m() =
+            TestBodyInner::with_source(c"var1, var2, var3".p(), c"() => { arguments; };".p());
+        *inners.cast::<TestBodyInner>().add(59).m() =
+            TestBodyInner::with_source_and_skip(c"var1, var2, var3".p(), c"() => { arguments = 5; };".p(), SKIP_STRICT);
+        *inners.cast::<TestBodyInner>().add(60).m() = TestBodyInner::new(c"this;".p());
+        *inners.cast::<TestBodyInner>().add(61).m() = TestBodyInner::new(c"if (true) { this; }".p());
+        *inners.cast::<TestBodyInner>().add(62).m() = TestBodyInner::new(c"() => { this; };".p());
+        *inners.cast::<TestBodyInner>().add(63).m() = TestBodyInner::with_skip(c"var arguments;".p(), SKIP_STRICT);
+        *inners.cast::<TestBodyInner>().add(64).m() =
+            TestBodyInner::with_skip(c"var arguments; arguments = 5;".p(), SKIP_STRICT);
+        *inners.cast::<TestBodyInner>().add(65).m() = TestBodyInner::with_skip_and_precise(
+            c"if (true) { var arguments; }".p(),
+            SKIP_STRICT,
+            PreciseMaybeAssigned::NO,
+        );
+        *inners.cast::<TestBodyInner>().add(66).m() =
+            TestBodyInner::with_skip(c"if (true) { var arguments; arguments = 5; }".p(), SKIP_STRICT);
+        *inners.cast::<TestBodyInner>().add(67).m() =
+            TestBodyInner::with_skip(c"var arguments; function f() { arguments; }".p(), SKIP_STRICT);
+        *inners.cast::<TestBodyInner>().add(68).m() =
+            TestBodyInner::with_skip(c"var arguments; arguments = 5; function f() { arguments; }".p(), SKIP_STRICT);
+        *inners.cast::<TestBodyInner>().add(69).m() =
+            TestBodyInner::with_skip(c"var arguments; function f() { arguments = 5; }".p(), SKIP_STRICT);
+        *inners.cast::<TestBodyInner>().add(70).m() = TestBodyInner::with_skip(c"let arguments;".p(), SKIP_STRICT);
+        *inners.cast::<TestBodyInner>().add(71).m() =
+            TestBodyInner::with_skip(c"let arguments; arguments = 5;".p(), SKIP_STRICT);
+        *inners.cast::<TestBodyInner>().add(72).m() =
+            TestBodyInner::with_skip(c"if (true) { let arguments; }".p(), SKIP_STRICT);
+        *inners.cast::<TestBodyInner>().add(73).m() =
+            TestBodyInner::with_skip(c"if (true) { let arguments; arguments = 5; }".p(), SKIP_STRICT);
+        *inners.cast::<TestBodyInner>().add(74).m() =
+            TestBodyInner::with_skip(c"let arguments; function f() { arguments; }".p(), SKIP_STRICT);
+        *inners.cast::<TestBodyInner>().add(75).m() =
+            TestBodyInner::with_skip(c"let arguments; arguments = 5; function f() { arguments; }".p(), SKIP_STRICT);
+        *inners.cast::<TestBodyInner>().add(76).m() =
+            TestBodyInner::with_skip(c"let arguments; function f() { arguments = 5; }".p(), SKIP_STRICT);
+        *inners.cast::<TestBodyInner>().add(77).m() =
+            TestBodyInner::with_skip(c"const arguments = 5;".p(), SKIP_STRICT);
+        *inners.cast::<TestBodyInner>().add(78).m() =
+            TestBodyInner::with_skip(c"if (true) { const arguments = 5; }".p(), SKIP_STRICT);
+        *inners.cast::<TestBodyInner>().add(79).m() =
+            TestBodyInner::with_skip(c"const arguments = 5; function f() { arguments; }".p(), SKIP_STRICT);
+        *inners.cast::<TestBodyInner>().add(80).m() = TestBodyInner::new(c"var [var1, var2] = [1, 2];".p());
+        *inners.cast::<TestBodyInner>().add(81).m() =
+            TestBodyInner::new(c"var [var1, var2, [var3, var4]] = [1, 2, [3, 4]];".p());
+        *inners.cast::<TestBodyInner>().add(82).m() =
+            TestBodyInner::new(c"var [{var1: var2}, {var3: var4}] = [{var1: 1}, {var3: 2}];".p());
+        *inners.cast::<TestBodyInner>().add(83).m() = TestBodyInner::new(c"var [var1, ...var2] = [1, 2, 3];".p());
+        *inners.cast::<TestBodyInner>().add(84).m() =
+            TestBodyInner::new(c"var {var1: var2, var3: var4} = {var1: 1, var3: 2};".p());
+        *inners.cast::<TestBodyInner>().add(85).m() =
+            TestBodyInner::new(c"var {var1: var2, var3: {var4: var5}} = {var1: 1, var3: {var4: 2}};".p());
+        *inners.cast::<TestBodyInner>().add(86).m() =
+            TestBodyInner::new(c"var {var1: var2, var3: [var4, var5]} = {var1: 1, var3: [2, 3]};".p());
+        *inners.cast::<TestBodyInner>().add(87).m() = TestBodyInner::new(c"let [var1, var2] = [1, 2];".p());
+        *inners.cast::<TestBodyInner>().add(88).m() =
+            TestBodyInner::new(c"let [var1, var2, [var3, var4]] = [1, 2, [3, 4]];".p());
+        *inners.cast::<TestBodyInner>().add(89).m() =
+            TestBodyInner::new(c"let [{var1: var2}, {var3: var4}] = [{var1: 1}, {var3: 2}];".p());
+        *inners.cast::<TestBodyInner>().add(90).m() = TestBodyInner::new(c"let [var1, ...var2] = [1, 2, 3];".p());
+        *inners.cast::<TestBodyInner>().add(91).m() =
+            TestBodyInner::new(c"let {var1: var2, var3: var4} = {var1: 1, var3: 2};".p());
+        *inners.cast::<TestBodyInner>().add(92).m() =
+            TestBodyInner::new(c"let {var1: var2, var3: {var4: var5}} = {var1: 1, var3: {var4: 2}};".p());
+        *inners.cast::<TestBodyInner>().add(93).m() =
+            TestBodyInner::new(c"let {var1: var2, var3: [var4, var5]} = {var1: 1, var3: [2, 3]};".p());
+        *inners.cast::<TestBodyInner>().add(94).m() = TestBodyInner::new(c"const [var1, var2] = [1, 2];".p());
+        *inners.cast::<TestBodyInner>().add(95).m() =
+            TestBodyInner::new(c"const [var1, var2, [var3, var4]] = [1, 2, [3, 4]];".p());
+        *inners.cast::<TestBodyInner>().add(96).m() =
+            TestBodyInner::new(c"const [{var1: var2}, {var3: var4}] = [{var1: 1}, {var3: 2}];".p());
+        *inners.cast::<TestBodyInner>().add(97).m() = TestBodyInner::new(c"const [var1, ...var2] = [1, 2, 3];".p());
+        *inners.cast::<TestBodyInner>().add(98).m() =
+            TestBodyInner::new(c"const {var1: var2, var3: var4} = {var1: 1, var3: 2};".p());
+        *inners.cast::<TestBodyInner>().add(99).m() =
+            TestBodyInner::new(c"const {var1: var2, var3: {var4: var5}} = {var1: 1, var3: {var4: 2}};".p());
+        *inners.cast::<TestBodyInner>().add(100).m() =
+            TestBodyInner::new(c"const {var1: var2, var3: [var4, var5]} = {var1: 1, var3: [2, 3]};".p());
+        *inners.cast::<TestBodyInner>().add(101).m() =
+            TestBodyInner::new(c"var [var1 = 1, var2 = 2] = [1, 2]; function f() { var1; var2; }".p());
+        *inners.cast::<TestBodyInner>().add(102).m() =
+            TestBodyInner::new(c"var {var1 = 1, var2: var3 = 2} = {}; function f() { var1; var3; }".p());
+        *inners.cast::<TestBodyInner>().add(103).m() =
+            TestBodyInner::new(c"let [var1 = 1, var2 = 2] = [1, 2]; function f() { var1; var2; }".p());
+        *inners.cast::<TestBodyInner>().add(104).m() =
+            TestBodyInner::new(c"let {var1 = 1, var2: var3 = 2} = {}; function f() { var1; var3; }".p());
+        *inners.cast::<TestBodyInner>().add(105).m() =
+            TestBodyInner::new(c"const [var1 = 1, var2 = 2] = [1, 2]; function f() { var1; var2; }".p());
+        *inners.cast::<TestBodyInner>().add(106).m() =
+            TestBodyInner::new(c"const {var1 = 1, var2: var3 = 2} = {}; function f() { var1; var3; }".p());
+        *inners.cast::<TestBodyInner>().add(107).m() = TestBodyInner::new(c"test;".p());
+        *inners.cast::<TestBodyInner>().add(108).m() = TestBodyInner::new(c"function f1() { f1; }".p());
+        *inners.cast::<TestBodyInner>().add(109).m() =
+            TestBodyInner::new(c"function f1() { function f2() { f1; } }".p());
+        *inners.cast::<TestBodyInner>().add(110).m() =
+            TestBodyInner::with_skip(c"function arguments() {}".p(), SKIP_STRICT);
+        *inners.cast::<TestBodyInner>().add(111).m() =
+            TestBodyInner::with_skip(c"function f1() {} function f1() {}".p(), SKIP_STRICT);
+        *inners.cast::<TestBodyInner>().add(112).m() = TestBodyInner::new(c"var f1; function f1() {}".p());
+        *inners.cast::<TestBodyInner>().add(113).m() = TestBodyInner::new(c"test = 3;".p());
+        *inners.cast::<TestBodyInner>().add(114).m() = TestBodyInner::new(c"function f1() { f1 = 3; }".p());
+        *inners.cast::<TestBodyInner>().add(115).m() = TestBodyInner::new(c"function f1() { f1; } f1 = 3;".p());
+        *inners.cast::<TestBodyInner>().add(116).m() =
+            TestBodyInner::with_skip(c"function arguments() {} arguments = 8;".p(), SKIP_STRICT);
+        *inners.cast::<TestBodyInner>().add(117).m() =
+            TestBodyInner::with_skip(c"function f1() {} f1 = 3; function f1() {}".p(), SKIP_STRICT);
+        *inners.cast::<TestBodyInner>().add(118).m() = TestBodyInner::new(c"var var1; eval('');".p());
+        *inners.cast::<TestBodyInner>().add(119).m() = TestBodyInner::new(c"var var1; function f1() { eval(''); }".p());
+        *inners.cast::<TestBodyInner>().add(120).m() = TestBodyInner::new(c"let var1; eval('');".p());
+        *inners.cast::<TestBodyInner>().add(121).m() = TestBodyInner::new(c"let var1; function f1() { eval(''); }".p());
+        *inners.cast::<TestBodyInner>().add(122).m() = TestBodyInner::new(c"const var1 = 10; eval('');".p());
+        *inners.cast::<TestBodyInner>().add(123).m() =
+            TestBodyInner::new(c"const var1 = 10; function f1() { eval(''); }".p());
+        *inners.cast::<TestBodyInner>().add(124).m() =
+            TestBodyInner::new(c"for (var var1 = 0; var1 < 10; ++var1) { }".p());
+        *inners.cast::<TestBodyInner>().add(125).m() =
+            TestBodyInner::new(c"for (let var1 = 0; var1 < 10; ++var1) { }".p());
+        *inners.cast::<TestBodyInner>().add(126).m() =
+            TestBodyInner::new(c"for (const var1 = 0; var1 < 10; ++var1) { }".p());
+        *inners.cast::<TestBodyInner>().add(127).m() =
+            TestBodyInner::new(c"for (var var1 = 0; var1 < 10; ++var1) { function foo() { var1; } }".p());
+        *inners.cast::<TestBodyInner>().add(128).m() =
+            TestBodyInner::new(c"for (let var1 = 0; var1 < 10; ++var1) { function foo() { var1; } }".p());
+        *inners.cast::<TestBodyInner>().add(129).m() =
+            TestBodyInner::new(c"for (const var1 = 0; var1 < 10; ++var1) { function foo() { var1; } }".p());
+        *inners.cast::<TestBodyInner>().add(130).m() = TestBodyInner::new(c"for (var1 of [1, 2]) { }".p());
+        *inners.cast::<TestBodyInner>().add(131).m() = TestBodyInner::new(c"for (var var1 of [1, 2]) { }".p());
+        *inners.cast::<TestBodyInner>().add(132).m() = TestBodyInner::new(c"for (let var1 of [1, 2]) { }".p());
+        *inners.cast::<TestBodyInner>().add(133).m() = TestBodyInner::new(c"for (const var1 of [1, 2]) { }".p());
+        *inners.cast::<TestBodyInner>().add(134).m() = TestBodyInner::new(c"for (var1 of [1, 2]) { var1; }".p());
+        *inners.cast::<TestBodyInner>().add(135).m() = TestBodyInner::new(c"for (var var1 of [1, 2]) { var1; }".p());
+        *inners.cast::<TestBodyInner>().add(136).m() = TestBodyInner::new(c"for (let var1 of [1, 2]) { var1; }".p());
+        *inners.cast::<TestBodyInner>().add(137).m() = TestBodyInner::new(c"for (const var1 of [1, 2]) { var1; }".p());
+        *inners.cast::<TestBodyInner>().add(138).m() = TestBodyInner::new(c"for (var1 of [1, 2]) { var1 = 0; }".p());
+        *inners.cast::<TestBodyInner>().add(139).m() =
+            TestBodyInner::new(c"for (var var1 of [1, 2]) { var1 = 0; }".p());
+        *inners.cast::<TestBodyInner>().add(140).m() =
+            TestBodyInner::new(c"for (let var1 of [1, 2]) { var1 = 0; }".p());
+        *inners.cast::<TestBodyInner>().add(141).m() =
+            TestBodyInner::new(c"for (const var1 of [1, 2]) { var1 = 0; }".p());
+        *inners.cast::<TestBodyInner>().add(142).m() =
+            TestBodyInner::new(c"for (var1 of [1, 2]) { function foo() { var1; } }".p());
+        *inners.cast::<TestBodyInner>().add(143).m() =
+            TestBodyInner::new(c"for (var var1 of [1, 2]) { function foo() { var1; } }".p());
+        *inners.cast::<TestBodyInner>().add(144).m() =
+            TestBodyInner::new(c"for (let var1 of [1, 2]) { function foo() { var1; } }".p());
+        *inners.cast::<TestBodyInner>().add(145).m() =
+            TestBodyInner::new(c"for (const var1 of [1, 2]) { function foo() { var1; } }".p());
+        *inners.cast::<TestBodyInner>().add(146).m() =
+            TestBodyInner::new(c"for (var1 of [1, 2]) { function foo() { var1 = 0; } }".p());
+        *inners.cast::<TestBodyInner>().add(147).m() =
+            TestBodyInner::new(c"for (var var1 of [1, 2]) { function foo() { var1 = 0; } }".p());
+        *inners.cast::<TestBodyInner>().add(148).m() =
+            TestBodyInner::new(c"for (let var1 of [1, 2]) { function foo() { var1 = 0; } }".p());
+        *inners.cast::<TestBodyInner>().add(149).m() =
+            TestBodyInner::new(c"for (const var1 of [1, 2]) { function foo() { var1 = 0; } }".p());
+        *inners.cast::<TestBodyInner>().add(150).m() = TestBodyInner::new(c"for (var1 in {a: 6}) { }".p());
+        *inners.cast::<TestBodyInner>().add(151).m() = TestBodyInner::new(c"for (var var1 in {a: 6}) { }".p());
+        *inners.cast::<TestBodyInner>().add(152).m() = TestBodyInner::new(c"for (let var1 in {a: 6}) { }".p());
+        *inners.cast::<TestBodyInner>().add(153).m() = TestBodyInner::new(c"for (const var1 in {a: 6}) { }".p());
+        *inners.cast::<TestBodyInner>().add(154).m() = TestBodyInner::new(c"for (var1 in {a: 6}) { var1; }".p());
+        *inners.cast::<TestBodyInner>().add(155).m() = TestBodyInner::new(c"for (var var1 in {a: 6}) { var1; }".p());
+        *inners.cast::<TestBodyInner>().add(156).m() = TestBodyInner::new(c"for (let var1 in {a: 6}) { var1; }".p());
+        *inners.cast::<TestBodyInner>().add(157).m() = TestBodyInner::new(c"for (const var1 in {a: 6}) { var1; }".p());
+        *inners.cast::<TestBodyInner>().add(158).m() = TestBodyInner::new(c"for (var1 in {a: 6}) { var1 = 0; }".p());
+        *inners.cast::<TestBodyInner>().add(159).m() =
+            TestBodyInner::new(c"for (var var1 in {a: 6}) { var1 = 0; }".p());
+        *inners.cast::<TestBodyInner>().add(160).m() =
+            TestBodyInner::new(c"for (let var1 in {a: 6}) { var1 = 0; }".p());
+        *inners.cast::<TestBodyInner>().add(161).m() =
+            TestBodyInner::new(c"for (const var1 in {a: 6}) { var1 = 0; }".p());
+        *inners.cast::<TestBodyInner>().add(162).m() =
+            TestBodyInner::new(c"for (var1 in {a: 6}) { function foo() { var1; } }".p());
+        *inners.cast::<TestBodyInner>().add(163).m() =
+            TestBodyInner::new(c"for (var var1 in {a: 6}) { function foo() { var1; } }".p());
+        *inners.cast::<TestBodyInner>().add(164).m() =
+            TestBodyInner::new(c"for (let var1 in {a: 6}) { function foo() { var1; } }".p());
+        *inners.cast::<TestBodyInner>().add(165).m() =
+            TestBodyInner::new(c"for (const var1 in {a: 6}) { function foo() { var1; } }".p());
+        *inners.cast::<TestBodyInner>().add(166).m() =
+            TestBodyInner::new(c"for (var1 in {a: 6}) { function foo() { var1 = 0; } }".p());
+        *inners.cast::<TestBodyInner>().add(167).m() =
+            TestBodyInner::new(c"for (var var1 in {a: 6}) { function foo() { var1 = 0; } }".p());
+        *inners.cast::<TestBodyInner>().add(168).m() =
+            TestBodyInner::new(c"for (let var1 in {a: 6}) { function foo() { var1 = 0; } }".p());
+        *inners.cast::<TestBodyInner>().add(169).m() =
+            TestBodyInner::new(c"for (const var1 in {a: 6}) { function foo() { var1 = 0; } }".p());
+        *inners.cast::<TestBodyInner>().add(170).m() =
+            TestBodyInner::new(c"for (var1 in {a: 6}) { function foo() { var1 = 0; } }".p());
+        *inners.cast::<TestBodyInner>().add(171).m() =
+            TestBodyInner::new(c"for (var var1 in {a: 6}) { function foo() { var1 = 0; } }".p());
+        *inners.cast::<TestBodyInner>().add(172).m() =
+            TestBodyInner::new(c"for (let var1 in {a: 6}) { function foo() { var1 = 0; } }".p());
+        *inners.cast::<TestBodyInner>().add(173).m() =
+            TestBodyInner::new(c"for (const var1 in {a: 6}) { function foo() { var1 = 0; } }".p());
+        *inners.cast::<TestBodyInner>().add(174).m() =
+            TestBodyInner::new(c"for ([var1, var2] of [[1, 1], [2, 2]]) { }".p());
+        *inners.cast::<TestBodyInner>().add(175).m() =
+            TestBodyInner::new(c"for (var [var1, var2] of [[1, 1], [2, 2]]) { }".p());
+        *inners.cast::<TestBodyInner>().add(176).m() =
+            TestBodyInner::new(c"for (let [var1, var2] of [[1, 1], [2, 2]]) { }".p());
+        *inners.cast::<TestBodyInner>().add(177).m() =
+            TestBodyInner::new(c"for (const [var1, var2] of [[1, 1], [2, 2]]) { }".p());
+        *inners.cast::<TestBodyInner>().add(178).m() =
+            TestBodyInner::new(c"for ([var1, var2] of [[1, 1], [2, 2]]) { var2 = 3; }".p());
+        *inners.cast::<TestBodyInner>().add(179).m() =
+            TestBodyInner::new(c"for (var [var1, var2] of [[1, 1], [2, 2]]) { var2 = 3; }".p());
+        *inners.cast::<TestBodyInner>().add(180).m() =
+            TestBodyInner::new(c"for (let [var1, var2] of [[1, 1], [2, 2]]) { var2 = 3; }".p());
+        *inners.cast::<TestBodyInner>().add(181).m() =
+            TestBodyInner::new(c"for (const [var1, var2] of [[1, 1], [2, 2]]) { var2 = 3; }".p());
+        *inners.cast::<TestBodyInner>().add(182).m() =
+            TestBodyInner::new(c"for ([var1, var2] of [[1, 1], [2, 2]]) { () => { var2 = 3; } }".p());
+        *inners.cast::<TestBodyInner>().add(183).m() =
+            TestBodyInner::new(c"for (var [var1, var2] of [[1, 1], [2, 2]]) { () => { var2 = 3; } }".p());
+        *inners.cast::<TestBodyInner>().add(184).m() =
+            TestBodyInner::new(c"for (let [var1, var2] of [[1, 1], [2, 2]]) { () => { var2 = 3; } }".p());
+        *inners.cast::<TestBodyInner>().add(185).m() =
+            TestBodyInner::new(c"for (const [var1, var2] of [[1, 1], [2, 2]]) { () => { var2 = 3; } }".p());
+        *inners.cast::<TestBodyInner>().add(186).m() =
+            TestBodyInner::new(c"for (let [var1, var2 = function() { }] of [[1]]) { }".p());
+        *inners.cast::<TestBodyInner>().add(187).m() =
+            TestBodyInner::new(c"for (let [var1, var2 = function() { var1; }] of [[1]]) { }".p());
+        *inners.cast::<TestBodyInner>().add(188).m() =
+            TestBodyInner::new(c"for (let [var1, var2 = function() { var2; }] of [[1]]) { }".p());
+        *inners.cast::<TestBodyInner>().add(189).m() =
+            TestBodyInner::new(c"for (let [var1, var2 = function() { var1; var2; }] of [[1]]) { }".p());
+        *inners.cast::<TestBodyInner>().add(190).m() =
+            TestBodyInner::new(c"for (let [var1, var2 = function() { var1 = 0; }] of [[1]]) { }".p());
+        *inners.cast::<TestBodyInner>().add(191).m() =
+            TestBodyInner::new(c"for (let [var1, var2 = function() { var2 = 0; }] of [[1]]) { }".p());
+        *inners.cast::<TestBodyInner>().add(192).m() =
+            TestBodyInner::new(c"for (let [var1, var2 = function() { var1 = 0; var2 = 0; }] of [[1]]) { }".p());
+        *inners.cast::<TestBodyInner>().add(193).m() =
+            TestBodyInner::new(c"for (let [var1, var2 = function() { }] of [[1]]) { function f() { var1; } }".p());
+        *inners.cast::<TestBodyInner>().add(194).m() =
+            TestBodyInner::new(c"for (let [var1, var2 = function() { }] of [[1]]) { function f() { var2; } }".p());
+        *inners.cast::<TestBodyInner>().add(195).m() = TestBodyInner::new(
+            c"for (let [var1, var2 = function() { }] of [[1]]) { function f() { var1; var2; } }".p(),
+        );
+        *inners.cast::<TestBodyInner>().add(196).m() =
+            TestBodyInner::new(c"for (let [var1, var2 = function() { }] of [[1]]) { function f() { var1 = 0; } }".p());
+        *inners.cast::<TestBodyInner>().add(197).m() =
+            TestBodyInner::new(c"for (let [var1, var2 = function() { }] of [[1]]) { function f() { var2 = 0; } }".p());
+        *inners.cast::<TestBodyInner>().add(198).m() = TestBodyInner::new(
+            c"for (let [var1, var2 = function() { }] of [[1]]) { function f() { var1 = 0; var2 = 0; } }".p(),
+        );
+        *inners.cast::<TestBodyInner>().add(199).m() = TestBodyInner::new(
+            c"for (let [var1, var2 = function() { var1; }] of [[1]]) { function f() { var1; } }".p(),
+        );
+        *inners.cast::<TestBodyInner>().add(200).m() = TestBodyInner::new(
+            c"for (let [var1, var2 = function() { var1; }] of [[1]]) { function f() { var2; } }".p(),
+        );
+        *inners.cast::<TestBodyInner>().add(201).m() = TestBodyInner::new(
+            c"for (let [var1, var2 = function() { var1; }] of [[1]]) { function f() { var1; var2; } }".p(),
+        );
+        *inners.cast::<TestBodyInner>().add(202).m() = TestBodyInner::new(
+            c"for (let [var1, var2 = function() { var2; }] of [[1]]) { function f() { var1; } }".p(),
+        );
+        *inners.cast::<TestBodyInner>().add(203).m() = TestBodyInner::new(
+            c"for (let [var1, var2 = function() { var2; }] of [[1]]) { function f() { var2; } }".p(),
+        );
+        *inners.cast::<TestBodyInner>().add(204).m() = TestBodyInner::new(
+            c"for (let [var1, var2 = function() { var2; }] of [[1]]) { function f() { var1; var2; } }".p(),
+        );
+        *inners.cast::<TestBodyInner>().add(205).m() =
+            TestBodyInner::new(c"var var1 = 0; for ( ; var1 < 2; ++var1) { }".p());
+        *inners.cast::<TestBodyInner>().add(206).m() =
+            TestBodyInner::new(c"var var1 = 0; for ( ; var1 < 2; ++var1) { function foo() { var1; } }".p());
+        *inners.cast::<TestBodyInner>().add(207).m() = TestBodyInner::new(c"var var1 = 0; for ( ; var1 > 2; ) { }".p());
+        *inners.cast::<TestBodyInner>().add(208).m() =
+            TestBodyInner::new(c"var var1 = 0; for ( ; var1 > 2; ) { function foo() { var1; } }".p());
+        *inners.cast::<TestBodyInner>().add(209).m() =
+            TestBodyInner::new(c"var var1 = 0; for ( ; var1 > 2; ) { function foo() { var1 = 6; } }".p());
+        *inners.cast::<TestBodyInner>().add(210).m() =
+            TestBodyInner::new(c"var var1 = 0; for(var1; var1 < 2; ++var1) { }".p());
+        *inners.cast::<TestBodyInner>().add(211).m() =
+            TestBodyInner::new(c"var var1 = 0; for (var1; var1 < 2; ++var1) { function foo() { var1; } }".p());
+        *inners.cast::<TestBodyInner>().add(212).m() =
+            TestBodyInner::new(c"var var1 = 0; for (var1; var1 > 2; ) { }".p());
+        *inners.cast::<TestBodyInner>().add(213).m() =
+            TestBodyInner::new(c"var var1 = 0; for (var1; var1 > 2; ) { function foo() { var1; } }".p());
+        *inners.cast::<TestBodyInner>().add(214).m() =
+            TestBodyInner::new(c"var var1 = 0; for (var1; var1 > 2; ) { function foo() { var1 = 6; } }".p());
+        *inners.cast::<TestBodyInner>().add(215).m() = TestBodyInner::new(c"if (true) { function f1() {} }".p());
+        *inners.cast::<TestBodyInner>().add(216).m() =
+            TestBodyInner::with_skip(c"if (true) { function f1() {} function f1() {} }".p(), SKIP_STRICT);
+        *inners.cast::<TestBodyInner>().add(217).m() =
+            TestBodyInner::new(c"if (true) { if (true) { function f1() {} } }".p());
+        *inners.cast::<TestBodyInner>().add(218).m() =
+            TestBodyInner::with_skip(c"if (true) { if (true) { function f1() {} function f1() {} } }".p(), SKIP_STRICT);
+        *inners.cast::<TestBodyInner>().add(219).m() =
+            TestBodyInner::new(c"if (true) { function f1() {} f1 = 3; }".p());
+        *inners.cast::<TestBodyInner>().add(220).m() =
+            TestBodyInner::new(c"if (true) { function f1() {} function foo() { f1; } }".p());
+        *inners.cast::<TestBodyInner>().add(221).m() =
+            TestBodyInner::new(c"if (true) { function f1() {} } function foo() { f1; }".p());
+        *inners.cast::<TestBodyInner>().add(222).m() = TestBodyInner::with_skip(
+            c"if (true) { function f1() {} function f1() {} function foo() { f1; } }".p(),
+            SKIP_STRICT,
+        );
+        *inners.cast::<TestBodyInner>().add(223).m() = TestBodyInner::with_skip(
+            c"if (true) { function f1() {} function f1() {} } function foo() { f1; }".p(),
+            SKIP_STRICT,
+        );
+        *inners.cast::<TestBodyInner>().add(224).m() =
+            TestBodyInner::new(c"if (true) { if (true) { function f1() {} } function foo() { f1; } }".p());
+        *inners.cast::<TestBodyInner>().add(225).m() = TestBodyInner::with_skip(
+            c"if (true) { if (true) { function f1() {} function f1() {} } function foo() { f1; } }".p(),
+            SKIP_STRICT,
+        );
+        *inners.cast::<TestBodyInner>().add(226).m() =
+            TestBodyInner::new(c"if (true) { function f1() {} f1 = 3; function foo() { f1; } }".p());
+        *inners.cast::<TestBodyInner>().add(227).m() =
+            TestBodyInner::new(c"if (true) { function f1() {} f1 = 3; } function foo() { f1; }".p());
+        *inners.cast::<TestBodyInner>().add(228).m() =
+            TestBodyInner::new(c"var f1 = 1; if (true) { function f1() {} }".p());
+        *inners.cast::<TestBodyInner>().add(229).m() =
+            TestBodyInner::new(c"var f1 = 1; if (true) { function f1() {} } function foo() { f1; }".p());
+        *inners.cast::<TestBodyInner>().add(230).m() =
+            TestBodyInner::new(c"if (true) { function f1() {} function f2() { f1(); } }".p());
+        *inners.cast::<TestBodyInner>().add(231).m() = TestBodyInner::new(c"if (true) { function *f1() {} }".p());
+        *inners.cast::<TestBodyInner>().add(232).m() = TestBodyInner::new(c"if (true) { async function f1() {} }".p());
+        *inners.cast::<TestBodyInner>().add(233).m() =
+            TestBodyInner::new(c"try { } catch(var1) { if (true) { function var1() {} } }".p());
+        *inners.cast::<TestBodyInner>().add(234).m() =
+            TestBodyInner::with_source(c"var1".p(), Ptr::new(rt::EMPTY.as_ptr()));
+        *inners.cast::<TestBodyInner>().add(235).m() = TestBodyInner::with_source(c"var1".p(), c"var1;".p());
+        *inners.cast::<TestBodyInner>().add(236).m() = TestBodyInner::with_source(c"var1".p(), c"var1 = 9;".p());
+        *inners.cast::<TestBodyInner>().add(237).m() =
+            TestBodyInner::with_source(c"var1".p(), c"function f1() { var1; }".p());
+        *inners.cast::<TestBodyInner>().add(238).m() =
+            TestBodyInner::with_source(c"var1".p(), c"function f1() { var1 = 9; }".p());
+        *inners.cast::<TestBodyInner>().add(239).m() =
+            TestBodyInner::with_source(c"var1, var2".p(), Ptr::new(rt::EMPTY.as_ptr()));
+        *inners.cast::<TestBodyInner>().add(240).m() = TestBodyInner::with_source(c"var1, var2".p(), c"var2;".p());
+        *inners.cast::<TestBodyInner>().add(241).m() = TestBodyInner::with_source(c"var1, var2".p(), c"var2 = 9;".p());
+        *inners.cast::<TestBodyInner>().add(242).m() =
+            TestBodyInner::with_source(c"var1, var2".p(), c"function f1() { var2; }".p());
+        *inners.cast::<TestBodyInner>().add(243).m() =
+            TestBodyInner::with_source(c"var1, var2".p(), c"function f1() { var2 = 9; }".p());
+        *inners.cast::<TestBodyInner>().add(244).m() = TestBodyInner::with_source(c"var1, var2".p(), c"var1;".p());
+        *inners.cast::<TestBodyInner>().add(245).m() = TestBodyInner::with_source(c"var1, var2".p(), c"var1 = 9;".p());
+        *inners.cast::<TestBodyInner>().add(246).m() =
+            TestBodyInner::with_source(c"var1, var2".p(), c"function f1() { var1; }".p());
+        *inners.cast::<TestBodyInner>().add(247).m() =
+            TestBodyInner::with_source(c"var1, var2".p(), c"function f1() { var1 = 9; }".p());
+        *inners.cast::<TestBodyInner>().add(248).m() = TestBodyInner::with_source_and_skip(
+            c"var1, var1".p(),
+            Ptr::new(rt::EMPTY.as_ptr()),
+            SKIP_STRICT | SKIP_ARROW,
+        );
+        *inners.cast::<TestBodyInner>().add(249).m() =
+            TestBodyInner::with_source_and_skip(c"var1, var1".p(), c"var1;".p(), SKIP_STRICT | SKIP_ARROW);
+        *inners.cast::<TestBodyInner>().add(250).m() =
+            TestBodyInner::with_source_and_skip(c"var1, var1".p(), c"var1 = 9;".p(), SKIP_STRICT | SKIP_ARROW);
+        *inners.cast::<TestBodyInner>().add(251).m() = TestBodyInner::with_source_and_skip(
+            c"var1, var1".p(),
+            c"function f1() { var1; }".p(),
+            SKIP_STRICT | SKIP_ARROW,
+        );
+        *inners.cast::<TestBodyInner>().add(252).m() = TestBodyInner::with_source_and_skip(
+            c"var1, var1".p(),
+            c"function f1() { var1 = 9; }".p(),
+            SKIP_STRICT | SKIP_ARROW,
+        );
+        *inners.cast::<TestBodyInner>().add(253).m() =
+            TestBodyInner::with_source_and_skip(c"...var2".p(), Ptr::new(rt::EMPTY.as_ptr()), SKIP_STRICT_FUNCTION);
+        *inners.cast::<TestBodyInner>().add(254).m() =
+            TestBodyInner::with_source_and_skip(c"...var2".p(), c"var2;".p(), SKIP_STRICT_FUNCTION);
+        *inners.cast::<TestBodyInner>().add(255).m() =
+            TestBodyInner::with_source_and_skip(c"...var2".p(), c"var2 = 9;".p(), SKIP_STRICT_FUNCTION);
+        *inners.cast::<TestBodyInner>().add(256).m() =
+            TestBodyInner::with_source_and_skip(c"...var2".p(), c"function f1() { var2; }".p(), SKIP_STRICT_FUNCTION);
+        *inners.cast::<TestBodyInner>().add(257).m() = TestBodyInner::with_source_and_skip(
+            c"...var2".p(),
+            c"function f1() { var2 = 9; }".p(),
+            SKIP_STRICT_FUNCTION,
+        );
+        *inners.cast::<TestBodyInner>().add(258).m() = TestBodyInner::with_source_and_skip(
+            c"var1, ...var2".p(),
+            Ptr::new(rt::EMPTY.as_ptr()),
+            SKIP_STRICT_FUNCTION,
+        );
+        *inners.cast::<TestBodyInner>().add(259).m() =
+            TestBodyInner::with_source_and_skip(c"var1, ...var2".p(), c"var2;".p(), SKIP_STRICT_FUNCTION);
+        *inners.cast::<TestBodyInner>().add(260).m() =
+            TestBodyInner::with_source_and_skip(c"var1, ...var2".p(), c"var2 = 9;".p(), SKIP_STRICT_FUNCTION);
+        *inners.cast::<TestBodyInner>().add(261).m() = TestBodyInner::with_source_and_skip(
+            c"var1, ...var2".p(),
+            c"function f1() { var2; }".p(),
+            SKIP_STRICT_FUNCTION,
+        );
+        *inners.cast::<TestBodyInner>().add(262).m() = TestBodyInner::with_source_and_skip(
+            c"var1, ...var2".p(),
+            c"function f1() { var2 = 9; }".p(),
+            SKIP_STRICT_FUNCTION,
+        );
+        *inners.cast::<TestBodyInner>().add(263).m() =
+            TestBodyInner::with_source_and_skip(c"var1 = 3".p(), Ptr::new(rt::EMPTY.as_ptr()), SKIP_STRICT_FUNCTION);
+        *inners.cast::<TestBodyInner>().add(264).m() = TestBodyInner::with_source_and_skip(
+            c"var1, var2 = var1".p(),
+            Ptr::new(rt::EMPTY.as_ptr()),
+            SKIP_STRICT_FUNCTION,
+        );
+        *inners.cast::<TestBodyInner>().add(265).m() = TestBodyInner::with_source_and_skip(
+            c"var1, var2 = 4, ...var3".p(),
+            Ptr::new(rt::EMPTY.as_ptr()),
+            SKIP_STRICT_FUNCTION,
+        );
+        *inners.cast::<TestBodyInner>().add(266).m() =
+            TestBodyInner::with_source_and_skip(c"[]".p(), Ptr::new(rt::EMPTY.as_ptr()), SKIP_STRICT_FUNCTION);
+        *inners.cast::<TestBodyInner>().add(267).m() =
+            TestBodyInner::with_source_and_skip(c"{}".p(), Ptr::new(rt::EMPTY.as_ptr()), SKIP_STRICT_FUNCTION);
+        *inners.cast::<TestBodyInner>().add(268).m() =
+            TestBodyInner::with_source_and_skip(c"[var1]".p(), Ptr::new(rt::EMPTY.as_ptr()), SKIP_STRICT_FUNCTION);
+        *inners.cast::<TestBodyInner>().add(269).m() = TestBodyInner::with_source_and_skip(
+            c"{name1: var1}".p(),
+            Ptr::new(rt::EMPTY.as_ptr()),
+            SKIP_STRICT_FUNCTION,
+        );
+        *inners.cast::<TestBodyInner>().add(270).m() =
+            TestBodyInner::with_source_and_skip(c"{var1}".p(), Ptr::new(rt::EMPTY.as_ptr()), SKIP_STRICT_FUNCTION);
+        *inners.cast::<TestBodyInner>().add(271).m() =
+            TestBodyInner::with_source_and_skip(c"[var1]".p(), c"var1;".p(), SKIP_STRICT_FUNCTION);
+        *inners.cast::<TestBodyInner>().add(272).m() =
+            TestBodyInner::with_source_and_skip(c"{name1: var1}".p(), c"var1;".p(), SKIP_STRICT_FUNCTION);
+        *inners.cast::<TestBodyInner>().add(273).m() =
+            TestBodyInner::with_source_and_skip(c"{name1: var1}".p(), c"name1;".p(), SKIP_STRICT_FUNCTION);
+        *inners.cast::<TestBodyInner>().add(274).m() =
+            TestBodyInner::with_source_and_skip(c"{var1}".p(), c"var1;".p(), SKIP_STRICT_FUNCTION);
+        *inners.cast::<TestBodyInner>().add(275).m() =
+            TestBodyInner::with_source_and_skip(c"[var1]".p(), c"var1 = 16;".p(), SKIP_STRICT_FUNCTION);
+        *inners.cast::<TestBodyInner>().add(276).m() =
+            TestBodyInner::with_source_and_skip(c"{name1: var1}".p(), c"var1 = 16;".p(), SKIP_STRICT_FUNCTION);
+        *inners.cast::<TestBodyInner>().add(277).m() =
+            TestBodyInner::with_source_and_skip(c"{name1: var1}".p(), c"name1 = 16;".p(), SKIP_STRICT_FUNCTION);
+        *inners.cast::<TestBodyInner>().add(278).m() =
+            TestBodyInner::with_source_and_skip(c"{var1}".p(), c"var1 = 16;".p(), SKIP_STRICT_FUNCTION);
+        *inners.cast::<TestBodyInner>().add(279).m() =
+            TestBodyInner::with_source_and_skip(c"[var1]".p(), c"() => { var1; };".p(), SKIP_STRICT_FUNCTION);
+        *inners.cast::<TestBodyInner>().add(280).m() =
+            TestBodyInner::with_source_and_skip(c"{name1: var1}".p(), c"() => { var1; };".p(), SKIP_STRICT_FUNCTION);
+        *inners.cast::<TestBodyInner>().add(281).m() =
+            TestBodyInner::with_source_and_skip(c"{name1: var1}".p(), c"() => { name1; };".p(), SKIP_STRICT_FUNCTION);
+        *inners.cast::<TestBodyInner>().add(282).m() =
+            TestBodyInner::with_source_and_skip(c"{var1}".p(), c"() => { var1; };".p(), SKIP_STRICT_FUNCTION);
+        *inners.cast::<TestBodyInner>().add(283).m() = TestBodyInner::with_source_and_skip(
+            c"[var1, var2, var3]".p(),
+            Ptr::new(rt::EMPTY.as_ptr()),
+            SKIP_STRICT_FUNCTION,
+        );
+        *inners.cast::<TestBodyInner>().add(284).m() = TestBodyInner::with_source_and_skip(
+            c"{name1: var1, name2: var2, name3: var3}".p(),
+            Ptr::new(rt::EMPTY.as_ptr()),
+            SKIP_STRICT_FUNCTION,
+        );
+        *inners.cast::<TestBodyInner>().add(285).m() = TestBodyInner::with_source_and_skip(
+            c"{var1, var2, var3}".p(),
+            Ptr::new(rt::EMPTY.as_ptr()),
+            SKIP_STRICT_FUNCTION,
+        );
+        *inners.cast::<TestBodyInner>().add(286).m() = TestBodyInner::with_source_and_skip(
+            c"[var1, var2, var3]".p(),
+            c"() => { var2 = 16;};".p(),
+            SKIP_STRICT_FUNCTION,
+        );
+        *inners.cast::<TestBodyInner>().add(287).m() = TestBodyInner::with_source_and_skip(
+            c"{name1: var1, name2: var2, name3: var3}".p(),
+            c"() => { var2 = 16;};".p(),
+            SKIP_STRICT_FUNCTION,
+        );
+        *inners.cast::<TestBodyInner>().add(288).m() = TestBodyInner::with_source_and_skip(
+            c"{name1: var1, name2: var2, name3: var3}".p(),
+            c"() => { name2 = 16;};".p(),
+            SKIP_STRICT_FUNCTION,
+        );
+        *inners.cast::<TestBodyInner>().add(289).m() = TestBodyInner::with_source_and_skip(
+            c"{var1, var2, var3}".p(),
+            c"() => { var2 = 16;};".p(),
+            SKIP_STRICT_FUNCTION,
+        );
+        *inners.cast::<TestBodyInner>().add(290).m() = TestBodyInner::with_source_and_skip(
+            c"[var1, [var2, var3], {var4, name5: [var5, var6]}]".p(),
+            Ptr::new(rt::EMPTY.as_ptr()),
+            SKIP_STRICT_FUNCTION,
+        );
+        *inners.cast::<TestBodyInner>().add(291).m() = TestBodyInner::with_source_and_skip(c"var1, [var2], var3 = 24, [var4, var5] = [2, 4], var6, {var7}, var8, {name9: var9, name10: var10}, ...var11".p(), Ptr::new(rt::EMPTY.as_ptr()), SKIP_STRICT_FUNCTION);
+        *inners.cast::<TestBodyInner>().add(292).m() = TestBodyInner::with_source_and_skip(
+            c"var1 = {} = {}".p(),
+            Ptr::new(rt::EMPTY.as_ptr()),
+            SKIP_STRICT_FUNCTION,
+        );
+        *inners.cast::<TestBodyInner>().add(293).m() = TestBodyInner::with_source_and_skip(
+            c"var1, ...[var2]".p(),
+            Ptr::new(rt::EMPTY.as_ptr()),
+            SKIP_STRICT_FUNCTION,
+        );
+        *inners.cast::<TestBodyInner>().add(294).m() =
+            TestBodyInner::with_source_and_skip(c"var1, ...[var2]".p(), c"() => { var2; };".p(), SKIP_STRICT_FUNCTION);
+        *inners.cast::<TestBodyInner>().add(295).m() = TestBodyInner::with_source_and_skip(
+            c"var1, ...{0: var2}".p(),
+            Ptr::new(rt::EMPTY.as_ptr()),
+            SKIP_STRICT_FUNCTION,
+        );
+        *inners.cast::<TestBodyInner>().add(296).m() = TestBodyInner::with_source_and_skip(
+            c"var1, ...{0: var2}".p(),
+            c"() => { var2; };".p(),
+            SKIP_STRICT_FUNCTION,
+        );
+        *inners.cast::<TestBodyInner>().add(297).m() =
+            TestBodyInner::with_source_and_skip(c"var1, ...[]".p(), Ptr::new(rt::EMPTY.as_ptr()), SKIP_STRICT_FUNCTION);
+        *inners.cast::<TestBodyInner>().add(298).m() =
+            TestBodyInner::with_source_and_skip(c"var1, ...{}".p(), Ptr::new(rt::EMPTY.as_ptr()), SKIP_STRICT_FUNCTION);
+        *inners.cast::<TestBodyInner>().add(299).m() = TestBodyInner::with_source_and_skip(
+            c"var1, ...[var2, var3]".p(),
+            Ptr::new(rt::EMPTY.as_ptr()),
+            SKIP_STRICT_FUNCTION,
+        );
+        *inners.cast::<TestBodyInner>().add(300).m() = TestBodyInner::with_source_and_skip(
+            c"var1, ...{0: var2, 1: var3}".p(),
+            Ptr::new(rt::EMPTY.as_ptr()),
+            SKIP_STRICT_FUNCTION,
+        );
+        *inners.cast::<TestBodyInner>().add(301).m() = TestBodyInner::with_source_and_skip(
+            c"[var1, var2] = [2, 4]".p(),
+            Ptr::new(rt::EMPTY.as_ptr()),
+            SKIP_STRICT_FUNCTION,
+        );
+        *inners.cast::<TestBodyInner>().add(302).m() = TestBodyInner::with_source_and_skip(
+            c"{var1, var2} = {var1: 3, var2: 3}".p(),
+            Ptr::new(rt::EMPTY.as_ptr()),
+            SKIP_STRICT_FUNCTION,
+        );
+        *inners.cast::<TestBodyInner>().add(303).m() = TestBodyInner::with_source_and_skip(
+            c"[var1 = 4, var2 = var1]".p(),
+            Ptr::new(rt::EMPTY.as_ptr()),
+            SKIP_STRICT_FUNCTION,
+        );
+        *inners.cast::<TestBodyInner>().add(304).m() = TestBodyInner::with_source_and_skip(
+            c"{var1 = 4, var2 = var1}".p(),
+            Ptr::new(rt::EMPTY.as_ptr()),
+            SKIP_STRICT_FUNCTION,
+        );
+        *inners.cast::<TestBodyInner>().add(305).m() =
+            TestBodyInner::with_source(c"var1, var2".p(), c"var var1 = 16; () => { var1 = 17; };".p());
+        *inners.cast::<TestBodyInner>().add(306).m() = TestBodyInner::with_source_and_skip(
+            c"[var1, var2]".p(),
+            c"var var1 = 16; () => { var1 = 17; };".p(),
+            SKIP_STRICT_FUNCTION,
+        );
+        *inners.cast::<TestBodyInner>().add(307).m() = TestBodyInner::with_source_and_skip(
+            c"{var1, var2}".p(),
+            c"var var1 = 16; () => { var1 = 17; };".p(),
+            SKIP_STRICT_FUNCTION,
+        );
+        *inners.cast::<TestBodyInner>().add(308).m() = TestBodyInner::with_source_and_skip(
+            c"var1, var2, ...var3".p(),
+            c"var var3 = 16; () => { var3 = 17; };".p(),
+            SKIP_STRICT_FUNCTION,
+        );
+        *inners.cast::<TestBodyInner>().add(309).m() = TestBodyInner::with_source_and_skip(
+            c"var1, var2 = var1".p(),
+            c"var var1 = 16; () => { var1 = 17; };".p(),
+            SKIP_STRICT_FUNCTION,
+        );
+        *inners.cast::<TestBodyInner>().add(310).m() = TestBodyInner::with_source_and_skip_and_precise(
+            c"var1, var2".p(),
+            c"for (;;) { function var1() { } }".p(),
             DONT_SKIP,
             PreciseMaybeAssigned::NO,
         );
-        *(inners as *mut TestBodyInner).add(9) = TestBodyInner::new(c"if (true) { var var1; var1 = 5; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(10) = TestBodyInner::new(c"var var1; function f() { var1; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(11) =
-            TestBodyInner::new(c"var var1; var1 = 5; function f() { var1; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(12) = TestBodyInner::new(c"var var1; function f() { var1 = 5; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(13) =
-            TestBodyInner::new(c"function f1() { f2(); } function f2() {}".as_ptr());
-        *(inners as *mut TestBodyInner).add(14) = TestBodyInner::new(c"let var1;".as_ptr());
-        *(inners as *mut TestBodyInner).add(15) = TestBodyInner::new(c"let var1; var1 = 5;".as_ptr());
-        *(inners as *mut TestBodyInner).add(16) = TestBodyInner::new(c"if (true) { let var1; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(17) = TestBodyInner::new(c"if (true) { let var1; var1 = 5; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(18) = TestBodyInner::new(c"let var1; function f() { var1; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(19) =
-            TestBodyInner::new(c"let var1; var1 = 5; function f() { var1; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(20) = TestBodyInner::new(c"let var1; function f() { var1 = 5; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(21) = TestBodyInner::new(c"const var1 = 5;".as_ptr());
-        *(inners as *mut TestBodyInner).add(22) = TestBodyInner::new(c"if (true) { const var1 = 5; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(23) =
-            TestBodyInner::new(c"const var1 = 5; function f() { var1; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(24) = TestBodyInner::new(c"function f1() { let var2; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(25) =
-            TestBodyInner::new(c"var var1 = function f1() { let var2; };".as_ptr());
-        *(inners as *mut TestBodyInner).add(26) =
-            TestBodyInner::new(c"let var1 = function f1() { let var2; };".as_ptr());
-        *(inners as *mut TestBodyInner).add(27) =
-            TestBodyInner::new(c"const var1 = function f1() { let var2; };".as_ptr());
-        *(inners as *mut TestBodyInner).add(28) = TestBodyInner::new(c"var var1 = function() { let var2; };".as_ptr());
-        *(inners as *mut TestBodyInner).add(29) = TestBodyInner::new(c"let var1 = function() { let var2; };".as_ptr());
-        *(inners as *mut TestBodyInner).add(30) =
-            TestBodyInner::new(c"const var1 = function() { let var2; };".as_ptr());
-        *(inners as *mut TestBodyInner).add(31) = TestBodyInner::new(c"function *f1() { let var2; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(32) =
-            TestBodyInner::new(c"let var1 = function *f1() { let var2; };".as_ptr());
-        *(inners as *mut TestBodyInner).add(33) = TestBodyInner::new(c"let var1 = function*() { let var2; };".as_ptr());
-        *(inners as *mut TestBodyInner).add(34) = TestBodyInner::new(c"async function f1() { let var2; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(35) =
-            TestBodyInner::new(c"let var1 = async function f1() { let var2; };".as_ptr());
-        *(inners as *mut TestBodyInner).add(36) =
-            TestBodyInner::new(c"let var1 = async function() { let var2; };".as_ptr());
-        *(inners as *mut TestBodyInner).add(37) = TestBodyInner::new(c"var var1; var var1;".as_ptr());
-        *(inners as *mut TestBodyInner).add(38) = TestBodyInner::new(c"var var1; var var1; var1 = 5;".as_ptr());
-        *(inners as *mut TestBodyInner).add(39) = TestBodyInner::new(c"var var1; if (true) { var var1; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(40) = TestBodyInner::new(c"if (true) { var var1; var var1; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(41) =
-            TestBodyInner::new(c"var var1; if (true) { var var1; var1 = 5; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(42) =
-            TestBodyInner::new(c"if (true) { var var1; var var1; var1 = 5; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(43) =
-            TestBodyInner::new(c"var var1; var var1; function f() { var1; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(44) =
-            TestBodyInner::new(c"var var1; var var1; function f() { var1 = 5; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(45) = TestBodyInner::new(c"var var1; if (true) { var var1; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(46) = TestBodyInner::new(c"var var1; if (true) { let var1; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(47) = TestBodyInner::new(c"let var1; if (true) { let var1; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(48) =
-            TestBodyInner::new(c"var var1; if (true) { const var1 = 0; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(49) =
-            TestBodyInner::new(c"const var1 = 0; if (true) { const var1 = 0; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(50) =
-            TestBodyInner::new(c"if (true) { if (true) { function f() { var var1 = 5; } } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(51) = TestBodyInner::new(c"arguments;".as_ptr());
-        *(inners as *mut TestBodyInner).add(52) = TestBodyInner::with_skip(c"arguments = 5;".as_ptr(), SKIP_STRICT);
-        *(inners as *mut TestBodyInner).add(53) = TestBodyInner::new(c"if (true) { arguments; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(54) =
-            TestBodyInner::with_skip(c"if (true) { arguments = 5; }".as_ptr(), SKIP_STRICT);
-        *(inners as *mut TestBodyInner).add(55) = TestBodyInner::new(c"() => { arguments; };".as_ptr());
-        *(inners as *mut TestBodyInner).add(56) =
-            TestBodyInner::with_source(c"var1, var2, var3".as_ptr(), c"arguments;".as_ptr());
-        *(inners as *mut TestBodyInner).add(57) =
-            TestBodyInner::with_source_and_skip(c"var1, var2, var3".as_ptr(), c"arguments = 5;".as_ptr(), SKIP_STRICT);
-        *(inners as *mut TestBodyInner).add(58) =
-            TestBodyInner::with_source(c"var1, var2, var3".as_ptr(), c"() => { arguments; };".as_ptr());
-        *(inners as *mut TestBodyInner).add(59) = TestBodyInner::with_source_and_skip(
-            c"var1, var2, var3".as_ptr(),
-            c"() => { arguments = 5; };".as_ptr(),
-            SKIP_STRICT,
-        );
-        *(inners as *mut TestBodyInner).add(60) = TestBodyInner::new(c"this;".as_ptr());
-        *(inners as *mut TestBodyInner).add(61) = TestBodyInner::new(c"if (true) { this; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(62) = TestBodyInner::new(c"() => { this; };".as_ptr());
-        *(inners as *mut TestBodyInner).add(63) = TestBodyInner::with_skip(c"var arguments;".as_ptr(), SKIP_STRICT);
-        *(inners as *mut TestBodyInner).add(64) =
-            TestBodyInner::with_skip(c"var arguments; arguments = 5;".as_ptr(), SKIP_STRICT);
-        *(inners as *mut TestBodyInner).add(65) = TestBodyInner::with_skip_and_precise(
-            c"if (true) { var arguments; }".as_ptr(),
-            SKIP_STRICT,
-            PreciseMaybeAssigned::NO,
-        );
-        *(inners as *mut TestBodyInner).add(66) =
-            TestBodyInner::with_skip(c"if (true) { var arguments; arguments = 5; }".as_ptr(), SKIP_STRICT);
-        *(inners as *mut TestBodyInner).add(67) =
-            TestBodyInner::with_skip(c"var arguments; function f() { arguments; }".as_ptr(), SKIP_STRICT);
-        *(inners as *mut TestBodyInner).add(68) = TestBodyInner::with_skip(
-            c"var arguments; arguments = 5; function f() { arguments; }".as_ptr(),
-            SKIP_STRICT,
-        );
-        *(inners as *mut TestBodyInner).add(69) =
-            TestBodyInner::with_skip(c"var arguments; function f() { arguments = 5; }".as_ptr(), SKIP_STRICT);
-        *(inners as *mut TestBodyInner).add(70) = TestBodyInner::with_skip(c"let arguments;".as_ptr(), SKIP_STRICT);
-        *(inners as *mut TestBodyInner).add(71) =
-            TestBodyInner::with_skip(c"let arguments; arguments = 5;".as_ptr(), SKIP_STRICT);
-        *(inners as *mut TestBodyInner).add(72) =
-            TestBodyInner::with_skip(c"if (true) { let arguments; }".as_ptr(), SKIP_STRICT);
-        *(inners as *mut TestBodyInner).add(73) =
-            TestBodyInner::with_skip(c"if (true) { let arguments; arguments = 5; }".as_ptr(), SKIP_STRICT);
-        *(inners as *mut TestBodyInner).add(74) =
-            TestBodyInner::with_skip(c"let arguments; function f() { arguments; }".as_ptr(), SKIP_STRICT);
-        *(inners as *mut TestBodyInner).add(75) = TestBodyInner::with_skip(
-            c"let arguments; arguments = 5; function f() { arguments; }".as_ptr(),
-            SKIP_STRICT,
-        );
-        *(inners as *mut TestBodyInner).add(76) =
-            TestBodyInner::with_skip(c"let arguments; function f() { arguments = 5; }".as_ptr(), SKIP_STRICT);
-        *(inners as *mut TestBodyInner).add(77) =
-            TestBodyInner::with_skip(c"const arguments = 5;".as_ptr(), SKIP_STRICT);
-        *(inners as *mut TestBodyInner).add(78) =
-            TestBodyInner::with_skip(c"if (true) { const arguments = 5; }".as_ptr(), SKIP_STRICT);
-        *(inners as *mut TestBodyInner).add(79) =
-            TestBodyInner::with_skip(c"const arguments = 5; function f() { arguments; }".as_ptr(), SKIP_STRICT);
-        *(inners as *mut TestBodyInner).add(80) = TestBodyInner::new(c"var [var1, var2] = [1, 2];".as_ptr());
-        *(inners as *mut TestBodyInner).add(81) =
-            TestBodyInner::new(c"var [var1, var2, [var3, var4]] = [1, 2, [3, 4]];".as_ptr());
-        *(inners as *mut TestBodyInner).add(82) =
-            TestBodyInner::new(c"var [{var1: var2}, {var3: var4}] = [{var1: 1}, {var3: 2}];".as_ptr());
-        *(inners as *mut TestBodyInner).add(83) = TestBodyInner::new(c"var [var1, ...var2] = [1, 2, 3];".as_ptr());
-        *(inners as *mut TestBodyInner).add(84) =
-            TestBodyInner::new(c"var {var1: var2, var3: var4} = {var1: 1, var3: 2};".as_ptr());
-        *(inners as *mut TestBodyInner).add(85) =
-            TestBodyInner::new(c"var {var1: var2, var3: {var4: var5}} = {var1: 1, var3: {var4: 2}};".as_ptr());
-        *(inners as *mut TestBodyInner).add(86) =
-            TestBodyInner::new(c"var {var1: var2, var3: [var4, var5]} = {var1: 1, var3: [2, 3]};".as_ptr());
-        *(inners as *mut TestBodyInner).add(87) = TestBodyInner::new(c"let [var1, var2] = [1, 2];".as_ptr());
-        *(inners as *mut TestBodyInner).add(88) =
-            TestBodyInner::new(c"let [var1, var2, [var3, var4]] = [1, 2, [3, 4]];".as_ptr());
-        *(inners as *mut TestBodyInner).add(89) =
-            TestBodyInner::new(c"let [{var1: var2}, {var3: var4}] = [{var1: 1}, {var3: 2}];".as_ptr());
-        *(inners as *mut TestBodyInner).add(90) = TestBodyInner::new(c"let [var1, ...var2] = [1, 2, 3];".as_ptr());
-        *(inners as *mut TestBodyInner).add(91) =
-            TestBodyInner::new(c"let {var1: var2, var3: var4} = {var1: 1, var3: 2};".as_ptr());
-        *(inners as *mut TestBodyInner).add(92) =
-            TestBodyInner::new(c"let {var1: var2, var3: {var4: var5}} = {var1: 1, var3: {var4: 2}};".as_ptr());
-        *(inners as *mut TestBodyInner).add(93) =
-            TestBodyInner::new(c"let {var1: var2, var3: [var4, var5]} = {var1: 1, var3: [2, 3]};".as_ptr());
-        *(inners as *mut TestBodyInner).add(94) = TestBodyInner::new(c"const [var1, var2] = [1, 2];".as_ptr());
-        *(inners as *mut TestBodyInner).add(95) =
-            TestBodyInner::new(c"const [var1, var2, [var3, var4]] = [1, 2, [3, 4]];".as_ptr());
-        *(inners as *mut TestBodyInner).add(96) =
-            TestBodyInner::new(c"const [{var1: var2}, {var3: var4}] = [{var1: 1}, {var3: 2}];".as_ptr());
-        *(inners as *mut TestBodyInner).add(97) = TestBodyInner::new(c"const [var1, ...var2] = [1, 2, 3];".as_ptr());
-        *(inners as *mut TestBodyInner).add(98) =
-            TestBodyInner::new(c"const {var1: var2, var3: var4} = {var1: 1, var3: 2};".as_ptr());
-        *(inners as *mut TestBodyInner).add(99) =
-            TestBodyInner::new(c"const {var1: var2, var3: {var4: var5}} = {var1: 1, var3: {var4: 2}};".as_ptr());
-        *(inners as *mut TestBodyInner).add(100) =
-            TestBodyInner::new(c"const {var1: var2, var3: [var4, var5]} = {var1: 1, var3: [2, 3]};".as_ptr());
-        *(inners as *mut TestBodyInner).add(101) =
-            TestBodyInner::new(c"var [var1 = 1, var2 = 2] = [1, 2]; function f() { var1; var2; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(102) =
-            TestBodyInner::new(c"var {var1 = 1, var2: var3 = 2} = {}; function f() { var1; var3; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(103) =
-            TestBodyInner::new(c"let [var1 = 1, var2 = 2] = [1, 2]; function f() { var1; var2; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(104) =
-            TestBodyInner::new(c"let {var1 = 1, var2: var3 = 2} = {}; function f() { var1; var3; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(105) =
-            TestBodyInner::new(c"const [var1 = 1, var2 = 2] = [1, 2]; function f() { var1; var2; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(106) =
-            TestBodyInner::new(c"const {var1 = 1, var2: var3 = 2} = {}; function f() { var1; var3; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(107) = TestBodyInner::new(c"test;".as_ptr());
-        *(inners as *mut TestBodyInner).add(108) = TestBodyInner::new(c"function f1() { f1; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(109) =
-            TestBodyInner::new(c"function f1() { function f2() { f1; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(110) =
-            TestBodyInner::with_skip(c"function arguments() {}".as_ptr(), SKIP_STRICT);
-        *(inners as *mut TestBodyInner).add(111) =
-            TestBodyInner::with_skip(c"function f1() {} function f1() {}".as_ptr(), SKIP_STRICT);
-        *(inners as *mut TestBodyInner).add(112) = TestBodyInner::new(c"var f1; function f1() {}".as_ptr());
-        *(inners as *mut TestBodyInner).add(113) = TestBodyInner::new(c"test = 3;".as_ptr());
-        *(inners as *mut TestBodyInner).add(114) = TestBodyInner::new(c"function f1() { f1 = 3; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(115) = TestBodyInner::new(c"function f1() { f1; } f1 = 3;".as_ptr());
-        *(inners as *mut TestBodyInner).add(116) =
-            TestBodyInner::with_skip(c"function arguments() {} arguments = 8;".as_ptr(), SKIP_STRICT);
-        *(inners as *mut TestBodyInner).add(117) =
-            TestBodyInner::with_skip(c"function f1() {} f1 = 3; function f1() {}".as_ptr(), SKIP_STRICT);
-        *(inners as *mut TestBodyInner).add(118) = TestBodyInner::new(c"var var1; eval('');".as_ptr());
-        *(inners as *mut TestBodyInner).add(119) =
-            TestBodyInner::new(c"var var1; function f1() { eval(''); }".as_ptr());
-        *(inners as *mut TestBodyInner).add(120) = TestBodyInner::new(c"let var1; eval('');".as_ptr());
-        *(inners as *mut TestBodyInner).add(121) =
-            TestBodyInner::new(c"let var1; function f1() { eval(''); }".as_ptr());
-        *(inners as *mut TestBodyInner).add(122) = TestBodyInner::new(c"const var1 = 10; eval('');".as_ptr());
-        *(inners as *mut TestBodyInner).add(123) =
-            TestBodyInner::new(c"const var1 = 10; function f1() { eval(''); }".as_ptr());
-        *(inners as *mut TestBodyInner).add(124) =
-            TestBodyInner::new(c"for (var var1 = 0; var1 < 10; ++var1) { }".as_ptr());
-        *(inners as *mut TestBodyInner).add(125) =
-            TestBodyInner::new(c"for (let var1 = 0; var1 < 10; ++var1) { }".as_ptr());
-        *(inners as *mut TestBodyInner).add(126) =
-            TestBodyInner::new(c"for (const var1 = 0; var1 < 10; ++var1) { }".as_ptr());
-        *(inners as *mut TestBodyInner).add(127) =
-            TestBodyInner::new(c"for (var var1 = 0; var1 < 10; ++var1) { function foo() { var1; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(128) =
-            TestBodyInner::new(c"for (let var1 = 0; var1 < 10; ++var1) { function foo() { var1; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(129) =
-            TestBodyInner::new(c"for (const var1 = 0; var1 < 10; ++var1) { function foo() { var1; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(130) = TestBodyInner::new(c"for (var1 of [1, 2]) { }".as_ptr());
-        *(inners as *mut TestBodyInner).add(131) = TestBodyInner::new(c"for (var var1 of [1, 2]) { }".as_ptr());
-        *(inners as *mut TestBodyInner).add(132) = TestBodyInner::new(c"for (let var1 of [1, 2]) { }".as_ptr());
-        *(inners as *mut TestBodyInner).add(133) = TestBodyInner::new(c"for (const var1 of [1, 2]) { }".as_ptr());
-        *(inners as *mut TestBodyInner).add(134) = TestBodyInner::new(c"for (var1 of [1, 2]) { var1; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(135) = TestBodyInner::new(c"for (var var1 of [1, 2]) { var1; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(136) = TestBodyInner::new(c"for (let var1 of [1, 2]) { var1; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(137) = TestBodyInner::new(c"for (const var1 of [1, 2]) { var1; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(138) = TestBodyInner::new(c"for (var1 of [1, 2]) { var1 = 0; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(139) =
-            TestBodyInner::new(c"for (var var1 of [1, 2]) { var1 = 0; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(140) =
-            TestBodyInner::new(c"for (let var1 of [1, 2]) { var1 = 0; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(141) =
-            TestBodyInner::new(c"for (const var1 of [1, 2]) { var1 = 0; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(142) =
-            TestBodyInner::new(c"for (var1 of [1, 2]) { function foo() { var1; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(143) =
-            TestBodyInner::new(c"for (var var1 of [1, 2]) { function foo() { var1; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(144) =
-            TestBodyInner::new(c"for (let var1 of [1, 2]) { function foo() { var1; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(145) =
-            TestBodyInner::new(c"for (const var1 of [1, 2]) { function foo() { var1; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(146) =
-            TestBodyInner::new(c"for (var1 of [1, 2]) { function foo() { var1 = 0; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(147) =
-            TestBodyInner::new(c"for (var var1 of [1, 2]) { function foo() { var1 = 0; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(148) =
-            TestBodyInner::new(c"for (let var1 of [1, 2]) { function foo() { var1 = 0; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(149) =
-            TestBodyInner::new(c"for (const var1 of [1, 2]) { function foo() { var1 = 0; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(150) = TestBodyInner::new(c"for (var1 in {a: 6}) { }".as_ptr());
-        *(inners as *mut TestBodyInner).add(151) = TestBodyInner::new(c"for (var var1 in {a: 6}) { }".as_ptr());
-        *(inners as *mut TestBodyInner).add(152) = TestBodyInner::new(c"for (let var1 in {a: 6}) { }".as_ptr());
-        *(inners as *mut TestBodyInner).add(153) = TestBodyInner::new(c"for (const var1 in {a: 6}) { }".as_ptr());
-        *(inners as *mut TestBodyInner).add(154) = TestBodyInner::new(c"for (var1 in {a: 6}) { var1; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(155) = TestBodyInner::new(c"for (var var1 in {a: 6}) { var1; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(156) = TestBodyInner::new(c"for (let var1 in {a: 6}) { var1; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(157) = TestBodyInner::new(c"for (const var1 in {a: 6}) { var1; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(158) = TestBodyInner::new(c"for (var1 in {a: 6}) { var1 = 0; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(159) =
-            TestBodyInner::new(c"for (var var1 in {a: 6}) { var1 = 0; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(160) =
-            TestBodyInner::new(c"for (let var1 in {a: 6}) { var1 = 0; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(161) =
-            TestBodyInner::new(c"for (const var1 in {a: 6}) { var1 = 0; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(162) =
-            TestBodyInner::new(c"for (var1 in {a: 6}) { function foo() { var1; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(163) =
-            TestBodyInner::new(c"for (var var1 in {a: 6}) { function foo() { var1; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(164) =
-            TestBodyInner::new(c"for (let var1 in {a: 6}) { function foo() { var1; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(165) =
-            TestBodyInner::new(c"for (const var1 in {a: 6}) { function foo() { var1; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(166) =
-            TestBodyInner::new(c"for (var1 in {a: 6}) { function foo() { var1 = 0; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(167) =
-            TestBodyInner::new(c"for (var var1 in {a: 6}) { function foo() { var1 = 0; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(168) =
-            TestBodyInner::new(c"for (let var1 in {a: 6}) { function foo() { var1 = 0; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(169) =
-            TestBodyInner::new(c"for (const var1 in {a: 6}) { function foo() { var1 = 0; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(170) =
-            TestBodyInner::new(c"for (var1 in {a: 6}) { function foo() { var1 = 0; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(171) =
-            TestBodyInner::new(c"for (var var1 in {a: 6}) { function foo() { var1 = 0; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(172) =
-            TestBodyInner::new(c"for (let var1 in {a: 6}) { function foo() { var1 = 0; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(173) =
-            TestBodyInner::new(c"for (const var1 in {a: 6}) { function foo() { var1 = 0; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(174) =
-            TestBodyInner::new(c"for ([var1, var2] of [[1, 1], [2, 2]]) { }".as_ptr());
-        *(inners as *mut TestBodyInner).add(175) =
-            TestBodyInner::new(c"for (var [var1, var2] of [[1, 1], [2, 2]]) { }".as_ptr());
-        *(inners as *mut TestBodyInner).add(176) =
-            TestBodyInner::new(c"for (let [var1, var2] of [[1, 1], [2, 2]]) { }".as_ptr());
-        *(inners as *mut TestBodyInner).add(177) =
-            TestBodyInner::new(c"for (const [var1, var2] of [[1, 1], [2, 2]]) { }".as_ptr());
-        *(inners as *mut TestBodyInner).add(178) =
-            TestBodyInner::new(c"for ([var1, var2] of [[1, 1], [2, 2]]) { var2 = 3; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(179) =
-            TestBodyInner::new(c"for (var [var1, var2] of [[1, 1], [2, 2]]) { var2 = 3; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(180) =
-            TestBodyInner::new(c"for (let [var1, var2] of [[1, 1], [2, 2]]) { var2 = 3; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(181) =
-            TestBodyInner::new(c"for (const [var1, var2] of [[1, 1], [2, 2]]) { var2 = 3; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(182) =
-            TestBodyInner::new(c"for ([var1, var2] of [[1, 1], [2, 2]]) { () => { var2 = 3; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(183) =
-            TestBodyInner::new(c"for (var [var1, var2] of [[1, 1], [2, 2]]) { () => { var2 = 3; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(184) =
-            TestBodyInner::new(c"for (let [var1, var2] of [[1, 1], [2, 2]]) { () => { var2 = 3; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(185) =
-            TestBodyInner::new(c"for (const [var1, var2] of [[1, 1], [2, 2]]) { () => { var2 = 3; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(186) =
-            TestBodyInner::new(c"for (let [var1, var2 = function() { }] of [[1]]) { }".as_ptr());
-        *(inners as *mut TestBodyInner).add(187) =
-            TestBodyInner::new(c"for (let [var1, var2 = function() { var1; }] of [[1]]) { }".as_ptr());
-        *(inners as *mut TestBodyInner).add(188) =
-            TestBodyInner::new(c"for (let [var1, var2 = function() { var2; }] of [[1]]) { }".as_ptr());
-        *(inners as *mut TestBodyInner).add(189) =
-            TestBodyInner::new(c"for (let [var1, var2 = function() { var1; var2; }] of [[1]]) { }".as_ptr());
-        *(inners as *mut TestBodyInner).add(190) =
-            TestBodyInner::new(c"for (let [var1, var2 = function() { var1 = 0; }] of [[1]]) { }".as_ptr());
-        *(inners as *mut TestBodyInner).add(191) =
-            TestBodyInner::new(c"for (let [var1, var2 = function() { var2 = 0; }] of [[1]]) { }".as_ptr());
-        *(inners as *mut TestBodyInner).add(192) =
-            TestBodyInner::new(c"for (let [var1, var2 = function() { var1 = 0; var2 = 0; }] of [[1]]) { }".as_ptr());
-        *(inners as *mut TestBodyInner).add(193) =
-            TestBodyInner::new(c"for (let [var1, var2 = function() { }] of [[1]]) { function f() { var1; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(194) =
-            TestBodyInner::new(c"for (let [var1, var2 = function() { }] of [[1]]) { function f() { var2; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(195) = TestBodyInner::new(
-            c"for (let [var1, var2 = function() { }] of [[1]]) { function f() { var1; var2; } }".as_ptr(),
-        );
-        *(inners as *mut TestBodyInner).add(196) = TestBodyInner::new(
-            c"for (let [var1, var2 = function() { }] of [[1]]) { function f() { var1 = 0; } }".as_ptr(),
-        );
-        *(inners as *mut TestBodyInner).add(197) = TestBodyInner::new(
-            c"for (let [var1, var2 = function() { }] of [[1]]) { function f() { var2 = 0; } }".as_ptr(),
-        );
-        *(inners as *mut TestBodyInner).add(198) = TestBodyInner::new(
-            c"for (let [var1, var2 = function() { }] of [[1]]) { function f() { var1 = 0; var2 = 0; } }".as_ptr(),
-        );
-        *(inners as *mut TestBodyInner).add(199) = TestBodyInner::new(
-            c"for (let [var1, var2 = function() { var1; }] of [[1]]) { function f() { var1; } }".as_ptr(),
-        );
-        *(inners as *mut TestBodyInner).add(200) = TestBodyInner::new(
-            c"for (let [var1, var2 = function() { var1; }] of [[1]]) { function f() { var2; } }".as_ptr(),
-        );
-        *(inners as *mut TestBodyInner).add(201) = TestBodyInner::new(
-            c"for (let [var1, var2 = function() { var1; }] of [[1]]) { function f() { var1; var2; } }".as_ptr(),
-        );
-        *(inners as *mut TestBodyInner).add(202) = TestBodyInner::new(
-            c"for (let [var1, var2 = function() { var2; }] of [[1]]) { function f() { var1; } }".as_ptr(),
-        );
-        *(inners as *mut TestBodyInner).add(203) = TestBodyInner::new(
-            c"for (let [var1, var2 = function() { var2; }] of [[1]]) { function f() { var2; } }".as_ptr(),
-        );
-        *(inners as *mut TestBodyInner).add(204) = TestBodyInner::new(
-            c"for (let [var1, var2 = function() { var2; }] of [[1]]) { function f() { var1; var2; } }".as_ptr(),
-        );
-        *(inners as *mut TestBodyInner).add(205) =
-            TestBodyInner::new(c"var var1 = 0; for ( ; var1 < 2; ++var1) { }".as_ptr());
-        *(inners as *mut TestBodyInner).add(206) =
-            TestBodyInner::new(c"var var1 = 0; for ( ; var1 < 2; ++var1) { function foo() { var1; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(207) =
-            TestBodyInner::new(c"var var1 = 0; for ( ; var1 > 2; ) { }".as_ptr());
-        *(inners as *mut TestBodyInner).add(208) =
-            TestBodyInner::new(c"var var1 = 0; for ( ; var1 > 2; ) { function foo() { var1; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(209) =
-            TestBodyInner::new(c"var var1 = 0; for ( ; var1 > 2; ) { function foo() { var1 = 6; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(210) =
-            TestBodyInner::new(c"var var1 = 0; for(var1; var1 < 2; ++var1) { }".as_ptr());
-        *(inners as *mut TestBodyInner).add(211) =
-            TestBodyInner::new(c"var var1 = 0; for (var1; var1 < 2; ++var1) { function foo() { var1; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(212) =
-            TestBodyInner::new(c"var var1 = 0; for (var1; var1 > 2; ) { }".as_ptr());
-        *(inners as *mut TestBodyInner).add(213) =
-            TestBodyInner::new(c"var var1 = 0; for (var1; var1 > 2; ) { function foo() { var1; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(214) =
-            TestBodyInner::new(c"var var1 = 0; for (var1; var1 > 2; ) { function foo() { var1 = 6; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(215) = TestBodyInner::new(c"if (true) { function f1() {} }".as_ptr());
-        *(inners as *mut TestBodyInner).add(216) =
-            TestBodyInner::with_skip(c"if (true) { function f1() {} function f1() {} }".as_ptr(), SKIP_STRICT);
-        *(inners as *mut TestBodyInner).add(217) =
-            TestBodyInner::new(c"if (true) { if (true) { function f1() {} } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(218) = TestBodyInner::with_skip(
-            c"if (true) { if (true) { function f1() {} function f1() {} } }".as_ptr(),
-            SKIP_STRICT,
-        );
-        *(inners as *mut TestBodyInner).add(219) =
-            TestBodyInner::new(c"if (true) { function f1() {} f1 = 3; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(220) =
-            TestBodyInner::new(c"if (true) { function f1() {} function foo() { f1; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(221) =
-            TestBodyInner::new(c"if (true) { function f1() {} } function foo() { f1; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(222) = TestBodyInner::with_skip(
-            c"if (true) { function f1() {} function f1() {} function foo() { f1; } }".as_ptr(),
-            SKIP_STRICT,
-        );
-        *(inners as *mut TestBodyInner).add(223) = TestBodyInner::with_skip(
-            c"if (true) { function f1() {} function f1() {} } function foo() { f1; }".as_ptr(),
-            SKIP_STRICT,
-        );
-        *(inners as *mut TestBodyInner).add(224) =
-            TestBodyInner::new(c"if (true) { if (true) { function f1() {} } function foo() { f1; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(225) = TestBodyInner::with_skip(
-            c"if (true) { if (true) { function f1() {} function f1() {} } function foo() { f1; } }".as_ptr(),
-            SKIP_STRICT,
-        );
-        *(inners as *mut TestBodyInner).add(226) =
-            TestBodyInner::new(c"if (true) { function f1() {} f1 = 3; function foo() { f1; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(227) =
-            TestBodyInner::new(c"if (true) { function f1() {} f1 = 3; } function foo() { f1; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(228) =
-            TestBodyInner::new(c"var f1 = 1; if (true) { function f1() {} }".as_ptr());
-        *(inners as *mut TestBodyInner).add(229) =
-            TestBodyInner::new(c"var f1 = 1; if (true) { function f1() {} } function foo() { f1; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(230) =
-            TestBodyInner::new(c"if (true) { function f1() {} function f2() { f1(); } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(231) = TestBodyInner::new(c"if (true) { function *f1() {} }".as_ptr());
-        *(inners as *mut TestBodyInner).add(232) = TestBodyInner::new(c"if (true) { async function f1() {} }".as_ptr());
-        *(inners as *mut TestBodyInner).add(233) =
-            TestBodyInner::new(c"try { } catch(var1) { if (true) { function var1() {} } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(234) = TestBodyInner::with_source(c"var1".as_ptr(), rt::EMPTY.as_ptr());
-        *(inners as *mut TestBodyInner).add(235) = TestBodyInner::with_source(c"var1".as_ptr(), c"var1;".as_ptr());
-        *(inners as *mut TestBodyInner).add(236) = TestBodyInner::with_source(c"var1".as_ptr(), c"var1 = 9;".as_ptr());
-        *(inners as *mut TestBodyInner).add(237) =
-            TestBodyInner::with_source(c"var1".as_ptr(), c"function f1() { var1; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(238) =
-            TestBodyInner::with_source(c"var1".as_ptr(), c"function f1() { var1 = 9; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(239) =
-            TestBodyInner::with_source(c"var1, var2".as_ptr(), rt::EMPTY.as_ptr());
-        *(inners as *mut TestBodyInner).add(240) =
-            TestBodyInner::with_source(c"var1, var2".as_ptr(), c"var2;".as_ptr());
-        *(inners as *mut TestBodyInner).add(241) =
-            TestBodyInner::with_source(c"var1, var2".as_ptr(), c"var2 = 9;".as_ptr());
-        *(inners as *mut TestBodyInner).add(242) =
-            TestBodyInner::with_source(c"var1, var2".as_ptr(), c"function f1() { var2; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(243) =
-            TestBodyInner::with_source(c"var1, var2".as_ptr(), c"function f1() { var2 = 9; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(244) =
-            TestBodyInner::with_source(c"var1, var2".as_ptr(), c"var1;".as_ptr());
-        *(inners as *mut TestBodyInner).add(245) =
-            TestBodyInner::with_source(c"var1, var2".as_ptr(), c"var1 = 9;".as_ptr());
-        *(inners as *mut TestBodyInner).add(246) =
-            TestBodyInner::with_source(c"var1, var2".as_ptr(), c"function f1() { var1; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(247) =
-            TestBodyInner::with_source(c"var1, var2".as_ptr(), c"function f1() { var1 = 9; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(248) =
-            TestBodyInner::with_source_and_skip(c"var1, var1".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT | SKIP_ARROW);
-        *(inners as *mut TestBodyInner).add(249) =
-            TestBodyInner::with_source_and_skip(c"var1, var1".as_ptr(), c"var1;".as_ptr(), SKIP_STRICT | SKIP_ARROW);
-        *(inners as *mut TestBodyInner).add(250) = TestBodyInner::with_source_and_skip(
-            c"var1, var1".as_ptr(),
-            c"var1 = 9;".as_ptr(),
-            SKIP_STRICT | SKIP_ARROW,
-        );
-        *(inners as *mut TestBodyInner).add(251) = TestBodyInner::with_source_and_skip(
-            c"var1, var1".as_ptr(),
-            c"function f1() { var1; }".as_ptr(),
-            SKIP_STRICT | SKIP_ARROW,
-        );
-        *(inners as *mut TestBodyInner).add(252) = TestBodyInner::with_source_and_skip(
-            c"var1, var1".as_ptr(),
-            c"function f1() { var1 = 9; }".as_ptr(),
-            SKIP_STRICT | SKIP_ARROW,
-        );
-        *(inners as *mut TestBodyInner).add(253) =
-            TestBodyInner::with_source_and_skip(c"...var2".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(254) =
-            TestBodyInner::with_source_and_skip(c"...var2".as_ptr(), c"var2;".as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(255) =
-            TestBodyInner::with_source_and_skip(c"...var2".as_ptr(), c"var2 = 9;".as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(256) = TestBodyInner::with_source_and_skip(
-            c"...var2".as_ptr(),
-            c"function f1() { var2; }".as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(257) = TestBodyInner::with_source_and_skip(
-            c"...var2".as_ptr(),
-            c"function f1() { var2 = 9; }".as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(258) =
-            TestBodyInner::with_source_and_skip(c"var1, ...var2".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(259) =
-            TestBodyInner::with_source_and_skip(c"var1, ...var2".as_ptr(), c"var2;".as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(260) =
-            TestBodyInner::with_source_and_skip(c"var1, ...var2".as_ptr(), c"var2 = 9;".as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(261) = TestBodyInner::with_source_and_skip(
-            c"var1, ...var2".as_ptr(),
-            c"function f1() { var2; }".as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(262) = TestBodyInner::with_source_and_skip(
-            c"var1, ...var2".as_ptr(),
-            c"function f1() { var2 = 9; }".as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(263) =
-            TestBodyInner::with_source_and_skip(c"var1 = 3".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(264) = TestBodyInner::with_source_and_skip(
-            c"var1, var2 = var1".as_ptr(),
-            rt::EMPTY.as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(265) = TestBodyInner::with_source_and_skip(
-            c"var1, var2 = 4, ...var3".as_ptr(),
-            rt::EMPTY.as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(266) =
-            TestBodyInner::with_source_and_skip(c"[]".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(267) =
-            TestBodyInner::with_source_and_skip(c"{}".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(268) =
-            TestBodyInner::with_source_and_skip(c"[var1]".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(269) =
-            TestBodyInner::with_source_and_skip(c"{name1: var1}".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(270) =
-            TestBodyInner::with_source_and_skip(c"{var1}".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(271) =
-            TestBodyInner::with_source_and_skip(c"[var1]".as_ptr(), c"var1;".as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(272) =
-            TestBodyInner::with_source_and_skip(c"{name1: var1}".as_ptr(), c"var1;".as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(273) =
-            TestBodyInner::with_source_and_skip(c"{name1: var1}".as_ptr(), c"name1;".as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(274) =
-            TestBodyInner::with_source_and_skip(c"{var1}".as_ptr(), c"var1;".as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(275) =
-            TestBodyInner::with_source_and_skip(c"[var1]".as_ptr(), c"var1 = 16;".as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(276) = TestBodyInner::with_source_and_skip(
-            c"{name1: var1}".as_ptr(),
-            c"var1 = 16;".as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(277) = TestBodyInner::with_source_and_skip(
-            c"{name1: var1}".as_ptr(),
-            c"name1 = 16;".as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(278) =
-            TestBodyInner::with_source_and_skip(c"{var1}".as_ptr(), c"var1 = 16;".as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(279) =
-            TestBodyInner::with_source_and_skip(c"[var1]".as_ptr(), c"() => { var1; };".as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(280) = TestBodyInner::with_source_and_skip(
-            c"{name1: var1}".as_ptr(),
-            c"() => { var1; };".as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(281) = TestBodyInner::with_source_and_skip(
-            c"{name1: var1}".as_ptr(),
-            c"() => { name1; };".as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(282) =
-            TestBodyInner::with_source_and_skip(c"{var1}".as_ptr(), c"() => { var1; };".as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(283) = TestBodyInner::with_source_and_skip(
-            c"[var1, var2, var3]".as_ptr(),
-            rt::EMPTY.as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(284) = TestBodyInner::with_source_and_skip(
-            c"{name1: var1, name2: var2, name3: var3}".as_ptr(),
-            rt::EMPTY.as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(285) = TestBodyInner::with_source_and_skip(
-            c"{var1, var2, var3}".as_ptr(),
-            rt::EMPTY.as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(286) = TestBodyInner::with_source_and_skip(
-            c"[var1, var2, var3]".as_ptr(),
-            c"() => { var2 = 16;};".as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(287) = TestBodyInner::with_source_and_skip(
-            c"{name1: var1, name2: var2, name3: var3}".as_ptr(),
-            c"() => { var2 = 16;};".as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(288) = TestBodyInner::with_source_and_skip(
-            c"{name1: var1, name2: var2, name3: var3}".as_ptr(),
-            c"() => { name2 = 16;};".as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(289) = TestBodyInner::with_source_and_skip(
-            c"{var1, var2, var3}".as_ptr(),
-            c"() => { var2 = 16;};".as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(290) = TestBodyInner::with_source_and_skip(
-            c"[var1, [var2, var3], {var4, name5: [var5, var6]}]".as_ptr(),
-            rt::EMPTY.as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(291) = TestBodyInner::with_source_and_skip(c"var1, [var2], var3 = 24, [var4, var5] = [2, 4], var6, {var7}, var8, {name9: var9, name10: var10}, ...var11".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(292) =
-            TestBodyInner::with_source_and_skip(c"var1 = {} = {}".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(293) =
-            TestBodyInner::with_source_and_skip(c"var1, ...[var2]".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(294) = TestBodyInner::with_source_and_skip(
-            c"var1, ...[var2]".as_ptr(),
-            c"() => { var2; };".as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(295) = TestBodyInner::with_source_and_skip(
-            c"var1, ...{0: var2}".as_ptr(),
-            rt::EMPTY.as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(296) = TestBodyInner::with_source_and_skip(
-            c"var1, ...{0: var2}".as_ptr(),
-            c"() => { var2; };".as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(297) =
-            TestBodyInner::with_source_and_skip(c"var1, ...[]".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(298) =
-            TestBodyInner::with_source_and_skip(c"var1, ...{}".as_ptr(), rt::EMPTY.as_ptr(), SKIP_STRICT_FUNCTION);
-        *(inners as *mut TestBodyInner).add(299) = TestBodyInner::with_source_and_skip(
-            c"var1, ...[var2, var3]".as_ptr(),
-            rt::EMPTY.as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(300) = TestBodyInner::with_source_and_skip(
-            c"var1, ...{0: var2, 1: var3}".as_ptr(),
-            rt::EMPTY.as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(301) = TestBodyInner::with_source_and_skip(
-            c"[var1, var2] = [2, 4]".as_ptr(),
-            rt::EMPTY.as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(302) = TestBodyInner::with_source_and_skip(
-            c"{var1, var2} = {var1: 3, var2: 3}".as_ptr(),
-            rt::EMPTY.as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(303) = TestBodyInner::with_source_and_skip(
-            c"[var1 = 4, var2 = var1]".as_ptr(),
-            rt::EMPTY.as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(304) = TestBodyInner::with_source_and_skip(
-            c"{var1 = 4, var2 = var1}".as_ptr(),
-            rt::EMPTY.as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(305) =
-            TestBodyInner::with_source(c"var1, var2".as_ptr(), c"var var1 = 16; () => { var1 = 17; };".as_ptr());
-        *(inners as *mut TestBodyInner).add(306) = TestBodyInner::with_source_and_skip(
-            c"[var1, var2]".as_ptr(),
-            c"var var1 = 16; () => { var1 = 17; };".as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(307) = TestBodyInner::with_source_and_skip(
-            c"{var1, var2}".as_ptr(),
-            c"var var1 = 16; () => { var1 = 17; };".as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(308) = TestBodyInner::with_source_and_skip(
-            c"var1, var2, ...var3".as_ptr(),
-            c"var var3 = 16; () => { var3 = 17; };".as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(309) = TestBodyInner::with_source_and_skip(
-            c"var1, var2 = var1".as_ptr(),
-            c"var var1 = 16; () => { var1 = 17; };".as_ptr(),
-            SKIP_STRICT_FUNCTION,
-        );
-        *(inners as *mut TestBodyInner).add(310) = TestBodyInner::with_source_and_skip_and_precise(
-            c"var1, var2".as_ptr(),
-            c"for (;;) { function var1() { } }".as_ptr(),
-            DONT_SKIP,
-            PreciseMaybeAssigned::NO,
-        );
-        *(inners as *mut TestBodyInner).add(311) = TestBodyInner::with_source_and_skip_and_precise(
-            c"var1, var2 = eval(''), var3".as_ptr(),
-            c"let var4 = 0;".as_ptr(),
+        *inners.cast::<TestBodyInner>().add(311).m() = TestBodyInner::with_source_and_skip_and_precise(
+            c"var1, var2 = eval(''), var3".p(),
+            c"let var4 = 0;".p(),
             SKIP_STRICT_FUNCTION,
             PreciseMaybeAssigned::NO,
         );
-        *(inners as *mut TestBodyInner).add(312) = TestBodyInner::with_source_and_skip_and_precise(
-            c"var1, var2 = eval(''), var3 = eval('')".as_ptr(),
-            c"let var4 = 0;".as_ptr(),
+        *inners.cast::<TestBodyInner>().add(312).m() = TestBodyInner::with_source_and_skip_and_precise(
+            c"var1, var2 = eval(''), var3 = eval('')".p(),
+            c"let var4 = 0;".p(),
             SKIP_STRICT_FUNCTION,
             PreciseMaybeAssigned::NO,
         );
-        *(inners as *mut TestBodyInner).add(313) = TestBodyInner::with_source_and_skip_and_precise(
-            c"var1, var2 = (var3, var4 = eval(''), var5) => { let var6; }, var7".as_ptr(),
-            c"let var8 = 0;".as_ptr(),
+        *inners.cast::<TestBodyInner>().add(313).m() = TestBodyInner::with_source_and_skip_and_precise(
+            c"var1, var2 = (var3, var4 = eval(''), var5) => { let var6; }, var7".p(),
+            c"let var8 = 0;".p(),
             SKIP_STRICT_FUNCTION,
             PreciseMaybeAssigned::NO,
         );
-        *(inners as *mut TestBodyInner).add(314) = TestBodyInner::with_source_and_skip(
-            c"var1 = 1, var2 = 2".as_ptr(),
-            c"eval('');".as_ptr(),
-            SKIP_STRICT_FUNCTION,
+        *inners.cast::<TestBodyInner>().add(314).m() =
+            TestBodyInner::with_source_and_skip(c"var1 = 1, var2 = 2".p(), c"eval('');".p(), SKIP_STRICT_FUNCTION);
+        *inners.cast::<TestBodyInner>().add(315).m() = TestBodyInner::new(c"try { } catch(var1) { }".p());
+        *inners.cast::<TestBodyInner>().add(316).m() = TestBodyInner::new(c"try { } catch(var1) { var1; }".p());
+        *inners.cast::<TestBodyInner>().add(317).m() = TestBodyInner::new(c"try { } catch(var1) { var1 = 3; }".p());
+        *inners.cast::<TestBodyInner>().add(318).m() =
+            TestBodyInner::new(c"try { } catch(var1) { function f() { var1; } }".p());
+        *inners.cast::<TestBodyInner>().add(319).m() =
+            TestBodyInner::new(c"try { } catch(var1) { function f() { var1 = 3; } }".p());
+        *inners.cast::<TestBodyInner>().add(320).m() =
+            TestBodyInner::new(c"try { } catch({var1, var2}) { function f() { var1 = 3; } }".p());
+        *inners.cast::<TestBodyInner>().add(321).m() =
+            TestBodyInner::new(c"try { } catch([var1, var2]) { function f() { var1 = 3; } }".p());
+        *inners.cast::<TestBodyInner>().add(322).m() =
+            TestBodyInner::new(c"try { } catch({var1 = 1, var2: var3 = 2}) { function f() { var1; var3; } }".p());
+        *inners.cast::<TestBodyInner>().add(323).m() =
+            TestBodyInner::new(c"try { } catch([var1 = 1, var2 = 2]) { function f() { var1; var2; } }".p());
+        *inners.cast::<TestBodyInner>().add(324).m() = TestBodyInner::new(c"try { } catch({}) { }".p());
+        *inners.cast::<TestBodyInner>().add(325).m() = TestBodyInner::new(c"try { } catch([]) { }".p());
+        *inners.cast::<TestBodyInner>().add(326).m() = TestBodyInner::new(c"try { } catch(var1) { var var1 = 3; }".p());
+        *inners.cast::<TestBodyInner>().add(327).m() =
+            TestBodyInner::new(c"try { } catch(var1) { var var1 = 3; function f() { var1 = 3; } }".p());
+        *inners.cast::<TestBodyInner>().add(328).m() = TestBodyInner::new(c"class MyClass {}".p());
+        *inners.cast::<TestBodyInner>().add(329).m() = TestBodyInner::new(c"var1 = class MyClass {};".p());
+        *inners.cast::<TestBodyInner>().add(330).m() = TestBodyInner::new(c"var var1 = class MyClass {};".p());
+        *inners.cast::<TestBodyInner>().add(331).m() = TestBodyInner::new(c"let var1 = class MyClass {};".p());
+        *inners.cast::<TestBodyInner>().add(332).m() = TestBodyInner::new(c"const var1 = class MyClass {};".p());
+        *inners.cast::<TestBodyInner>().add(333).m() = TestBodyInner::new(c"var var1 = class {};".p());
+        *inners.cast::<TestBodyInner>().add(334).m() = TestBodyInner::new(c"let var1 = class {};".p());
+        *inners.cast::<TestBodyInner>().add(335).m() = TestBodyInner::new(c"const var1 = class {};".p());
+        *inners.cast::<TestBodyInner>().add(336).m() = TestBodyInner::new(c"class MyClass { constructor() {} }".p());
+        *inners.cast::<TestBodyInner>().add(337).m() =
+            TestBodyInner::new(c"class MyClass { constructor() { var var1; } }".p());
+        *inners.cast::<TestBodyInner>().add(338).m() =
+            TestBodyInner::new(c"class MyClass { constructor() { var var1 = 11; } }".p());
+        *inners.cast::<TestBodyInner>().add(339).m() =
+            TestBodyInner::new(c"class MyClass { constructor() { var var1; function foo() { var1 = 11; } } }".p());
+        *inners.cast::<TestBodyInner>().add(340).m() = TestBodyInner::new(c"class MyClass { m() {} }".p());
+        *inners.cast::<TestBodyInner>().add(341).m() = TestBodyInner::new(c"class MyClass { m() { var var1; } }".p());
+        *inners.cast::<TestBodyInner>().add(342).m() =
+            TestBodyInner::new(c"class MyClass { m() { var var1 = 11; } }".p());
+        *inners.cast::<TestBodyInner>().add(343).m() =
+            TestBodyInner::new(c"class MyClass { m() { var var1; function foo() { var1 = 11; } } }".p());
+        *inners.cast::<TestBodyInner>().add(344).m() = TestBodyInner::new(c"class MyClass { static m() {} }".p());
+        *inners.cast::<TestBodyInner>().add(345).m() =
+            TestBodyInner::new(c"class MyClass { static m() { var var1; } }".p());
+        *inners.cast::<TestBodyInner>().add(346).m() =
+            TestBodyInner::new(c"class MyClass { static m() { var var1 = 11; } }".p());
+        *inners.cast::<TestBodyInner>().add(347).m() =
+            TestBodyInner::new(c"class MyClass { static m() { var var1; function foo() { var1 = 11; } } }".p());
+        *inners.cast::<TestBodyInner>().add(348).m() =
+            TestBodyInner::new(c"class MyBase {} class MyClass extends MyBase {}".p());
+        *inners.cast::<TestBodyInner>().add(349).m() =
+            TestBodyInner::new(c"class MyClass extends MyBase { constructor() {} }".p());
+        *inners.cast::<TestBodyInner>().add(350).m() =
+            TestBodyInner::new(c"class MyClass extends MyBase { constructor() { super(); } }".p());
+        *inners.cast::<TestBodyInner>().add(351).m() =
+            TestBodyInner::new(c"class MyClass extends MyBase { constructor() { var var1; } }".p());
+        *inners.cast::<TestBodyInner>().add(352).m() =
+            TestBodyInner::new(c"class MyClass extends MyBase { constructor() { var var1 = 11; } }".p());
+        *inners.cast::<TestBodyInner>().add(353).m() = TestBodyInner::new(
+            c"class MyClass extends MyBase { constructor() { var var1; function foo() { var1 = 11; } } }".p(),
         );
-        *(inners as *mut TestBodyInner).add(315) = TestBodyInner::new(c"try { } catch(var1) { }".as_ptr());
-        *(inners as *mut TestBodyInner).add(316) = TestBodyInner::new(c"try { } catch(var1) { var1; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(317) = TestBodyInner::new(c"try { } catch(var1) { var1 = 3; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(318) =
-            TestBodyInner::new(c"try { } catch(var1) { function f() { var1; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(319) =
-            TestBodyInner::new(c"try { } catch(var1) { function f() { var1 = 3; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(320) =
-            TestBodyInner::new(c"try { } catch({var1, var2}) { function f() { var1 = 3; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(321) =
-            TestBodyInner::new(c"try { } catch([var1, var2]) { function f() { var1 = 3; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(322) =
-            TestBodyInner::new(c"try { } catch({var1 = 1, var2: var3 = 2}) { function f() { var1; var3; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(323) =
-            TestBodyInner::new(c"try { } catch([var1 = 1, var2 = 2]) { function f() { var1; var2; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(324) = TestBodyInner::new(c"try { } catch({}) { }".as_ptr());
-        *(inners as *mut TestBodyInner).add(325) = TestBodyInner::new(c"try { } catch([]) { }".as_ptr());
-        *(inners as *mut TestBodyInner).add(326) =
-            TestBodyInner::new(c"try { } catch(var1) { var var1 = 3; }".as_ptr());
-        *(inners as *mut TestBodyInner).add(327) =
-            TestBodyInner::new(c"try { } catch(var1) { var var1 = 3; function f() { var1 = 3; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(328) = TestBodyInner::new(c"class MyClass {}".as_ptr());
-        *(inners as *mut TestBodyInner).add(329) = TestBodyInner::new(c"var1 = class MyClass {};".as_ptr());
-        *(inners as *mut TestBodyInner).add(330) = TestBodyInner::new(c"var var1 = class MyClass {};".as_ptr());
-        *(inners as *mut TestBodyInner).add(331) = TestBodyInner::new(c"let var1 = class MyClass {};".as_ptr());
-        *(inners as *mut TestBodyInner).add(332) = TestBodyInner::new(c"const var1 = class MyClass {};".as_ptr());
-        *(inners as *mut TestBodyInner).add(333) = TestBodyInner::new(c"var var1 = class {};".as_ptr());
-        *(inners as *mut TestBodyInner).add(334) = TestBodyInner::new(c"let var1 = class {};".as_ptr());
-        *(inners as *mut TestBodyInner).add(335) = TestBodyInner::new(c"const var1 = class {};".as_ptr());
-        *(inners as *mut TestBodyInner).add(336) = TestBodyInner::new(c"class MyClass { constructor() {} }".as_ptr());
-        *(inners as *mut TestBodyInner).add(337) =
-            TestBodyInner::new(c"class MyClass { constructor() { var var1; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(338) =
-            TestBodyInner::new(c"class MyClass { constructor() { var var1 = 11; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(339) =
-            TestBodyInner::new(c"class MyClass { constructor() { var var1; function foo() { var1 = 11; } } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(340) = TestBodyInner::new(c"class MyClass { m() {} }".as_ptr());
-        *(inners as *mut TestBodyInner).add(341) = TestBodyInner::new(c"class MyClass { m() { var var1; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(342) =
-            TestBodyInner::new(c"class MyClass { m() { var var1 = 11; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(343) =
-            TestBodyInner::new(c"class MyClass { m() { var var1; function foo() { var1 = 11; } } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(344) = TestBodyInner::new(c"class MyClass { static m() {} }".as_ptr());
-        *(inners as *mut TestBodyInner).add(345) =
-            TestBodyInner::new(c"class MyClass { static m() { var var1; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(346) =
-            TestBodyInner::new(c"class MyClass { static m() { var var1 = 11; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(347) =
-            TestBodyInner::new(c"class MyClass { static m() { var var1; function foo() { var1 = 11; } } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(348) =
-            TestBodyInner::new(c"class MyBase {} class MyClass extends MyBase {}".as_ptr());
-        *(inners as *mut TestBodyInner).add(349) =
-            TestBodyInner::new(c"class MyClass extends MyBase { constructor() {} }".as_ptr());
-        *(inners as *mut TestBodyInner).add(350) =
-            TestBodyInner::new(c"class MyClass extends MyBase { constructor() { super(); } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(351) =
-            TestBodyInner::new(c"class MyClass extends MyBase { constructor() { var var1; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(352) =
-            TestBodyInner::new(c"class MyClass extends MyBase { constructor() { var var1 = 11; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(353) = TestBodyInner::new(
-            c"class MyClass extends MyBase { constructor() { var var1; function foo() { var1 = 11; } } }".as_ptr(),
+        *inners.cast::<TestBodyInner>().add(354).m() =
+            TestBodyInner::new(c"class MyClass extends MyBase { m() {} }".p());
+        *inners.cast::<TestBodyInner>().add(355).m() =
+            TestBodyInner::new(c"class MyClass extends MyBase { m() { super.foo; } }".p());
+        *inners.cast::<TestBodyInner>().add(356).m() =
+            TestBodyInner::new(c"class MyClass extends MyBase { m() { var var1; } }".p());
+        *inners.cast::<TestBodyInner>().add(357).m() =
+            TestBodyInner::new(c"class MyClass extends MyBase { m() { var var1 = 11; } }".p());
+        *inners.cast::<TestBodyInner>().add(358).m() =
+            TestBodyInner::new(c"class MyClass extends MyBase { m() { var var1; function foo() { var1 = 11; } } }".p());
+        *inners.cast::<TestBodyInner>().add(359).m() =
+            TestBodyInner::new(c"class MyClass extends MyBase { static m() {} }".p());
+        *inners.cast::<TestBodyInner>().add(360).m() =
+            TestBodyInner::new(c"class MyClass extends MyBase { static m() { super.foo; } }".p());
+        *inners.cast::<TestBodyInner>().add(361).m() =
+            TestBodyInner::new(c"class MyClass extends MyBase { static m() { var var1; } }".p());
+        *inners.cast::<TestBodyInner>().add(362).m() =
+            TestBodyInner::new(c"class MyClass extends MyBase { static m() { var var1 = 11; } }".p());
+        *inners.cast::<TestBodyInner>().add(363).m() = TestBodyInner::new(
+            c"class MyClass extends MyBase { static m() { var var1; function foo() { var1 = 11; } } }".p(),
         );
-        *(inners as *mut TestBodyInner).add(354) =
-            TestBodyInner::new(c"class MyClass extends MyBase { m() {} }".as_ptr());
-        *(inners as *mut TestBodyInner).add(355) =
-            TestBodyInner::new(c"class MyClass extends MyBase { m() { super.foo; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(356) =
-            TestBodyInner::new(c"class MyClass extends MyBase { m() { var var1; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(357) =
-            TestBodyInner::new(c"class MyClass extends MyBase { m() { var var1 = 11; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(358) = TestBodyInner::new(
-            c"class MyClass extends MyBase { m() { var var1; function foo() { var1 = 11; } } }".as_ptr(),
-        );
-        *(inners as *mut TestBodyInner).add(359) =
-            TestBodyInner::new(c"class MyClass extends MyBase { static m() {} }".as_ptr());
-        *(inners as *mut TestBodyInner).add(360) =
-            TestBodyInner::new(c"class MyClass extends MyBase { static m() { super.foo; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(361) =
-            TestBodyInner::new(c"class MyClass extends MyBase { static m() { var var1; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(362) =
-            TestBodyInner::new(c"class MyClass extends MyBase { static m() { var var1 = 11; } }".as_ptr());
-        *(inners as *mut TestBodyInner).add(363) = TestBodyInner::new(
-            c"class MyClass extends MyBase { static m() { var var1; function foo() { var1 = 11; } } }".as_ptr(),
-        );
-        *(inners as *mut TestBodyInner).add(364) = TestBodyInner::new(c"class X { ['bar'] = 1; }; new X;".as_ptr());
-        *(inners as *mut TestBodyInner).add(365) =
-            TestBodyInner::new(c"class X { static ['foo'] = 2; }; new X;".as_ptr());
-        *(inners as *mut TestBodyInner).add(366) =
-            TestBodyInner::new(c"class X { ['bar'] = 1; static ['foo'] = 2; }; new X;".as_ptr());
-        *(inners as *mut TestBodyInner).add(367) = TestBodyInner::new(c"class X { #x = 1 }; new X;".as_ptr());
-        *(inners as *mut TestBodyInner).add(368) =
-            TestBodyInner::new(c"function t() { return class { #x = 1 }; } new t();".as_ptr());
+        *inners.cast::<TestBodyInner>().add(364).m() = TestBodyInner::new(c"class X { ['bar'] = 1; }; new X;".p());
+        *inners.cast::<TestBodyInner>().add(365).m() =
+            TestBodyInner::new(c"class X { static ['foo'] = 2; }; new X;".p());
+        *inners.cast::<TestBodyInner>().add(366).m() =
+            TestBodyInner::new(c"class X { ['bar'] = 1; static ['foo'] = 2; }; new X;".p());
+        *inners.cast::<TestBodyInner>().add(367).m() = TestBodyInner::new(c"class X { #x = 1 }; new X;".p());
+        *inners.cast::<TestBodyInner>().add(368).m() =
+            TestBodyInner::new(c"function t() { return class { #x = 1 }; } new t();".p());
         let _inners = rt::guard(inners);
         let mut i: u32 = 0;
         while (i as usize) < arraysize!(outers) {
-            let outer = *(&raw mut outers as *mut TestBodyOuter).offset(i as isize);
+            let outer = *outers.p().cast::<TestBodyOuter>().offset(i as isize);
             let mut j: u32 = 0;
             while (j as usize) < rt::len(inners) {
                 'next: {
                     rt::scoped!(
                         TestBodyInner,
-                        inner = TestBodyInner::new_copy((inners as *mut TestBodyInner).offset(j as isize))
+                        inner = TestBodyInner::new_copy(inners.cast::<TestBodyInner>().offset(j as isize))
                     );
                     if outer.strict_outer && (inner.skip & SKIP_STRICT_OUTER) as i32 != 0 {
                         break 'next;
@@ -1095,82 +1050,65 @@ impl PreParserTestPreParserScopeAnalysisTest {
                     let params_len = utf8_length_helper(inner.params);
                     let source_len = utf8_length_helper(inner.source);
                     let len = code_len.wrapping_add(params_len).wrapping_add(source_len);
-                    let mut program = rt::room!(UniqueArray<i8>);
-                    UniqueArray::new_for_overwrite(&raw mut program, len.wrapping_add(1) as usize);
-                    let _program = rt::guard(&raw mut program);
-                    snprintf(UniqueArray::as_span(&raw const program), code, rt::va!(inner.params, inner.source));
+                    rt::object!(mut program = UniqueArray::<i8>::new_for_overwrite(len.wrapping_add(1) as usize));
+                    snprintf(program.as_span(), code, rt::va!(inner.params, inner.source));
                     let _scope = rt::scoped(HandleScope::new(isolate));
                     rt::object!(reusable_state = ReusableUnoptimizedCompileState::construct(isolate));
-                    let source = DirectHandle::from_handle(Factory::internalize_utf8_string(
-                        factory,
-                        string_view::from_value(<UniqueArray<i8>>::begin_i8(&raw const program)),
-                    ));
-                    String::print_on(source.arrow().arrow().arrow(), *stdout.p());
-                    rt::printf(c"\n".as_ptr(), rt::va!());
+                    let source = <DirectHandle<String>>::from_handle(
+                        factory.internalize_utf8_string(string_view::from_value(program.begin())),
+                    );
+                    source.print_on(*stdout.p());
+                    rt::printf(c"\n".p(), rt::va!());
                     // Compile and run the script to get a pointer to the lazy function.
-                    let v = MaybeLocal::<Value>::to_local_checked_value(&mut TestWithIsolate::try_run_js(
-                        this as *mut TestWithIsolate,
-                        <UniqueArray<i8>>::begin_i8(&raw const program),
-                    ));
-                    let o = Utils::open_direct_handle_data(Local::deref(&raw const v) as *const Data);
+                    let v = Ptr::to(&mut TestWithIsolate::try_run_js(self, program.begin())).to_local_checked();
+                    let o = Utils::open_direct_handle_data(v.deref().cast());
                     let f = cast::<JSFunction, Object, _, DirectHandle<JSFunction>>(o);
-                    let shared = DirectHandle::with_object(JSFunction::shared(f.arrow().arrow().arrow()), isolate);
+                    let shared = <DirectHandle<SharedFunctionInfo>>::with_object(f.shared(), isolate);
                     check!(
-                        SharedFunctionInfo::has_uncompiled_data_with_preparse_data(
-                            shared.arrow().arrow().arrow(),
-                            IsolateForSandbox::new(isolate)
-                        ),
+                        shared.has_uncompiled_data_with_preparse_data(IsolateForSandbox::from_isolate(isolate)),
                         c"shared->HasUncompiledDataWithPreparseData(isolate)"
                     );
-                    let produced_data_on_heap = Handle::with_object(
-                        UncompiledDataWithPreparseData::preparse_data(
-                            SharedFunctionInfo::uncompiled_data_with_preparse_data(
-                                shared.arrow().arrow().arrow(),
-                                IsolateForSandbox::new(isolate),
-                            )
-                            .arrow(),
-                        ),
+                    let produced_data_on_heap = Handle_2::with_object(
+                        shared
+                            .uncompiled_data_with_preparse_data(IsolateForSandbox::from_isolate(isolate))
+                            .preparse_data(),
                         isolate,
                     );
-                    let mut flags = UnoptimizedCompileFlags::for_function_compile(isolate, shared.deref());
-                    UnoptimizedCompileFlags::set_is_lazy_compile(&raw mut flags, true);
+                    let flags = UnoptimizedCompileFlags::for_function_compile(isolate, shared.deref());
+                    flags.set_is_lazy_compile(true);
                     // Parse the lazy function using the scope data.
                     rt::scoped!(UnoptimizedCompileState, using_scope_state = UnoptimizedCompileState::new());
                     rt::object!(
-                        using_scope_data =
-                            ParseInfo::construct(isolate, flags, &raw mut using_scope_state, reusable_state)
+                        using_scope_data = ParseInfo::construct(isolate, flags, using_scope_state.p(), reusable_state)
                     );
-                    ParseInfo::set_consumed_preparse_data(
-                        using_scope_data,
-                        ConsumedPreparseData::for_(isolate, produced_data_on_heap),
-                    );
+                    using_scope_data
+                        .set_consumed_preparse_data(ConsumedPreparseData::for_(isolate, produced_data_on_heap));
                     check!(parse_function(using_scope_data, shared, isolate, ReportStatisticsMode::new(true)), c"i::parsing::ParseFunction(&using_scope_data, shared, isolate, i::parsing::ReportStatisticsMode{true})");
                     // Verify that we skipped at least one function inside that scope.
-                    let scope_with_skipped_functions = FunctionLiteral::scope(ParseInfo::literal(using_scope_data));
+                    let scope_with_skipped_functions = using_scope_data.literal().scope();
                     check!(
-                        ScopeTestHelper::has_skipped_function_inside(scope_with_skipped_functions as *mut Scope),
+                        ScopeTestHelper::has_skipped_function_inside(scope_with_skipped_functions.cast()),
                         c"i::ScopeTestHelper::HasSkippedFunctionInside( scope_with_skipped_functions)"
                     );
                     // Parse the lazy function again eagerly to produce baseline data.
                     rt::scoped!(UnoptimizedCompileState, not_using_scope_state = UnoptimizedCompileState::new());
                     rt::object!(
                         not_using_scope_data =
-                            ParseInfo::construct(isolate, flags, &raw mut not_using_scope_state, reusable_state)
+                            ParseInfo::construct(isolate, flags, not_using_scope_state.p(), reusable_state)
                     );
                     check!(parse_function(not_using_scope_data, shared, isolate, ReportStatisticsMode::new(true)), c"i::parsing::ParseFunction(&not_using_scope_data, shared, isolate, i::parsing::ReportStatisticsMode{true})");
                     // Verify that we didn't skip anything (there's no preparsed scope data,
                     // so we cannot skip).
-                    let scope_without_skipped_functions =
-                        FunctionLiteral::scope(ParseInfo::literal(not_using_scope_data));
+                    let scope_without_skipped_functions = not_using_scope_data.literal().scope();
                     check!(
-                        !ScopeTestHelper::has_skipped_function_inside(scope_without_skipped_functions as *mut Scope),
+                        !ScopeTestHelper::has_skipped_function_inside(scope_without_skipped_functions.cast()),
                         c"!i::ScopeTestHelper::HasSkippedFunctionInside( scope_without_skipped_functions)"
                     );
                     // Verify that scope allocation gave the same results when parsing w/ the
                     // scope data (and skipping functions), and when parsing without.
                     ScopeTestHelper::compare_scopes(
-                        scope_without_skipped_functions as *mut Scope,
-                        scope_with_skipped_functions as *mut Scope,
+                        scope_without_skipped_functions.cast(),
+                        scope_with_skipped_functions.cast(),
                         matches!(inner.precise_maybe_assigned, PreciseMaybeAssigned::YES),
                     );
                 }
@@ -1181,18 +1119,18 @@ impl PreParserTestPreParserScopeAnalysisTest {
     }
 }
 
-pub static PRE_PARSER_TEST_PRE_PARSER_SCOPE_ANALYSIS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static PRE_PARSER_TEST_PRE_PARSER_SCOPE_ANALYSIS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_pre_parser_test_pre_parser_scope_analysis_test_test_info() {
-    *PRE_PARSER_TEST_PRE_PARSER_SCOPE_ANALYSIS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PreParserScopeAnalysis".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 63)).0, get_type_id_pre_parser_test(), SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 63), SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 63), UniquePtrPreParserTestPreParserScopeAnalysisTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPreParserTestPreParserScopeAnalysisTest>(TestFactoryImpl::<PreParserTestPreParserScopeAnalysisTest>::new_pre_parser_test_pre_parser_scope_analysis_test())).0) as *mut TestFactoryBase)
+    *PRE_PARSER_TEST_PRE_PARSER_SCOPE_ANALYSIS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"PreParserTest".p(), rt::zeroed!(allocator<i8>))).0), c"PreParserScopeAnalysis".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/preparser-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 63)).0), get_type_id_pre_parser_test(), SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".p(), 63), SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".p(), 63), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrPreParserTestPreParserScopeAnalysisTest>(TestFactoryImpl::<PreParserTestPreParserScopeAnalysisTest>::new_pre_parser_test_pre_parser_scope_analysis_test())).0).release().cast())
     };
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestBodyOuter {
-    pub code: *const i8,
+    pub code: Ptr<i8>,
     pub strict_outer: bool,
     pub strict_test_function: bool,
     pub arrow: bool,
@@ -1201,8 +1139,8 @@ pub struct TestBodyOuter {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestBodyInner {
-    pub params: *const i8,
-    pub source: *const i8,
+    pub params: Ptr<i8>,
+    pub source: Ptr<i8>,
     pub skip: SkipTests,
     pub precise_maybe_assigned: PreciseMaybeAssigned,
     pub prologue: function_6,
@@ -1211,88 +1149,88 @@ pub struct TestBodyInner {
 
 impl TestBodyInner {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
         Self {
-            params: (*other).params,
-            source: (*other).source,
-            skip: (*other).skip,
-            precise_maybe_assigned: (*other).precise_maybe_assigned,
-            prologue: function_6::new_copy(&raw const (*other).prologue),
-            epilogue: function_6::new_copy(&raw const (*other).epilogue),
+            params: other.params,
+            source: other.source,
+            skip: other.skip,
+            precise_maybe_assigned: other.precise_maybe_assigned,
+            prologue: function_6::new_copy(other.prologue.p()),
+            epilogue: function_6::new_copy(other.epilogue.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        function_6::destroy(&raw mut (*this).epilogue);
-        function_6::destroy(&raw mut (*this).prologue);
+    pub unsafe fn destroy(&self) {
+        self.epilogue.destroy();
+        self.prologue.destroy();
     }
 
     /// NOLINT
     #[inline]
-    pub unsafe fn new(s: *const i8) -> Self {
+    pub unsafe fn new(s: Ptr<i8>) -> Self {
         Self {
-            params: rt::EMPTY.as_ptr(),
+            params: Ptr::new(rt::EMPTY.as_ptr()),
             source: s,
             skip: DONT_SKIP,
             precise_maybe_assigned: PreciseMaybeAssigned::YES,
-            prologue: function_6::from_mutrtcvoid(ptr::null_mut()),
-            epilogue: function_6::from_mutrtcvoid(ptr::null_mut()),
+            prologue: function_6::from_ptrrtcvoid(Ptr::null()),
+            epilogue: function_6::from_ptrrtcvoid(Ptr::null()),
         }
     }
 
     #[inline]
-    pub unsafe fn with_skip(s: *const i8, skip: SkipTests) -> Self {
+    pub unsafe fn with_skip(s: Ptr<i8>, skip: SkipTests) -> Self {
         Self {
-            params: rt::EMPTY.as_ptr(),
+            params: Ptr::new(rt::EMPTY.as_ptr()),
             source: s,
             skip,
             precise_maybe_assigned: PreciseMaybeAssigned::YES,
-            prologue: function_6::from_mutrtcvoid(ptr::null_mut()),
-            epilogue: function_6::from_mutrtcvoid(ptr::null_mut()),
+            prologue: function_6::from_ptrrtcvoid(Ptr::null()),
+            epilogue: function_6::from_ptrrtcvoid(Ptr::null()),
         }
     }
 
     #[inline]
-    pub unsafe fn with_skip_and_precise(s: *const i8, skip: SkipTests, precise: PreciseMaybeAssigned) -> Self {
+    pub unsafe fn with_skip_and_precise(s: Ptr<i8>, skip: SkipTests, precise: PreciseMaybeAssigned) -> Self {
         Self {
-            params: rt::EMPTY.as_ptr(),
+            params: Ptr::new(rt::EMPTY.as_ptr()),
             source: s,
             skip,
             precise_maybe_assigned: precise,
-            prologue: function_6::from_mutrtcvoid(ptr::null_mut()),
-            epilogue: function_6::from_mutrtcvoid(ptr::null_mut()),
+            prologue: function_6::from_ptrrtcvoid(Ptr::null()),
+            epilogue: function_6::from_ptrrtcvoid(Ptr::null()),
         }
     }
 
     #[inline]
-    pub unsafe fn with_source(p: *const i8, s: *const i8) -> Self {
+    pub unsafe fn with_source(p: Ptr<i8>, s: Ptr<i8>) -> Self {
         Self {
             params: p,
             source: s,
             skip: DONT_SKIP,
             precise_maybe_assigned: PreciseMaybeAssigned::YES,
-            prologue: function_6::from_mutrtcvoid(ptr::null_mut()),
-            epilogue: function_6::from_mutrtcvoid(ptr::null_mut()),
+            prologue: function_6::from_ptrrtcvoid(Ptr::null()),
+            epilogue: function_6::from_ptrrtcvoid(Ptr::null()),
         }
     }
 
     #[inline]
-    pub unsafe fn with_source_and_skip(p: *const i8, s: *const i8, skip: SkipTests) -> Self {
+    pub unsafe fn with_source_and_skip(p: Ptr<i8>, s: Ptr<i8>, skip: SkipTests) -> Self {
         Self {
             params: p,
             source: s,
             skip,
             precise_maybe_assigned: PreciseMaybeAssigned::YES,
-            prologue: function_6::from_mutrtcvoid(ptr::null_mut()),
-            epilogue: function_6::from_mutrtcvoid(ptr::null_mut()),
+            prologue: function_6::from_ptrrtcvoid(Ptr::null()),
+            epilogue: function_6::from_ptrrtcvoid(Ptr::null()),
         }
     }
 
     #[inline]
     pub unsafe fn with_source_and_skip_and_precise(
-        p: *const i8,
-        s: *const i8,
+        p: Ptr<i8>,
+        s: Ptr<i8>,
         skip: SkipTests,
         precise: PreciseMaybeAssigned,
     ) -> Self {
@@ -1301,26 +1239,27 @@ impl TestBodyInner {
             source: s,
             skip,
             precise_maybe_assigned: precise,
-            prologue: function_6::from_mutrtcvoid(ptr::null_mut()),
-            epilogue: function_6::from_mutrtcvoid(ptr::null_mut()),
+            prologue: function_6::from_ptrrtcvoid(Ptr::null()),
+            epilogue: function_6::from_ptrrtcvoid(Ptr::null()),
         }
     }
 }
 
 impl rt::Destroy for TestBodyInner {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TestBodyInner) { TestBodyInner::destroy(this) }
+    unsafe fn destroy(this: *mut TestBodyInner) { TestBodyInner::destroy(&*this) }
 }
 
 impl PreParserTestPreParserScopeAnalysisTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        PreParserTest::construct(this as *mut PreParserTest);
-        *(this as *mut *const rt::Table) = rt::table!(PRE_PARSER_TEST_PRE_PARSER_SCOPE_ANALYSIS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        PreParserTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(PRE_PARSER_TEST_PRE_PARSER_SCOPE_ANALYSIS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { PreParserTest::destroy(this as *mut PreParserTest); }
+    pub unsafe fn destroy(&self) { PreParserTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1340,15 +1279,18 @@ pub static PRE_PARSER_TEST_PRE_PARSER_SCOPE_ANALYSIS_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PreParserTestPreParserScopeAnalysisTestVtable {
-        destroy: PreParserTestPreParserScopeAnalysisTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PreParserTestPreParserScopeAnalysisTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: PreParserTestPreParserScopeAnalysisTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1361,79 +1303,85 @@ pub struct PreParserTestRegress753896Test {
     pub base: PreParserTest,
 }
 
+rt::derives!(PreParserTestRegress753896Test, base: PreParserTest);
+
 impl PreParserTestRegress753896Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        let factory = Isolate::factory(isolate);
+    pub unsafe fn test_body(&self) {
+        let isolate = TestWithIsolate::i_isolate(self);
+        let factory = isolate.factory();
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let source = DirectHandle::from_handle(Factory::internalize_utf8_string(
-            factory,
-            string_view::of(c"function lazy() { let v = 0; if (true) { var v = 0; } }"),
-        ));
-        let script = DirectHandle::from_handle(FactoryBase::<Factory>::new_script(
-            factory as *mut FactoryBase<Factory>,
-            DirectHandle::from_direct_handle(source),
-            ScriptEventType::Create,
-        ));
+        let source = <DirectHandle<String>>::from_handle(
+            factory
+                .internalize_utf8_string(string_view::of(c"function lazy() { let v = 0; if (true) { var v = 0; } }")),
+        );
+        let script = <DirectHandle<Script>>::from_handle(
+            factory.new_script(DirectHandleString::from_direct_handle(source), ScriptEventType::Create),
+        );
         rt::scoped!(UnoptimizedCompileState, state = UnoptimizedCompileState::new());
         rt::object!(reusable_state = ReusableUnoptimizedCompileState::construct(isolate));
         let flags = UnoptimizedCompileFlags::for_script_compile(isolate, script.deref());
-        rt::object!(info = ParseInfo::construct(isolate, flags, &raw mut state, reusable_state));
+        rt::object!(info = ParseInfo::construct(isolate, flags, state.p(), reusable_state));
         // We don't assert that parsing succeeded or that it failed; currently the
         // error is not detected inside lazy functions, but it might be in the future.
         parse_program(info, script, isolate, ReportStatisticsMode::new(true));
     }
 }
 
-pub static PRE_PARSER_TEST_REGRESS753896_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static PRE_PARSER_TEST_REGRESS753896_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_pre_parser_test_regress753896_test_test_info() {
-    *PRE_PARSER_TEST_REGRESS753896_TEST_TEST_INFO.start() = {
+    *PRE_PARSER_TEST_REGRESS753896_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Regress753896".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"PreParserTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Regress753896".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/parser/preparser-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    778,
                 ))
                 .0,
-                778,
-            ))
-            .0,
+            ),
             get_type_id_pre_parser_test(),
             SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
+                c"../../test/unittests/parser/preparser-unittest.cc".p(),
                 778,
             ),
             SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
+                c"../../test/unittests/parser/preparser-unittest.cc".p(),
                 778,
             ),
-            UniquePtrPreParserTestRegress753896Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrPreParserTestRegress753896Test>(
                     TestFactoryImpl::<PreParserTestRegress753896Test>::new_pre_parser_test_regress753896_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl PreParserTestRegress753896Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        PreParserTest::construct(this as *mut PreParserTest);
-        *(this as *mut *const rt::Table) = rt::table!(PRE_PARSER_TEST_REGRESS753896_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        PreParserTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(PRE_PARSER_TEST_REGRESS753896_TEST_VTABLE));
         // Regression test for
         // https://bugs.chromium.org/p/chromium/issues/detail?id=753896. Should not
         // crash.
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { PreParserTest::destroy(this as *mut PreParserTest); }
+    pub unsafe fn destroy(&self) { PreParserTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1452,15 +1400,18 @@ pub static PRE_PARSER_TEST_REGRESS753896_TEST_VTABLE: rt::Const<(rt::VTable<PreP
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: PreParserTestRegress753896TestVtable {
-            destroy: PreParserTestRegress753896Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                PreParserTestRegress753896Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: PreParserTestRegress753896Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -1470,452 +1421,100 @@ pub struct PreParserTestTopLevelArrowFunctionsTest {
     pub base: PreParserTest,
 }
 
+rt::derives!(PreParserTestTopLevelArrowFunctionsTest, base: PreParserTest);
+
 impl PreParserTestTopLevelArrowFunctionsTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
+    pub unsafe fn test_body(&self) {
+        let isolate = TestWithIsolate::i_isolate(self);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        MaybeLocal::<Value>::to_local_checked_value(&mut TestWithIsolate::try_run_js(
-            this as *mut TestWithIsolate,
-            TEST_BODY_SOURCE.p() as *const i8,
-        ));
-        let is_compiled = move |name: *const i8| -> bool {
-            let v = MaybeLocal::<Value>::to_local_checked_value(&mut TestWithIsolate::try_run_js(
-                this as *mut TestWithIsolate,
-                name,
-            ));
-            let o = Utils::open_direct_handle_data(Local::deref(&raw const v) as *const Data);
+        Ptr::to(&mut TestWithIsolate::try_run_js(self, TEST_BODY_SOURCE.p().cast())).to_local_checked();
+        let is_compiled = move |name: Ptr<i8>| -> bool {
+            let v = Ptr::to(&mut TestWithIsolate::try_run_js(self, name)).to_local_checked();
+            let o = Utils::open_direct_handle_data(v.deref().cast());
             let f = cast::<JSFunction, Object, _, DirectHandle<JSFunction>>(o);
-            let shared = DirectHandle::with_object(JSFunction::shared(f.arrow().arrow().arrow()), isolate);
-            SharedFunctionInfo::is_compiled(shared.arrow().arrow().arrow())
+            let shared = <DirectHandle<SharedFunctionInfo>>::with_object(f.shared(), isolate);
+            shared.is_compiled()
         };
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_compiled(c"a".as_ptr())),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
-                        821,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsCompiled(\"a\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_compiled(c"b".as_ptr())),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
-                        822,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsCompiled(\"b\")".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_compiled(c"c".as_ptr())),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
-                        823,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsCompiled(\"c\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_compiled(c"d".as_ptr())),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
-                        824,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsCompiled(\"d\")".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_compiled(c"e".as_ptr())),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
-                        825,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsCompiled(\"e\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_compiled(c"f".as_ptr())),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
-                        826,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsCompiled(\"f\")".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_compiled(c"g".as_ptr())),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
-                        827,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsCompiled(\"g\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_compiled(c"h".as_ptr())),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
-                        828,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsCompiled(\"h\")".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_compiled(c"i".as_ptr())),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
-                        829,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsCompiled(\"i\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_compiled(c"g()".as_ptr())),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
-                        830,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsCompiled(\"g()\")".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_compiled(c"h()".as_ptr())),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
-                        831,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsCompiled(\"h()\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_compiled(c"i()".as_ptr())),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/preparser-unittest.cc"),
-                        832,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsCompiled(\"i()\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_false!(
+            is_compiled(c"a".p()),
+            c"../../test/unittests/parser/preparser-unittest.cc",
+            c"IsCompiled(\"a\")",
+            821
+        );
+        expect_true!(
+            is_compiled(c"b".p()),
+            c"../../test/unittests/parser/preparser-unittest.cc",
+            c"IsCompiled(\"b\")",
+            822
+        );
+        expect_false!(
+            is_compiled(c"c".p()),
+            c"../../test/unittests/parser/preparser-unittest.cc",
+            c"IsCompiled(\"c\")",
+            823
+        );
+        expect_true!(
+            is_compiled(c"d".p()),
+            c"../../test/unittests/parser/preparser-unittest.cc",
+            c"IsCompiled(\"d\")",
+            824
+        );
+        expect_false!(
+            is_compiled(c"e".p()),
+            c"../../test/unittests/parser/preparser-unittest.cc",
+            c"IsCompiled(\"e\")",
+            825
+        );
+        expect_true!(
+            is_compiled(c"f".p()),
+            c"../../test/unittests/parser/preparser-unittest.cc",
+            c"IsCompiled(\"f\")",
+            826
+        );
+        expect_false!(
+            is_compiled(c"g".p()),
+            c"../../test/unittests/parser/preparser-unittest.cc",
+            c"IsCompiled(\"g\")",
+            827
+        );
+        expect_true!(
+            is_compiled(c"h".p()),
+            c"../../test/unittests/parser/preparser-unittest.cc",
+            c"IsCompiled(\"h\")",
+            828
+        );
+        expect_false!(
+            is_compiled(c"i".p()),
+            c"../../test/unittests/parser/preparser-unittest.cc",
+            c"IsCompiled(\"i\")",
+            829
+        );
+        expect_true!(
+            is_compiled(c"g()".p()),
+            c"../../test/unittests/parser/preparser-unittest.cc",
+            c"IsCompiled(\"g()\")",
+            830
+        );
+        expect_false!(
+            is_compiled(c"h()".p()),
+            c"../../test/unittests/parser/preparser-unittest.cc",
+            c"IsCompiled(\"h()\")",
+            831
+        );
+        expect_false_2!(
+            is_compiled(c"i()".p()),
+            c"../../test/unittests/parser/preparser-unittest.cc",
+            c"IsCompiled(\"i()\")",
+            832
+        );
     }
 }
 
-pub static PRE_PARSER_TEST_TOP_LEVEL_ARROW_FUNCTIONS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static PRE_PARSER_TEST_TOP_LEVEL_ARROW_FUNCTIONS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_pre_parser_test_top_level_arrow_functions_test_test_info() {
-    *PRE_PARSER_TEST_TOP_LEVEL_ARROW_FUNCTIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TopLevelArrowFunctions".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 798)).0, get_type_id_pre_parser_test(), SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 798), SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 798), UniquePtrPreParserTestTopLevelArrowFunctionsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPreParserTestTopLevelArrowFunctionsTest>(TestFactoryImpl::<PreParserTestTopLevelArrowFunctionsTest>::new_pre_parser_test_top_level_arrow_functions_test())).0) as *mut TestFactoryBase)
+    *PRE_PARSER_TEST_TOP_LEVEL_ARROW_FUNCTIONS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"PreParserTest".p(), rt::zeroed!(allocator<i8>))).0), c"TopLevelArrowFunctions".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/preparser-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 798)).0), get_type_id_pre_parser_test(), SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".p(), 798), SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".p(), 798), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrPreParserTestTopLevelArrowFunctionsTest>(TestFactoryImpl::<PreParserTestTopLevelArrowFunctionsTest>::new_pre_parser_test_top_level_arrow_functions_test())).0).release().cast())
     };
 }
 
@@ -1923,13 +1522,14 @@ pub static TEST_BODY_SOURCE: rt::Const<[i8; 411]> = rt::Const::new(rt::chars(b"\
 
 impl PreParserTestTopLevelArrowFunctionsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        PreParserTest::construct(this as *mut PreParserTest);
-        *(this as *mut *const rt::Table) = rt::table!(PRE_PARSER_TEST_TOP_LEVEL_ARROW_FUNCTIONS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        PreParserTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(PRE_PARSER_TEST_TOP_LEVEL_ARROW_FUNCTIONS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { PreParserTest::destroy(this as *mut PreParserTest); }
+    pub unsafe fn destroy(&self) { PreParserTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1949,15 +1549,18 @@ pub static PRE_PARSER_TEST_TOP_LEVEL_ARROW_FUNCTIONS_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PreParserTestTopLevelArrowFunctionsTestVtable {
-        destroy: PreParserTestTopLevelArrowFunctionsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PreParserTestTopLevelArrowFunctionsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: PreParserTestTopLevelArrowFunctionsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1967,364 +1570,190 @@ pub struct PreParserTestProducingAndConsumingByteDataTest {
     pub base: PreParserTest,
 }
 
+rt::derives!(PreParserTestProducingAndConsumingByteDataTest, base: PreParserTest);
+
 impl PreParserTestProducingAndConsumingByteDataTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
+    pub unsafe fn test_body(&self) {
+        let isolate = TestWithIsolate::i_isolate(self);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        rt::object!(zone = Zone::construct(Isolate::allocator(isolate), c"TestBody".as_ptr()));
+        rt::object!(zone = Zone::construct(isolate.allocator(), c"TestBody".p()));
         rt::scoped!(vector<u8, allocator<u8>>, buffer = vector::<u8, allocator<u8>>::new());
-        let mut bytes = PreparseDataBuilderByteData::new();
-        PreparseDataBuilderByteData::start(&raw mut bytes, &raw mut buffer);
-        PreparseDataBuilderByteData::reserve(&raw mut bytes, 32);
-        PreparseDataBuilderByteData::reserve(&raw mut bytes, 32);
-        let _cmp = cmp_eq_impl_i32_lhs(vector::size(&raw const buffer), 32);
-        rt::check!(_cmp, v8_fatal, c"buffer.size() == 32");
+        let bytes = PreparseDataBuilderByteData::new();
+        bytes.start(buffer.p());
+        bytes.reserve(32);
+        bytes.reserve(32);
+        check_eq_3!(buffer.size(), 32, c"buffer.size() == 32");
         let buffer_size: i32 = 64;
-        PreparseDataBuilderByteData::reserve(&raw mut bytes, buffer_size as usize);
-        let _cmp = cmp_eq_impl_i32_lhs(vector::size(&raw const buffer), buffer_size);
-        rt::check!(_cmp, v8_fatal, c"buffer.size() == kBufferSize");
-        PreparseDataBuilderByteData::write_varint32(&raw mut bytes, 1983);
-        PreparseDataBuilderByteData::write_varint32(&raw mut bytes, 2147483647);
-        PreparseDataBuilderByteData::write_uint8(&raw mut bytes, 4);
-        PreparseDataBuilderByteData::write_uint8(&raw mut bytes, 255);
-        PreparseDataBuilderByteData::write_varint32(&raw mut bytes, 0);
-        PreparseDataBuilderByteData::write_uint8(&raw mut bytes, 0);
-        PreparseDataBuilderByteData::write_uint8(&raw mut bytes, 100);
+        bytes.reserve(buffer_size as usize);
+        check_eq_3!(buffer.size(), buffer_size, c"buffer.size() == kBufferSize");
+        bytes.write_varint32(1983);
+        bytes.write_varint32(2147483647);
+        bytes.write_uint8(4);
+        bytes.write_uint8(255);
+        bytes.write_varint32(0);
+        bytes.write_uint8(0);
+        bytes.write_uint8(100);
         // Write quarter bytes between uint8s and uint32s to verify they're stored
         // correctly.
-        PreparseDataBuilderByteData::write_quarter(&raw mut bytes, 3);
-        PreparseDataBuilderByteData::write_quarter(&raw mut bytes, 0);
-        PreparseDataBuilderByteData::write_quarter(&raw mut bytes, 2);
-        PreparseDataBuilderByteData::write_quarter(&raw mut bytes, 1);
-        PreparseDataBuilderByteData::write_quarter(&raw mut bytes, 0);
-        PreparseDataBuilderByteData::write_uint8(&raw mut bytes, 50);
-        PreparseDataBuilderByteData::write_quarter(&raw mut bytes, 0);
-        PreparseDataBuilderByteData::write_quarter(&raw mut bytes, 1);
-        PreparseDataBuilderByteData::write_quarter(&raw mut bytes, 2);
-        PreparseDataBuilderByteData::write_quarter(&raw mut bytes, 3);
-        PreparseDataBuilderByteData::write_varint32(&raw mut bytes, 50);
+        bytes.write_quarter(3);
+        bytes.write_quarter(0);
+        bytes.write_quarter(2);
+        bytes.write_quarter(1);
+        bytes.write_quarter(0);
+        bytes.write_uint8(50);
+        bytes.write_quarter(0);
+        bytes.write_quarter(1);
+        bytes.write_quarter(2);
+        bytes.write_quarter(3);
+        bytes.write_varint32(50);
         // End with a lonely quarter.
-        PreparseDataBuilderByteData::write_quarter(&raw mut bytes, 0);
-        PreparseDataBuilderByteData::write_quarter(&raw mut bytes, 1);
-        PreparseDataBuilderByteData::write_quarter(&raw mut bytes, 2);
-        PreparseDataBuilderByteData::write_varint32(&raw mut bytes, 0xff);
+        bytes.write_quarter(0);
+        bytes.write_quarter(1);
+        bytes.write_quarter(2);
+        bytes.write_varint32(0xff);
         // End with a lonely quarter.
-        PreparseDataBuilderByteData::write_quarter(&raw mut bytes, 2);
-        let _cmp = cmp_eq_impl_i32_lhs(vector::size(&raw const buffer), 64);
-        rt::check!(_cmp, v8_fatal, c"buffer.size() == 64");
+        bytes.write_quarter(2);
+        check_eq_3!(buffer.size(), 64, c"buffer.size() == 64");
         let data_size: i32 = 21;
-        check_eq!(PreparseDataBuilderByteData::length(&raw const bytes), data_size, c"bytes.length() == kDataSize");
-        let _cmp = cmp_eq_impl_i32_lhs(vector::size(&raw const buffer), buffer_size);
-        rt::check!(_cmp, v8_fatal, c"buffer.size() == kBufferSize");
+        check_eq!(bytes.length(), data_size, c"bytes.length() == kDataSize");
+        check_eq_3!(buffer.size(), buffer_size, c"buffer.size() == kBufferSize");
         // Copy buffer for sanity checks later-on.
-        rt::scoped!(vector<u8, allocator<u8>>, copied_buffer = vector::new_copy(&raw const buffer));
+        rt::scoped!(vector<u8, allocator<u8>>, copied_buffer = vector::new_copy(buffer.p()));
         // Move the data from the temporary buffer into the zone for later
         // serialization.
-        PreparseDataBuilderByteData::finalize(&raw mut bytes, zone);
-        let _cmp = cmp_eq_impl_i32_lhs(vector::size(&raw const buffer), 0);
-        rt::check!(_cmp, v8_fatal, c"buffer.size() == 0");
-        let _cmp = cmp_eq_impl_i32_lhs(vector::size(&raw const copied_buffer), buffer_size);
-        rt::check!(_cmp, v8_fatal, c"copied_buffer.size() == kBufferSize");
+        bytes.finalize(zone);
+        check_eq_3!(buffer.size(), 0, c"buffer.size() == 0");
+        check_eq_3!(copied_buffer.size(), buffer_size, c"copied_buffer.size() == kBufferSize");
         // Serialize as a ZoneConsumedPreparseData, and read back data.
-        let data_in_zone = PreparseDataBuilderByteData::copy_to_zone(&raw mut bytes, zone, 0);
+        let data_in_zone = bytes.copy_to_zone(zone, 0);
         let mut bytes_for_reading = BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::new();
-        let wrapper = ZoneVectorWrapper::with_data(ZonePreparseData::byte_data(data_in_zone));
-        ReadingScope::with_consumed_data(&raw mut bytes_for_reading, wrapper);
-        check_eq!(
-            (*ZoneVectorWrapper::arrow(&raw const wrapper)).data_length(),
-            data_size,
-            c"wrapper->data_length() == kDataSize"
-        );
+        let wrapper = ZoneVectorWrapper::with_data(data_in_zone.byte_data());
+        ReadingScope::with_consumed_data(bytes_for_reading.p(), wrapper);
+        check_eq!(wrapper.data_length(), data_size, c"wrapper->data_length() == kDataSize");
         for i in 0..data_size {
-            let _cmp = cmp_eq_impl_u8_u8(
-                *vector::at_mut(&raw mut copied_buffer, i as usize),
-                (*ZoneVectorWrapper::arrow(&raw const wrapper)).get(i),
-            );
-            rt::check!(_cmp, v8_fatal, c"copied_buffer.at(i) == wrapper->get(i)");
+            check_eq!(*copied_buffer.at_mut(i as usize), wrapper.get(i), c"copied_buffer.at(i) == wrapper->get(i)");
         }
-        check_eq!(
-            BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::read_varint32(&raw mut bytes_for_reading),
-            1983,
-            c"bytes_for_reading.ReadVarint32() == 1983"
-        );
-        check_eq!(
-            BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::read_varint32(&raw mut bytes_for_reading),
-            i32::MAX,
-            c"bytes_for_reading.ReadVarint32() == 2147483647"
-        );
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::read_uint8(&raw mut bytes_for_reading),
-            4,
-        );
+        check_eq!(bytes_for_reading.read_varint32(), 1983, c"bytes_for_reading.ReadVarint32() == 1983");
+        check_eq!(bytes_for_reading.read_varint32(), i32::MAX, c"bytes_for_reading.ReadVarint32() == 2147483647");
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_uint8(), 4);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadUint8() == 4");
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::read_uint8(&raw mut bytes_for_reading),
-            255,
-        );
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_uint8(), 255);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadUint8() == 255");
-        check_eq!(
-            BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::read_varint32(&raw mut bytes_for_reading),
-            0,
-            c"bytes_for_reading.ReadVarint32() == 0"
-        );
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::read_uint8(&raw mut bytes_for_reading),
-            0,
-        );
+        check_eq!(bytes_for_reading.read_varint32(), 0, c"bytes_for_reading.ReadVarint32() == 0");
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_uint8(), 0);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadUint8() == 0");
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::read_uint8(&raw mut bytes_for_reading),
-            100,
-        );
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_uint8(), 100);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadUint8() == 100");
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::read_quarter(&raw mut bytes_for_reading),
-            3,
-        );
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_quarter(), 3);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadQuarter() == 3");
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::read_quarter(&raw mut bytes_for_reading),
-            0,
-        );
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_quarter(), 0);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadQuarter() == 0");
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::read_quarter(&raw mut bytes_for_reading),
-            2,
-        );
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_quarter(), 2);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadQuarter() == 2");
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::read_quarter(&raw mut bytes_for_reading),
-            1,
-        );
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_quarter(), 1);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadQuarter() == 1");
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::read_quarter(&raw mut bytes_for_reading),
-            0,
-        );
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_quarter(), 0);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadQuarter() == 0");
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::read_uint8(&raw mut bytes_for_reading),
-            50,
-        );
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_uint8(), 50);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadUint8() == 50");
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::read_quarter(&raw mut bytes_for_reading),
-            0,
-        );
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_quarter(), 0);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadQuarter() == 0");
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::read_quarter(&raw mut bytes_for_reading),
-            1,
-        );
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_quarter(), 1);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadQuarter() == 1");
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::read_quarter(&raw mut bytes_for_reading),
-            2,
-        );
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_quarter(), 2);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadQuarter() == 2");
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::read_quarter(&raw mut bytes_for_reading),
-            3,
-        );
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_quarter(), 3);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadQuarter() == 3");
-        check_eq!(
-            BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::read_varint32(&raw mut bytes_for_reading),
-            50,
-            c"bytes_for_reading.ReadVarint32() == 50"
-        );
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::read_quarter(&raw mut bytes_for_reading),
-            0,
-        );
+        check_eq!(bytes_for_reading.read_varint32(), 50, c"bytes_for_reading.ReadVarint32() == 50");
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_quarter(), 0);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadQuarter() == 0");
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::read_quarter(&raw mut bytes_for_reading),
-            1,
-        );
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_quarter(), 1);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadQuarter() == 1");
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::read_quarter(&raw mut bytes_for_reading),
-            2,
-        );
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_quarter(), 2);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadQuarter() == 2");
-        check_eq!(
-            BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::read_varint32(&raw mut bytes_for_reading),
-            0xff,
-            c"bytes_for_reading.ReadVarint32() == 0xff"
-        );
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::read_quarter(&raw mut bytes_for_reading),
-            2,
-        );
+        check_eq!(bytes_for_reading.read_varint32(), 0xff, c"bytes_for_reading.ReadVarint32() == 0xff");
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_quarter(), 2);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadQuarter() == 2");
         // We should have consumed all data at this point.
-        check!(
-            !BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::has_remaining_bytes(
-                &raw const bytes_for_reading,
-                1
-            ),
-            c"!bytes_for_reading.HasRemainingBytes(1)"
-        );
+        check!(!bytes_for_reading.has_remaining_bytes(1), c"!bytes_for_reading.HasRemainingBytes(1)");
         // Serialize as an OnHeapConsumedPreparseData, and read back data.
-        let data_on_heap =
-            DirectHandle::from_handle(PreparseDataBuilderByteData::copy_to_heap(&raw mut bytes, isolate, 0));
-        check_eq!(
-            PreparseData::data_length(data_on_heap.arrow().arrow().arrow()),
-            data_size,
-            c"data_on_heap->data_length() == kDataSize"
-        );
-        check_eq!(
-            PreparseData::children_length(data_on_heap.arrow().arrow().arrow()),
-            0,
-            c"data_on_heap->children_length() == 0"
-        );
+        let data_on_heap = <DirectHandle<PreparseData>>::from_handle(bytes.copy_to_heap(isolate, 0));
+        check_eq!(data_on_heap.data_length(), data_size, c"data_on_heap->data_length() == kDataSize");
+        check_eq!(data_on_heap.children_length(), 0, c"data_on_heap->children_length() == 0");
         let mut bytes_for_reading = BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::new();
-        ReadingScope::with_consumed_data(&raw mut bytes_for_reading, data_on_heap.deref());
+        ReadingScope::with_consumed_data(bytes_for_reading.p(), data_on_heap.deref());
         for i in 0..data_size {
-            let _cmp = cmp_eq_impl_u8_u8(
-                *vector::index_mut(&raw mut copied_buffer, i as usize),
-                PreparseData::get(data_on_heap.arrow().arrow().arrow(), i),
+            check_eq!(
+                *copied_buffer.index_mut(i as usize),
+                data_on_heap.get(i),
+                c"copied_buffer[i] == data_on_heap->get(i)"
             );
-            rt::check!(_cmp, v8_fatal, c"copied_buffer[i] == data_on_heap->get(i)");
         }
-        check_eq!(
-            BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::read_varint32(&raw mut bytes_for_reading),
-            1983,
-            c"bytes_for_reading.ReadVarint32() == 1983"
-        );
-        check_eq!(
-            BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::read_varint32(&raw mut bytes_for_reading),
-            i32::MAX,
-            c"bytes_for_reading.ReadVarint32() == 2147483647"
-        );
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::read_uint8(&raw mut bytes_for_reading),
-            4,
-        );
+        check_eq!(bytes_for_reading.read_varint32(), 1983, c"bytes_for_reading.ReadVarint32() == 1983");
+        check_eq!(bytes_for_reading.read_varint32(), i32::MAX, c"bytes_for_reading.ReadVarint32() == 2147483647");
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_uint8(), 4);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadUint8() == 4");
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::read_uint8(&raw mut bytes_for_reading),
-            255,
-        );
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_uint8(), 255);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadUint8() == 255");
-        check_eq!(
-            BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::read_varint32(&raw mut bytes_for_reading),
-            0,
-            c"bytes_for_reading.ReadVarint32() == 0"
-        );
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::read_uint8(&raw mut bytes_for_reading),
-            0,
-        );
+        check_eq!(bytes_for_reading.read_varint32(), 0, c"bytes_for_reading.ReadVarint32() == 0");
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_uint8(), 0);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadUint8() == 0");
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::read_uint8(&raw mut bytes_for_reading),
-            100,
-        );
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_uint8(), 100);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadUint8() == 100");
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::read_quarter(&raw mut bytes_for_reading),
-            3,
-        );
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_quarter(), 3);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadQuarter() == 3");
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::read_quarter(&raw mut bytes_for_reading),
-            0,
-        );
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_quarter(), 0);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadQuarter() == 0");
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::read_quarter(&raw mut bytes_for_reading),
-            2,
-        );
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_quarter(), 2);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadQuarter() == 2");
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::read_quarter(&raw mut bytes_for_reading),
-            1,
-        );
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_quarter(), 1);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadQuarter() == 1");
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::read_quarter(&raw mut bytes_for_reading),
-            0,
-        );
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_quarter(), 0);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadQuarter() == 0");
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::read_uint8(&raw mut bytes_for_reading),
-            50,
-        );
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_uint8(), 50);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadUint8() == 50");
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::read_quarter(&raw mut bytes_for_reading),
-            0,
-        );
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_quarter(), 0);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadQuarter() == 0");
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::read_quarter(&raw mut bytes_for_reading),
-            1,
-        );
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_quarter(), 1);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadQuarter() == 1");
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::read_quarter(&raw mut bytes_for_reading),
-            2,
-        );
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_quarter(), 2);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadQuarter() == 2");
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::read_quarter(&raw mut bytes_for_reading),
-            3,
-        );
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_quarter(), 3);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadQuarter() == 3");
-        check_eq!(
-            BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::read_varint32(&raw mut bytes_for_reading),
-            50,
-            c"bytes_for_reading.ReadVarint32() == 50"
-        );
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::read_quarter(&raw mut bytes_for_reading),
-            0,
-        );
+        check_eq!(bytes_for_reading.read_varint32(), 50, c"bytes_for_reading.ReadVarint32() == 50");
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_quarter(), 0);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadQuarter() == 0");
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::read_quarter(&raw mut bytes_for_reading),
-            1,
-        );
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_quarter(), 1);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadQuarter() == 1");
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::read_quarter(&raw mut bytes_for_reading),
-            2,
-        );
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_quarter(), 2);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadQuarter() == 2");
-        check_eq!(
-            BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::read_varint32(&raw mut bytes_for_reading),
-            0xff,
-            c"bytes_for_reading.ReadVarint32() == 0xff"
-        );
-        let _cmp = cmp_eq_impl_u8_3(
-            BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::read_quarter(&raw mut bytes_for_reading),
-            2,
-        );
+        check_eq!(bytes_for_reading.read_varint32(), 0xff, c"bytes_for_reading.ReadVarint32() == 0xff");
+        let _cmp = cmp_eq_impl_u8_3(bytes_for_reading.read_quarter(), 2);
         rt::check!(_cmp, v8_fatal, c"bytes_for_reading.ReadQuarter() == 2");
         // We should have consumed all data at this point.
         check!(!bytes_for_reading.has_remaining_bytes(1), c"!bytes_for_reading.HasRemainingBytes(1)");
     }
 }
 
-pub static PRE_PARSER_TEST_PRODUCING_AND_CONSUMING_BYTE_DATA_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static PRE_PARSER_TEST_PRODUCING_AND_CONSUMING_BYTE_DATA_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_pre_parser_test_producing_and_consuming_byte_data_test_test_info() {
-    *PRE_PARSER_TEST_PRODUCING_AND_CONSUMING_BYTE_DATA_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ProducingAndConsumingByteData".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 835)).0, get_type_id_pre_parser_test(), SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 835), SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 835), UniquePtrPreParserTestProducingAndConsumingByteDataTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPreParserTestProducingAndConsumingByteDataTest>(TestFactoryImpl::<PreParserTestProducingAndConsumingByteDataTest>::new_pre_parser_test_producing_and_consuming_byte_data_test())).0) as *mut TestFactoryBase)
+    *PRE_PARSER_TEST_PRODUCING_AND_CONSUMING_BYTE_DATA_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"PreParserTest".p(), rt::zeroed!(allocator<i8>))).0), c"ProducingAndConsumingByteData".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/preparser-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 835)).0), get_type_id_pre_parser_test(), SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".p(), 835), SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".p(), 835), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrPreParserTestProducingAndConsumingByteDataTest>(TestFactoryImpl::<PreParserTestProducingAndConsumingByteDataTest>::new_pre_parser_test_producing_and_consuming_byte_data_test())).0).release().cast())
     };
 }
 
 impl PreParserTestProducingAndConsumingByteDataTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        PreParserTest::construct(this as *mut PreParserTest);
-        *(this as *mut *const rt::Table) = rt::table!(PRE_PARSER_TEST_PRODUCING_AND_CONSUMING_BYTE_DATA_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        PreParserTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(PRE_PARSER_TEST_PRODUCING_AND_CONSUMING_BYTE_DATA_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { PreParserTest::destroy(this as *mut PreParserTest); }
+    pub unsafe fn destroy(&self) { PreParserTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2344,15 +1773,18 @@ pub static PRE_PARSER_TEST_PRODUCING_AND_CONSUMING_BYTE_DATA_TEST_VTABLE: rt::Co
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PreParserTestProducingAndConsumingByteDataTestVtable {
-        destroy: PreParserTestProducingAndConsumingByteDataTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PreParserTestProducingAndConsumingByteDataTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: PreParserTestProducingAndConsumingByteDataTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2362,8 +1794,10 @@ pub struct PreParserTestDefaultExpressionIsNotThisTest {
     pub base: PreParserTest,
 }
 
+rt::derives!(PreParserTestDefaultExpressionIsNotThisTest, base: PreParserTest);
+
 impl PreParserTestDefaultExpressionIsNotThisTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         check!(!PreParserExpression::default().is_this(), c"!PreParserExpression::Default().IsThis()");
         check!(PreParserExpression::this_().is_this(), c"PreParserExpression::This().IsThis()");
         check!(
@@ -2385,23 +1819,24 @@ impl PreParserTestDefaultExpressionIsNotThisTest {
     }
 }
 
-pub static PRE_PARSER_TEST_DEFAULT_EXPRESSION_IS_NOT_THIS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static PRE_PARSER_TEST_DEFAULT_EXPRESSION_IS_NOT_THIS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_pre_parser_test_default_expression_is_not_this_test_test_info() {
-    *PRE_PARSER_TEST_DEFAULT_EXPRESSION_IS_NOT_THIS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DefaultExpressionIsNotThis".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1010)).0, get_type_id_pre_parser_test(), SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 1010), SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(), 1010), UniquePtrPreParserTestDefaultExpressionIsNotThisTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPreParserTestDefaultExpressionIsNotThisTest>(TestFactoryImpl::<PreParserTestDefaultExpressionIsNotThisTest>::new_pre_parser_test_default_expression_is_not_this_test())).0) as *mut TestFactoryBase)
+    *PRE_PARSER_TEST_DEFAULT_EXPRESSION_IS_NOT_THIS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"PreParserTest".p(), rt::zeroed!(allocator<i8>))).0), c"DefaultExpressionIsNotThis".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/preparser-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 1010)).0), get_type_id_pre_parser_test(), SuiteApiResolver::<PreParserTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".p(), 1010), SuiteApiResolver::<PreParserTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/preparser-unittest.cc".p(), 1010), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrPreParserTestDefaultExpressionIsNotThisTest>(TestFactoryImpl::<PreParserTestDefaultExpressionIsNotThisTest>::new_pre_parser_test_default_expression_is_not_this_test())).0).release().cast())
     };
 }
 
 impl PreParserTestDefaultExpressionIsNotThisTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        PreParserTest::construct(this as *mut PreParserTest);
-        *(this as *mut *const rt::Table) = rt::table!(PRE_PARSER_TEST_DEFAULT_EXPRESSION_IS_NOT_THIS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        PreParserTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(PRE_PARSER_TEST_DEFAULT_EXPRESSION_IS_NOT_THIS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { PreParserTest::destroy(this as *mut PreParserTest); }
+    pub unsafe fn destroy(&self) { PreParserTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2421,14 +1856,17 @@ pub static PRE_PARSER_TEST_DEFAULT_EXPRESSION_IS_NOT_THIS_TEST_VTABLE: rt::Const
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PreParserTestDefaultExpressionIsNotThisTestVtable {
-        destroy: PreParserTestDefaultExpressionIsNotThisTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PreParserTestDefaultExpressionIsNotThisTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: PreParserTestDefaultExpressionIsNotThisTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

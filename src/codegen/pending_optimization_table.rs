@@ -9,11 +9,9 @@ use crate::src::common::globals::{AllocationType, MinimumCapacity};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::{LocalIsolate, MutexGuardIfOffThread};
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged, direct_handle_tagged_local_isolate, handle};
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
-use crate::src::heap::heap::Heap;
-use crate::src::objects::bytecode_array::{BytecodeArray, BytecodeWrapper};
+use crate::src::handles::handles::{
+    DirectHandle, Handle, Handle_2, direct_handle_tagged, direct_handle_tagged_local_isolate, handle,
+};
 use crate::src::objects::casting::cast;
 use crate::src::objects::hash_table::{HashTable, ObjectHashTable, ObjectHashTableBase, ObjectHashTableShape};
 use crate::src::objects::js_function::JSFunction;
@@ -22,6 +20,7 @@ use crate::src::objects::oddball_predicates::{is_the_hole_object, is_undefined_o
 use crate::src::objects::shared_function_info::{IsCompiledScope, SharedFunctionInfo};
 use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::roots::roots::ReadOnlyRoots;
+use rt::{Place as _, Ptr, Text as _};
 
 /// This class adds the functionality to properly test the optimized code. This
 /// is only for use in tests. All these functions should only be called when
@@ -40,16 +39,16 @@ impl ManualOptimizationTable {
     /// This also holds on to the bytecode strongly, preventing the bytecode from
     /// being flushed.
     pub unsafe fn mark_function_for_manual_optimization(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         function: DirectHandle<JSFunction>,
-        is_compiled_scope: *mut IsCompiledScope,
+        is_compiled_scope: Ptr<IsCompiledScope>,
     ) {
         // DCHECK(v8_flags.allow_natives_syntax);
-        rt::dcheck!((*is_compiled_scope).is_compiled());
+        rt::dcheck!(is_compiled_scope.is_compiled());
         // DCHECK(function->has_feedback_vector());
-        let shared_info = DirectHandle::with_object(JSFunction::shared(function.arrow().arrow().arrow()), isolate);
-        let mut table: Handle<ObjectHashTable> =
-            if is_undefined_object(Heap::functions_marked_for_manual_optimization(Isolate::heap_mut(isolate))) {
+        let shared_info = <DirectHandle<SharedFunctionInfo>>::with_object(function.shared(), isolate);
+        let mut table: Handle_2<ObjectHashTable> =
+            if is_undefined_object(isolate.heap_mut().functions_marked_for_manual_optimization()) {
                 HashTable::<ObjectHashTable, ObjectHashTableShape>::make(
                     isolate,
                     1,
@@ -57,9 +56,9 @@ impl ManualOptimizationTable {
                     MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
                 )
             } else {
-                handle::<ObjectHashTable, Tagged<ObjectHashTable>>(
+                handle::<_, Handle_2<ObjectHashTable>>(
                     cast::<ObjectHashTable, Object, _, Tagged<ObjectHashTable>>(
-                        Heap::functions_marked_for_manual_optimization(Isolate::heap_mut(isolate)),
+                        isolate.heap_mut().functions_marked_for_manual_optimization(),
                     ),
                     isolate,
                 )
@@ -74,43 +73,31 @@ impl ManualOptimizationTable {
             isolate,
             table,
             DirectHandle::from_direct_handle_shared_function_info(shared_info),
-            DirectHandle::<Object>::from_direct_handle_bytecode_wrapper(direct_handle_tagged::<
-                BytecodeWrapper,
-                Tagged<BytecodeWrapper>,
-            >(
-                BytecodeArray::wrapper(
-                    SharedFunctionInfo::get_bytecode_array_isolate(shared_info.arrow().arrow().arrow(), isolate)
-                        .arrow(),
-                ),
+            DirectHandle::<Object, Handle<Object>>::from_direct_handle_bytecode_wrapper(direct_handle_tagged(
+                shared_info.get_bytecode_array_isolate(isolate).wrapper(),
                 isolate,
             )),
         );
-        Heap::set_functions_marked_for_manual_optimization_2(
-            Isolate::heap_mut(isolate),
-            TaggedObject::from_tagged_impl(table.deref().base.base),
-        );
+        isolate
+            .heap_mut()
+            .set_functions_marked_for_manual_optimization_2(TaggedObject::from_tagged_impl(table.deref().base.base));
     }
 
     /// Returns true if mark_function_for_manual_optimization was called with this
     /// function.
-    pub unsafe fn is_marked_for_manual_optimization(isolate: *mut Isolate, function: Tagged<JSFunction>) -> bool {
+    pub unsafe fn is_marked_for_manual_optimization(isolate: Ptr<Isolate>, function: Tagged<JSFunction>) -> bool {
         // DCHECK(v8_flags.allow_natives_syntax);
-        let table = DirectHandle::<Object>::with_object_object(
-            Heap::functions_marked_for_manual_optimization(Isolate::heap_mut(isolate)),
+        let table = DirectHandle::<Object, Handle<Object>>::with_object_object(
+            isolate.heap_mut().functions_marked_for_manual_optimization(),
             isolate,
         );
-        let entry = DirectHandle::<Object>::with_object_object(
+        let entry = DirectHandle::<Object, Handle<Object>>::with_object_object(
             if is_undefined_object(table.deref_object()) {
                 TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).the_hole_value().base.base.base)
             } else {
-                ObjectHashTableBase::lookup(
-                    cast::<ObjectHashTable, Object, _, DirectHandle<ObjectHashTable>>(table).arrow().arrow().arrow()
-                        as *mut ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape>,
-                    DirectHandle::from_direct_handle_shared_function_info(direct_handle_tagged::<
-                        SharedFunctionInfo,
-                        Tagged<SharedFunctionInfo>,
-                    >(
-                        JSFunction::shared(function.arrow()),
+                cast::<ObjectHashTable, Object, _, DirectHandle<ObjectHashTable>>(table).lookup(
+                    DirectHandle::from_direct_handle_shared_function_info(direct_handle_tagged(
+                        function.shared(),
                         isolate,
                     )),
                 )
@@ -121,12 +108,12 @@ impl ManualOptimizationTable {
     }
 
     /// Mark a function to disable eager inlining for it in optimizing compilers.
-    pub unsafe fn mark_function_for_disabled_eager_inlining(isolate: *mut Isolate, function: DirectHandle<JSFunction>) {
+    pub unsafe fn mark_function_for_disabled_eager_inlining(isolate: Ptr<Isolate>, function: DirectHandle<JSFunction>) {
         // DCHECK(v8_flags.allow_natives_syntax);
-        let _guard = rt::scoped(MutexGuard::new(Isolate::shared_function_info_access(isolate)));
-        let shared_info = DirectHandle::with_object(JSFunction::shared(function.arrow().arrow().arrow()), isolate);
-        let mut table: Handle<ObjectHashTable> =
-            if is_undefined_object(Heap::functions_marked_for_disabled_eager_inlining(Isolate::heap_mut(isolate))) {
+        let _guard = rt::scoped(MutexGuard::new(isolate.shared_function_info_access()));
+        let shared_info = <DirectHandle<SharedFunctionInfo>>::with_object(function.shared(), isolate);
+        let mut table: Handle_2<ObjectHashTable> =
+            if is_undefined_object(isolate.heap_mut().functions_marked_for_disabled_eager_inlining()) {
                 HashTable::<ObjectHashTable, ObjectHashTableShape>::make(
                     isolate,
                     1,
@@ -134,9 +121,9 @@ impl ManualOptimizationTable {
                     MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
                 )
             } else {
-                handle::<ObjectHashTable, Tagged<ObjectHashTable>>(
+                handle::<_, Handle_2<ObjectHashTable>>(
                     cast::<ObjectHashTable, Object, _, Tagged<ObjectHashTable>>(
-                        Heap::functions_marked_for_disabled_eager_inlining(Isolate::heap_mut(isolate)),
+                        isolate.heap_mut().functions_marked_for_disabled_eager_inlining(),
                     ),
                     isolate,
                 )
@@ -145,41 +132,31 @@ impl ManualOptimizationTable {
             isolate,
             table,
             DirectHandle::from_direct_handle_shared_function_info(shared_info),
-            DirectHandle::from_handle_true(FactoryBase::<Factory>::true_value(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            )),
+            DirectHandle::from_handle_true(isolate.factory().true_value()),
         );
-        Heap::set_functions_marked_for_disabled_eager_inlining_2(
-            Isolate::heap_mut(isolate),
-            TaggedObject::from_tagged_impl(table.deref().base.base),
-        );
+        isolate.heap_mut().set_functions_marked_for_disabled_eager_inlining_2(TaggedObject::from_tagged_impl(
+            table.deref().base.base,
+        ));
     }
 
     /// Returns true if mark_function_for_disabled_eager_inlining was called with this
     /// function.
     pub unsafe fn is_marked_for_disabled_eager_inlining(
-        isolate: *mut LocalIsolate,
+        isolate: Ptr<LocalIsolate>,
         function: Tagged<SharedFunctionInfo>,
     ) -> bool {
         if !V8_FLAGS.allow_natives_syntax.to_value() {
             return false;
         }
-        rt::object!(
-            mutex_guard = MutexGuardIfOffThread::construct(LocalIsolate::shared_function_info_access(isolate), isolate)
-        );
-        let table = Heap::functions_marked_for_disabled_eager_inlining(Isolate::heap_mut(
-            LocalIsolate::get_main_thread_isolate_unsafe(isolate),
-        ));
+        rt::object!(mutex_guard = MutexGuardIfOffThread::construct(isolate.shared_function_info_access(), isolate));
+        let table = isolate.get_main_thread_isolate_unsafe().heap_mut().functions_marked_for_disabled_eager_inlining();
         if is_undefined_object(table) {
             return false;
         }
-        let entry = ObjectHashTableBase::lookup(
-            cast::<ObjectHashTable, Object, _, Tagged<ObjectHashTable>>(table).arrow()
-                as *mut ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape>,
-            DirectHandle::from_direct_handle_shared_function_info(direct_handle_tagged_local_isolate::<
-                SharedFunctionInfo,
-                Tagged<SharedFunctionInfo>,
-            >(function, isolate)),
+        let entry = cast::<ObjectHashTable, Object, _, Tagged<ObjectHashTable>>(table).lookup(
+            DirectHandle::from_direct_handle_shared_function_info(direct_handle_tagged_local_isolate(
+                function, isolate,
+            )),
         );
         !is_the_hole_object(entry)
     }

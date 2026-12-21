@@ -6,19 +6,18 @@
 
 use crate::lib::memory::allocator;
 use crate::lib::set::SetPositionTableEntry;
-use crate::lib::tree::{__tree_node, eq_tree_const_iterator};
+use crate::lib::tree::eq_tree_const_iterator;
 use crate::lib::vector::vector;
-use crate::src::base::logging::{check, check_gt, v8_fatal};
-use crate::src::base::small_map::Call;
-use crate::src::builtins::copies::src::base::logging::cmp_gt_impl;
+use crate::src::base::logging::{check, check_gt};
 use crate::src::codegen::source_position::ne;
 use crate::src::codegen::source_position_table::{
     FunctionEntryFilter, IterationFilter, PositionTableEntry, SourcePositionTableIterator,
 };
-use crate::src::handles::handles::Handle;
+use crate::src::handles::handles::Handle_2;
 use crate::src::interpreter::bytecode_array_iterator::BytecodeArrayIterator;
 use crate::src::interpreter::bytecodes::Bytecodes;
 use crate::src::objects::bytecode_array::BytecodeArray;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -49,8 +48,6 @@ impl PositionTableEntryComparer {
     pub unsafe fn type_score(self, entry: PositionTableEntry) -> i32 { if entry.is_statement { 1 } else { 0 } }
 }
 
-rt::forward!(PositionTableEntryComparer as Call<PositionTableEntry, PositionTableEntry>: call(this: Self, lhs: PositionTableEntry, rhs: PositionTableEntry) -> bool = Self::call);
-
 impl SourcePositionMatcher {
     ///
     /// The principles for comparing source positions in bytecode arrays
@@ -76,20 +73,20 @@ impl SourcePositionMatcher {
     ///
     /// 6. The relative ordering of source positions must be preserved.
     pub unsafe fn match_(
-        this: *mut Self,
-        original_bytecode: Handle<BytecodeArray>,
-        optimized_bytecode: Handle<BytecodeArray>,
+        &self,
+        original_bytecode: Handle_2<BytecodeArray>,
+        optimized_bytecode: Handle_2<BytecodeArray>,
     ) -> bool {
         rt::local!(
             original = SourcePositionTableIterator::construct(
-                BytecodeArray::source_position_table(original_bytecode.arrow().arrow()),
+                original_bytecode.source_position_table(),
                 IterationFilter::JavaScriptOnly,
                 FunctionEntryFilter::SkipFunctionEntry
             )
         );
         rt::local!(
             optimized = SourcePositionTableIterator::construct(
-                BytecodeArray::source_position_table(optimized_bytecode.arrow().arrow()),
+                optimized_bytecode.source_position_table(),
                 IterationFilter::JavaScriptOnly,
                 FunctionEntryFilter::SkipFunctionEntry
             )
@@ -101,57 +98,47 @@ impl SourcePositionMatcher {
         rt::scoped!(vector<PositionTableEntry, allocator<PositionTableEntry>>, original_expression_entries = vector::<PositionTableEntry, allocator<PositionTableEntry>>::new());
         rt::scoped!(vector<PositionTableEntry, allocator<PositionTableEntry>>, optimized_expression_entries = vector::<PositionTableEntry, allocator<PositionTableEntry>>::new());
         loop {
-            Self::move_to_next_statement(this, original, &raw mut original_expression_entries);
-            Self::move_to_next_statement(this, optimized, &raw mut optimized_expression_entries);
-            if SourcePositionTableIterator::done(original) && SourcePositionTableIterator::done(optimized) {
+            self.move_to_next_statement(original, original_expression_entries.p());
+            self.move_to_next_statement(optimized, optimized_expression_entries.p());
+            if original.done() && optimized.done() {
                 return true;
-            } else if SourcePositionTableIterator::done(original) {
+            } else if original.done() {
                 return false;
-            } else if SourcePositionTableIterator::done(optimized) {
+            } else if optimized.done() {
                 return false;
             }
-            if Self::has_new_expression_positions_in_optimized(
-                this,
-                &raw const original_expression_entries,
-                &raw const optimized_expression_entries,
+            if self.has_new_expression_positions_in_optimized(
+                original_expression_entries.p(),
+                optimized_expression_entries.p(),
             ) {
                 return false;
             }
-            Self::strip_unneeded_expression_positions(
-                this,
+            self.strip_unneeded_expression_positions(
                 original_bytecode,
-                &raw mut original_expression_entries,
-                SourcePositionTableIterator::code_offset(original),
+                original_expression_entries.p(),
+                original.code_offset(),
             );
-            Self::strip_unneeded_expression_positions(
-                this,
+            self.strip_unneeded_expression_positions(
                 optimized_bytecode,
-                &raw mut optimized_expression_entries,
-                SourcePositionTableIterator::code_offset(optimized),
+                optimized_expression_entries.p(),
+                optimized.code_offset(),
             );
-            if !Self::compare_expression_positions(
-                this,
-                &raw const original_expression_entries,
-                &raw const optimized_expression_entries,
-            ) {
+            if !self.compare_expression_positions(original_expression_entries.p(), optimized_expression_entries.p()) {
                 // Message logged in compare_expression_positions().
                 return false;
             }
             // Check original and optimized have matching source positions.
-            if ne(
-                SourcePositionTableIterator::source_position(original),
-                SourcePositionTableIterator::source_position(optimized),
-            ) {
+            if ne(original.source_position(), optimized.source_position()) {
                 return false;
             }
-            if SourcePositionTableIterator::code_offset(original) < last_original_bytecode_offset {
+            if original.code_offset() < last_original_bytecode_offset {
                 return false;
             }
-            last_original_bytecode_offset = SourcePositionTableIterator::code_offset(original);
-            if SourcePositionTableIterator::code_offset(optimized) < last_optimized_bytecode_offset {
+            last_original_bytecode_offset = original.code_offset();
+            if optimized.code_offset() < last_optimized_bytecode_offset {
                 return false;
             }
-            last_optimized_bytecode_offset = SourcePositionTableIterator::code_offset(optimized);
+            last_optimized_bytecode_offset = optimized.code_offset();
             // TODO(oth): Can we compare statement positions are semantically
             // equivalent? e.g. before a bytecode that has debugger observable
             // effects. This is likely non-trivial.
@@ -159,28 +146,20 @@ impl SourcePositionMatcher {
     }
 
     pub unsafe fn has_new_expression_positions_in_optimized(
-        this: *mut Self,
-        original_positions: *const vector<PositionTableEntry, allocator<PositionTableEntry>>,
-        optimized_positions: *const vector<PositionTableEntry, allocator<PositionTableEntry>>,
+        &self,
+        original_positions: Ptr<vector<PositionTableEntry, allocator<PositionTableEntry>>>,
+        optimized_positions: Ptr<vector<PositionTableEntry, allocator<PositionTableEntry>>>,
     ) -> bool {
         rt::object!(
             original_set = SetPositionTableEntry::construct_with_position_table_entry(
-                vector::begin(original_positions),
-                vector::end(original_positions),
+                original_positions.begin(),
+                original_positions.end(),
                 rt::zeroed!(PositionTableEntryComparer)
             )
         );
         let mut retval = false;
-        for optimized_position in
-            rt::values(vector::begin(optimized_positions).__i, vector::end(optimized_positions).__i)
-        {
-            if eq_tree_const_iterator(
-                SetPositionTableEntry::find_mut::<__tree_node<PositionTableEntry, PositionTableEntry>, (), ()>(
-                    original_set,
-                    &raw const optimized_position,
-                ),
-                SetPositionTableEntry::end_mut(original_set),
-            ) {
+        for optimized_position in rt::values(optimized_positions.begin().__i, optimized_positions.end().__i) {
+            if eq_tree_const_iterator(original_set.find_mut(optimized_position.p()), original_set.end_mut()) {
                 retval = true;
             }
         }
@@ -188,21 +167,20 @@ impl SourcePositionMatcher {
     }
 
     pub unsafe fn compare_expression_positions(
-        this: *mut Self,
-        original_positions: *const vector<PositionTableEntry, allocator<PositionTableEntry>>,
-        optimized_positions: *const vector<PositionTableEntry, allocator<PositionTableEntry>>,
+        &self,
+        original_positions: Ptr<vector<PositionTableEntry, allocator<PositionTableEntry>>>,
+        optimized_positions: Ptr<vector<PositionTableEntry, allocator<PositionTableEntry>>>,
     ) -> bool {
-        if vector::size(original_positions) != vector::size(optimized_positions) {
+        if original_positions.size() != optimized_positions.size() {
             return false;
         }
-        if vector::size(original_positions) == 0 {
+        if original_positions.size() == 0 {
             return true;
         }
-        for i in 0..vector::size(original_positions) {
-            let original = *vector::at(original_positions, i);
-            let optimized = *vector::at(original_positions, i);
-            let _cmp = cmp_gt_impl(original.source_position, 0);
-            rt::check!(_cmp, v8_fatal, c"original.source_position > 0");
+        for i in 0..original_positions.size() {
+            let original = *original_positions.at(i);
+            let optimized = *original_positions.at(i);
+            check_gt!(original.source_position, 0, c"original.source_position > 0");
             if original.is_statement
                 || optimized.is_statement
                 || original.source_position != optimized.source_position
@@ -215,63 +193,54 @@ impl SourcePositionMatcher {
     }
 
     pub unsafe fn strip_unneeded_expression_positions(
-        this: *mut Self,
-        bytecode_array: Handle<BytecodeArray>,
-        expression_positions: *mut vector<PositionTableEntry, allocator<PositionTableEntry>>,
+        &self,
+        bytecode_array: Handle_2<BytecodeArray>,
+        expression_positions: Ptr<vector<PositionTableEntry, allocator<PositionTableEntry>>>,
         next_statement_bytecode_offset: i32,
     ) {
         let mut j: usize = 0;
         let mut i: usize = 0;
-        while i < vector::size(expression_positions) {
+        while i < expression_positions.size() {
             check!(
-                (*vector::at_mut(expression_positions, i)).source_position > 0
-                    && !(*vector::at_mut(expression_positions, i)).is_statement,
+                expression_positions.at_mut(i).source_position > 0 && !expression_positions.at_mut(i).is_statement,
                 c"expression_positions->at(i).source_position > 0 && !expression_positions->at(i).is_statement"
             );
-            let bytecode_end: i32 = if i == vector::size(expression_positions).wrapping_sub(1) {
+            let bytecode_end: i32 = if i == expression_positions.size().wrapping_sub(1) {
                 next_statement_bytecode_offset
             } else {
-                (*vector::at_mut(expression_positions, i + 1)).code_offset
+                expression_positions.at_mut(i + 1).code_offset
             };
-            if Self::expression_position_is_needed(
-                this,
+            if self.expression_position_is_needed(
                 bytecode_array,
-                (*vector::at_mut(expression_positions, i)).code_offset,
+                expression_positions.at_mut(i).code_offset,
                 bytecode_end,
             ) {
-                PositionTableEntry::assign(
-                    vector::at_mut(expression_positions, j),
-                    vector::at_mut(expression_positions, i),
-                );
+                expression_positions.at_mut(j).assign(expression_positions.at_mut(i));
                 j = j.wrapping_add(1);
             }
             i += 1;
         }
-        vector::resize(expression_positions, j);
+        expression_positions.resize(j);
     }
 
-    pub unsafe fn advance_bytecode_iterator(
-        this: *mut Self,
-        iterator: *mut BytecodeArrayIterator,
-        bytecode_offset: i32,
-    ) {
-        while BytecodeArrayIterator::current_offset(iterator) != bytecode_offset {
-            BytecodeArrayIterator::advance(iterator);
+    pub unsafe fn advance_bytecode_iterator(&self, iterator: Ptr<BytecodeArrayIterator>, bytecode_offset: i32) {
+        while iterator.current_offset() != bytecode_offset {
+            iterator.advance();
         }
     }
 
     pub unsafe fn expression_position_is_needed(
-        this: *mut Self,
-        bytecode_array: Handle<BytecodeArray>,
+        &self,
+        bytecode_array: Handle_2<BytecodeArray>,
         start_offset: i32,
         end_offset: i32,
     ) -> bool {
         check_gt!(end_offset, start_offset, c"end_offset > start_offset");
         rt::object!(iterator = BytecodeArrayIterator::construct(bytecode_array, 0));
-        Self::advance_bytecode_iterator(this, iterator, start_offset);
-        while BytecodeArrayIterator::current_offset(iterator) != end_offset {
-            if Bytecodes::is_without_external_side_effects(BytecodeArrayIterator::current_bytecode(iterator)) {
-                BytecodeArrayIterator::advance(iterator);
+        self.advance_bytecode_iterator(iterator, start_offset);
+        while iterator.current_offset() != end_offset {
+            if Bytecodes::is_without_external_side_effects(iterator.current_bytecode()) {
+                iterator.advance();
             } else {
                 // Bytecode could throw so need an expression position.
                 return true;
@@ -281,26 +250,23 @@ impl SourcePositionMatcher {
     }
 
     pub unsafe fn move_to_next_statement(
-        this: *mut Self,
-        iterator: *mut SourcePositionTableIterator,
-        positions: *mut vector<PositionTableEntry, allocator<PositionTableEntry>>,
+        &self,
+        iterator: Ptr<SourcePositionTableIterator>,
+        positions: Ptr<vector<PositionTableEntry, allocator<PositionTableEntry>>>,
     ) {
-        SourcePositionTableIterator::advance(iterator);
-        vector::clear(positions);
-        while !SourcePositionTableIterator::done(iterator) {
-            if SourcePositionTableIterator::is_statement(iterator) {
+        iterator.advance();
+        positions.clear();
+        while !iterator.done() {
+            if iterator.is_statement() {
                 break;
             }
-            vector::push_back(
-                positions,
-                PositionTableEntry::with_offset(
-                    SourcePositionTableIterator::code_offset(iterator),
-                    SourcePositionTableIterator::source_position(iterator).raw(),
-                    SourcePositionTableIterator::is_statement(iterator),
-                    true,
-                ),
-            );
-            SourcePositionTableIterator::advance(iterator);
+            positions.push_back_move(PositionTableEntry::with_offset(
+                iterator.code_offset(),
+                iterator.source_position().raw(),
+                iterator.is_statement(),
+                true,
+            ));
+            iterator.advance();
         }
     }
 }

@@ -13,38 +13,37 @@ impl VirtualMemory {
     /// aligned per |alignment| rounded up to the |page_allocator|'s allocate page
     /// size. The |size| is aligned with |page_allocator|'s commit page size.
     pub unsafe fn construct_with_size(
-        this: *mut Self,
-        page_allocator: *mut PageAllocator,
+        &self,
+        page_allocator: Ptr<PageAllocator>,
         size: usize,
         alignment: usize,
-        hint: *mut rt::c_void,
+        hint: Ptr<rt::c_void>,
     ) {
-        (*this).page_allocator = page_allocator;
-        (*this).start = ptr::null_mut();
-        (*this).size = 0;
-        let page_size: usize = ((**((*this).page_allocator as *const *const PageAllocatorVtable)).allocate_page_size)(
-            (*this).page_allocator,
-        );
-        (*this).start = ((**(page_allocator as *const *const PageAllocatorVtable)).allocate_pages)(
-            page_allocator,
-            hint,
+        self.m().page_allocator = page_allocator;
+        self.m().start = Ptr::null();
+        self.m().size = 0;
+        let page_size: usize =
+            ((*self.page_allocator.cast::<Ptr<PageAllocatorVtable>>()).allocate_page_size)(self.page_allocator.raw());
+        self.m().start = Ptr::new(((*page_allocator.cast::<Ptr<PageAllocatorVtable>>()).allocate_pages)(
+            page_allocator.raw(),
+            hint.raw(),
             round_up_usize(size, page_size as isize),
             round_up_usize(alignment, page_size as isize),
             PageAllocatorPermission::NoAccess as u32,
-        );
-        if !(*this).start.is_null() {
-            (*this).size = round_up_usize(size, page_size as isize);
+        ));
+        if !self.start.is_null() {
+            self.m().size = round_up_usize(size, page_size as isize);
         }
     }
 
     /// Releases the reserved memory, if any, controlled by this VirtualMemory
     /// object.
-    pub unsafe fn destroy(this: *mut Self) {
-        if Self::is_reserved(this) {
-            ((**((*this).page_allocator as *const *const PageAllocatorVtable)).free_pages)(
-                (*this).page_allocator,
-                (*this).start,
-                (*this).size,
+    pub unsafe fn destroy(&self) {
+        if self.is_reserved() {
+            ((*self.page_allocator.cast::<Ptr<PageAllocatorVtable>>()).free_pages)(
+                self.page_allocator.raw(),
+                self.start.raw(),
+                self.size,
             );
         }
     }

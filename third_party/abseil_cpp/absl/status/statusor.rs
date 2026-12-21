@@ -53,8 +53,7 @@
 use crate::imports::{dispose_36, internal_log_function, str_cat};
 use crate::include::v8_maybe::NewWithZone;
 use crate::lib::absl::base::call_once::{call_once_once_flag, once_flag};
-use crate::lib::absl::base::internal::atomic_hook::AtomicHook;
-use crate::lib::absl::base::log_severity::{LogSeverity, log_severity};
+use crate::lib::absl::base::log_severity::log_severity;
 use crate::lib::absl::strings::str_cat::AlphaNum;
 use crate::lib::absl::types::source_location::{PrivateTag, SourceLocation};
 use crate::lib::exception::exception;
@@ -62,29 +61,48 @@ use crate::lib::list::list;
 use crate::lib::memory::allocator;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::lib::tuple::{TupleListList, tuple_4};
+use crate::lib::tuple::{
+    ConstructMoveUsize, NewMoveUsize, TupleImplUsize_2, TupleList, TupleListList, __tuple_impl_3, tuple, tuple_4,
+};
 use crate::lib::utility::{IN_PLACE, in_place_t};
 use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::{Helper, StatusOrData, StatusOrData_2};
 use crate::third_party::abseil_cpp::absl::status::status::{Status, internal_error, ok_status, status_to_string_mode};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::Ok;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplCorpusType;
+use rt::{Place as _, Ptr, Text as _};
 use std::ptr;
 use std::marker::PhantomData;
 #[cfg(feature = "unittests")]
-use crate::lib::variant::VariantVariant;
+use crate::lib::tuple::{
+    TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
+    TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2, TupleU8ListU8,
+};
+#[cfg(feature = "unittests")]
+use crate::lib::variant::{VariantElementOfImplCorpusType, VariantVariant};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::lib::tuple::{
-    TupleElementOfImplCorpusTypeVariant, TupleElementOfImplCorpusTypeVariantVariant, TupleStringBasicStringCopyableAny,
+    TupleCopyableAny, TupleCopyableAnyCopyableAny, TupleElementOfImplCorpusTypeCopyableAny,
+    TupleElementOfImplCorpusTypeVariant, TupleElementOfImplCorpusTypeVariantVariant, TupleI32VectorI32,
+    TupleStringBasicStringCopyableAny, TupleStringBasicStringI8, TupleStringBasicStringString, TupleU8Tuple,
+    TupleVariant,
 };
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::configuration::Configuration;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::ConstructWithValue;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::ASTNode;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::tuple::TupleList;
+use crate::lib::tuple::TupleTuple;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::variant::{
-    UnionElementOfImplCorpusTypeI32, UnionElementOfImplCorpusTypeU32, UnionFlag, UnionI8, __traits, variant_2,
+    DestroyClosure, GenericConstructClosure, New, UnionElementOfImplCorpusTypeI32, UnionElementOfImplCorpusTypeU32,
+    UnionFlag, UnionI8, VisitAlt, VisitAltAt, VisitationBase, __copy_constructor, __dtor, __move_constructor,
+    __traits_2, variant, variant_3,
 };
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
@@ -115,13 +133,15 @@ pub struct BadStatusOrAccess {
     pub what: string,
 }
 
+rt::derives!(BadStatusOrAccess, base: exception);
+
 impl BadStatusOrAccess {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(BAD_STATUS_OR_ACCESS_VTABLE);
-        string::destroy(&raw mut (*this).what);
-        Status::destroy(&raw mut (*this).status);
-        dispose_36(this as *mut exception);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(BAD_STATUS_OR_ACCESS_VTABLE));
+        self.what.destroy();
+        self.status.destroy();
+        dispose_36(self.p().raw() as *mut exception);
     }
 }
 
@@ -133,14 +153,12 @@ pub struct BadStatusOrAccessVtable {
     pub what: unsafe extern "C" fn(*const BadStatusOrAccess) -> *const i8,
 }
 
-unsafe extern "C" fn bad_status_or_access_vtable_destroy(p0: *mut BadStatusOrAccess) { BadStatusOrAccess::destroy(p0) }
+unsafe extern "C" fn bad_status_or_access_vtable_destroy(p0: *mut BadStatusOrAccess) { (*p0).destroy() }
 unsafe extern "C" fn bad_status_or_access_vtable_delete(p0: *mut BadStatusOrAccess) {
-    BadStatusOrAccess::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
-unsafe extern "C" fn bad_status_or_access_vtable_what(p0: *const BadStatusOrAccess) -> *const i8 {
-    BadStatusOrAccess::what(p0)
-}
+unsafe extern "C" fn bad_status_or_access_vtable_what(p0: *const BadStatusOrAccess) -> *const i8 { (*p0).what().raw() }
 pub static BAD_STATUS_OR_ACCESS_VTABLE: rt::Const<(rt::VTable<BadStatusOrAccessVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -152,8 +170,8 @@ pub static BAD_STATUS_OR_ACCESS_VTABLE: rt::Const<(rt::VTable<BadStatusOrAccessV
         },
     },));
 
-pub trait Destroy: Sized {
-    unsafe fn destroy(this: *mut Self);
+pub trait Destroy<T>: Sized {
+    unsafe fn destroy(&self);
 }
 
 /// absl::StatusOr<T>
@@ -232,19 +250,44 @@ pub struct StatusOr<T, U = StatusOrData<T>> {
     pub _of: PhantomData<T>,
 }
 
+rt::derives!([T: Copy, U: Copy] StatusOr<T, U>, base: U);
+
 impl<T: Copy> StatusOr<T> {
     #[inline]
-    pub unsafe fn destroy_2(this: *mut Self) { StatusOrData::destroy(this as *mut StatusOrData<T>); }
+    pub unsafe fn destroy<U: Copy>(&self)
+    where
+        StatusOrData<T>: Destroy<U>,
+    {
+        <StatusOrData<T> as Destroy<U>>::destroy(self);
+    }
 
     #[inline]
-    pub unsafe fn construct<U: Copy>(this: *mut Self, other: *mut StatusOr<U>)
+    pub unsafe fn construct<U: Copy>(&self, other: Ptr<StatusOr<U>>)
     where
-        StatusOrData<T>: ConstructWithOther<U>,
+        StatusOrData<T>: Construct<U>,
     {
-        <StatusOrData<T> as ConstructWithOther<U>>::construct(
-            this as *mut StatusOrData<T>,
-            other as *mut StatusOrData<U>,
-        );
+        <StatusOrData<T> as Construct<U>>::construct(self, other.cast());
+    }
+
+    /// Constructs a new `absl::StatusOr<T>` with a non-ok status. After calling
+    /// this constructor, `this->ok()` will be `false` and calls to `value()` will
+    /// crash, or produce an exception if exceptions are enabled.
+    ///
+    /// The constructor also takes any type `U` that is convertible to
+    /// `absl::Status`. This constructor is explicit if an only if `U` is not of
+    /// type `absl::Status` and the conversion from `U` to `Status` is explicit.
+    ///
+    /// REQUIRES: !Status(std::forward<U>(v)).ok(). This requirement is DCHECKed.
+    /// In optimized builds, passing absl::ok_status() here will have the effect
+    /// of passing absl::StatusCode::INTERNAL as a fallback.
+    #[inline]
+    pub unsafe fn construct_from_status(&self, v: Ptr<Status>) {
+        StatusOrData::<T>::construct_from_status_status(self, v);
+    }
+
+    #[inline]
+    pub unsafe fn construct_from_status_const(&self, v: Ptr<Status>) {
+        StatusOrData::<T>::construct_from_status(self, v);
     }
 
     /// Constructs the inner value `T` in-place using the provided args, using the
@@ -255,20 +298,23 @@ impl<T: Copy> StatusOr<T> {
     /// ambiguity, this constructor is disabled if `U` is a `StatusOr<J>`, where
     /// `J` is convertible to `T`.
     #[inline]
-    pub unsafe fn construct_from_value_3(this: *mut Self, u: T) { Self::construct_in_place_t_3(this, IN_PLACE, u); }
-
-    #[inline]
-    pub unsafe fn construct_from_value(this: *mut Self, u: *mut T)
+    pub unsafe fn construct_from_value_2(&self, u: Ptr<T>)
     where
-        T: NewWithZone<*mut T, (), false, (), (), false>,
+        Self: ConstructInPlaceT<T>,
     {
-        Self::construct_in_place_t::<*mut T>(this, IN_PLACE, u);
+        <Self as ConstructInPlaceT<T>>::construct(self, IN_PLACE, u);
     }
 
     #[inline]
-    pub unsafe fn construct_from_value_move(this: *mut Self, u: *mut T) {
-        Self::construct_in_place_t_move(this, IN_PLACE, u);
+    pub unsafe fn construct_from_value(&self, u: Ptr<T>)
+    where
+        T: NewWithZone<Ptr<T>, false, (), (), (), false>,
+    {
+        self.construct_in_place_t_2::<Ptr<T>>(IN_PLACE, u);
     }
+
+    #[inline]
+    pub unsafe fn construct_from_value_4(&self, u: Ptr<T>) { self.construct_in_place_t_move(IN_PLACE, u); }
 
     /// StatusOr<T>::ok()
     ///
@@ -285,92 +331,56 @@ impl<T: Copy> StatusOr<T> {
     ///    // Handle error
     /// }
     #[inline]
-    pub unsafe fn ok(this: *const Self) -> bool { Status::ok(&raw const (*this).base.status) }
+    pub unsafe fn ok(&self) -> bool { self.status.ok() }
 
     /// Constructs the inner value `T` in-place using the provided args, using the
     /// `T(args...)` constructor.
-    pub unsafe fn construct_in_place_t_3(this: *mut Self, p1: in_place_t, args: T) {
-        StatusOrData::construct_in_place_t_2(this as *mut StatusOrData<T>, IN_PLACE, args);
+    pub unsafe fn construct_in_place_t(&self, p1: in_place_t, args: T) {
+        StatusOrData::<T>::construct_in_place_t(self, IN_PLACE, args);
     }
 
-    pub unsafe fn construct_in_place_t<U: Copy>(this: *mut Self, p1: in_place_t, args: U)
+    pub unsafe fn construct_in_place_t_2<U: Copy>(&self, p1: in_place_t, args: U)
     where
-        T: NewWithZone<U, (), false, (), (), false>,
+        T: NewWithZone<U, false, (), (), (), false>,
     {
-        StatusOrData::<T>::construct_in_place_t_3::<U>(this as *mut StatusOrData<T>, IN_PLACE, args);
+        StatusOrData::<T>::construct_in_place_t_2::<U>(self, IN_PLACE, args);
     }
 
-    pub unsafe fn construct_in_place_t_move(this: *mut Self, p1: in_place_t, args: *mut T) {
-        StatusOrData::construct_in_place_t_move(this as *mut StatusOrData<T>, IN_PLACE, args);
+    pub unsafe fn construct_in_place_t_move(&self, p1: in_place_t, args: Ptr<T>) {
+        StatusOrData::<T>::construct_in_place_t_move(self, IN_PLACE, args);
     }
 
-    pub unsafe fn status(this: *const Self) -> *const Status { &raw const (*this).base.status }
+    pub unsafe fn status(&self) -> Ptr<Status> { self.status.p() }
 
-    pub unsafe fn status_move(ret: *mut Status, this: *mut Self) {
-        if Self::ok(this) {
+    pub unsafe fn status_move(&self, ret: Ptr<Status>) {
+        if self.ok() {
             ok_status(ret);
         } else {
-            *ret = Status::new_move(&raw mut (*this).base.status);
+            *ret.m() = Status::new_move(self.status.p());
         }
     }
 }
 
-impl<T: Copy, U: Copy> StatusOr<T, U> {
+impl<T: Copy> StatusOr<T, StatusOrData_2<T>> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self)
-    where
-        U: Destroy,
-    {
-        <U as Destroy>::destroy(this as *mut U);
-    }
-
-    /// Constructs a new `absl::StatusOr<T>` with a non-ok status. After calling
-    /// this constructor, `this->ok()` will be `false` and calls to `value()` will
-    /// crash, or produce an exception if exceptions are enabled.
-    ///
-    /// The constructor also takes any type `U` that is convertible to
-    /// `absl::Status`. This constructor is explicit if an only if `U` is not of
-    /// type `absl::Status` and the conversion from `U` to `Status` is explicit.
-    ///
-    /// REQUIRES: !Status(std::forward<U>(v)).ok(). This requirement is DCHECKed.
-    /// In optimized builds, passing absl::ok_status() here will have the effect
-    /// of passing absl::StatusCode::INTERNAL as a fallback.
-    #[inline]
-    pub unsafe fn construct_from_status(this: *mut Self, v: *mut Status)
-    where
-        U: Construct<*mut Status>,
-    {
-        <U as Construct<*mut Status>>::construct(this as *mut U, v);
-    }
+    pub unsafe fn destroy(&self) { StatusOrData_2::<T>::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct_from_status_status(this: *mut Self, v: *const Status)
-    where
-        U: Construct<*const Status>,
-    {
-        <U as Construct<*const Status>>::construct(this as *mut U, v);
-    }
+    pub unsafe fn construct_from_status(&self, v: Ptr<Status>) { StatusOrData_2::<T>::construct(self, v); }
 
     #[inline]
-    pub unsafe fn construct_from_value_2<U_2: Copy, V: Copy>(this: *mut Self, u: V)
-    where
-        U: ConstructInPlaceT<V, U_2>,
-    {
-        Self::construct_in_place_t_2::<U_2, V>(this, IN_PLACE, u);
+    pub unsafe fn ok(&self) -> bool { self.status.ok() }
+
+    pub unsafe fn construct_in_place_t(&self, p1: in_place_t, args: T) {
+        StatusOrData_2::<T>::construct_in_place_t(self, IN_PLACE, args);
     }
 
-    pub unsafe fn construct_in_place_t_2<Args0: Copy, V: Copy>(this: *mut Self, p1: in_place_t, args: V)
-    where
-        U: ConstructInPlaceT<V, Args0>,
-    {
-        <U as ConstructInPlaceT<V, Args0>>::construct(this as *mut U, IN_PLACE, args);
-    }
-}
-
-impl<T: Copy> StatusOr<list<T, allocator<T>>> {
-    #[inline]
-    pub unsafe fn destroy_3(this: *mut Self) {
-        StatusOrData::destroy_3(this as *mut StatusOrData<list<T, allocator<T>>>);
+    pub unsafe fn status_move(&self, ret: Ptr<Status>) {
+        if self.ok() {
+            ok_status(ret);
+        } else {
+            *ret.m() = Status::new_move(self.status.p());
+        }
     }
 }
 
@@ -406,105 +416,285 @@ pub type StatusOrTuple = StatusOr<
 pub type StatusOrVariant = StatusOr<TupleList<list<VariantVariant, allocator<VariantVariant>>>>;
 
 #[cfg(feature = "unittests")]
-pub type StatusOrI8 = StatusOr<variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>>;
+pub type StatusOrI8 = StatusOr<variant_3<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>;
 
 #[cfg(feature = "unittests")]
 pub type StatusOrElementOfImplCorpusTypeVariantI32 =
-    StatusOr<variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
+    StatusOr<variant_3<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
 
 #[cfg(feature = "unittests")]
 pub type StatusOrElementOfImplCorpusTypeVariantU32 =
-    StatusOr<variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>;
+    StatusOr<variant_3<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>;
 
 #[cfg(feature = "unittests")]
-pub type StatusOrFlag = StatusOr<variant_2<__traits<Flag, Flag>, UnionFlag>>;
+pub type StatusOrFlag = StatusOr<variant_3<__traits_2<Flag, Flag>, UnionFlag>>;
 
-impl<T: Copy> StatusOr<T, StatusOrData_2<T>> {
+impl<T: Copy, U: Copy> StatusOr<T, U> {
     #[inline]
-    pub unsafe fn ok(this: *const Self) -> bool { Status::ok(&raw const (*this).base.status) }
-
-    pub unsafe fn status_move(ret: *mut Status, this: *mut Self) {
-        if Self::ok(this) {
-            ok_status(ret);
-        } else {
-            *ret = Status::new_move(&raw mut (*this).base.status);
-        }
+    pub unsafe fn construct_from_value_3(&self, u: T)
+    where
+        Self: ConstructInPlaceTDuration<T, T>,
+    {
+        <Self as ConstructInPlaceTDuration<T, T>>::construct(self, IN_PLACE, u);
     }
 }
 
-pub trait ConstructWithOther<U>: Sized {
-    unsafe fn construct(this: *mut Self, other: *mut StatusOrData<U>);
+pub trait Construct<U>: Sized {
+    unsafe fn construct(&self, other: Ptr<StatusOrData<U>>);
 }
 
-pub trait Construct<T>: Sized {
-    unsafe fn construct(this: *mut Self, v: T);
+#[cfg(feature = "unittests")]
+impl<T: Copy> ConstructWithValue for StatusOr<T, StatusOrData_2<T>> {
+    #[inline(always)]
+    unsafe fn construct(&self, v: Ptr<Status>) { StatusOr::<T, StatusOrData_2<T>>::construct_from_status(self, v) }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy> ConstructWithValue for StatusOr<T> {
+    #[inline(always)]
+    unsafe fn construct(&self, v: Ptr<Status>) { <StatusOr<T>>::construct_from_status_const(self, v) }
+}
+
+pub trait ConstructInPlaceTDuration<T, Args0>: Sized {
+    unsafe fn construct(&self, p1: in_place_t, args: T);
+}
+
+pub trait ConstructInPlaceT<T>: Sized {
+    unsafe fn construct(&self, p1: in_place_t, args: Ptr<T>);
 }
 
 impl<T: Copy> Ok for StatusOr<T> {
     #[inline(always)]
-    unsafe fn ok(this: *const Self) -> bool { <StatusOr<T>>::ok(this) }
+    unsafe fn ok(&self) -> bool { <StatusOr<T>>::ok(self) }
 }
 
 impl<T: Copy> Ok for StatusOr<T, StatusOrData_2<T>> {
     #[inline(always)]
-    unsafe fn ok(this: *const Self) -> bool { StatusOr::<T, StatusOrData_2<T>>::ok(this) }
+    unsafe fn ok(&self) -> bool { StatusOr::<T, StatusOrData_2<T>>::ok(self) }
 }
 
-pub trait ConstructInPlaceT<T, Args0>: Sized {
-    unsafe fn construct(this: *mut Self, p1: in_place_t, args: T);
+impl<T: Copy> StatusOr<list<T, allocator<T>>> {
+    pub unsafe fn construct_in_place_t_list(&self, p1: in_place_t, args: Ptr<list<T, allocator<T>>>) {
+        StatusOrData::<list<T, allocator<T>>>::construct_in_place_t_list(self, IN_PLACE, args);
+    }
 }
+
+impl<T: Copy, U: Copy, V: Copy, W: Copy> StatusOr<tuple_4<T, U, V, W>> {
+    pub unsafe fn construct_in_place_t_tuple(&self, p1: in_place_t, args: Ptr<tuple_4<T, U, V, W>>)
+    where
+        TupleImplUsize_2<T, U, V, W>: NewMoveUsize,
+    {
+        StatusOrData::<tuple_4<T, U, V, W>>::construct_in_place_t_tuple(self, IN_PLACE, args);
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy> StatusOr<tuple<T, U, V>> {
+    pub unsafe fn construct_in_place_t_tuple(&self, p1: in_place_t, args: Ptr<tuple<T, U, V>>)
+    where
+        __tuple_impl_3<T, U, V>: ConstructMoveUsize,
+    {
+        StatusOrData::<tuple<T, U, V>>::construct_in_place_t_tuple(self, IN_PLACE, args);
+    }
+}
+
+impl<T: Copy> StatusOr<TupleList<list<T, allocator<T>>>> {
+    pub unsafe fn construct_in_place_t_list_tuple(&self, p1: in_place_t, args: Ptr<TupleList<list<T, allocator<T>>>>) {
+        StatusOrData::<TupleList<list<T, allocator<T>>>>::construct_in_place_t_list_tuple(self, IN_PLACE, args);
+    }
+}
+
+impl<T: Copy> StatusOr<TupleListList<list<T, allocator<T>>>> {
+    pub unsafe fn construct_in_place_t_list_tuple(
+        &self,
+        p1: in_place_t,
+        args: Ptr<TupleListList<list<T, allocator<T>>>>,
+    ) {
+        StatusOrData::<TupleListList<list<T, allocator<T>>>>::construct_in_place_t_list_tuple(self, IN_PLACE, args);
+    }
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
+impl<T: Copy, U: Copy> StatusOr<variant<T, __copy_constructor<T, U>>> {
+    #[cfg(feature = "unittests")]
+    pub unsafe fn construct_in_place_t_variant(&self, p1: in_place_t, args: Ptr<variant<T, __copy_constructor<T, U>>>)
+    where
+        U: New,
+        VisitationBase: VisitAlt<T, U, DestroyClosure<T>, Ptr<__dtor<T, U>>>
+            + VisitAltAt<
+                T,
+                __move_constructor<T, U>,
+                U,
+                __move_constructor<T, U>,
+                GenericConstructClosure<T, __move_constructor<T, U>, U>,
+            >,
+    {
+        StatusOrData::<variant<T, __copy_constructor<T, U>>>::construct_in_place_t_variant(self, IN_PLACE, args);
+    }
+}
+
+impl<T: Copy, U: Copy> ConstructInPlaceTDuration<T, U> for StatusOr<T> {
+    #[inline(always)]
+    unsafe fn construct(&self, p1: in_place_t, args: T) { <StatusOr<T>>::construct_in_place_t(self, p1, args) }
+}
+
+impl<T: Copy> ConstructInPlaceTDuration<T, T> for StatusOr<T, StatusOrData_2<T>> {
+    #[inline(always)]
+    unsafe fn construct(&self, p1: in_place_t, args: T) {
+        StatusOr::<T, StatusOrData_2<T>>::construct_in_place_t(self, p1, args)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(StatusOr<Configuration> as ConstructInPlaceT<Configuration>: construct(&self, p1: in_place_t, args: Ptr<Configuration>) = Self::construct_in_place_t_configuration);
+#[cfg(feature = "unittests")]
+rt::forward!(StatusOr<ASTNode> as ConstructInPlaceT<ASTNode>: construct(&self, p1: in_place_t, args: Ptr<ASTNode>) = Self::construct_in_place_t_ast_node);
+
+impl<T: Copy> ConstructInPlaceT<list<T, allocator<T>>> for StatusOr<list<T, allocator<T>>> {
+    #[inline(always)]
+    unsafe fn construct(&self, p1: in_place_t, args: Ptr<list<T, allocator<T>>>) {
+        <StatusOr<list<T, allocator<T>>>>::construct_in_place_t_list(self, p1, args)
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy, W: Copy> ConstructInPlaceT<tuple_4<T, U, V, W>> for StatusOr<tuple_4<T, U, V, W>>
+where
+    TupleImplUsize_2<T, U, V, W>: NewMoveUsize,
+{
+    #[inline(always)]
+    unsafe fn construct(&self, p1: in_place_t, args: Ptr<tuple_4<T, U, V, W>>) {
+        <StatusOr<tuple_4<T, U, V, W>>>::construct_in_place_t_tuple(self, p1, args)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(StatusOr<TupleCopyableAnyCopyableAny> as ConstructInPlaceT<TupleCopyableAnyCopyableAny>: construct(&self, p1: in_place_t, args: Ptr<TupleCopyableAnyCopyableAny>) = Self::construct_in_place_t_copyable_any_tuple);
+#[cfg(feature = "unittests")]
+rt::forward!(StatusOr<TupleCopyableAny> as ConstructInPlaceT<TupleCopyableAny>: construct(&self, p1: in_place_t, args: Ptr<TupleCopyableAny>) = Self::construct_in_place_t_copyable_any_tuple);
+#[cfg(feature = "unittests")]
+rt::forward!(StatusOr<TupleElementOfImplCorpusTypeCopyableAny> as ConstructInPlaceT<TupleElementOfImplCorpusTypeCopyableAny>: construct(&self, p1: in_place_t, args: Ptr<TupleElementOfImplCorpusTypeCopyableAny>) = Self::construct_in_place_t_element_of_impl_corpus_type);
+#[cfg(feature = "unittests")]
+rt::forward!(StatusOr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny> as ConstructInPlaceT<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>: construct(&self, p1: in_place_t, args: Ptr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>) = Self::construct_in_place_t_element_of_impl_corpus_type);
+#[cfg(feature = "unittests")]
+rt::forward!(StatusOr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2> as ConstructInPlaceT<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>: construct(&self, p1: in_place_t, args: Ptr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>) = Self::construct_in_place_t_element_of_impl_corpus_type);
+
+impl<T: Copy, U: Copy, V: Copy> ConstructInPlaceT<tuple<T, U, V>> for StatusOr<tuple<T, U, V>>
+where
+    __tuple_impl_3<T, U, V>: ConstructMoveUsize,
+{
+    #[inline(always)]
+    unsafe fn construct(&self, p1: in_place_t, args: Ptr<tuple<T, U, V>>) {
+        <StatusOr<tuple<T, U, V>>>::construct_in_place_t_tuple(self, p1, args)
+    }
+}
+
+impl<T: Copy> ConstructInPlaceT<TupleList<list<T, allocator<T>>>> for StatusOr<TupleList<list<T, allocator<T>>>> {
+    #[inline(always)]
+    unsafe fn construct(&self, p1: in_place_t, args: Ptr<TupleList<list<T, allocator<T>>>>) {
+        <StatusOr<TupleList<list<T, allocator<T>>>>>::construct_in_place_t_list_tuple(self, p1, args)
+    }
+}
+
+impl<T: Copy> ConstructInPlaceT<TupleListList<list<T, allocator<T>>>>
+    for StatusOr<TupleListList<list<T, allocator<T>>>>
+{
+    #[inline(always)]
+    unsafe fn construct(&self, p1: in_place_t, args: Ptr<TupleListList<list<T, allocator<T>>>>) {
+        <StatusOr<TupleListList<list<T, allocator<T>>>>>::construct_in_place_t_list_tuple(self, p1, args)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(StatusOr<TupleVariant> as ConstructInPlaceT<TupleVariant>: construct(&self, p1: in_place_t, args: Ptr<TupleVariant>) = Self::construct_in_place_t_tuple);
+#[cfg(feature = "unittests")]
+rt::forward!(StatusOr<TupleU8ListU8> as ConstructInPlaceT<TupleU8ListU8>: construct(&self, p1: in_place_t, args: Ptr<TupleU8ListU8>) = Self::construct_in_place_t_u8);
+#[cfg(feature = "unittests")]
+rt::forward!(StatusOr<TupleStringBasicStringCopyableAny> as ConstructInPlaceT<TupleStringBasicStringCopyableAny>: construct(&self, p1: in_place_t, args: Ptr<TupleStringBasicStringCopyableAny>) = Self::construct_in_place_t_string);
+#[cfg(feature = "unittests")]
+rt::forward!(StatusOr<TupleStringBasicStringString> as ConstructInPlaceT<TupleStringBasicStringString>: construct(&self, p1: in_place_t, args: Ptr<TupleStringBasicStringString>) = Self::construct_in_place_t_string);
+#[cfg(feature = "unittests")]
+rt::forward!(StatusOr<TupleStringBasicStringI8> as ConstructInPlaceT<TupleStringBasicStringI8>: construct(&self, p1: in_place_t, args: Ptr<TupleStringBasicStringI8>) = Self::construct_in_place_t_string);
+#[cfg(feature = "unittests")]
+rt::forward!(StatusOr<TupleTuple<TupleCopyableAny>> as ConstructInPlaceT<TupleTuple<TupleCopyableAny>>: construct(&self, p1: in_place_t, args: Ptr<TupleTuple<TupleCopyableAny>>) = Self::construct_in_place_t_copyable_any_tuple_tuple);
+#[cfg(feature = "unittests")]
+rt::forward!(StatusOr<TupleU8Tuple> as ConstructInPlaceT<TupleU8Tuple>: construct(&self, p1: in_place_t, args: Ptr<TupleU8Tuple>) = Self::construct_in_place_t_u8_list);
+#[cfg(feature = "unittests")]
+rt::forward!(StatusOr<TupleI32VectorI32> as ConstructInPlaceT<TupleI32VectorI32>: construct(&self, p1: in_place_t, args: Ptr<TupleI32VectorI32>) = Self::construct_in_place_t_i32);
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy> ConstructInPlaceT<variant<T, __copy_constructor<T, U>>>
+    for StatusOr<variant<T, __copy_constructor<T, U>>>
+where
+    U: New,
+    VisitationBase: VisitAlt<T, U, DestroyClosure<T>, Ptr<__dtor<T, U>>>
+        + VisitAltAt<
+            T,
+            __move_constructor<T, U>,
+            U,
+            __move_constructor<T, U>,
+            GenericConstructClosure<T, __move_constructor<T, U>, U>,
+        >,
+{
+    #[inline(always)]
+    unsafe fn construct(&self, p1: in_place_t, args: Ptr<variant<T, __copy_constructor<T, U>>>) {
+        <StatusOr<variant<T, __copy_constructor<T, U>>>>::construct_in_place_t_variant(self, p1, args)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(StatusOr<VariantElementOfImplCorpusType> as ConstructInPlaceT<VariantElementOfImplCorpusType>: construct(&self, p1: in_place_t, args: Ptr<VariantElementOfImplCorpusType>) = Self::construct_in_place_t_element_of_impl_corpus_type_variant);
 
 impl<T: Copy> aggregate_of_impl::Status for StatusOr<T> {
     #[inline(always)]
-    unsafe fn status(ret: *mut Status, this: *mut Self) { <StatusOr<T>>::status_move(ret, this) }
+    unsafe fn status(&self, ret: Ptr<Status>) { <StatusOr<T>>::status_move(self, ret) }
 }
 
 impl<T: Copy> aggregate_of_impl::Status for StatusOr<T, StatusOrData_2<T>> {
     #[inline(always)]
-    unsafe fn status(ret: *mut Status, this: *mut Self) { StatusOr::<T, StatusOrData_2<T>>::status_move(ret, this) }
+    unsafe fn status(&self, ret: Ptr<Status>) { StatusOr::<T, StatusOrData_2<T>>::status_move(self, ret) }
 }
 
 impl BadStatusOrAccess {
-    pub unsafe fn construct(this: *mut Self, status: *mut Status) {
-        *(this as *mut exception) = exception::new();
-        (*this).base.vptr = rt::table!(BAD_STATUS_OR_ACCESS_VTABLE);
-        (*this).status = Status::new_move(status);
-        (*this).init_what = once_flag::new();
-        (*this).what = string::new();
+    pub unsafe fn construct(&self, status: Ptr<Status>) {
+        *self.p().cast::<exception>().m() = exception::new();
+        self.m().vptr = Ptr::new(rt::table!(BAD_STATUS_OR_ACCESS_VTABLE));
+        self.m().status = Status::new_move(status);
+        self.m().init_what = once_flag::new();
+        self.m().what = string::new();
     }
 
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        *(this as *mut exception) = exception::new();
-        (*this).base.vptr = rt::table!(BAD_STATUS_OR_ACCESS_VTABLE);
-        (*this).status = Status::new_copy(&raw const (*other).status);
-        (*this).init_what = once_flag::new();
-        (*this).what = string::new();
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        *self.p().cast::<exception>().m() = exception::new();
+        self.m().vptr = Ptr::new(rt::table!(BAD_STATUS_OR_ACCESS_VTABLE));
+        self.m().status = Status::new_copy(other.status.p());
+        self.m().init_what = once_flag::new();
+        self.m().what = string::new();
     }
 
-    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
+    pub unsafe fn assign(&self, other: Ptr<Self>) -> Ptr<Self> {
         // Ensure assignment is correct regardless of whether this->init_what() has
         // already been called.
-        Self::init_what(other);
-        Status::assign(&raw mut (*this).status, &raw const (*other).status);
-        string::assign_str_str_2(&raw mut (*this).what, &raw const (*(other as *mut Self)).what);
-        this
+        other.init_what();
+        self.status.assign(other.status.p());
+        self.what.assign_str_str_2(other.what.p());
+        self.p()
     }
 
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
         // Ensure assignment is correct regardless of whether this->init_what() has
         // already been called.
-        Self::init_what(other);
-        Status::assign_move(&raw mut (*this).status, &raw mut (*other).status);
-        string::assign_move(&raw mut (*this).what, &raw mut (*other).what);
-        this
+        other.init_what();
+        self.status.assign_move(other.status.p());
+        self.what.assign_move(other.what.p());
+        self.p()
     }
 
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        *(this as *mut exception) = exception::new();
-        (*this).base.vptr = rt::table!(BAD_STATUS_OR_ACCESS_VTABLE);
-        (*this).status = Status::new_move(&raw mut (*other).status);
-        (*this).init_what = once_flag::new();
-        (*this).what = string::new();
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        *self.p().cast::<exception>().m() = exception::new();
+        self.m().vptr = Ptr::new(rt::table!(BAD_STATUS_OR_ACCESS_VTABLE));
+        self.m().status = Status::new_move(other.status.p());
+        self.m().init_what = once_flag::new();
+        self.m().what = string::new();
     }
 
     /// BadStatusOrAccess::what()
@@ -515,95 +705,71 @@ impl BadStatusOrAccess {
     ///
     /// The pointer of this string is guaranteed to be valid until any non-const
     /// function is invoked on the exception object.
-    pub unsafe fn what(this: *const Self) -> *const i8 {
-        Self::init_what(this);
-        string::c_str_i8(&raw const (*(this as *mut Self)).what)
+    pub unsafe fn what(&self) -> Ptr<i8> {
+        self.init_what();
+        self.what.c_str()
     }
 
     /// BadStatusOrAccess::status()
     ///
     /// Returns the associated `absl::Status` of the `absl::StatusOr<T>` object's
     /// error.
-    pub unsafe fn status(this: *const Self) -> *const Status { &raw const (*this).status }
+    pub unsafe fn status(&self) -> Ptr<Status> { self.status.p() }
 
-    pub unsafe fn init_what(this: *const Self) {
-        call_once_once_flag(&raw mut (*(this as *mut Self)).init_what, move || {
-            let mut t = rt::room!(AlphaNum);
-            rt::temp!(t_2, string);
-            let mut t_3 = rt::room!(AlphaNum);
+    pub unsafe fn init_what(&self) {
+        call_once_once_flag(self.init_what.p(), move || {
+            let mut t = AlphaNum::new(c"Bad StatusOr access: ".p());
+            rt::object!(string, t_2 = self.status.to_string(status_to_string_mode::DEFAULT));
+            let mut t_3 = AlphaNum::from_string(t_2);
             rt::temp!(t_4, string);
-            str_cat(
-                t_4.p(),
-                {
-                    t = AlphaNum::new(c"Bad StatusOr access: ".as_ptr());
-                    &raw const t
-                },
-                {
-                    Status::to_string(t_2.p(), &raw const (*this).status, status_to_string_mode::DEFAULT);
-                    t_3 = AlphaNum::from_string(t_2.live());
-                    &raw const t_3
-                },
-            );
-            string::assign_move(&raw mut (*(this as *mut Self)).what, t_4.live());
+            str_cat(t_4.p().raw(), t.p().raw(), t_3.p().raw());
+            self.what.assign_move(t_4.live());
         });
     }
 }
 
 impl Helper {
     /// Move type-agnostic error handling to the .cc.
-    pub unsafe fn handle_invalid_status_ctor_arg(status: *mut Status) {
-        let mut message: *const i8 = c"An OK status is not a valid constructor argument to StatusOr<T>".as_ptr();
-        let absl_raw_log_internal_filename: *const i8 =
-            c"../../third_party/abseil-cpp/absl/status/statusor.cc".as_ptr();
-        AtomicHook::<Option<unsafe fn(LogSeverity, *const i8, i32, *const string)>>::call_str(
-            internal_log_function.p(),
-            &mut log_severity::ERROR,
-            &raw const absl_raw_log_internal_filename,
-            &mut 77,
-            &raw mut message,
+    pub unsafe fn handle_invalid_status_ctor_arg(status: Ptr<Status>) {
+        let mut message = c"An OK status is not a valid constructor argument to StatusOr<T>".p();
+        let absl_raw_log_internal_filename = c"../../third_party/abseil-cpp/absl/status/statusor.cc".p();
+        internal_log_function.p().call_str(
+            Ptr::to(&mut log_severity::ERROR),
+            absl_raw_log_internal_filename.p(),
+            Ptr::to(&mut 77),
+            message.p(),
         );
         // In optimized builds, we will fall back to internal_error.
-        {
-            rt::temp!(t, Status);
-            internal_error(
-                t.p(),
+        rt::object!(
+            Status,
+            t = internal_error(
                 string_view::from_value(message),
                 SourceLocation::current(
                     rt::zeroed!(PrivateTag),
                     82,
-                    c"../../third_party/abseil-cpp/absl/status/statusor.cc".as_ptr(),
-                ),
-            );
-            Status::assign_move(status, t.live());
-        }
+                    c"../../third_party/abseil-cpp/absl/status/statusor.cc".p()
+                )
+            )
+        );
+        status.assign_move(t);
     }
 
-    pub unsafe fn crash(status: *const Status) -> ! {
-        let absl_raw_log_internal_filename: *const i8 =
-            c"../../third_party/abseil-cpp/absl/status/statusor.cc".as_ptr();
+    pub unsafe fn crash(status: Ptr<Status>) -> ! {
+        let absl_raw_log_internal_filename = c"../../third_party/abseil-cpp/absl/status/statusor.cc".p();
         {
             let mut t = rt::room!(AlphaNum);
             rt::temp!(t_2, string);
             let mut t_3 = rt::room!(AlphaNum);
             rt::temp!(t_4, string);
-            AtomicHook::call(
-                internal_log_function.p(),
-                &mut log_severity::FATAL,
-                &raw const absl_raw_log_internal_filename,
-                &mut 89,
+            internal_log_function.p().call(
+                Ptr::to(&mut log_severity::FATAL),
+                absl_raw_log_internal_filename.p(),
+                Ptr::to(&mut 89),
                 {
-                    str_cat(
-                        t_4.p(),
-                        {
-                            t = AlphaNum::new(c"Attempting to fetch value instead of handling error ".as_ptr());
-                            &raw const t
-                        },
-                        {
-                            Status::to_string(t_2.p(), status, status_to_string_mode::DEFAULT);
-                            t_3 = AlphaNum::from_string(t_2.live());
-                            &raw const t_3
-                        },
-                    );
+                    t = AlphaNum::new(c"Attempting to fetch value instead of handling error ".p());
+                    status.to_string(t_2.p(), status_to_string_mode::DEFAULT);
+                    t_3 = AlphaNum::from_string(t_2.live());
+                    str_cat(t_4.p().raw(), t.p().raw(), t_3.p().raw());
                     t_4.live()
                 },
             );
@@ -612,31 +778,22 @@ impl Helper {
     }
 }
 
-pub unsafe fn throw_bad_status_or_access(status: *mut Status) -> ! {
-    let absl_raw_log_internal_filename: *const i8 = c"../../third_party/abseil-cpp/absl/status/statusor.cc".as_ptr();
+pub unsafe fn throw_bad_status_or_access(status: Ptr<Status>) -> ! {
+    let absl_raw_log_internal_filename = c"../../third_party/abseil-cpp/absl/status/statusor.cc".p();
     {
         let mut t = rt::room!(AlphaNum);
         rt::temp!(t_2, string);
         let mut t_3 = rt::room!(AlphaNum);
         rt::temp!(t_4, string);
-        AtomicHook::call(
-            internal_log_function.p(),
-            &mut log_severity::FATAL,
-            &raw const absl_raw_log_internal_filename,
-            &mut 99,
+        internal_log_function.p().call(
+            Ptr::to(&mut log_severity::FATAL),
+            absl_raw_log_internal_filename.p(),
+            Ptr::to(&mut 99),
             {
-                str_cat(
-                    t_4.p(),
-                    {
-                        t = AlphaNum::new(c"Attempting to fetch value instead of handling error ".as_ptr());
-                        &raw const t
-                    },
-                    {
-                        Status::to_string(t_2.p(), status, status_to_string_mode::DEFAULT);
-                        t_3 = AlphaNum::from_string(t_2.live());
-                        &raw const t_3
-                    },
-                );
+                t = AlphaNum::new(c"Attempting to fetch value instead of handling error ".p());
+                status.to_string(t_2.p(), status_to_string_mode::DEFAULT);
+                t_3 = AlphaNum::from_string(t_2.live());
+                str_cat(t_4.p().raw(), t.p().raw(), t_3.p().raw());
                 t_4.live()
             },
         );

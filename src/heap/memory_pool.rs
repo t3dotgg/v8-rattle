@@ -5,62 +5,59 @@
 // From src/heap/memory-pool.cc, src/heap/memory-pool.h
 
 use std::ptr;
+use crate::imports::madvise;
 use crate::include::v8_internal::MB;
-use crate::include::v8_maybe::{Dtor, OpAssign};
-use crate::include::v8_platform::{Platform, Task, TaskPriority, TaskRunner, TaskVtable};
+use crate::include::v8_platform::{PageAllocatorAllocationHint, PageAllocatorPermission, Task, TaskPriority, TaskVtable};
+use crate::include::v8_source_location::SourceLocation;
+use crate::lib::algorithm::{CallWithFirst, CallWithFirstString, __copy_impl, __move_backward_impl};
 use crate::lib::atomic::{
-    AtomicBaseTrue, AtomicBool, AtomicTimeTicks, MEMORY_ORDER_RELAXED, MEMORY_ORDER_SEQ_CST, __atomic_base,
+    AtomicBaseFalse, AtomicBool, AtomicTimeTicks, MEMORY_ORDER_RELAXED, MEMORY_ORDER_SEQ_CST, __atomic_base,
     __cxx_atomic_base_impl, atomic,
 };
 use crate::lib::compare::{CmpUnspecifiedParam, gt_strong_ordering_2};
-use crate::lib::iterator::{__wrap_iter, eq_wrap_iter, make_move_iterator};
-use crate::lib::memory::{ConstructWithIsolateGroup, Delete, allocator, default_delete, make_unique_2, unique_ptr};
-use crate::lib::optional::{NULLOPT, __optional_destruct_base, __optional_move_base, optional, optional_2};
+use crate::lib::iterator::{__wrap_iter, eq_wrap_iter, make_move_iterator, move_iterator};
+use crate::lib::memory::{ConstructAtChunkSourceChunk, DestroyAt, allocator, default_delete, unique_ptr};
+use crate::lib::optional::{
+    Construct, NULLOPT, OptionalPooledPage, OptionalPooledVirtualMemory, OptionalVirtualMemory,
+    __optional_destruct_base, __optional_move_base, optional, optional_3,
+};
+use crate::lib::source_location::{
+    SOURCE_LOCATION_IMPL_635_VALUE, SOURCE_LOCATION_IMPL_842_VALUE, SOURCE_LOCATION_IMPL_84_VALUE, source_location,
+};
 use crate::lib::split_buffer::{SplitBufferConstructTransaction, __split_buffer};
-use crate::lib::type_traits::CallWithArgsAndArgs;
-use crate::lib::utility::{pair, swap_mut_4};
-use crate::lib::vector::{RemoveIf, VectorConstructTransaction, erase_if, erase_if_2, vector};
+use crate::lib::utility::{PairIsolatePtrPooledPage, PairIsolatePtrPooledVirtualMemory, pair, swap_mut_isolate};
+use crate::lib::vector::{VectorConstructTransaction, erase_if, erase_if_2, vector};
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::logging::check;
 use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
-    FlatHashMapPolicy, FlatHashMapPolicyBase, flat_hash_map,
+use crate::src::copies::lib::memory::{
+    make_unique_cancelable_task_manager, make_unique_prepare_pages_task, make_unique_release_pooled_chunks_task,
 };
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    GetDestroySlotFn, POf, Value, eq_2, ne, raw_hash_set_2, raw_hash_set_iterator,
-};
-#[cfg(feature = "v8")]
-use crate::include::v8_source_location::SourceLocation;
-#[cfg(feature = "v8")]
-use crate::lib::optional::{OptionalPooledPage, OptionalPooledVirtualMemory, OptionalVirtualMemory};
-#[cfg(feature = "v8")]
-use crate::lib::source_location::{SOURCE_LOCATION_IMPL_341_VALUE, SOURCE_LOCATION_IMPL_515_VALUE, source_location};
-#[cfg(feature = "v8")]
-use crate::src::copies::lib::memory::make_unique_release_pooled_chunks_task;
-#[cfg(feature = "v8")]
 use crate::src::execution::isolate::Isolate;
-#[cfg(feature = "v8")]
-use crate::src::heap::base_page::BasePage;
-#[cfg(feature = "v8")]
 use crate::src::heap::large_page::LargePage;
-#[cfg(feature = "v8")]
+use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::heap::mutable_page::MutablePage;
-#[cfg(feature = "v8")]
 use crate::src::heap::normal_page::NormalPage;
-#[cfg(feature = "v8")]
 use crate::src::init::isolate_group::IsolateGroup;
-#[cfg(feature = "v8")]
 use crate::src::init::v8::V8;
-#[cfg(feature = "v8")]
 use crate::src::tasks::cancelable_task::{CancelableTask, CancelableTaskManager};
-#[cfg(feature = "v8")]
 use crate::src::utils::allocation::VirtualMemory;
-#[cfg(feature = "v8")]
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
+    FlatHashMapPolicy, FlatHashMapPolicyPooledPage, FlatHashMapPolicyPooledVirtualMemory, FlatHashMapPooledPage,
+    FlatHashMapPooledVirtualMemory, flat_hash_map,
+};
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
+    MapSlotTypePooledPage, MapSlotTypePooledVirtualMemory, map_slot_type,
+};
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEqEq, HashEqHash};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
+    GetDestroySlotFn, POf, Value, eq_2, ne_2, ne_const_iterator_2, raw_hash_set_2, raw_hash_set_iterator,
+};
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
+#[cfg(feature = "dchecks")]
+use crate::{src::heap::base_page::BasePage};
 
 /// PooledPage converts a metadata object into a pooled entry. The metadata entry
 /// should be considered invalid after invoking `Create()`. PooledPage takes over
@@ -68,11 +65,10 @@ use rt::offset_of;
 ///
 /// The purpose of PooledPage is making explicit where destructors are called and
 /// memory is freed.
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PooledPage {
-    pub uninitialized_metadata: *mut rt::c_void,
+    pub uninitialized_metadata: Ptr<rt::c_void>,
     /// The reservation that was previously used by MemoryChunk.
     pub reservation: VirtualMemory,
     pub epoch: usize,
@@ -81,63 +77,57 @@ pub struct PooledPage {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PooledPageResult {
-    pub uninitialized_metadata: *mut rt::c_void,
+    pub uninitialized_metadata: Ptr<rt::c_void>,
     pub uninitialized_chunk: AddressRegion,
 }
 
-#[cfg(feature = "v8")]
 impl PooledPage {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        (*this).uninitialized_metadata = (*other).uninitialized_metadata;
-        VirtualMemory::construct_move(&raw mut (*this).reservation, &raw mut (*other).reservation);
-        (*this).epoch = (*other).epoch;
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        self.m().uninitialized_metadata = other.uninitialized_metadata;
+        self.reservation.construct_move(other.reservation.p());
+        self.m().epoch = other.epoch;
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        (*this).uninitialized_metadata = (*other).uninitialized_metadata;
-        VirtualMemory::assign_move(&raw mut (*this).reservation, &raw mut (*other).reservation);
-        (*this).epoch = (*other).epoch;
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().uninitialized_metadata = other.uninitialized_metadata;
+        self.reservation.assign_move(other.reservation.p());
+        self.m().epoch = other.epoch;
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { VirtualMemory::size(&raw const (*this).reservation) }
+    pub unsafe fn size(&self) -> usize { self.reservation.size() }
 
     #[inline]
-    pub unsafe fn epoch(this: *const Self) -> usize { (*this).epoch }
+    pub unsafe fn epoch(&self) -> usize { self.epoch }
 }
 
-#[cfg(feature = "v8")]
 impl rt::Destroy for PooledPage {
     #[inline(always)]
-    unsafe fn destroy(this: *mut PooledPage) { PooledPage::destroy(this) }
+    unsafe fn destroy(this: *mut PooledPage) { PooledPage::destroy(&*this) }
 }
 
-#[cfg(feature = "v8")]
-rt::forward!(PooledPage as Ctor<*mut PooledPage, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
-#[cfg(feature = "v8")]
-rt::forward!(PooledPage as OpAssign<*mut PooledPage, (), (), ()>: op_assign(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
-#[cfg(feature = "v8")]
-rt::forward!(PooledPage as Epoch: epoch(this: *const Self) -> usize = Self::epoch);
+rt::forward!(PooledPage as ConstructMove: construct_move(&self, other: Ptr<PooledPage>) = Self::construct_move);
 
 /// Pool that keeps memory cached until explicitly flushed. The pool assumes that
 /// memory can be freely reused and globally shared. E.g., pages entering the
 /// pool can immediately be reused by some other Isolate.
 ///
 /// Currently used for pages and zone reservations.
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryPool {
-    pub isolate_group: *mut IsolateGroup,
+    pub isolate_group: Ptr<IsolateGroup>,
     pub config: MemoryPoolConfig,
     pub task_disabled: AtomicBool,
+    /// Whether there is a PreparePagesTask.
+    pub is_preparing: AtomicBool,
     pub page_pool: PoolImpl<PooledPage>,
     pub zone_pool: PoolImpl<PooledVirtualMemory>,
     pub large_pool: LargePagePoolImpl,
-    pub current_epoch: atomic<usize, AtomicBaseTrue<usize>>,
+    pub current_epoch: atomic<usize, __atomic_base<usize>>,
     pub posted_time: AtomicTimeTicks,
     pub cancellable_task_manager: unique_ptr<CancelableTaskManager, default_delete<CancelableTaskManager>>,
 }
@@ -152,6 +142,7 @@ pub struct MemoryPoolConfig {
     pub share_memory_on_teardown: bool,
     pub trace_gc_nvp: bool,
     pub max_large_page_pool_size: usize,
+    pub max_zone_pool_size: usize,
     pub timeout_in_sec: usize,
 }
 
@@ -162,335 +153,191 @@ pub struct PoolReleaseStats {
     pub pool_emptied: bool,
 }
 
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PoolImpl<PoolEntry> {
     pub config: MemoryPoolConfig,
     pub local_pools: flat_hash_map<
-        *mut Isolate,
+        Ptr<Isolate>,
         vector<PoolEntry, allocator<PoolEntry>>,
-        HashEqHash<*mut Isolate>,
-        HashEqEq<*mut Isolate>,
-        allocator<pair<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>>,
-        raw_hash_set_2<FlatHashMapPolicy<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>>,
+        HashEqHash<Ptr<Isolate>>,
+        HashEqEq<Ptr<Isolate>>,
+        allocator<pair<Ptr<Isolate>, vector<PoolEntry, allocator<PoolEntry>>>>,
+        raw_hash_set_2<FlatHashMapPolicy<Ptr<Isolate>, vector<PoolEntry, allocator<PoolEntry>>>>,
     >,
     pub shared_pool: vector<PoolEntry, allocator<PoolEntry>>,
     pub mutex: Mutex,
 }
 
-#[cfg(feature = "v8")]
 impl<PoolEntry: Copy> PoolImpl<PoolEntry> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, config: MemoryPoolConfig) {
-        (*this).config = config;
-        (*this).local_pools = flat_hash_map::new();
-        (*this).shared_pool = vector::new();
-        Mutex::construct(&raw mut (*this).mutex);
+    pub unsafe fn construct(&self, config: MemoryPoolConfig) {
+        self.m().config = config;
+        self.m().local_pools = flat_hash_map::<
+            Ptr<Isolate>,
+            vector<PoolEntry, allocator<PoolEntry>>,
+            HashEqHash<Ptr<Isolate>>,
+            HashEqEq<Ptr<Isolate>>,
+            allocator<pair<Ptr<Isolate>, vector<PoolEntry, allocator<PoolEntry>>>>,
+            raw_hash_set_2<FlatHashMapPolicy<Ptr<Isolate>, vector<PoolEntry, allocator<PoolEntry>>>>,
+        >::new();
+        self.m().shared_pool = vector::<PoolEntry, allocator<PoolEntry>>::new();
+        self.mutex.construct();
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn destroy(this: *mut Self)
+    pub unsafe fn destroy(&self)
     where
-        PoolEntry: Dtor<(), (), (), 0, 0, 0>,
-        raw_hash_set_2<FlatHashMapPolicy<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>>: POf,
+        Ptr<PoolEntry>: DestroyAt<()>,
+        raw_hash_set_2<FlatHashMapPolicy<Ptr<Isolate>, vector<PoolEntry, allocator<PoolEntry>>>>: POf,
     {
         // DCHECK(local_pools.empty());
         // DCHECK(shared_pool.empty());
-        Mutex::destroy(&raw mut (*this).mutex);
-        vector::<PoolEntry, allocator<PoolEntry>>::destroy_2(&raw mut (*this).shared_pool);
-        flat_hash_map::<
-            *mut Isolate,
-            vector<PoolEntry, allocator<PoolEntry>>,
-            HashEqHash<*mut Isolate>,
-            HashEqEq<*mut Isolate>,
-            allocator<pair<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>>,
-            raw_hash_set_2<FlatHashMapPolicy<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>>,
-        >::destroy_2(&raw mut (*this).local_pools);
+        self.mutex.destroy();
+        self.shared_pool.destroy_2();
+        self.local_pools.destroy_2();
     }
 
-    #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn tear_down(this: *mut Self)
+    pub unsafe fn tear_down(&self)
     where
-        PoolEntry: Dtor<(), (), (), 0, 0, 0>,
+        Ptr<PoolEntry>: DestroyAt<()>,
     {
         // Destroy the entry for the "nullptr-isolate".
-        raw_hash_set_2::<FlatHashMapPolicy<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>>::erase_mutrtcvoid(
-            &raw mut (*this).local_pools.base.base,
-            &ptr::null_mut::<rt::c_void>(),
-        );
+        self.local_pools.erase_ptrrtcvoid(Ptr::to(&mut Ptr::null()));
         // DCHECK(local_pools.empty());
-        vector::<PoolEntry, allocator<PoolEntry>>::clear_2(&raw mut (*this).shared_pool);
+        self.shared_pool.clear_2();
     }
 
     #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn put_local(this: *mut Self, isolate: *mut Isolate, entry: *mut PoolEntry)
+    pub unsafe fn put_local(&self, isolate: Ptr<Isolate>, entry: Ptr<PoolEntry>)
     where
         __split_buffer<PoolEntry>: rt::Destroy,
-        PoolEntry: Dtor<(), (), (), 0, 0, 0> + Ctor<*mut PoolEntry, 0, (), (), (), (), (), (), (), (), (), ()>,
-        FlatHashMapPolicy<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>: Value,
+        FlatHashMapPolicy<Ptr<Isolate>, vector<PoolEntry, allocator<PoolEntry>>>: Value,
+        Ptr<PoolEntry>: ConstructAtChunkSourceChunk<Ptr<PoolEntry>, PoolEntry, 0, 0, false> + DestroyAt<()>,
     {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        vector::<PoolEntry, allocator<PoolEntry>>::emplace_back_with_arg_3::<*mut PoolEntry>(
-            raw_hash_map::index_flat_hash_map_policy_2::<
-                _,
-                vector<PoolEntry, allocator<PoolEntry>>,
-                raw_hash_set_iterator<
-                    FlatHashMapPolicy<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>,
-                    map_slot_type<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>,
-                >,
-                (),
-            >(&raw mut (*this).local_pools.base, &raw const isolate),
-            entry,
-        );
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        self.local_pools.index_flat_hash_map_policy::<Ptr<Isolate>, vector<PoolEntry, allocator<PoolEntry>>, Ptr<Isolate>, raw_hash_set_iterator<FlatHashMapPolicy<Ptr<Isolate>, vector<PoolEntry, allocator<PoolEntry>>>, map_slot_type<Ptr<Isolate>, vector<PoolEntry, allocator<PoolEntry>>>>>(isolate.p()).emplace_back_with_arg_2::<PoolEntry, PoolEntry>(entry);
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn get(
-        ret: *mut optional_2<PoolEntry, __optional_move_base<PoolEntry, __optional_destruct_base<PoolEntry>>>,
-        this: *mut Self,
-        isolate: *mut Isolate,
+        &self,
+        ret: Ptr<optional<PoolEntry, __optional_move_base<PoolEntry, __optional_destruct_base<PoolEntry>>>>,
+        isolate: Ptr<Isolate>,
     ) where
-        PoolEntry:
-            rt::Destroy + Ctor<*mut PoolEntry, 0, (), (), (), (), (), (), (), (), (), ()> + Dtor<(), (), (), 0, 0, 0>,
+        PoolEntry: rt::Destroy + ConstructMove,
+        Ptr<PoolEntry>: DestroyAt<()>,
+        __optional_destruct_base<PoolEntry>: Construct<PoolEntry, PoolEntry>,
     {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
         // Try to get a page from the page pool for the given isolate first.
-        let mut it = raw_hash_set_2::find_mut::<
-            _,
-            map_slot_type<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>,
-            *mut Isolate,
-            pair<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>,
-            FlatHashMapPolicyBase,
-            HashEqHash<*mut Isolate>,
-        >(&raw mut (*this).local_pools.base.base, &raw const isolate);
+        let mut it = self.local_pools.find_mut::<Ptr<Isolate>, map_slot_type<Ptr<Isolate>, vector<PoolEntry, allocator<PoolEntry>>>, HashEqHash<Ptr<Isolate>>>(isolate.p());
         if eq_2(
-            &raw const it,
-            &raw_hash_set_2::end_mut::<map_slot_type<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>>(
-                &raw mut (*this).local_pools.base.base,
+            it.p(),
+            Ptr::to(
+                &mut self.local_pools.end_mut::<map_slot_type<Ptr<Isolate>, vector<PoolEntry, allocator<PoolEntry>>>>(),
             ),
         ) {
             // Pages in this pool will be flushed soon. Take them first.
-            if !vector::empty(&raw const (*this).shared_pool) {
+            if !self.shared_pool.empty() {
                 rt::object!(
                     PoolEntry,
-                    shared_entry = <PoolEntry as Ctor<*mut PoolEntry, 0, (), (), (), (), (), (), (), (), (), ()>>::ctor(
-                        vector::back_mut(&raw mut (*this).shared_pool)
-                    )
+                    shared_entry = <PoolEntry as ConstructMove>::construct_move(self.shared_pool.back_mut())
                 );
-                vector::<PoolEntry, allocator<PoolEntry>>::pop_back_2(&raw mut (*this).shared_pool);
-                optional_2::<PoolEntry, __optional_move_base<PoolEntry, __optional_destruct_base<PoolEntry>>>::construct_from_value(ret, shared_entry);
+                self.shared_pool.pop_back_2();
+                ret.construct_from_value(shared_entry);
                 return;
             }
             // Otherwise steal from some other isolate's local pool.
-            it = raw_hash_set_2::begin_mut::<map_slot_type<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>>(
-                &raw mut (*this).local_pools.base.base,
-            );
+            it = self.local_pools.begin_mut::<map_slot_type<Ptr<Isolate>, vector<PoolEntry, allocator<PoolEntry>>>>();
         }
-        if ne(
-            &raw const it,
-            &raw_hash_set_2::end_mut::<map_slot_type<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>>(
-                &raw mut (*this).local_pools.base.base,
+        if ne_2(
+            it.p(),
+            Ptr::to(
+                &mut self.local_pools.end_mut::<map_slot_type<Ptr<Isolate>, vector<PoolEntry, allocator<PoolEntry>>>>(),
             ),
         ) {
-            let entries = &raw mut (*raw_hash_set_iterator::arrow(&raw const it)).second;
+            let entries = it.second.p();
             // DCHECK(!entries.empty());
-            rt::object!(
-                PoolEntry,
-                local_entry = <PoolEntry as Ctor<*mut PoolEntry, 0, (), (), (), (), (), (), (), (), (), ()>>::ctor(
-                    vector::back_mut(entries)
-                )
-            );
-            vector::<PoolEntry, allocator<PoolEntry>>::pop_back_2(entries);
-            if vector::empty(entries) {
-                raw_hash_set_2::<FlatHashMapPolicy<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>>::erase_raw_hash_set_iterator_2(&raw mut (*this).local_pools.base.base, it);
+            rt::object!(PoolEntry, local_entry = <PoolEntry as ConstructMove>::construct_move(entries.back_mut()));
+            entries.pop_back_2();
+            if entries.empty() {
+                self.local_pools.erase_raw_hash_set_iterator_2(it);
             }
-            optional_2::<PoolEntry, __optional_move_base<PoolEntry, __optional_destruct_base<PoolEntry>>>::construct_from_value(ret, local_entry);
+            ret.construct_from_value(local_entry);
             return;
         }
-        *ret = optional_2::from_nullopt_t(NULLOPT);
+        *ret.m() = optional::from_nullopt_t(NULLOPT);
     }
 
     #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn move_local_to_shared(this: *mut Self, isolate: *mut Isolate) -> bool
+    pub unsafe fn move_local_to_shared(&self, isolate: Ptr<Isolate>) -> bool
     where
         VectorConstructTransaction<PoolEntry, allocator<PoolEntry>, vector<PoolEntry, allocator<PoolEntry>>>:
             rt::Destroy,
         SplitBufferConstructTransaction<PoolEntry, allocator<PoolEntry>, __split_buffer<PoolEntry>>: rt::Destroy,
         __split_buffer<PoolEntry>: rt::Destroy,
-        PoolEntry: Ctor<*mut PoolEntry, 0, (), (), (), (), (), (), (), (), (), ()>
-            + OpAssign<*mut PoolEntry, (), (), ()>
-            + Dtor<(), (), (), 0, 0, 0>,
+        Ptr<PoolEntry>: ConstructAtChunkSourceChunk<Ptr<PoolEntry>, PoolEntry, 0, 0, false> + DestroyAt<()>,
+        __move_backward_impl: CallWithFirstString<PoolEntry, Ptr<PoolEntry>>,
+        __copy_impl: CallWithFirst<move_iterator<__wrap_iter<Ptr<PoolEntry>>>, PoolEntry, Ptr<PoolEntry>>,
     {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        let it = raw_hash_set_2::find_mut::<
-            _,
-            map_slot_type<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>,
-            *mut Isolate,
-            pair<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>,
-            FlatHashMapPolicyBase,
-            HashEqHash<*mut Isolate>,
-        >(&raw mut (*this).local_pools.base.base, &raw const isolate);
-        if ne(
-            &raw const it,
-            &raw_hash_set_2::end_mut::<map_slot_type<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>>(
-                &raw mut (*this).local_pools.base.base,
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        let it = self.local_pools.find_mut::<Ptr<Isolate>, map_slot_type<Ptr<Isolate>, vector<PoolEntry, allocator<PoolEntry>>>, HashEqHash<Ptr<Isolate>>>(isolate.p());
+        if ne_2(
+            it.p(),
+            Ptr::to(
+                &mut self.local_pools.end_mut::<map_slot_type<Ptr<Isolate>, vector<PoolEntry, allocator<PoolEntry>>>>(),
             ),
         ) {
             // DCHECK(!it->second.empty());
-            vector::<PoolEntry, allocator<PoolEntry>>::insert_copy_with_last_wrap_iter_4(
-                &raw mut (*this).shared_pool,
-                __wrap_iter::from_ptr(vector::end_mut(&raw mut (*this).shared_pool)),
-                make_move_iterator(vector::begin_mut(&raw mut (*raw_hash_set_iterator::arrow(&raw const it)).second)),
-                make_move_iterator(vector::end_mut(&raw mut (*raw_hash_set_iterator::arrow(&raw const it)).second)),
+            self.shared_pool.insert_copy_with_last_move_iterator(
+                __wrap_iter::from_ptr(self.shared_pool.end_mut()),
+                make_move_iterator(it.second.begin_mut()),
+                make_move_iterator(it.second.end_mut()),
             );
-            raw_hash_set_2::<FlatHashMapPolicy<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>>::erase_raw_hash_set_iterator_2(&raw mut (*this).local_pools.base.base, it);
+            self.local_pools.erase_raw_hash_set_iterator_2(it);
         }
-        !vector::empty(&raw const (*this).shared_pool)
+        !self.shared_pool.empty()
     }
 
-    #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn release_shared(this: *mut Self)
+    pub unsafe fn release_shared(&self)
     where
-        PoolEntry: Dtor<(), (), (), 0, 0, 0>,
+        Ptr<PoolEntry>: DestroyAt<()>,
     {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        vector::<PoolEntry, allocator<PoolEntry>>::clear_2(&raw mut (*this).shared_pool);
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        self.shared_pool.clear_2();
     }
 
-    pub unsafe fn release_local(this: *mut Self)
+    pub unsafe fn release_local(&self)
     where
-        raw_hash_set_2<FlatHashMapPolicy<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>>: GetDestroySlotFn,
+        raw_hash_set_2<FlatHashMapPolicy<Ptr<Isolate>, vector<PoolEntry, allocator<PoolEntry>>>>: GetDestroySlotFn,
     {
-        let _page_guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        raw_hash_set_2::<FlatHashMapPolicy<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>>::clear::<false, 32>(
-            &raw mut (*this).local_pools.base.base,
-        );
+        let _page_guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        self.local_pools.clear::<false, 32, 8>();
     }
 
-    #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn release_local_with_isolate(this: *mut Self, isolate: *mut Isolate)
+    pub unsafe fn release_local_with_isolate(&self, isolate: Ptr<Isolate>)
     where
-        PoolEntry: Dtor<(), (), (), 0, 0, 0>,
+        Ptr<PoolEntry>: DestroyAt<()>,
     {
-        let _page_guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        raw_hash_set_2::erase::<
-            _,
-            map_slot_type<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>,
-            *mut Isolate,
-            pair<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>,
-            FlatHashMapPolicyBase,
-            HashEqHash<*mut Isolate>,
-        >(&raw mut (*this).local_pools.base.base, &raw const isolate);
+        let _page_guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        self.local_pools.erase::<Ptr<Isolate>, map_slot_type<Ptr<Isolate>, vector<PoolEntry, allocator<PoolEntry>>>, HashEqHash<Ptr<Isolate>>>(isolate.p());
     }
 
-    #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn release_up_to(this: *mut Self, release_epoch: usize) -> PoolReleaseStats
-    where
-        __split_buffer<PoolEntry>: rt::Destroy,
-        flat_hash_map<
-            *mut Isolate,
-            vector<PoolEntry, allocator<PoolEntry>>,
-            HashEqHash<*mut Isolate>,
-            HashEqEq<*mut Isolate>,
-            allocator<pair<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>>,
-            raw_hash_set_2<FlatHashMapPolicy<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>>,
-        >: rt::Destroy,
-        vector<PoolEntry, allocator<PoolEntry>>: rt::Destroy,
-        PoolEntry: Epoch
-            + Dtor<(), (), (), 0, 0, 0>
-            + Ctor<*mut PoolEntry, 0, (), (), (), (), (), (), (), (), (), ()>
-            + OpAssign<*mut PoolEntry, (), (), ()>,
-        __wrap_iter<*mut PoolEntry>: RemoveIf<*mut PoolEntry>,
-        FlatHashMapPolicy<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>: Value,
-        raw_hash_set_2<FlatHashMapPolicy<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>>: POf,
-    {
-        rt::scoped!(vector<PoolEntry, allocator<PoolEntry>>, entries_to_free = vector::<PoolEntry, allocator<PoolEntry>>::new());
-        let mut pool_emptied = false;
-        let collect_entries = {
-            let entries_to_free = &raw mut entries_to_free;
-            move |entry: *mut PoolEntry| -> bool {
-                if <PoolEntry as Epoch>::epoch(entry) <= release_epoch {
-                    vector::<PoolEntry, allocator<PoolEntry>>::push_back_move_2(entries_to_free, entry);
-                    return true;
-                }
-                false
-            }
-        };
-        {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-            // Release shared pages of isolates that were recently torn down.
-            erase_if(&raw mut (*this).shared_pool, collect_entries);
-            // Release pooled pages of local pools.
-            rt::scoped!(
-                flat_hash_map<
-                    *mut Isolate,
-                    vector<PoolEntry, allocator<PoolEntry>>,
-                    HashEqHash<*mut Isolate>,
-                    HashEqEq<*mut Isolate>,
-                    allocator<pair<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>>,
-                    raw_hash_set_2<FlatHashMapPolicy<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>>,
-                >,
-                non_empty_local_pools = flat_hash_map::<
-                    *mut Isolate,
-                    vector<PoolEntry, allocator<PoolEntry>>,
-                    HashEqHash<*mut Isolate>,
-                    HashEqEq<*mut Isolate>,
-                    allocator<pair<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>>,
-                    raw_hash_set_2<FlatHashMapPolicy<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>>,
-                >::new()
-            );
-            let mut begin = raw_hash_set_2::begin_mut::<
-                map_slot_type<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>,
-            >(&raw mut (*this).local_pools.base.base);
-            let end = raw_hash_set_2::end_mut::<map_slot_type<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>>(
-                &raw mut (*this).local_pools.base.base,
-            );
-            while ne(&raw const begin, &raw const end) {
-                let parts = raw_hash_set_iterator::deref::<
-                    *mut pair<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>,
-                >(&raw const begin);
-                let isolate = &raw const (*parts).first;
-                let entries = &raw mut (*parts).second;
-                erase_if(entries, collect_entries);
-                if !vector::empty(entries) {
-                    raw_hash_set_2::<FlatHashMapPolicy<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>>::emplace::<
-                        *const *mut Isolate,
-                        vector<PoolEntry, allocator<PoolEntry>>,
-                        *const *mut Isolate,
-                        vector<PoolEntry, allocator<PoolEntry>>,
-                        (),
-                    >(&raw mut non_empty_local_pools.base.base, isolate, entries);
-                }
-                raw_hash_set_iterator::inc(&raw mut begin);
-            }
-            swap_mut_4::<
-                flat_hash_map<
-                    *mut Isolate,
-                    vector<PoolEntry, allocator<PoolEntry>>,
-                    HashEqHash<*mut Isolate>,
-                    HashEqEq<*mut Isolate>,
-                    allocator<pair<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>>,
-                    raw_hash_set_2<FlatHashMapPolicy<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>>,
-                >,
-                map_slot_type<*mut Isolate, vector<PoolEntry, allocator<PoolEntry>>>,
-                false,
-                HashEqHash<*mut Isolate>,
-                HashEqEq<*mut Isolate>,
-            >(&raw mut (*this).local_pools, &raw mut non_empty_local_pools);
-            if raw_hash_set_2::empty(&raw const (*this).local_pools.base.base)
-                && vector::empty(&raw const (*this).shared_pool)
-            {
-                pool_emptied = true;
-            }
+    pub unsafe fn size(&self) -> usize {
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        let mut count: usize = 0;
+        let begin = self.local_pools.begin::<map_slot_type<Ptr<Isolate>, vector<PoolEntry, allocator<PoolEntry>>>>();
+        let end = self.local_pools.end::<map_slot_type<Ptr<Isolate>, vector<PoolEntry, allocator<PoolEntry>>>>();
+        while ne_const_iterator_2(begin.p(), end.p()) {
+            let entry = begin.deref::<pair<Ptr<Isolate>, vector<PoolEntry, allocator<PoolEntry>>>>();
+            count = count.wrapping_add(entry.second.size());
+            begin.inc();
         }
-        // Entries will be freed automatically here.
-        PoolReleaseStats { removed_entries: vector::size(&raw const entries_to_free), pool_emptied }
+        count = count.wrapping_add(self.shared_pool.size());
+        count
     }
 }
 
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LargePagePoolImpl {
@@ -500,25 +347,23 @@ pub struct LargePagePoolImpl {
     pub total_size: usize,
 }
 
-#[cfg(feature = "v8")]
 impl LargePagePoolImpl {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, config: MemoryPoolConfig) {
-        (*this).config = config;
-        Mutex::construct(&raw mut (*this).mutex);
-        (*this).pages = vector::new();
-        (*this).total_size = 0;
+    pub unsafe fn construct(&self, config: MemoryPoolConfig) {
+        self.m().config = config;
+        self.mutex.construct();
+        self.m().pages = vector::<PooledPage, allocator<PooledPage>>::new();
+        self.m().total_size = 0;
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy(&self) {
         // DCHECK(pages.empty());
-        vector::destroy_2(&raw mut (*this).pages);
-        Mutex::destroy(&raw mut (*this).mutex);
+        self.pages.destroy_2();
+        self.mutex.destroy();
     }
 }
 
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PooledVirtualMemory {
@@ -526,25 +371,23 @@ pub struct PooledVirtualMemory {
     pub epoch: usize,
 }
 
-#[cfg(feature = "v8")]
 impl PooledVirtualMemory {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, memory: *mut VirtualMemory, epoch: usize) {
-        VirtualMemory::construct_move(&raw mut (*this).memory, memory);
-        (*this).epoch = epoch;
+    pub unsafe fn construct(&self, memory: Ptr<VirtualMemory>, epoch: usize) {
+        self.memory.construct_move(memory);
+        self.m().epoch = epoch;
     }
 
     #[inline]
-    pub unsafe fn virtual_memory(this: *mut Self) -> *mut VirtualMemory { &raw mut (*this).memory }
+    pub unsafe fn virtual_memory(&self) -> Ptr<VirtualMemory> { self.memory.p() }
 
     #[inline]
-    pub unsafe fn epoch(this: *const Self) -> usize { (*this).epoch }
+    pub unsafe fn epoch(&self) -> usize { self.epoch }
 }
 
-#[cfg(feature = "v8")]
 impl rt::Destroy for PooledVirtualMemory {
     #[inline(always)]
-    unsafe fn destroy(this: *mut PooledVirtualMemory) { PooledVirtualMemory::destroy(this) }
+    unsafe fn destroy(this: *mut PooledVirtualMemory) { PooledVirtualMemory::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -556,347 +399,422 @@ pub struct ReleaseStats {
     pub pool_emptied: bool,
 }
 
-#[cfg(feature = "v8")]
 impl PooledVirtualMemory {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        VirtualMemory::construct_move(&raw mut (*this).memory, &raw mut (*other).memory);
-        (*this).epoch = (*other).epoch;
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        self.memory.construct_move(other.memory.p());
+        self.m().epoch = other.epoch;
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        VirtualMemory::assign_move(&raw mut (*this).memory, &raw mut (*other).memory);
-        (*this).epoch = (*other).epoch;
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.memory.assign_move(other.memory.p());
+        self.m().epoch = other.epoch;
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VirtualMemory::destroy(&raw mut (*this).memory); }
+    pub unsafe fn destroy(&self) { self.memory.destroy(); }
 }
 
-#[cfg(feature = "v8")]
-rt::forward!(PooledVirtualMemory as Ctor<*mut PooledVirtualMemory, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
-#[cfg(feature = "v8")]
-rt::forward!(PooledVirtualMemory as OpAssign<*mut PooledVirtualMemory, (), (), ()>: op_assign(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
-#[cfg(feature = "v8")]
-rt::forward!(PooledVirtualMemory as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-#[cfg(feature = "v8")]
-rt::forward!(PooledVirtualMemory as Epoch: epoch(this: *const Self) -> usize = Self::epoch);
+rt::forward!(PooledVirtualMemory as ConstructMove: construct_move(&self, other: Ptr<PooledVirtualMemory>) = Self::construct_move);
 
-#[cfg(feature = "v8")]
 impl PooledPage {
     pub unsafe fn construct(
-        this: *mut Self,
-        uninitialized_metadata: *mut rt::c_void,
-        reservation: *mut VirtualMemory,
+        &self,
+        uninitialized_metadata: Ptr<rt::c_void>,
+        reservation: Ptr<VirtualMemory>,
         epoch: usize,
     ) {
-        (*this).uninitialized_metadata = uninitialized_metadata;
-        VirtualMemory::construct_move(&raw mut (*this).reservation, reservation);
-        (*this).epoch = epoch;
+        self.m().uninitialized_metadata = uninitialized_metadata;
+        self.reservation.construct_move(reservation);
+        self.m().epoch = epoch;
     }
 
     /// Bottlenecks for converting metadata objects into the pooled page
     /// counterpart.
-    pub unsafe fn create(ret: *mut Self, metadata: *mut NormalPage, epoch: usize) {
+    pub unsafe fn create(ret: Ptr<Self>, metadata: Ptr<NormalPage>, epoch: usize) {
         // This method is called only on the main thread and only during the
         // atomic pause so a lock is not needed.
         rt::dcheck!(!metadata.is_null());
-        rt::dcheck!(BasePage::size(metadata as *const BasePage) == NormalPage::PAGE_SIZE as usize);
-        rt::dcheck!(!BasePage::is_large(metadata as *const BasePage));
-        rt::dcheck!(!BasePage::is_trusted(metadata as *const BasePage));
-        rt::dcheck!(!BasePage::is_executable(metadata as *const BasePage));
+        rt::dcheck!(BasePage::size(&*metadata) == NormalPage::PAGE_SIZE as usize);
+        rt::dcheck!(!BasePage::is_large(&*metadata));
+        rt::dcheck!(!BasePage::is_trusted(&*metadata));
+        rt::dcheck!(!BasePage::is_executable(&*metadata));
         // Ensure that release_all_allocated_memory() was called on the page.
-        rt::dcheck!(!MutablePage::contains_any_slots(metadata as *const MutablePage));
-        rt::dcheck!(VirtualMemory::is_reserved(BasePage::reserved_memory(metadata as *mut BasePage)));
-        rt::dcheck!(
-            VirtualMemory::size(BasePage::reserved_memory(metadata as *mut BasePage))
-                == BasePage::size(metadata as *const BasePage)
-        );
-        rt::object!(
-            chunk_reservation = VirtualMemory::construct_move(BasePage::reserved_memory(metadata as *mut BasePage))
-        );
-        rt::dcheck!(VirtualMemory::size(chunk_reservation) == BasePage::size(metadata as *const BasePage));
-        rt::dcheck!(VirtualMemory::address(chunk_reservation) == BasePage::chunk_address(metadata as *const BasePage));
-        rt::dcheck!(!BasePage::is_read_only_page(metadata as *const BasePage));
+        rt::dcheck!(!MutablePage::contains_any_slots(&*metadata));
+        rt::dcheck!(BasePage::reserved_memory(&*metadata).is_reserved());
+        rt::dcheck!(BasePage::reserved_memory(&*metadata).size() == BasePage::size(&*metadata));
+        rt::object!(chunk_reservation = VirtualMemory::construct_move(metadata.reserved_memory()));
+        rt::dcheck!(chunk_reservation.size() == BasePage::size(&*metadata));
+        rt::dcheck!(chunk_reservation.address() == BasePage::chunk_address(&*metadata));
+        rt::dcheck!(!BasePage::is_read_only_page(&*metadata));
         // Destroy the chunk and the metadata object but do not release the underlying
         // memory as that is going to be pooled.
-        NormalPage::destroy(metadata);
-        {
-            rt::temp!(t, VirtualMemory);
-            VirtualMemory::construct_move(t.p(), chunk_reservation);
-            Self::construct(ret, metadata as *mut rt::c_void, t.live(), epoch);
-        }
+        metadata.destroy();
+        rt::object!(t = VirtualMemory::construct_move(chunk_reservation));
+        ret.construct(metadata.cast(), t, epoch);
     }
 
-    pub unsafe fn create_large_page(ret: *mut Self, metadata: *mut LargePage, epoch: usize) {
+    pub unsafe fn create_large_page(ret: Ptr<Self>, metadata: Ptr<LargePage>, epoch: usize) {
         rt::dcheck!(!metadata.is_null());
-        rt::dcheck!(BasePage::is_large(metadata as *const BasePage));
+        rt::dcheck!(BasePage::is_large(&*metadata));
         // Ensure that release_all_allocated_memory() was called on the page.
-        rt::dcheck!(!MutablePage::contains_any_slots(metadata as *const MutablePage));
-        rt::object!(
-            chunk_reservation = VirtualMemory::construct_move(BasePage::reserved_memory(metadata as *mut BasePage))
-        );
-        rt::dcheck!(VirtualMemory::size(chunk_reservation) == BasePage::size(metadata as *const BasePage));
-        rt::dcheck!(VirtualMemory::address(chunk_reservation) == BasePage::chunk_address(metadata as *const BasePage));
+        rt::dcheck!(!MutablePage::contains_any_slots(&*metadata));
+        rt::object!(chunk_reservation = VirtualMemory::construct_move(metadata.reserved_memory()));
+        rt::dcheck!(chunk_reservation.size() == BasePage::size(&*metadata));
+        rt::dcheck!(chunk_reservation.address() == BasePage::chunk_address(&*metadata));
         // Destroy the chunk and the metadata object but do not release the underlying
         // memory as that is going to be pooled.
-        LargePage::destroy(metadata);
-        {
-            rt::temp!(t, VirtualMemory);
-            VirtualMemory::construct_move(t.p(), chunk_reservation);
-            Self::construct(ret, metadata as *mut rt::c_void, t.live(), epoch);
-        }
+        metadata.destroy();
+        rt::object!(t = VirtualMemory::construct_move(chunk_reservation));
+        ret.construct(metadata.cast(), t, epoch);
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy(&self) {
         'body: {
-            if !VirtualMemory::is_reserved(&raw const (*this).reservation) {
+            if !self.reservation.is_reserved() {
                 break 'body;
             }
-            VirtualMemory::free(&raw mut (*this).reservation);
-            rt::free((*this).uninitialized_metadata);
+            self.reservation.free();
+            rt::free(self.uninitialized_metadata);
         }
-        VirtualMemory::destroy(&raw mut (*this).reservation);
+        self.reservation.destroy();
     }
-}
 
-#[cfg(feature = "v8")]
-rt::forward!(PooledPage as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-#[cfg(feature = "v8")]
-impl PooledPage {
     /// Transfers ownership to a `Result` that is then used by the callers to
     /// initialize the chunk and metadata.
-    pub unsafe fn to_result(this: *mut Self) -> PooledPageResult {
-        let uninitialized_chunk = *VirtualMemory::region(&raw const (*this).reservation);
-        let uninitialized_metadata = (*this).uninitialized_metadata;
+    pub unsafe fn to_result(&self) -> PooledPageResult {
+        let uninitialized_chunk = *self.reservation.region();
+        let uninitialized_metadata = self.uninitialized_metadata;
         // Reset the reservation without returning the memory which is now owned by
         // the caller of `Release()`.
-        VirtualMemory::reset(&raw mut (*this).reservation);
-        (*this).uninitialized_metadata = ptr::null_mut();
+        self.reservation.reset();
+        self.m().uninitialized_metadata = Ptr::null();
         PooledPageResult { uninitialized_metadata, uninitialized_chunk }
     }
 }
 
-pub trait Ctor<T, const N: usize, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>: Sized {
-    unsafe fn ctor(this: *mut Self, other: T);
+impl PoolImpl<PooledPage> {
+    pub unsafe fn put_shared(&self, entry: Ptr<PooledPage>) {
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        self.shared_pool.emplace_back_with_arg_2::<PooledPage, PooledPage>(entry);
+    }
+
+    pub unsafe fn local_size(&self, isolate: Ptr<Isolate>) -> usize {
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        let it = raw_hash_set_2::<FlatHashMapPolicyPooledPage>::find::<
+            Ptr<Isolate>,
+            MapSlotTypePooledPage,
+            HashEqHash<Ptr<Isolate>>,
+        >(&self.local_pools, isolate.p());
+        if ne_const_iterator_2(
+            it.p(),
+            Ptr::to(&mut raw_hash_set_2::<FlatHashMapPolicyPooledPage>::end::<MapSlotTypePooledPage>(
+                &self.local_pools,
+            )),
+        ) {
+            it.second.size()
+        } else {
+            0
+        }
+    }
+
+    pub unsafe fn shared_size(&self) -> usize {
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        self.shared_pool.size()
+    }
+
+    pub unsafe fn release_up_to(&self, release_epoch: usize) -> PoolReleaseStats {
+        rt::scoped!(vector<PooledPage, allocator<PooledPage>>, entries_to_free = vector::<PooledPage, allocator<PooledPage>>::new());
+        let mut pool_emptied = false;
+        let collect_entries = {
+            let entries_to_free = entries_to_free.p();
+            move |entry: Ptr<PooledPage>| -> bool {
+                if entry.epoch() <= release_epoch {
+                    entries_to_free.push_back_move_2(entry);
+                    return true;
+                }
+                false
+            }
+        };
+        {
+            let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+            // Release shared pages of isolates that were recently torn down.
+            erase_if::<PooledPage>(self.shared_pool.p(), collect_entries);
+            // Release pooled pages of local pools.
+            rt::scoped!(FlatHashMapPooledPage, non_empty_local_pools = FlatHashMapPooledPage::new());
+            let begin =
+                raw_hash_set_2::<FlatHashMapPolicyPooledPage>::begin_mut::<MapSlotTypePooledPage>(&self.local_pools);
+            let end =
+                raw_hash_set_2::<FlatHashMapPolicyPooledPage>::end_mut::<MapSlotTypePooledPage>(&self.local_pools);
+            while ne_2(begin.p(), end.p()) {
+                let parts = begin.deref::<PairIsolatePtrPooledPage>();
+                let isolate = parts.first.p();
+                let entries = parts.second.p();
+                erase_if::<PooledPage>(entries, collect_entries);
+                if !entries.empty() {
+                    raw_hash_set_2::<FlatHashMapPolicyPooledPage>::emplace_move(
+                        &non_empty_local_pools,
+                        isolate,
+                        entries,
+                    );
+                }
+                begin.inc();
+            }
+            swap_mut_isolate::<PooledPage>(self.local_pools.p(), non_empty_local_pools.p());
+            if raw_hash_set_2::<FlatHashMapPolicyPooledPage>::empty(&self.local_pools) && self.shared_pool.empty() {
+                pool_emptied = true;
+            }
+        }
+        // Entries will be freed automatically here.
+        PoolReleaseStats { removed_entries: entries_to_free.size(), pool_emptied }
+    }
 }
 
-pub trait Epoch: Sized {
-    unsafe fn epoch(this: *const Self) -> usize;
+pub trait ConstructMove: Sized {
+    unsafe fn construct_move(&self, other: Ptr<Self>);
 }
 
-#[cfg(feature = "v8")]
+impl PoolImpl<PooledVirtualMemory> {
+    pub unsafe fn release_up_to(&self, release_epoch: usize) -> PoolReleaseStats {
+        rt::scoped!(vector<PooledVirtualMemory, allocator<PooledVirtualMemory>>, entries_to_free = vector::<PooledVirtualMemory, allocator<PooledVirtualMemory>>::new());
+        let mut pool_emptied = false;
+        let collect_entries = {
+            let entries_to_free = entries_to_free.p();
+            move |entry: Ptr<PooledVirtualMemory>| -> bool {
+                if entry.epoch() <= release_epoch {
+                    entries_to_free.push_back_move_2(entry);
+                    return true;
+                }
+                false
+            }
+        };
+        {
+            let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+            // Release shared pages of isolates that were recently torn down.
+            erase_if::<PooledVirtualMemory>(self.shared_pool.p(), collect_entries);
+            // Release pooled pages of local pools.
+            rt::scoped!(FlatHashMapPooledVirtualMemory, non_empty_local_pools = FlatHashMapPooledVirtualMemory::new());
+            let begin = raw_hash_set_2::<FlatHashMapPolicyPooledVirtualMemory>::begin_mut::<
+                MapSlotTypePooledVirtualMemory,
+            >(&self.local_pools);
+            let end = raw_hash_set_2::<FlatHashMapPolicyPooledVirtualMemory>::end_mut::<MapSlotTypePooledVirtualMemory>(
+                &self.local_pools,
+            );
+            while ne_2(begin.p(), end.p()) {
+                let parts = begin.deref::<PairIsolatePtrPooledVirtualMemory>();
+                let isolate = parts.first.p();
+                let entries = parts.second.p();
+                erase_if::<PooledVirtualMemory>(entries, collect_entries);
+                if !entries.empty() {
+                    raw_hash_set_2::<FlatHashMapPolicyPooledVirtualMemory>::emplace_move(
+                        &non_empty_local_pools,
+                        isolate,
+                        entries,
+                    );
+                }
+                begin.inc();
+            }
+            swap_mut_isolate::<PooledVirtualMemory>(self.local_pools.p(), non_empty_local_pools.p());
+            if raw_hash_set_2::<FlatHashMapPolicyPooledVirtualMemory>::empty(&self.local_pools)
+                && self.shared_pool.empty()
+            {
+                pool_emptied = true;
+            }
+        }
+        // Entries will be freed automatically here.
+        PoolReleaseStats { removed_entries: entries_to_free.size(), pool_emptied }
+    }
+}
+
 impl LargePagePoolImpl {
-    pub unsafe fn add(
-        this: *mut Self,
-        pages: *mut vector<*mut LargePage, allocator<*mut LargePage>>,
-        epoch: usize,
-    ) -> bool {
+    pub unsafe fn add(&self, pages: Ptr<vector<Ptr<LargePage>, allocator<Ptr<LargePage>>>>, epoch: usize) -> bool {
         let mut added_to_pool = false;
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        rt::dcheck!((*this).total_size == Self::compute_total_size(this));
-        let max_total_size = (*this).config.max_large_page_pool_size.wrapping_mul(MB as usize);
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        rt::dcheck!(self.total_size == self.compute_total_size());
+        let max_total_size = self.config.max_large_page_pool_size.wrapping_mul(MB as usize);
         erase_if_2(pages, {
-            let added_to_pool = &raw mut added_to_pool;
-            move |page: *mut LargePage| -> bool {
-                if (*this).total_size.wrapping_add(BasePage::size(page as *const BasePage)) > max_total_size {
+            let added_to_pool = added_to_pool.p();
+            move |page: Ptr<LargePage>| -> bool {
+                if self.total_size.wrapping_add(page.size()) > max_total_size {
                     return false;
                 }
-                (*this).total_size = (*this).total_size.wrapping_add(BasePage::size(page as *const BasePage));
+                self.m().total_size = self.total_size.wrapping_add(page.size());
                 {
-                    rt::temp!(t, PooledPage);
-                    PooledPage::create_large_page(t.p(), page, epoch);
-                    vector::emplace_back_with_arg_3::<*mut PooledPage>(&raw mut (*this).pages, t.live());
+                    rt::object!(t = PooledPage::create_large_page(page, epoch));
+                    self.pages.emplace_back_with_arg_2::<PooledPage, PooledPage>(t);
                 }
-                *added_to_pool = true;
+                *added_to_pool.m() = true;
                 true
             }
         });
-        rt::dcheck!((*this).total_size == Self::compute_total_size(this));
+        rt::dcheck!(self.total_size == self.compute_total_size());
         added_to_pool
     }
 
-    pub unsafe fn remove(this: *mut Self, isolate: *mut Isolate, chunk_size: usize) -> optional<PooledPageResult> {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        let mut selected = vector::end_mut(&raw mut (*this).pages);
-        rt::dcheck!((*this).total_size == Self::compute_total_size(this));
+    pub unsafe fn remove(&self, isolate: Ptr<Isolate>, chunk_size: usize) -> optional_3<PooledPageResult> {
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        let mut selected = self.pages.end_mut();
+        rt::dcheck!(self.total_size == self.compute_total_size());
         // Best-fit: Select smallest large page large with a size of at least
         // |chunk_size|. In case the page is larger than necessary, the next full GC
         // will trim down its size.
-        let mut it = vector::begin_mut(&raw mut (*this).pages);
-        while !eq_wrap_iter(it, vector::end_mut(&raw mut (*this).pages)) {
+        let it = self.pages.begin_mut();
+        while !eq_wrap_iter(it, self.pages.end_mut()) {
             'next: {
-                let page_size = PooledPage::size(it.arrow());
+                let page_size = it.size();
                 if page_size < chunk_size {
                     break 'next;
                 }
-                if eq_wrap_iter(selected, vector::end_mut(&raw mut (*this).pages))
-                    || page_size < PooledPage::size(selected.arrow())
-                {
+                if eq_wrap_iter(selected, self.pages.end_mut()) || page_size < selected.size() {
                     selected = it;
                 }
             }
-            __wrap_iter::post_inc(&raw mut it, 0);
+            it.post_inc(0);
         }
-        if eq_wrap_iter(selected, vector::end_mut(&raw mut (*this).pages)) {
-            return optional::from_nullopt_t(NULLOPT);
+        if eq_wrap_iter(selected, self.pages.end_mut()) {
+            return optional_3::from_nullopt_t(NULLOPT);
         }
         rt::object!(result = PooledPage::construct_move(selected.deref()));
-        (*this).total_size = (*this).total_size.wrapping_sub(PooledPage::size(result));
-        vector::erase(&raw mut (*this).pages, __wrap_iter::from_ptr(selected));
-        rt::dcheck!((*this).total_size == Self::compute_total_size(this));
-        optional::from_value_4(&mut PooledPage::to_result(result))
+        self.m().total_size = self.total_size.wrapping_sub(result.size());
+        self.pages.erase(__wrap_iter::from_ptr(selected));
+        rt::dcheck!(self.total_size == self.compute_total_size());
+        optional_3::from_value_4(Ptr::to(&mut result.to_result()))
     }
 
-    pub unsafe fn release_all(this: *mut Self) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        vector::clear_2(&raw mut (*this).pages);
-        (*this).total_size = 0;
+    pub unsafe fn release_all(&self) {
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        self.pages.clear_2();
+        self.m().total_size = 0;
     }
 
-    pub unsafe fn release_up_to(this: *mut Self, release_epoch: usize) -> PoolReleaseStats {
+    pub unsafe fn release_up_to(&self, release_epoch: usize) -> PoolReleaseStats {
         rt::scoped!(vector<PooledPage, allocator<PooledPage>>, entries_to_free = vector::<PooledPage, allocator<PooledPage>>::new());
         let mut pool_emptied = false;
         {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+            let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
             crate::src::copies::lib::vector::erase_if(
-                &raw mut (*this).pages,
-                ReleaseUpToClosure { this_: this, entries_to_free: &raw mut entries_to_free, release_epoch },
+                self.pages.p(),
+                ReleaseUpToClosure { this_: self.p(), entries_to_free: entries_to_free.p(), release_epoch },
             );
-            if vector::empty(&raw const (*this).pages) {
+            if self.pages.empty() {
                 pool_emptied = true;
             }
-            rt::dcheck!((*this).total_size == Self::compute_total_size(this));
+            rt::dcheck!(self.total_size == self.compute_total_size());
         }
         // Entries will be freed automatically here.
-        PoolReleaseStats { removed_entries: vector::size(&raw const entries_to_free), pool_emptied }
+        PoolReleaseStats { removed_entries: entries_to_free.size(), pool_emptied }
     }
 }
 
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReleaseUpToClosure {
-    pub this_: *mut LargePagePoolImpl,
-    pub entries_to_free: *mut vector<PooledPage, allocator<PooledPage>>,
+    pub this_: Ptr<LargePagePoolImpl>,
+    pub entries_to_free: Ptr<vector<PooledPage, allocator<PooledPage>>>,
     pub release_epoch: usize,
 }
 
-#[cfg(feature = "v8")]
-rt::forward!(ReleaseUpToClosure as CallWithArgsAndArgs<*mut PooledPage, bool, PooledPage, (), 0, 0, 0>: call(this: *const Self, entry: *mut PooledPage) -> bool = Self::call);
+impl ReleaseUpToClosure {
+    #[inline]
+    pub unsafe fn call(&self, entry: Ptr<PooledPage>) -> bool {
+        if entry.epoch() <= self.release_epoch {
+            self.this_.m().total_size = self.this_.total_size.wrapping_sub(entry.size());
+            self.entries_to_free.push_back_move_2(entry);
+            return true;
+        }
+        false
+    }
+}
 
-#[cfg(feature = "v8")]
 impl LargePagePoolImpl {
-    pub unsafe fn compute_total_size(this: *const Self) -> usize {
+    pub unsafe fn compute_total_size(&self) -> usize {
         let mut result: usize = 0;
-        for entry in rt::each(vector::begin(&raw const (*this).pages).__i, vector::end(&raw const (*this).pages).__i) {
-            result = result.wrapping_add(PooledPage::size(entry));
+        for entry in rt::each(self.pages.begin().__i, self.pages.end().__i) {
+            result = result.wrapping_add(entry.size());
         }
         result
     }
 
-    pub unsafe fn tear_down(this: *mut Self) {
-        check!(vector::empty(&raw const (*this).pages), c"pages_.empty()");
+    pub unsafe fn tear_down(&self) {
+        check!(self.pages.empty(), c"pages_.empty()");
     }
 }
 
-#[cfg(feature = "v8")]
 impl MemoryPool {
     /// Creates a pooled page with current epoch.
-    pub unsafe fn create_pooled_page(ret: *mut PooledPage, this: *mut Self, metadata: *mut NormalPage) {
-        PooledPage::create(
-            ret,
-            metadata,
-            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-                &raw const (*this).current_epoch.base.base,
-                MEMORY_ORDER_RELAXED,
-            ),
-        );
+    pub unsafe fn create_pooled_page(&self, ret: Ptr<PooledPage>, metadata: Ptr<NormalPage>) {
+        PooledPage::create(ret, metadata, self.current_epoch.load(MEMORY_ORDER_RELAXED));
     }
 
-    pub unsafe fn construct(this: *mut Self, isolate_group: *mut IsolateGroup, config: MemoryPoolConfig) {
-        (*this).isolate_group = isolate_group;
-        (*this).config = config;
-        (*this).task_disabled = AtomicBool::from_value(false);
-        PoolImpl::construct(&raw mut (*this).page_pool, config);
-        PoolImpl::construct(&raw mut (*this).zone_pool, config);
-        LargePagePoolImpl::construct(&raw mut (*this).large_pool, config);
-        (*this).current_epoch = atomic::from_value(0);
-        (*this).posted_time = AtomicTimeTicks::new();
-        (*this).cancellable_task_manager = make_unique_2();
+    pub unsafe fn construct(&self, isolate_group: Ptr<IsolateGroup>, config: MemoryPoolConfig) {
+        self.m().isolate_group = isolate_group;
+        self.m().config = config;
+        self.m().task_disabled = AtomicBool::from_value(false);
+        self.m().is_preparing = AtomicBool::from_value(false);
+        self.page_pool.construct(config);
+        self.zone_pool.construct(config);
+        self.large_pool.construct(config);
+        self.m().current_epoch = atomic::<usize, __atomic_base<usize>>::from_value(0);
+        self.m().posted_time = AtomicTimeTicks::new();
+        self.m().cancellable_task_manager = make_unique_cancelable_task_manager();
     }
-}
 
-#[cfg(feature = "v8")]
-rt::forward!(MemoryPool as ConstructWithIsolateGroup<IsolateGroup, MemoryPoolConfig>: construct(this: *mut Self, isolate_group: *mut IsolateGroup, config: MemoryPoolConfig) = Self::construct);
-
-#[cfg(feature = "v8")]
-impl MemoryPool {
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<CancelableTaskManager, default_delete<CancelableTaskManager>>::destroy_2::<()>(
-            &raw mut (*this).cancellable_task_manager,
-        );
-        LargePagePoolImpl::destroy(&raw mut (*this).large_pool);
-        PoolImpl::destroy(&raw mut (*this).zone_pool);
-        PoolImpl::destroy(&raw mut (*this).page_pool);
+    pub unsafe fn destroy(&self) {
+        self.cancellable_task_manager.destroy::<(), (), (), ()>();
+        self.large_pool.destroy();
+        self.zone_pool.destroy();
+        self.page_pool.destroy();
     }
-}
 
-#[cfg(feature = "v8")]
-rt::forward!(MemoryPool as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-#[cfg(feature = "v8")]
-impl MemoryPool {
     /// Used to release the local page pool for this isolate on isolate teardown.
     /// If a task can be scheduled on another isolate, freeing of pooled pages will
     /// be delayed to give other isolates the chance to make use of its pooled
     /// pages. If this is not possible pages will be freed immediately.
-    pub unsafe fn release_on_tear_down(this: *mut Self, isolate: *mut Isolate) {
-        if !(*this).config.share_memory_on_teardown {
-            Self::release_immediately(this, isolate);
+    pub unsafe fn release_on_tear_down(&self, isolate: Ptr<Isolate>) {
+        if !self.config.share_memory_on_teardown {
+            self.release_immediately(isolate);
             return;
         }
-        PoolImpl::move_local_to_shared(&raw mut (*this).page_pool, isolate);
-        PoolImpl::move_local_to_shared(&raw mut (*this).zone_pool, isolate);
-        LargePagePoolImpl::release_all(&raw mut (*this).large_pool);
+        self.page_pool.move_local_to_shared(isolate);
+        self.zone_pool.move_local_to_shared(isolate);
+        self.large_pool.release_all();
     }
 
-    pub unsafe fn release_immediately(this: *mut Self, isolate: *mut Isolate) {
-        PoolImpl::release_local_with_isolate(&raw mut (*this).page_pool, isolate);
-        PoolImpl::release_local_with_isolate(&raw mut (*this).zone_pool, isolate);
-        LargePagePoolImpl::release_all(&raw mut (*this).large_pool);
+    pub unsafe fn release_immediately(&self, isolate: Ptr<Isolate>) {
+        self.page_pool.release_local_with_isolate(isolate);
+        self.zone_pool.release_local_with_isolate(isolate);
+        self.large_pool.release_all();
     }
 
     /// Releases all the pooled pages immediately.
-    pub unsafe fn release_all_immediately(this: *mut Self) {
-        PoolImpl::release_local(&raw mut (*this).page_pool);
-        PoolImpl::release_shared(&raw mut (*this).page_pool);
-        PoolImpl::release_local(&raw mut (*this).zone_pool);
-        PoolImpl::release_shared(&raw mut (*this).zone_pool);
-        LargePagePoolImpl::release_all(&raw mut (*this).large_pool);
+    pub unsafe fn release_all_immediately(&self) {
+        self.page_pool.release_local();
+        self.page_pool.release_shared();
+        self.zone_pool.release_local();
+        self.zone_pool.release_shared();
+        self.large_pool.release_all();
     }
 
     /// Tear down this page pool. Frees all pooled pages immediately.
-    pub unsafe fn tear_down(this: *mut Self) {
+    pub unsafe fn tear_down(&self) {
         // Cancel all the scheduled releasing tasks first.
-        CancelableTaskManager::cancel_and_wait((*this).cancellable_task_manager.arrow());
-        PoolImpl::tear_down(&raw mut (*this).page_pool);
-        PoolImpl::tear_down(&raw mut (*this).zone_pool);
-        LargePagePoolImpl::tear_down(&raw mut (*this).large_pool);
+        self.cancellable_task_manager.cancel_and_wait();
+        self.page_pool.tear_down();
+        self.zone_pool.tear_down();
+        self.large_pool.tear_down();
     }
 
     /// Released shared pool pages at least as old as `release_epoch`. Returns the
     /// number of freed pages.
-    pub unsafe fn release_up_to(this: *mut Self, release_epoch: usize) -> ReleaseStats {
+    pub unsafe fn release_up_to(&self, release_epoch: usize) -> ReleaseStats {
         let PoolReleaseStats { removed_entries: pages_removed, pool_emptied: normal_pools_empty } =
-            PoolImpl::release_up_to(&raw mut (*this).page_pool, release_epoch);
+            self.page_pool.release_up_to(release_epoch);
         let PoolReleaseStats { removed_entries: large_pages_removed, pool_emptied: large_pool_empty } =
-            LargePagePoolImpl::release_up_to(&raw mut (*this).large_pool, release_epoch);
+            self.large_pool.release_up_to(release_epoch);
         let PoolReleaseStats { removed_entries: zone_reservations_removed, pool_emptied: zone_pool_empty } =
-            PoolImpl::release_up_to(&raw mut (*this).zone_pool, release_epoch);
+            self.zone_pool.release_up_to(release_epoch);
         ReleaseStats {
             pages_removed,
             large_pages_removed,
@@ -906,194 +824,154 @@ impl MemoryPool {
     }
 
     /// Returns the number of pages in the local pool for the given isolate.
-    pub unsafe fn get_count(this: *const Self, isolate: *mut Isolate) -> usize {
-        PoolImpl::<PooledPage>::local_size(&raw const (*this).page_pool, isolate)
-    }
+    pub unsafe fn get_count(&self, isolate: Ptr<Isolate>) -> usize { self.page_pool.local_size(isolate) }
 
     /// Returns the number of pages in the shared pool.
-    pub unsafe fn get_shared_count(this: *const Self) -> usize {
-        PoolImpl::<PooledPage>::shared_size(&raw const (*this).page_pool)
-    }
+    pub unsafe fn get_shared_count(&self) -> usize { self.page_pool.shared_size() }
 
     /// Returns the number of pages cached in all local pools and the shared pool.
-    pub unsafe fn get_total_count(this: *const Self) -> usize {
-        PoolImpl::<PooledPage>::size(&raw const (*this).page_pool)
-    }
+    pub unsafe fn get_total_count(&self) -> usize { self.page_pool.size() }
 
     /// Adds page to the pool.
-    pub unsafe fn add(this: *mut Self, isolate: *mut Isolate, page: *mut MutablePage) {
+    pub unsafe fn add(&self, isolate: Ptr<Isolate>, page: Ptr<MutablePage>) {
         rt::dcheck!(!isolate.is_null());
         {
-            rt::temp!(t, PooledPage);
-            PooledPage::create(
-                t.p(),
-                page as *mut NormalPage,
-                __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-                    &raw const (*this).current_epoch.base.base,
-                    MEMORY_ORDER_RELAXED,
-                ),
-            );
-            PoolImpl::put_local(&raw mut (*this).page_pool, isolate, t.live());
+            rt::object!(t = PooledPage::create(page.cast(), self.current_epoch.load(MEMORY_ORDER_RELAXED)));
+            self.page_pool.put_local(isolate, t);
         }
-        Self::post_delayed_release_task_if_needed(this, isolate);
+        self.post_delayed_release_task_if_needed(isolate);
     }
 
     /// Tries to get page from the pool. Order of priority for pools:
     /// 1. Local pool for the isolate.
     /// 2. Shared pool.
     /// 3. Steal from another isolate.
-    pub unsafe fn remove(this: *mut Self, isolate: *mut Isolate) -> optional<PooledPageResult> {
+    pub unsafe fn remove(&self, isolate: Ptr<Isolate>) -> optional_3<PooledPageResult> {
         rt::dcheck!(!isolate.is_null());
-        let mut result = rt::room!(OptionalPooledPage);
-        PoolImpl::get(&raw mut result, &raw mut (*this).page_pool, isolate);
-        let _result = rt::guard(&raw mut result);
-        if !OptionalPooledPage::to_bool(&raw const result) {
-            return optional::from_nullopt_t(NULLOPT);
+        rt::object!(OptionalPooledPage, mut result = self.page_pool.get(isolate));
+        if !result.to_bool() {
+            return optional_3::from_nullopt_t(NULLOPT);
         }
-        optional::from_value_4(&mut PooledPage::to_result(OptionalPooledPage::arrow_mut_2(&raw mut result)))
+        optional_3::from_value_4(Ptr::to(&mut result.arrow_mut_2().to_result()))
     }
 
     pub unsafe fn add_large(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        pages: *mut vector<*mut LargePage, allocator<*mut LargePage>>,
+        &self,
+        isolate: Ptr<Isolate>,
+        pages: Ptr<vector<Ptr<LargePage>, allocator<Ptr<LargePage>>>>,
     ) {
-        LargePagePoolImpl::add(
-            &raw mut (*this).large_pool,
-            pages,
-            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-                &raw const (*this).current_epoch.base.base,
-                MEMORY_ORDER_RELAXED,
-            ),
-        );
-        Self::post_delayed_release_task_if_needed(this, isolate);
+        self.large_pool.add(pages, self.current_epoch.load(MEMORY_ORDER_RELAXED));
+        self.post_delayed_release_task_if_needed(isolate);
     }
 
     /// Tries to get a large page from the pool with at least `chunk_size` usable
     /// bytes.
-    pub unsafe fn remove_large(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        chunk_size: usize,
-    ) -> optional<PooledPageResult> {
-        LargePagePoolImpl::remove(&raw mut (*this).large_pool, isolate, chunk_size)
+    pub unsafe fn remove_large(&self, isolate: Ptr<Isolate>, chunk_size: usize) -> optional_3<PooledPageResult> {
+        self.large_pool.remove(isolate, chunk_size)
     }
 
     /// Adds a zone reservation to the pool. A zone reservation doesn't need to
     /// be necessarily associated with an `isolate` (i.e. `isolate` may be
     /// nullptr).
-    pub unsafe fn add_zone_reservation(this: *mut Self, isolate: *mut Isolate, zone_reservation: *mut VirtualMemory) {
+    pub unsafe fn add_zone_reservation(&self, isolate: Ptr<Isolate>, zone_reservation: Ptr<VirtualMemory>) {
+        if self.zone_pool.size().wrapping_add(1).wrapping_mul(zone_reservation.size())
+            > self.config.max_zone_pool_size.wrapping_mul(MB as usize)
         {
-            rt::temp!(t, VirtualMemory);
-            rt::temp!(t_2, PooledVirtualMemory);
-            PooledVirtualMemory::construct(
-                t_2.p(),
-                {
-                    VirtualMemory::construct_move(t.p(), zone_reservation);
-                    t.live()
-                },
-                __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-                    &raw const (*this).current_epoch.base.base,
-                    MEMORY_ORDER_RELAXED,
-                ),
-            );
-            PoolImpl::put_local(&raw mut (*this).zone_pool, isolate, t_2.live());
+            // The reservation will be automatically freed here.
+            return;
         }
-        Self::post_delayed_release_task_if_needed(this, isolate);
+        {
+            rt::object!(t = VirtualMemory::construct_move(zone_reservation));
+            rt::object!(t_2 = PooledVirtualMemory::construct(t, self.current_epoch.load(MEMORY_ORDER_RELAXED)));
+            self.zone_pool.put_local(isolate, t_2);
+        }
+        self.post_delayed_release_task_if_needed(isolate);
     }
 
     /// Tries to get a zone reservation from the pool. See Remove() for details.
     /// A zone reservation doesn't need to be necessarily associated with an
     /// `isolate` (i.e. `isolate` may be nullptr).
-    pub unsafe fn remove_zone_reservation(ret: *mut OptionalVirtualMemory, this: *mut Self, isolate: *mut Isolate) {
-        let mut result = rt::room!(OptionalPooledVirtualMemory);
-        PoolImpl::get(&raw mut result, &raw mut (*this).zone_pool, isolate);
-        let _result = rt::guard(&raw mut result);
-        if OptionalPooledVirtualMemory::to_bool(&raw const result) {
-            OptionalVirtualMemory::construct_from_value(
-                ret,
-                PooledVirtualMemory::virtual_memory(OptionalPooledVirtualMemory::arrow_mut_2(&raw mut result)),
-            );
+    pub unsafe fn remove_zone_reservation(&self, ret: Ptr<OptionalVirtualMemory>, isolate: Ptr<Isolate>) {
+        rt::object!(OptionalPooledVirtualMemory, mut result = self.zone_pool.get(isolate));
+        if result.to_bool() {
+            ret.construct_from_value(result.arrow_mut_2().virtual_memory());
         } else {
-            *ret = OptionalVirtualMemory::from_nullopt_t(NULLOPT);
+            *ret.m() = OptionalVirtualMemory::from_nullopt_t(NULLOPT);
         }
     }
 }
 
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReleasePooledChunksTask {
     pub base: CancelableTask,
     pub config: MemoryPoolConfig,
-    pub isolate: *mut Isolate,
-    pub pool: *mut MemoryPool,
+    pub isolate: Ptr<Isolate>,
+    pub pool: Ptr<MemoryPool>,
     pub release_epoch: usize,
 }
 
-#[cfg(feature = "v8")]
+rt::derives!(ReleasePooledChunksTask, base: CancelableTask);
+
 impl ReleasePooledChunksTask {
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         config: MemoryPoolConfig,
-        isolate: *mut Isolate,
-        pool: *mut MemoryPool,
+        isolate: Ptr<Isolate>,
+        pool: Ptr<MemoryPool>,
         release_epoch: usize,
     ) {
         CancelableTask::construct_from_cancelable_task_manager(
-            this as *mut CancelableTask,
+            self,
             if config.single_threaded && !isolate.is_null() {
-                Isolate::cancelable_task_manager(isolate)
+                isolate.cancelable_task_manager()
             } else {
-                (*pool).cancellable_task_manager.get()
+                pool.cancellable_task_manager.get()
             },
         );
-        (*this).base.base_cancelable.vptr = rt::table!(RELEASE_POOLED_CHUNKS_TASK_VTABLE);
-        (*this).base.base_task.vptr = rt::table!(RELEASE_POOLED_CHUNKS_TASK_VTABLE, 1);
-        (*this).config = config;
-        (*this).isolate = isolate;
-        (*this).pool = pool;
-        (*this).release_epoch = release_epoch;
+        self.m().vptr = Ptr::new(rt::table!(RELEASE_POOLED_CHUNKS_TASK_VTABLE));
+        self.m().base_task.vptr = Ptr::new(rt::table!(RELEASE_POOLED_CHUNKS_TASK_VTABLE, 1));
+        self.m().config = config;
+        self.m().isolate = isolate;
+        self.m().pool = pool;
+        self.m().release_epoch = release_epoch;
     }
 
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ReleasePooledChunksTaskVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ReleasePooledChunksTaskVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CancelableTask::destroy(this as *mut CancelableTask); }
+    pub unsafe fn destroy(&self) { CancelableTask::destroy(self); }
 
     #[inline]
-    pub unsafe fn run_internal(this: *mut Self) {
-        let stats = MemoryPool::release_up_to((*this).pool, (*this).release_epoch);
-        if (*this).config.trace_gc_nvp {
+    pub unsafe fn run_internal(&self) {
+        // From here on, whoever adds an entry posts the next task. If only the last
+        // task's time counted, what comes within `TIME_SLACK` after the pool was
+        // emptied would stay until something else is added, which may be never.
+        AtomicBaseFalse::<TimeTicks, __cxx_atomic_base_impl<TimeTicks>>::store(
+            &self.pool.posted_time,
+            TimeTicks::new(),
+            MEMORY_ORDER_RELAXED,
+        );
+        let stats = self.pool.release_up_to(self.release_epoch);
+        if self.config.trace_gc_nvp {
             // Run printing on *some* isolate. The isolate field may be destroyed -
             // it's only used for posting a task on the single threaded configuration.
-            IsolateGroup::find_another_isolate_locked(
-                (*(*this).pool).isolate_group,
-                ptr::null_mut(),
-                move |isolate: *mut Isolate| {
-                    Isolate::print_with_timestamp(
-                        isolate,
-                        c"Memory pool: Removed pages: %zu, removed large pages: %zu, removed zone reservations: %zu\n"
-                            .as_ptr(),
-                        rt::va!(stats.pages_removed, stats.large_pages_removed, stats.zone_reservations_removed),
-                    );
-                },
-            );
+            self.pool.isolate_group.find_another_isolate_locked(Ptr::null(), move |isolate: Ptr<Isolate>| {
+                isolate.print_with_timestamp(
+                    c"Memory pool: Removed pages: %zu, removed large pages: %zu, removed zone reservations: %zu\n".p(),
+                    rt::va!(stats.pages_removed, stats.large_pages_removed, stats.zone_reservations_removed),
+                );
+            });
         }
         // Repost itself to the next heartbeat only if pool is not fully emptied.
         if !stats.pool_emptied {
-            MemoryPool::post_delayed_release_task(
-                (*this).pool,
-                (*this).isolate,
-                TimeDelta::from_seconds((*this).config.timeout_in_sec as isize),
-            );
+            self.pool.post_delayed_release_task_if_needed(self.isolate);
         }
     }
 }
 
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReleasePooledChunksTaskVtable {
@@ -1104,7 +982,6 @@ pub struct ReleasePooledChunksTaskVtable {
 }
 
 #[cfg(not(feature = "libv8.so"))]
-#[cfg(feature = "v8")]
 pub static RELEASE_POOLED_CHUNKS_TASK_VTABLE: rt::Const<(
     rt::VTable<ReleasePooledChunksTaskVtable>,
     rt::VTable<TaskVtable>,
@@ -1113,13 +990,13 @@ pub static RELEASE_POOLED_CHUNKS_TASK_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ReleasePooledChunksTaskVtable {
-            destroy: ReleasePooledChunksTask::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ReleasePooledChunksTask::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            run: |p0| unsafe { CancelableTask::run(p0 as *mut CancelableTask) },
-            run_internal: ReleasePooledChunksTask::run_internal,
+            run: |p0| unsafe { Ptr::new(p0 as *mut CancelableTask).run() },
+            run_internal: |p0| unsafe { (*p0).run_internal() },
         },
     },
     rt::VTable {
@@ -1127,73 +1004,247 @@ pub static RELEASE_POOLED_CHUNKS_TASK_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: TaskVtable {
             destroy: |p0| unsafe {
-                ReleasePooledChunksTask::destroy(
-                    (p0 as *mut u8).sub(offset_of!(ReleasePooledChunksTask, base.base_task))
-                        as *mut ReleasePooledChunksTask,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(ReleasePooledChunksTask, base.base_task))
+                    .cast::<ReleasePooledChunksTask>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                ReleasePooledChunksTask::destroy(
-                    (p0 as *mut u8).sub(offset_of!(ReleasePooledChunksTask, base.base_task))
-                        as *mut ReleasePooledChunksTask,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(ReleasePooledChunksTask, base.base_task))
+                    .cast::<ReleasePooledChunksTask>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(ReleasePooledChunksTask, base.base_task)) as *mut rt::c_void
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(ReleasePooledChunksTask, base.base_task))
+                        .cast::<rt::c_void>(),
                 );
             },
             run: |p0| unsafe {
-                CancelableTask::run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)) as *mut CancelableTask)
+                Ptr::new(p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)).cast::<CancelableTask>().run()
             },
         },
     },
 ));
 
-#[cfg(feature = "v8")]
-rt::forward!(ReleasePooledChunksTask as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PreparePagesTask {
+    pub base: CancelableTask,
+    pub pool: Ptr<MemoryPool>,
+    pub count: usize,
+}
 
-#[cfg(feature = "v8")]
+rt::derives!(PreparePagesTask, base: CancelableTask);
+
+impl PreparePagesTask {
+    #[inline]
+    pub unsafe fn construct(&self, pool: Ptr<MemoryPool>, count: usize) {
+        CancelableTask::construct_from_cancelable_task_manager(self, pool.cancellable_task_manager.get());
+        self.m().vptr = Ptr::new(rt::table!(PREPARE_PAGES_TASK_VTABLE));
+        self.m().base_task.vptr = Ptr::new(rt::table!(PREPARE_PAGES_TASK_VTABLE, 1));
+        self.m().pool = pool;
+        self.m().count = count;
+    }
+
+    #[inline(always)]
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<PreparePagesTaskVtable>>()).delete)(self.p().raw()) }
+
+    #[inline]
+    pub unsafe fn destroy(&self) { CancelableTask::destroy(self); }
+
+    #[inline]
+    pub unsafe fn run_internal(&self) { self.pool.add_prepared_pages(self.count); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PreparePagesTaskVtable {
+    pub destroy: unsafe fn(*mut PreparePagesTask),
+    pub delete: unsafe fn(*mut PreparePagesTask),
+    pub run: unsafe fn(*mut PreparePagesTask),
+    pub run_internal: unsafe fn(*mut PreparePagesTask),
+}
+
+#[cfg(not(feature = "libv8.so"))]
+pub static PREPARE_PAGES_TASK_VTABLE: rt::Const<(rt::VTable<PreparePagesTaskVtable>, rt::VTable<TaskVtable>)> =
+    rt::Const::new((
+        rt::VTable {
+            offset_to_top: 0,
+            type_info: ptr::null(),
+            slots: PreparePagesTaskVtable {
+                destroy: |p0| unsafe { (*p0).destroy() },
+                delete: |p0| unsafe {
+                    (*p0).destroy();
+                    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
+                },
+                run: |p0| unsafe { Ptr::new(p0 as *mut CancelableTask).run() },
+                run_internal: |p0| unsafe { (*p0).run_internal() },
+            },
+        },
+        rt::VTable {
+            offset_to_top: -(offset_of!(PreparePagesTask, base.base_task) as isize),
+            type_info: ptr::null(),
+            slots: TaskVtable {
+                destroy: |p0| unsafe {
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(PreparePagesTask, base.base_task))
+                        .cast::<PreparePagesTask>()
+                        .destroy()
+                },
+                delete: |p0| unsafe {
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(PreparePagesTask, base.base_task))
+                        .cast::<PreparePagesTask>()
+                        .destroy();
+                    rt::operator_delete(
+                        Ptr::new(p0 as *mut u8).sub(offset_of!(PreparePagesTask, base.base_task)).cast::<rt::c_void>(),
+                    );
+                },
+                run: |p0| unsafe {
+                    Ptr::new(p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)).cast::<CancelableTask>().run()
+                },
+            },
+        },
+    ));
+
+#[cfg(not(feature = "libv8.so"))]
 impl MemoryPool {
-    pub unsafe fn post_delayed_release_task(this: *mut Self, isolate: *mut Isolate, delay: TimeDelta) {
-        rt::dcheck!((*this).config.timeout_in_sec != 0);
+    /// Lets a worker thread add fresh pages until the pool has `count` of them, or
+    /// as many as are worth the memory. The first access to memory is expensive:
+    /// the system has to find pages and to clear them, 2 MB at once if they are
+    /// huge. A heap that grows takes most of its pages during the atomic pause,
+    /// for objects that get promoted, and there all threads would wait for that.
+    /// Pages that nobody needs are released like all others in the pool.
+    pub unsafe fn prepare_pages(&self, mut count: usize) {
+        count = count.min(MAX_PREPARED_PAGES);
+        // Without a timeout nobody would release what isn't needed.
+        if self.config.single_threaded
+            || self.config.timeout_in_sec == 0
+            || AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::load(&self.task_disabled, MEMORY_ORDER_SEQ_CST)
+        {
+            return;
+        }
+        if self.page_pool.size() >= count {
+            return;
+        }
+        // With one or two processors the main thread would have to wait.
+        if V8::get_current_platform().number_of_worker_threads() < 2 {
+            return;
+        }
+        if AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::exchange(
+            &self.is_preparing,
+            true,
+            MEMORY_ORDER_RELAXED,
+        ) {
+            return;
+        }
+        V8::get_current_platform().post_task_on_worker_thread(
+            TaskPriority::UserVisible,
+            unique_ptr::<Task, default_delete<Task>>::from_unique_ptr_prepare_pages_task(Ptr::to(
+                &mut rt::scoped(make_unique_prepare_pages_task(self.p(), count)).0,
+            )),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_635_VALUE.p() }),
+        );
+    }
+}
+
+pub const MAX_PREPARED_PAGES: usize = (16 * MB / NormalPage::PAGE_SIZE) as usize;
+
+impl MemoryPool {
+    #[cfg(not(feature = "libv8.so"))]
+    /// The part of prepare_pages() on the worker thread.
+    pub unsafe fn add_prepared_pages(&self, count: usize) {
+        let size = NormalPage::PAGE_SIZE as usize;
+        let page_allocator = self.isolate_group.page_allocator();
+        let commit_page_size = page_allocator.commit_page_size();
+        // Others may take pages in the meantime, so the number of rounds is limited.
+        let mut i: usize = 0;
+        while i < count && self.page_pool.size() < count {
+            {
+                rt::object!(
+                    reservation = VirtualMemory::construct_with_page_allocator(
+                        page_allocator,
+                        size,
+                        PageAllocatorAllocationHint::new(),
+                        MemoryChunk::get_alignment_for_allocation() as usize,
+                        PageAllocatorPermission::ReadWrite
+                    )
+                );
+                if !reservation.is_reserved() {
+                    break;
+                }
+                let start = reservation.address();
+                // See MemoryAllocator::allocate_aligned_memory() for the last chunk of the
+                // address space and for the call of madvise().
+                if start.wrapping_add(size) == 0 {
+                    break;
+                }
+                madvise(Ptr::new(start as *mut rt::c_void).raw(), size, 17);
+                let mut offset: usize = 0;
+                while offset < size {
+                    rt::store_volatile(Ptr::new(start.wrapping_add(offset) as *mut u8), 0u8);
+                    offset = offset.wrapping_add(commit_page_size);
+                }
+                rt::object!(t = VirtualMemory::construct_move(reservation));
+                rt::object!(t_2 = PooledPage::construct(Ptr::null(), t, self.current_epoch.load(MEMORY_ORDER_RELAXED)));
+                self.page_pool.put_shared(t_2);
+            }
+            i += 1;
+        }
+        AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::store(&self.is_preparing, false, MEMORY_ORDER_RELAXED);
+        self.post_delayed_release_task_if_needed(Ptr::null());
+    }
+
+    pub unsafe fn post_delayed_release_task(&self, isolate: Ptr<Isolate>, delay: TimeDelta) {
+        rt::dcheck!(self.config.timeout_in_sec != 0);
         // DCHECK(!task_disabled.load());
         // With these scheme, a pooled page may be reclaimed in [timeout, 2 * timeout)
         // second. This helps to prevent the case when a page is too prematurely
         // freed, e.g. when a GC runs right before the task is executed.
-        let release_epoch = AtomicBaseTrue::fetch_add(&raw mut (*this).current_epoch.base, 1, MEMORY_ORDER_RELAXED);
-        rt::scoped!(unique_ptr<ReleasePooledChunksTask, default_delete<ReleasePooledChunksTask>>, task = make_unique_release_pooled_chunks_task((*this).config, isolate, this, release_epoch));
-        if (*this).config.single_threaded && !isolate.is_null() {
-            TaskRunner::post_delayed_task(
-                rt::scoped(Isolate::task_runner(isolate)).0.arrow(),
-                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr_release_pooled_chunks_task(&raw mut task),
-                TimeDelta::in_seconds_f(&raw const delay),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_341_VALUE.p() }),
+        let release_epoch = self.current_epoch.fetch_add(1, MEMORY_ORDER_RELAXED);
+        rt::scoped!(unique_ptr<ReleasePooledChunksTask, default_delete<ReleasePooledChunksTask>>, task = make_unique_release_pooled_chunks_task(self.config, isolate, self.p(), release_epoch));
+        if self.config.single_threaded && !isolate.is_null() {
+            rt::scoped(isolate.task_runner()).0.post_delayed_task(
+                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr_release_pooled_chunks_task(task.p()),
+                delay.in_seconds_f(),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_84_VALUE.p() }),
             );
         } else {
             // We use priority `UserVisible` to avoid priority inversion with the main
             // thread when taking a global lock to work with the memory pool.
-            Platform::post_delayed_task_on_worker_thread(
-                V8::get_current_platform(),
+            V8::get_current_platform().post_delayed_task_on_worker_thread(
                 TaskPriority::UserVisible,
-                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr_release_pooled_chunks_task(&raw mut task),
-                TimeDelta::in_seconds_f(&raw const delay),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_515_VALUE.p() }),
+                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr_release_pooled_chunks_task(task.p()),
+                delay.in_seconds_f(),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_842_VALUE.p() }),
             );
         }
-        __atomic_base::store(&raw mut (*this).posted_time.base, TimeTicks::now(), MEMORY_ORDER_RELAXED);
+        AtomicBaseFalse::<TimeTicks, __cxx_atomic_base_impl<TimeTicks>>::store(
+            &self.posted_time,
+            TimeTicks::now(),
+            MEMORY_ORDER_RELAXED,
+        );
     }
 
-    pub unsafe fn post_delayed_release_task_if_needed(this: *mut Self, isolate: *mut Isolate) {
+    pub unsafe fn post_delayed_release_task_if_needed(&self, isolate: Ptr<Isolate>) {
         // Allow some seconds slack if the task was not executed. This could happen if
         // the worker thread on which the task was scheduled has died.
-        let pool_timeout = (*this).config.timeout_in_sec;
-        if pool_timeout == 0 || __atomic_base::load(&raw const (*this).task_disabled.base, MEMORY_ORDER_SEQ_CST) {
+        let pool_timeout = self.config.timeout_in_sec;
+        if pool_timeout == 0
+            || AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::load(&self.task_disabled, MEMORY_ORDER_SEQ_CST)
+        {
             return;
         }
         let delta = TimeDelta::from_seconds(pool_timeout as isize).add(TIME_SLACK);
         let now = TimeTicks::now();
-        let deadline = __atomic_base::load(&raw const (*this).posted_time.base, MEMORY_ORDER_RELAXED).base.add(delta);
-        if gt_strong_ordering_2(now.base.cmp(deadline.base), CmpUnspecifiedParam { _empty: 0 }) {
-            Self::post_delayed_release_task(this, isolate, TimeDelta::new());
+        let deadline = AtomicBaseFalse::<TimeTicks, __cxx_atomic_base_impl<TimeTicks>>::load(
+            &self.posted_time,
+            MEMORY_ORDER_RELAXED,
+        )
+        .add(delta);
+        if gt_strong_ordering_2(now.cmp(deadline.base), CmpUnspecifiedParam { _empty: 0 }) {
+            self.post_delayed_release_task(isolate, TimeDelta::from_seconds(pool_timeout as isize));
         }
     }
 }
@@ -1202,15 +1253,14 @@ impl MemoryPool {
 /// the worker thread on which the task was scheduled has died.
 pub const TIME_SLACK: TimeDelta = TimeDelta { delta: 4000000 };
 
-#[cfg(feature = "v8")]
 impl MemoryPool {
-    pub unsafe fn cancel_and_wait_for_task_to_finish_for_testing(this: *mut Self) {
-        CancelableTaskManager::cancel_and_wait((*this).cancellable_task_manager.arrow());
-        __atomic_base::store(&raw mut (*this).task_disabled.base, true, MEMORY_ORDER_SEQ_CST);
+    pub unsafe fn cancel_and_wait_for_task_to_finish_for_testing(&self) {
+        self.cancellable_task_manager.cancel_and_wait();
+        AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::store(&self.task_disabled, true, MEMORY_ORDER_SEQ_CST);
     }
 
-    pub unsafe fn reenable_task_for_testing(this: *mut Self) {
-        __atomic_base::store(&raw mut (*this).task_disabled.base, false, MEMORY_ORDER_SEQ_CST);
+    pub unsafe fn reenable_task_for_testing(&self) {
+        AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::store(&self.task_disabled, false, MEMORY_ORDER_SEQ_CST);
     }
 }
 

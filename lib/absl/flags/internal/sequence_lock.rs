@@ -15,10 +15,8 @@
 //
 // From third_party/abseil-cpp/absl/flags/internal/sequence_lock.h
 
-use crate::lib::atomic::{
-    AtomicBaseTrue, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl, atomic,
-    atomic_thread_fence,
-};
+use crate::lib::atomic::{MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED, __atomic_base, atomic, atomic_thread_fence};
+use rt::{Place as _, Ptr, Text as _};
 
 /// A SequenceLock implements lock-free reads. A sequence counter is incremented
 /// before and after each write, and readers access the counter before and after
@@ -33,7 +31,7 @@ use crate::lib::atomic::{
 /// initialized and a slow path needs to be taken.
 ///
 /// The memory reads and writes protected by this lock must use the provided
-/// `try_read()` and `Write()` functions. These functions behave similarly to
+/// `try_read()` and `write()` functions. These functions behave similarly to
 /// `memcpy()`, with one oddity: the protected data must be an array of
 /// `std::atomic<uint64>`. This is to comply with the C++ standard, which
 /// considers data races on non-atomic objects to be undefined behavior. See "Can
@@ -44,7 +42,7 @@ use crate::lib::atomic::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SequenceLock {
-    pub lock: atomic<isize, AtomicBaseTrue<isize>>,
+    pub lock: atomic<isize, __atomic_base<isize>>,
 }
 
 impl SequenceLock {
@@ -56,7 +54,7 @@ impl SequenceLock {
     ///
     /// Unlike traditional sequence lock implementations which loop until getting a
     /// clean read, this implementation returns false in the case of concurrent
-    /// calls to `Write`. In such a case, the caller should fall back to a
+    /// calls to `write`. In such a case, the caller should fall back to a
     /// locking-based slow path.
     ///
     /// Returns false if the sequence lock was not yet marked as initialized.
@@ -65,14 +63,14 @@ impl SequenceLock {
     /// (potentially uninitialized) data.
     #[inline]
     pub unsafe fn try_read(
-        this: *const Self,
-        dst: *mut rt::c_void,
-        src: *const atomic<usize, AtomicBaseTrue<usize>>,
+        &self,
+        dst: Ptr<rt::c_void>,
+        src: Ptr<atomic<usize, __atomic_base<usize>>>,
         size: usize,
     ) -> bool {
         // Acquire barrier ensures that no loads done by f() are reordered
         // above the first load of the sequence counter.
-        let seq_before = __atomic_base::load(&raw const (*this).lock.base.base, MEMORY_ORDER_ACQUIRE);
+        let seq_before = self.lock.load(MEMORY_ORDER_ACQUIRE);
         if ((seq_before & 1) != 0) as isize == 1 {
             return false;
         }
@@ -80,7 +78,7 @@ impl SequenceLock {
         // Another acquire fence ensures that the load of 'lock_' below is
         // strictly ordered after the RelaxedCopyToAtomic call above.
         atomic_thread_fence(MEMORY_ORDER_ACQUIRE);
-        let seq_after = __atomic_base::load(&raw const (*this).lock.base.base, MEMORY_ORDER_RELAXED);
+        let seq_after = self.lock.load(MEMORY_ORDER_RELAXED);
         seq_before == seq_after
     }
 
@@ -88,27 +86,21 @@ impl SequenceLock {
     /// atomics.
     #[inline]
     pub unsafe fn relaxed_copy_from_atomic(
-        dst: *mut rt::c_void,
-        mut src: *const atomic<usize, AtomicBaseTrue<usize>>,
+        dst: Ptr<rt::c_void>,
+        mut src: Ptr<atomic<usize, __atomic_base<usize>>>,
         mut size: usize,
     ) {
-        let mut dst_byte = dst as *mut i8;
+        let mut dst_byte = dst.cast::<i8>();
         while size >= size_of::<usize>() {
-            let mut word = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-                &raw const (*src).base.base,
-                MEMORY_ORDER_RELAXED,
-            );
-            (dst_byte as *mut usize).write_unaligned(word);
+            let mut word = src.load(MEMORY_ORDER_RELAXED);
+            dst_byte.cast::<usize>().write_unaligned(word);
             dst_byte = dst_byte.add(size_of::<usize>());
             src = src.add(1);
             size -= size_of::<usize>();
         }
         if size > 0 {
-            let mut word = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-                &raw const (*src).base.base,
-                MEMORY_ORDER_RELAXED,
-            );
-            rt::memcpy(dst_byte as *mut rt::c_void, &raw mut word as *const rt::c_void, size);
+            let mut word = src.load(MEMORY_ORDER_RELAXED);
+            rt::memcpy(dst_byte.cast::<rt::c_void>(), word.p().cast::<rt::c_void>(), size);
         }
     }
 

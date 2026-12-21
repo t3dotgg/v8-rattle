@@ -7,10 +7,11 @@
 use crate::include::v8_inspector;
 use crate::include::v8_inspector::StringBuffer;
 use crate::lib::memory::{default_delete, unique_ptr};
-use crate::lib::utility::{make_pair, make_pair_2, pair};
+use crate::lib::utility::{make_pair, make_pair_3, pair};
 use crate::src::inspector::string_16::String16;
 use crate::src::inspector::string_util::{string_buffer_from, to_string16};
 use crate::src::inspector::v8_inspector_impl::V8InspectorImpl;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -27,109 +28,85 @@ impl V8DebuggerId {
 }
 
 impl v8_inspector::V8DebuggerId {
-    pub unsafe fn construct(this: *mut Self, pair: pair<isize, isize>) {
-        (*this).m_first = pair.first;
-        (*this).m_second = pair.second;
+    pub unsafe fn construct(&self, pair: pair<isize, isize>) {
+        self.m().m_first = pair.first;
+        self.m().m_second = pair.second;
     }
 
-    pub unsafe fn to_string(this: *const Self) -> unique_ptr<StringBuffer, default_delete<StringBuffer>> {
-        rt::temp!(t, String16);
+    pub unsafe fn to_string(&self) -> unique_ptr<StringBuffer, default_delete<StringBuffer>> {
+        rt::object!(t = String16::from_integer64(self.m_first));
         rt::temp!(t_3, String16);
-        rt::temp!(t_2, String16);
-        rt::temp!(t_4, String16);
-        rt::temp!(t_5, String16);
-        String16::add(
-            t_5.p(),
-            {
-                String16::add(
-                    t_2.p(),
-                    {
-                        String16::from_integer64(t.p(), (*this).m_first);
-                        t.live()
-                    },
-                    {
-                        String16::construct_from_str(t_3.p(), c".".as_ptr());
-                        t_3.live()
-                    },
-                );
-                t_2.live()
-            },
-            {
-                String16::from_integer64(t_4.p(), (*this).m_second);
-                t_4.live()
-            },
+        rt::object!(
+            String16,
+            t_2 = (*t).add({
+                t_3.p().construct_from_str(c".".p());
+                t_3.live()
+            })
         );
-        string_buffer_from(t_5.live())
+        rt::temp!(t_4, String16);
+        rt::object!(
+            String16,
+            t_5 = (*t_2).add({
+                String16::from_integer64(t_4.p(), self.m_second);
+                t_4.live()
+            })
+        );
+        string_buffer_from(t_5)
     }
 
-    pub unsafe fn is_valid(this: *const Self) -> bool { (*this).m_first != 0 || (*this).m_second != 0 }
+    pub unsafe fn is_valid(&self) -> bool { self.m_first != 0 || self.m_second != 0 }
 
-    pub unsafe fn pair(this: *const Self) -> pair<isize, isize> { make_pair_2((*this).m_first, (*this).m_second) }
+    pub unsafe fn pair(&self) -> pair<isize, isize> { make_pair_3(self.m_first, self.m_second) }
 }
 
 impl V8DebuggerId {
-    pub unsafe fn construct(this: *mut Self, pair: pair<isize, isize>) {
-        v8_inspector::V8DebuggerId::construct(&raw mut (*this).m_debugger_id, pair);
-    }
+    pub unsafe fn construct(&self, pair: pair<isize, isize>) { self.m_debugger_id.construct(pair); }
 
-    pub unsafe fn generate(inspector: *mut V8InspectorImpl) -> Self {
+    pub unsafe fn generate(inspector: Ptr<V8InspectorImpl>) -> Self {
         rt::local!(
-            v = Self::construct(make_pair(
-                V8InspectorImpl::generate_unique_id(inspector),
-                V8InspectorImpl::generate_unique_id(inspector)
+            v = Self::construct(make_pair::<isize, isize, _, _, _, _>(
+                inspector.generate_unique_id(),
+                inspector.generate_unique_id()
             ))
         );
         *v
     }
 
-    pub unsafe fn construct_from_string16(this: *mut Self, debugger_id: *const String16) {
-        (*this).m_debugger_id = v8_inspector::V8DebuggerId::new();
+    pub unsafe fn construct_from_string16(&self, debugger_id: Ptr<String16>) {
+        self.m().m_debugger_id = v8_inspector::V8DebuggerId::new();
         let dot = b'.' as u16;
-        let pos = String16::find_u16(debugger_id, dot, 0);
+        let pos = debugger_id.find_u16(dot, 0);
         if pos == String16::NOT_FOUND {
             return;
         }
         let mut ok = false;
         let first: isize = {
-            rt::temp!(t, String16);
-            String16::substring(t.p(), debugger_id, 0, pos);
-            String16::to_integer64(t.live(), &raw mut ok)
+            rt::object!(String16, t = debugger_id.substring(0, pos));
+            t.to_integer64(ok.p())
         };
         if !ok {
             return;
         }
         let second: isize = {
-            rt::temp!(t, String16);
-            String16::substring(t.p(), debugger_id, pos + 1, (2147483647u32 * 2 + 1) as usize);
-            String16::to_integer64(t.live(), &raw mut ok)
+            rt::object!(String16, t = debugger_id.substring(pos + 1, (2147483647u32 * 2 + 1) as usize));
+            t.to_integer64(ok.p())
         };
         if !ok {
             return;
         }
-        {
-            let mut t = rt::room!(v8_inspector::V8DebuggerId);
-            v8_inspector::V8DebuggerId::construct(&raw mut t, make_pair(first, second));
-            (*this).m_debugger_id = t;
-        }
+        let t = rt::room!(v8_inspector::V8DebuggerId);
+        t.construct(make_pair::<Ptr<isize>, Ptr<isize>, _, _, _, _>(first, second));
+        self.m().m_debugger_id = t;
     }
 
     #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn to_string(ret: *mut String16, this: *const Self) {
-        to_string16(
-            ret,
-            &StringBuffer::string(
-                rt::scoped(v8_inspector::V8DebuggerId::to_string(&raw const (*this).m_debugger_id)).0.arrow(),
-            ),
-        );
+    pub unsafe fn to_string(&self, ret: Ptr<String16>) {
+        to_string16(ret, Ptr::to(&mut rt::scoped(self.m_debugger_id.to_string()).0.string()));
     }
 
-    pub unsafe fn is_valid(this: *const Self) -> bool {
-        v8_inspector::V8DebuggerId::is_valid(&raw const (*this).m_debugger_id)
-    }
+    pub unsafe fn is_valid(&self) -> bool { self.m_debugger_id.is_valid() }
 
-    pub unsafe fn pair(this: *const Self) -> pair<isize, isize> {
-        v8_inspector::V8DebuggerId::pair(&raw const (*this).m_debugger_id)
-    }
+    pub unsafe fn pair(&self) -> pair<isize, isize> { self.m_debugger_id.pair() }
 }
 
 #[cfg(feature = "libv8.so")]

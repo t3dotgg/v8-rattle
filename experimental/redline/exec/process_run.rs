@@ -12,17 +12,17 @@ use crate::imports::{
     posix_spawnattr_destroy, posix_spawnattr_init, posix_spawnattr_setflags, posix_spawnattr_setpgroup,
     posix_spawnattr_setsigdefault, posix_spawnattr_setsigmask, prlimit, sigemptyset, sigfillset, strerror, waitpid,
 };
-use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
+use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
 use crate::lib::memory::allocator;
 use crate::lib::spawn::{posix_spawn_file_actions_t, posix_spawnattr_t};
 use crate::lib::string::{add_string, string};
-use crate::lib::utility::pair;
 use crate::lib::vector::{VectorStringPairString, vector};
 use crate::lib::x86_64_linux_gnu::bits::poll2::poll;
 use crate::lib::x86_64_linux_gnu::bits::resource::{RLIMIT_CORE, rlimit};
 use crate::lib::x86_64_linux_gnu::bits::types::sigset_t::__sigset_t;
 use crate::lib::x86_64_linux_gnu::bits::unistd::read;
 use crate::lib::x86_64_linux_gnu::sys::poll::pollfd;
+use rt::{Place as _, Ptr, Text as _};
 
 // Runs a program once as a plain process (no REPRL): stdout goes to
 // /dev/null, stderr is captured (bounded), and the process is killed after a
@@ -62,173 +62,151 @@ impl ProcessResult {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        string::destroy(&raw mut (*this).error);
-        string::destroy(&raw mut (*this).stderr_text);
+    pub unsafe fn destroy(&self) {
+        self.error.destroy();
+        self.stderr_text.destroy();
     }
 }
 
 impl rt::Destroy for ProcessResult {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ProcessResult) { ProcessResult::destroy(this) }
+    unsafe fn destroy(this: *mut ProcessResult) { ProcessResult::destroy(&*this) }
 }
 
 /// `args` without argv[0]; `env` is the complete environment of the child.
 pub unsafe fn run_process(
-    ret: *mut ProcessResult,
-    executable: *const string,
-    args: *const vector<string, allocator<string>>,
-    env: *const VectorStringPairString,
+    ret: Ptr<ProcessResult>,
+    executable: Ptr<string>,
+    args: Ptr<vector<string, allocator<string>>>,
+    env: Ptr<VectorStringPairString>,
     timeout_us: usize,
     max_stderr: usize,
 ) {
-    *ret = ProcessResult::new();
+    *ret.m() = ProcessResult::new();
     let _result = rt::guard(ret);
     let mut err_pipe = rt::room!([i32; 2]);
-    if pipe2(&raw mut err_pipe as *mut i32, 0o2000000) != 0 {
+    if pipe2(err_pipe.p().raw() as *mut i32, 0o2000000) != 0 {
         {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            add_string(
-                t_2.p(),
-                {
-                    *t.p() = string::with_value(c"pipe2: ".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                },
-                strerror(*__errno_location()),
-            );
-            string::assign_move(&raw mut (*ret).error, t_2.live());
+            rt::scoped!(string, t = string::with_value(c"pipe2: ".p(), rt::zeroed!(allocator<i8>)));
+            rt::object!(string, t_2 = add_string(t.p(), Ptr::new(strerror(*__errno_location()))));
+            ret.error.assign_move(t_2);
         }
         core::mem::forget(_result);
         return;
     }
     rt::scoped!(vector<string, allocator<string>>, argv_storage = vector::<string, allocator<string>>::new());
-    vector::<string, allocator<string>>::reserve_string(
-        &raw mut argv_storage,
-        vector::<string, allocator<string>>::size_string(args).wrapping_add(1),
+    argv_storage.reserve(args.size().wrapping_add(1));
+    argv_storage.push_back_copy_3(executable);
+    argv_storage.insert_copy_with_last_wrap_iter_ptr_2(
+        __wrap_iter::from_ptr(argv_storage.end_mut()),
+        args.begin(),
+        args.end(),
     );
-    vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(&raw mut argv_storage, executable);
-    vector::<string, allocator<string>>::insert_copy_with_last_string(
-        &raw mut argv_storage,
-        __wrap_iter::from_ptr(vector::end_mut(&raw mut argv_storage)),
-        vector::begin(args),
-        vector::end(args),
-    );
-    rt::scoped!(vector<*mut i8, allocator<*mut i8>>, argv = vector::<*mut i8, allocator<*mut i8>>::new());
-    vector::reserve(
-        &raw mut argv,
-        vector::<string, allocator<string>>::size_string(&raw const argv_storage).wrapping_add(1),
-    );
-    for s in rt::each(vector::begin_mut(&raw mut argv_storage).__i, vector::end_mut(&raw mut argv_storage).__i) {
-        vector::push_back(&raw mut argv, string::data_mut_i8(s));
+    rt::scoped!(vector<Ptr<i8>, allocator<Ptr<i8>>>, argv = vector::<Ptr<i8>, allocator<Ptr<i8>>>::new());
+    argv.reserve(argv_storage.size().wrapping_add(1));
+    for s in rt::each(argv_storage.begin_mut().__i, argv_storage.end_mut().__i) {
+        argv.push_back_move(s.data_mut());
     }
-    vector::<*mut i8, allocator<*mut i8>>::push_back(&raw mut argv, ptr::null_mut());
+    argv.push_back_move(Ptr::null());
     rt::scoped!(vector<string, allocator<string>>, env_storage = vector::<string, allocator<string>>::new());
-    vector::<string, allocator<string>>::reserve_string(&raw mut env_storage, VectorStringPairString::size(env));
-    let mut begin = VectorStringPairString::begin(env);
-    let end = VectorStringPairString::end(env);
-    while !eq_wrap_iter_wrap_iter(begin, end) {
+    env_storage.reserve(env.size());
+    let begin = env.begin();
+    let end = env.end();
+    while !eq_wrap_iter(begin, end) {
         {
             let parts = begin.deref();
-            let key = &raw const (*parts).first;
-            let value = &raw const (*parts).second;
+            let key = parts.first.p();
+            let value = parts.second.p();
             rt::scoped!(string, entry = string::new_copy(key));
-            string::add_assign_i8(&raw mut entry, b'=' as i8);
-            string::add_assign(&raw mut entry, value);
-            vector::<string, allocator<string>>::push_back_string_basic_string(&raw mut env_storage, &raw mut entry);
+            entry.add_assign_i8(b'=' as i8);
+            entry.add_assign(value);
+            env_storage.push_back(entry.p());
         }
-        __wrap_iter::<*const pair<string, string>>::inc(&raw mut begin);
+        begin.inc();
     }
-    rt::scoped!(vector<*mut i8, allocator<*mut i8>>, envp = vector::<*mut i8, allocator<*mut i8>>::new());
-    vector::reserve(
-        &raw mut envp,
-        vector::<string, allocator<string>>::size_string(&raw const env_storage).wrapping_add(1),
-    );
-    for s in rt::each(vector::begin_mut(&raw mut env_storage).__i, vector::end_mut(&raw mut env_storage).__i) {
-        vector::push_back(&raw mut envp, string::data_mut_i8(s));
+    rt::scoped!(vector<Ptr<i8>, allocator<Ptr<i8>>>, envp = vector::<Ptr<i8>, allocator<Ptr<i8>>>::new());
+    envp.reserve(env_storage.size().wrapping_add(1));
+    for s in rt::each(env_storage.begin_mut().__i, env_storage.end_mut().__i) {
+        envp.push_back_move(s.data_mut());
     }
-    vector::<*mut i8, allocator<*mut i8>>::push_back(&raw mut envp, ptr::null_mut());
-    rt::local!(posix_spawn_file_actions_t, actions = posix_spawn_file_actions_init());
-    posix_spawn_file_actions_addopen(actions, 0, c"/dev/null".as_ptr(), 0, 0);
-    posix_spawn_file_actions_addopen(actions, 1, c"/dev/null".as_ptr(), 1, 0);
-    posix_spawn_file_actions_adddup2(actions, err_pipe[1], 2);
-    rt::local!(posix_spawnattr_t, attr = posix_spawnattr_init());
-    rt::local!(__sigset_t, empty_set = sigemptyset());
-    posix_spawnattr_setsigmask(attr, empty_set);
-    rt::local!(__sigset_t, default_set = sigfillset());
-    posix_spawnattr_setsigdefault(attr, default_set);
-    posix_spawnattr_setpgroup(attr, 0);
-    posix_spawnattr_setflags(attr, 8 | 4 | 2);
+    envp.push_back_move(Ptr::null());
+    rt::local!(actions, posix_spawn_file_actions_t);
+    posix_spawn_file_actions_init(actions.raw());
+    posix_spawn_file_actions_addopen(actions.raw(), 0, c"/dev/null".as_ptr(), 0, 0);
+    posix_spawn_file_actions_addopen(actions.raw(), 1, c"/dev/null".as_ptr(), 1, 0);
+    posix_spawn_file_actions_adddup2(actions.raw(), err_pipe[1], 2);
+    rt::local!(attr, posix_spawnattr_t);
+    posix_spawnattr_init(attr.raw());
+    rt::local!(empty_set, __sigset_t);
+    sigemptyset(empty_set.raw());
+    posix_spawnattr_setsigmask(attr.raw(), empty_set.raw());
+    rt::local!(default_set, __sigset_t);
+    sigfillset(default_set.raw());
+    posix_spawnattr_setsigdefault(attr.raw(), default_set.raw());
+    posix_spawnattr_setpgroup(attr.raw(), 0);
+    posix_spawnattr_setflags(attr.raw(), 8 | 4 | 2);
     let mut pid: i32 = 0;
     let clock = Stopwatch::new();
     let rc = posix_spawn(
-        &raw mut pid,
-        string::c_str_i8(executable),
-        actions,
-        attr,
-        vector::data_mut(&raw mut argv),
-        vector::data_mut(&raw mut envp),
+        pid.p().raw(),
+        executable.c_str().raw(),
+        actions.raw(),
+        attr.raw(),
+        argv.data_mut().raw(),
+        envp.data_mut().raw(),
     );
-    posix_spawn_file_actions_destroy(actions);
-    posix_spawnattr_destroy(attr);
+    posix_spawn_file_actions_destroy(actions.raw());
+    posix_spawnattr_destroy(attr.raw());
     close(err_pipe[1]);
     if rc != 0 {
         close(err_pipe[0]);
         {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            add_string(
-                t_2.p(),
-                {
-                    *t.p() = string::with_value(c"posix_spawn: ".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                },
-                strerror(rc),
-            );
-            string::assign_move(&raw mut (*ret).error, t_2.live());
+            rt::scoped!(string, t = string::with_value(c"posix_spawn: ".p(), rt::zeroed!(allocator<i8>)));
+            rt::object!(string, t_2 = add_string(t.p(), Ptr::new(strerror(rc))));
+            ret.error.assign_move(t_2);
         }
         core::mem::forget(_result);
         return;
     }
-    let no_core = rlimit { rlim_cur: 0, rlim_max: 0 };
-    prlimit(pid, RLIMIT_CORE, &raw const no_core, ptr::null_mut());
-    (*ret).started = true;
+    let mut no_core = rlimit { rlim_cur: 0, rlim_max: 0 };
+    prlimit(pid, RLIMIT_CORE, no_core.p().raw(), ptr::null_mut());
+    ret.m().started = true;
     // Read stderr until EOF or the timeout; keep at most max_stderr bytes.
     rt::local!(buffer, [i8; 8192]);
     let mut open = true;
     while open {
-        let elapsed = Stopwatch::elapsed_us(&raw const clock);
+        let elapsed = clock.elapsed_us();
         if elapsed >= timeout_us {
-            (*ret).timed_out = true;
+            ret.m().timed_out = true;
             kill(pid.wrapping_neg(), 9);
             kill(pid, 9);
             break;
         }
         let left_ms = timeout_us.wrapping_sub(elapsed).wrapping_add(999) / 1000;
         let mut pfd = pollfd { fd: err_pipe[0], events: 1, revents: 0 };
-        let ready = poll(&raw mut pfd, 1, left_ms.min(1000) as i32);
+        let ready = poll(pfd.p().raw(), 1, left_ms.min(1000) as i32);
         if ready < 0 && *__errno_location() != 4 {
             break;
         }
         if ready <= 0 {
             continue;
         }
-        let n = read(err_pipe[0], buffer as *mut rt::c_void, rt::len(buffer));
+        let n = read(err_pipe[0], buffer.raw() as *mut rt::c_void, rt::len(buffer));
         if n > 0 {
-            let room = max_stderr.wrapping_sub(max_stderr.min(string::size(&raw const (*ret).stderr_text)));
-            string::append_with_n(&raw mut (*ret).stderr_text, buffer as *const i8, room.min(n as usize));
+            let room = max_stderr.wrapping_sub(max_stderr.min(ret.stderr_text.size()));
+            ret.stderr_text.append_with_n(buffer.cast(), room.min(n as usize));
         } else if n == 0 || *__errno_location() != 4 {
             open = false;
         }
     }
     close(err_pipe[0]);
     let mut status: i32 = 0;
-    while waitpid(pid, &raw mut status, 0) < 0 && *__errno_location() == 4 {}
-    (*ret).wall_us = Stopwatch::elapsed_us(&raw const clock);
+    while waitpid(pid, status.p().raw(), 0) < 0 && *__errno_location() == 4 {}
+    ret.m().wall_us = clock.elapsed_us();
     if ((status & 0x7f) + 1) as i8 as i32 >> 1 > 0 {
-        (*ret).signal = status & 0x7f;
+        ret.m().signal = status & 0x7f;
     } else if (status & 0x7f) == 0 {
-        (*ret).exit_code = (status & 0xff00) >> 8;
+        ret.m().exit_code = (status & 0xff00) >> 8;
     }
     core::mem::forget(_result);
 }

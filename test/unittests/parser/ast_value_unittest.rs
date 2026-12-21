@@ -10,35 +10,28 @@ use crate::lib::memory::{
     UniquePtrAstValueTestGetStringNormalizesOneByteContentTest, allocator, make_unique,
 };
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
 use crate::src::ast::ast::{AstNodeFactory, Literal};
 use crate::src::ast::ast_value_factory::{AstBigInt, AstRawString, AstValueFactory};
 use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{AllocationHint, AllocationType, NO_SOURCE_POSITION};
-use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::DirectHandle;
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
 use crate::src::numbers::hash_seed::HashSeed;
-use crate::src::objects::name::Name;
 use crate::src::objects::string::{SeqTwoByteString, SharedStringAccessGuardIfNeeded, String};
 use crate::src::utils::memcopy::copy_chars_i8_u16;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_ast_value_test;
 use crate::test_::unittests::test_utils::{TestWithIsolate, TestWithIsolateAndZone};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_false, expect_false_3, expect_true_2,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq, expect_eq_3, expect_false,
+    expect_false_2, expect_true, expect_true_2,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -48,72 +41,62 @@ pub struct AstValueTest {
     pub ast_node_factory: AstNodeFactory,
 }
 
+rt::derives!(AstValueTest, base: TestWithIsolateAndZone);
+
 impl AstValueTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = rt::table!(AST_VALUE_TEST_VTABLE);
-        AstValueFactory::destroy(&raw mut (*this).ast_value_factory);
-        TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone);
+    pub unsafe fn destroy(&self) {
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(AST_VALUE_TEST_VTABLE));
+        self.ast_value_factory.destroy();
+        TestWithIsolateAndZone::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(AST_VALUE_TEST_VTABLE);
-        AstValueFactory::construct(
-            &raw mut (*this).ast_value_factory,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            Isolate::ast_string_constants(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
-            HashSeed::from_isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+    pub unsafe fn construct(&self) {
+        TestWithIsolateAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(AST_VALUE_TEST_VTABLE));
+        self.ast_value_factory.construct(
+            self.zone(),
+            TestWithIsolate::i_isolate(self).ast_string_constants(),
+            HashSeed::from_isolate(TestWithIsolate::i_isolate(self)),
         );
-        (*this).ast_node_factory = AstNodeFactory::new(
-            &raw mut (*this).ast_value_factory,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-        );
+        self.m().ast_node_factory = AstNodeFactory::new(self.ast_value_factory.p(), self.zone());
     }
 
     #[inline]
-    pub unsafe fn new_bigint(this: *mut Self, str_: *const i8) -> *mut Literal {
-        AstNodeFactory::new_bigint_literal(&raw mut (*this).ast_node_factory, AstBigInt::new(str_), NO_SOURCE_POSITION)
+    pub unsafe fn new_bigint(&self, str_: Ptr<i8>) -> Ptr<Literal> {
+        self.ast_node_factory.new_bigint_literal(AstBigInt::new(str_), NO_SOURCE_POSITION)
     }
 
     #[inline]
-    pub unsafe fn get_one_byte_string(this: *mut Self, str_: *const i8) -> *const AstRawString {
-        AstValueFactory::get_one_byte_string_str(&raw mut (*this).ast_value_factory, str_)
+    pub unsafe fn get_one_byte_string(&self, str_: Ptr<i8>) -> Ptr<AstRawString> {
+        self.ast_value_factory.get_one_byte_string_str(str_)
     }
 
     #[inline]
-    pub unsafe fn create_two_byte_string(this: *mut Self, str_: *const i8) -> DirectHandle<String> {
+    pub unsafe fn create_two_byte_string(&self, str_: Ptr<i8>) -> DirectHandle<String> {
         let length = rt::strlen(str_) as i32;
-        let result = DirectHandle::from_handle(
-            FactoryBase::new_raw_two_byte_string(
-                Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
-                    as *mut FactoryBase<Factory>,
-                length as u32,
-                AllocationType::Young,
-                AllocationHint::new(),
-            )
-            .to_handle_checked(),
+        let result = <DirectHandle<SeqTwoByteString>>::from_handle(
+            TestWithIsolate::i_isolate(self)
+                .factory()
+                .new_raw_two_byte_string(length as u32, AllocationType::Young, AllocationHint::new())
+                .to_handle_checked(),
         );
         let no_gc = DisallowGarbageCollection::new();
-        copy_chars_i8_u16(SeqTwoByteString::get_chars(result.arrow().arrow().arrow(), no_gc), str_, length as usize);
+        copy_chars_i8_u16(result.get_chars(no_gc).raw(), str_.raw(), length as usize);
         DirectHandle::from_direct_handle_seq_two_byte_string(result)
     }
 
     #[inline]
-    pub unsafe fn create_two_byte_string_with_non_one_byte(this: *mut Self) -> DirectHandle<String> {
-        let result = DirectHandle::from_handle(
-            FactoryBase::new_raw_two_byte_string(
-                Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
-                    as *mut FactoryBase<Factory>,
-                1,
-                AllocationType::Young,
-                AllocationHint::new(),
-            )
-            .to_handle_checked(),
+    pub unsafe fn create_two_byte_string_with_non_one_byte(&self) -> DirectHandle<String> {
+        let result = <DirectHandle<SeqTwoByteString>>::from_handle(
+            TestWithIsolate::i_isolate(self)
+                .factory()
+                .new_raw_two_byte_string(1, AllocationType::Young, AllocationHint::new())
+                .to_handle_checked(),
         );
         let no_gc = DisallowGarbageCollection::new();
-        *SeqTwoByteString::get_chars(result.arrow().arrow().arrow(), no_gc).add(0) = 0x1234;
+        *result.get_chars(no_gc).add(0).m() = 0x1234;
         DirectHandle::from_direct_handle_seq_two_byte_string(result)
     }
 }
@@ -133,15 +116,18 @@ pub static AST_VALUE_TEST_VTABLE: rt::Const<(rt::VTable<AstValueTestVtable>,)> =
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: AstValueTestVtable {
-        destroy: AstValueTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            AstValueTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
         test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -151,140 +137,83 @@ pub struct AstValueTestAstRawStringAsArrayIndexTest {
     pub base: AstValueTest,
 }
 
+rt::derives!(AstValueTestAstRawStringAsArrayIndexTest, base: AstValueTest);
+
 impl AstValueTestAstRawStringAsArrayIndexTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let test_as_array_index = move |str_: *const i8, expected_success: bool, expected_index: u32| {
-            let one_byte = AstValueTest::get_one_byte_string(this as *mut AstValueTest, str_);
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(AstRawString::is_one_byte(one_byte)),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
-                            58,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"one_byte->is_one_byte()".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
+    pub unsafe fn test_body(&self) {
+        let test_as_array_index = move |str_: Ptr<i8>, expected_success: bool, expected_index: u32| {
+            let one_byte = self.get_one_byte_string(str_);
+            expect_true!(
+                one_byte.is_one_byte(),
+                c"../../test/unittests/parser/ast-value-unittest.cc",
+                c"one_byte->is_one_byte()",
+                58
+            );
             let mut index: u32 = 0;
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"one_byte->AsArrayIndex(&index)".as_ptr(),
-                    c"expected_success".as_ptr(),
-                    &AstRawString::as_array_index(one_byte, &raw mut index),
-                    &raw const expected_success,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
-                            60,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
+            expect_eq!(
+                Ptr::to(&mut one_byte.as_array_index(index.p())),
+                expected_success.p(),
+                bool,
+                bool,
+                c"one_byte->AsArrayIndex(&index)",
+                c"expected_success",
+                c"../../test/unittests/parser/ast-value-unittest.cc",
+                60
+            );
             if expected_success {
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare_u32(
-                        &raw mut gtest_ar,
-                        c"index".as_ptr(),
-                        c"expected_index".as_ptr(),
-                        &raw const index,
-                        &raw const expected_index,
+                rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"index".p(), c"expected_index".p(), index.p(), expected_index.p()));
+                if !gtest_ar.to_bool() {
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
+                            TestPartResultType::NonFatalFailure,
+                            c"../../test/unittests/parser/ast-value-unittest.cc".p(),
+                            62,
+                            gtest_ar.failure_message()
+                        )
                     );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
-                                62,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
+                    t_2.assign(t);
                 }
             }
         };
         // Cached array index (length <= Name::MAX_CACHED_ARRAY_INDEX_LENGTH).
-        test_as_array_index(c"0".as_ptr(), true, 0);
-        test_as_array_index(c"1".as_ptr(), true, 1);
-        test_as_array_index(c"1234567".as_ptr(), true, 1234567);
+        test_as_array_index(c"0".p(), true, 0);
+        test_as_array_index(c"1".p(), true, 1);
+        test_as_array_index(c"1234567".p(), true, 1234567);
         // Uncached array index (length > 7 and <= Name::MAX_ARRAY_INDEX_SIZE).
-        test_as_array_index(c"12345678".as_ptr(), true, 12345678);
-        test_as_array_index(c"1000000000".as_ptr(), true, 1000000000);
+        test_as_array_index(c"12345678".p(), true, 12345678);
+        test_as_array_index(c"1000000000".p(), true, 1000000000);
         // Max valid array index (4294967294).
-        test_as_array_index(c"4294967294".as_ptr(), true, 0xfffffffe);
+        test_as_array_index(c"4294967294".p(), true, 0xfffffffe);
         // Overflow (length 10, > 4294967294).
-        test_as_array_index(c"4294967295".as_ptr(), false, 0);
-        test_as_array_index(c"5000000000".as_ptr(), false, 0);
+        test_as_array_index(c"4294967295".p(), false, 0);
+        test_as_array_index(c"5000000000".p(), false, 0);
         // Overflow (length > 10, > Name::MAX_ARRAY_INDEX_SIZE).
-        test_as_array_index(c"10000000000".as_ptr(), false, 0);
+        test_as_array_index(c"10000000000".p(), false, 0);
         // Non-index strings.
-        test_as_array_index(c"01".as_ptr(), false, 0);
-        test_as_array_index(c"foo".as_ptr(), false, 0);
+        test_as_array_index(c"01".p(), false, 0);
+        test_as_array_index(c"foo".p(), false, 0);
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AstValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AstRawStringAsArrayIndex".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 54)).0, get_type_id_ast_value_test(), SuiteApiResolver::<AstValueTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(), 54), SuiteApiResolver::<AstValueTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(), 54), UniquePtrAstValueTestAstRawStringAsArrayIndexTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAstValueTestAstRawStringAsArrayIndexTest>(TestFactoryImpl::<AstValueTestAstRawStringAsArrayIndexTest>::new_ast_value_test_ast_raw_string_as_array_index_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"AstValueTest".p(), rt::zeroed!(allocator<i8>))).0), c"AstRawStringAsArrayIndex".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/ast-value-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 54)).0), get_type_id_ast_value_test(), SuiteApiResolver::<AstValueTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/ast-value-unittest.cc".p(), 54), SuiteApiResolver::<AstValueTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/ast-value-unittest.cc".p(), 54), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrAstValueTestAstRawStringAsArrayIndexTest>(TestFactoryImpl::<AstValueTestAstRawStringAsArrayIndexTest>::new_ast_value_test_ast_raw_string_as_array_index_test())).0).release().cast())
     };
 }
 
 impl AstValueTestAstRawStringAsArrayIndexTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        AstValueTest::construct(this as *mut AstValueTest);
-        *(this as *mut *const rt::Table) = rt::table!(AST_VALUE_TEST_AST_RAW_STRING_AS_ARRAY_INDEX_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        AstValueTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(AST_VALUE_TEST_AST_RAW_STRING_AS_ARRAY_INDEX_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { AstValueTest::destroy(this as *mut AstValueTest); }
+    pub unsafe fn destroy(&self) { AstValueTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -304,15 +233,18 @@ pub static AST_VALUE_TEST_AST_RAW_STRING_AS_ARRAY_INDEX_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: AstValueTestAstRawStringAsArrayIndexTestVtable {
-        destroy: AstValueTestAstRawStringAsArrayIndexTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            AstValueTestAstRawStringAsArrayIndexTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: AstValueTestAstRawStringAsArrayIndexTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -322,350 +254,109 @@ pub struct AstValueTestGetStringNormalizesOneByteContentTest {
     pub base: AstValueTest,
 }
 
+rt::derives!(AstValueTestGetStringNormalizesOneByteContentTest, base: AstValueTest);
+
 impl AstValueTestGetStringNormalizesOneByteContentTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let two_byte_str = AstValueTest::create_two_byte_string(this as *mut AstValueTest, c"1000000000".as_ptr());
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(String::is_two_byte_representation(
-                        two_byte_str.arrow().arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
-                        92,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"two_byte_str->IsTwoByteRepresentation()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let raw: *const AstRawString = {
-            rt::temp!(t, SharedStringAccessGuardIfNeeded);
-            AstValueFactory::get_string(&raw mut (*this).base.ast_value_factory, two_byte_str.deref(), {
-                SharedStringAccessGuardIfNeeded::not_needed(t.p());
-                t.live()
-            })
+    pub unsafe fn test_body(&self) {
+        let two_byte_str = self.create_two_byte_string(c"1000000000".p());
+        expect_true!(
+            two_byte_str.is_two_byte_representation(),
+            c"../../test/unittests/parser/ast-value-unittest.cc",
+            c"two_byte_str->IsTwoByteRepresentation()",
+            92
+        );
+        let raw: Ptr<AstRawString> = {
+            let a = two_byte_str.deref();
+            rt::object!(t = SharedStringAccessGuardIfNeeded::not_needed());
+            self.ast_value_factory.get_string(a, t)
         };
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(AstRawString::is_one_byte(raw)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
-                        95,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"raw->is_one_byte()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            raw.is_one_byte(),
+            c"../../test/unittests/parser/ast-value-unittest.cc",
+            c"raw->is_one_byte()",
+            95
+        );
         let mut index: u32 = 0;
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(AstRawString::as_array_index(raw, &raw mut index)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
-                        97,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"raw->AsArrayIndex(&index)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"index".as_ptr(),
-                c"1000000000u".as_ptr(),
-                &raw const index,
-                &1000000000,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
-                        98,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            raw.as_array_index(index.p()),
+            c"../../test/unittests/parser/ast-value-unittest.cc",
+            c"raw->AsArrayIndex(&index)",
+            97
+        );
+        expect_eq_3!(
+            index.p(),
+            Ptr::to(&mut 1000000000),
+            c"index",
+            c"1000000000u",
+            c"../../test/unittests/parser/ast-value-unittest.cc",
+            98
+        );
         // Also check that internalizing a two-byte integer-index string (unhashed or
         // pre-hashed) canonicalizes it to one-byte in the StringTable.
-        let internalized_unhashed = Factory::internalize_string_direct_handle_string(
-            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
-            two_byte_str,
+        let internalized_unhashed =
+            TestWithIsolate::i_isolate(self).factory().internalize_string_direct_handle_string(two_byte_str);
+        expect_true!(
+            internalized_unhashed.is_one_byte_representation(),
+            c"../../test/unittests/parser/ast-value-unittest.cc",
+            c"internalized_unhashed->IsOneByteRepresentation()",
+            104
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(String::is_one_byte_representation(
-                        internalized_unhashed.arrow().arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
-                        104,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"internalized_unhashed->IsOneByteRepresentation()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let prehashed_two_byte_str =
-            AstValueTest::create_two_byte_string(this as *mut AstValueTest, c"1000000001".as_ptr());
-        Name::ensure_raw_hash(prehashed_two_byte_str.arrow().arrow().arrow() as *mut Name);
-        let internalized_prehashed = Factory::internalize_string_direct_handle_string(
-            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
-            prehashed_two_byte_str,
+        let prehashed_two_byte_str = self.create_two_byte_string(c"1000000001".p());
+        prehashed_two_byte_str.ensure_raw_hash();
+        let internalized_prehashed =
+            TestWithIsolate::i_isolate(self).factory().internalize_string_direct_handle_string(prehashed_two_byte_str);
+        expect_true!(
+            internalized_prehashed.is_one_byte_representation(),
+            c"../../test/unittests/parser/ast-value-unittest.cc",
+            c"internalized_prehashed->IsOneByteRepresentation()",
+            111
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(String::is_one_byte_representation(
-                        internalized_prehashed.arrow().arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
-                        111,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"internalized_prehashed->IsOneByteRepresentation()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let non_one_byte_str = AstValueTest::create_two_byte_string_with_non_one_byte(this as *mut AstValueTest);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(String::is_two_byte_representation(
-                        non_one_byte_str.arrow().arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
-                        114,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"non_one_byte_str->IsTwoByteRepresentation()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let raw_non_one_byte: *const AstRawString = {
-            rt::temp!(t, SharedStringAccessGuardIfNeeded);
-            AstValueFactory::get_string(&raw mut (*this).base.ast_value_factory, non_one_byte_str.deref(), {
-                SharedStringAccessGuardIfNeeded::not_needed(t.p());
-                t.live()
-            })
+        let non_one_byte_str = self.create_two_byte_string_with_non_one_byte();
+        expect_true!(
+            non_one_byte_str.is_two_byte_representation(),
+            c"../../test/unittests/parser/ast-value-unittest.cc",
+            c"non_one_byte_str->IsTwoByteRepresentation()",
+            114
+        );
+        let raw_non_one_byte: Ptr<AstRawString> = {
+            let a = non_one_byte_str.deref();
+            rt::object!(t = SharedStringAccessGuardIfNeeded::not_needed());
+            self.ast_value_factory.get_string(a, t)
         };
         expect_false!(
-            t,
-            a,
-            AstRawString::is_one_byte(raw_non_one_byte),
+            raw_non_one_byte.is_one_byte(),
             c"../../test/unittests/parser/ast-value-unittest.cc",
-            c"raw_non_one_byte->is_one_byte()"
+            c"raw_non_one_byte->is_one_byte()",
+            117
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(AstRawString::as_array_index(
-                        raw_non_one_byte,
-                        &raw mut index
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
-                        118,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"raw_non_one_byte->AsArrayIndex(&index)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_false_2!(
+            raw_non_one_byte.as_array_index(index.p()),
+            c"../../test/unittests/parser/ast-value-unittest.cc",
+            c"raw_non_one_byte->AsArrayIndex(&index)",
+            118
+        );
     }
 }
 
-pub static AST_VALUE_TEST_GET_STRING_NORMALIZES_ONE_BYTE_CONTENT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static AST_VALUE_TEST_GET_STRING_NORMALIZES_ONE_BYTE_CONTENT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_ast_value_test_get_string_normalizes_one_byte_content_test_test_info() {
-    *AST_VALUE_TEST_GET_STRING_NORMALIZES_ONE_BYTE_CONTENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AstValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetStringNormalizesOneByteContent".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 90)).0, get_type_id_ast_value_test(), SuiteApiResolver::<AstValueTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(), 90), SuiteApiResolver::<AstValueTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(), 90), UniquePtrAstValueTestGetStringNormalizesOneByteContentTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAstValueTestGetStringNormalizesOneByteContentTest>(TestFactoryImpl::<AstValueTestGetStringNormalizesOneByteContentTest>::new_ast_value_test_get_string_normalizes_one_byte_content_test())).0) as *mut TestFactoryBase)
+    *AST_VALUE_TEST_GET_STRING_NORMALIZES_ONE_BYTE_CONTENT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"AstValueTest".p(), rt::zeroed!(allocator<i8>))).0), c"GetStringNormalizesOneByteContent".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/ast-value-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 90)).0), get_type_id_ast_value_test(), SuiteApiResolver::<AstValueTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/ast-value-unittest.cc".p(), 90), SuiteApiResolver::<AstValueTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/ast-value-unittest.cc".p(), 90), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrAstValueTestGetStringNormalizesOneByteContentTest>(TestFactoryImpl::<AstValueTestGetStringNormalizesOneByteContentTest>::new_ast_value_test_get_string_normalizes_one_byte_content_test())).0).release().cast())
     };
 }
 
 impl AstValueTestGetStringNormalizesOneByteContentTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        AstValueTest::construct(this as *mut AstValueTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(AST_VALUE_TEST_GET_STRING_NORMALIZES_ONE_BYTE_CONTENT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        AstValueTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(AST_VALUE_TEST_GET_STRING_NORMALIZES_ONE_BYTE_CONTENT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { AstValueTest::destroy(this as *mut AstValueTest); }
+    pub unsafe fn destroy(&self) { AstValueTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -685,15 +376,18 @@ pub static AST_VALUE_TEST_GET_STRING_NORMALIZES_ONE_BYTE_CONTENT_TEST_VTABLE: rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: AstValueTestGetStringNormalizesOneByteContentTestVtable {
-        destroy: AstValueTestGetStringNormalizesOneByteContentTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            AstValueTestGetStringNormalizesOneByteContentTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: AstValueTestGetStringNormalizesOneByteContentTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -703,482 +397,115 @@ pub struct AstValueTestBigIntToBooleanIsTrueTest {
     pub base: AstValueTest,
 }
 
+rt::derives!(AstValueTestBigIntToBooleanIsTrueTest, base: AstValueTest);
+
 impl AstValueTestBigIntToBooleanIsTrueTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Literal::to_boolean_is_true(
-                        AstValueTest::new_bigint(this as *mut AstValueTest, c"0".as_ptr())
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
-                        122,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"NewBigInt(\"0\")->ToBooleanIsTrue()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Literal::to_boolean_is_true(
-                        AstValueTest::new_bigint(this as *mut AstValueTest, c"0b0".as_ptr())
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
-                        123,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"NewBigInt(\"0b0\")->ToBooleanIsTrue()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Literal::to_boolean_is_true(
-                        AstValueTest::new_bigint(this as *mut AstValueTest, c"0o0".as_ptr())
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
-                        124,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"NewBigInt(\"0o0\")->ToBooleanIsTrue()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Literal::to_boolean_is_true(
-                        AstValueTest::new_bigint(this as *mut AstValueTest, c"0x0".as_ptr())
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
-                        125,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"NewBigInt(\"0x0\")->ToBooleanIsTrue()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Literal::to_boolean_is_true(
-                        AstValueTest::new_bigint(this as *mut AstValueTest, c"0b000".as_ptr())
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
-                        126,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"NewBigInt(\"0b000\")->ToBooleanIsTrue()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Literal::to_boolean_is_true(
-                        AstValueTest::new_bigint(this as *mut AstValueTest, c"0o00000".as_ptr())
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
-                        127,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"NewBigInt(\"0o00000\")->ToBooleanIsTrue()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        expect_false_3!(
-            Literal::to_boolean_is_true(AstValueTest::new_bigint(this as *mut AstValueTest, c"0x000000000".as_ptr())),
+    pub unsafe fn test_body(&self) {
+        expect_false!(
+            self.new_bigint(c"0".p()).to_boolean_is_true(),
             c"../../test/unittests/parser/ast-value-unittest.cc",
-            c"NewBigInt(\"0x000000000\")->ToBooleanIsTrue()"
+            c"NewBigInt(\"0\")->ToBooleanIsTrue()",
+            122
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Literal::to_boolean_is_true(
-                        AstValueTest::new_bigint(this as *mut AstValueTest, c"3".as_ptr())
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
-                        130,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"NewBigInt(\"3\")->ToBooleanIsTrue()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Literal::to_boolean_is_true(
-                        AstValueTest::new_bigint(this as *mut AstValueTest, c"0b1".as_ptr())
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
-                        131,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"NewBigInt(\"0b1\")->ToBooleanIsTrue()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Literal::to_boolean_is_true(
-                        AstValueTest::new_bigint(this as *mut AstValueTest, c"0o6".as_ptr())
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
-                        132,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"NewBigInt(\"0o6\")->ToBooleanIsTrue()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Literal::to_boolean_is_true(
-                        AstValueTest::new_bigint(this as *mut AstValueTest, c"0xA".as_ptr())
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
-                        133,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"NewBigInt(\"0xA\")->ToBooleanIsTrue()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Literal::to_boolean_is_true(
-                        AstValueTest::new_bigint(this as *mut AstValueTest, c"0b0000001".as_ptr())
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
-                        134,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"NewBigInt(\"0b0000001\")->ToBooleanIsTrue()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_false!(
+            self.new_bigint(c"0b0".p()).to_boolean_is_true(),
+            c"../../test/unittests/parser/ast-value-unittest.cc",
+            c"NewBigInt(\"0b0\")->ToBooleanIsTrue()",
+            123
+        );
+        expect_false!(
+            self.new_bigint(c"0o0".p()).to_boolean_is_true(),
+            c"../../test/unittests/parser/ast-value-unittest.cc",
+            c"NewBigInt(\"0o0\")->ToBooleanIsTrue()",
+            124
+        );
+        expect_false!(
+            self.new_bigint(c"0x0".p()).to_boolean_is_true(),
+            c"../../test/unittests/parser/ast-value-unittest.cc",
+            c"NewBigInt(\"0x0\")->ToBooleanIsTrue()",
+            125
+        );
+        expect_false!(
+            self.new_bigint(c"0b000".p()).to_boolean_is_true(),
+            c"../../test/unittests/parser/ast-value-unittest.cc",
+            c"NewBigInt(\"0b000\")->ToBooleanIsTrue()",
+            126
+        );
+        expect_false!(
+            self.new_bigint(c"0o00000".p()).to_boolean_is_true(),
+            c"../../test/unittests/parser/ast-value-unittest.cc",
+            c"NewBigInt(\"0o00000\")->ToBooleanIsTrue()",
+            127
+        );
+        expect_false!(
+            self.new_bigint(c"0x000000000".p()).to_boolean_is_true(),
+            c"../../test/unittests/parser/ast-value-unittest.cc",
+            c"NewBigInt(\"0x000000000\")->ToBooleanIsTrue()",
+            128
+        );
+        expect_true!(
+            self.new_bigint(c"3".p()).to_boolean_is_true(),
+            c"../../test/unittests/parser/ast-value-unittest.cc",
+            c"NewBigInt(\"3\")->ToBooleanIsTrue()",
+            130
+        );
+        expect_true!(
+            self.new_bigint(c"0b1".p()).to_boolean_is_true(),
+            c"../../test/unittests/parser/ast-value-unittest.cc",
+            c"NewBigInt(\"0b1\")->ToBooleanIsTrue()",
+            131
+        );
+        expect_true!(
+            self.new_bigint(c"0o6".p()).to_boolean_is_true(),
+            c"../../test/unittests/parser/ast-value-unittest.cc",
+            c"NewBigInt(\"0o6\")->ToBooleanIsTrue()",
+            132
+        );
+        expect_true!(
+            self.new_bigint(c"0xA".p()).to_boolean_is_true(),
+            c"../../test/unittests/parser/ast-value-unittest.cc",
+            c"NewBigInt(\"0xA\")->ToBooleanIsTrue()",
+            133
+        );
+        expect_true!(
+            self.new_bigint(c"0b0000001".p()).to_boolean_is_true(),
+            c"../../test/unittests/parser/ast-value-unittest.cc",
+            c"NewBigInt(\"0b0000001\")->ToBooleanIsTrue()",
+            134
+        );
+        expect_true!(
+            self.new_bigint(c"0o00005000".p()).to_boolean_is_true(),
+            c"../../test/unittests/parser/ast-value-unittest.cc",
+            c"NewBigInt(\"0o00005000\")->ToBooleanIsTrue()",
+            135
+        );
         expect_true_2!(
-            Literal::to_boolean_is_true(AstValueTest::new_bigint(this as *mut AstValueTest, c"0o00005000".as_ptr())),
+            self.new_bigint(c"0x0000D00C0".p()).to_boolean_is_true(),
             c"../../test/unittests/parser/ast-value-unittest.cc",
-            c"NewBigInt(\"0o00005000\")->ToBooleanIsTrue()"
+            c"NewBigInt(\"0x0000D00C0\")->ToBooleanIsTrue()",
+            136
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Literal::to_boolean_is_true(
-                        AstValueTest::new_bigint(this as *mut AstValueTest, c"0x0000D00C0".as_ptr())
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/parser/ast-value-unittest.cc"),
-                        136,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"NewBigInt(\"0x0000D00C0\")->ToBooleanIsTrue()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
     }
 }
 
-pub static AST_VALUE_TEST_BIGINT_TO_BOOLEAN_IS_TRUE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static AST_VALUE_TEST_BIGINT_TO_BOOLEAN_IS_TRUE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_ast_value_test_bigint_to_boolean_is_true_test_test_info() {
-    *AST_VALUE_TEST_BIGINT_TO_BOOLEAN_IS_TRUE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AstValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BigIntToBooleanIsTrue".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 121)).0, get_type_id_ast_value_test(), SuiteApiResolver::<AstValueTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(), 121), SuiteApiResolver::<AstValueTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(), 121), UniquePtrAstValueTestBigIntToBooleanIsTrueTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAstValueTestBigIntToBooleanIsTrueTest>(TestFactoryImpl::<AstValueTestBigIntToBooleanIsTrueTest>::new_ast_value_test_bigint_to_boolean_is_true_test())).0) as *mut TestFactoryBase)
+    *AST_VALUE_TEST_BIGINT_TO_BOOLEAN_IS_TRUE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"AstValueTest".p(), rt::zeroed!(allocator<i8>))).0), c"BigIntToBooleanIsTrue".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/ast-value-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 121)).0), get_type_id_ast_value_test(), SuiteApiResolver::<AstValueTest>::get_set_up_case_or_suite(c"../../test/unittests/parser/ast-value-unittest.cc".p(), 121), SuiteApiResolver::<AstValueTest>::get_tear_down_case_or_suite(c"../../test/unittests/parser/ast-value-unittest.cc".p(), 121), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrAstValueTestBigIntToBooleanIsTrueTest>(TestFactoryImpl::<AstValueTestBigIntToBooleanIsTrueTest>::new_ast_value_test_bigint_to_boolean_is_true_test())).0).release().cast())
     };
 }
 
 impl AstValueTestBigIntToBooleanIsTrueTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        AstValueTest::construct(this as *mut AstValueTest);
-        *(this as *mut *const rt::Table) = rt::table!(AST_VALUE_TEST_BIGINT_TO_BOOLEAN_IS_TRUE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        AstValueTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(AST_VALUE_TEST_BIGINT_TO_BOOLEAN_IS_TRUE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { AstValueTest::destroy(this as *mut AstValueTest); }
+    pub unsafe fn destroy(&self) { AstValueTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1198,14 +525,17 @@ pub static AST_VALUE_TEST_BIGINT_TO_BOOLEAN_IS_TRUE_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: AstValueTestBigIntToBooleanIsTrueTestVtable {
-        destroy: AstValueTestBigIntToBooleanIsTrueTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            AstValueTestBigIntToBooleanIsTrueTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: AstValueTestBigIntToBooleanIsTrueTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

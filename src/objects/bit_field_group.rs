@@ -4,20 +4,13 @@
 //
 // From src/objects/bit-field-group.h
 
-use std::marker::PhantomData;
 use crate::src::base::bit_field::{BIT_FIELD_SHIFT_6, BitField};
-use crate::src::common::globals::LanguageMode;
 use crate::src::objects::api_callbacks::AccessorInfoFlags;
-use crate::src::objects::feedback_vector::FeedbackVectorFlags;
-use crate::src::objects::instance_type::InstanceType;
-use crate::src::objects::js_display_names::{JSDisplayNamesFallback, JSDisplayNamesFlags, LanguageDisplay};
-use crate::src::objects::js_disposable_stack::{DisposableStackState, JSDisposableStackBaseStatus};
-use crate::src::objects::js_duration_format::{DisplayFlags, FieldStyle, JSDurationFormatDisplay, StyleFlags};
-use crate::src::objects::js_plural_rules::{JSPluralRulesFlags, JSPluralRulesType};
-use crate::src::objects::js_relative_time_format::{JSRelativeTimeFormatFlags, JSRelativeTimeFormatNumeric};
 use crate::src::objects::property_details::PropertyAttributes;
-use crate::src::objects::script::{ScriptCompilationState, ScriptFlags};
-use crate::src::objects::templates::FunctionTemplateInfoFlags;
+use rt::{Place as _, Text as _};
+use std::marker::PhantomData;
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// Base class for a struct that holds a base::BitField chain and is used as the
 /// type of the object member storing those bits:
@@ -63,44 +56,9 @@ impl<Derived: Copy> BitFieldGroup<Derived, u32> {
 
     #[inline]
     pub unsafe fn value(self) -> u32 { self.value }
-
-    #[inline]
-    pub unsafe fn with_i32<const N: i32, const M: i32, const K: u32, const L: u32, const N2: i32>(
-        self,
-        value: i32,
-    ) -> Derived
-    where
-        Derived: New<u32>,
-    {
-        <Derived as New<u32>>::new(<BitField<i32, N, M>>::update_i32::<K, L, N2>(self.value, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_u32<const N: i32, const M: i32, const K: u32, const L: u32, const N2: i32>(
-        self,
-        value: u32,
-    ) -> Derived
-    where
-        Derived: New<u32>,
-    {
-        <Derived as New<u32>>::new(BitField::<u32, N, M, u32>::update_u32::<K, L, N2>(self.value, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_language_mode<const N: i32, const M: u32, const K: i32>(self, value: LanguageMode) -> Derived
-    where
-        Derived: New<u32>,
-    {
-        <Derived as New<u32>>::new(<BitField<LanguageMode, N, 1>>::update_language_mode::<M, K>(self.value, value))
-    }
 }
 
 impl<Derived: Copy> BitFieldGroup<Derived, u8> {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { value: 0, _of: PhantomData } }
-}
-
-impl BitFieldGroup<FeedbackVectorFlags, u16> {
     #[inline]
     pub unsafe fn new() -> Self { Self { value: 0, _of: PhantomData } }
 }
@@ -114,13 +72,11 @@ impl<Derived: Copy, U: Copy> BitFieldGroup<Derived, U> {
     pub unsafe fn to_value(self) -> U { self.value }
 
     #[inline]
-    pub unsafe fn get<T: Copy, const N: i32, const M: i32, const K: u32, const L: i32, const N2: u8, const N2_2: u16>(
-        self,
-    ) -> T
+    pub unsafe fn get<T: Copy, const N: i32, const M: i32, const K: u32, const L: i32, const N2: u8>(self) -> T
     where
-        BitField<T, N, M, U>: Decode<U, T, K, L, N2, N2_2>,
+        BitField<T, N, M, U>: Decode<U, T, K, L, N2>,
     {
-        <BitField<T, N, M, U> as Decode<U, T, K, L, N2, N2_2>>::decode(self.value)
+        <BitField<T, N, M, U> as Decode<U, T, K, L, N2>>::decode(self.value)
     }
 
     #[inline]
@@ -129,19 +85,19 @@ impl<Derived: Copy, U: Copy> BitFieldGroup<Derived, U> {
         const N: i32,
         const M: i32,
         const K: u32,
-        const L: i32,
-        const N2: u8,
+        const L: u32,
+        const N2: i32,
         const N2_2: u8,
-        const N2_3: u16,
+        const N2_3: u8,
     >(
         self,
         value: T,
     ) -> Derived
     where
         Derived: New<U>,
-        BitField<T, N, M, U>: Update<U, T, K, L, 0, N2, N2_2, N2_3>,
+        BitField<T, N, M, U>: Update<U, T, K, L, N2, N2_2, N2_3>,
     {
-        <Derived as New<U>>::new(<BitField<T, N, M, U> as Update<U, T, K, L, 0, N2, N2_2, N2_3>>::update(
+        <Derived as New<U>>::new(<BitField<T, N, M, U> as Update<U, T, K, L, N2, N2_2, N2_3>>::update(
             self.value, value,
         ))
     }
@@ -157,88 +113,11 @@ impl BitFieldGroup<AccessorInfoFlags, u32> {
     }
 }
 
-impl BitFieldGroup<FunctionTemplateInfoFlags, u32> {
-    #[inline]
-    pub unsafe fn with_instance_type<const N: i32, const M: u32, const K: i32>(
-        self,
-        value: InstanceType,
-    ) -> FunctionTemplateInfoFlags {
-        FunctionTemplateInfoFlags::new(<BitField<InstanceType, N, 12>>::update_instance_type::<M, K>(self.value, value))
-    }
-}
-
-impl BitFieldGroup<JSDisplayNamesFlags, u32> {
-    #[inline]
-    pub unsafe fn with_js_display_names_fallback(self, value: JSDisplayNamesFallback) -> JSDisplayNamesFlags {
-        JSDisplayNamesFlags::new(<BitField<JSDisplayNamesFallback, 2, 1>>::update_2(self.value, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_language_display(self, value: LanguageDisplay) -> JSDisplayNamesFlags {
-        JSDisplayNamesFlags::new(<BitField<LanguageDisplay, 3, 1>>::update_3(self.value, value))
-    }
-}
-
-impl BitFieldGroup<JSDisposableStackBaseStatus, u32> {
-    #[inline]
-    pub unsafe fn with_disposable_stack_state(self, value: DisposableStackState) -> JSDisposableStackBaseStatus {
-        JSDisposableStackBaseStatus::new(<BitField<DisposableStackState, 0, 1>>::update_0(self.value, value))
-    }
-}
-
-impl BitFieldGroup<DisplayFlags, u32> {
-    #[inline]
-    pub unsafe fn with_js_duration_format_display<const N: i32, const M: u32, const K: i32>(
-        self,
-        value: JSDurationFormatDisplay,
-    ) -> DisplayFlags {
-        DisplayFlags::new(<BitField<JSDurationFormatDisplay, N, 1>>::update_js_duration_format_display::<M, K>(
-            self.value, value,
-        ))
-    }
-}
-
-impl BitFieldGroup<StyleFlags, u32> {
-    #[inline]
-    pub unsafe fn with_field_style<const N: i32, const M: i32, const K: u32, const L: i32>(
-        self,
-        value: FieldStyle,
-    ) -> StyleFlags {
-        StyleFlags::new(<BitField<FieldStyle, N, M>>::update_field_style::<K, L>(self.value, value))
-    }
-}
-
-impl BitFieldGroup<JSPluralRulesFlags, u32> {
-    #[inline]
-    pub unsafe fn with_js_plural_rules_type(self, value: JSPluralRulesType) -> JSPluralRulesFlags {
-        JSPluralRulesFlags::new(<BitField<JSPluralRulesType, 0, 1>>::update_0(self.value, value))
-    }
-}
-
-impl BitFieldGroup<JSRelativeTimeFormatFlags, u32> {
-    #[inline]
-    pub unsafe fn with_js_relative_time_format_numeric(
-        self,
-        value: JSRelativeTimeFormatNumeric,
-    ) -> JSRelativeTimeFormatFlags {
-        JSRelativeTimeFormatFlags::new(<BitField<JSRelativeTimeFormatNumeric, 0, 1>>::update_0(self.value, value))
-    }
-}
-
-impl BitFieldGroup<ScriptFlags, u32> {
-    #[inline]
-    pub unsafe fn with_compilation_state(self, value: ScriptCompilationState) -> ScriptFlags {
-        ScriptFlags::from_u32(<BitField<ScriptCompilationState, 3, 1>>::update_3(self.value, value))
-    }
-}
-
-pub trait Decode<U, T, const N: u32, const M: i32, const K: u8, const L: u16>: Sized {
+pub trait Decode<U, T, const N: u32, const M: i32, const K: u8>: Sized {
     unsafe fn decode(value: U) -> T;
 }
 
-pub trait Update<U, T, const N: u32, const M: i32, const K: u32, const L: u8, const N2: u8, const N2_2: u16>:
-    Sized
-{
+pub trait Update<U, T, const N: u32, const M: u32, const K: i32, const L: u8, const N2: u8>: Sized {
     unsafe fn update(previous: U, value: T) -> U;
 }
 

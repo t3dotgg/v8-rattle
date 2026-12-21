@@ -9,36 +9,37 @@ use crate::include::v8_internal::{CppHeapPointerTagRange, Internals, ValueHelper
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_sandbox::{CppHeapPointerTag, read_cpp_heap_pointer_field};
 use crate::test_::cctest::test_api::TestGarbagedCollectedData;
+use rt::{Place as _, Ptr, Text as _};
 
 impl Context {
     #[inline]
     pub unsafe fn set_aligned_pointer_in_embedder_data(
-        this: *mut Self,
+        &self,
         index: i32,
-        value: *mut TestGarbagedCollectedData,
+        value: Ptr<TestGarbagedCollectedData>,
         tag: CppHeapPointerTag,
     ) {
-        Self::set_aligned_pointer_in_embedder_data_internal(this, index, value as *mut rt::c_void, tag);
+        self.set_aligned_pointer_in_embedder_data_internal(index, value.cast(), tag);
     }
 
     #[inline]
     pub unsafe fn set_aligned_pointer_in_embedder_data_v2(
-        this: *mut Self,
+        &self,
         index: i32,
-        value: *mut TestGarbagedCollectedData,
+        value: Ptr<TestGarbagedCollectedData>,
         tag: CppHeapPointerTag,
     ) {
-        Self::set_aligned_pointer_in_embedder_data_internal_v2(this, index, value as *mut rt::c_void, tag);
+        self.set_aligned_pointer_in_embedder_data_internal_v2(index, value.cast(), tag);
     }
 
     #[inline(always)]
     pub unsafe fn get_aligned_pointer_from_embedder_data_isolate(
-        this: *mut Self,
-        isolate: *mut Isolate,
+        &self,
+        isolate: Ptr<Isolate>,
         index: i32,
         tag: CppHeapPointerTag,
-    ) -> *mut TestGarbagedCollectedData {
-        let ctx = ValueHelper::value_as_address(this);
+    ) -> Ptr<TestGarbagedCollectedData> {
+        let ctx = ValueHelper::value_as_address(self.p());
         let embedder_data = Internals::read_tagged_pointer_field(ctx, Internals::NATIVE_CONTEXT_EMBEDDER_DATA_OFFSET);
         let value_offset = Internals::EMBEDDER_DATA_ARRAY_HEADER_SIZE
             .wrapping_add(Internals::EMBEDDER_DATA_SLOT_SIZE.wrapping_mul(index))

@@ -18,6 +18,10 @@
 //
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/bits/socket_type.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 /// Types of sockets.
 pub type __socket_type = u32;
 pub const SOCK_STREAM: __socket_type = 1;

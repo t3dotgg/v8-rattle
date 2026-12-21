@@ -7,6 +7,9 @@
 use crate::include::v8_internal::PTR_COMPR_CAGE_RESERVATION_SIZE;
 use crate::src::base::build_config::REGULAR_PAGE_SIZE;
 use crate::src::common::globals::MAXIMAL_TRUSTED_RANGE_SIZE;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[repr(C)]
 #[derive(Clone, Copy)]

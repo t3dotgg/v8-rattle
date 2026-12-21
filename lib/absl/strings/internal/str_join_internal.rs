@@ -17,16 +17,16 @@
 
 use crate::imports::internal_log_function;
 use crate::lib::absl::algorithm::container::c_copy;
-use crate::lib::absl::base::internal::atomic_hook::AtomicHook;
 use crate::lib::absl::base::log_severity::log_severity;
 use crate::lib::absl::strings::resize_and_overwrite::string_resize_and_overwrite;
-use crate::lib::iterator::{__wrap_iter, begin_3, end_3, eq_wrap_iter, eq_wrap_iter_wrap_iter};
+use crate::lib::iterator::{__wrap_iter, begin_vector, end_vector, eq_wrap_iter};
 use crate::lib::memory::allocator;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::lib::vector::vector;
+use rt::{Place as _, Ptr, Text as _};
 
-// A type that's used to overload the JoinAlgorithm() function (defined below)
+// A type that's used to overload the join_algorithm() function (defined below)
 // for ranges that do not require additional formatting (e.g., a range of
 // strings).
 
@@ -41,7 +41,7 @@ pub struct NoFormatter {
 /// optimize the common case of joining, say, a std::vector<string> or a
 /// std::vector<absl::string_view>.
 ///
-/// This is an overload of the previous JoinAlgorithm() function. Here the
+/// This is an overload of the previous join_algorithm() function. Here the
 /// Formatter argument is of type NoFormatter. Since NoFormatter is an internal
 /// type, this overload is only invoked when strings::join() is called with a
 /// range of string-like objects (e.g., std::string, absl::string_view), and an
@@ -52,61 +52,57 @@ pub struct NoFormatter {
 /// range will be traversed twice: once to calculate the total needed size, and
 /// then again to copy the elements and delimiters to the output string.
 pub unsafe fn join_algorithm(
-    ret: *mut string,
-    start: __wrap_iter<*const string>,
-    mut end: __wrap_iter<*const string>,
+    ret: Ptr<string>,
+    start: __wrap_iter<Ptr<string>>,
+    mut end: __wrap_iter<Ptr<string>>,
     sep: string_view,
     p4: NoFormatter,
 ) {
-    *ret = string::new();
+    *ret.m() = string::new();
     let _result = rt::guard(ret);
-    if !eq_wrap_iter_wrap_iter(start, end) {
+    if !eq_wrap_iter(start, end) {
         // Sums size
         let start_value = start.deref();
         // Use uint64_t to prevent size_t overflow. We assume it is not possible for
         // in memory strings to overflow a uint64_t.
-        let mut result_size = string::size(start_value);
-        let mut it = start;
-        while !eq_wrap_iter_wrap_iter(*__wrap_iter::<*const string>::inc(&raw mut it), end) {
+        let mut result_size = start_value.size();
+        let it = start;
+        while !eq_wrap_iter(*it.inc(), end) {
             result_size = result_size.wrapping_add(sep.size());
-            result_size = result_size.wrapping_add(string::size(it.deref()));
+            result_size = result_size.wrapping_add(it.deref().size());
         }
         if result_size > 0 {
             let max_size: usize = usize::MAX;
             if !(result_size <= max_size) {
                 rt::scoped!(
                     string,
-                    death_message = string::with_value(
-                        c"Check result_size <= kMaxSize failed: ".as_ptr(),
-                        rt::zeroed!(allocator<i8>)
-                    )
+                    death_message =
+                        string::with_value(c"Check result_size <= kMaxSize failed: ".p(), rt::zeroed!(allocator<i8>))
                 );
-                string::add_assign(
-                    &raw mut death_message,
-                    &rt::scoped(string::with_value(c"size_t overflow".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                );
-                let absl_raw_log_internal_filename: *const i8 =
-                    c"../../third_party/abseil-cpp/absl/strings/internal/str_join_internal.h".as_ptr();
-                AtomicHook::call(
-                    internal_log_function.p(),
-                    &mut log_severity::FATAL,
-                    &raw const absl_raw_log_internal_filename,
-                    &mut 252,
-                    &raw mut death_message,
+                death_message.add_assign(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"size_t overflow".p(), rt::zeroed!(allocator<i8>))).0,
+                ));
+                let absl_raw_log_internal_filename =
+                    c"../../third_party/abseil-cpp/absl/strings/internal/str_join_internal.h".p();
+                internal_log_function.p().call(
+                    Ptr::to(&mut log_severity::FATAL),
+                    absl_raw_log_internal_filename.p(),
+                    Ptr::to(&mut 252),
+                    death_message.p(),
                 );
                 rt::trap();
             }
             string_resize_and_overwrite(ret, result_size, {
-                let start = &raw const start;
-                let end = &raw mut end;
-                move |mut result_buf: *mut i8, result_buf_size: usize| -> usize {
+                let start = start.p();
+                let end = end.p();
+                move |mut result_buf: Ptr<i8>, result_buf_size: usize| -> usize {
                     // Joins strings
                     result_buf = c_copy::<string, _>(start_value, result_buf);
-                    let mut it = *start;
+                    let it = *start;
                     while !{
-                        let p = __wrap_iter::<*const string>::inc(&raw mut it) as *const __wrap_iter<*const string>;
-                        let p_2 = end as *const __wrap_iter<*const string>;
-                        eq_wrap_iter_wrap_iter(*p, *p_2)
+                        let p = it.inc();
+                        let p_2 = end;
+                        eq_wrap_iter(*p, *p_2)
                     } {
                         result_buf = c_copy(sep, result_buf);
                         let value = it.deref();
@@ -120,100 +116,16 @@ pub unsafe fn join_algorithm(
     core::mem::forget(_result);
 }
 
-pub unsafe fn join_algorithm_2(
-    ret: *mut string,
-    start: __wrap_iter<*mut string>,
-    mut end: __wrap_iter<*mut string>,
-    sep: string_view,
-    p4: NoFormatter,
-) {
-    *ret = string::new();
-    let _result = rt::guard(ret);
-    if !eq_wrap_iter(start, end) {
-        // Sums size
-        let start_value = start.deref();
-        // Use uint64_t to prevent size_t overflow. We assume it is not possible for
-        // in memory strings to overflow a uint64_t.
-        let mut result_size = string::size(start_value);
-        let mut it = start;
-        while !eq_wrap_iter(*__wrap_iter::<*mut string>::inc(&raw mut it), end) {
-            result_size = result_size.wrapping_add(sep.size());
-            result_size = result_size.wrapping_add(string::size(it.deref()));
-        }
-        if result_size > 0 {
-            let max_size: usize = usize::MAX;
-            if !(result_size <= max_size) {
-                rt::scoped!(
-                    string,
-                    death_message = string::with_value(
-                        c"Check result_size <= kMaxSize failed: ".as_ptr(),
-                        rt::zeroed!(allocator<i8>)
-                    )
-                );
-                string::add_assign(
-                    &raw mut death_message,
-                    &rt::scoped(string::with_value(c"size_t overflow".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                );
-                let absl_raw_log_internal_filename: *const i8 =
-                    c"../../third_party/abseil-cpp/absl/strings/internal/str_join_internal.h".as_ptr();
-                AtomicHook::call(
-                    internal_log_function.p(),
-                    &mut log_severity::FATAL,
-                    &raw const absl_raw_log_internal_filename,
-                    &mut 252,
-                    &raw mut death_message,
-                );
-                rt::trap();
-            }
-            string_resize_and_overwrite(ret, result_size, {
-                let start = &raw const start;
-                let end = &raw mut end;
-                move |mut result_buf: *mut i8, result_buf_size: usize| -> usize {
-                    // Joins strings
-                    result_buf = c_copy::<string, *const string>(start_value, result_buf);
-                    let mut it = *start;
-                    while !{
-                        let p = __wrap_iter::<*mut string>::inc(&raw mut it) as *const __wrap_iter<*mut string>;
-                        let p_2 = end as *const __wrap_iter<*mut string>;
-                        eq_wrap_iter(*p, *p_2)
-                    } {
-                        result_buf = c_copy(sep, result_buf);
-                        let value = it.deref();
-                        result_buf = c_copy::<string, *const string>(value, result_buf);
-                    }
-                    result_buf_size
-                }
-            });
-        }
-    }
-    core::mem::forget(_result);
-}
-
-rt::forward!(*mut string as JoinAlgorithm<*const string, __wrap_iter<*const string>>: join_algorithm(ret: Self, start: __wrap_iter<*const string>, end: __wrap_iter<*const string>, sep: string_view, p4: NoFormatter) = join_algorithm);
-rt::forward!(*mut string as JoinAlgorithm<*mut string, __wrap_iter<*mut string>>: join_algorithm(ret: Self, start: __wrap_iter<*mut string>, end: __wrap_iter<*mut string>, sep: string_view, p4: NoFormatter) = join_algorithm_2);
-
-pub trait JoinAlgorithm<T, Iterator_>: Sized {
-    unsafe fn join_algorithm(ret: *mut string, start: Iterator_, end: Iterator_, sep: string_view, p4: NoFormatter);
-}
-
-pub unsafe fn join_range_ptr<T: Copy>(
-    ret: *mut string,
-    first: __wrap_iter<T>,
-    last: __wrap_iter<T>,
+pub unsafe fn join_range_ptr(
+    ret: Ptr<string>,
+    first: __wrap_iter<Ptr<string>>,
+    last: __wrap_iter<Ptr<string>>,
     separator: string_view,
-) where
-    *mut string: JoinAlgorithm<T, __wrap_iter<T>>,
-{
+) {
     // No formatter was explicitly given, so a default must be chosen.
-    <*mut string as JoinAlgorithm<T, __wrap_iter<T>>>::join_algorithm(
-        ret,
-        first,
-        last,
-        separator,
-        rt::zeroed!(NoFormatter),
-    );
+    join_algorithm(ret, first, last, separator, rt::zeroed!(NoFormatter));
 }
 
-pub unsafe fn join_range(ret: *mut string, range: *const vector<string, allocator<string>>, separator: string_view) {
-    join_range_ptr::<*const string>(ret, begin_3(range), end_3(range), separator);
+pub unsafe fn join_range(ret: Ptr<string>, range: Ptr<vector<string, allocator<string>>>, separator: string_view) {
+    join_range_ptr(ret, begin_vector(range), end_vector(range), separator);
 }

@@ -4,15 +4,14 @@
 //
 // From src/maglev/maglev-pipeline-statistics.cc, src/maglev/maglev-pipeline-statistics.h
 
-use crate::lib::memory::{Destroy, allocator, shared_ptr};
+use crate::lib::memory::{allocator, shared_ptr};
 use crate::lib::string::string;
 use crate::src::compiler::pipeline_statistics::PipelineStatisticsBase;
 use crate::src::compiler::zone_stats::ZoneStats;
 use crate::src::diagnostics::compilation_statistics::{BasicStats, CompilationStatistics};
 use crate::src::maglev::maglev_compilation_info::MaglevCompilationInfo;
 use crate::src::objects::code_kind::CodeKind;
-use crate::src::objects::js_function::JSFunction;
-use crate::src::objects::shared_function_info::SharedFunctionInfo;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -20,66 +19,57 @@ pub struct MaglevPipelineStatistics {
     pub base: PipelineStatisticsBase,
 }
 
+rt::derives!(MaglevPipelineStatistics, base: PipelineStatisticsBase);
+
 pub static TRACE_CATEGORY: rt::Const<[i8; 30]> = rt::Const::new(rt::chars(b"disabled-by-default-v8.maglev"));
 
 impl MaglevPipelineStatistics {
     pub unsafe fn construct(
-        this: *mut Self,
-        info: *mut MaglevCompilationInfo,
+        &self,
+        info: Ptr<MaglevCompilationInfo>,
         mut compilation_stats: shared_ptr<CompilationStatistics>,
-        zone_stats: *mut ZoneStats,
+        zone_stats: Ptr<ZoneStats>,
     ) {
-        let _compilation_stats = rt::guard(&raw mut compilation_stats);
+        let _compilation_stats = rt::guard(compilation_stats.p());
         PipelineStatisticsBase::construct(
-            this as *mut PipelineStatisticsBase,
-            MaglevCompilationInfo::zone(info),
+            self,
+            info.zone(),
             zone_stats,
             shared_ptr::new_copy(compilation_stats),
             CodeKind::MAGLEV,
         );
-        PipelineStatisticsBase::set_function_name(
-            this as *mut PipelineStatisticsBase,
+        self.set_function_name(Ptr::to(
             &mut rt::scoped(string::with_value(
-                rt::scoped(SharedFunctionInfo::debug_name_c_str(
-                    JSFunction::shared(MaglevCompilationInfo::toplevel_function(info).arrow().arrow()).arrow(),
-                ))
-                .0
-                .get(),
+                rt::scoped(info.toplevel_function().shared().debug_name_c_str()).0.get(),
                 rt::zeroed!(allocator<i8>),
             ))
             .0,
-        );
+        ));
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        if PipelineStatisticsBase::in_phase_kind(this as *mut PipelineStatisticsBase) {
-            Self::end_phase_kind(this);
+    pub unsafe fn destroy(&self) {
+        if self.in_phase_kind() {
+            self.end_phase_kind();
         }
-        PipelineStatisticsBase::destroy(this as *mut PipelineStatisticsBase);
+        PipelineStatisticsBase::destroy(self);
     }
-}
 
-rt::forward!(MaglevPipelineStatistics as Destroy: destroy(this: *mut Self) = Self::destroy);
-
-impl MaglevPipelineStatistics {
-    pub unsafe fn begin_phase_kind(this: *mut Self, name: *const i8) {
-        if PipelineStatisticsBase::in_phase_kind(this as *mut PipelineStatisticsBase) {
-            Self::end_phase_kind(this);
+    pub unsafe fn begin_phase_kind(&self, name: Ptr<i8>) {
+        if self.in_phase_kind() {
+            self.end_phase_kind();
         }
-        PipelineStatisticsBase::begin_phase_kind(this as *mut PipelineStatisticsBase, name);
+        PipelineStatisticsBase::begin_phase_kind(self, name);
     }
 
-    pub unsafe fn end_phase_kind(this: *mut Self) {
+    pub unsafe fn end_phase_kind(&self) {
         rt::scoped!(BasicStats, diff = BasicStats::new());
-        PipelineStatisticsBase::end_phase_kind(this as *mut PipelineStatisticsBase, &raw mut diff);
+        PipelineStatisticsBase::end_phase_kind(self, diff.p());
     }
 
-    pub unsafe fn begin_phase(this: *mut Self, name: *const i8) {
-        PipelineStatisticsBase::begin_phase(this as *mut PipelineStatisticsBase, name);
-    }
+    pub unsafe fn begin_phase(&self, name: Ptr<i8>) { PipelineStatisticsBase::begin_phase(self, name); }
 
-    pub unsafe fn end_phase(this: *mut Self) {
+    pub unsafe fn end_phase(&self) {
         rt::scoped!(BasicStats, diff = BasicStats::new());
-        PipelineStatisticsBase::end_phase(this as *mut PipelineStatisticsBase, &raw mut diff);
+        PipelineStatisticsBase::end_phase(self, diff.p());
     }
 }

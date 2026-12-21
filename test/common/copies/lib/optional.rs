@@ -8,40 +8,79 @@
 //
 // From third_party/libc++/src/include/__optional/optional.h
 
-use crate::lib::optional::{
-    OptionalExecutionResult, OptionalWasmCompilationResult, __optional_destruct_base, __optional_storage_base,
-};
+use crate::include::v8_locker::Locker;
+use crate::lib::fstream::ofstream;
+use crate::lib::optional::{OptionalExecutionResult, OptionalWasmCompilationResult, __optional_destruct_base};
 use crate::src::wasm::function_compiler::WasmCompilationResult;
+use crate::test_::common::wasm::fuzzer_common::ExecutionResult;
+use rt::{Place as _, Ptr, Text as _};
 
-impl OptionalWasmCompilationResult {
+impl __optional_destruct_base<ofstream> {
     #[inline]
-    pub unsafe fn emplace_wasm_compilation_result(
-        this: *mut Self,
-        __args: *mut WasmCompilationResult,
-    ) -> *mut WasmCompilationResult {
-        __optional_destruct_base::reset(this as *mut __optional_destruct_base<WasmCompilationResult>);
-        __optional_storage_base::<WasmCompilationResult, __optional_destruct_base<WasmCompilationResult>>::__construct(
-            this as *mut __optional_storage_base<
-                WasmCompilationResult,
-                __optional_destruct_base<WasmCompilationResult>,
-            >,
-            __args,
-        );
-        __optional_storage_base::<WasmCompilationResult, __optional_destruct_base<WasmCompilationResult>>::__get_mut(
-            this as *mut __optional_storage_base<
-                WasmCompilationResult,
-                __optional_destruct_base<WasmCompilationResult>,
-            >,
-        )
+    pub unsafe fn destroy(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+        }
+    }
+
+    #[inline]
+    pub unsafe fn reset_ofstream(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+            self.m().__engaged = false;
+        }
+    }
+}
+
+impl __optional_destruct_base<Locker> {
+    #[inline]
+    pub unsafe fn destroy(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+        }
+    }
+
+    #[inline]
+    pub unsafe fn reset_locker(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+            self.m().__engaged = false;
+        }
+    }
+}
+
+impl __optional_destruct_base<WasmCompilationResult> {
+    #[inline]
+    pub unsafe fn destroy(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+        }
+    }
+
+    #[inline]
+    pub unsafe fn reset_wasm_compilation_result(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+            self.m().__engaged = false;
+        }
+    }
+}
+
+impl __optional_destruct_base<ExecutionResult> {
+    #[inline]
+    pub unsafe fn destroy(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+        }
     }
 }
 
 impl rt::Destroy for OptionalWasmCompilationResult {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalWasmCompilationResult) { OptionalWasmCompilationResult::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalWasmCompilationResult) { OptionalWasmCompilationResult::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalExecutionResult {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalExecutionResult) { OptionalExecutionResult::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalExecutionResult) { OptionalExecutionResult::destroy(&*this) }
 }

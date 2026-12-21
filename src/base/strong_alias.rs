@@ -19,9 +19,10 @@ use crate::opaque::{
     PerformIneffectiveMarkCompactCheckTag, ReportStatisticsModeTag, ResizableFlagTag, SharedFlagTag,
     UpdateTypeOnContradictionTag, ValidationFlagTag,
 };
-use crate::src::base::hashing::HashValueWithSharedFlag;
+use crate::src::base::hashing::HashValueNode;
 use crate::src::base::logging::EqWithLhs;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::OpShl;
+use rt::{Place as _, Ptr, Text as _};
 
 // Slightly adapted for inclusion in V8.
 // Copyright 2024 the V8 project authors. All rights reserved.
@@ -162,28 +163,28 @@ impl<TagType: Copy, UnderlyingType: Copy> StrongAlias<TagType, UnderlyingType> {
     pub unsafe fn new(v: UnderlyingType) -> Self { Self { value: v, _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn value_mut(this: *mut Self) -> *mut UnderlyingType { &raw mut (*this).value }
+    pub unsafe fn value_mut(&self) -> Ptr<UnderlyingType> { self.value.p() }
 
     #[inline]
-    pub unsafe fn value(this: *const Self) -> *const UnderlyingType { &raw const (*this).value }
+    pub unsafe fn value(&self) -> Ptr<UnderlyingType> { self.value.p() }
 
     #[inline]
-    pub unsafe fn value_move(this: *mut Self) -> *mut UnderlyingType { &raw mut (*this).value }
+    pub unsafe fn value_move(&self) -> Ptr<UnderlyingType> { self.value.p() }
 }
 
 impl JSDispatchHandle {
     #[inline]
-    pub unsafe fn deref_mut(this: *mut Self) -> *mut u32 { &raw mut (*this).value }
+    pub unsafe fn deref_mut(&self) -> Ptr<u32> { self.value.p() }
 }
 
 impl HexAddress {
     #[inline]
-    pub unsafe fn deref(this: *const Self) -> *const usize { &raw const (*this).value }
+    pub unsafe fn deref(&self) -> Ptr<usize> { self.value.p() }
 }
 
 impl<TagType: Copy> StrongAlias<TagType, bool> {
     #[inline]
-    pub unsafe fn to_ref(this: *const Self) -> *const bool { &raw const (*this).value }
+    pub unsafe fn to_ref(&self) -> Ptr<bool> { self.value.p() }
 }
 
 #[inline]
@@ -207,23 +208,23 @@ impl<TagType: Copy> EqWithLhs<TagType, u32> for StrongAlias<TagType, u32> {
 }
 
 /// Stream operator for convenience, streams the UnderlyingType.
-pub unsafe fn print_gc_epoch(stream: *mut ostream, alias: *const GCEpoch) -> *mut ostream {
-    ostream::shl_u32(stream, *GCEpoch::value(alias))
+pub unsafe fn print_gc_epoch(stream: Ptr<ostream>, alias: Ptr<GCEpoch>) -> Ptr<ostream> {
+    stream.shl_u32(*alias.value())
 }
 
-pub unsafe fn print_safe_heap_object_size(stream: *mut ostream, alias: *const SafeHeapObjectSize) -> *mut ostream {
-    ostream::shl_u32(stream, *SafeHeapObjectSize::value(alias))
+pub unsafe fn print_safe_heap_object_size(stream: Ptr<ostream>, alias: Ptr<SafeHeapObjectSize>) -> Ptr<ostream> {
+    stream.shl_u32(*alias.value())
 }
 
-rt::forward!(*mut ostream as OpShl<GCEpoch, GCEpochTag, u32>: op_shl(stream: Self, alias: *const GCEpoch) -> Self = print_gc_epoch);
-rt::forward!(*mut ostream as OpShl<SafeHeapObjectSize, HeapObjectSizeTag, u32>: op_shl(stream: Self, alias: *const SafeHeapObjectSize) -> Self = print_safe_heap_object_size);
+rt::forward!(Ptr<ostream> as OpShl<GCEpoch, GCEpochTag, u32>: op_shl(stream: Self, alias: Ptr<GCEpoch>) -> Self = print_gc_epoch);
+rt::forward!(Ptr<ostream> as OpShl<SafeHeapObjectSize, HeapObjectSizeTag, u32>: op_shl(stream: Self, alias: Ptr<SafeHeapObjectSize>) -> Self = print_safe_heap_object_size);
 
 #[inline(always)]
-pub unsafe fn hash_value<TagType: Copy>(v: *const StrongAlias<TagType, bool>) -> usize {
-    __hash_impl::<bool> { _empty: 0, _of: PhantomData }.call(*StrongAlias::value(v))
+pub unsafe fn hash_value<TagType: Copy>(v: Ptr<StrongAlias<TagType, bool>>) -> usize {
+    __hash_impl::<bool> { _empty: 0, _of: PhantomData }.call(*v.value())
 }
 
-impl<TagType: Copy> HashValueWithSharedFlag<TagType, bool> for *const StrongAlias<TagType, bool> {
+impl<TagType: Copy> HashValueNode<TagType, bool> for Ptr<StrongAlias<TagType, bool>> {
     #[inline(always)]
     unsafe fn hash_value(v: Self) -> usize { hash_value::<TagType>(v) }
 }
@@ -236,7 +237,7 @@ pub struct HashStrongAlias {
 
 impl HashStrongAlias {
     #[inline]
-    pub unsafe fn call(self, id: *const JSDispatchHandle) -> usize {
-        __hash_impl::<u32> { _empty: 0, _of: PhantomData }.call(*JSDispatchHandle::value(id))
+    pub unsafe fn call(self, id: Ptr<JSDispatchHandle>) -> usize {
+        __hash_impl::<u32> { _empty: 0, _of: PhantomData }.call(*id.value())
     }
 }

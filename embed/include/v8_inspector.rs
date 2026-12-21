@@ -12,17 +12,19 @@ use super::*;
 pub struct StringBufferVtable {
     pub destroy: unsafe extern "C" fn(*mut StringBuffer),
     pub delete: unsafe extern "C" fn(*mut StringBuffer),
-    pub string: unsafe extern "C" fn(*const StringBuffer) -> StringView,
+    pub string: unsafe extern "C" fn(*const StringBuffer) -> rt::InMemory<[u64; 3]>,
 }
 
-unsafe extern "C" fn string_buffer_vtable_destroy(p0: *mut StringBuffer) { StringBuffer::destroy(p0) }
+unsafe extern "C" fn string_buffer_vtable_destroy(p0: *mut StringBuffer) { (*p0).destroy() }
 
 unsafe extern "C" fn string_buffer_vtable_delete(p0: *mut StringBuffer) {
-    StringBuffer::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
-unsafe extern "C" fn string_buffer_vtable_string(p0: *const StringBuffer) -> StringView { rt::pure_virtual() }
+unsafe extern "C" fn string_buffer_vtable_string(p0: *const StringBuffer) -> rt::InMemory<[u64; 3]> {
+    rt::pure_virtual()
+}
 
 pub static STRING_BUFFER_VTABLE: rt::Const<(rt::VTable<StringBufferVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
@@ -37,29 +39,33 @@ pub static STRING_BUFFER_VTABLE: rt::Const<(rt::VTable<StringBufferVtable>,)> = 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct V8StackTraceVtable {
-    pub first_non_empty_source_url: unsafe extern "C" fn(*const V8StackTrace) -> StringView,
+    pub first_non_empty_source_url: unsafe extern "C" fn(*const V8StackTrace) -> rt::InMemory<[u64; 3]>,
     pub is_empty: unsafe extern "C" fn(*const V8StackTrace) -> bool,
-    pub top_source_url: unsafe extern "C" fn(*const V8StackTrace) -> StringView,
+    pub top_source_url: unsafe extern "C" fn(*const V8StackTrace) -> rt::InMemory<[u64; 3]>,
     pub top_line_number: unsafe extern "C" fn(*const V8StackTrace) -> i32,
     pub top_column_number: unsafe extern "C" fn(*const V8StackTrace) -> i32,
     pub top_script_id: unsafe extern "C" fn(*const V8StackTrace) -> i32,
-    pub top_function_name: unsafe extern "C" fn(*const V8StackTrace) -> StringView,
+    pub top_function_name: unsafe extern "C" fn(*const V8StackTrace) -> rt::InMemory<[u64; 3]>,
     pub is_top_script_opaque: unsafe extern "C" fn(*const V8StackTrace) -> bool,
     pub destroy: unsafe extern "C" fn(*mut V8StackTrace),
     pub delete: unsafe extern "C" fn(*mut V8StackTrace),
-    pub build_inspector_object: unsafe extern "C" fn(*const V8StackTrace, i32) -> usize,
-    pub to_string: unsafe extern "C" fn(*const V8StackTrace) -> usize,
-    pub clone: unsafe extern "C" fn(*mut V8StackTrace) -> usize,
+    pub build_inspector_object: unsafe extern "C" fn(*const V8StackTrace, i32) -> u64,
+    pub to_string: unsafe extern "C" fn(*const V8StackTrace) -> u64,
+    pub clone: unsafe extern "C" fn(*mut V8StackTrace) -> u64,
     pub frames: unsafe extern "C" fn(*mut vector<V8StackFrame, allocator<V8StackFrame>>, *const V8StackTrace),
 }
 
-unsafe extern "C" fn v8_stack_trace_vtable_first_non_empty_source_url(p0: *const V8StackTrace) -> StringView {
+unsafe extern "C" fn v8_stack_trace_vtable_first_non_empty_source_url(
+    p0: *const V8StackTrace,
+) -> rt::InMemory<[u64; 3]> {
     rt::pure_virtual()
 }
 
 unsafe extern "C" fn v8_stack_trace_vtable_is_empty(p0: *const V8StackTrace) -> bool { rt::pure_virtual() }
 
-unsafe extern "C" fn v8_stack_trace_vtable_top_source_url(p0: *const V8StackTrace) -> StringView { rt::pure_virtual() }
+unsafe extern "C" fn v8_stack_trace_vtable_top_source_url(p0: *const V8StackTrace) -> rt::InMemory<[u64; 3]> {
+    rt::pure_virtual()
+}
 
 unsafe extern "C" fn v8_stack_trace_vtable_top_line_number(p0: *const V8StackTrace) -> i32 { rt::pure_virtual() }
 
@@ -67,26 +73,26 @@ unsafe extern "C" fn v8_stack_trace_vtable_top_column_number(p0: *const V8StackT
 
 unsafe extern "C" fn v8_stack_trace_vtable_top_script_id(p0: *const V8StackTrace) -> i32 { rt::pure_virtual() }
 
-unsafe extern "C" fn v8_stack_trace_vtable_top_function_name(p0: *const V8StackTrace) -> StringView {
+unsafe extern "C" fn v8_stack_trace_vtable_top_function_name(p0: *const V8StackTrace) -> rt::InMemory<[u64; 3]> {
     rt::pure_virtual()
 }
 
 unsafe extern "C" fn v8_stack_trace_vtable_is_top_script_opaque(p0: *const V8StackTrace) -> bool { rt::pure_virtual() }
 
-unsafe extern "C" fn v8_stack_trace_vtable_destroy(p0: *mut V8StackTrace) { V8StackTrace::destroy(p0) }
+unsafe extern "C" fn v8_stack_trace_vtable_destroy(p0: *mut V8StackTrace) { (*p0).destroy() }
 
 unsafe extern "C" fn v8_stack_trace_vtable_delete(p0: *mut V8StackTrace) {
-    V8StackTrace::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
-unsafe extern "C" fn v8_stack_trace_vtable_build_inspector_object(p0: *const V8StackTrace, p1: i32) -> usize {
+unsafe extern "C" fn v8_stack_trace_vtable_build_inspector_object(p0: *const V8StackTrace, p1: i32) -> u64 {
     rt::pure_virtual()
 }
 
-unsafe extern "C" fn v8_stack_trace_vtable_to_string(p0: *const V8StackTrace) -> usize { rt::pure_virtual() }
+unsafe extern "C" fn v8_stack_trace_vtable_to_string(p0: *const V8StackTrace) -> u64 { rt::pure_virtual() }
 
-unsafe extern "C" fn v8_stack_trace_vtable_clone(p0: *mut V8StackTrace) -> usize { rt::pure_virtual() }
+unsafe extern "C" fn v8_stack_trace_vtable_clone(p0: *mut V8StackTrace) -> u64 { rt::pure_virtual() }
 
 unsafe extern "C" fn v8_stack_trace_vtable_frames(
     p0: *mut vector<V8StackFrame, allocator<V8StackFrame>>,
@@ -119,25 +125,25 @@ pub static V8_STACK_TRACE_VTABLE: rt::Const<(rt::VTable<V8StackTraceVtable>,)> =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct V8InspectorSessionInspectableVtable {
-    pub get: unsafe extern "C" fn(*mut V8InspectorSessionInspectable, usize) -> usize,
+    pub get: unsafe extern "C" fn(*mut V8InspectorSessionInspectable, u64) -> u64,
     pub destroy: unsafe extern "C" fn(*mut V8InspectorSessionInspectable),
     pub delete: unsafe extern "C" fn(*mut V8InspectorSessionInspectable),
 }
 
 unsafe extern "C" fn v8_inspector_session_inspectable_vtable_get(
     p0: *mut V8InspectorSessionInspectable,
-    p1: usize,
-) -> usize {
+    p1: u64,
+) -> u64 {
     rt::pure_virtual()
 }
 
 unsafe extern "C" fn v8_inspector_session_inspectable_vtable_destroy(p0: *mut V8InspectorSessionInspectable) {
-    V8InspectorSessionInspectable::destroy(p0)
+    (*p0).destroy()
 }
 
 unsafe extern "C" fn v8_inspector_session_inspectable_vtable_delete(p0: *mut V8InspectorSessionInspectable) {
-    V8InspectorSessionInspectable::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 pub static V8_INSPECTOR_SESSION_INSPECTABLE_VTABLE: rt::Const<(rt::VTable<V8InspectorSessionInspectableVtable>,)> =
@@ -156,51 +162,58 @@ pub static V8_INSPECTOR_SESSION_INSPECTABLE_VTABLE: rt::Const<(rt::VTable<V8Insp
 pub struct V8InspectorSessionVtable {
     pub destroy: unsafe extern "C" fn(*mut V8InspectorSession),
     pub delete: unsafe extern "C" fn(*mut V8InspectorSession),
-    pub add_inspected_object: unsafe extern "C" fn(*mut V8InspectorSession, usize),
-    pub dispatch_protocol_message: unsafe extern "C" fn(*mut V8InspectorSession, StringView, StringView),
+    pub add_inspected_object: unsafe extern "C" fn(*mut V8InspectorSession, u64),
+    pub dispatch_protocol_message:
+        unsafe extern "C" fn(*mut V8InspectorSession, rt::InMemory<[u64; 3]>, rt::InMemory<[u64; 3]>),
     pub state: unsafe extern "C" fn(*mut vector<u8, allocator<u8>>, *mut V8InspectorSession),
     pub supported_domains: unsafe extern "C" fn(*mut VectorDomain, *mut V8InspectorSession),
-    pub schedule_pause_on_next_statement: unsafe extern "C" fn(*mut V8InspectorSession, StringView, StringView),
+    pub schedule_pause_on_next_statement:
+        unsafe extern "C" fn(*mut V8InspectorSession, rt::InMemory<[u64; 3]>, rt::InMemory<[u64; 3]>),
     pub cancel_pause_on_next_statement: unsafe extern "C" fn(*mut V8InspectorSession),
-    pub break_program: unsafe extern "C" fn(*mut V8InspectorSession, StringView, StringView),
+    pub break_program: unsafe extern "C" fn(*mut V8InspectorSession, rt::InMemory<[u64; 3]>, rt::InMemory<[u64; 3]>),
     pub set_skip_all_pauses: unsafe extern "C" fn(*mut V8InspectorSession, bool),
     pub set_skip_all_pauses_for_internal_use: unsafe extern "C" fn(*mut V8InspectorSession, bool),
     pub resume: unsafe extern "C" fn(*mut V8InspectorSession, bool),
     pub step_over: unsafe extern "C" fn(*mut V8InspectorSession),
-    pub search_in_text_by_lines:
-        unsafe extern "C" fn(*mut VectorSearchMatch, *mut V8InspectorSession, StringView, StringView, bool, bool),
-    pub wrap_object: unsafe extern "C" fn(*mut V8InspectorSession, usize, usize, StringView, bool) -> usize,
+    pub search_in_text_by_lines: unsafe extern "C" fn(
+        *mut VectorSearchMatch,
+        *mut V8InspectorSession,
+        rt::InMemory<[u64; 3]>,
+        rt::InMemory<[u64; 3]>,
+        bool,
+        bool,
+    ),
+    pub wrap_object: unsafe extern "C" fn(*mut V8InspectorSession, u64, u64, rt::InMemory<[u64; 3]>, bool) -> u64,
     pub unwrap_object: unsafe extern "C" fn(
         *mut V8InspectorSession,
         *mut unique_ptr<StringBuffer, default_delete<StringBuffer>>,
-        StringView,
+        rt::InMemory<[u64; 3]>,
         *mut Local<Value>,
         *mut Local<Context>,
         *mut unique_ptr<StringBuffer, default_delete<StringBuffer>>,
     ) -> bool,
-    pub release_object_group: unsafe extern "C" fn(*mut V8InspectorSession, StringView),
-    pub trigger_precise_coverage_delta_update: unsafe extern "C" fn(*mut V8InspectorSession, StringView),
-    pub evaluate: unsafe extern "C" fn(*mut V8InspectorSession, usize, StringView, bool) -> EvaluateResult,
+    pub release_object_group: unsafe extern "C" fn(*mut V8InspectorSession, rt::InMemory<[u64; 3]>),
+    pub trigger_precise_coverage_delta_update: unsafe extern "C" fn(*mut V8InspectorSession, rt::InMemory<[u64; 3]>),
+    pub evaluate:
+        unsafe extern "C" fn(*mut V8InspectorSession, u64, rt::InMemory<[u64; 3]>, bool) -> rt::Words<u64, u64>,
     pub stop: unsafe extern "C" fn(*mut V8InspectorSession),
 }
 
-unsafe extern "C" fn v8_inspector_session_vtable_destroy(p0: *mut V8InspectorSession) {
-    V8InspectorSession::destroy(p0)
-}
+unsafe extern "C" fn v8_inspector_session_vtable_destroy(p0: *mut V8InspectorSession) { (*p0).destroy() }
 
 unsafe extern "C" fn v8_inspector_session_vtable_delete(p0: *mut V8InspectorSession) {
-    V8InspectorSession::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
-unsafe extern "C" fn v8_inspector_session_vtable_add_inspected_object(p0: *mut V8InspectorSession, p1: usize) {
+unsafe extern "C" fn v8_inspector_session_vtable_add_inspected_object(p0: *mut V8InspectorSession, p1: u64) {
     rt::pure_virtual()
 }
 
 unsafe extern "C" fn v8_inspector_session_vtable_dispatch_protocol_message(
     p0: *mut V8InspectorSession,
-    p1: StringView,
-    p2: StringView,
+    p1: rt::InMemory<[u64; 3]>,
+    p2: rt::InMemory<[u64; 3]>,
 ) {
     rt::pure_virtual()
 }
@@ -218,8 +231,8 @@ unsafe extern "C" fn v8_inspector_session_vtable_supported_domains(p0: *mut Vect
 
 unsafe extern "C" fn v8_inspector_session_vtable_schedule_pause_on_next_statement(
     p0: *mut V8InspectorSession,
-    p1: StringView,
-    p2: StringView,
+    p1: rt::InMemory<[u64; 3]>,
+    p2: rt::InMemory<[u64; 3]>,
 ) {
     rt::pure_virtual()
 }
@@ -230,8 +243,8 @@ unsafe extern "C" fn v8_inspector_session_vtable_cancel_pause_on_next_statement(
 
 unsafe extern "C" fn v8_inspector_session_vtable_break_program(
     p0: *mut V8InspectorSession,
-    p1: StringView,
-    p2: StringView,
+    p1: rt::InMemory<[u64; 3]>,
+    p2: rt::InMemory<[u64; 3]>,
 ) {
     rt::pure_virtual()
 }
@@ -254,8 +267,8 @@ unsafe extern "C" fn v8_inspector_session_vtable_step_over(p0: *mut V8InspectorS
 unsafe extern "C" fn v8_inspector_session_vtable_search_in_text_by_lines(
     p0: *mut VectorSearchMatch,
     p1: *mut V8InspectorSession,
-    p2: StringView,
-    p3: StringView,
+    p2: rt::InMemory<[u64; 3]>,
+    p3: rt::InMemory<[u64; 3]>,
     p4: bool,
     p5: bool,
 ) {
@@ -264,18 +277,18 @@ unsafe extern "C" fn v8_inspector_session_vtable_search_in_text_by_lines(
 
 unsafe extern "C" fn v8_inspector_session_vtable_wrap_object(
     p0: *mut V8InspectorSession,
-    p1: usize,
-    p2: usize,
-    p3: StringView,
+    p1: u64,
+    p2: u64,
+    p3: rt::InMemory<[u64; 3]>,
     p4: bool,
-) -> usize {
+) -> u64 {
     rt::pure_virtual()
 }
 
 unsafe extern "C" fn v8_inspector_session_vtable_unwrap_object(
     p0: *mut V8InspectorSession,
     p1: *mut unique_ptr<StringBuffer, default_delete<StringBuffer>>,
-    p2: StringView,
+    p2: rt::InMemory<[u64; 3]>,
     p3: *mut Local<Value>,
     p4: *mut Local<Context>,
     p5: *mut unique_ptr<StringBuffer, default_delete<StringBuffer>>,
@@ -283,23 +296,26 @@ unsafe extern "C" fn v8_inspector_session_vtable_unwrap_object(
     rt::pure_virtual()
 }
 
-unsafe extern "C" fn v8_inspector_session_vtable_release_object_group(p0: *mut V8InspectorSession, p1: StringView) {
+unsafe extern "C" fn v8_inspector_session_vtable_release_object_group(
+    p0: *mut V8InspectorSession,
+    p1: rt::InMemory<[u64; 3]>,
+) {
     rt::pure_virtual()
 }
 
 unsafe extern "C" fn v8_inspector_session_vtable_trigger_precise_coverage_delta_update(
     p0: *mut V8InspectorSession,
-    p1: StringView,
+    p1: rt::InMemory<[u64; 3]>,
 ) {
     rt::pure_virtual()
 }
 
 unsafe extern "C" fn v8_inspector_session_vtable_evaluate(
     p0: *mut V8InspectorSession,
-    p1: usize,
-    p2: StringView,
+    p1: u64,
+    p2: rt::InMemory<[u64; 3]>,
     p3: bool,
-) -> EvaluateResult {
+) -> rt::Words<u64, u64> {
     rt::pure_virtual()
 }
 
@@ -335,40 +351,43 @@ pub static V8_INSPECTOR_SESSION_VTABLE: rt::Const<(rt::VTable<V8InspectorSession
 
 impl V8InspectorClient {
     #[inline]
-    pub unsafe fn run_message_loop_on_instrumentation_pause(this: *mut Self, context_group_id: i32) {
-        ((**(this as *const *const V8InspectorClientVtable)).run_message_loop_on_pause)(this, context_group_id);
+    pub unsafe fn run_message_loop_on_instrumentation_pause(&self, context_group_id: i32) {
+        ((*self.p().cast::<Ptr<V8InspectorClientVtable>>()).run_message_loop_on_pause)(
+            self.p().raw(),
+            context_group_id,
+        );
     }
 
     #[inline]
     pub unsafe fn console_api_message_i32(
-        this: *mut Self,
+        &self,
         context_group_id: i32,
         context_id: i32,
         level_: MessageErrorLevel,
-        message: *const StringView,
-        url: *const StringView,
+        message: Ptr<StringView>,
+        url: Ptr<StringView>,
         line_number: u32,
         column_number: u32,
-        stack_trace: *mut V8StackTrace,
+        stack_trace: Ptr<V8StackTrace>,
     ) {
-        ((**(this as *const *const V8InspectorClientVtable)).console_api_message)(
-            this,
+        ((*self.p().cast::<Ptr<V8InspectorClientVtable>>()).console_api_message)(
+            self.p().raw(),
             context_group_id,
             level_,
-            message,
-            url,
+            message.raw(),
+            url.raw(),
             line_number,
             column_number,
-            stack_trace,
+            stack_trace.raw(),
         );
     }
 
     #[inline]
     pub unsafe fn start_repeating_timer(
-        this: *mut Self,
+        &self,
         p1: f64,
         p2: Option<unsafe extern "C" fn(*mut rt::c_void)>,
-        data: *mut rt::c_void,
+        data: Ptr<rt::c_void>,
     ) {
     }
 }
@@ -386,14 +405,14 @@ pub struct V8InspectorClientVtable {
     pub unmute_metrics: unsafe extern "C" fn(*mut V8InspectorClient, i32),
     pub begin_user_gesture: unsafe extern "C" fn(*mut V8InspectorClient),
     pub end_user_gesture: unsafe extern "C" fn(*mut V8InspectorClient),
-    pub deep_serialize: unsafe extern "C" fn(*mut V8InspectorClient, usize, i32, usize) -> usize,
-    pub value_subtype: unsafe extern "C" fn(*mut V8InspectorClient, usize) -> usize,
-    pub description_for_value_subtype: unsafe extern "C" fn(*mut V8InspectorClient, usize, usize) -> usize,
-    pub is_inspectable_heap_object: unsafe extern "C" fn(*mut V8InspectorClient, usize) -> bool,
-    pub ensure_default_context_in_group: unsafe extern "C" fn(*mut V8InspectorClient, i32) -> usize,
+    pub deep_serialize: unsafe extern "C" fn(*mut V8InspectorClient, u64, i32, u64) -> u64,
+    pub value_subtype: unsafe extern "C" fn(*mut V8InspectorClient, u64) -> u64,
+    pub description_for_value_subtype: unsafe extern "C" fn(*mut V8InspectorClient, u64, u64) -> u64,
+    pub is_inspectable_heap_object: unsafe extern "C" fn(*mut V8InspectorClient, u64) -> bool,
+    pub ensure_default_context_in_group: unsafe extern "C" fn(*mut V8InspectorClient, i32) -> u64,
     pub begin_ensure_all_contexts_in_group: unsafe extern "C" fn(*mut V8InspectorClient, i32),
     pub end_ensure_all_contexts_in_group: unsafe extern "C" fn(*mut V8InspectorClient, i32),
-    pub install_additional_command_line_api: unsafe extern "C" fn(*mut V8InspectorClient, usize, usize),
+    pub install_additional_command_line_api: unsafe extern "C" fn(*mut V8InspectorClient, u64, u64),
     pub console_api_message: unsafe extern "C" fn(
         *mut V8InspectorClient,
         i32,
@@ -415,12 +434,12 @@ pub struct V8InspectorClientVtable {
         u32,
         *mut V8StackTrace,
     ),
-    pub memory_info: unsafe extern "C" fn(*mut V8InspectorClient, *mut Isolate, usize) -> usize,
-    pub console_time: unsafe extern "C" fn(*mut V8InspectorClient, *mut Isolate, usize),
-    pub console_time_end: unsafe extern "C" fn(*mut V8InspectorClient, *mut Isolate, usize),
-    pub console_time_stamp: unsafe extern "C" fn(*mut V8InspectorClient, *mut Isolate, usize),
+    pub memory_info: unsafe extern "C" fn(*mut V8InspectorClient, *mut Isolate, u64) -> u64,
+    pub console_time: unsafe extern "C" fn(*mut V8InspectorClient, *mut Isolate, u64),
+    pub console_time_end: unsafe extern "C" fn(*mut V8InspectorClient, *mut Isolate, u64),
+    pub console_time_stamp: unsafe extern "C" fn(*mut V8InspectorClient, *mut Isolate, u64),
     pub console_time_stamp_with_args:
-        unsafe extern "C" fn(*mut V8InspectorClient, *mut Isolate, usize, *const LocalVector<Value>),
+        unsafe extern "C" fn(*mut V8InspectorClient, *mut Isolate, u64, *const LocalVector<Value>),
     pub console_clear: unsafe extern "C" fn(*mut V8InspectorClient, i32),
     pub current_time_ms: unsafe extern "C" fn(*mut V8InspectorClient) -> f64,
     pub start_repeating_timer: unsafe extern "C" fn(
@@ -432,105 +451,105 @@ pub struct V8InspectorClientVtable {
     pub cancel_timer: unsafe extern "C" fn(*mut V8InspectorClient, *mut rt::c_void),
     pub can_execute_scripts: unsafe extern "C" fn(*mut V8InspectorClient, i32) -> bool,
     pub max_async_call_stack_depth_changed: unsafe extern "C" fn(*mut V8InspectorClient, i32),
-    pub resource_name_to_url: unsafe extern "C" fn(*mut V8InspectorClient, *const StringView) -> usize,
+    pub resource_name_to_url: unsafe extern "C" fn(*mut V8InspectorClient, *const StringView) -> u64,
     pub generate_unique_id: unsafe extern "C" fn(*mut V8InspectorClient) -> isize,
-    pub dispatch_error: unsafe extern "C" fn(*mut V8InspectorClient, usize, usize, usize),
+    pub dispatch_error: unsafe extern "C" fn(*mut V8InspectorClient, u64, u64, u64),
 }
 
-unsafe extern "C" fn v8_inspector_client_vtable_destroy(p0: *mut V8InspectorClient) { V8InspectorClient::destroy(p0) }
+unsafe extern "C" fn v8_inspector_client_vtable_destroy(p0: *mut V8InspectorClient) { (*p0).destroy() }
 
 unsafe extern "C" fn v8_inspector_client_vtable_delete(p0: *mut V8InspectorClient) {
-    V8InspectorClient::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn v8_inspector_client_vtable_run_message_loop_on_pause(p0: *mut V8InspectorClient, p1: i32) {
-    V8InspectorClient::run_message_loop_on_pause(p0, p1)
+    (*p0).run_message_loop_on_pause(p1)
 }
 
 unsafe extern "C" fn v8_inspector_client_vtable_run_message_loop_on_instrumentation_pause(
     p0: *mut V8InspectorClient,
     p1: i32,
 ) {
-    V8InspectorClient::run_message_loop_on_instrumentation_pause(p0, p1)
+    (*p0).run_message_loop_on_instrumentation_pause(p1)
 }
 
 unsafe extern "C" fn v8_inspector_client_vtable_quit_message_loop_on_pause(p0: *mut V8InspectorClient) {
-    V8InspectorClient::quit_message_loop_on_pause(p0)
+    (*p0).quit_message_loop_on_pause()
 }
 
 unsafe extern "C" fn v8_inspector_client_vtable_run_if_waiting_for_debugger(p0: *mut V8InspectorClient, p1: i32) {
-    V8InspectorClient::run_if_waiting_for_debugger(p0, p1)
+    (*p0).run_if_waiting_for_debugger(p1)
 }
 
 unsafe extern "C" fn v8_inspector_client_vtable_mute_metrics(p0: *mut V8InspectorClient, p1: i32) {
-    V8InspectorClient::mute_metrics(p0, p1)
+    (*p0).mute_metrics(p1)
 }
 
 unsafe extern "C" fn v8_inspector_client_vtable_unmute_metrics(p0: *mut V8InspectorClient, p1: i32) {
-    V8InspectorClient::unmute_metrics(p0, p1)
+    (*p0).unmute_metrics(p1)
 }
 
 unsafe extern "C" fn v8_inspector_client_vtable_begin_user_gesture(p0: *mut V8InspectorClient) {
-    V8InspectorClient::begin_user_gesture(p0)
+    (*p0).begin_user_gesture()
 }
 
 unsafe extern "C" fn v8_inspector_client_vtable_end_user_gesture(p0: *mut V8InspectorClient) {
-    V8InspectorClient::end_user_gesture(p0)
+    (*p0).end_user_gesture()
 }
 
 unsafe extern "C" fn v8_inspector_client_vtable_deep_serialize(
     p0: *mut V8InspectorClient,
-    p1: usize,
+    p1: u64,
     p2: i32,
-    p3: usize,
-) -> usize {
-    rt::same_bytes(V8InspectorClient::deep_serialize(p0, rt::same_bytes(p1), p2, rt::same_bytes(p3)))
+    p3: u64,
+) -> u64 {
+    rt::same_bytes((*p0).deep_serialize(rt::same_bytes(p1), p2, rt::same_bytes(p3)))
 }
 
-unsafe extern "C" fn v8_inspector_client_vtable_value_subtype(p0: *mut V8InspectorClient, p1: usize) -> usize {
-    rt::same_bytes(V8InspectorClient::value_subtype(p0, rt::same_bytes(p1)))
+unsafe extern "C" fn v8_inspector_client_vtable_value_subtype(p0: *mut V8InspectorClient, p1: u64) -> u64 {
+    rt::same_bytes((*p0).value_subtype(rt::same_bytes(p1)))
 }
 
 unsafe extern "C" fn v8_inspector_client_vtable_description_for_value_subtype(
     p0: *mut V8InspectorClient,
-    p1: usize,
-    p2: usize,
-) -> usize {
-    rt::same_bytes(V8InspectorClient::description_for_value_subtype(p0, rt::same_bytes(p1), rt::same_bytes(p2)))
+    p1: u64,
+    p2: u64,
+) -> u64 {
+    rt::same_bytes((*p0).description_for_value_subtype(rt::same_bytes(p1), rt::same_bytes(p2)))
 }
 
 unsafe extern "C" fn v8_inspector_client_vtable_is_inspectable_heap_object(
     p0: *mut V8InspectorClient,
-    p1: usize,
+    p1: u64,
 ) -> bool {
-    V8InspectorClient::is_inspectable_heap_object(p0, rt::same_bytes(p1))
+    (*p0).is_inspectable_heap_object(rt::same_bytes(p1))
 }
 
 unsafe extern "C" fn v8_inspector_client_vtable_ensure_default_context_in_group(
     p0: *mut V8InspectorClient,
     p1: i32,
-) -> usize {
-    rt::same_bytes(V8InspectorClient::ensure_default_context_in_group(p0, p1))
+) -> u64 {
+    rt::same_bytes((*p0).ensure_default_context_in_group(p1))
 }
 
 unsafe extern "C" fn v8_inspector_client_vtable_begin_ensure_all_contexts_in_group(
     p0: *mut V8InspectorClient,
     p1: i32,
 ) {
-    V8InspectorClient::begin_ensure_all_contexts_in_group(p0, p1)
+    (*p0).begin_ensure_all_contexts_in_group(p1)
 }
 
 unsafe extern "C" fn v8_inspector_client_vtable_end_ensure_all_contexts_in_group(p0: *mut V8InspectorClient, p1: i32) {
-    V8InspectorClient::end_ensure_all_contexts_in_group(p0, p1)
+    (*p0).end_ensure_all_contexts_in_group(p1)
 }
 
 unsafe extern "C" fn v8_inspector_client_vtable_install_additional_command_line_api(
     p0: *mut V8InspectorClient,
-    p1: usize,
-    p2: usize,
+    p1: u64,
+    p2: u64,
 ) {
-    V8InspectorClient::install_additional_command_line_api(p0, rt::same_bytes(p1), rt::same_bytes(p2))
+    (*p0).install_additional_command_line_api(rt::same_bytes(p1), rt::same_bytes(p2))
 }
 
 unsafe extern "C" fn v8_inspector_client_vtable_console_api_message(
@@ -543,7 +562,7 @@ unsafe extern "C" fn v8_inspector_client_vtable_console_api_message(
     p6: u32,
     p7: *mut V8StackTrace,
 ) {
-    V8InspectorClient::console_api_message(p0, p1, p2, p3, p4, p5, p6, p7)
+    (*p0).console_api_message(p1, p2, Ptr::new(p3), Ptr::new(p4), p5, p6, Ptr::new(p7))
 }
 
 unsafe extern "C" fn v8_inspector_client_vtable_console_api_message_2(
@@ -557,52 +576,52 @@ unsafe extern "C" fn v8_inspector_client_vtable_console_api_message_2(
     p7: u32,
     p8: *mut V8StackTrace,
 ) {
-    V8InspectorClient::console_api_message_i32(p0, p1, p2, p3, p4, p5, p6, p7, p8)
+    (*p0).console_api_message_i32(p1, p2, p3, Ptr::new(p4), Ptr::new(p5), p6, p7, Ptr::new(p8))
 }
 
 unsafe extern "C" fn v8_inspector_client_vtable_memory_info(
     p0: *mut V8InspectorClient,
     p1: *mut Isolate,
-    p2: usize,
-) -> usize {
-    rt::same_bytes(V8InspectorClient::memory_info(p0, p1, rt::same_bytes(p2)))
+    p2: u64,
+) -> u64 {
+    rt::same_bytes((*p0).memory_info(Ptr::new(p1), rt::same_bytes(p2)))
 }
 
-unsafe extern "C" fn v8_inspector_client_vtable_console_time(p0: *mut V8InspectorClient, p1: *mut Isolate, p2: usize) {
-    V8InspectorClient::console_time(p0, p1, rt::same_bytes(p2))
+unsafe extern "C" fn v8_inspector_client_vtable_console_time(p0: *mut V8InspectorClient, p1: *mut Isolate, p2: u64) {
+    (*p0).console_time(Ptr::new(p1), rt::same_bytes(p2))
 }
 
 unsafe extern "C" fn v8_inspector_client_vtable_console_time_end(
     p0: *mut V8InspectorClient,
     p1: *mut Isolate,
-    p2: usize,
+    p2: u64,
 ) {
-    V8InspectorClient::console_time_end(p0, p1, rt::same_bytes(p2))
+    (*p0).console_time_end(Ptr::new(p1), rt::same_bytes(p2))
 }
 
 unsafe extern "C" fn v8_inspector_client_vtable_console_time_stamp(
     p0: *mut V8InspectorClient,
     p1: *mut Isolate,
-    p2: usize,
+    p2: u64,
 ) {
-    V8InspectorClient::console_time_stamp(p0, p1, rt::same_bytes(p2))
+    (*p0).console_time_stamp(Ptr::new(p1), rt::same_bytes(p2))
 }
 
 unsafe extern "C" fn v8_inspector_client_vtable_console_time_stamp_with_args(
     p0: *mut V8InspectorClient,
     p1: *mut Isolate,
-    p2: usize,
+    p2: u64,
     p3: *const LocalVector<Value>,
 ) {
-    V8InspectorClient::console_time_stamp_with_args(p0, p1, rt::same_bytes(p2), p3)
+    (*p0).console_time_stamp_with_args(Ptr::new(p1), rt::same_bytes(p2), Ptr::new(p3))
 }
 
 unsafe extern "C" fn v8_inspector_client_vtable_console_clear(p0: *mut V8InspectorClient, p1: i32) {
-    V8InspectorClient::console_clear(p0, p1)
+    (*p0).console_clear(p1)
 }
 
 unsafe extern "C" fn v8_inspector_client_vtable_current_time_ms(p0: *mut V8InspectorClient) -> f64 {
-    V8InspectorClient::current_time_ms(p0)
+    (*p0).current_time_ms()
 }
 
 unsafe extern "C" fn v8_inspector_client_vtable_start_repeating_timer(
@@ -611,42 +630,37 @@ unsafe extern "C" fn v8_inspector_client_vtable_start_repeating_timer(
     p2: Option<unsafe extern "C" fn(*mut rt::c_void)>,
     p3: *mut rt::c_void,
 ) {
-    V8InspectorClient::start_repeating_timer(p0, p1, p2, p3)
+    (*p0).start_repeating_timer(p1, p2, Ptr::new(p3))
 }
 
 unsafe extern "C" fn v8_inspector_client_vtable_cancel_timer(p0: *mut V8InspectorClient, p1: *mut rt::c_void) {
-    V8InspectorClient::cancel_timer(p0, p1)
+    (*p0).cancel_timer(Ptr::new(p1))
 }
 
 unsafe extern "C" fn v8_inspector_client_vtable_can_execute_scripts(p0: *mut V8InspectorClient, p1: i32) -> bool {
-    V8InspectorClient::can_execute_scripts(p0, p1)
+    (*p0).can_execute_scripts(p1)
 }
 
 unsafe extern "C" fn v8_inspector_client_vtable_max_async_call_stack_depth_changed(
     p0: *mut V8InspectorClient,
     p1: i32,
 ) {
-    V8InspectorClient::max_async_call_stack_depth_changed(p0, p1)
+    (*p0).max_async_call_stack_depth_changed(p1)
 }
 
 unsafe extern "C" fn v8_inspector_client_vtable_resource_name_to_url(
     p0: *mut V8InspectorClient,
     p1: *const StringView,
-) -> usize {
-    rt::same_bytes(V8InspectorClient::resource_name_to_url(p0, p1))
+) -> u64 {
+    rt::same_bytes((*p0).resource_name_to_url(Ptr::new(p1)))
 }
 
 unsafe extern "C" fn v8_inspector_client_vtable_generate_unique_id(p0: *mut V8InspectorClient) -> isize {
-    V8InspectorClient::generate_unique_id(p0)
+    (*p0).generate_unique_id()
 }
 
-unsafe extern "C" fn v8_inspector_client_vtable_dispatch_error(
-    p0: *mut V8InspectorClient,
-    p1: usize,
-    p2: usize,
-    p3: usize,
-) {
-    V8InspectorClient::dispatch_error(p0, rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3))
+unsafe extern "C" fn v8_inspector_client_vtable_dispatch_error(p0: *mut V8InspectorClient, p1: u64, p2: u64, p3: u64) {
+    (*p0).dispatch_error(rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3))
 }
 
 pub static V8_INSPECTOR_CLIENT_VTABLE: rt::Const<(rt::VTable<V8InspectorClientVtable>,)> =
@@ -697,8 +711,8 @@ pub static V8_INSPECTOR_CLIENT_VTABLE: rt::Const<(rt::VTable<V8InspectorClientVt
 pub struct V8InspectorChannelVtable {
     pub destroy: unsafe extern "C" fn(*mut V8InspectorChannel),
     pub delete: unsafe extern "C" fn(*mut V8InspectorChannel),
-    pub send_response: unsafe extern "C" fn(*mut V8InspectorChannel, i32, usize),
-    pub send_notification: unsafe extern "C" fn(*mut V8InspectorChannel, usize),
+    pub send_response: unsafe extern "C" fn(*mut V8InspectorChannel, i32, u64),
+    pub send_notification: unsafe extern "C" fn(*mut V8InspectorChannel, u64),
     pub flush_protocol_notifications: unsafe extern "C" fn(*mut V8InspectorChannel),
 }
 
@@ -707,26 +721,24 @@ pub struct V8InspectorChannelVtable {
 pub struct ManagedChannelVtable {
     pub destroy: unsafe extern "C" fn(*mut ManagedChannel),
     pub delete: unsafe extern "C" fn(*mut ManagedChannel),
-    pub send_response: unsafe extern "C" fn(*mut ManagedChannel, i32, usize),
-    pub send_notification: unsafe extern "C" fn(*mut ManagedChannel, usize),
+    pub send_response: unsafe extern "C" fn(*mut ManagedChannel, i32, u64),
+    pub send_notification: unsafe extern "C" fn(*mut ManagedChannel, u64),
     pub flush_protocol_notifications: unsafe extern "C" fn(*mut ManagedChannel),
     pub trace: unsafe extern "C" fn(*const ManagedChannel, *mut Visitor),
 }
 
-unsafe extern "C" fn v8_inspector_channel_vtable_destroy(p0: *mut V8InspectorChannel) {
-    V8InspectorChannel::destroy(p0)
-}
+unsafe extern "C" fn v8_inspector_channel_vtable_destroy(p0: *mut V8InspectorChannel) { (*p0).destroy() }
 
 unsafe extern "C" fn v8_inspector_channel_vtable_delete(p0: *mut V8InspectorChannel) {
-    V8InspectorChannel::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
-unsafe extern "C" fn v8_inspector_channel_vtable_send_response(p0: *mut V8InspectorChannel, p1: i32, p2: usize) {
+unsafe extern "C" fn v8_inspector_channel_vtable_send_response(p0: *mut V8InspectorChannel, p1: i32, p2: u64) {
     rt::pure_virtual()
 }
 
-unsafe extern "C" fn v8_inspector_channel_vtable_send_notification(p0: *mut V8InspectorChannel, p1: usize) {
+unsafe extern "C" fn v8_inspector_channel_vtable_send_notification(p0: *mut V8InspectorChannel, p1: u64) {
     rt::pure_virtual()
 }
 
@@ -747,23 +759,23 @@ pub static V8_INSPECTOR_CHANNEL_VTABLE: rt::Const<(rt::VTable<V8InspectorChannel
         },
     },));
 
-unsafe extern "C" fn managed_channel_vtable_destroy(p0: *mut ManagedChannel) { ManagedChannel::destroy(p0) }
+unsafe extern "C" fn managed_channel_vtable_destroy(p0: *mut ManagedChannel) { (*p0).destroy() }
 
 unsafe extern "C" fn managed_channel_vtable_delete(p0: *mut ManagedChannel) {
-    ManagedChannel::destroy(p0);
-    GarbageCollected::<ManagedChannel>::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    GarbageCollected::<ManagedChannel>::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
-unsafe extern "C" fn managed_channel_vtable_send_response(p0: *mut ManagedChannel, p1: i32, p2: usize) {
+unsafe extern "C" fn managed_channel_vtable_send_response(p0: *mut ManagedChannel, p1: i32, p2: u64) {
     rt::pure_virtual()
 }
 
-unsafe extern "C" fn managed_channel_vtable_send_notification(p0: *mut ManagedChannel, p1: usize) { rt::pure_virtual() }
+unsafe extern "C" fn managed_channel_vtable_send_notification(p0: *mut ManagedChannel, p1: u64) { rt::pure_virtual() }
 
 unsafe extern "C" fn managed_channel_vtable_flush_protocol_notifications(p0: *mut ManagedChannel) { rt::pure_virtual() }
 
 unsafe extern "C" fn managed_channel_vtable_trace(p0: *const ManagedChannel, p1: *mut Visitor) {
-    ManagedChannel::trace(p0, p1)
+    (*p0).trace(Ptr::new(p1))
 }
 
 pub static MANAGED_CHANNEL_VTABLE: rt::Const<(rt::VTable<ManagedChannelVtable>,)> = rt::Const::new((rt::VTable {
@@ -785,73 +797,74 @@ pub struct V8InspectorVtable {
     pub destroy: unsafe extern "C" fn(*mut V8Inspector),
     pub delete: unsafe extern "C" fn(*mut V8Inspector),
     pub context_created: unsafe extern "C" fn(*mut V8Inspector, *const V8ContextInfo),
-    pub context_destroyed: unsafe extern "C" fn(*mut V8Inspector, usize),
+    pub context_destroyed: unsafe extern "C" fn(*mut V8Inspector, u64),
     pub reset_context_group: unsafe extern "C" fn(*mut V8Inspector, i32),
-    pub context_by_id: unsafe extern "C" fn(*mut V8Inspector, i32) -> usize,
+    pub context_by_id: unsafe extern "C" fn(*mut V8Inspector, i32) -> u64,
     pub unique_debugger_id: unsafe extern "C" fn(*mut V8Inspector, i32) -> V8DebuggerId,
     pub isolate_id: unsafe extern "C" fn(*mut V8Inspector) -> usize,
     pub idle_started: unsafe extern "C" fn(*mut V8Inspector),
     pub idle_finished: unsafe extern "C" fn(*mut V8Inspector),
-    pub async_task_scheduled: unsafe extern "C" fn(*mut V8Inspector, StringView, *mut rt::c_void, bool),
+    pub async_task_scheduled: unsafe extern "C" fn(*mut V8Inspector, rt::InMemory<[u64; 3]>, *mut rt::c_void, bool),
     pub async_task_canceled: unsafe extern "C" fn(*mut V8Inspector, *mut rt::c_void),
     pub async_task_started: unsafe extern "C" fn(*mut V8Inspector, *mut rt::c_void),
     pub async_task_finished: unsafe extern "C" fn(*mut V8Inspector, *mut rt::c_void),
     pub all_async_tasks_canceled: unsafe extern "C" fn(*mut V8Inspector),
-    pub store_current_stack_trace: unsafe extern "C" fn(*mut V8Inspector, StringView) -> V8StackTraceId,
+    pub store_current_stack_trace: unsafe extern "C" fn(*mut V8Inspector, rt::InMemory<[u64; 3]>) -> V8StackTraceId,
     pub external_async_task_started: unsafe extern "C" fn(*mut V8Inspector, *const V8StackTraceId),
     pub external_async_task_finished: unsafe extern "C" fn(*mut V8Inspector, *const V8StackTraceId),
     pub exception_thrown: unsafe extern "C" fn(
         *mut V8Inspector,
-        usize,
-        StringView,
-        usize,
-        StringView,
-        StringView,
+        u64,
+        rt::InMemory<[u64; 3]>,
+        u64,
+        rt::InMemory<[u64; 3]>,
+        rt::InMemory<[u64; 3]>,
         u32,
         u32,
-        usize,
+        u64,
         i32,
     ) -> u32,
-    pub exception_revoked: unsafe extern "C" fn(*mut V8Inspector, usize, u32, StringView),
-    pub associate_exception_data: unsafe extern "C" fn(*mut V8Inspector, usize, usize, usize, usize) -> bool,
-    pub connect: unsafe extern "C" fn(*mut V8Inspector, i32, *mut V8InspectorChannel, StringView, u32, u32) -> usize,
+    pub exception_revoked: unsafe extern "C" fn(*mut V8Inspector, u64, u32, rt::InMemory<[u64; 3]>),
+    pub associate_exception_data: unsafe extern "C" fn(*mut V8Inspector, u64, u64, u64, u64) -> bool,
+    pub connect:
+        unsafe extern "C" fn(*mut V8Inspector, i32, *mut V8InspectorChannel, rt::InMemory<[u64; 3]>, u32, u32) -> u64,
     pub connect_shared: unsafe extern "C" fn(
         *mut V8Inspector,
         i32,
         *mut V8InspectorChannel,
-        StringView,
+        rt::InMemory<[u64; 3]>,
         u32,
         u32,
-    ) -> shared_ptr<V8InspectorSession>,
+    ) -> rt::Words<u64, u64>,
     pub connect_shared_2: unsafe extern "C" fn(
         *mut V8Inspector,
         i32,
         *mut ManagedChannel,
-        StringView,
+        rt::InMemory<[u64; 3]>,
         u32,
         u32,
         *mut V8EmbedderState,
-    ) -> shared_ptr<V8InspectorSession>,
-    pub create_stack_trace: unsafe extern "C" fn(*mut V8Inspector, usize) -> usize,
-    pub capture_stack_trace: unsafe extern "C" fn(*mut V8Inspector, bool) -> usize,
+    ) -> rt::Words<u64, u64>,
+    pub create_stack_trace: unsafe extern "C" fn(*mut V8Inspector, u64) -> u64,
+    pub capture_stack_trace: unsafe extern "C" fn(*mut V8Inspector, bool) -> u64,
 }
 
-unsafe extern "C" fn v8_inspector_vtable_destroy(p0: *mut V8Inspector) { V8Inspector::destroy(p0) }
+unsafe extern "C" fn v8_inspector_vtable_destroy(p0: *mut V8Inspector) { (*p0).destroy() }
 
 unsafe extern "C" fn v8_inspector_vtable_delete(p0: *mut V8Inspector) {
-    V8Inspector::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn v8_inspector_vtable_context_created(p0: *mut V8Inspector, p1: *const V8ContextInfo) {
     rt::pure_virtual()
 }
 
-unsafe extern "C" fn v8_inspector_vtable_context_destroyed(p0: *mut V8Inspector, p1: usize) { rt::pure_virtual() }
+unsafe extern "C" fn v8_inspector_vtable_context_destroyed(p0: *mut V8Inspector, p1: u64) { rt::pure_virtual() }
 
 unsafe extern "C" fn v8_inspector_vtable_reset_context_group(p0: *mut V8Inspector, p1: i32) { rt::pure_virtual() }
 
-unsafe extern "C" fn v8_inspector_vtable_context_by_id(p0: *mut V8Inspector, p1: i32) -> usize { rt::pure_virtual() }
+unsafe extern "C" fn v8_inspector_vtable_context_by_id(p0: *mut V8Inspector, p1: i32) -> u64 { rt::pure_virtual() }
 
 unsafe extern "C" fn v8_inspector_vtable_unique_debugger_id(p0: *mut V8Inspector, p1: i32) -> V8DebuggerId {
     rt::pure_virtual()
@@ -865,7 +878,7 @@ unsafe extern "C" fn v8_inspector_vtable_idle_finished(p0: *mut V8Inspector) { r
 
 unsafe extern "C" fn v8_inspector_vtable_async_task_scheduled(
     p0: *mut V8Inspector,
-    p1: StringView,
+    p1: rt::InMemory<[u64; 3]>,
     p2: *mut rt::c_void,
     p3: bool,
 ) {
@@ -888,7 +901,7 @@ unsafe extern "C" fn v8_inspector_vtable_all_async_tasks_canceled(p0: *mut V8Ins
 
 unsafe extern "C" fn v8_inspector_vtable_store_current_stack_trace(
     p0: *mut V8Inspector,
-    p1: StringView,
+    p1: rt::InMemory<[u64; 3]>,
 ) -> V8StackTraceId {
     rt::pure_virtual()
 }
@@ -903,29 +916,34 @@ unsafe extern "C" fn v8_inspector_vtable_external_async_task_finished(p0: *mut V
 
 unsafe extern "C" fn v8_inspector_vtable_exception_thrown(
     p0: *mut V8Inspector,
-    p1: usize,
-    p2: StringView,
-    p3: usize,
-    p4: StringView,
-    p5: StringView,
+    p1: u64,
+    p2: rt::InMemory<[u64; 3]>,
+    p3: u64,
+    p4: rt::InMemory<[u64; 3]>,
+    p5: rt::InMemory<[u64; 3]>,
     p6: u32,
     p7: u32,
-    p8: usize,
+    p8: u64,
     p9: i32,
 ) -> u32 {
     rt::pure_virtual()
 }
 
-unsafe extern "C" fn v8_inspector_vtable_exception_revoked(p0: *mut V8Inspector, p1: usize, p2: u32, p3: StringView) {
+unsafe extern "C" fn v8_inspector_vtable_exception_revoked(
+    p0: *mut V8Inspector,
+    p1: u64,
+    p2: u32,
+    p3: rt::InMemory<[u64; 3]>,
+) {
     rt::pure_virtual()
 }
 
 unsafe extern "C" fn v8_inspector_vtable_associate_exception_data(
     p0: *mut V8Inspector,
-    p1: usize,
-    p2: usize,
-    p3: usize,
-    p4: usize,
+    p1: u64,
+    p2: u64,
+    p3: u64,
+    p4: u64,
 ) -> bool {
     rt::pure_virtual()
 }
@@ -934,10 +952,10 @@ unsafe extern "C" fn v8_inspector_vtable_connect(
     p0: *mut V8Inspector,
     p1: i32,
     p2: *mut V8InspectorChannel,
-    p3: StringView,
+    p3: rt::InMemory<[u64; 3]>,
     p4: u32,
     p5: u32,
-) -> usize {
+) -> u64 {
     rt::pure_virtual()
 }
 
@@ -945,10 +963,10 @@ unsafe extern "C" fn v8_inspector_vtable_connect_shared(
     p0: *mut V8Inspector,
     p1: i32,
     p2: *mut V8InspectorChannel,
-    p3: StringView,
+    p3: rt::InMemory<[u64; 3]>,
     p4: u32,
     p5: u32,
-) -> shared_ptr<V8InspectorSession> {
+) -> rt::Words<u64, u64> {
     rt::pure_virtual()
 }
 
@@ -956,19 +974,17 @@ unsafe extern "C" fn v8_inspector_vtable_connect_shared_2(
     p0: *mut V8Inspector,
     p1: i32,
     p2: *mut ManagedChannel,
-    p3: StringView,
+    p3: rt::InMemory<[u64; 3]>,
     p4: u32,
     p5: u32,
     p6: *mut V8EmbedderState,
-) -> shared_ptr<V8InspectorSession> {
+) -> rt::Words<u64, u64> {
     rt::pure_virtual()
 }
 
-unsafe extern "C" fn v8_inspector_vtable_create_stack_trace(p0: *mut V8Inspector, p1: usize) -> usize {
-    rt::pure_virtual()
-}
+unsafe extern "C" fn v8_inspector_vtable_create_stack_trace(p0: *mut V8Inspector, p1: u64) -> u64 { rt::pure_virtual() }
 
-unsafe extern "C" fn v8_inspector_vtable_capture_stack_trace(p0: *mut V8Inspector, p1: bool) -> usize {
+unsafe extern "C" fn v8_inspector_vtable_capture_stack_trace(p0: *mut V8Inspector, p1: bool) -> u64 {
     rt::pure_virtual()
 }
 

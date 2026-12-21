@@ -8,46 +8,52 @@
 use super::*;
 
 pub unsafe fn disallow_garbage_collection_scope_is_garbage_collection_allowed_for_cxx(i0: usize) -> usize {
-    let r = DisallowGarbageCollectionScope::is_garbage_collection_allowed(i0 as *mut HeapHandle);
+    let r = DisallowGarbageCollectionScope::is_garbage_collection_allowed(Ptr::new(i0 as *mut HeapHandle));
     r as usize
 }
 
 pub unsafe fn disallow_garbage_collection_scope_enter_for_cxx(i0: usize) -> usize {
-    DisallowGarbageCollectionScope::enter(i0 as *mut HeapHandle);
+    DisallowGarbageCollectionScope::enter(Ptr::new(i0 as *mut HeapHandle));
     0
 }
 
 pub unsafe fn disallow_garbage_collection_scope_leave_for_cxx(i0: usize) -> usize {
-    DisallowGarbageCollectionScope::leave(i0 as *mut HeapHandle);
+    DisallowGarbageCollectionScope::leave(Ptr::new(i0 as *mut HeapHandle));
     0
 }
 
 pub unsafe fn disallow_garbage_collection_scope_construct_for_cxx(i0: usize, i1: usize) -> usize {
-    DisallowGarbageCollectionScope::construct(i0 as *mut DisallowGarbageCollectionScope, i1 as *mut HeapHandle);
+    DisallowGarbageCollectionScope::construct(
+        rt::this(Ptr::new(i0 as *mut DisallowGarbageCollectionScope)),
+        Ptr::new(i1 as *mut HeapHandle),
+    );
     0
 }
 
 pub unsafe fn disallow_garbage_collection_scope_destroy_for_cxx(i0: usize) -> usize {
-    DisallowGarbageCollectionScope::destroy(i0 as *mut DisallowGarbageCollectionScope);
+    DisallowGarbageCollectionScope::destroy(rt::this(Ptr::new(i0 as *mut DisallowGarbageCollectionScope)));
     0
 }
 
 pub unsafe fn no_garbage_collection_scope_enter_for_cxx(i0: usize) -> usize {
-    NoGarbageCollectionScope::enter(i0 as *mut HeapHandle);
+    NoGarbageCollectionScope::enter(Ptr::new(i0 as *mut HeapHandle));
     0
 }
 
 pub unsafe fn no_garbage_collection_scope_leave_for_cxx(i0: usize) -> usize {
-    NoGarbageCollectionScope::leave(i0 as *mut HeapHandle);
+    NoGarbageCollectionScope::leave(Ptr::new(i0 as *mut HeapHandle));
     0
 }
 
 pub unsafe fn no_garbage_collection_scope_construct_for_cxx(i0: usize, i1: usize) -> usize {
-    NoGarbageCollectionScope::construct(i0 as *mut NoGarbageCollectionScope, i1 as *mut HeapHandle);
+    NoGarbageCollectionScope::construct(
+        rt::this(Ptr::new(i0 as *mut NoGarbageCollectionScope)),
+        Ptr::new(i1 as *mut HeapHandle),
+    );
     0
 }
 
 pub unsafe fn no_garbage_collection_scope_destroy_for_cxx(i0: usize) -> usize {
-    NoGarbageCollectionScope::destroy(i0 as *mut NoGarbageCollectionScope);
+    NoGarbageCollectionScope::destroy(rt::this(Ptr::new(i0 as *mut NoGarbageCollectionScope)));
     0
 }

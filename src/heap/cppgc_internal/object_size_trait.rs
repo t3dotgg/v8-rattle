@@ -9,23 +9,22 @@ use crate::src::heap::cppgc_internal::globals::AccessMode;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
 use crate::src::heap::cppgc_internal::object_view::ObjectView;
+use rt::{Place as _, Ptr, Text as _};
 
 impl BaseObjectSizeTrait {
-    pub unsafe fn get_object_size_for_garbage_collected(object: *const rt::c_void) -> usize {
-        let mut t = rt::room!(ObjectView<{ AccessMode::Atomic as u8 }>);
-        ObjectView::construct(&raw mut t, HeapObjectHeader::from_object(object));
-        ObjectView::size(&raw mut t)
+    pub unsafe fn get_object_size_for_garbage_collected(object: Ptr<rt::c_void>) -> usize {
+        let t = rt::room!(ObjectView<{ AccessMode::Atomic as u8 }>);
+        t.construct(HeapObjectHeader::from_object(object));
+        t.size()
     }
 
-    pub unsafe fn get_object_size_for_garbage_collected_mixin(address: *const rt::c_void) -> usize {
+    pub unsafe fn get_object_size_for_garbage_collected_mixin(address: Ptr<rt::c_void>) -> usize {
         // `address` is guaranteed to be on a normal page because large object mixins
         // are not supported.
-        let header = BasePage::object_header_from_inner_address::<{ AccessMode::Atomic as u8 }>(
-            BasePage::from_payload(address),
-            address,
-        );
+        let header =
+            BasePage::from_payload(address).object_header_from_inner_address::<{ AccessMode::Atomic as u8 }>(address);
         // DCHECK(!header.is_large_object<AccessMode::Atomic>());
-        HeapObjectHeader::object_size::<{ AccessMode::Atomic as u8 }>(header)
+        header.object_size::<{ AccessMode::Atomic as u8 }>()
     }
 }
 

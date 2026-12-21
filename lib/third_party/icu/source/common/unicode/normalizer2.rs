@@ -19,12 +19,14 @@
 // From third_party/icu/source/common/unicode/normalizer2.h
 
 use crate::lib::third_party::icu::source::common::unicode::bytestream::ByteSink;
-use crate::lib::third_party::icu::source::common::unicode::stringpiece::StringPiece;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::third_party::icu::source::common::unicode::unorm2::UNormalizationCheckResult;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
 use crate::opaque::Edits;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// Unicode normalization functionality for standard Unicode normalization or
 /// for using custom mapping tables.
@@ -73,6 +75,8 @@ pub struct Normalizer2 {
     pub base: UObject,
 }
 
+rt::derives!(Normalizer2, base: UObject);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Normalizer2Vtable {
@@ -86,7 +90,7 @@ pub struct Normalizer2Vtable {
         *mut UErrorCode,
     ) -> *mut UnicodeString,
     pub normalize_utf8:
-        unsafe extern "C" fn(*const Normalizer2, u32, StringPiece, *mut ByteSink, *mut Edits, *mut UErrorCode),
+        unsafe extern "C" fn(*const Normalizer2, u32, rt::Words<u64, u64>, *mut ByteSink, *mut Edits, *mut UErrorCode),
     pub normalize_second_and_append: unsafe extern "C" fn(
         *const Normalizer2,
         *mut UnicodeString,
@@ -104,7 +108,7 @@ pub struct Normalizer2Vtable {
     pub compose_pair: unsafe extern "C" fn(*const Normalizer2, i32, i32) -> i32,
     pub get_combining_class: unsafe extern "C" fn(*const Normalizer2, i32) -> u8,
     pub is_normalized: unsafe extern "C" fn(*const Normalizer2, *const UnicodeString, *mut UErrorCode) -> i8,
-    pub is_normalized_utf8: unsafe extern "C" fn(*const Normalizer2, StringPiece, *mut UErrorCode) -> i8,
+    pub is_normalized_utf8: unsafe extern "C" fn(*const Normalizer2, rt::Words<u64, u64>, *mut UErrorCode) -> i8,
     pub quick_check:
         unsafe extern "C" fn(*const Normalizer2, *const UnicodeString, *mut UErrorCode) -> UNormalizationCheckResult,
     pub span_quick_check_yes: unsafe extern "C" fn(*const Normalizer2, *const UnicodeString, *mut UErrorCode) -> i32,

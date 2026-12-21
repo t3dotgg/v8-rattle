@@ -4,7 +4,6 @@
 //
 // From src/objects/union.h
 
-use std::marker::PhantomData;
 use crate::src::objects::allocation_site::AllocationSite;
 use crate::src::objects::api_callbacks::AccessorInfo;
 use crate::src::objects::bigint::BigInt;
@@ -39,6 +38,10 @@ use crate::src::objects::struct_::{AccessorPair, ClassPositions};
 use crate::src::objects::tagged::Weak;
 use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::objects::transitions::TransitionArray;
+use rt::{Place as _, Text as _};
+use std::marker::PhantomData;
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[repr(C)]
 #[derive(Clone, Copy)]

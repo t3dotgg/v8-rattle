@@ -9,44 +9,30 @@
 //
 // From third_party/libc++/src/include/span
 
-use std::marker::PhantomData;
 use crate::imports::__libcpp_verbose_abort;
-use crate::lib::iterator::{__wrap_iter, sub_wrap_iter_ptr_ptr};
+use crate::lib::array::array_0_3;
+use crate::lib::iterator::{__wrap_iter, sub_wrap_iter};
 use crate::lib::memory::to_address;
 use crate::lib::ranges::{DATA, SIZE};
 use crate::lib::span::span;
 use crate::src::wasm::wasm_module_builder::ZoneBuffer;
+use rt::{Place as _, Ptr, Text as _};
 
 impl span<i32> {
     #[inline]
-    pub unsafe fn with_first_i32(__first: __wrap_iter<*mut i32>, __last: __wrap_iter<*mut i32>) -> Self {
-        let this = Self {
-            __data: to_address::<*mut i32>(__first),
-            __size: sub_wrap_iter_ptr_ptr(__last, __first) as usize,
-            _of: PhantomData,
-        };
-        rt::check!(sub_wrap_iter_ptr_ptr(__last, __first) >= 0, __libcpp_verbose_abort(c"%s".as_ptr(), c"span:448: libc++ Hardening assertion __last - __first >= 0 failed: invalid range in span's constructor (iterator, sentinel)\n".as_ptr()));
+    pub unsafe fn with_first_i32(__first: __wrap_iter<Ptr<i32>>, __last: __wrap_iter<Ptr<i32>>) -> Self {
+        let this = Self { __data: to_address(__first), __size: sub_wrap_iter(__last, __first) as usize };
+        rt::check!(sub_wrap_iter(__last, __first) >= 0, __libcpp_verbose_abort(c"%s".as_ptr(), c"span:448: libc++ Hardening assertion __last - __first >= 0 failed: invalid range in span's constructor (iterator, sentinel)\n".as_ptr() as *mut i8));
         this
     }
 
     #[inline]
-    pub unsafe fn last(self, __count: usize) -> Self {
-        rt::check!(__count <= self.size(), __libcpp_verbose_abort(c"%s".as_ptr(), c"span:491: libc++ Hardening assertion __count <= size() failed: span<T>::last(count): count out of range\n".as_ptr()));
-        Self::with_first(self.data().add(self.size()).offset((__count as isize).wrapping_neg()), __count)
-    }
+    pub unsafe fn from_array_mut_i32(__arr: Ptr<array_0_3<i32, 4>>) -> Self { Self { __data: __arr.data(), __size: 0 } }
 }
 
-impl span<u8, *const u8> {
+impl span<u8> {
     #[inline]
-    pub unsafe fn from_value_zone_buffer(__r: *mut ZoneBuffer) -> Self {
-        Self { __data: DATA.call_ref::<_, *mut u8>(__r), __size: SIZE.call_value_ref(__r), _of: PhantomData }
-    }
-}
-
-impl span<i32, *const i32> {
-    #[inline]
-    pub unsafe fn last(self, __count: usize) -> Self {
-        rt::check!(__count <= self.size(), __libcpp_verbose_abort(c"%s".as_ptr(), c"span:491: libc++ Hardening assertion __count <= size() failed: span<T>::last(count): count out of range\n".as_ptr()));
-        Self::with_first(self.data().add(self.size()).offset((__count as isize).wrapping_neg()), __count)
+    pub unsafe fn from_value_zone_buffer(__r: Ptr<ZoneBuffer>) -> Self {
+        Self { __data: DATA.call_zone_buffer(__r), __size: SIZE.call_value_zone_buffer(__r) }
     }
 }

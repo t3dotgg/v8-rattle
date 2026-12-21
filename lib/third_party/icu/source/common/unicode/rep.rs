@@ -16,8 +16,11 @@
 // From third_party/icu/source/common/unicode/rep.h
 
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
+use rt::{Place as _, Text as _};
 #[cfg(feature = "v8")]
 use crate::imports::replaceable_vtable;
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// <code>Replaceable</code> is an abstract base class representing a
 /// string of characters that supports the replacement of a range of
@@ -66,6 +69,8 @@ pub struct Replaceable {
     pub base: UObject,
 }
 
+rt::derives!(Replaceable, base: UObject);
+
 impl Replaceable {
     /// Default constructor.
     /// @stable ICU 2.4
@@ -73,7 +78,7 @@ impl Replaceable {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: UObject::new() };
-        this.base.vptr = (replaceable_vtable.p() as *const usize).add(2) as *const rt::Table;
+        this.vptr = replaceable_vtable.p().cast::<usize>().add(2).cast();
         this
     }
 }

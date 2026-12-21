@@ -8,78 +8,59 @@
 //
 // From third_party/libc++/src/include/__optional/comparison.h, third_party/libc++/src/include/__optional/optional.h
 
-use std::marker::PhantomData;
-use crate::include::v8_context::{BackupIncumbentScope, Context};
-use crate::include::v8_local_handle::Local;
-use crate::lib::optional::{
-    OptionalBackupIncumbentScope, OptionalCopyAssignBaseEntrySourceLocation, OptionalEntrySourceLocation,
-    OptionalMoveAssignBaseEntrySourceLocation, OptionalMoveBaseTrue, OptionalTryCatch, __optional_destruct_base,
-    __optional_storage_base, optional,
-};
-use crate::lib::utility::{IN_PLACE, in_place_t};
-use crate::src::profiler::heap_snapshot_generator::EntrySourceLocation;
-use crate::test_::cctest::copies::lib::memory::__construct_at;
+use crate::include::v8_context::BackupIncumbentScope;
+use crate::include::v8_exception::TryCatch;
+use crate::lib::optional::{OptionalBackupIncumbentScope, OptionalTryCatch, __optional_destruct_base, optional_2};
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
-pub unsafe fn eq(__v: *const usize, __x: *const optional<usize>) -> bool {
-    if (*__x).base.base.base.base.base.has_value() {
-        return *__v == *optional::deref(__x);
+pub unsafe fn eq(__v: Ptr<usize>, __x: Ptr<optional_2<usize>>) -> bool {
+    if __x.has_value() {
+        return *__v == *(*__x).deref();
     }
     false
 }
 
-impl __optional_storage_base<BackupIncumbentScope, __optional_destruct_base<BackupIncumbentScope>> {
+impl __optional_destruct_base<BackupIncumbentScope> {
     #[inline]
-    pub unsafe fn __construct_context(this: *mut Self, __args: Local<Context>) {
-        __construct_at(&raw mut (*this).base.__val, __args);
-        (*this).base.__engaged = true;
+    pub unsafe fn destroy(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+        }
     }
-}
 
-impl OptionalCopyAssignBaseEntrySourceLocation {
     #[inline]
-    pub unsafe fn with_in_place_t_entry_source_location(p1: in_place_t, p2: *const EntrySourceLocation) -> Self {
-        Self { base: OptionalMoveBaseTrue::with_in_place_t_and__3(p1, p2), _of: PhantomData }
-    }
-}
-
-impl OptionalMoveAssignBaseEntrySourceLocation {
-    #[inline]
-    pub unsafe fn with_in_place_t_entry_source_location(p1: in_place_t, p2: *const EntrySourceLocation) -> Self {
-        Self {
-            base: OptionalCopyAssignBaseEntrySourceLocation::with_in_place_t_entry_source_location(p1, p2),
-            _of: PhantomData,
+    pub unsafe fn reset_backup_incumbent_scope(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+            self.m().__engaged = false;
         }
     }
 }
 
-impl OptionalEntrySourceLocation {
+impl __optional_destruct_base<TryCatch> {
     #[inline]
-    pub unsafe fn from_value_entry_source_location(__v: *const EntrySourceLocation) -> Self {
-        Self {
-            base: OptionalMoveAssignBaseEntrySourceLocation::with_in_place_t_entry_source_location(IN_PLACE, __v),
-            _of: PhantomData,
+    pub unsafe fn destroy(&self) {
+        if self.__engaged {
+            self.__val.destroy();
         }
     }
-}
 
-impl OptionalBackupIncumbentScope {
     #[inline]
-    pub unsafe fn emplace_context(this: *mut Self, __args: *mut Local<Context>) -> *mut BackupIncumbentScope {
-        __optional_destruct_base::reset(&raw mut (*this).base.base.base.base.base.base);
-        __optional_storage_base::<BackupIncumbentScope, __optional_destruct_base<BackupIncumbentScope>>::__construct_context(&raw mut (*this).base.base.base.base.base, *__args);
-        __optional_storage_base::<BackupIncumbentScope, __optional_destruct_base<BackupIncumbentScope>>::__get_mut(
-            &raw mut (*this).base.base.base.base.base,
-        )
+    pub unsafe fn reset_try_catch(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+            self.m().__engaged = false;
+        }
     }
 }
 
 impl rt::Destroy for OptionalBackupIncumbentScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalBackupIncumbentScope) { OptionalBackupIncumbentScope::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalBackupIncumbentScope) { OptionalBackupIncumbentScope::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalTryCatch {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalTryCatch) { OptionalTryCatch::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalTryCatch) { OptionalTryCatch::destroy(&*this) }
 }

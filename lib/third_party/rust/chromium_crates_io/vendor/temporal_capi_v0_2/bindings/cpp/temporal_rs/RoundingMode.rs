@@ -1,6 +1,9 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/RoundingMode.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/RoundingMode.hpp
 
 use crate::include::v8_maybe::New;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 pub type CapiRoundingMode = u32;
 pub const ROUNDING_MODE_CEIL: CapiRoundingMode = 0;

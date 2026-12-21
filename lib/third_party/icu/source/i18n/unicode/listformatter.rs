@@ -23,6 +23,7 @@ use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
 use crate::lib::third_party::icu::source::i18n::unicode::formattedvalue::FormattedValue;
 use crate::opaque::{FormattedListData, ListFormatInternal};
+use rt::{Place as _, Ptr, Text as _};
 
 // \endcond
 
@@ -47,9 +48,11 @@ use crate::opaque::{FormattedListData, ListFormatInternal};
 #[derive(Clone, Copy)]
 pub struct FormattedList {
     pub base: FormattedValue,
-    pub f_data: *mut FormattedListData,
+    pub f_data: Ptr<FormattedListData>,
     pub f_error_code: UErrorCode,
 }
+
+rt::derives!(FormattedList, base: FormattedValue);
 
 impl rt::Destroy for FormattedList {
     #[inline(always)]
@@ -68,9 +71,11 @@ impl rt::Destroy for FormattedList {
 #[derive(Clone, Copy)]
 pub struct ListFormatter {
     pub base: UObject,
-    pub owned: *mut ListFormatInternal,
-    pub data: *const ListFormatInternal,
+    pub owned: Ptr<ListFormatInternal>,
+    pub data: Ptr<ListFormatInternal>,
 }
+
+rt::derives!(ListFormatter, base: UObject);
 
 #[repr(C)]
 #[derive(Clone, Copy)]

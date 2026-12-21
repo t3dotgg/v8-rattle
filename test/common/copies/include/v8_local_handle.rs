@@ -7,6 +7,7 @@
 use std::marker::PhantomData;
 use crate::include::v8_local_handle::{Local, LocalBase};
 use crate::include::v8_primitive::{Int32, Integer};
+use rt::{Place as _, Ptr, Text as _};
 
 impl Local<Integer> {
     /// Constructor for handling automatic up casting.

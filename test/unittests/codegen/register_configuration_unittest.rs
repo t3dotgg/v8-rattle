@@ -10,26 +10,18 @@ use crate::lib::memory::{
     UniquePtrRegisterConfigurationUnitTestCombineAliasingTest, allocator, make_unique,
 };
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
 use crate::src::codegen::machine_type::MachineRepresentation;
 use crate::src::codegen::register_configuration::RegisterConfiguration;
 use crate::src::common::globals::AliasingKind;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_register_configuration_unit_test;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq_2, expect_eq_4, expect_false,
-    expect_true, expect_true_2, expect_true_3, expect_true_4,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq, expect_eq_2, expect_false, expect_true,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 pub const FLOAT32: MachineRepresentation = MachineRepresentation::Float32;
 
@@ -43,15 +35,17 @@ pub struct RegisterConfigurationUnitTest {
     pub base: Test,
 }
 
+rt::derives!(RegisterConfigurationUnitTest, base: Test);
+
 impl RegisterConfigurationUnitTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(REGISTER_CONFIGURATION_UNIT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(REGISTER_CONFIGURATION_UNIT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -70,15 +64,18 @@ pub static REGISTER_CONFIGURATION_UNIT_TEST_VTABLE: rt::Const<(rt::VTable<Regist
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: RegisterConfigurationUnitTestVtable {
-            destroy: RegisterConfigurationUnitTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                RegisterConfigurationUnitTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -88,8 +85,10 @@ pub struct RegisterConfigurationUnitTestBasicPropertiesTest {
     pub base: RegisterConfigurationUnitTest,
 }
 
+rt::derives!(RegisterConfigurationUnitTestBasicPropertiesTest, base: RegisterConfigurationUnitTest);
+
 impl RegisterConfigurationUnitTestBasicPropertiesTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let num_general_regs: i32 = 3;
         let num_double_regs: i32 = 4;
         let num_allocatable_general_regs: i32 = 2;
@@ -107,452 +106,201 @@ impl RegisterConfigurationUnitTestBasicPropertiesTest {
                 num_allocatable_double_regs,
                 0,
                 0,
-                &raw mut general_codes as *const i32,
-                &raw mut double_codes as *const i32,
-                ptr::null()
+                general_codes.p().cast(),
+                double_codes.p().cast(),
+                Ptr::null()
             )
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"test.num_general_registers()".as_ptr(),
-                c"kNumGeneralRegs".as_ptr(),
-                &RegisterConfiguration::num_general_registers(test),
-                &raw const num_general_regs,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        34,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        expect_eq_2!(
-            &RegisterConfiguration::num_double_registers(test),
-            &raw const num_double_regs,
+        expect_eq!(
+            Ptr::to(&mut test.num_general_registers()),
+            num_general_regs.p(),
+            i32,
+            i32,
+            c"test.num_general_registers()",
+            c"kNumGeneralRegs",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            34
+        );
+        expect_eq!(
+            Ptr::to(&mut test.num_double_registers()),
+            num_double_regs.p(),
+            i32,
+            i32,
             c"test.num_double_registers()",
             c"kNumDoubleRegs",
-            c"../../test/unittests/codegen/register-configuration-unittest.cc"
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            35
         );
-        expect_eq_4!(
-            &RegisterConfiguration::num_allocatable_general_registers(test),
-            &raw const num_allocatable_general_regs,
+        expect_eq!(
+            Ptr::to(&mut test.num_allocatable_general_registers()),
+            num_allocatable_general_regs.p(),
+            i32,
+            i32,
             c"test.num_allocatable_general_registers()",
             c"kNumAllocatableGeneralRegs",
-            c"../../test/unittests/codegen/register-configuration-unittest.cc"
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            37
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"test.num_allocatable_double_registers()".as_ptr(),
-                c"kNumAllocatableDoubleRegs".as_ptr(),
-                &RegisterConfiguration::num_allocatable_double_registers(test),
-                &raw const num_allocatable_double_regs,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        38,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"test.num_allocatable_float_registers()".as_ptr(),
-                c"kNumAllocatableDoubleRegs".as_ptr(),
-                &RegisterConfiguration::num_allocatable_float_registers(test),
-                &raw const num_allocatable_double_regs,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        39,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"test.num_allocatable_simd128_registers()".as_ptr(),
-                c"kNumAllocatableDoubleRegs".as_ptr(),
-                &RegisterConfiguration::num_allocatable_simd128_registers(test),
-                &raw const num_allocatable_double_regs,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        41,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"test.num_allocatable_simd256_registers()".as_ptr(),
-                c"kNumAllocatableDoubleRegs".as_ptr(),
-                &RegisterConfiguration::num_allocatable_simd256_registers(test),
-                &raw const num_allocatable_double_regs,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        44,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"test.allocatable_general_codes_mask()".as_ptr(),
-                c"(1 << general_codes[0]) | (1 << general_codes[1])".as_ptr(),
-                &RegisterConfiguration::allocatable_general_codes_mask(test),
-                &(1i32.wrapping_shl(general_codes[0] as u32) | 1i32.wrapping_shl(general_codes[1] as u32)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        48,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"test.GetAllocatableGeneralCode(0)".as_ptr(),
-                c"general_codes[0]".as_ptr(),
-                &RegisterConfiguration::get_allocatable_general_code(test, 0),
-                &raw const general_codes[0],
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        49,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"test.GetAllocatableGeneralCode(1)".as_ptr(),
-                c"general_codes[1]".as_ptr(),
-                &RegisterConfiguration::get_allocatable_general_code(test, 1),
-                &raw const general_codes[1],
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        50,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"test.allocatable_double_codes_mask()".as_ptr(),
-                c"(1 << double_codes[0]) | (1 << double_codes[1])".as_ptr(),
-                &RegisterConfiguration::allocatable_double_codes_mask(test),
-                &(1i32.wrapping_shl(double_codes[0] as u32) | 1i32.wrapping_shl(double_codes[1] as u32)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        52,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"test.GetAllocatableFloatCode(0)".as_ptr(),
-                c"double_codes[0]".as_ptr(),
-                &RegisterConfiguration::get_allocatable_float_code(test, 0),
-                &raw const double_codes[0],
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        53,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"test.GetAllocatableDoubleCode(0)".as_ptr(),
-                c"double_codes[0]".as_ptr(),
-                &RegisterConfiguration::get_allocatable_double_code(test, 0),
-                &raw const double_codes[0],
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        54,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"test.GetAllocatableSimd128Code(0)".as_ptr(),
-                c"double_codes[0]".as_ptr(),
-                &RegisterConfiguration::get_allocatable_simd128_code(test, 0),
-                &raw const double_codes[0],
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        55,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"test.GetAllocatableFloatCode(1)".as_ptr(),
-                c"double_codes[1]".as_ptr(),
-                &RegisterConfiguration::get_allocatable_float_code(test, 1),
-                &raw const double_codes[1],
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        56,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"test.GetAllocatableDoubleCode(1)".as_ptr(),
-                c"double_codes[1]".as_ptr(),
-                &RegisterConfiguration::get_allocatable_double_code(test, 1),
-                &raw const double_codes[1],
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        57,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"test.GetAllocatableSimd128Code(1)".as_ptr(),
-                c"double_codes[1]".as_ptr(),
-                &RegisterConfiguration::get_allocatable_simd128_code(test, 1),
-                &raw const double_codes[1],
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        58,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut test.num_allocatable_double_registers()),
+            num_allocatable_double_regs.p(),
+            i32,
+            i32,
+            c"test.num_allocatable_double_registers()",
+            c"kNumAllocatableDoubleRegs",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            38
+        );
+        expect_eq!(
+            Ptr::to(&mut test.num_allocatable_float_registers()),
+            num_allocatable_double_regs.p(),
+            i32,
+            i32,
+            c"test.num_allocatable_float_registers()",
+            c"kNumAllocatableDoubleRegs",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            39
+        );
+        expect_eq!(
+            Ptr::to(&mut test.num_allocatable_simd128_registers()),
+            num_allocatable_double_regs.p(),
+            i32,
+            i32,
+            c"test.num_allocatable_simd128_registers()",
+            c"kNumAllocatableDoubleRegs",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            41
+        );
+        expect_eq!(
+            Ptr::to(&mut test.num_allocatable_simd256_registers()),
+            num_allocatable_double_regs.p(),
+            i32,
+            i32,
+            c"test.num_allocatable_simd256_registers()",
+            c"kNumAllocatableDoubleRegs",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            44
+        );
+        expect_eq!(
+            Ptr::to(&mut test.allocatable_general_codes_mask()),
+            Ptr::to(&mut (1i32.wrapping_shl(general_codes[0] as u32) | 1i32.wrapping_shl(general_codes[1] as u32))),
+            i32,
+            i32,
+            c"test.allocatable_general_codes_mask()",
+            c"(1 << general_codes[0]) | (1 << general_codes[1])",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            48
+        );
+        expect_eq!(
+            Ptr::to(&mut test.get_allocatable_general_code(0)),
+            general_codes[0].p(),
+            i32,
+            i32,
+            c"test.GetAllocatableGeneralCode(0)",
+            c"general_codes[0]",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            49
+        );
+        expect_eq!(
+            Ptr::to(&mut test.get_allocatable_general_code(1)),
+            general_codes[1].p(),
+            i32,
+            i32,
+            c"test.GetAllocatableGeneralCode(1)",
+            c"general_codes[1]",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            50
+        );
+        expect_eq!(
+            Ptr::to(&mut test.allocatable_double_codes_mask()),
+            Ptr::to(&mut (1i32.wrapping_shl(double_codes[0] as u32) | 1i32.wrapping_shl(double_codes[1] as u32))),
+            i32,
+            i32,
+            c"test.allocatable_double_codes_mask()",
+            c"(1 << double_codes[0]) | (1 << double_codes[1])",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            52
+        );
+        expect_eq!(
+            Ptr::to(&mut test.get_allocatable_float_code(0)),
+            double_codes[0].p(),
+            i32,
+            i32,
+            c"test.GetAllocatableFloatCode(0)",
+            c"double_codes[0]",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            53
+        );
+        expect_eq!(
+            Ptr::to(&mut test.get_allocatable_double_code(0)),
+            double_codes[0].p(),
+            i32,
+            i32,
+            c"test.GetAllocatableDoubleCode(0)",
+            c"double_codes[0]",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            54
+        );
+        expect_eq!(
+            Ptr::to(&mut test.get_allocatable_simd128_code(0)),
+            double_codes[0].p(),
+            i32,
+            i32,
+            c"test.GetAllocatableSimd128Code(0)",
+            c"double_codes[0]",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            55
+        );
+        expect_eq!(
+            Ptr::to(&mut test.get_allocatable_float_code(1)),
+            double_codes[1].p(),
+            i32,
+            i32,
+            c"test.GetAllocatableFloatCode(1)",
+            c"double_codes[1]",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            56
+        );
+        expect_eq!(
+            Ptr::to(&mut test.get_allocatable_double_code(1)),
+            double_codes[1].p(),
+            i32,
+            i32,
+            c"test.GetAllocatableDoubleCode(1)",
+            c"double_codes[1]",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            57
+        );
+        expect_eq_2!(
+            Ptr::to(&mut test.get_allocatable_simd128_code(1)),
+            double_codes[1].p(),
+            i32,
+            i32,
+            c"test.GetAllocatableSimd128Code(1)",
+            c"double_codes[1]",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            58
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RegisterConfigurationUnitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BasicProperties".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 21)).0, get_type_id_register_configuration_unit_test(), SuiteApiResolver::<RegisterConfigurationUnitTest>::get_set_up_case_or_suite(c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(), 21), SuiteApiResolver::<RegisterConfigurationUnitTest>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(), 21), UniquePtrRegisterConfigurationUnitTestBasicPropertiesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRegisterConfigurationUnitTestBasicPropertiesTest>(TestFactoryImpl::<RegisterConfigurationUnitTestBasicPropertiesTest>::new_register_configuration_unit_test_basic_properties_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RegisterConfigurationUnitTest".p(), rt::zeroed!(allocator<i8>))).0), c"BasicProperties".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/codegen/register-configuration-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 21)).0), get_type_id_register_configuration_unit_test(), SuiteApiResolver::<RegisterConfigurationUnitTest>::get_set_up_case_or_suite(c"../../test/unittests/codegen/register-configuration-unittest.cc".p(), 21), SuiteApiResolver::<RegisterConfigurationUnitTest>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/register-configuration-unittest.cc".p(), 21), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRegisterConfigurationUnitTestBasicPropertiesTest>(TestFactoryImpl::<RegisterConfigurationUnitTestBasicPropertiesTest>::new_register_configuration_unit_test_basic_properties_test())).0).release().cast())
     };
 }
 
 impl RegisterConfigurationUnitTestBasicPropertiesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RegisterConfigurationUnitTest::construct(this as *mut RegisterConfigurationUnitTest);
-        (*this).base.base.vptr = rt::table!(REGISTER_CONFIGURATION_UNIT_TEST_BASIC_PROPERTIES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RegisterConfigurationUnitTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(REGISTER_CONFIGURATION_UNIT_TEST_BASIC_PROPERTIES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        RegisterConfigurationUnitTest::destroy(this as *mut RegisterConfigurationUnitTest);
-    }
+    pub unsafe fn destroy(&self) { RegisterConfigurationUnitTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -572,15 +320,18 @@ pub static REGISTER_CONFIGURATION_UNIT_TEST_BASIC_PROPERTIES_TEST_VTABLE: rt::Co
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RegisterConfigurationUnitTestBasicPropertiesTestVtable {
-        destroy: RegisterConfigurationUnitTestBasicPropertiesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RegisterConfigurationUnitTestBasicPropertiesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RegisterConfigurationUnitTestBasicPropertiesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -590,8 +341,10 @@ pub struct RegisterConfigurationUnitTestCombineAliasingTest {
     pub base: RegisterConfigurationUnitTest,
 }
 
+rt::derives!(RegisterConfigurationUnitTestCombineAliasingTest, base: RegisterConfigurationUnitTest);
+
 impl RegisterConfigurationUnitTestCombineAliasingTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let num_general_regs: i32 = 3;
         let num_double_regs: i32 = 4;
         let num_allocatable_general_regs: i32 = 2;
@@ -609,1890 +362,532 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                 num_allocatable_double_regs,
                 0,
                 0,
-                &raw mut general_codes as *const i32,
-                &raw mut double_codes as *const i32,
-                ptr::null()
+                general_codes.p().cast(),
+                double_codes.p().cast(),
+                Ptr::null()
             )
         );
         // There are 3 allocatable double regs, but only 2 can alias float regs.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"test.num_allocatable_float_registers()".as_ptr(),
-                c"4".as_ptr(),
-                &RegisterConfiguration::num_allocatable_float_registers(test),
-                &4,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        75,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut test.num_allocatable_float_registers()),
+            Ptr::to(&mut 4),
+            i32,
+            i32,
+            c"test.num_allocatable_float_registers()",
+            c"4",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            75
+        );
         // Test that float registers combine in pairs to form double registers.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"test.GetAllocatableFloatCode(0)".as_ptr(),
-                c"double_codes[0] * 2".as_ptr(),
-                &RegisterConfiguration::get_allocatable_float_code(test, 0),
-                &double_codes[0].wrapping_mul(2),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        78,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"test.GetAllocatableFloatCode(1)".as_ptr(),
-                c"double_codes[0] * 2 + 1".as_ptr(),
-                &RegisterConfiguration::get_allocatable_float_code(test, 1),
-                &double_codes[0].wrapping_mul(2).wrapping_add(1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        79,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"test.GetAllocatableFloatCode(2)".as_ptr(),
-                c"double_codes[1] * 2".as_ptr(),
-                &RegisterConfiguration::get_allocatable_float_code(test, 2),
-                &double_codes[1].wrapping_mul(2),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        80,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"test.GetAllocatableFloatCode(3)".as_ptr(),
-                c"double_codes[1] * 2 + 1".as_ptr(),
-                &RegisterConfiguration::get_allocatable_float_code(test, 3),
-                &double_codes[1].wrapping_mul(2).wrapping_add(1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        81,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut test.get_allocatable_float_code(0)),
+            Ptr::to(&mut double_codes[0].wrapping_mul(2)),
+            i32,
+            i32,
+            c"test.GetAllocatableFloatCode(0)",
+            c"double_codes[0] * 2",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            78
+        );
+        expect_eq!(
+            Ptr::to(&mut test.get_allocatable_float_code(1)),
+            Ptr::to(&mut double_codes[0].wrapping_mul(2).wrapping_add(1)),
+            i32,
+            i32,
+            c"test.GetAllocatableFloatCode(1)",
+            c"double_codes[0] * 2 + 1",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            79
+        );
+        expect_eq!(
+            Ptr::to(&mut test.get_allocatable_float_code(2)),
+            Ptr::to(&mut double_codes[1].wrapping_mul(2)),
+            i32,
+            i32,
+            c"test.GetAllocatableFloatCode(2)",
+            c"double_codes[1] * 2",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            80
+        );
+        expect_eq!(
+            Ptr::to(&mut test.get_allocatable_float_code(3)),
+            Ptr::to(&mut double_codes[1].wrapping_mul(2).wrapping_add(1)),
+            i32,
+            i32,
+            c"test.GetAllocatableFloatCode(3)",
+            c"double_codes[1] * 2 + 1",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            81
+        );
         // There are 3 allocatable double regs, but only 2 pair to form 1 SIMD reg.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"test.num_allocatable_simd128_registers()".as_ptr(),
-                c"1".as_ptr(),
-                &RegisterConfiguration::num_allocatable_simd128_registers(test),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        84,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut test.num_allocatable_simd128_registers()),
+            Ptr::to(&mut 1),
+            i32,
+            i32,
+            c"test.num_allocatable_simd128_registers()",
+            c"1",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            84
+        );
         // Test that even-odd pairs of double regs combine to form a SIMD reg.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"test.GetAllocatableSimd128Code(0)".as_ptr(),
-                c"double_codes[0] / 2".as_ptr(),
-                &RegisterConfiguration::get_allocatable_simd128_code(test, 0),
-                &(double_codes[0] / 2),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        87,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut test.get_allocatable_simd128_code(0)),
+            Ptr::to(&mut (double_codes[0] / 2)),
+            i32,
+            i32,
+            c"test.GetAllocatableSimd128Code(0)",
+            c"double_codes[0] / 2",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            87
+        );
         // Registers alias themselves.
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
-                        test, FLOAT32, 0, FLOAT32, 0
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
-                        90,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kFloat32, 0, kFloat32, 0)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
-                        test, FLOAT64, 0, FLOAT64, 0
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
-                        91,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kFloat64, 0, kFloat64, 0)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
-                        test, SIMD128, 0, SIMD128, 0
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
-                        92,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kSimd128, 0, kSimd128, 0)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            test.are_aliases(FLOAT32, 0, FLOAT32, 0),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kFloat32, 0, kFloat32, 0)",
+            90
+        );
+        expect_true!(
+            test.are_aliases(FLOAT64, 0, FLOAT64, 0),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kFloat64, 0, kFloat64, 0)",
+            91
+        );
+        expect_true!(
+            test.are_aliases(SIMD128, 0, SIMD128, 0),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kSimd128, 0, kSimd128, 0)",
+            92
+        );
         // Registers don't alias other registers of the same size.
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
-                        test, FLOAT32, 1, FLOAT32, 0
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
-                        94,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kFloat32, 1, kFloat32, 0)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
-                        test, FLOAT64, 1, FLOAT64, 0
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
-                        95,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kFloat64, 1, kFloat64, 0)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
-                        test, SIMD128, 1, SIMD128, 0
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
-                        96,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kSimd128, 1, kSimd128, 0)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_false!(
+            test.are_aliases(FLOAT32, 1, FLOAT32, 0),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kFloat32, 1, kFloat32, 0)",
+            94
+        );
+        expect_false!(
+            test.are_aliases(FLOAT64, 1, FLOAT64, 0),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kFloat64, 1, kFloat64, 0)",
+            95
+        );
+        expect_false!(
+            test.are_aliases(SIMD128, 1, SIMD128, 0),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kSimd128, 1, kSimd128, 0)",
+            96
+        );
         // Float registers combine in pairs to alias a double with index / 2, and
         // in 4's to alias a simd128 with index / 4.
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
-                        test, FLOAT32, 0, FLOAT64, 0
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
-                        99,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kFloat32, 0, kFloat64, 0)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
-                        test, FLOAT32, 1, FLOAT64, 0
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
-                        100,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kFloat32, 1, kFloat64, 0)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
-                        test, FLOAT32, 0, SIMD128, 0
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
-                        101,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kFloat32, 0, kSimd128, 0)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
-                        test, FLOAT32, 1, SIMD128, 0
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
-                        102,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kFloat32, 1, kSimd128, 0)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
-                        test, FLOAT32, 2, SIMD128, 0
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
-                        103,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kFloat32, 2, kSimd128, 0)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
-                        test, FLOAT32, 3, SIMD128, 0
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
-                        104,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kFloat32, 3, kSimd128, 0)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
-                        test, FLOAT64, 0, FLOAT32, 0
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
-                        105,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kFloat64, 0, kFloat32, 0)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        expect_true_3!(
-            t,
-            a,
-            RegisterConfiguration::are_aliases(test, FLOAT64, 0, FLOAT32, 1),
-            c"../../test/unittests/codegen/register-configuration-unittest.cc",
-            c"test.AreAliases(kFloat64, 0, kFloat32, 1)"
-        );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
-                        test, SIMD128, 0, FLOAT32, 0
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
-                        107,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kSimd128, 0, kFloat32, 0)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
-                        test, SIMD128, 0, FLOAT32, 1
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
-                        108,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kSimd128, 0, kFloat32, 1)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
-                        test, SIMD128, 0, FLOAT32, 2
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
-                        109,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kSimd128, 0, kFloat32, 2)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
-                        test, SIMD128, 0, FLOAT32, 3
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
-                        110,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kSimd128, 0, kFloat32, 3)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
-                        test, FLOAT32, 0, FLOAT64, 1
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
-                        112,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kFloat32, 0, kFloat64, 1)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
-                        test, FLOAT32, 1, FLOAT64, 1
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
-                        113,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kFloat32, 1, kFloat64, 1)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
-                        test, FLOAT32, 0, SIMD128, 1
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
-                        114,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kFloat32, 0, kSimd128, 1)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
-                        test, FLOAT32, 1, SIMD128, 1
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
-                        115,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kFloat32, 1, kSimd128, 1)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
-                        test, FLOAT64, 0, SIMD128, 1
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
-                        116,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kFloat64, 0, kSimd128, 1)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        expect_false!(
-            t,
-            a,
-            RegisterConfiguration::are_aliases(test, FLOAT64, 1, SIMD128, 1),
-            c"../../test/unittests/codegen/register-configuration-unittest.cc",
-            c"test.AreAliases(kFloat64, 1, kSimd128, 1)"
-        );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
-                        test, FLOAT64, 0, FLOAT32, 1
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
-                        119,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kFloat64, 0, kFloat32, 1)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
-                        test, FLOAT64, 1, FLOAT32, 2
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
-                        120,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kFloat64, 1, kFloat32, 2)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
         expect_true!(
-            t,
-            a,
-            RegisterConfiguration::are_aliases(test, FLOAT64, 1, FLOAT32, 3),
+            test.are_aliases(FLOAT32, 0, FLOAT64, 0),
             c"../../test/unittests/codegen/register-configuration-unittest.cc",
-            c"test.AreAliases(kFloat64, 1, kFloat32, 3)"
+            c"test.AreAliases(kFloat32, 0, kFloat64, 0)",
+            99
         );
-        expect_true_4!(
-            t,
-            a,
-            RegisterConfiguration::are_aliases(test, FLOAT64, 2, FLOAT32, 4),
+        expect_true!(
+            test.are_aliases(FLOAT32, 1, FLOAT64, 0),
             c"../../test/unittests/codegen/register-configuration-unittest.cc",
-            c"test.AreAliases(kFloat64, 2, kFloat32, 4)"
+            c"test.AreAliases(kFloat32, 1, kFloat64, 0)",
+            100
         );
-        expect_true_2!(
-            t,
-            a,
-            RegisterConfiguration::are_aliases(test, FLOAT64, 2, FLOAT32, 5),
+        expect_true!(
+            test.are_aliases(FLOAT32, 0, SIMD128, 0),
             c"../../test/unittests/codegen/register-configuration-unittest.cc",
-            c"test.AreAliases(kFloat64, 2, kFloat32, 5)"
+            c"test.AreAliases(kFloat32, 0, kSimd128, 0)",
+            101
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
-                        test, SIMD128, 0, FLOAT64, 1
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
-                        125,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kSimd128, 0, kFloat64, 1)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
-                        test, SIMD128, 1, FLOAT64, 2
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
-                        126,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kSimd128, 1, kFloat64, 2)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
-                        test, SIMD128, 1, FLOAT64, 3
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
-                        127,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kSimd128, 1, kFloat64, 3)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
-                        test, SIMD128, 2, FLOAT64, 4
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
-                        128,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kSimd128, 2, kFloat64, 4)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
-                        test, SIMD128, 2, FLOAT64, 5
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
-                        129,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kSimd128, 2, kFloat64, 5)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            test.are_aliases(FLOAT32, 1, SIMD128, 0),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kFloat32, 1, kSimd128, 0)",
+            102
+        );
+        expect_true!(
+            test.are_aliases(FLOAT32, 2, SIMD128, 0),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kFloat32, 2, kSimd128, 0)",
+            103
+        );
+        expect_true!(
+            test.are_aliases(FLOAT32, 3, SIMD128, 0),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kFloat32, 3, kSimd128, 0)",
+            104
+        );
+        expect_true!(
+            test.are_aliases(FLOAT64, 0, FLOAT32, 0),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kFloat64, 0, kFloat32, 0)",
+            105
+        );
+        expect_true!(
+            test.are_aliases(FLOAT64, 0, FLOAT32, 1),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kFloat64, 0, kFloat32, 1)",
+            106
+        );
+        expect_true!(
+            test.are_aliases(SIMD128, 0, FLOAT32, 0),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kSimd128, 0, kFloat32, 0)",
+            107
+        );
+        expect_true!(
+            test.are_aliases(SIMD128, 0, FLOAT32, 1),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kSimd128, 0, kFloat32, 1)",
+            108
+        );
+        expect_true!(
+            test.are_aliases(SIMD128, 0, FLOAT32, 2),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kSimd128, 0, kFloat32, 2)",
+            109
+        );
+        expect_true!(
+            test.are_aliases(SIMD128, 0, FLOAT32, 3),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kSimd128, 0, kFloat32, 3)",
+            110
+        );
+        expect_false!(
+            test.are_aliases(FLOAT32, 0, FLOAT64, 1),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kFloat32, 0, kFloat64, 1)",
+            112
+        );
+        expect_false!(
+            test.are_aliases(FLOAT32, 1, FLOAT64, 1),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kFloat32, 1, kFloat64, 1)",
+            113
+        );
+        expect_false!(
+            test.are_aliases(FLOAT32, 0, SIMD128, 1),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kFloat32, 0, kSimd128, 1)",
+            114
+        );
+        expect_false!(
+            test.are_aliases(FLOAT32, 1, SIMD128, 1),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kFloat32, 1, kSimd128, 1)",
+            115
+        );
+        expect_false!(
+            test.are_aliases(FLOAT64, 0, SIMD128, 1),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kFloat64, 0, kSimd128, 1)",
+            116
+        );
+        expect_false!(
+            test.are_aliases(FLOAT64, 1, SIMD128, 1),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kFloat64, 1, kSimd128, 1)",
+            117
+        );
+        expect_true!(
+            test.are_aliases(FLOAT64, 0, FLOAT32, 1),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kFloat64, 0, kFloat32, 1)",
+            119
+        );
+        expect_true!(
+            test.are_aliases(FLOAT64, 1, FLOAT32, 2),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kFloat64, 1, kFloat32, 2)",
+            120
+        );
+        expect_true!(
+            test.are_aliases(FLOAT64, 1, FLOAT32, 3),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kFloat64, 1, kFloat32, 3)",
+            121
+        );
+        expect_true!(
+            test.are_aliases(FLOAT64, 2, FLOAT32, 4),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kFloat64, 2, kFloat32, 4)",
+            122
+        );
+        expect_true!(
+            test.are_aliases(FLOAT64, 2, FLOAT32, 5),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kFloat64, 2, kFloat32, 5)",
+            123
+        );
+        expect_true!(
+            test.are_aliases(SIMD128, 0, FLOAT64, 1),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kSimd128, 0, kFloat64, 1)",
+            125
+        );
+        expect_true!(
+            test.are_aliases(SIMD128, 1, FLOAT64, 2),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kSimd128, 1, kFloat64, 2)",
+            126
+        );
+        expect_true!(
+            test.are_aliases(SIMD128, 1, FLOAT64, 3),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kSimd128, 1, kFloat64, 3)",
+            127
+        );
+        expect_true!(
+            test.are_aliases(SIMD128, 2, FLOAT64, 4),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kSimd128, 2, kFloat64, 4)",
+            128
+        );
+        expect_true!(
+            test.are_aliases(SIMD128, 2, FLOAT64, 5),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kSimd128, 2, kFloat64, 5)",
+            129
+        );
         let mut alias_base_index: i32 = -1;
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"test.GetAliases(kFloat32, 0, kFloat32, &alias_base_index)".as_ptr(),
-                c"1".as_ptr(),
-                &RegisterConfiguration::get_aliases(test, FLOAT32, 0, FLOAT32, &raw mut alias_base_index),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        132,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"alias_base_index".as_ptr(),
-                c"0".as_ptr(),
-                &raw const alias_base_index,
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        133,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"test.GetAliases(kFloat64, 1, kFloat64, &alias_base_index)".as_ptr(),
-                c"1".as_ptr(),
-                &RegisterConfiguration::get_aliases(test, FLOAT64, 1, FLOAT64, &raw mut alias_base_index),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        134,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"alias_base_index".as_ptr(),
-                c"1".as_ptr(),
-                &raw const alias_base_index,
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        135,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"test.GetAliases(kFloat32, 0, kFloat64, &alias_base_index)".as_ptr(),
-                c"1".as_ptr(),
-                &RegisterConfiguration::get_aliases(test, FLOAT32, 0, FLOAT64, &raw mut alias_base_index),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        136,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"alias_base_index".as_ptr(),
-                c"0".as_ptr(),
-                &raw const alias_base_index,
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        137,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"test.GetAliases(kFloat32, 1, kFloat64, &alias_base_index)".as_ptr(),
-                c"1".as_ptr(),
-                &RegisterConfiguration::get_aliases(test, FLOAT32, 1, FLOAT64, &raw mut alias_base_index),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        138,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"test.GetAliases(kFloat32, 2, kFloat64, &alias_base_index)".as_ptr(),
-                c"1".as_ptr(),
-                &RegisterConfiguration::get_aliases(test, FLOAT32, 2, FLOAT64, &raw mut alias_base_index),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        139,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"alias_base_index".as_ptr(),
-                c"1".as_ptr(),
-                &raw const alias_base_index,
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        140,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"test.GetAliases(kFloat32, 3, kFloat64, &alias_base_index)".as_ptr(),
-                c"1".as_ptr(),
-                &RegisterConfiguration::get_aliases(test, FLOAT32, 3, FLOAT64, &raw mut alias_base_index),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        141,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"alias_base_index".as_ptr(),
-                c"1".as_ptr(),
-                &raw const alias_base_index,
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        142,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"test.GetAliases(kFloat64, 0, kFloat32, &alias_base_index)".as_ptr(),
-                c"2".as_ptr(),
-                &RegisterConfiguration::get_aliases(test, FLOAT64, 0, FLOAT32, &raw mut alias_base_index),
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        143,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"alias_base_index".as_ptr(),
-                c"0".as_ptr(),
-                &raw const alias_base_index,
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        144,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"test.GetAliases(kFloat64, 1, kFloat32, &alias_base_index)".as_ptr(),
-                c"2".as_ptr(),
-                &RegisterConfiguration::get_aliases(test, FLOAT64, 1, FLOAT32, &raw mut alias_base_index),
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        145,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"alias_base_index".as_ptr(),
-                c"2".as_ptr(),
-                &raw const alias_base_index,
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        146,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut test.get_aliases(FLOAT32, 0, FLOAT32, alias_base_index.p())),
+            Ptr::to(&mut 1),
+            i32,
+            i32,
+            c"test.GetAliases(kFloat32, 0, kFloat32, &alias_base_index)",
+            c"1",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            132
+        );
+        expect_eq!(
+            alias_base_index.p(),
+            Ptr::to(&mut 0),
+            i32,
+            i32,
+            c"alias_base_index",
+            c"0",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            133
+        );
+        expect_eq!(
+            Ptr::to(&mut test.get_aliases(FLOAT64, 1, FLOAT64, alias_base_index.p())),
+            Ptr::to(&mut 1),
+            i32,
+            i32,
+            c"test.GetAliases(kFloat64, 1, kFloat64, &alias_base_index)",
+            c"1",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            134
+        );
+        expect_eq!(
+            alias_base_index.p(),
+            Ptr::to(&mut 1),
+            i32,
+            i32,
+            c"alias_base_index",
+            c"1",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            135
+        );
+        expect_eq!(
+            Ptr::to(&mut test.get_aliases(FLOAT32, 0, FLOAT64, alias_base_index.p())),
+            Ptr::to(&mut 1),
+            i32,
+            i32,
+            c"test.GetAliases(kFloat32, 0, kFloat64, &alias_base_index)",
+            c"1",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            136
+        );
+        expect_eq!(
+            alias_base_index.p(),
+            Ptr::to(&mut 0),
+            i32,
+            i32,
+            c"alias_base_index",
+            c"0",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            137
+        );
+        expect_eq!(
+            Ptr::to(&mut test.get_aliases(FLOAT32, 1, FLOAT64, alias_base_index.p())),
+            Ptr::to(&mut 1),
+            i32,
+            i32,
+            c"test.GetAliases(kFloat32, 1, kFloat64, &alias_base_index)",
+            c"1",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            138
+        );
+        expect_eq!(
+            Ptr::to(&mut test.get_aliases(FLOAT32, 2, FLOAT64, alias_base_index.p())),
+            Ptr::to(&mut 1),
+            i32,
+            i32,
+            c"test.GetAliases(kFloat32, 2, kFloat64, &alias_base_index)",
+            c"1",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            139
+        );
+        expect_eq!(
+            alias_base_index.p(),
+            Ptr::to(&mut 1),
+            i32,
+            i32,
+            c"alias_base_index",
+            c"1",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            140
+        );
+        expect_eq!(
+            Ptr::to(&mut test.get_aliases(FLOAT32, 3, FLOAT64, alias_base_index.p())),
+            Ptr::to(&mut 1),
+            i32,
+            i32,
+            c"test.GetAliases(kFloat32, 3, kFloat64, &alias_base_index)",
+            c"1",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            141
+        );
+        expect_eq!(
+            alias_base_index.p(),
+            Ptr::to(&mut 1),
+            i32,
+            i32,
+            c"alias_base_index",
+            c"1",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            142
+        );
+        expect_eq!(
+            Ptr::to(&mut test.get_aliases(FLOAT64, 0, FLOAT32, alias_base_index.p())),
+            Ptr::to(&mut 2),
+            i32,
+            i32,
+            c"test.GetAliases(kFloat64, 0, kFloat32, &alias_base_index)",
+            c"2",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            143
+        );
+        expect_eq!(
+            alias_base_index.p(),
+            Ptr::to(&mut 0),
+            i32,
+            i32,
+            c"alias_base_index",
+            c"0",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            144
+        );
+        expect_eq!(
+            Ptr::to(&mut test.get_aliases(FLOAT64, 1, FLOAT32, alias_base_index.p())),
+            Ptr::to(&mut 2),
+            i32,
+            i32,
+            c"test.GetAliases(kFloat64, 1, kFloat32, &alias_base_index)",
+            c"2",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            145
+        );
+        expect_eq!(
+            alias_base_index.p(),
+            Ptr::to(&mut 2),
+            i32,
+            i32,
+            c"alias_base_index",
+            c"2",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            146
+        );
         // Non-allocatable codes still alias.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"test.GetAliases(kFloat64, 2, kFloat32, &alias_base_index)".as_ptr(),
-                c"2".as_ptr(),
-                &RegisterConfiguration::get_aliases(test, FLOAT64, 2, FLOAT32, &raw mut alias_base_index),
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        149,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"alias_base_index".as_ptr(),
-                c"4".as_ptr(),
-                &raw const alias_base_index,
-                &4,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        150,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut test.get_aliases(FLOAT64, 2, FLOAT32, alias_base_index.p())),
+            Ptr::to(&mut 2),
+            i32,
+            i32,
+            c"test.GetAliases(kFloat64, 2, kFloat32, &alias_base_index)",
+            c"2",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            149
+        );
+        expect_eq!(
+            alias_base_index.p(),
+            Ptr::to(&mut 4),
+            i32,
+            i32,
+            c"alias_base_index",
+            c"4",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            150
+        );
         // High numbered double and simd regs don't alias nonexistent float registers.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"test.GetAliases(kFloat64, RegisterConfiguration::kMaxFPRegisters / 2, kFloat32, &alias_base_index)"
-                    .as_ptr(),
-                c"0".as_ptr(),
-                &RegisterConfiguration::get_aliases(
-                    test,
-                    FLOAT64,
-                    RegisterConfiguration::MAX_FP_REGISTERS / 2,
-                    FLOAT32,
-                    &raw mut alias_base_index,
-                ),
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        155,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(&raw mut gtest_ar, c"test.GetAliases(kFloat64, RegisterConfiguration::kMaxFPRegisters / 2 + 1, kFloat32, &alias_base_index)".as_ptr(), c"0".as_ptr(), &RegisterConfiguration::get_aliases(test, FLOAT64, RegisterConfiguration::MAX_FP_REGISTERS / 2 + 1, FLOAT32, &raw mut alias_base_index), &0);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        159,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"test.GetAliases(kFloat64, RegisterConfiguration::kMaxFPRegisters - 1, kFloat32, &alias_base_index)"
-                    .as_ptr(),
-                c"0".as_ptr(),
-                &RegisterConfiguration::get_aliases(
-                    test,
-                    FLOAT64,
-                    RegisterConfiguration::MAX_FP_REGISTERS - 1,
-                    FLOAT32,
-                    &raw mut alias_base_index,
-                ),
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        163,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut test.get_aliases(
+                FLOAT64,
+                RegisterConfiguration::MAX_FP_REGISTERS / 2,
+                FLOAT32,
+                alias_base_index.p()
+            )),
+            Ptr::to(&mut 0),
+            i32,
+            i32,
+            c"test.GetAliases(kFloat64, RegisterConfiguration::kMaxFPRegisters / 2, kFloat32, &alias_base_index)",
+            c"0",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            155
+        );
+        expect_eq!(
+            Ptr::to(&mut test.get_aliases(
+                FLOAT64,
+                RegisterConfiguration::MAX_FP_REGISTERS / 2 + 1,
+                FLOAT32,
+                alias_base_index.p()
+            )),
+            Ptr::to(&mut 0),
+            i32,
+            i32,
+            c"test.GetAliases(kFloat64, RegisterConfiguration::kMaxFPRegisters / 2 + 1, kFloat32, &alias_base_index)",
+            c"0",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            159
+        );
+        expect_eq_2!(
+            Ptr::to(&mut test.get_aliases(
+                FLOAT64,
+                RegisterConfiguration::MAX_FP_REGISTERS - 1,
+                FLOAT32,
+                alias_base_index.p()
+            )),
+            Ptr::to(&mut 0),
+            i32,
+            i32,
+            c"test.GetAliases(kFloat64, RegisterConfiguration::kMaxFPRegisters - 1, kFloat32, &alias_base_index)",
+            c"0",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            163
+        );
     }
 }
 
-pub static REGISTER_CONFIGURATION_UNIT_TEST_COMBINE_ALIASING_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static REGISTER_CONFIGURATION_UNIT_TEST_COMBINE_ALIASING_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_register_configuration_unit_test_combine_aliasing_test_test_info() {
-    *REGISTER_CONFIGURATION_UNIT_TEST_COMBINE_ALIASING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RegisterConfigurationUnitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineAliasing".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 61)).0, get_type_id_register_configuration_unit_test(), SuiteApiResolver::<RegisterConfigurationUnitTest>::get_set_up_case_or_suite(c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(), 61), SuiteApiResolver::<RegisterConfigurationUnitTest>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(), 61), UniquePtrRegisterConfigurationUnitTestCombineAliasingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRegisterConfigurationUnitTestCombineAliasingTest>(TestFactoryImpl::<RegisterConfigurationUnitTestCombineAliasingTest>::new_register_configuration_unit_test_combine_aliasing_test())).0) as *mut TestFactoryBase)
+    *REGISTER_CONFIGURATION_UNIT_TEST_COMBINE_ALIASING_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RegisterConfigurationUnitTest".p(), rt::zeroed!(allocator<i8>))).0), c"CombineAliasing".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/codegen/register-configuration-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 61)).0), get_type_id_register_configuration_unit_test(), SuiteApiResolver::<RegisterConfigurationUnitTest>::get_set_up_case_or_suite(c"../../test/unittests/codegen/register-configuration-unittest.cc".p(), 61), SuiteApiResolver::<RegisterConfigurationUnitTest>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/register-configuration-unittest.cc".p(), 61), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRegisterConfigurationUnitTestCombineAliasingTest>(TestFactoryImpl::<RegisterConfigurationUnitTestCombineAliasingTest>::new_register_configuration_unit_test_combine_aliasing_test())).0).release().cast())
     };
 }
 
 impl RegisterConfigurationUnitTestCombineAliasingTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RegisterConfigurationUnitTest::construct(this as *mut RegisterConfigurationUnitTest);
-        (*this).base.base.vptr = rt::table!(REGISTER_CONFIGURATION_UNIT_TEST_COMBINE_ALIASING_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RegisterConfigurationUnitTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(REGISTER_CONFIGURATION_UNIT_TEST_COMBINE_ALIASING_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        RegisterConfigurationUnitTest::destroy(this as *mut RegisterConfigurationUnitTest);
-    }
+    pub unsafe fn destroy(&self) { RegisterConfigurationUnitTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2512,14 +907,17 @@ pub static REGISTER_CONFIGURATION_UNIT_TEST_COMBINE_ALIASING_TEST_VTABLE: rt::Co
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RegisterConfigurationUnitTestCombineAliasingTestVtable {
-        destroy: RegisterConfigurationUnitTestCombineAliasingTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RegisterConfigurationUnitTestCombineAliasingTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RegisterConfigurationUnitTestCombineAliasingTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

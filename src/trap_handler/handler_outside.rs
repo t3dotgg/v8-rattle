@@ -5,10 +5,9 @@
 // From src/trap-handler/handler-outside.cc
 
 use std::marker::PhantomData;
-use std::ptr;
 use crate::imports::abort;
 use crate::lib::atomic::{
-    AtomicBool, MEMORY_ORDER_RELAXED, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl, __cxx_atomic_impl,
+    AtomicBaseFalse, AtomicBool, MEMORY_ORDER_RELAXED, MEMORY_ORDER_SEQ_CST, __cxx_atomic_base_impl, __cxx_atomic_impl,
 };
 use crate::src::trap_handler::handler_outside_posix::register_default_trap_handler;
 use crate::src::trap_handler::handler_shared::{
@@ -21,6 +20,7 @@ use crate::src::trap_handler::trap_handler_internal::{
     SandboxRecord, SandboxRecordsLock, TrapHandlerGuard,
 };
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 // PLEASE READ BEFORE CHANGING THIS FILE!
 //
@@ -56,20 +56,20 @@ pub unsafe fn create_handler_data(
     base: usize,
     size: usize,
     num_trapping_instructions: usize,
-    trapping_instructions: *const TrappingInstructionData,
-) -> *mut CodeProtectionInfo {
+    trapping_instructions: Ptr<TrappingInstructionData>,
+) -> Ptr<CodeProtectionInfo> {
     let alloc_size = handler_data_size(num_trapping_instructions);
-    let data = rt::malloc(alloc_size) as *mut CodeProtectionInfo;
+    let data = rt::malloc(alloc_size).cast::<CodeProtectionInfo>();
     if data.is_null() {
-        return ptr::null_mut();
+        return Ptr::null();
     }
-    (*data).base = base;
-    (*data).size = size;
-    (*data).num_trapping_instructions = num_trapping_instructions;
+    data.m().base = base;
+    data.m().size = size;
+    data.m().num_trapping_instructions = num_trapping_instructions;
     if num_trapping_instructions > 0 {
         rt::memcpy(
-            &raw mut (*data).instructions as *mut rt::c_void,
-            trapping_instructions as *const rt::c_void,
+            data.instructions.p().cast::<rt::c_void>(),
+            trapping_instructions.cast::<rt::c_void>(),
             num_trapping_instructions.wrapping_mul(size_of::<TrappingInstructionData>()),
         );
     }
@@ -84,7 +84,7 @@ pub unsafe fn register_handler_data(
     base: usize,
     size: usize,
     num_trapping_instructions: usize,
-    trapping_instructions: *const TrappingInstructionData,
+    trapping_instructions: Ptr<TrappingInstructionData>,
 ) -> i32 {
     let data = create_handler_data(base, size, num_trapping_instructions, trapping_instructions);
     if data.is_null() {
@@ -111,35 +111,36 @@ pub unsafe fn register_handler_data(
             new_size = int_max;
         }
         if new_size == *G_NUM_CODE_OBJECTS.p() {
-            rt::free(data as *mut rt::c_void);
+            rt::free(data.cast::<rt::c_void>());
             return INVALID_INDEX;
         }
         // Now that we know our new size is valid, we can go ahead and realloc the
         // array.
-        *G_CODE_OBJECTS.p() = rt::realloc(
-            *G_CODE_OBJECTS.p() as *mut rt::c_void,
+        *G_CODE_OBJECTS.p().m() = rt::realloc(
+            (*G_CODE_OBJECTS.p()).cast::<rt::c_void>(),
             size_of::<CodeProtectionInfoListEntry>().wrapping_mul(new_size),
-        ) as *mut CodeProtectionInfoListEntry;
+        )
+        .cast();
         if (*G_CODE_OBJECTS.p()).is_null() {
             abort();
         }
         rt::memset(
-            (*G_CODE_OBJECTS.p()).add(*G_NUM_CODE_OBJECTS.p()) as *mut rt::c_void,
+            (*G_CODE_OBJECTS.p()).add(*G_NUM_CODE_OBJECTS.p()).cast::<rt::c_void>(),
             0i32,
             size_of::<CodeProtectionInfoListEntry>().wrapping_mul(new_size.wrapping_sub(*G_NUM_CODE_OBJECTS.p())),
         );
         for j in *G_NUM_CODE_OBJECTS.p()..new_size {
-            (*(*G_CODE_OBJECTS.p()).add(j)).next_free = j + 1;
+            (*G_CODE_OBJECTS.p()).add(j).m().next_free = j + 1;
         }
-        *G_NUM_CODE_OBJECTS.p() = new_size;
+        *G_NUM_CODE_OBJECTS.p().m() = new_size;
     }
     // Find out where the next entry should go.
-    *G_NEXT_CODE_OBJECT.p() = (*(*G_CODE_OBJECTS.p()).add(i)).next_free;
+    *G_NEXT_CODE_OBJECT.p().m() = (*G_CODE_OBJECTS.p()).add(i).next_free;
     if i <= int_max {
-        (*(*G_CODE_OBJECTS.p()).add(i)).code_info = data;
+        (*G_CODE_OBJECTS.p()).add(i).m().code_info = data;
         i as i32
     } else {
-        rt::free(data as *mut rt::c_void);
+        rt::free(data.cast::<rt::c_void>());
         INVALID_INDEX
     }
 }
@@ -152,18 +153,18 @@ pub unsafe fn release_handler_data(index: i32) {
         return;
     }
     // Remove the data from the global list if it's there.
-    let data: *mut CodeProtectionInfo;
+    let data: Ptr<CodeProtectionInfo>;
     {
         let _active_guard = rt::scoped(TrapHandlerGuard::new());
         rt::object!(lock = MetadataLock::construct());
-        data = (*(*G_CODE_OBJECTS.p()).offset(index as isize)).code_info;
-        (*(*G_CODE_OBJECTS.p()).offset(index as isize)).code_info = ptr::null_mut();
-        (*(*G_CODE_OBJECTS.p()).offset(index as isize)).next_free = *G_NEXT_CODE_OBJECT.p();
-        *G_NEXT_CODE_OBJECT.p() = index as usize;
+        data = (*G_CODE_OBJECTS.p()).offset(index as isize).code_info;
+        (*G_CODE_OBJECTS.p()).offset(index as isize).m().code_info = Ptr::null();
+        (*G_CODE_OBJECTS.p()).offset(index as isize).m().next_free = *G_NEXT_CODE_OBJECT.p();
+        *G_NEXT_CODE_OBJECT.p().m() = index as usize;
     }
     // TODO(eholk): on debug builds, ensure there are no more copies in
     // the list.
-    rt::free(data as *mut rt::c_void);
+    rt::free(data.cast::<rt::c_void>());
 }
 
 /// Registers the base and size of the V8 sandbox region into list
@@ -174,14 +175,14 @@ pub unsafe fn release_handler_data(index: i32) {
 pub unsafe fn register_v8_sandbox(base: usize, size: usize) -> bool {
     let _active_guard = rt::scoped(TrapHandlerGuard::new());
     rt::object!(lock = SandboxRecordsLock::construct());
-    let new_record = rt::malloc(size_of::<SandboxRecord>()) as *mut SandboxRecord;
+    let new_record = rt::malloc(size_of::<SandboxRecord>()).cast::<SandboxRecord>();
     if new_record.is_null() {
         return false;
     }
-    (*new_record).base = base;
-    (*new_record).size = size;
-    (*new_record).next = *G_SANDBOX_RECORDS_HEAD.p();
-    *G_SANDBOX_RECORDS_HEAD.p() = new_record;
+    new_record.m().base = base;
+    new_record.m().size = size;
+    new_record.m().next = *G_SANDBOX_RECORDS_HEAD.p();
+    *G_SANDBOX_RECORDS_HEAD.p().m() = new_record;
     true
 }
 
@@ -191,28 +192,28 @@ pub unsafe fn unregister_v8_sandbox(base: usize, size: usize) {
     let _active_guard = rt::scoped(TrapHandlerGuard::new());
     rt::object!(lock = SandboxRecordsLock::construct());
     let mut current = *G_SANDBOX_RECORDS_HEAD.p();
-    let mut previous: *mut SandboxRecord = ptr::null_mut();
+    let mut previous: Ptr<SandboxRecord> = Ptr::null();
     while !current.is_null() {
-        if (*current).base == base {
+        if current.base == base {
             break;
         }
         previous = current;
-        current = (*current).next;
+        current = current.next;
     }
     if !!current.is_null() {
-        UnregisterV8SandboxClosure::call(&UnregisterV8SandboxClosure { _empty: 0 });
+        UnregisterV8SandboxClosure { _empty: 0 }.call();
         rt::unreachable();
     }
-    if !((*current).size == size) {
-        UnregisterV8SandboxClosure_2::call(&UnregisterV8SandboxClosure_2 { _empty: 0 });
+    if !(current.size == size) {
+        UnregisterV8SandboxClosure_2 { _empty: 0 }.call();
         rt::unreachable();
     }
     if !previous.is_null() {
-        (*previous).next = (*current).next;
+        previous.m().next = current.next;
     } else {
-        *G_SANDBOX_RECORDS_HEAD.p() = (*current).next;
+        *G_SANDBOX_RECORDS_HEAD.p().m() = current.next;
     }
-    rt::free(current as *mut rt::c_void);
+    rt::free(current.cast::<rt::c_void>());
 }
 
 #[repr(C)]
@@ -223,7 +224,7 @@ pub struct UnregisterV8SandboxClosure {
 
 impl UnregisterV8SandboxClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self) {
+    pub unsafe fn call(&self) {
         rt::debug_break();
         rt::trap();
     }
@@ -237,7 +238,7 @@ pub struct UnregisterV8SandboxClosure_2 {
 
 impl UnregisterV8SandboxClosure_2 {
     #[inline]
-    pub unsafe fn call(this: *const Self) {
+    pub unsafe fn call(&self) {
         rt::debug_break();
         rt::trap();
     }
@@ -249,7 +250,7 @@ impl UnregisterV8SandboxClosure_2 {
 pub unsafe fn register_covered_memory(base: usize, reserved_size: usize) -> bool {
     let _active_guard = rt::scoped(TrapHandlerGuard::new());
     if !(base.wrapping_add(reserved_size) > base) {
-        RegisterCoveredMemoryClosure::call(&RegisterCoveredMemoryClosure { _empty: 0 });
+        RegisterCoveredMemoryClosure { _empty: 0 }.call();
         rt::unreachable();
     }
     // First validity check: the memory must be within the sandbox (if enabled).
@@ -257,14 +258,13 @@ pub unsafe fn register_covered_memory(base: usize, reserved_size: usize) -> bool
         rt::object!(sandbox_lock = SandboxRecordsLock::construct());
         if !(*G_SANDBOX_RECORDS_HEAD.p()).is_null() {
             let mut within_sandbox = false;
-            let mut s = *G_SANDBOX_RECORDS_HEAD.p() as *const SandboxRecord;
+            let mut s = *G_SANDBOX_RECORDS_HEAD.p();
             while !s.is_null() && !within_sandbox {
-                within_sandbox =
-                    base >= (*s).base && base.wrapping_add(reserved_size) <= (*s).base.wrapping_add((*s).size);
-                s = (*s).next;
+                within_sandbox = base >= s.base && base.wrapping_add(reserved_size) <= s.base.wrapping_add(s.size);
+                s = s.next;
             }
             if !within_sandbox {
-                RegisterCoveredMemoryClosure_2::call(&RegisterCoveredMemoryClosure_2 { _empty: 0 });
+                RegisterCoveredMemoryClosure_2 { _empty: 0 }.call();
                 rt::unreachable();
             }
         }
@@ -274,23 +274,23 @@ pub unsafe fn register_covered_memory(base: usize, reserved_size: usize) -> bool
     // memory.
     let mut current = *G_COVERED_MEMORY_RECORDS_HEAD.p();
     while !current.is_null() {
-        let disjoint = base >= (*current).base.wrapping_add((*current).size)
-            || base.wrapping_add(reserved_size) <= (*current).base;
+        let disjoint =
+            base >= current.base.wrapping_add(current.size) || base.wrapping_add(reserved_size) <= current.base;
         if !disjoint {
-            RegisterCoveredMemoryClosure_3::call(&RegisterCoveredMemoryClosure_3 { _empty: 0 });
+            RegisterCoveredMemoryClosure_3 { _empty: 0 }.call();
             rt::unreachable();
         }
-        current = (*current).next;
+        current = current.next;
     }
     // Now allocate and register the new record.
-    let new_record = rt::malloc(size_of::<CoveredMemoryRecord>()) as *mut CoveredMemoryRecord;
+    let new_record = rt::malloc(size_of::<CoveredMemoryRecord>()).cast::<CoveredMemoryRecord>();
     if new_record.is_null() {
         return false;
     }
-    (*new_record).base = base;
-    (*new_record).size = reserved_size;
-    (*new_record).next = *G_COVERED_MEMORY_RECORDS_HEAD.p();
-    *G_COVERED_MEMORY_RECORDS_HEAD.p() = new_record;
+    new_record.m().base = base;
+    new_record.m().size = reserved_size;
+    new_record.m().next = *G_COVERED_MEMORY_RECORDS_HEAD.p();
+    *G_COVERED_MEMORY_RECORDS_HEAD.p().m() = new_record;
     true
 }
 
@@ -302,7 +302,7 @@ pub struct RegisterCoveredMemoryClosure {
 
 impl RegisterCoveredMemoryClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self) {
+    pub unsafe fn call(&self) {
         rt::debug_break();
         rt::trap();
     }
@@ -316,7 +316,7 @@ pub struct RegisterCoveredMemoryClosure_2 {
 
 impl RegisterCoveredMemoryClosure_2 {
     #[inline]
-    pub unsafe fn call(this: *const Self) {
+    pub unsafe fn call(&self) {
         rt::debug_break();
         rt::trap();
     }
@@ -330,7 +330,7 @@ pub struct RegisterCoveredMemoryClosure_3 {
 
 impl RegisterCoveredMemoryClosure_3 {
     #[inline]
-    pub unsafe fn call(this: *const Self) {
+    pub unsafe fn call(&self) {
         rt::debug_break();
         rt::trap();
     }
@@ -341,26 +341,26 @@ pub unsafe fn unregister_covered_memory(base: usize, reserved_size: usize) {
     let _active_guard = rt::scoped(TrapHandlerGuard::new());
     rt::object!(lock = CoveredMemoryRecordsLock::construct());
     let mut current = *G_COVERED_MEMORY_RECORDS_HEAD.p();
-    let mut previous: *mut CoveredMemoryRecord = ptr::null_mut();
-    while !current.is_null() && (*current).base != base {
+    let mut previous: Ptr<CoveredMemoryRecord> = Ptr::null();
+    while !current.is_null() && current.base != base {
         previous = current;
-        current = (*current).next;
+        current = current.next;
     }
     // The unregistered memory must match an existing record exactly.
     if !!current.is_null() {
-        UnregisterCoveredMemoryClosure::call(&UnregisterCoveredMemoryClosure { _empty: 0 });
+        UnregisterCoveredMemoryClosure { _empty: 0 }.call();
         rt::unreachable();
     }
-    if !((*current).size == reserved_size) {
-        UnregisterCoveredMemoryClosure_2::call(&UnregisterCoveredMemoryClosure_2 { _empty: 0 });
+    if !(current.size == reserved_size) {
+        UnregisterCoveredMemoryClosure_2 { _empty: 0 }.call();
         rt::unreachable();
     }
     if !previous.is_null() {
-        (*previous).next = (*current).next;
+        previous.m().next = current.next;
     } else {
-        *G_COVERED_MEMORY_RECORDS_HEAD.p() = (*current).next;
+        *G_COVERED_MEMORY_RECORDS_HEAD.p().m() = current.next;
     }
-    rt::free(current as *mut rt::c_void);
+    rt::free(current.cast::<rt::c_void>());
 }
 
 #[repr(C)]
@@ -372,7 +372,7 @@ pub struct UnregisterCoveredMemoryClosure {
 impl UnregisterCoveredMemoryClosure {
     /// The unregistered memory must match an existing record exactly.
     #[inline]
-    pub unsafe fn call(this: *const Self) {
+    pub unsafe fn call(&self) {
         // The unregistered memory must match an existing record exactly.
         rt::debug_break();
         rt::trap();
@@ -387,23 +387,18 @@ pub struct UnregisterCoveredMemoryClosure_2 {
 
 impl UnregisterCoveredMemoryClosure_2 {
     #[inline]
-    pub unsafe fn call(this: *const Self) {
+    pub unsafe fn call(&self) {
         rt::debug_break();
         rt::trap();
     }
 }
 
-pub unsafe fn get_recovered_trap_count() -> usize {
-    __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-        &raw const (*G_RECOVERED_TRAP_COUNT.p()).base.base,
-        MEMORY_ORDER_RELAXED,
-    )
-}
+pub unsafe fn get_recovered_trap_count() -> usize { G_RECOVERED_TRAP_COUNT.p().load(MEMORY_ORDER_RELAXED) }
 
 pub static G_IS_TRAP_HANDLER_ENABLED: rt::Global<bool> = rt::Global::new(false);
 
 pub static G_CAN_ENABLE_TRAP_HANDLER: rt::Global<AtomicBool> = rt::Global::new(AtomicBool {
-    base: __atomic_base::<bool, __cxx_atomic_base_impl<bool>> {
+    base: AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>> {
         __a: __cxx_atomic_impl::<bool, __cxx_atomic_base_impl<bool>> {
             base: __cxx_atomic_base_impl::<bool> { __a_value: true },
             _of: PhantomData,
@@ -418,14 +413,14 @@ pub unsafe fn enable_trap_handler(use_v8_handler: bool) -> bool {
     // {is_trap_handler_enabled}. Enabling the trap handler late can lead to problems
     // because code or objects might have been generated under the assumption that
     // trap handlers are disabled.
-    let can_enable = __atomic_base::exchange(
-        G_CAN_ENABLE_TRAP_HANDLER.p() as *mut __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
+    let can_enable = AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::exchange(
+        &*G_CAN_ENABLE_TRAP_HANDLER.p(),
         false,
         MEMORY_ORDER_RELAXED,
     );
     // enable_trap_handler called twice, or after is_trap_handler_enabled.
     if !can_enable {
-        EnableTrapHandlerClosure::call(&EnableTrapHandlerClosure { _empty: 0 });
+        EnableTrapHandlerClosure { _empty: 0 }.call();
         rt::unreachable();
     }
     if !true {
@@ -437,10 +432,10 @@ pub unsafe fn enable_trap_handler(use_v8_handler: bool) -> bool {
     // unclear if this is really necessary.
     let _active_guard = rt::scoped(TrapHandlerGuard::new());
     if use_v8_handler {
-        *G_IS_TRAP_HANDLER_ENABLED.p() = register_default_trap_handler();
+        *G_IS_TRAP_HANDLER_ENABLED.p().m() = register_default_trap_handler();
         return *G_IS_TRAP_HANDLER_ENABLED.p();
     }
-    *G_IS_TRAP_HANDLER_ENABLED.p() = true;
+    *G_IS_TRAP_HANDLER_ENABLED.p().m() = true;
     true
 }
 
@@ -453,13 +448,11 @@ pub struct EnableTrapHandlerClosure {
 impl EnableTrapHandlerClosure {
     /// enable_trap_handler called twice, or after is_trap_handler_enabled.
     #[inline]
-    pub unsafe fn call(this: *const Self) {
+    pub unsafe fn call(&self) {
         // enable_trap_handler called twice, or after is_trap_handler_enabled.
         rt::debug_break();
         rt::trap();
     }
 }
 
-pub unsafe fn set_landing_pad(landing_pad: usize) {
-    __atomic_base::store(&raw mut (*G_LANDING_PAD.p()).base.base, landing_pad, MEMORY_ORDER_SEQ_CST);
-}
+pub unsafe fn set_landing_pad(landing_pad: usize) { G_LANDING_PAD.p().store(landing_pad, MEMORY_ORDER_SEQ_CST); }

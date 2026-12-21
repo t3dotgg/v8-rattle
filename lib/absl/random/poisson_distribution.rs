@@ -24,6 +24,7 @@ use crate::lib::absl::random::internal::generate_real::{
 };
 use crate::lib::tuple::NewWithMean;
 use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::FuzzingMockStream;
+use rt::{Place as _, Ptr, Text as _};
 
 /// absl::poisson_distribution:
 /// Generates discrete variates conforming to a Poisson distribution.
@@ -78,25 +79,25 @@ impl<IntType: Copy> poisson_distribution<IntType> {
 
     /// generating functions
     #[inline]
-    pub unsafe fn call<URBG: Copy>(this: *mut Self, g: *mut URBG) -> IntType
+    pub unsafe fn call<URBG: Copy>(&self, g: Ptr<URBG>) -> IntType
     where
         Self: Call<URBG, IntType>,
     {
         // NOLINT(runtime/references)
-        <Self as Call<URBG, IntType>>::call(this, g, &raw const (*this).param)
+        <Self as Call<URBG, IntType>>::call(self, g, self.param.p())
     }
 }
 
 impl poisson_distribution<i8> {
     #[inline]
-    pub unsafe fn max(this: *const Self) -> i8 { i8::MAX }
+    pub unsafe fn max(&self) -> i8 { i8::MAX }
 
     pub unsafe fn call_with_param_type(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const poisson_distribution_param_type<i8>,
+        &self,
+        g: Ptr<FuzzingMockStream>,
+        p: Ptr<poisson_distribution_param_type<i8>>,
     ) -> i8 {
-        if (*p).split != 0 {
+        if p.split != 0 {
             // Use Knuth's algorithm with range splitting to avoid floating-point
             // errors. Knuth's algorithm is: Ui is a sequence of uniform variates on
             // (0,1); return the number of variates required for product(Ui) <
@@ -111,16 +112,13 @@ impl poisson_distribution<i8> {
             //  n      = [3, 8, 13, 15, 16, 18, 19, 21, 22, 24, 25]
             //
             let mut n: i8 = 0;
-            let mut split = (*p).split;
+            let mut split = p.split;
             while split > 0 {
                 let mut r: f64 = 1.0;
                 loop {
-                    r *= generate_real_from_bits_generate_positive_tag_f64_include_zero(
-                        FastUniformBits::call(&raw mut (*this).fast_u64, g),
-                        0,
-                    ); // U(-1, 0)
+                    r *= generate_real_from_bits_generate_positive_tag_f64_include_zero(self.fast_u64.call(g), 0); // U(-1, 0)
                     n = n.wrapping_add(1);
-                    if !(r > (*p).emu) {
+                    if !(r > p.emu) {
                         break;
                     }
                 }
@@ -138,19 +136,16 @@ impl poisson_distribution<i8> {
         // P(floor(x) = k | u^2 < f(floor(x))/k), where
         // f(m) = lambda^m exp(-lambda)/ m!, for 0 <= m, and f(m) = 0 otherwise,
         // and k = max(f).
-        let a = (*p).mean + 0.5;
+        let a = p.mean + 0.5;
         loop {
-            let u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(
-                FastUniformBits::call(&raw mut (*this).fast_u64, g),
-                0,
-            ); // U(0, 1)
-            let v = generate_real_from_bits_generate_signed_tag(FastUniformBits::call(&raw mut (*this).fast_u64, g), 0); // U(-1, 1)
-            let x: f64 = rt::math::floor((*p).s * v / u + a);
+            let u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(self.fast_u64.call(g), 0); // U(0, 1)
+            let v = generate_real_from_bits_generate_signed_tag(self.fast_u64.call(g), 0); // U(-1, 1)
+            let x: f64 = rt::math::floor(p.s * v / u + a);
             if x < 0.0 {
                 // f(negative) = 0
                 continue;
             }
-            let rhs = x * (*p).lmu;
+            let rhs = x * p.lmu;
             // clang-format off
             let s: f64 = if x <= 1.0 {
                 0.0
@@ -160,10 +155,10 @@ impl poisson_distribution<i8> {
                 stirling_log_factorial(x)
             };
             // clang-format on
-            let lhs: f64 = 2.0 * log_with_f64(u) + (*p).log_k + s;
+            let lhs: f64 = 2.0 * log_with_f64(u) + p.log_k + s;
             if lhs < rhs {
                 // f(x)/k >= u^2
-                return if x > Self::max(this) as f64 { Self::max(this) } else { rt::f64_to_i8(x) };
+                return if x > self.max() as f64 { self.max() } else { rt::f64_to_i8(x) };
             }
         }
     }
@@ -171,19 +166,19 @@ impl poisson_distribution<i8> {
 
 impl poisson_distribution<i32> {
     #[inline]
-    pub unsafe fn max(this: *const Self) -> i32 { i32::MAX }
+    pub unsafe fn max(&self) -> i32 { i32::MAX }
 }
 
 impl poisson_distribution<i64> {
     #[inline]
-    pub unsafe fn max(this: *const Self) -> i64 { i64::MAX }
+    pub unsafe fn max(&self) -> i64 { i64::MAX }
 
     pub unsafe fn call_with_param_type(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const poisson_distribution_param_type<i64>,
+        &self,
+        g: Ptr<FuzzingMockStream>,
+        p: Ptr<poisson_distribution_param_type<i64>>,
     ) -> i64 {
-        if (*p).split != 0 {
+        if p.split != 0 {
             // Use Knuth's algorithm with range splitting to avoid floating-point
             // errors. Knuth's algorithm is: Ui is a sequence of uniform variates on
             // (0,1); return the number of variates required for product(Ui) <
@@ -198,16 +193,13 @@ impl poisson_distribution<i64> {
             //  n      = [3, 8, 13, 15, 16, 18, 19, 21, 22, 24, 25]
             //
             let mut n: i64 = 0;
-            let mut split = (*p).split;
+            let mut split = p.split;
             while split > 0 {
                 let mut r: f64 = 1.0;
                 loop {
-                    r *= generate_real_from_bits_generate_positive_tag_f64_include_zero(
-                        FastUniformBits::call(&raw mut (*this).fast_u64, g),
-                        0,
-                    ); // U(-1, 0)
+                    r *= generate_real_from_bits_generate_positive_tag_f64_include_zero(self.fast_u64.call(g), 0); // U(-1, 0)
                     n = n.wrapping_add(1);
-                    if !(r > (*p).emu) {
+                    if !(r > p.emu) {
                         break;
                     }
                 }
@@ -225,19 +217,16 @@ impl poisson_distribution<i64> {
         // P(floor(x) = k | u^2 < f(floor(x))/k), where
         // f(m) = lambda^m exp(-lambda)/ m!, for 0 <= m, and f(m) = 0 otherwise,
         // and k = max(f).
-        let a = (*p).mean + 0.5;
+        let a = p.mean + 0.5;
         loop {
-            let u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(
-                FastUniformBits::call(&raw mut (*this).fast_u64, g),
-                0,
-            ); // U(0, 1)
-            let v = generate_real_from_bits_generate_signed_tag(FastUniformBits::call(&raw mut (*this).fast_u64, g), 0); // U(-1, 1)
-            let x: f64 = rt::math::floor((*p).s * v / u + a);
+            let u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(self.fast_u64.call(g), 0); // U(0, 1)
+            let v = generate_real_from_bits_generate_signed_tag(self.fast_u64.call(g), 0); // U(-1, 1)
+            let x: f64 = rt::math::floor(p.s * v / u + a);
             if x < 0.0 {
                 // f(negative) = 0
                 continue;
             }
-            let rhs = x * (*p).lmu;
+            let rhs = x * p.lmu;
             // clang-format off
             let s: f64 = if x <= 1.0 {
                 0.0
@@ -247,10 +236,10 @@ impl poisson_distribution<i64> {
                 stirling_log_factorial(x)
             };
             // clang-format on
-            let lhs: f64 = 2.0 * log_with_f64(u) + (*p).log_k + s;
+            let lhs: f64 = 2.0 * log_with_f64(u) + p.log_k + s;
             if lhs < rhs {
                 // f(x)/k >= u^2
-                return if x > Self::max(this) as f64 { Self::max(this) } else { rt::f64_to_i64(x) };
+                return if x > self.max() as f64 { self.max() } else { rt::f64_to_i64(x) };
             }
         }
     }
@@ -258,14 +247,14 @@ impl poisson_distribution<i64> {
 
 impl poisson_distribution<isize> {
     #[inline]
-    pub unsafe fn max(this: *const Self) -> isize { isize::MAX }
+    pub unsafe fn max(&self) -> isize { isize::MAX }
 
     pub unsafe fn call_with_param_type(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const poisson_distribution_param_type<isize>,
+        &self,
+        g: Ptr<FuzzingMockStream>,
+        p: Ptr<poisson_distribution_param_type<isize>>,
     ) -> isize {
-        if (*p).split != 0 {
+        if p.split != 0 {
             // Use Knuth's algorithm with range splitting to avoid floating-point
             // errors. Knuth's algorithm is: Ui is a sequence of uniform variates on
             // (0,1); return the number of variates required for product(Ui) <
@@ -280,16 +269,13 @@ impl poisson_distribution<isize> {
             //  n      = [3, 8, 13, 15, 16, 18, 19, 21, 22, 24, 25]
             //
             let mut n: isize = 0;
-            let mut split = (*p).split;
+            let mut split = p.split;
             while split > 0 {
                 let mut r: f64 = 1.0;
                 loop {
-                    r *= generate_real_from_bits_generate_positive_tag_f64_include_zero(
-                        FastUniformBits::call(&raw mut (*this).fast_u64, g),
-                        0,
-                    ); // U(-1, 0)
+                    r *= generate_real_from_bits_generate_positive_tag_f64_include_zero(self.fast_u64.call(g), 0); // U(-1, 0)
                     n = n.wrapping_add(1);
-                    if !(r > (*p).emu) {
+                    if !(r > p.emu) {
                         break;
                     }
                 }
@@ -307,19 +293,16 @@ impl poisson_distribution<isize> {
         // P(floor(x) = k | u^2 < f(floor(x))/k), where
         // f(m) = lambda^m exp(-lambda)/ m!, for 0 <= m, and f(m) = 0 otherwise,
         // and k = max(f).
-        let a = (*p).mean + 0.5;
+        let a = p.mean + 0.5;
         loop {
-            let u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(
-                FastUniformBits::call(&raw mut (*this).fast_u64, g),
-                0,
-            ); // U(0, 1)
-            let v = generate_real_from_bits_generate_signed_tag(FastUniformBits::call(&raw mut (*this).fast_u64, g), 0); // U(-1, 1)
-            let x: f64 = rt::math::floor((*p).s * v / u + a);
+            let u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(self.fast_u64.call(g), 0); // U(0, 1)
+            let v = generate_real_from_bits_generate_signed_tag(self.fast_u64.call(g), 0); // U(-1, 1)
+            let x: f64 = rt::math::floor(p.s * v / u + a);
             if x < 0.0 {
                 // f(negative) = 0
                 continue;
             }
-            let rhs = x * (*p).lmu;
+            let rhs = x * p.lmu;
             // clang-format off
             let s: f64 = if x <= 1.0 {
                 0.0
@@ -329,10 +312,10 @@ impl poisson_distribution<isize> {
                 stirling_log_factorial(x)
             };
             // clang-format on
-            let lhs: f64 = 2.0 * log_with_f64(u) + (*p).log_k + s;
+            let lhs: f64 = 2.0 * log_with_f64(u) + p.log_k + s;
             if lhs < rhs {
                 // f(x)/k >= u^2
-                return if x > Self::max(this) as f64 { Self::max(this) } else { rt::f64_to_isize(x) };
+                return if x > self.max() as f64 { self.max() } else { rt::f64_to_isize(x) };
             }
         }
     }
@@ -340,14 +323,14 @@ impl poisson_distribution<isize> {
 
 impl poisson_distribution<i16> {
     #[inline]
-    pub unsafe fn max(this: *const Self) -> i16 { i16::MAX }
+    pub unsafe fn max(&self) -> i16 { i16::MAX }
 
     pub unsafe fn call_with_param_type(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const poisson_distribution_param_type<i16>,
+        &self,
+        g: Ptr<FuzzingMockStream>,
+        p: Ptr<poisson_distribution_param_type<i16>>,
     ) -> i16 {
-        if (*p).split != 0 {
+        if p.split != 0 {
             // Use Knuth's algorithm with range splitting to avoid floating-point
             // errors. Knuth's algorithm is: Ui is a sequence of uniform variates on
             // (0,1); return the number of variates required for product(Ui) <
@@ -362,16 +345,13 @@ impl poisson_distribution<i16> {
             //  n      = [3, 8, 13, 15, 16, 18, 19, 21, 22, 24, 25]
             //
             let mut n: i16 = 0;
-            let mut split = (*p).split;
+            let mut split = p.split;
             while split > 0 {
                 let mut r: f64 = 1.0;
                 loop {
-                    r *= generate_real_from_bits_generate_positive_tag_f64_include_zero(
-                        FastUniformBits::call(&raw mut (*this).fast_u64, g),
-                        0,
-                    ); // U(-1, 0)
+                    r *= generate_real_from_bits_generate_positive_tag_f64_include_zero(self.fast_u64.call(g), 0); // U(-1, 0)
                     n = n.wrapping_add(1);
-                    if !(r > (*p).emu) {
+                    if !(r > p.emu) {
                         break;
                     }
                 }
@@ -389,19 +369,16 @@ impl poisson_distribution<i16> {
         // P(floor(x) = k | u^2 < f(floor(x))/k), where
         // f(m) = lambda^m exp(-lambda)/ m!, for 0 <= m, and f(m) = 0 otherwise,
         // and k = max(f).
-        let a = (*p).mean + 0.5;
+        let a = p.mean + 0.5;
         loop {
-            let u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(
-                FastUniformBits::call(&raw mut (*this).fast_u64, g),
-                0,
-            ); // U(0, 1)
-            let v = generate_real_from_bits_generate_signed_tag(FastUniformBits::call(&raw mut (*this).fast_u64, g), 0); // U(-1, 1)
-            let x: f64 = rt::math::floor((*p).s * v / u + a);
+            let u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(self.fast_u64.call(g), 0); // U(0, 1)
+            let v = generate_real_from_bits_generate_signed_tag(self.fast_u64.call(g), 0); // U(-1, 1)
+            let x: f64 = rt::math::floor(p.s * v / u + a);
             if x < 0.0 {
                 // f(negative) = 0
                 continue;
             }
-            let rhs = x * (*p).lmu;
+            let rhs = x * p.lmu;
             // clang-format off
             let s: f64 = if x <= 1.0 {
                 0.0
@@ -411,10 +388,10 @@ impl poisson_distribution<i16> {
                 stirling_log_factorial(x)
             };
             // clang-format on
-            let lhs: f64 = 2.0 * log_with_f64(u) + (*p).log_k + s;
+            let lhs: f64 = 2.0 * log_with_f64(u) + p.log_k + s;
             if lhs < rhs {
                 // f(x)/k >= u^2
-                return if x > Self::max(this) as f64 { Self::max(this) } else { rt::f64_to_i16(x) };
+                return if x > self.max() as f64 { self.max() } else { rt::f64_to_i16(x) };
             }
         }
     }
@@ -422,14 +399,14 @@ impl poisson_distribution<i16> {
 
 impl poisson_distribution<u8> {
     #[inline]
-    pub unsafe fn max(this: *const Self) -> u8 { u8::MAX }
+    pub unsafe fn max(&self) -> u8 { u8::MAX }
 
     pub unsafe fn call_with_param_type(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const poisson_distribution_param_type<u8>,
+        &self,
+        g: Ptr<FuzzingMockStream>,
+        p: Ptr<poisson_distribution_param_type<u8>>,
     ) -> u8 {
-        if (*p).split != 0 {
+        if p.split != 0 {
             // Use Knuth's algorithm with range splitting to avoid floating-point
             // errors. Knuth's algorithm is: Ui is a sequence of uniform variates on
             // (0,1); return the number of variates required for product(Ui) <
@@ -444,16 +421,13 @@ impl poisson_distribution<u8> {
             //  n      = [3, 8, 13, 15, 16, 18, 19, 21, 22, 24, 25]
             //
             let mut n: u8 = 0;
-            let mut split = (*p).split;
+            let mut split = p.split;
             while split > 0 {
                 let mut r: f64 = 1.0;
                 loop {
-                    r *= generate_real_from_bits_generate_positive_tag_f64_include_zero(
-                        FastUniformBits::call(&raw mut (*this).fast_u64, g),
-                        0,
-                    ); // U(-1, 0)
+                    r *= generate_real_from_bits_generate_positive_tag_f64_include_zero(self.fast_u64.call(g), 0); // U(-1, 0)
                     n = n.wrapping_add(1);
-                    if !(r > (*p).emu) {
+                    if !(r > p.emu) {
                         break;
                     }
                 }
@@ -471,19 +445,16 @@ impl poisson_distribution<u8> {
         // P(floor(x) = k | u^2 < f(floor(x))/k), where
         // f(m) = lambda^m exp(-lambda)/ m!, for 0 <= m, and f(m) = 0 otherwise,
         // and k = max(f).
-        let a = (*p).mean + 0.5;
+        let a = p.mean + 0.5;
         loop {
-            let u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(
-                FastUniformBits::call(&raw mut (*this).fast_u64, g),
-                0,
-            ); // U(0, 1)
-            let v = generate_real_from_bits_generate_signed_tag(FastUniformBits::call(&raw mut (*this).fast_u64, g), 0); // U(-1, 1)
-            let x: f64 = rt::math::floor((*p).s * v / u + a);
+            let u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(self.fast_u64.call(g), 0); // U(0, 1)
+            let v = generate_real_from_bits_generate_signed_tag(self.fast_u64.call(g), 0); // U(-1, 1)
+            let x: f64 = rt::math::floor(p.s * v / u + a);
             if x < 0.0 {
                 // f(negative) = 0
                 continue;
             }
-            let rhs = x * (*p).lmu;
+            let rhs = x * p.lmu;
             // clang-format off
             let s: f64 = if x <= 1.0 {
                 0.0
@@ -493,10 +464,10 @@ impl poisson_distribution<u8> {
                 stirling_log_factorial(x)
             };
             // clang-format on
-            let lhs: f64 = 2.0 * log_with_f64(u) + (*p).log_k + s;
+            let lhs: f64 = 2.0 * log_with_f64(u) + p.log_k + s;
             if lhs < rhs {
                 // f(x)/k >= u^2
-                return if x > Self::max(this) as f64 { Self::max(this) } else { rt::f64_to_u8(x) };
+                return if x > self.max() as f64 { self.max() } else { rt::f64_to_u8(x) };
             }
         }
     }
@@ -504,14 +475,14 @@ impl poisson_distribution<u8> {
 
 impl poisson_distribution<u32> {
     #[inline]
-    pub unsafe fn max(this: *const Self) -> u32 { u32::MAX }
+    pub unsafe fn max(&self) -> u32 { u32::MAX }
 
     pub unsafe fn call_with_param_type(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const poisson_distribution_param_type<u32>,
+        &self,
+        g: Ptr<FuzzingMockStream>,
+        p: Ptr<poisson_distribution_param_type<u32>>,
     ) -> u32 {
-        if (*p).split != 0 {
+        if p.split != 0 {
             // Use Knuth's algorithm with range splitting to avoid floating-point
             // errors. Knuth's algorithm is: Ui is a sequence of uniform variates on
             // (0,1); return the number of variates required for product(Ui) <
@@ -526,16 +497,13 @@ impl poisson_distribution<u32> {
             //  n      = [3, 8, 13, 15, 16, 18, 19, 21, 22, 24, 25]
             //
             let mut n: u32 = 0;
-            let mut split = (*p).split;
+            let mut split = p.split;
             while split > 0 {
                 let mut r: f64 = 1.0;
                 loop {
-                    r *= generate_real_from_bits_generate_positive_tag_f64_include_zero(
-                        FastUniformBits::call(&raw mut (*this).fast_u64, g),
-                        0,
-                    ); // U(-1, 0)
+                    r *= generate_real_from_bits_generate_positive_tag_f64_include_zero(self.fast_u64.call(g), 0); // U(-1, 0)
                     n = n.wrapping_add(1);
-                    if !(r > (*p).emu) {
+                    if !(r > p.emu) {
                         break;
                     }
                 }
@@ -553,19 +521,16 @@ impl poisson_distribution<u32> {
         // P(floor(x) = k | u^2 < f(floor(x))/k), where
         // f(m) = lambda^m exp(-lambda)/ m!, for 0 <= m, and f(m) = 0 otherwise,
         // and k = max(f).
-        let a = (*p).mean + 0.5;
+        let a = p.mean + 0.5;
         loop {
-            let u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(
-                FastUniformBits::call(&raw mut (*this).fast_u64, g),
-                0,
-            ); // U(0, 1)
-            let v = generate_real_from_bits_generate_signed_tag(FastUniformBits::call(&raw mut (*this).fast_u64, g), 0); // U(-1, 1)
-            let x: f64 = rt::math::floor((*p).s * v / u + a);
+            let u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(self.fast_u64.call(g), 0); // U(0, 1)
+            let v = generate_real_from_bits_generate_signed_tag(self.fast_u64.call(g), 0); // U(-1, 1)
+            let x: f64 = rt::math::floor(p.s * v / u + a);
             if x < 0.0 {
                 // f(negative) = 0
                 continue;
             }
-            let rhs = x * (*p).lmu;
+            let rhs = x * p.lmu;
             // clang-format off
             let s: f64 = if x <= 1.0 {
                 0.0
@@ -575,10 +540,10 @@ impl poisson_distribution<u32> {
                 stirling_log_factorial(x)
             };
             // clang-format on
-            let lhs: f64 = 2.0 * log_with_f64(u) + (*p).log_k + s;
+            let lhs: f64 = 2.0 * log_with_f64(u) + p.log_k + s;
             if lhs < rhs {
                 // f(x)/k >= u^2
-                return if x > Self::max(this) as f64 { Self::max(this) } else { rt::f64_to_u32(x) };
+                return if x > self.max() as f64 { self.max() } else { rt::f64_to_u32(x) };
             }
         }
     }
@@ -586,14 +551,14 @@ impl poisson_distribution<u32> {
 
 impl poisson_distribution<u64> {
     #[inline]
-    pub unsafe fn max(this: *const Self) -> u64 { u64::MAX }
+    pub unsafe fn max(&self) -> u64 { u64::MAX }
 
     pub unsafe fn call_with_param_type(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const poisson_distribution_param_type<u64>,
+        &self,
+        g: Ptr<FuzzingMockStream>,
+        p: Ptr<poisson_distribution_param_type<u64>>,
     ) -> u64 {
-        if (*p).split != 0 {
+        if p.split != 0 {
             // Use Knuth's algorithm with range splitting to avoid floating-point
             // errors. Knuth's algorithm is: Ui is a sequence of uniform variates on
             // (0,1); return the number of variates required for product(Ui) <
@@ -608,16 +573,13 @@ impl poisson_distribution<u64> {
             //  n      = [3, 8, 13, 15, 16, 18, 19, 21, 22, 24, 25]
             //
             let mut n: u64 = 0;
-            let mut split = (*p).split;
+            let mut split = p.split;
             while split > 0 {
                 let mut r: f64 = 1.0;
                 loop {
-                    r *= generate_real_from_bits_generate_positive_tag_f64_include_zero(
-                        FastUniformBits::call(&raw mut (*this).fast_u64, g),
-                        0,
-                    ); // U(-1, 0)
+                    r *= generate_real_from_bits_generate_positive_tag_f64_include_zero(self.fast_u64.call(g), 0); // U(-1, 0)
                     n = n.wrapping_add(1);
-                    if !(r > (*p).emu) {
+                    if !(r > p.emu) {
                         break;
                     }
                 }
@@ -635,19 +597,16 @@ impl poisson_distribution<u64> {
         // P(floor(x) = k | u^2 < f(floor(x))/k), where
         // f(m) = lambda^m exp(-lambda)/ m!, for 0 <= m, and f(m) = 0 otherwise,
         // and k = max(f).
-        let a = (*p).mean + 0.5;
+        let a = p.mean + 0.5;
         loop {
-            let u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(
-                FastUniformBits::call(&raw mut (*this).fast_u64, g),
-                0,
-            ); // U(0, 1)
-            let v = generate_real_from_bits_generate_signed_tag(FastUniformBits::call(&raw mut (*this).fast_u64, g), 0); // U(-1, 1)
-            let x: f64 = rt::math::floor((*p).s * v / u + a);
+            let u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(self.fast_u64.call(g), 0); // U(0, 1)
+            let v = generate_real_from_bits_generate_signed_tag(self.fast_u64.call(g), 0); // U(-1, 1)
+            let x: f64 = rt::math::floor(p.s * v / u + a);
             if x < 0.0 {
                 // f(negative) = 0
                 continue;
             }
-            let rhs = x * (*p).lmu;
+            let rhs = x * p.lmu;
             // clang-format off
             let s: f64 = if x <= 1.0 {
                 0.0
@@ -657,10 +616,10 @@ impl poisson_distribution<u64> {
                 stirling_log_factorial(x)
             };
             // clang-format on
-            let lhs: f64 = 2.0 * log_with_f64(u) + (*p).log_k + s;
+            let lhs: f64 = 2.0 * log_with_f64(u) + p.log_k + s;
             if lhs < rhs {
                 // f(x)/k >= u^2
-                return if x > Self::max(this) as f64 { Self::max(this) } else { rt::f64_to_u64(x) };
+                return if x > self.max() as f64 { self.max() } else { rt::f64_to_u64(x) };
             }
         }
     }
@@ -668,14 +627,14 @@ impl poisson_distribution<u64> {
 
 impl poisson_distribution<usize> {
     #[inline]
-    pub unsafe fn max(this: *const Self) -> usize { usize::MAX }
+    pub unsafe fn max(&self) -> usize { usize::MAX }
 
     pub unsafe fn call_with_param_type(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const poisson_distribution_param_type<usize>,
+        &self,
+        g: Ptr<FuzzingMockStream>,
+        p: Ptr<poisson_distribution_param_type<usize>>,
     ) -> usize {
-        if (*p).split != 0 {
+        if p.split != 0 {
             // Use Knuth's algorithm with range splitting to avoid floating-point
             // errors. Knuth's algorithm is: Ui is a sequence of uniform variates on
             // (0,1); return the number of variates required for product(Ui) <
@@ -690,16 +649,13 @@ impl poisson_distribution<usize> {
             //  n      = [3, 8, 13, 15, 16, 18, 19, 21, 22, 24, 25]
             //
             let mut n: usize = 0;
-            let mut split = (*p).split;
+            let mut split = p.split;
             while split > 0 {
                 let mut r: f64 = 1.0;
                 loop {
-                    r *= generate_real_from_bits_generate_positive_tag_f64_include_zero(
-                        FastUniformBits::call(&raw mut (*this).fast_u64, g),
-                        0,
-                    ); // U(-1, 0)
+                    r *= generate_real_from_bits_generate_positive_tag_f64_include_zero(self.fast_u64.call(g), 0); // U(-1, 0)
                     n = n.wrapping_add(1);
-                    if !(r > (*p).emu) {
+                    if !(r > p.emu) {
                         break;
                     }
                 }
@@ -717,19 +673,16 @@ impl poisson_distribution<usize> {
         // P(floor(x) = k | u^2 < f(floor(x))/k), where
         // f(m) = lambda^m exp(-lambda)/ m!, for 0 <= m, and f(m) = 0 otherwise,
         // and k = max(f).
-        let a = (*p).mean + 0.5;
+        let a = p.mean + 0.5;
         loop {
-            let u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(
-                FastUniformBits::call(&raw mut (*this).fast_u64, g),
-                0,
-            ); // U(0, 1)
-            let v = generate_real_from_bits_generate_signed_tag(FastUniformBits::call(&raw mut (*this).fast_u64, g), 0); // U(-1, 1)
-            let x: f64 = rt::math::floor((*p).s * v / u + a);
+            let u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(self.fast_u64.call(g), 0); // U(0, 1)
+            let v = generate_real_from_bits_generate_signed_tag(self.fast_u64.call(g), 0); // U(-1, 1)
+            let x: f64 = rt::math::floor(p.s * v / u + a);
             if x < 0.0 {
                 // f(negative) = 0
                 continue;
             }
-            let rhs = x * (*p).lmu;
+            let rhs = x * p.lmu;
             // clang-format off
             let s: f64 = if x <= 1.0 {
                 0.0
@@ -739,10 +692,10 @@ impl poisson_distribution<usize> {
                 stirling_log_factorial(x)
             };
             // clang-format on
-            let lhs: f64 = 2.0 * log_with_f64(u) + (*p).log_k + s;
+            let lhs: f64 = 2.0 * log_with_f64(u) + p.log_k + s;
             if lhs < rhs {
                 // f(x)/k >= u^2
-                return if x > Self::max(this) as f64 { Self::max(this) } else { rt::f64_to_usize(x) };
+                return if x > self.max() as f64 { self.max() } else { rt::f64_to_usize(x) };
             }
         }
     }
@@ -750,14 +703,14 @@ impl poisson_distribution<usize> {
 
 impl poisson_distribution<u16> {
     #[inline]
-    pub unsafe fn max(this: *const Self) -> u16 { u16::MAX }
+    pub unsafe fn max(&self) -> u16 { u16::MAX }
 
     pub unsafe fn call_with_param_type(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const poisson_distribution_param_type<u16>,
+        &self,
+        g: Ptr<FuzzingMockStream>,
+        p: Ptr<poisson_distribution_param_type<u16>>,
     ) -> u16 {
-        if (*p).split != 0 {
+        if p.split != 0 {
             // Use Knuth's algorithm with range splitting to avoid floating-point
             // errors. Knuth's algorithm is: Ui is a sequence of uniform variates on
             // (0,1); return the number of variates required for product(Ui) <
@@ -772,16 +725,13 @@ impl poisson_distribution<u16> {
             //  n      = [3, 8, 13, 15, 16, 18, 19, 21, 22, 24, 25]
             //
             let mut n: u16 = 0;
-            let mut split = (*p).split;
+            let mut split = p.split;
             while split > 0 {
                 let mut r: f64 = 1.0;
                 loop {
-                    r *= generate_real_from_bits_generate_positive_tag_f64_include_zero(
-                        FastUniformBits::call(&raw mut (*this).fast_u64, g),
-                        0,
-                    ); // U(-1, 0)
+                    r *= generate_real_from_bits_generate_positive_tag_f64_include_zero(self.fast_u64.call(g), 0); // U(-1, 0)
                     n = n.wrapping_add(1);
-                    if !(r > (*p).emu) {
+                    if !(r > p.emu) {
                         break;
                     }
                 }
@@ -799,19 +749,16 @@ impl poisson_distribution<u16> {
         // P(floor(x) = k | u^2 < f(floor(x))/k), where
         // f(m) = lambda^m exp(-lambda)/ m!, for 0 <= m, and f(m) = 0 otherwise,
         // and k = max(f).
-        let a = (*p).mean + 0.5;
+        let a = p.mean + 0.5;
         loop {
-            let u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(
-                FastUniformBits::call(&raw mut (*this).fast_u64, g),
-                0,
-            ); // U(0, 1)
-            let v = generate_real_from_bits_generate_signed_tag(FastUniformBits::call(&raw mut (*this).fast_u64, g), 0); // U(-1, 1)
-            let x: f64 = rt::math::floor((*p).s * v / u + a);
+            let u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(self.fast_u64.call(g), 0); // U(0, 1)
+            let v = generate_real_from_bits_generate_signed_tag(self.fast_u64.call(g), 0); // U(-1, 1)
+            let x: f64 = rt::math::floor(p.s * v / u + a);
             if x < 0.0 {
                 // f(negative) = 0
                 continue;
             }
-            let rhs = x * (*p).lmu;
+            let rhs = x * p.lmu;
             // clang-format off
             let s: f64 = if x <= 1.0 {
                 0.0
@@ -821,10 +768,10 @@ impl poisson_distribution<u16> {
                 stirling_log_factorial(x)
             };
             // clang-format on
-            let lhs: f64 = 2.0 * log_with_f64(u) + (*p).log_k + s;
+            let lhs: f64 = 2.0 * log_with_f64(u) + p.log_k + s;
             if lhs < rhs {
                 // f(x)/k >= u^2
-                return if x > Self::max(this) as f64 { Self::max(this) } else { rt::f64_to_u16(x) };
+                return if x > self.max() as f64 { self.max() } else { rt::f64_to_u16(x) };
             }
         }
     }
@@ -836,7 +783,7 @@ impl<IntType: Copy> NewWithMean for poisson_distribution<IntType> {
 }
 
 pub trait Call<URBG, IntType>: Sized {
-    unsafe fn call(this: *mut Self, g: *mut URBG, p: *const poisson_distribution_param_type<IntType>) -> IntType;
+    unsafe fn call(&self, g: Ptr<URBG>, p: Ptr<poisson_distribution_param_type<IntType>>) -> IntType;
 }
 
 impl<IntType: Copy> poisson_distribution_param_type<IntType> {
@@ -873,14 +820,14 @@ impl<IntType: Copy> poisson_distribution_param_type<IntType> {
 
 impl poisson_distribution<i32> {
     pub unsafe fn call_with_param_type<URBG: Copy>(
-        this: *mut Self,
-        g: *mut URBG,
-        p: *const poisson_distribution_param_type<i32>,
+        &self,
+        g: Ptr<URBG>,
+        p: Ptr<poisson_distribution_param_type<i32>>,
     ) -> i32
     where
         FastUniformBits<usize>: Generate<URBG, usize>,
     {
-        if (*p).split != 0 {
+        if p.split != 0 {
             // Use Knuth's algorithm with range splitting to avoid floating-point
             // errors. Knuth's algorithm is: Ui is a sequence of uniform variates on
             // (0,1); return the number of variates required for product(Ui) <
@@ -895,16 +842,16 @@ impl poisson_distribution<i32> {
             //  n      = [3, 8, 13, 15, 16, 18, 19, 21, 22, 24, 25]
             //
             let mut n: i32 = 0;
-            let mut split = (*p).split;
+            let mut split = p.split;
             while split > 0 {
                 let mut r: f64 = 1.0;
                 loop {
                     r *= generate_real_from_bits_generate_positive_tag_f64_include_zero(
-                        FastUniformBits::<usize>::call::<URBG>(&raw mut (*this).fast_u64, g),
+                        self.fast_u64.call::<URBG>(g),
                         0,
                     ); // U(-1, 0)
                     n = n.wrapping_add(1);
-                    if !(r > (*p).emu) {
+                    if !(r > p.emu) {
                         break;
                     }
                 }
@@ -922,22 +869,16 @@ impl poisson_distribution<i32> {
         // P(floor(x) = k | u^2 < f(floor(x))/k), where
         // f(m) = lambda^m exp(-lambda)/ m!, for 0 <= m, and f(m) = 0 otherwise,
         // and k = max(f).
-        let a = (*p).mean + 0.5;
+        let a = p.mean + 0.5;
         loop {
-            let u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(
-                FastUniformBits::<usize>::call::<URBG>(&raw mut (*this).fast_u64, g),
-                0,
-            ); // U(0, 1)
-            let v = generate_real_from_bits_generate_signed_tag(
-                FastUniformBits::<usize>::call::<URBG>(&raw mut (*this).fast_u64, g),
-                0,
-            ); // U(-1, 1)
-            let x: f64 = rt::math::floor((*p).s * v / u + a);
+            let u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(self.fast_u64.call::<URBG>(g), 0); // U(0, 1)
+            let v = generate_real_from_bits_generate_signed_tag(self.fast_u64.call::<URBG>(g), 0); // U(-1, 1)
+            let x: f64 = rt::math::floor(p.s * v / u + a);
             if x < 0.0 {
                 // f(negative) = 0
                 continue;
             }
-            let rhs = x * (*p).lmu;
+            let rhs = x * p.lmu;
             // clang-format off
             let s: f64 = if x <= 1.0 {
                 0.0
@@ -947,14 +888,10 @@ impl poisson_distribution<i32> {
                 stirling_log_factorial(x)
             };
             // clang-format on
-            let lhs: f64 = 2.0 * log_with_f64(u) + (*p).log_k + s;
+            let lhs: f64 = 2.0 * log_with_f64(u) + p.log_k + s;
             if lhs < rhs {
                 // f(x)/k >= u^2
-                return if x > poisson_distribution::<i32>::max(this) as f64 {
-                    poisson_distribution::<i32>::max(this)
-                } else {
-                    rt::f64_to_i32(x)
-                };
+                return if x > self.max() as f64 { self.max() } else { rt::f64_to_i32(x) };
             }
         }
     }
@@ -962,8 +899,8 @@ impl poisson_distribution<i32> {
 
 impl Call<FuzzingMockStream, i8> for poisson_distribution<i8> {
     #[inline(always)]
-    unsafe fn call(this: *mut Self, g: *mut FuzzingMockStream, p: *const poisson_distribution_param_type<i8>) -> i8 {
-        poisson_distribution::<i8>::call_with_param_type(this, g, p)
+    unsafe fn call(&self, g: Ptr<FuzzingMockStream>, p: Ptr<poisson_distribution_param_type<i8>>) -> i8 {
+        poisson_distribution::<i8>::call_with_param_type(self, g, p)
     }
 }
 
@@ -972,16 +909,16 @@ where
     FastUniformBits<usize>: Generate<URBG, usize>,
 {
     #[inline(always)]
-    unsafe fn call(this: *mut Self, g: *mut URBG, p: *const poisson_distribution_param_type<i32>) -> i32 {
-        poisson_distribution::<i32>::call_with_param_type::<URBG>(this, g, p)
+    unsafe fn call(&self, g: Ptr<URBG>, p: Ptr<poisson_distribution_param_type<i32>>) -> i32 {
+        poisson_distribution::<i32>::call_with_param_type::<URBG>(self, g, p)
     }
 }
 
-rt::forward!(poisson_distribution<i64> as Call<FuzzingMockStream, i64>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const poisson_distribution_param_type<i64>) -> i64 = Self::call_with_param_type);
-rt::forward!(poisson_distribution<isize> as Call<FuzzingMockStream, isize>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const poisson_distribution_param_type<isize>) -> isize = Self::call_with_param_type);
-rt::forward!(poisson_distribution<i16> as Call<FuzzingMockStream, i16>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const poisson_distribution_param_type<i16>) -> i16 = Self::call_with_param_type);
-rt::forward!(poisson_distribution<u8> as Call<FuzzingMockStream, u8>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const poisson_distribution_param_type<u8>) -> u8 = Self::call_with_param_type);
-rt::forward!(poisson_distribution<u32> as Call<FuzzingMockStream, u32>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const poisson_distribution_param_type<u32>) -> u32 = Self::call_with_param_type);
-rt::forward!(poisson_distribution<u64> as Call<FuzzingMockStream, u64>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const poisson_distribution_param_type<u64>) -> u64 = Self::call_with_param_type);
-rt::forward!(poisson_distribution<usize> as Call<FuzzingMockStream, usize>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const poisson_distribution_param_type<usize>) -> usize = Self::call_with_param_type);
-rt::forward!(poisson_distribution<u16> as Call<FuzzingMockStream, u16>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const poisson_distribution_param_type<u16>) -> u16 = Self::call_with_param_type);
+rt::forward!(poisson_distribution<i64> as Call<FuzzingMockStream, i64>: call(&self, g: Ptr<FuzzingMockStream>, p: Ptr<poisson_distribution_param_type<i64>>) -> i64 = Self::call_with_param_type);
+rt::forward!(poisson_distribution<isize> as Call<FuzzingMockStream, isize>: call(&self, g: Ptr<FuzzingMockStream>, p: Ptr<poisson_distribution_param_type<isize>>) -> isize = Self::call_with_param_type);
+rt::forward!(poisson_distribution<i16> as Call<FuzzingMockStream, i16>: call(&self, g: Ptr<FuzzingMockStream>, p: Ptr<poisson_distribution_param_type<i16>>) -> i16 = Self::call_with_param_type);
+rt::forward!(poisson_distribution<u8> as Call<FuzzingMockStream, u8>: call(&self, g: Ptr<FuzzingMockStream>, p: Ptr<poisson_distribution_param_type<u8>>) -> u8 = Self::call_with_param_type);
+rt::forward!(poisson_distribution<u32> as Call<FuzzingMockStream, u32>: call(&self, g: Ptr<FuzzingMockStream>, p: Ptr<poisson_distribution_param_type<u32>>) -> u32 = Self::call_with_param_type);
+rt::forward!(poisson_distribution<u64> as Call<FuzzingMockStream, u64>: call(&self, g: Ptr<FuzzingMockStream>, p: Ptr<poisson_distribution_param_type<u64>>) -> u64 = Self::call_with_param_type);
+rt::forward!(poisson_distribution<usize> as Call<FuzzingMockStream, usize>: call(&self, g: Ptr<FuzzingMockStream>, p: Ptr<poisson_distribution_param_type<usize>>) -> usize = Self::call_with_param_type);
+rt::forward!(poisson_distribution<u16> as Call<FuzzingMockStream, u16>: call(&self, g: Ptr<FuzzingMockStream>, p: Ptr<poisson_distribution_param_type<u16>>) -> u16 = Self::call_with_param_type);

@@ -10,1390 +10,769 @@
 // From third_party/libc++/src/include/__functional/function.h, third_party/libc++/src/include/__functional/operations.h
 
 use std::marker::PhantomData;
-use std::ptr;
 use crate::experimental::redline::commands::minimize_command::{RunClosure, RunClosure_2, RunClosure_3, RunClosure_4};
-use crate::experimental::redline::commands::selftest_command::{RunCoverageCounterChecksClosure, RunSelftestClosure};
-use crate::experimental::redline::commands::selftest_selection::{
-    CheckAdaptiveWindowClosure, CheckAdaptiveWindowClosure_2, CheckAdaptiveWindowClosure_3, FakeComponent,
-};
+use crate::experimental::redline::commands::selftest_command::RunSelftestClosure;
+use crate::experimental::redline::commands::selftest_selection::FakeComponent;
 use crate::experimental::redline::commands::shell_command::{
     ShellReduceClosure, ShellReduceClosure_2, ShellReduceClosure_3, ShellReduceClosure_4,
 };
-use crate::experimental::redline::copies::lib::type_traits;
 use crate::experimental::redline::core_::program::Program;
 use crate::experimental::redline::core_::selection::PickRelatedClosure;
-use crate::experimental::redline::corpus::corpus::{CorpusPickClosure, PickPartnerClosure};
-use crate::experimental::redline::engine::fuzzer::{
-    CommitClosure, FuzzOneClosure, StartClosure, WorkerProcessCrashClosure, WorkerProcessCrashClosure_2,
-};
+use crate::experimental::redline::corpus::corpus::RarityStateEntry;
+use crate::experimental::redline::engine::fuzzer::{FuzzOneClosure, ProcessCrashClosure, StartClosure};
 use crate::experimental::redline::fast::ast::{Expression, Node, Statement};
-use crate::experimental::redline::fast::scope::{DumpClosure, Scope};
+use crate::experimental::redline::fast::scope::Scope;
 use crate::experimental::redline::generators::codegen::CodeGen;
 use crate::experimental::redline::generators::generator::{GenContext, Generator};
-use crate::experimental::redline::generators::generators::{
-    CreateDefaultClosure, GenJitOptimizeClosure, GenLazyDeoptClosure, GeneratorSetPickClosure,
-};
-use crate::experimental::redline::mutators::explore::FindProbeClosure;
 use crate::experimental::redline::mutators::mutator::Mutator;
-use crate::experimental::redline::mutators::mutators::{
-    CallMutatorMutateClosure, InputMutatorMutateClosure, MutateAccessorClosure, MutatorSetPickClosure,
-    OperationMutatorMutateClosure, PickGeneratorClosure, RemoveElementClosure, SpliceMutatorMutateClosure,
-};
-use crate::experimental::redline::mutators::probing::ProbingMutatorMutateClosure;
+use crate::experimental::redline::mutators::mutators::PickGeneratorClosure;
 use crate::lib::functional;
 use crate::lib::functional::{
     __is_null, __policy, __policy_func, __policy_func_16, __policy_func_19, __policy_func_99, __policy_storage,
-    __throw_bad_function_call_2, equal_to, function_2, function_3,
+    equal_to, function_2, function_3, less,
 };
 use crate::lib::memory::allocator;
 use crate::lib::string::string;
 use crate::lib::string_view::{eq, string_view};
-use crate::lib::type_traits::{
-    __invoke_r, __invoke_r_ref_2, __invoke_r_vector, __invoke_r_void, __invoke_r_void_4, false_type,
-};
+use crate::lib::type_traits::false_type;
 use crate::lib::vector::vector;
+use rt::{Place as _, Ptr, Text as _};
 
 pub static CREATE_POLICY_RUN_CLOSURE_2: rt::Const<__policy> = rt::Const::new(__policy {
     __clone: Some(__policy::__large_clone_c_run_closure_2),
     __destroy: Some(__policy::__large_destroy_c_run_closure_2),
     __is_null: false,
-    __type_info: ptr::null(),
+    __type_info: Ptr::null(),
 });
 
 pub static CREATE_POLICY_PICK_RELATED_CLOSURE: rt::Const<__policy> = rt::Const::new(__policy {
     __clone: Some(__policy::__large_clone_c_pick_related_closure),
     __destroy: Some(__policy::__large_destroy_c_pick_related_closure_3),
     __is_null: false,
-    __type_info: ptr::null(),
+    __type_info: Ptr::null(),
 });
 
 pub static CREATE_POLICY_RUN_CLOSURE_3: rt::Const<__policy> = rt::Const::new(__policy {
     __clone: Some(__policy::__large_clone_c_run_closure),
     __destroy: Some(__policy::__large_destroy_c_run_closure),
     __is_null: false,
-    __type_info: ptr::null(),
-});
-
-pub static CREATE_POLICY_COMMIT_CLOSURE: rt::Const<__policy> = rt::Const::new(__policy {
-    __clone: Some(__policy::__large_clone_c_commit_closure),
-    __destroy: Some(__policy::__large_destroy_c_commit_closure),
-    __is_null: false,
-    __type_info: ptr::null(),
-});
-
-pub static CREATE_POLICY_GEN_JIT_OPTIMIZE_CLOSURE: rt::Const<__policy> = rt::Const::new(__policy {
-    __clone: Some(__policy::__large_clone_c_gen_jit_optimize_closure),
-    __destroy: Some(__policy::__large_destroy_c_gen_jit_optimize_closure),
-    __is_null: false,
-    __type_info: ptr::null(),
-});
-
-pub static CREATE_POLICY_MUTATE_CLOSURE: rt::Const<__policy> = rt::Const::new(__policy {
-    __clone: Some(__policy::__large_clone_c_mutate_closure),
-    __destroy: Some(__policy::__large_destroy_c_mutate_closure),
-    __is_null: false,
-    __type_info: ptr::null(),
+    __type_info: Ptr::null(),
 });
 
 pub static CREATE_POLICY_REDUCE_CLOSURE_3: rt::Const<__policy> = rt::Const::new(__policy {
     __clone: Some(__policy::__large_clone_c_reduce_closure_2),
     __destroy: Some(__policy::__large_destroy_c_reduce_closure_2),
     __is_null: false,
-    __type_info: ptr::null(),
-});
-
-pub static CREATE_POLICY_PROCESS_CRASH_CLOSURE: rt::Const<__policy> = rt::Const::new(__policy {
-    __clone: Some(__policy::__large_clone_c_process_crash_closure),
-    __destroy: Some(__policy::__large_destroy_c_process_crash_closure),
-    __is_null: false,
-    __type_info: ptr::null(),
+    __type_info: Ptr::null(),
 });
 
 pub static CREATE_POLICY_PICK_RELATED_CLOSURE_3: rt::Const<__policy> = rt::Const::new(__policy {
     __clone: Some(__policy::__large_clone_c_pick_related_closure_2),
     __destroy: Some(__policy::__large_destroy_c_pick_related_closure_4),
     __is_null: false,
-    __type_info: ptr::null(),
+    __type_info: Ptr::null(),
 });
 
 pub static CREATE_POLICY_REDUCE_CLOSURE: rt::Const<__policy> = rt::Const::new(__policy {
     __clone: Some(__policy::__large_clone_c_reduce_closure_3),
     __destroy: Some(__policy::__large_destroy_c_reduce_closure_3),
     __is_null: false,
-    __type_info: ptr::null(),
+    __type_info: Ptr::null(),
 });
 
 pub static CREATE_POLICY_PICK_RELATED_CLOSURE_2: rt::Const<__policy> = rt::Const::new(__policy {
     __clone: Some(__policy::__large_clone_c_pick_related_closure_3),
     __destroy: Some(__policy::__large_destroy_c_pick_related_closure_2),
     __is_null: false,
-    __type_info: ptr::null(),
+    __type_info: Ptr::null(),
 });
 
 pub static CREATE_POLICY_PICK_RELATED_CLOSURE_4: rt::Const<__policy> = rt::Const::new(__policy {
     __clone: Some(__policy::__large_clone_c_pick_related_closure_4),
     __destroy: Some(__policy::__large_destroy_c_pick_related_closure),
     __is_null: false,
-    __type_info: ptr::null(),
+    __type_info: Ptr::null(),
 });
 
 pub static CREATE_POLICY_FUZZ_ONE_CLOSURE: rt::Const<__policy> = rt::Const::new(__policy {
     __clone: Some(__policy::__large_clone_c_fuzz_one_closure),
     __destroy: Some(__policy::__large_destroy_c_fuzz_one_closure),
     __is_null: false,
-    __type_info: ptr::null(),
+    __type_info: Ptr::null(),
 });
 
 pub static CREATE_POLICY_REDUCE_CLOSURE_2: rt::Const<__policy> = rt::Const::new(__policy {
     __clone: Some(__policy::__large_clone_c_reduce_closure),
     __destroy: Some(__policy::__large_destroy_c_reduce_closure),
     __is_null: false,
-    __type_info: ptr::null(),
+    __type_info: Ptr::null(),
 });
 
 pub static CREATE_POLICY_RUN_CLOSURE: rt::Const<__policy> = rt::Const::new(__policy {
     __clone: Some(__policy::__large_clone_c_run_closure_3),
     __destroy: Some(__policy::__large_destroy_c_run_closure_3),
     __is_null: false,
-    __type_info: ptr::null(),
+    __type_info: Ptr::null(),
 });
 
 impl __policy {
     pub unsafe extern "C" fn __large_clone_c_run_closure(p0: *const rt::c_void) -> *mut rt::c_void {
-        Self::__large_clone::<RunClosure_2>(p0)
+        Self::__large_clone::<RunClosure_2>(Ptr::new(p0)).raw()
     }
 
     pub unsafe extern "C" fn __large_clone_c_run_closure_2(p0: *const rt::c_void) -> *mut rt::c_void {
-        Self::__large_clone_3::<RunClosure>(p0)
+        Self::__large_clone_3::<RunClosure>(Ptr::new(p0)).raw()
     }
 
     pub unsafe extern "C" fn __large_clone_c_run_closure_3(p0: *const rt::c_void) -> *mut rt::c_void {
-        Self::__large_clone::<RunClosure_3>(p0)
+        Self::__large_clone::<RunClosure_3>(Ptr::new(p0)).raw()
     }
 
     pub unsafe extern "C" fn __large_clone_c_reduce_closure(p0: *const rt::c_void) -> *mut rt::c_void {
-        Self::__large_clone_3::<ShellReduceClosure>(p0)
+        Self::__large_clone_3::<ShellReduceClosure>(Ptr::new(p0)).raw()
     }
 
     pub unsafe extern "C" fn __large_clone_c_reduce_closure_2(p0: *const rt::c_void) -> *mut rt::c_void {
-        Self::__large_clone_3::<ShellReduceClosure_2>(p0)
+        Self::__large_clone_3::<ShellReduceClosure_2>(Ptr::new(p0)).raw()
     }
 
     pub unsafe extern "C" fn __large_clone_c_reduce_closure_3(p0: *const rt::c_void) -> *mut rt::c_void {
-        Self::__large_clone::<ShellReduceClosure_3>(p0)
+        Self::__large_clone::<ShellReduceClosure_3>(Ptr::new(p0)).raw()
     }
 
     pub unsafe extern "C" fn __large_clone_c_pick_related_closure_2(p0: *const rt::c_void) -> *mut rt::c_void {
-        Self::__large_clone::<PickRelatedClosure<Generator>>(p0)
+        Self::__large_clone::<PickRelatedClosure<Generator>>(Ptr::new(p0)).raw()
     }
 
     pub unsafe extern "C" fn __large_clone_c_pick_related_closure_4(p0: *const rt::c_void) -> *mut rt::c_void {
-        Self::__large_clone::<PickRelatedClosure<FakeComponent>>(p0)
+        Self::__large_clone::<PickRelatedClosure<FakeComponent>>(Ptr::new(p0)).raw()
     }
 
     pub unsafe extern "C" fn __large_clone_c_pick_related_closure_3(p0: *const rt::c_void) -> *mut rt::c_void {
-        Self::__large_clone::<PickRelatedClosure<Mutator>>(p0)
+        Self::__large_clone::<PickRelatedClosure<Mutator>>(Ptr::new(p0)).raw()
     }
 
     pub unsafe extern "C" fn __large_clone_c_pick_related_closure(p0: *const rt::c_void) -> *mut rt::c_void {
-        Self::__large_clone::<PickRelatedClosure<Program, *const Program>>(p0)
-    }
-
-    pub unsafe extern "C" fn __large_clone_c_commit_closure(p0: *const rt::c_void) -> *mut rt::c_void {
-        Self::__large_clone::<CommitClosure>(p0)
-    }
-
-    pub unsafe extern "C" fn __large_clone_c_process_crash_closure(p0: *const rt::c_void) -> *mut rt::c_void {
-        Self::__large_clone::<WorkerProcessCrashClosure>(p0)
+        Self::__large_clone::<PickRelatedClosure<Program>>(Ptr::new(p0)).raw()
     }
 
     pub unsafe extern "C" fn __large_clone_c_fuzz_one_closure(p0: *const rt::c_void) -> *mut rt::c_void {
-        Self::__large_clone::<FuzzOneClosure>(p0)
-    }
-
-    pub unsafe extern "C" fn __large_clone_c_gen_jit_optimize_closure(p0: *const rt::c_void) -> *mut rt::c_void {
-        Self::__large_clone::<GenJitOptimizeClosure>(p0)
-    }
-
-    pub unsafe extern "C" fn __large_clone_c_mutate_closure(p0: *const rt::c_void) -> *mut rt::c_void {
-        Self::__large_clone::<InputMutatorMutateClosure>(p0)
+        Self::__large_clone::<FuzzOneClosure>(Ptr::new(p0)).raw()
     }
 
     pub unsafe extern "C" fn __large_destroy_c_run_closure(p0: *mut rt::c_void) {
-        Self::__large_destroy::<RunClosure_2>(p0)
+        Self::__large_destroy::<RunClosure_2>(Ptr::new(p0))
+    }
+
+    #[inline]
+    pub unsafe fn __large_destroy_run_closure(__s: Ptr<rt::c_void>) {
+        if !__s.cast::<RunClosure>().is_null() {
+            __s.cast::<RunClosure>().destroy();
+            rt::operator_delete(__s);
+        }
     }
 
     pub unsafe extern "C" fn __large_destroy_c_run_closure_2(p0: *mut rt::c_void) {
-        Self::__large_destroy_2::<RunClosure>(p0)
+        Self::__large_destroy_run_closure(Ptr::new(p0))
     }
 
     pub unsafe extern "C" fn __large_destroy_c_run_closure_3(p0: *mut rt::c_void) {
-        Self::__large_destroy::<RunClosure_3>(p0)
+        Self::__large_destroy::<RunClosure_3>(Ptr::new(p0))
+    }
+
+    #[inline]
+    pub unsafe fn __large_destroy_reduce_closure(__s: Ptr<rt::c_void>) {
+        if !__s.cast::<ShellReduceClosure>().is_null() {
+            __s.cast::<ShellReduceClosure>().destroy();
+            rt::operator_delete(__s);
+        }
     }
 
     pub unsafe extern "C" fn __large_destroy_c_reduce_closure(p0: *mut rt::c_void) {
-        Self::__large_destroy_2::<ShellReduceClosure>(p0)
+        Self::__large_destroy_reduce_closure(Ptr::new(p0))
+    }
+
+    #[inline]
+    pub unsafe fn __large_destroy_reduce_closure_2(__s: Ptr<rt::c_void>) {
+        if !__s.cast::<ShellReduceClosure_2>().is_null() {
+            __s.cast::<ShellReduceClosure_2>().destroy();
+            rt::operator_delete(__s);
+        }
     }
 
     pub unsafe extern "C" fn __large_destroy_c_reduce_closure_2(p0: *mut rt::c_void) {
-        Self::__large_destroy_2::<ShellReduceClosure_2>(p0)
+        Self::__large_destroy_reduce_closure_2(Ptr::new(p0))
     }
 
     pub unsafe extern "C" fn __large_destroy_c_reduce_closure_3(p0: *mut rt::c_void) {
-        Self::__large_destroy::<ShellReduceClosure_3>(p0)
+        Self::__large_destroy::<ShellReduceClosure_3>(Ptr::new(p0))
     }
 
     pub unsafe extern "C" fn __large_destroy_c_pick_related_closure_2(p0: *mut rt::c_void) {
-        Self::__large_destroy::<PickRelatedClosure<Mutator>>(p0)
+        Self::__large_destroy::<PickRelatedClosure<Mutator>>(Ptr::new(p0))
     }
 
     pub unsafe extern "C" fn __large_destroy_c_pick_related_closure(p0: *mut rt::c_void) {
-        Self::__large_destroy::<PickRelatedClosure<FakeComponent>>(p0)
+        Self::__large_destroy::<PickRelatedClosure<FakeComponent>>(Ptr::new(p0))
     }
 
     pub unsafe extern "C" fn __large_destroy_c_pick_related_closure_4(p0: *mut rt::c_void) {
-        Self::__large_destroy::<PickRelatedClosure<Generator>>(p0)
+        Self::__large_destroy::<PickRelatedClosure<Generator>>(Ptr::new(p0))
     }
 
     pub unsafe extern "C" fn __large_destroy_c_pick_related_closure_3(p0: *mut rt::c_void) {
-        Self::__large_destroy::<PickRelatedClosure<Program, *const Program>>(p0)
-    }
-
-    pub unsafe extern "C" fn __large_destroy_c_commit_closure(p0: *mut rt::c_void) {
-        Self::__large_destroy::<CommitClosure>(p0)
-    }
-
-    pub unsafe extern "C" fn __large_destroy_c_process_crash_closure(p0: *mut rt::c_void) {
-        Self::__large_destroy::<WorkerProcessCrashClosure>(p0)
+        Self::__large_destroy::<PickRelatedClosure<Program>>(Ptr::new(p0))
     }
 
     pub unsafe extern "C" fn __large_destroy_c_fuzz_one_closure(p0: *mut rt::c_void) {
-        Self::__large_destroy::<FuzzOneClosure>(p0)
-    }
-
-    pub unsafe extern "C" fn __large_destroy_c_gen_jit_optimize_closure(p0: *mut rt::c_void) {
-        Self::__large_destroy::<GenJitOptimizeClosure>(p0)
-    }
-
-    pub unsafe extern "C" fn __large_destroy_c_mutate_closure(p0: *mut rt::c_void) {
-        Self::__large_destroy::<InputMutatorMutateClosure>(p0)
+        Self::__large_destroy::<FuzzOneClosure>(Ptr::new(p0))
     }
 }
 
 impl __policy_func<unsafe fn(*const __policy_storage) -> bool> {
-    #[inline]
-    pub unsafe fn __empty_func(p1: *const __policy_storage) -> bool { __throw_bad_function_call_2() }
+    pub unsafe fn __empty_func_plain(p0: *const __policy_storage) -> bool { Self::__empty_func_2(Ptr::new(p0)) }
 
-    #[inline]
-    pub unsafe fn __call_func_process_crash_closure(__buf: *const __policy_storage) -> bool {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut WorkerProcessCrashClosure_2;
-        __invoke_r::<_, _, WorkerProcessCrashClosure_2>(func)
+    pub unsafe fn __call_func_plain_process_crash_closure(p0: *const __policy_storage) -> bool {
+        Self::__call_func_3::<ProcessCrashClosure>(Ptr::new(p0))
     }
 
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
             __buf: rt::room!(__policy_storage),
-            __func: Some(Self::__empty_func),
+            __func: Some(Self::__empty_func_plain),
             __policy: __policy::__create_empty_2(),
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_process_crash_closure(this: *mut Self, __f: *mut WorkerProcessCrashClosure_2) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const WorkerProcessCrashClosure_2>(__f) {
+    pub unsafe fn construct_from_process_crash_closure(&self, __f: Ptr<ProcessCrashClosure>) {
+        self.m().__policy = __policy::__create_empty_2();
+        if __is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_process_crash_closure);
-        (*this).__policy = __policy::__create::<WorkerProcessCrashClosure_2>();
+        self.m().__func = Some(Self::__call_func_plain_process_crash_closure);
+        self.m().__policy = __policy::__create::<ProcessCrashClosure>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut WorkerProcessCrashClosure_2, *__f);
+            rt::new_at(self.__buf.__small.p().cast::<ProcessCrashClosure>(), *__f);
         } else {
-            *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<WorkerProcessCrashClosure_2>()) as *mut WorkerProcessCrashClosure_2,
-                *__f,
-            ) as *mut rt::c_void;
+            *self.__buf.__large().m() =
+                rt::new_at(rt::operator_new(size_of::<ProcessCrashClosure>()).cast::<ProcessCrashClosure>(), *__f)
+                    .cast();
         }
     }
 }
 
 impl __policy_func<unsafe fn(*const __policy_storage, *const string) -> bool> {
-    #[inline]
-    pub unsafe fn __empty_func_string(p1: *const __policy_storage, p2: *const string) -> bool {
-        __throw_bad_function_call_2()
+    pub unsafe fn __empty_func_plain_string(p0: *const __policy_storage, p1: *const string) -> bool {
+        Self::__empty_func_3::<Ptr<string>>(Ptr::new(p0), Ptr::new(p1))
     }
 
-    #[inline]
-    pub unsafe fn __call_func_run_closure(__buf: *const __policy_storage, __args: *const string) -> bool {
-        let func = *(*__buf).__large() as *mut RunClosure_2;
-        __invoke_r_ref_2::<_, *const string, _, _, _, 0>(func, __args)
+    pub unsafe fn __call_func_plain_run_closure_string(p0: *const __policy_storage, p1: *const string) -> bool {
+        Self::__call_func_with_arg_4::<RunClosure_2, Ptr<string>>(Ptr::new(p0), Ptr::new(p1))
     }
 
-    #[inline]
-    pub unsafe fn __call_func_run_closure_2(__buf: *const __policy_storage, __args: *const string) -> bool {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut RunClosure_4;
-        __invoke_r_ref_2::<_, *const string, _, _, _, 0>(func, __args)
+    pub unsafe fn __call_func_plain_run_closure_string_2(p0: *const __policy_storage, p1: *const string) -> bool {
+        Self::__call_func_with_arg_3::<RunClosure_4, Ptr<string>, bool, Ptr<string>, 0>(Ptr::new(p0), Ptr::new(p1))
     }
 
-    #[inline]
-    pub unsafe fn __call_func_run_closure_3(__buf: *const __policy_storage, __args: *const string) -> bool {
-        let func = *(*__buf).__large() as *mut RunClosure;
-        __invoke_r_ref_2::<_, *const string, _, _, _, 0>(func, __args)
+    pub unsafe fn __call_func_plain_run_closure_string_3(p0: *const __policy_storage, p1: *const string) -> bool {
+        Self::__call_func_with_arg_4::<RunClosure, Ptr<string>>(Ptr::new(p0), Ptr::new(p1))
     }
 
-    #[inline]
-    pub unsafe fn __call_func_run_closure_4(__buf: *const __policy_storage, __args: *const string) -> bool {
-        let func = *(*__buf).__large() as *mut RunClosure_3;
-        __invoke_r_ref_2::<_, *const string, _, _, _, 0>(func, __args)
+    pub unsafe fn __call_func_plain_run_closure_string_4(p0: *const __policy_storage, p1: *const string) -> bool {
+        Self::__call_func_with_arg_4::<RunClosure_3, Ptr<string>>(Ptr::new(p0), Ptr::new(p1))
     }
 
-    #[inline]
-    pub unsafe fn __call_func_run_coverage_counter_checks_closure(
-        __buf: *const __policy_storage,
-        __args: *const string,
-    ) -> bool {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut RunCoverageCounterChecksClosure;
-        __invoke_r_ref_2::<_, *const string, _, _, _, 0>(func, __args)
+    pub unsafe fn __call_func_plain_reduce_closure(p0: *const __policy_storage, p1: *const string) -> bool {
+        Self::__call_func_with_arg_4::<ShellReduceClosure, Ptr<string>>(Ptr::new(p0), Ptr::new(p1))
     }
 
-    #[inline]
-    pub unsafe fn __call_func_reduce_closure(__buf: *const __policy_storage, __args: *const string) -> bool {
-        let func = *(*__buf).__large() as *mut ShellReduceClosure;
-        __invoke_r_ref_2::<_, *const string, _, _, _, 0>(func, __args)
+    pub unsafe fn __call_func_plain_reduce_closure_2(p0: *const __policy_storage, p1: *const string) -> bool {
+        Self::__call_func_with_arg_4::<ShellReduceClosure_2, Ptr<string>>(Ptr::new(p0), Ptr::new(p1))
     }
 
-    #[inline]
-    pub unsafe fn __call_func_reduce_closure_2(__buf: *const __policy_storage, __args: *const string) -> bool {
-        let func = *(*__buf).__large() as *mut ShellReduceClosure_2;
-        __invoke_r_ref_2::<_, *const string, _, _, _, 0>(func, __args)
+    pub unsafe fn __call_func_plain_reduce_closure_3(p0: *const __policy_storage, p1: *const string) -> bool {
+        Self::__call_func_with_arg_3::<ShellReduceClosure_4, Ptr<string>, bool, Ptr<string>, 0>(
+            Ptr::new(p0),
+            Ptr::new(p1),
+        )
     }
 
-    #[inline]
-    pub unsafe fn __call_func_reduce_closure_3(__buf: *const __policy_storage, __args: *const string) -> bool {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut ShellReduceClosure_4;
-        __invoke_r_ref_2::<_, *const string, _, _, _, 0>(func, __args)
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_reduce_closure_4(__buf: *const __policy_storage, __args: *const string) -> bool {
-        let func = *(*__buf).__large() as *mut ShellReduceClosure_3;
-        __invoke_r_ref_2::<_, *const string, _, _, _, 0>(func, __args)
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_commit_closure(__buf: *const __policy_storage, __args: *const string) -> bool {
-        let func = *(*__buf).__large() as *mut CommitClosure;
-        __invoke_r_ref_2::<_, *const string, _, _, _, 0>(func, __args)
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_process_crash_closure_string(
-        __buf: *const __policy_storage,
-        __args: *const string,
-    ) -> bool {
-        let func = *(*__buf).__large() as *mut WorkerProcessCrashClosure;
-        __invoke_r_ref_2::<_, *const string, _, _, _, 0>(func, __args)
+    pub unsafe fn __call_func_plain_reduce_closure_4(p0: *const __policy_storage, p1: *const string) -> bool {
+        Self::__call_func_with_arg_4::<ShellReduceClosure_3, Ptr<string>>(Ptr::new(p0), Ptr::new(p1))
     }
 
     #[inline]
     pub unsafe fn new_3() -> Self {
         Self {
             __buf: rt::room!(__policy_storage),
-            __func: Some(Self::__empty_func_string),
+            __func: Some(Self::__empty_func_plain_string),
             __policy: __policy::__create_empty_2(),
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_run_closure(this: *mut Self, __f: *mut RunClosure_2) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const RunClosure_2>(__f) {
+    pub unsafe fn construct_from_run_closure(&self, __f: Ptr<RunClosure_2>) {
+        self.m().__policy = __policy::__create_empty_2();
+        if __is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_run_closure);
-        (*this).__policy = __policy::__create::<RunClosure_2>();
+        self.m().__func = Some(Self::__call_func_plain_run_closure_string);
+        self.m().__policy = __policy::__create::<RunClosure_2>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut RunClosure_2, *__f);
+            rt::new_at(self.__buf.__small.p().cast::<RunClosure_2>(), *__f);
         } else {
-            *(*this).__buf.__large() =
-                rt::new_at(rt::operator_new(size_of::<RunClosure_2>()) as *mut RunClosure_2, *__f) as *mut rt::c_void;
+            *self.__buf.__large().m() =
+                rt::new_at(rt::operator_new(size_of::<RunClosure_2>()).cast::<RunClosure_2>(), *__f).cast();
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_run_closure_2(this: *mut Self, __f: *mut RunClosure_4) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const RunClosure_4>(__f) {
+    pub unsafe fn construct_from_run_closure_2(&self, __f: Ptr<RunClosure_4>) {
+        self.m().__policy = __policy::__create_empty_2();
+        if __is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_run_closure_2);
-        (*this).__policy = __policy::__create::<RunClosure_4>();
+        self.m().__func = Some(Self::__call_func_plain_run_closure_string_2);
+        self.m().__policy = __policy::__create::<RunClosure_4>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut RunClosure_4, *__f);
+            rt::new_at(self.__buf.__small.p().cast::<RunClosure_4>(), *__f);
         } else {
-            *(*this).__buf.__large() =
-                rt::new_at(rt::operator_new(size_of::<RunClosure_4>()) as *mut RunClosure_4, *__f) as *mut rt::c_void;
+            *self.__buf.__large().m() =
+                rt::new_at(rt::operator_new(size_of::<RunClosure_4>()).cast::<RunClosure_4>(), *__f).cast();
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_run_closure_3(this: *mut Self, __f: *mut RunClosure) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const RunClosure>(__f) {
+    pub unsafe fn construct_from_run_closure_3(&self, __f: Ptr<RunClosure>) {
+        self.m().__policy = __policy::__create_empty_2();
+        if __is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_run_closure_3);
-        (*this).__policy = __policy::__create::<RunClosure>();
+        self.m().__func = Some(Self::__call_func_plain_run_closure_string_3);
+        self.m().__policy = __policy::__create::<RunClosure>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut RunClosure, RunClosure::new_move(__f));
+            rt::new_at(self.__buf.__small.p().cast::<RunClosure>(), RunClosure::new_move(__f));
         } else {
-            *(*this).__buf.__large() =
-                rt::new_at(rt::operator_new(size_of::<RunClosure>()) as *mut RunClosure, RunClosure::new_move(__f))
-                    as *mut rt::c_void;
+            *self.__buf.__large().m() =
+                rt::new_at(rt::operator_new(size_of::<RunClosure>()).cast::<RunClosure>(), RunClosure::new_move(__f))
+                    .cast();
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_run_closure_4(this: *mut Self, __f: *mut RunClosure_3) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const RunClosure_3>(__f) {
+    pub unsafe fn construct_from_run_closure_4(&self, __f: Ptr<RunClosure_3>) {
+        self.m().__policy = __policy::__create_empty_2();
+        if __is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_run_closure_4);
-        (*this).__policy = __policy::__create::<RunClosure_3>();
+        self.m().__func = Some(Self::__call_func_plain_run_closure_string_4);
+        self.m().__policy = __policy::__create::<RunClosure_3>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut RunClosure_3, *__f);
+            rt::new_at(self.__buf.__small.p().cast::<RunClosure_3>(), *__f);
         } else {
-            *(*this).__buf.__large() =
-                rt::new_at(rt::operator_new(size_of::<RunClosure_3>()) as *mut RunClosure_3, *__f) as *mut rt::c_void;
+            *self.__buf.__large().m() =
+                rt::new_at(rt::operator_new(size_of::<RunClosure_3>()).cast::<RunClosure_3>(), *__f).cast();
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_run_coverage_counter_checks_closure(
-        this: *mut Self,
-        __f: *mut RunCoverageCounterChecksClosure,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const RunCoverageCounterChecksClosure>(__f) {
+    pub unsafe fn construct_from_reduce_closure(&self, __f: Ptr<ShellReduceClosure>) {
+        self.m().__policy = __policy::__create_empty_2();
+        if __is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_run_coverage_counter_checks_closure);
-        (*this).__policy = __policy::__create::<RunCoverageCounterChecksClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut RunCoverageCounterChecksClosure;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<RunCoverageCounterChecksClosure>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_reduce_closure(this: *mut Self, __f: *mut ShellReduceClosure) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const ShellReduceClosure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_reduce_closure);
-        (*this).__policy = __policy::__create::<ShellReduceClosure>();
+        self.m().__func = Some(Self::__call_func_plain_reduce_closure);
+        self.m().__policy = __policy::__create::<ShellReduceClosure>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut ShellReduceClosure, ShellReduceClosure::new_move(__f));
+            rt::new_at(self.__buf.__small.p().cast::<ShellReduceClosure>(), ShellReduceClosure::new_move(__f));
         } else {
-            *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<ShellReduceClosure>()) as *mut ShellReduceClosure,
+            *self.__buf.__large().m() = rt::new_at(
+                rt::operator_new(size_of::<ShellReduceClosure>()).cast::<ShellReduceClosure>(),
                 ShellReduceClosure::new_move(__f),
-            ) as *mut rt::c_void;
+            )
+            .cast();
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_reduce_closure_2(this: *mut Self, __f: *mut ShellReduceClosure_2) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const ShellReduceClosure_2>(__f) {
+    pub unsafe fn construct_from_reduce_closure_2(&self, __f: Ptr<ShellReduceClosure_2>) {
+        self.m().__policy = __policy::__create_empty_2();
+        if __is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_reduce_closure_2);
-        (*this).__policy = __policy::__create::<ShellReduceClosure_2>();
+        self.m().__func = Some(Self::__call_func_plain_reduce_closure_2);
+        self.m().__policy = __policy::__create::<ShellReduceClosure_2>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
-            rt::new_at(
-                &raw mut (*this).__buf.__small as *mut ShellReduceClosure_2,
-                ShellReduceClosure_2::new_move(__f),
-            );
+            rt::new_at(self.__buf.__small.p().cast::<ShellReduceClosure_2>(), ShellReduceClosure_2::new_move(__f));
         } else {
-            *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<ShellReduceClosure_2>()) as *mut ShellReduceClosure_2,
+            *self.__buf.__large().m() = rt::new_at(
+                rt::operator_new(size_of::<ShellReduceClosure_2>()).cast::<ShellReduceClosure_2>(),
                 ShellReduceClosure_2::new_move(__f),
-            ) as *mut rt::c_void;
+            )
+            .cast();
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_reduce_closure_3(this: *mut Self, __f: *mut ShellReduceClosure_4) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const ShellReduceClosure_4>(__f) {
+    pub unsafe fn construct_from_reduce_closure_3(&self, __f: Ptr<ShellReduceClosure_4>) {
+        self.m().__policy = __policy::__create_empty_2();
+        if __is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_reduce_closure_3);
-        (*this).__policy = __policy::__create::<ShellReduceClosure_4>();
+        self.m().__func = Some(Self::__call_func_plain_reduce_closure_3);
+        self.m().__policy = __policy::__create::<ShellReduceClosure_4>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut ShellReduceClosure_4, *__f);
+            rt::new_at(self.__buf.__small.p().cast::<ShellReduceClosure_4>(), *__f);
         } else {
-            *(*this).__buf.__large() =
-                rt::new_at(rt::operator_new(size_of::<ShellReduceClosure_4>()) as *mut ShellReduceClosure_4, *__f)
-                    as *mut rt::c_void;
+            *self.__buf.__large().m() =
+                rt::new_at(rt::operator_new(size_of::<ShellReduceClosure_4>()).cast::<ShellReduceClosure_4>(), *__f)
+                    .cast();
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_reduce_closure_4(this: *mut Self, __f: *mut ShellReduceClosure_3) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const ShellReduceClosure_3>(__f) {
+    pub unsafe fn construct_from_reduce_closure_4(&self, __f: Ptr<ShellReduceClosure_3>) {
+        self.m().__policy = __policy::__create_empty_2();
+        if __is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_reduce_closure_4);
-        (*this).__policy = __policy::__create::<ShellReduceClosure_3>();
+        self.m().__func = Some(Self::__call_func_plain_reduce_closure_4);
+        self.m().__policy = __policy::__create::<ShellReduceClosure_3>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut ShellReduceClosure_3, *__f);
+            rt::new_at(self.__buf.__small.p().cast::<ShellReduceClosure_3>(), *__f);
         } else {
-            *(*this).__buf.__large() =
-                rt::new_at(rt::operator_new(size_of::<ShellReduceClosure_3>()) as *mut ShellReduceClosure_3, *__f)
-                    as *mut rt::c_void;
+            *self.__buf.__large().m() =
+                rt::new_at(rt::operator_new(size_of::<ShellReduceClosure_3>()).cast::<ShellReduceClosure_3>(), *__f)
+                    .cast();
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_commit_closure(this: *mut Self, __f: *mut CommitClosure) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const CommitClosure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_commit_closure);
-        (*this).__policy = __policy::__create::<CommitClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut CommitClosure, *__f);
-        } else {
-            *(*this).__buf.__large() =
-                rt::new_at(rt::operator_new(size_of::<CommitClosure>()) as *mut CommitClosure, *__f) as *mut rt::c_void;
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_process_crash_closure_2(this: *mut Self, __f: *mut WorkerProcessCrashClosure) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const WorkerProcessCrashClosure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_process_crash_closure_string);
-        (*this).__policy = __policy::__create::<WorkerProcessCrashClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut WorkerProcessCrashClosure, *__f);
-        } else {
-            *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<WorkerProcessCrashClosure>()) as *mut WorkerProcessCrashClosure,
-                *__f,
-            ) as *mut rt::c_void;
-        }
-    }
-
-    #[inline]
-    pub unsafe fn destroy_7(this: *mut Self) {
-        if (*(*this).__policy).__destroy.is_some() {
-            rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
+    pub unsafe fn destroy_7(&self) {
+        if self.__policy.__destroy.is_some() {
+            rt::known(self.__policy.__destroy)((*self.__buf.__large()).raw());
         }
     }
 }
 
 impl __policy_func<unsafe fn(*const __policy_storage, *const FakeComponent) -> bool> {
-    #[inline]
-    pub unsafe fn __call_func_check_adaptive_window_closure_fake_component(
-        __buf: *const __policy_storage,
-        __args: *const FakeComponent,
+    pub unsafe fn __call_func_plain_pick_related_closure_fake_component(
+        p0: *const __policy_storage,
+        p1: *const FakeComponent,
     ) -> bool {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CheckAdaptiveWindowClosure_2;
-        __invoke_r_ref_2::<_, *const FakeComponent, _, _, _, 0>(func, __args)
+        Self::__call_func_with_arg_4::<PickRelatedClosure<FakeComponent>, Ptr<FakeComponent>>(
+            Ptr::new(p0),
+            Ptr::new(p1),
+        )
     }
 
     #[inline]
-    pub unsafe fn __call_func_check_adaptive_window_closure_fake_component_2(
-        __buf: *const __policy_storage,
-        __args: *const FakeComponent,
-    ) -> bool {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CheckAdaptiveWindowClosure_3;
-        __invoke_r_ref_2::<_, *const FakeComponent, _, _, _, 0>(func, __args)
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_pick_related_closure_fake_component(
-        __buf: *const __policy_storage,
-        __args: *const FakeComponent,
-    ) -> bool {
-        let func = *(*__buf).__large() as *mut PickRelatedClosure<FakeComponent>;
-        __invoke_r_ref_2::<_, *const FakeComponent, _, _, _, 0>(func, __args)
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_check_adaptive_window_closure(
-        this: *mut Self,
-        __f: *mut CheckAdaptiveWindowClosure_2,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const CheckAdaptiveWindowClosure_2>(__f) {
+    pub unsafe fn construct_from_pick_related_closure(&self, __f: Ptr<PickRelatedClosure<FakeComponent>>) {
+        self.m().__policy = __policy::__create_empty_2();
+        if __is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_check_adaptive_window_closure_fake_component);
-        (*this).__policy = __policy::__create::<CheckAdaptiveWindowClosure_2>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut CheckAdaptiveWindowClosure_2;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<CheckAdaptiveWindowClosure_2>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_check_adaptive_window_closure_2(
-        this: *mut Self,
-        __f: *mut CheckAdaptiveWindowClosure_3,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const CheckAdaptiveWindowClosure_3>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_check_adaptive_window_closure_fake_component_2);
-        (*this).__policy = __policy::__create::<CheckAdaptiveWindowClosure_3>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut CheckAdaptiveWindowClosure_3;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<CheckAdaptiveWindowClosure_3>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_pick_related_closure(this: *mut Self, __f: *mut PickRelatedClosure<FakeComponent>) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const PickRelatedClosure<FakeComponent>>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_pick_related_closure_fake_component);
-        (*this).__policy = __policy::__create::<PickRelatedClosure<FakeComponent>>();
+        self.m().__func = Some(Self::__call_func_plain_pick_related_closure_fake_component);
+        self.m().__policy = __policy::__create::<PickRelatedClosure<FakeComponent>>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut PickRelatedClosure<FakeComponent>, *__f);
+            rt::new_at(self.__buf.__small.p().cast::<PickRelatedClosure<FakeComponent>>(), *__f);
         } else {
-            *(*this).__buf.__large() = rt::new_at(
+            *self.__buf.__large().m() = rt::new_at(
                 rt::operator_new(size_of::<PickRelatedClosure<FakeComponent>>())
-                    as *mut PickRelatedClosure<FakeComponent>,
+                    .cast::<PickRelatedClosure<FakeComponent>>(),
                 *__f,
-            ) as *mut rt::c_void;
+            )
+            .cast();
         }
     }
 
     #[inline]
-    pub unsafe fn destroy_3(this: *mut Self) {
-        if (*(*this).__policy).__destroy.is_some() {
-            rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
+    pub unsafe fn destroy_3(&self) {
+        if self.__policy.__destroy.is_some() {
+            rt::known(self.__policy.__destroy)((*self.__buf.__large()).raw());
         }
     }
 }
 
 impl __policy_func<unsafe fn(*const __policy_storage, *const Generator) -> bool> {
-    #[inline]
-    pub unsafe fn __call_func_pick_related_closure_generator(
-        __buf: *const __policy_storage,
-        __args: *const Generator,
+    pub unsafe fn __call_func_plain_pick_related_closure_generator(
+        p0: *const __policy_storage,
+        p1: *const Generator,
     ) -> bool {
-        let func = *(*__buf).__large() as *mut PickRelatedClosure<Generator>;
-        __invoke_r_ref_2::<_, *const Generator, _, _, _, 0>(func, __args)
+        Self::__call_func_with_arg_4::<PickRelatedClosure<Generator>, Ptr<Generator>>(Ptr::new(p0), Ptr::new(p1))
+    }
+
+    pub unsafe fn __call_func_plain_pick_generator_closure(p0: *const __policy_storage, p1: *const Generator) -> bool {
+        Self::__call_func_with_arg_3::<PickGeneratorClosure, Ptr<Generator>, _, _, _>(Ptr::new(p0), Ptr::new(p1))
     }
 
     #[inline]
-    pub unsafe fn __call_func_pick_closure_generator(__buf: *const __policy_storage, __args: *const Generator) -> bool {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut GeneratorSetPickClosure;
-        __invoke_r_ref_2::<_, *const Generator, _, _, _, 0>(func, __args)
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_pick_generator_closure(__buf: *const __policy_storage, __args: *const Generator) -> bool {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut PickGeneratorClosure;
-        __invoke_r_ref_2::<_, *const Generator, _, _, _, 0>(func, __args)
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_pick_related_closure_2(this: *mut Self, __f: *mut PickRelatedClosure<Generator>) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const PickRelatedClosure<Generator>>(__f) {
+    pub unsafe fn construct_from_pick_related_closure_2(&self, __f: Ptr<PickRelatedClosure<Generator>>) {
+        self.m().__policy = __policy::__create_empty_2();
+        if __is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_pick_related_closure_generator);
-        (*this).__policy = __policy::__create::<PickRelatedClosure<Generator>>();
+        self.m().__func = Some(Self::__call_func_plain_pick_related_closure_generator);
+        self.m().__policy = __policy::__create::<PickRelatedClosure<Generator>>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut PickRelatedClosure<Generator>, *__f);
+            rt::new_at(self.__buf.__small.p().cast::<PickRelatedClosure<Generator>>(), *__f);
         } else {
-            *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<PickRelatedClosure<Generator>>()) as *mut PickRelatedClosure<Generator>,
+            *self.__buf.__large().m() = rt::new_at(
+                rt::operator_new(size_of::<PickRelatedClosure<Generator>>()).cast::<PickRelatedClosure<Generator>>(),
                 *__f,
-            ) as *mut rt::c_void;
+            )
+            .cast();
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_pick_closure(this: *mut Self, __f: *mut GeneratorSetPickClosure) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const GeneratorSetPickClosure>(__f) {
+    pub unsafe fn construct_from_pick_generator_closure(&self, __f: Ptr<PickGeneratorClosure>) {
+        self.m().__policy = __policy::__create_empty_2();
+        if __is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_pick_closure_generator);
-        (*this).__policy = __policy::__create::<GeneratorSetPickClosure>();
+        self.m().__func = Some(Self::__call_func_plain_pick_generator_closure);
+        self.m().__policy = __policy::__create::<PickGeneratorClosure>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut GeneratorSetPickClosure, *__f);
+            rt::new_at(self.__buf.__small.p().cast::<PickGeneratorClosure>(), *__f);
         } else {
-            *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<GeneratorSetPickClosure>()) as *mut GeneratorSetPickClosure,
-                *__f,
-            ) as *mut rt::c_void;
+            *self.__buf.__large().m() =
+                rt::new_at(rt::operator_new(size_of::<PickGeneratorClosure>()).cast::<PickGeneratorClosure>(), *__f)
+                    .cast();
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_pick_generator_closure(this: *mut Self, __f: *mut PickGeneratorClosure) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const PickGeneratorClosure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_pick_generator_closure);
-        (*this).__policy = __policy::__create::<PickGeneratorClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut PickGeneratorClosure, *__f);
-        } else {
-            *(*this).__buf.__large() =
-                rt::new_at(rt::operator_new(size_of::<PickGeneratorClosure>()) as *mut PickGeneratorClosure, *__f)
-                    as *mut rt::c_void;
-        }
-    }
-
-    #[inline]
-    pub unsafe fn destroy_4(this: *mut Self) {
-        if (*(*this).__policy).__destroy.is_some() {
-            rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
+    pub unsafe fn destroy_4(&self) {
+        if self.__policy.__destroy.is_some() {
+            rt::known(self.__policy.__destroy)((*self.__buf.__large()).raw());
         }
     }
 }
 
 impl __policy_func<unsafe fn(*const __policy_storage, *const Mutator) -> bool> {
-    #[inline]
-    pub unsafe fn __call_func_pick_related_closure_mutator(
-        __buf: *const __policy_storage,
-        __args: *const Mutator,
+    pub unsafe fn __call_func_plain_pick_related_closure_mutator(
+        p0: *const __policy_storage,
+        p1: *const Mutator,
     ) -> bool {
-        let func = *(*__buf).__large() as *mut PickRelatedClosure<Mutator>;
-        __invoke_r_ref_2::<_, *const Mutator, _, _, _, 0>(func, __args)
+        Self::__call_func_with_arg_4::<PickRelatedClosure<Mutator>, Ptr<Mutator>>(Ptr::new(p0), Ptr::new(p1))
     }
 
     #[inline]
-    pub unsafe fn __call_func_pick_closure_mutator(__buf: *const __policy_storage, __args: *const Mutator) -> bool {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut MutatorSetPickClosure;
-        __invoke_r_ref_2::<_, *const Mutator, _, _, _, 0>(func, __args)
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_pick_related_closure_3(this: *mut Self, __f: *mut PickRelatedClosure<Mutator>) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const PickRelatedClosure<Mutator>>(__f) {
+    pub unsafe fn construct_from_pick_related_closure_3(&self, __f: Ptr<PickRelatedClosure<Mutator>>) {
+        self.m().__policy = __policy::__create_empty_2();
+        if __is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_pick_related_closure_mutator);
-        (*this).__policy = __policy::__create::<PickRelatedClosure<Mutator>>();
+        self.m().__func = Some(Self::__call_func_plain_pick_related_closure_mutator);
+        self.m().__policy = __policy::__create::<PickRelatedClosure<Mutator>>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut PickRelatedClosure<Mutator>, *__f);
+            rt::new_at(self.__buf.__small.p().cast::<PickRelatedClosure<Mutator>>(), *__f);
         } else {
-            *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<PickRelatedClosure<Mutator>>()) as *mut PickRelatedClosure<Mutator>,
+            *self.__buf.__large().m() = rt::new_at(
+                rt::operator_new(size_of::<PickRelatedClosure<Mutator>>()).cast::<PickRelatedClosure<Mutator>>(),
                 *__f,
-            ) as *mut rt::c_void;
+            )
+            .cast();
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_pick_closure_2(this: *mut Self, __f: *mut MutatorSetPickClosure) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const MutatorSetPickClosure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_pick_closure_mutator);
-        (*this).__policy = __policy::__create::<MutatorSetPickClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut MutatorSetPickClosure, *__f);
-        } else {
-            *(*this).__buf.__large() =
-                rt::new_at(rt::operator_new(size_of::<MutatorSetPickClosure>()) as *mut MutatorSetPickClosure, *__f)
-                    as *mut rt::c_void;
-        }
-    }
-
-    #[inline]
-    pub unsafe fn destroy_5(this: *mut Self) {
-        if (*(*this).__policy).__destroy.is_some() {
-            rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
+    pub unsafe fn destroy_5(&self) {
+        if self.__policy.__destroy.is_some() {
+            rt::known(self.__policy.__destroy)((*self.__buf.__large()).raw());
         }
     }
 }
 
 impl __policy_func<unsafe fn(*const __policy_storage, *const Program) -> bool> {
-    #[inline]
-    pub unsafe fn __call_func_pick_related_closure_program(
-        __buf: *const __policy_storage,
-        __args: *const Program,
+    pub unsafe fn __call_func_plain_pick_related_closure_program(
+        p0: *const __policy_storage,
+        p1: *const Program,
     ) -> bool {
-        let func = *(*__buf).__large() as *mut PickRelatedClosure<Program, *const Program>;
-        __invoke_r_ref_2::<_, *const Program, _, _, _, 0>(func, __args)
+        Self::__call_func_with_arg_4::<PickRelatedClosure<Program>, Ptr<Program>>(Ptr::new(p0), Ptr::new(p1))
     }
 
     #[inline]
-    pub unsafe fn __call_func_pick_closure_program(__buf: *const __policy_storage, __args: *const Program) -> bool {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CorpusPickClosure;
-        __invoke_r_ref_2::<_, *const Program, _, _, _, 0>(func, __args)
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_pick_partner_closure(__buf: *const __policy_storage, __args: *const Program) -> bool {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut PickPartnerClosure;
-        __invoke_r_ref_2::<_, *const Program, _, _, _, 0>(func, __args)
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_pick_related_closure_4(
-        this: *mut Self,
-        __f: *mut PickRelatedClosure<Program, *const Program>,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const PickRelatedClosure<Program, *const Program>>(__f) {
+    pub unsafe fn construct_from_pick_related_closure_4(&self, __f: Ptr<PickRelatedClosure<Program>>) {
+        self.m().__policy = __policy::__create_empty_2();
+        if __is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_pick_related_closure_program);
-        (*this).__policy = __policy::__create::<PickRelatedClosure<Program, *const Program>>();
+        self.m().__func = Some(Self::__call_func_plain_pick_related_closure_program);
+        self.m().__policy = __policy::__create::<PickRelatedClosure<Program>>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut PickRelatedClosure<Program, *const Program>, *__f);
+            rt::new_at(self.__buf.__small.p().cast::<PickRelatedClosure<Program>>(), *__f);
         } else {
-            *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<PickRelatedClosure<Program, *const Program>>())
-                    as *mut PickRelatedClosure<Program, *const Program>,
+            *self.__buf.__large().m() = rt::new_at(
+                rt::operator_new(size_of::<PickRelatedClosure<Program>>()).cast::<PickRelatedClosure<Program>>(),
                 *__f,
-            ) as *mut rt::c_void;
+            )
+            .cast();
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_pick_closure_3(this: *mut Self, __f: *mut CorpusPickClosure) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const CorpusPickClosure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_pick_closure_program);
-        (*this).__policy = __policy::__create::<CorpusPickClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut CorpusPickClosure;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<CorpusPickClosure>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_pick_partner_closure(this: *mut Self, __f: *mut PickPartnerClosure) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const PickPartnerClosure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_pick_partner_closure);
-        (*this).__policy = __policy::__create::<PickPartnerClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut PickPartnerClosure;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<PickPartnerClosure>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn destroy_6(this: *mut Self) {
-        if (*(*this).__policy).__destroy.is_some() {
-            rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
+    pub unsafe fn destroy_6(&self) {
+        if self.__policy.__destroy.is_some() {
+            rt::known(self.__policy.__destroy)((*self.__buf.__large()).raw());
         }
     }
 }
 
-impl __policy_func<unsafe fn(*const __policy_storage, *mut Node) -> bool> {
-    #[inline]
-    pub unsafe fn __call_func_find_probe_closure(__buf: *const __policy_storage, __args: *mut Node) -> bool {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut FindProbeClosure;
-        __invoke_r_ref_2::<_, *mut Node, _, _, _, 0>(func, __args)
+impl __policy_func_19 {
+    pub unsafe fn __call_func_plain_run_selftest_closure(
+        p0: *mut vector<string, allocator<string>>,
+        p1: *const __policy_storage,
+    ) {
+        Self::__call_func_12::<RunSelftestClosure>(Ptr::new(p0), Ptr::new(p1))
+    }
+
+    pub unsafe fn __call_func_plain_start_closure(
+        p0: *mut vector<string, allocator<string>>,
+        p1: *const __policy_storage,
+    ) {
+        Self::__call_func_12::<StartClosure>(Ptr::new(p0), Ptr::new(p1))
     }
 
     #[inline]
-    pub unsafe fn __call_func_mutate_accessor_closure(__buf: *const __policy_storage, __args: *mut Node) -> bool {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut MutateAccessorClosure;
-        __invoke_r_ref_2::<_, *mut Node, _, _, _, 0>(func, __args)
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_mutate_closure(__buf: *const __policy_storage, __args: *mut Node) -> bool {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CallMutatorMutateClosure;
-        __invoke_r_ref_2::<_, *mut Node, _, _, _, 0>(func, __args)
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_mutate_closure_2(__buf: *const __policy_storage, __args: *mut Node) -> bool {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut SpliceMutatorMutateClosure;
-        __invoke_r_ref_2::<_, *mut Node, _, _, _, 0>(func, __args)
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_mutate_closure_3(__buf: *const __policy_storage, __args: *mut Node) -> bool {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut OperationMutatorMutateClosure;
-        __invoke_r_ref_2::<_, *mut Node, _, _, _, 0>(func, __args)
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_mutate_closure_4(__buf: *const __policy_storage, __args: *mut Node) -> bool {
-        let func = *(*__buf).__large() as *mut InputMutatorMutateClosure;
-        __invoke_r_ref_2::<_, *mut Node, _, _, _, 0>(func, __args)
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_remove_element_closure(__buf: *const __policy_storage, __args: *mut Node) -> bool {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut RemoveElementClosure;
-        __invoke_r_ref_2::<_, *mut Node, _, _, _, 0>(func, __args)
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_mutate_closure_5(__buf: *const __policy_storage, __args: *mut Node) -> bool {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut ProbingMutatorMutateClosure;
-        __invoke_r_ref_2::<_, *mut Node, _, _, _, 0>(func, __args)
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_find_probe_closure(this: *mut Self, __f: *mut FindProbeClosure) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const FindProbeClosure>(__f) {
+    pub unsafe fn construct_from_run_selftest_closure(&self, __f: Ptr<RunSelftestClosure>) {
+        self.m().__policy = __policy::__create_empty_2();
+        if __is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_find_probe_closure);
-        (*this).__policy = __policy::__create::<FindProbeClosure>();
+        self.m().__func = Some(Self::__call_func_plain_run_selftest_closure);
+        self.m().__policy = __policy::__create::<RunSelftestClosure>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut FindProbeClosure, *__f);
+            rt::new_at(self.__buf.__small.p().cast::<RunSelftestClosure>(), *__f);
         } else {
-            *(*this).__buf.__large() =
-                rt::new_at(rt::operator_new(size_of::<FindProbeClosure>()) as *mut FindProbeClosure, *__f)
-                    as *mut rt::c_void;
+            *self.__buf.__large().m() =
+                rt::new_at(rt::operator_new(size_of::<RunSelftestClosure>()).cast::<RunSelftestClosure>(), *__f).cast();
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_mutate_accessor_closure(this: *mut Self, __f: *mut MutateAccessorClosure) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const MutateAccessorClosure>(__f) {
+    pub unsafe fn construct_from_start_closure(&self, __f: Ptr<StartClosure>) {
+        self.m().__policy = __policy::__create_empty_2();
+        if __is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_mutate_accessor_closure);
-        (*this).__policy = __policy::__create::<MutateAccessorClosure>();
+        self.m().__func = Some(Self::__call_func_plain_start_closure);
+        self.m().__policy = __policy::__create::<StartClosure>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut MutateAccessorClosure, *__f);
+            rt::new_at(self.__buf.__small.p().cast::<StartClosure>(), *__f);
         } else {
-            *(*this).__buf.__large() =
-                rt::new_at(rt::operator_new(size_of::<MutateAccessorClosure>()) as *mut MutateAccessorClosure, *__f)
-                    as *mut rt::c_void;
+            *self.__buf.__large().m() =
+                rt::new_at(rt::operator_new(size_of::<StartClosure>()).cast::<StartClosure>(), *__f).cast();
         }
+    }
+}
+
+impl __policy_func<unsafe fn(*const __policy_storage)> {
+    pub unsafe fn __call_func_plain_fuzz_one_closure(p0: *const __policy_storage) {
+        Self::__call_func_5::<FuzzOneClosure>(Ptr::new(p0))
     }
 
     #[inline]
-    pub unsafe fn construct_from_mutate_closure(this: *mut Self, __f: *mut CallMutatorMutateClosure) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const CallMutatorMutateClosure>(__f) {
+    pub unsafe fn construct_from_fuzz_one_closure(&self, __f: Ptr<FuzzOneClosure>) {
+        self.m().__policy = __policy::__create_empty_2();
+        if __is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_mutate_closure);
-        (*this).__policy = __policy::__create::<CallMutatorMutateClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut CallMutatorMutateClosure;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<CallMutatorMutateClosure>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_mutate_closure_2(this: *mut Self, __f: *mut SpliceMutatorMutateClosure) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const SpliceMutatorMutateClosure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_mutate_closure_2);
-        (*this).__policy = __policy::__create::<SpliceMutatorMutateClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut SpliceMutatorMutateClosure, *__f);
-        } else {
-            *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<SpliceMutatorMutateClosure>()) as *mut SpliceMutatorMutateClosure,
-                *__f,
-            ) as *mut rt::c_void;
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_mutate_closure_3(this: *mut Self, __f: *mut OperationMutatorMutateClosure) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const OperationMutatorMutateClosure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_mutate_closure_3);
-        (*this).__policy = __policy::__create::<OperationMutatorMutateClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut OperationMutatorMutateClosure, *__f);
-        } else {
-            *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<OperationMutatorMutateClosure>()) as *mut OperationMutatorMutateClosure,
-                *__f,
-            ) as *mut rt::c_void;
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_mutate_closure_4(this: *mut Self, __f: *mut InputMutatorMutateClosure) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const InputMutatorMutateClosure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_mutate_closure_4);
-        (*this).__policy = __policy::__create::<InputMutatorMutateClosure>();
+        self.m().__func = Some(Self::__call_func_plain_fuzz_one_closure);
+        self.m().__policy = __policy::__create::<FuzzOneClosure>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut InputMutatorMutateClosure, *__f);
+            rt::new_at(self.__buf.__small.p().cast::<FuzzOneClosure>(), *__f);
         } else {
-            *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<InputMutatorMutateClosure>()) as *mut InputMutatorMutateClosure,
-                *__f,
-            ) as *mut rt::c_void;
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_remove_element_closure(this: *mut Self, __f: *mut RemoveElementClosure) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const RemoveElementClosure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_remove_element_closure);
-        (*this).__policy = __policy::__create::<RemoveElementClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut RemoveElementClosure;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<RemoveElementClosure>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_mutate_closure_5(this: *mut Self, __f: *mut ProbingMutatorMutateClosure) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const ProbingMutatorMutateClosure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_mutate_closure_5);
-        (*this).__policy = __policy::__create::<ProbingMutatorMutateClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut ProbingMutatorMutateClosure, *__f);
-        } else {
-            *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<ProbingMutatorMutateClosure>()) as *mut ProbingMutatorMutateClosure,
-                *__f,
-            ) as *mut rt::c_void;
-        }
-    }
-
-    #[inline]
-    pub unsafe fn destroy_13(this: *mut Self) {
-        if (*(*this).__policy).__destroy.is_some() {
-            rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
+            *self.__buf.__large().m() =
+                rt::new_at(rt::operator_new(size_of::<FuzzOneClosure>()).cast::<FuzzOneClosure>(), *__f).cast();
         }
     }
 }
 
 impl __policy_func_16 {
     #[inline]
-    pub unsafe fn __call_func_gen_jit_optimize_closure(
-        ret: *mut vector<*mut Expression, allocator<*mut Expression>>,
-        __buf: *const __policy_storage,
-    ) {
-        let func = *(*__buf).__large() as *mut GenJitOptimizeClosure;
-        __invoke_r_vector(ret, func);
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_gen_lazy_deopt_closure(
-        ret: *mut vector<*mut Expression, allocator<*mut Expression>>,
-        __buf: *const __policy_storage,
-    ) {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut GenLazyDeoptClosure;
-        __invoke_r_vector(ret, func);
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_gen_jit_optimize_closure(this: *mut Self, __f: *mut GenJitOptimizeClosure) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const GenJitOptimizeClosure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_gen_jit_optimize_closure);
-        (*this).__policy = __policy::__create::<GenJitOptimizeClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut GenJitOptimizeClosure, *__f);
-        } else {
-            *(*this).__buf.__large() =
-                rt::new_at(rt::operator_new(size_of::<GenJitOptimizeClosure>()) as *mut GenJitOptimizeClosure, *__f)
-                    as *mut rt::c_void;
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_gen_lazy_deopt_closure(this: *mut Self, __f: *mut GenLazyDeoptClosure) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const GenLazyDeoptClosure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_gen_lazy_deopt_closure);
-        (*this).__policy = __policy::__create::<GenLazyDeoptClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut GenLazyDeoptClosure, *__f);
-        } else {
-            *(*this).__buf.__large() =
-                rt::new_at(rt::operator_new(size_of::<GenLazyDeoptClosure>()) as *mut GenLazyDeoptClosure, *__f)
-                    as *mut rt::c_void;
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_move_10(__f: *mut Self) -> Self {
-        let this = Self { __buf: (*__f).__buf, __func: (*__f).__func, __policy: (*__f).__policy };
-        if (*this.__policy).__destroy.is_some() {
-            (*__f).__policy = __policy::__create_empty_2();
-            (*__f).__func = None;
+    pub unsafe fn new_move_10(__f: Ptr<Self>) -> Self {
+        let this = Self { __buf: __f.__buf, __func: __f.__func, __policy: __f.__policy };
+        if this.__policy.__destroy.is_some() {
+            __f.m().__policy = __policy::__create_empty_2();
+            __f.m().__func = None;
         }
         this
     }
 
     #[inline]
-    pub unsafe fn destroy_53(this: *mut Self) {
-        if (*(*this).__policy).__destroy.is_some() {
-            rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
+    pub unsafe fn destroy_53(&self) {
+        if self.__policy.__destroy.is_some() {
+            rt::known(self.__policy.__destroy)((*self.__buf.__large()).raw());
         }
     }
 }
 
-impl __policy_func_19 {
+impl __policy_func<unsafe fn(*const __policy_storage, *mut Node) -> bool> {
     #[inline]
-    pub unsafe fn __call_func_run_selftest_closure(
-        ret: *mut vector<string, allocator<string>>,
-        __buf: *const __policy_storage,
-    ) {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut RunSelftestClosure;
-        __invoke_r_vector(ret, func);
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_start_closure(
-        ret: *mut vector<string, allocator<string>>,
-        __buf: *const __policy_storage,
-    ) {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut StartClosure;
-        __invoke_r_vector(ret, func);
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_run_selftest_closure(this: *mut Self, __f: *mut RunSelftestClosure) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const RunSelftestClosure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_run_selftest_closure);
-        (*this).__policy = __policy::__create::<RunSelftestClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut RunSelftestClosure, *__f);
-        } else {
-            *(*this).__buf.__large() =
-                rt::new_at(rt::operator_new(size_of::<RunSelftestClosure>()) as *mut RunSelftestClosure, *__f)
-                    as *mut rt::c_void;
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_start_closure(this: *mut Self, __f: *mut StartClosure) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const StartClosure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_start_closure);
-        (*this).__policy = __policy::__create::<StartClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut StartClosure, *__f);
-        } else {
-            *(*this).__buf.__large() =
-                rt::new_at(rt::operator_new(size_of::<StartClosure>()) as *mut StartClosure, *__f) as *mut rt::c_void;
-        }
-    }
-}
-
-impl __policy_func<unsafe fn(*const __policy_storage) -> usize> {
-    #[inline]
-    pub unsafe fn __call_func_check_adaptive_window_closure(__buf: *const __policy_storage) -> usize {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CheckAdaptiveWindowClosure;
-        __invoke_r::<_, _, CheckAdaptiveWindowClosure>(func)
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_check_adaptive_window_closure_3(
-        this: *mut Self,
-        __f: *mut CheckAdaptiveWindowClosure,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const CheckAdaptiveWindowClosure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_check_adaptive_window_closure);
-        (*this).__policy = __policy::__create::<CheckAdaptiveWindowClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut CheckAdaptiveWindowClosure, *__f);
-        } else {
-            *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<CheckAdaptiveWindowClosure>()) as *mut CheckAdaptiveWindowClosure,
-                *__f,
-            ) as *mut rt::c_void;
-        }
-    }
-
-    #[inline]
-    pub unsafe fn assign_move_fn_2(this: *mut Self, __f: *mut Self) -> *mut Self {
-        Self::assign_89(this, ptr::null_mut());
-        (*this).__buf = (*__f).__buf;
-        (*this).__func = (*__f).__func;
-        (*this).__policy = (*__f).__policy;
-        (*__f).__policy = __policy::__create_empty_2();
-        (*__f).__func = None;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn assign_89(this: *mut Self, p1: *mut rt::c_void) -> *mut Self {
-        let p = (*this).__policy;
-        (*this).__policy = __policy::__create_empty_2();
-        (*this).__func = None;
-        if (*p).__destroy.is_some() {
-            rt::known((*p).__destroy)(*(*this).__buf.__large());
-        }
-        this
-    }
-}
-
-impl __policy_func<unsafe fn(*const __policy_storage)> {
-    #[inline]
-    pub unsafe fn __call_func_fuzz_one_closure(__buf: *const __policy_storage) {
-        let func = *(*__buf).__large() as *mut FuzzOneClosure;
-        __invoke_r_void(func);
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_fuzz_one_closure(this: *mut Self, __f: *mut FuzzOneClosure) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const FuzzOneClosure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_fuzz_one_closure);
-        (*this).__policy = __policy::__create::<FuzzOneClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut FuzzOneClosure, *__f);
-        } else {
-            *(*this).__buf.__large() =
-                rt::new_at(rt::operator_new(size_of::<FuzzOneClosure>()) as *mut FuzzOneClosure, *__f)
-                    as *mut rt::c_void;
+    pub unsafe fn destroy_13(&self) {
+        if self.__policy.__destroy.is_some() {
+            rt::known(self.__policy.__destroy)((*self.__buf.__large()).raw());
         }
     }
 }
 
 impl __policy_func_99 {
     #[inline]
-    pub unsafe fn __call_func_create_default_closure(
-        __buf: *const __policy_storage,
-        __args: *const i8,
-        __args_2: *const i8,
-        __args_3: f64,
-        __args_4: u32,
-        __args_5: Option<
-            unsafe fn(*mut GenContext, *mut CodeGen, *mut vector<*mut Statement, allocator<*mut Statement>>) -> bool,
-        >,
-    ) {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CreateDefaultClosure;
-        type_traits::__invoke_r(func, __args, __args_2, __args_3, __args_4, __args_5);
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_create_default_closure(this: *mut Self, __f: *mut CreateDefaultClosure) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const CreateDefaultClosure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_create_default_closure);
-        (*this).__policy = __policy::__create::<CreateDefaultClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut CreateDefaultClosure, *__f);
-        } else {
-            *(*this).__buf.__large() =
-                rt::new_at(rt::operator_new(size_of::<CreateDefaultClosure>()) as *mut CreateDefaultClosure, *__f)
-                    as *mut rt::c_void;
-        }
-    }
-
-    #[inline]
-    pub unsafe fn destroy_219(this: *mut Self) {
-        if (*(*this).__policy).__destroy.is_some() {
-            rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
+    pub unsafe fn destroy_220(&self) {
+        if self.__policy.__destroy.is_some() {
+            rt::known(self.__policy.__destroy)((*self.__buf.__large()).raw());
         }
     }
 
     #[inline]
     pub unsafe fn call_str_str(
-        this: *const Self,
-        __args: *const i8,
-        __args_2: *const i8,
+        &self,
+        __args: Ptr<i8>,
+        __args_2: Ptr<i8>,
         __args_3: f64,
         __args_4: u32,
         __args_5: Option<
-            unsafe fn(*mut GenContext, *mut CodeGen, *mut vector<*mut Statement, allocator<*mut Statement>>) -> bool,
+            unsafe fn(*mut GenContext, *mut CodeGen, *mut vector<Ptr<Statement>, allocator<Ptr<Statement>>>) -> bool,
         >,
     ) {
-        rt::known((*this).__func)(&raw const (*this).__buf, __args, __args_2, __args_3, __args_4, __args_5);
+        rt::known(self.__func)(self.__buf.p().raw(), __args.raw(), __args_2.raw(), __args_3, __args_4, __args_5);
     }
 }
 
 impl __policy_func<unsafe fn(*const __policy_storage, *const Scope, i32)> {
     #[inline]
-    pub unsafe fn __call_func_dump_closure(__buf: *const __policy_storage, __args: *const Scope, __args_2: i32) {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut DumpClosure;
-        __invoke_r_void_4(func, __args, __args_2);
+    pub unsafe fn destroy_222(&self) {
+        if self.__policy.__destroy.is_some() {
+            rt::known(self.__policy.__destroy)((*self.__buf.__large()).raw());
+        }
+    }
+}
+
+impl __policy_func<unsafe fn(*const __policy_storage) -> usize> {
+    #[inline]
+    pub unsafe fn assign_move_fn_2(&self, __f: Ptr<Self>) -> Ptr<Self> {
+        self.assign_89(Ptr::null());
+        self.m().__buf = __f.__buf;
+        self.m().__func = __f.__func;
+        self.m().__policy = __f.__policy;
+        __f.m().__policy = __policy::__create_empty_2();
+        __f.m().__func = None;
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn construct_from_dump_closure(this: *mut Self, __f: *mut DumpClosure) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const DumpClosure>(__f) {
-            return;
+    pub unsafe fn assign_89(&self, p1: Ptr<rt::c_void>) -> Ptr<Self> {
+        let p = self.__policy;
+        self.m().__policy = __policy::__create_empty_2();
+        self.m().__func = None;
+        if p.__destroy.is_some() {
+            rt::known(p.__destroy)((*self.__buf.__large()).raw());
         }
-        (*this).__func = Some(Self::__call_func_dump_closure);
-        (*this).__policy = __policy::__create::<DumpClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut DumpClosure, *__f);
-        } else {
-            *(*this).__buf.__large() =
-                rt::new_at(rt::operator_new(size_of::<DumpClosure>()) as *mut DumpClosure, *__f) as *mut rt::c_void;
-        }
-    }
-
-    #[inline]
-    pub unsafe fn destroy_221(this: *mut Self) {
-        if (*(*this).__policy).__destroy.is_some() {
-            rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
-        }
+        self.p()
     }
 }
 
@@ -1403,96 +782,86 @@ pub struct function {
     pub __f: __policy_func_99,
 }
 
-impl function_3<*const string> {
+rt::keeps!(function = unsafe fn(*const __policy_storage, *const i8, *const i8, f64, u32, Option<unsafe fn(*mut GenContext, *mut CodeGen, *mut vector<Ptr<Statement>, allocator<Ptr<Statement>>>) -> bool>), __f.__buf, __func, __policy);
+
+impl function_2<*const string> {
     #[inline]
-    pub unsafe fn construct_from_run_closure(this: *mut Self, __f: *mut RunClosure) {
-        __policy_func::<unsafe fn(*const __policy_storage, *const string) -> bool>::construct_from_run_closure_3(
-            &raw mut (*this).__f,
-            __f,
-        );
+    pub unsafe fn construct_from_run_closure(&self, __f: Ptr<RunClosure>) {
+        self.__f.construct_from_run_closure_3(__f);
     }
 
     #[inline]
-    pub unsafe fn construct_from_reduce_closure(this: *mut Self, __f: *mut ShellReduceClosure) {
-        __policy_func::<unsafe fn(*const __policy_storage, *const string) -> bool>::construct_from_reduce_closure(
-            &raw mut (*this).__f,
-            __f,
-        );
+    pub unsafe fn construct_from_reduce_closure(&self, __f: Ptr<ShellReduceClosure>) {
+        self.__f.construct_from_reduce_closure(__f);
     }
 
     #[inline]
-    pub unsafe fn construct_from_reduce_closure_2(this: *mut Self, __f: *mut ShellReduceClosure_2) {
-        __policy_func::<unsafe fn(*const __policy_storage, *const string) -> bool>::construct_from_reduce_closure_2(
-            &raw mut (*this).__f,
-            __f,
-        );
-    }
-}
-
-impl function {
-    #[inline]
-    pub unsafe fn construct(this: *mut Self, mut __f: CreateDefaultClosure) {
-        __policy_func_99::construct_from_create_default_closure(&raw mut (*this).__f, &raw mut __f);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { __policy_func_99::destroy_219(&raw mut (*this).__f); }
-
-    /// function invocation:
-    #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        __args: *const i8,
-        __args_2: *const i8,
-        __args_3: f64,
-        __args_4: u32,
-        __args_5: Option<
-            unsafe fn(*mut GenContext, *mut CodeGen, *mut vector<*mut Statement, allocator<*mut Statement>>) -> bool,
-        >,
-    ) {
-        __policy_func_99::call_str_str(&raw const (*this).__f, __args, __args_2, __args_3, __args_4, __args_5);
+    pub unsafe fn construct_from_reduce_closure_2(&self, __f: Ptr<ShellReduceClosure_2>) {
+        self.__f.construct_from_reduce_closure_2(__f);
     }
 }
 
 impl functional::function<*mut vector<string, allocator<string>>> {
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, __f: *mut Self) -> *mut Self {
-        __policy_func_19::assign_move(&raw mut (*this).__f, &raw mut (*__f).__f);
-        this
+    pub unsafe fn assign_move(&self, __f: Ptr<Self>) -> Ptr<Self> {
+        self.__f.assign_move(__f.__f.p());
+        self.p()
     }
 }
 
-impl function_2<usize> {
+impl function_3<usize> {
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, __f: *mut Self) -> *mut Self {
-        __policy_func::<unsafe fn(*const __policy_storage) -> usize>::assign_move_fn_2(
-            &raw mut (*this).__f,
-            &raw mut (*__f).__f,
-        );
-        this
+    pub unsafe fn assign_move(&self, __f: Ptr<Self>) -> Ptr<Self> {
+        self.__f.assign_move_fn_2(__f.__f.p());
+        self.p()
     }
 }
 
-impl rt::Destroy for functional::function<*mut vector<*mut Expression, allocator<*mut Expression>>> {
+impl function {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.__f.destroy_220(); }
+
+    /// function invocation:
+    #[inline]
+    pub unsafe fn call(
+        &self,
+        __args: Ptr<i8>,
+        __args_2: Ptr<i8>,
+        __args_3: f64,
+        __args_4: u32,
+        __args_5: Option<
+            unsafe fn(*mut GenContext, *mut CodeGen, *mut vector<Ptr<Statement>, allocator<Ptr<Statement>>>) -> bool,
+        >,
+    ) {
+        self.__f.call_str_str(__args, __args_2, __args_3, __args_4, __args_5);
+    }
+}
+
+impl rt::Destroy for functional::function<*mut vector<Ptr<Expression>, allocator<Ptr<Expression>>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut functional::function<*mut vector<*mut Expression, allocator<*mut Expression>>>) {
-        functional::function::destroy(this)
+    unsafe fn destroy(this: *mut functional::function<*mut vector<Ptr<Expression>, allocator<Ptr<Expression>>>>) {
+        <functional::function<*mut vector<Ptr<Expression>, allocator<Ptr<Expression>>>>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for functional::function<*mut vector<string, allocator<string>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut functional::function<*mut vector<string, allocator<string>>>) {
-        functional::function::destroy(this)
+        <functional::function<*mut vector<string, allocator<string>>>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for function {
     #[inline(always)]
-    unsafe fn destroy(this: *mut function) { function::destroy(this) }
+    unsafe fn destroy(this: *mut function) { function::destroy(&*this) }
 }
 
 impl equal_to<string_view> {
     #[inline]
     pub unsafe fn call_string_view(self, __x: string_view, __y: string_view) -> bool { eq(__x, __y) }
+}
+
+impl less<RarityStateEntry> {
+    #[inline]
+    pub unsafe fn call(self, __x: RarityStateEntry, __y: RarityStateEntry) -> bool { __x.lt(__y) }
 }

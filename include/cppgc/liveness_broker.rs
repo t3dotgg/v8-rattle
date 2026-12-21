@@ -8,11 +8,21 @@ use crate::include::cppgc::internal::pointer_policies::DijkstraWriteBarrierPolic
 use crate::include::cppgc::member::BasicMember;
 use crate::include::cppgc::sentinel_pointer::SENTINEL_POINTER;
 use crate::include::cppgc::trace_trait::{GetTraceDescriptor, TraceTraitBase, TraceTraitImpl};
+use crate::include::cppgc::visitor::IsHeapObjectAlive;
 use crate::opaque::WeakMemberTag;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc::concurrent_marking_unittest;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::{GCed, KeyWithCallback, Mixin};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc::marker_unittest::SimpleObject;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::EphemeronKey;
+use rt::{Place as _, Ptr, Text as _};
 
 /// The broker is passed to weak callbacks to allow (temporarily) querying
 /// the liveness state of an object. References to non-live objects must be
-/// cleared when `is_heap_object_alive()` returns false.
+/// cleared when `IsHeapObjectAlive()` returns false.
 ///
 /// \code
 /// class GCedWithCustomWeakCallback final
@@ -20,15 +30,15 @@ use crate::opaque::WeakMemberTag;
 /// public:
 ///  UntracedMember<Bar> bar;
 ///
-///  void CustomWeakCallbackMethod(const LivenessBroker& broker) {
-///    if (!broker.is_heap_object_alive(bar))
+///  void custom_weak_callback_method(const LivenessBroker& broker) {
+///    if (!broker.IsHeapObjectAlive(bar))
 ///      bar = nullptr;
 ///  }
 ///
 ///  void Trace(cppgc::Visitor* visitor) const {
 ///    visitor->RegisterWeakCallbackMethod<
 ///        GCedWithCustomWeakCallback,
-///        &GCedWithCustomWeakCallback::CustomWeakCallbackMethod>(this);
+///        &GCedWithCustomWeakCallback::custom_weak_callback_method>(this);
 ///  }
 /// };
 /// \endcode
@@ -40,7 +50,7 @@ pub struct LivenessBroker {
 
 impl LivenessBroker {
     #[inline]
-    pub unsafe fn is_heap_object_alive<T: Copy>(this: *const Self, object: *const T) -> bool
+    pub unsafe fn is_heap_object_alive<T: Copy>(&self, object: Ptr<T>) -> bool
     where
         TraceTraitImpl<T>: GetTraceDescriptor,
     {
@@ -50,36 +60,46 @@ impl LivenessBroker {
         // stack.
         // - Sentinel pointers are also preserved in weakness and not cleared.
         object.is_null()
-            || object == SENTINEL_POINTER.to_ptr_const::<T>()
-            || Self::is_heap_object_alive_impl(
-                this,
-                TraceTraitBase::<T>::get_trace_descriptor(object as *const rt::c_void).base_object_payload,
-            )
+            || object == SENTINEL_POINTER.to_ptr::<T>()
+            || self
+                .is_heap_object_alive_impl(TraceTraitBase::<T>::get_trace_descriptor(object.cast()).base_object_payload)
     }
 
     #[inline]
-    pub unsafe fn is_heap_object_alive_2<T: Copy>(this: *const Self, object: *const T) -> bool {
+    pub unsafe fn is_heap_object_alive_2<T: Copy>(&self, object: Ptr<T>) -> bool {
         // - nullptr objects are considered alive to allow weakness to be used from
         // stack while running into a conservative GC. Treating nullptr as dead
         // would mean that e.g. custom collections could not be strongified on
         // stack.
         // - Sentinel pointers are also preserved in weakness and not cleared.
         object.is_null()
-            || object == SENTINEL_POINTER.to_ptr_const::<T>()
-            || Self::is_heap_object_alive_impl(
-                this,
-                TraceTraitBase::<T>::get_trace_descriptor_void(object as *const rt::c_void).base_object_payload,
+            || object == SENTINEL_POINTER.to_ptr::<T>()
+            || self.is_heap_object_alive_impl(
+                TraceTraitBase::<T>::get_trace_descriptor_2(object.cast()).base_object_payload,
             )
     }
 
     #[inline]
     pub unsafe fn is_heap_object_alive_basic_member<T: Copy>(
-        this: *const Self,
-        weak_member: *const BasicMember<T, WeakMemberTag, DijkstraWriteBarrierPolicy>,
+        &self,
+        weak_member: Ptr<BasicMember<T, WeakMemberTag, DijkstraWriteBarrierPolicy>>,
     ) -> bool
     where
         TraceTraitImpl<T>: GetTraceDescriptor,
     {
-        Self::is_heap_object_alive(this, BasicMember::get(weak_member))
+        self.is_heap_object_alive(weak_member.get())
     }
 }
+
+#[cfg(feature = "unittests")]
+rt::forward!(LivenessBroker as IsHeapObjectAlive<GCed>: is_heap_object_alive(&self, weak_member: Ptr<BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>) -> bool = Self::is_heap_object_alive_basic_member::<GCed>);
+#[cfg(feature = "unittests")]
+rt::forward!(LivenessBroker as IsHeapObjectAlive<concurrent_marking_unittest::GCed>: is_heap_object_alive(&self, weak_member: Ptr<BasicMember<concurrent_marking_unittest::GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>) -> bool = Self::is_heap_object_alive_basic_member::<concurrent_marking_unittest::GCed>);
+#[cfg(feature = "unittests")]
+rt::forward!(LivenessBroker as IsHeapObjectAlive<KeyWithCallback>: is_heap_object_alive(&self, weak_member: Ptr<BasicMember<KeyWithCallback, WeakMemberTag, DijkstraWriteBarrierPolicy>>) -> bool = Self::is_heap_object_alive_basic_member::<KeyWithCallback>);
+#[cfg(feature = "unittests")]
+rt::forward!(LivenessBroker as IsHeapObjectAlive<SimpleObject>: is_heap_object_alive(&self, weak_member: Ptr<BasicMember<SimpleObject, WeakMemberTag, DijkstraWriteBarrierPolicy>>) -> bool = Self::is_heap_object_alive_basic_member::<SimpleObject>);
+#[cfg(feature = "unittests")]
+rt::forward!(LivenessBroker as IsHeapObjectAlive<EphemeronKey>: is_heap_object_alive(&self, weak_member: Ptr<BasicMember<EphemeronKey, WeakMemberTag, DijkstraWriteBarrierPolicy>>) -> bool = Self::is_heap_object_alive_basic_member::<EphemeronKey>);
+#[cfg(feature = "unittests")]
+rt::forward!(LivenessBroker as IsHeapObjectAlive<Mixin>: is_heap_object_alive(&self, weak_member: Ptr<BasicMember<Mixin, WeakMemberTag, DijkstraWriteBarrierPolicy>>) -> bool = Self::is_heap_object_alive_basic_member_mixin);

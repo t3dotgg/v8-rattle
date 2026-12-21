@@ -7,6 +7,7 @@
 use crate::src::base::macros::bit_cast;
 #[cfg(feature = "v8")]
 use crate::src::copies::base::bits::{count_leading_zeros_u32, count_leading_zeros_usize, count_trailing_zeros_u32};
+use rt::{Place as _, Ptr, Text as _};
 
 #[cfg(feature = "v8")]
 #[inline]
@@ -73,43 +74,43 @@ pub unsafe fn rotate_left64(value: usize, shift: usize) -> usize {
 /// |rhs| and stores the result into the variable pointed to by |val| and
 /// returns true if the signed summation resulted in an overflow.
 #[inline]
-pub unsafe fn signed_add_overflow32(lhs: i32, rhs: i32, val: *mut i32) -> bool { rt::add_overflow(lhs, rhs, val) }
+pub unsafe fn signed_add_overflow32(lhs: i32, rhs: i32, val: Ptr<i32>) -> bool { rt::add_overflow(lhs, rhs, val) }
 
 /// signed_sub_overflow32(lhs,rhs,val) performs a signed subtraction of |lhs| and
 /// |rhs| and stores the result into the variable pointed to by |val| and
 /// returns true if the signed subtraction resulted in an overflow.
 #[inline]
-pub unsafe fn signed_sub_overflow32(lhs: i32, rhs: i32, val: *mut i32) -> bool { rt::sub_overflow(lhs, rhs, val) }
+pub unsafe fn signed_sub_overflow32(lhs: i32, rhs: i32, val: Ptr<i32>) -> bool { rt::sub_overflow(lhs, rhs, val) }
 
 /// signed_mul_overflow32(lhs,rhs,val) performs a signed multiplication of |lhs|
 /// and |rhs| and stores the result into the variable pointed to by |val| and
 /// returns true if the signed multiplication resulted in an overflow.
 #[inline]
-pub unsafe fn signed_mul_overflow32(lhs: i32, rhs: i32, val: *mut i32) -> bool { rt::mul_overflow(lhs, rhs, val) }
+pub unsafe fn signed_mul_overflow32(lhs: i32, rhs: i32, val: Ptr<i32>) -> bool { rt::mul_overflow(lhs, rhs, val) }
 
 /// signed_add_overflow64(lhs,rhs,val) performs a signed summation of |lhs| and
 /// |rhs| and stores the result into the variable pointed to by |val| and
 /// returns true if the signed summation resulted in an overflow.
 #[inline]
-pub unsafe fn signed_add_overflow64(lhs: isize, rhs: isize, val: *mut isize) -> bool { rt::add_overflow(lhs, rhs, val) }
+pub unsafe fn signed_add_overflow64(lhs: isize, rhs: isize, val: Ptr<isize>) -> bool { rt::add_overflow(lhs, rhs, val) }
 
 /// signed_sub_overflow64(lhs,rhs,val) performs a signed subtraction of |lhs| and
 /// |rhs| and stores the result into the variable pointed to by |val| and
 /// returns true if the signed subtraction resulted in an overflow.
 #[inline]
-pub unsafe fn signed_sub_overflow64(lhs: isize, rhs: isize, val: *mut isize) -> bool { rt::sub_overflow(lhs, rhs, val) }
+pub unsafe fn signed_sub_overflow64(lhs: isize, rhs: isize, val: Ptr<isize>) -> bool { rt::sub_overflow(lhs, rhs, val) }
 
 /// signed_mul_overflow64(lhs,rhs,val) performs a signed multiplication of |lhs|
 /// and |rhs| and stores the result into the variable pointed to by |val| and
 /// returns true if the signed multiplication resulted in an overflow.
 #[inline]
-pub unsafe fn signed_mul_overflow64(lhs: isize, rhs: isize, val: *mut isize) -> bool { rt::mul_overflow(lhs, rhs, val) }
+pub unsafe fn signed_mul_overflow64(lhs: isize, rhs: isize, val: Ptr<isize>) -> bool { rt::mul_overflow(lhs, rhs, val) }
 
 /// unsigned_add_overflow32(lhs,rhs,val) performs an unsigned summation of |lhs|
 /// and |rhs| and stores the result into the variable pointed to by |val| and
 /// returns true if the unsigned summation resulted in an overflow.
 #[inline]
-pub unsafe fn unsigned_add_overflow32(lhs: u32, rhs: u32, val: *mut u32) -> bool { rt::add_overflow(lhs, rhs, val) }
+pub unsafe fn unsigned_add_overflow32(lhs: u32, rhs: u32, val: Ptr<u32>) -> bool { rt::add_overflow(lhs, rhs, val) }
 
 /// unsigned_div32(lhs, rhs) divides |lhs| by |rhs| and returns the quotient
 /// truncated to uint32. If |rhs| is zero, then zero is returned.
@@ -133,7 +134,7 @@ pub unsafe fn unsigned_mod64(lhs: usize, rhs: usize) -> usize { if rhs != 0 { lh
 
 pub unsafe fn signed_mul_high32(lhs: i32, rhs: i32) -> i32 {
     let value = lhs as isize * rhs as isize;
-    bit_cast(&((bit_cast::<usize, _>(&raw const value) >> 32) as u32))
+    bit_cast(Ptr::to(&mut ((bit_cast::<usize, _>(value.p()) >> 32) as u32)))
 }
 
 /// The algorithm used is described in section 8.2 of
@@ -173,7 +174,9 @@ pub unsafe fn unsigned_mul_high32(lhs: u32, rhs: u32) -> u32 {
 }
 
 pub unsafe fn signed_mul_high_and_add32(lhs: i32, rhs: i32, acc: i32) -> i32 {
-    bit_cast(&bit_cast::<u32, _>(&raw const acc).wrapping_add(bit_cast::<u32, _>(&signed_mul_high32(lhs, rhs))))
+    bit_cast(Ptr::to(
+        &mut bit_cast::<u32, _>(acc.p()).wrapping_add(bit_cast::<u32, _>(Ptr::to(&mut signed_mul_high32(lhs, rhs)))),
+    ))
 }
 
 pub unsafe fn signed_div32(lhs: i32, rhs: i32) -> i32 {

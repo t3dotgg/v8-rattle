@@ -5,9 +5,8 @@
 // From test/unittests/compiler/run-variables-unittest.cc
 
 use std::ptr;
-use crate::include::v8_data::Data;
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{Local, MaybeLocal};
+use crate::include::v8_local_handle::Local;
 use crate::include::v8_primitive::{NewStringType, String};
 use crate::include::v8_script::Script;
 use crate::include::v8_value::Value;
@@ -32,18 +31,20 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
-pub unsafe fn compile_run(isolate: *mut Isolate, source: *const i8) -> Local<Value> {
-    let context = Isolate::get_current_context(isolate);
-    let script = MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(
+pub unsafe fn compile_run(isolate: Ptr<Isolate>, source: Ptr<i8>) -> Local<Value> {
+    let context = isolate.get_current_context();
+    let script = Ptr::to(&mut Script::compile(
         context,
-        MaybeLocal::to_local_checked(&mut String::new_from_utf8(isolate, source, NewStringType::Normal, -1)),
-        ptr::null_mut(),
-    ));
-    MaybeLocal::<Value>::to_local_checked_value(&mut Script::run(Local::arrow(&raw const script), context))
+        Ptr::to(&mut String::new_from_utf8(isolate, source, NewStringType::Normal, -1)).to_local_checked(),
+        Ptr::null(),
+    ))
+    .to_local_checked();
+    Ptr::to(&mut script.run(context)).to_local_checked()
 }
 
 #[repr(C)]
@@ -152,52 +153,46 @@ pub static STORE_TESTS: rt::Const<array<TestCase, 6>> = rt::Const::new(array::<T
 });
 
 pub unsafe fn run_variable_tests(
-    isolate: *mut isolate::Isolate,
+    isolate: Ptr<isolate::Isolate>,
     source_format: string_view,
-    test_cases: span<TestCase, *const TestCase>,
+    test_cases: span<TestCase>,
 ) {
     for i in 0..test_cases.size() {
         let test_case = test_cases.index(i);
         rt::local!(buffer, array<i8, 512>);
-        snprintf(<span<i8>>::from_array_mut::<512, _>(buffer), source_format.data(), rt::va!((*test_case).code.data()));
-        printf(c"#%zu: %s\n".as_ptr(), rt::va!(i, array::data_mut(buffer)));
-        rt::local!(tester = FunctionTester::construct(isolate, array::data_mut(buffer), 0));
+        snprintf(span::from_array_mut(buffer), source_format.data(), rt::va!(test_case.code.data()));
+        printf(c"#%zu: %s\n".p(), rt::va!(i, buffer.data_mut()));
+        rt::local!(tester = FunctionTester::construct(isolate, buffer.data_mut(), 0));
         // Check function with non-falsey parameter.
-        if !eq((*test_case).expected_truthy, *THROWS.p()) {
-            let expected_result = Utils::open_direct_handle_data(Local::deref(&compile_run(
-                isolate as *mut Isolate,
-                (*test_case).expected_truthy.data(),
-            )) as *const Data);
-            FunctionTester::check_call_with_object_and_object(
-                tester,
+        if !eq(test_case.expected_truthy, *THROWS.p()) {
+            let expected_result = Utils::open_direct_handle_data(
+                compile_run(isolate.cast(), test_case.expected_truthy.data()).deref().cast(),
+            );
+            tester.check_call_with_object_and_object(
                 expected_result,
-                DirectHandle::from_handle(FunctionTester::new_number(tester, 123.0)),
-                DirectHandle::from_handle_string(FunctionTester::new_string(tester, c"result".as_ptr())),
+                DirectHandle::from_handle(tester.new_number(123.0)),
+                DirectHandle::from_handle_string(tester.new_string(c"result".p())),
             );
         } else {
-            FunctionTester::check_throws_with_object(
-                tester,
-                DirectHandle::from_handle(FunctionTester::new_number(tester, 123.0)),
-                DirectHandle::from_handle_string(FunctionTester::new_string(tester, c"result".as_ptr())),
+            tester.check_throws_with_object(
+                DirectHandle::from_handle(tester.new_number(123.0)),
+                DirectHandle::from_handle_string(tester.new_string(c"result".p())),
             );
         }
         // Check function with falsey parameter.
-        if !eq((*test_case).expected_falsy, *THROWS.p()) {
-            let expected_result = Utils::open_direct_handle_data(Local::deref(&compile_run(
-                isolate as *mut Isolate,
-                (*test_case).expected_falsy.data(),
-            )) as *const Data);
-            FunctionTester::check_call_with_object_and_object(
-                tester,
+        if !eq(test_case.expected_falsy, *THROWS.p()) {
+            let expected_result = Utils::open_direct_handle_data(
+                compile_run(isolate.cast(), test_case.expected_falsy.data()).deref().cast(),
+            );
+            tester.check_call_with_object_and_object(
                 expected_result,
-                DirectHandle::from_handle(FunctionTester::new_number(tester, 0.0)),
-                DirectHandle::from_handle_string(FunctionTester::new_string(tester, c"result".as_ptr())),
+                DirectHandle::from_handle(tester.new_number(0.0)),
+                DirectHandle::from_handle_string(tester.new_string(c"result".p())),
             );
         } else {
-            FunctionTester::check_throws_with_object(
-                tester,
-                DirectHandle::from_handle(FunctionTester::new_number(tester, 0.0)),
-                DirectHandle::from_handle_string(FunctionTester::new_string(tester, c"result".as_ptr())),
+            tester.check_throws_with_object(
+                DirectHandle::from_handle(tester.new_number(0.0)),
+                DirectHandle::from_handle_string(tester.new_string(c"result".p())),
             );
         }
     }
@@ -209,21 +204,23 @@ pub struct RunVariablesTestStackLoadVariablesTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(RunVariablesTestStackLoadVariablesTest, base: TestWithContext);
+
 impl RunVariablesTestStackLoadVariablesTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         run_variable_tests(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithIsolate::i_isolate(self),
             *TEST_BODY_SOURCE.p(),
             span::from_array::<11>(LOAD_TESTS.p()),
         );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunVariablesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StackLoadVariables".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 97)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(), 97), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(), 97), UniquePtrRunVariablesTestStackLoadVariablesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunVariablesTestStackLoadVariablesTest>(TestFactoryImpl::<RunVariablesTestStackLoadVariablesTest>::new_run_variables_test_stack_load_variables_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunVariablesTest".p(), rt::zeroed!(allocator<i8>))).0), c"StackLoadVariables".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-variables-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 97)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-variables-unittest.cc".p(), 97), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-variables-unittest.cc".p(), 97), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunVariablesTestStackLoadVariablesTest>(TestFactoryImpl::<RunVariablesTestStackLoadVariablesTest>::new_run_variables_test_stack_load_variables_test())).0).release().cast())
     };
 }
 
@@ -232,15 +229,14 @@ pub static TEST_BODY_SOURCE: rt::Const<string_view> =
 
 impl RunVariablesTestStackLoadVariablesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(RUN_VARIABLES_TEST_STACK_LOAD_VARIABLES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_VARIABLES_TEST_STACK_LOAD_VARIABLES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -260,15 +256,18 @@ pub static RUN_VARIABLES_TEST_STACK_LOAD_VARIABLES_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunVariablesTestStackLoadVariablesTestVtable {
-        destroy: RunVariablesTestStackLoadVariablesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunVariablesTestStackLoadVariablesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunVariablesTestStackLoadVariablesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -278,21 +277,23 @@ pub struct RunVariablesTestContextLoadVariablesTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(RunVariablesTestContextLoadVariablesTest, base: TestWithContext);
+
 impl RunVariablesTestContextLoadVariablesTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         run_variable_tests(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithIsolate::i_isolate(self),
             *RUN_VARIABLES_TEST_CONTEXT_LOAD_VARIABLES_TEST_TEST_BODY_SOURCE.p(),
             span::from_array::<11>(LOAD_TESTS.p()),
         );
     }
 }
 
-pub static RUN_VARIABLES_TEST_CONTEXT_LOAD_VARIABLES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_VARIABLES_TEST_CONTEXT_LOAD_VARIABLES_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_run_variables_test_context_load_variables_test_test_info() {
-    *RUN_VARIABLES_TEST_CONTEXT_LOAD_VARIABLES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunVariablesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ContextLoadVariables".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 102)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(), 102), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(), 102), UniquePtrRunVariablesTestContextLoadVariablesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunVariablesTestContextLoadVariablesTest>(TestFactoryImpl::<RunVariablesTestContextLoadVariablesTest>::new_run_variables_test_context_load_variables_test())).0) as *mut TestFactoryBase)
+    *RUN_VARIABLES_TEST_CONTEXT_LOAD_VARIABLES_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunVariablesTest".p(), rt::zeroed!(allocator<i8>))).0), c"ContextLoadVariables".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-variables-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 102)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-variables-unittest.cc".p(), 102), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-variables-unittest.cc".p(), 102), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunVariablesTestContextLoadVariablesTest>(TestFactoryImpl::<RunVariablesTestContextLoadVariablesTest>::new_run_variables_test_context_load_variables_test())).0).release().cast())
     };
 }
 
@@ -301,15 +302,14 @@ pub static RUN_VARIABLES_TEST_CONTEXT_LOAD_VARIABLES_TEST_TEST_BODY_SOURCE: rt::
 
 impl RunVariablesTestContextLoadVariablesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(RUN_VARIABLES_TEST_CONTEXT_LOAD_VARIABLES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_VARIABLES_TEST_CONTEXT_LOAD_VARIABLES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -329,15 +329,18 @@ pub static RUN_VARIABLES_TEST_CONTEXT_LOAD_VARIABLES_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunVariablesTestContextLoadVariablesTestVtable {
-        destroy: RunVariablesTestContextLoadVariablesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunVariablesTestContextLoadVariablesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunVariablesTestContextLoadVariablesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -347,21 +350,23 @@ pub struct RunVariablesTestStackStoreVariablesTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(RunVariablesTestStackStoreVariablesTest, base: TestWithContext);
+
 impl RunVariablesTestStackStoreVariablesTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         run_variable_tests(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithIsolate::i_isolate(self),
             *RUN_VARIABLES_TEST_STACK_STORE_VARIABLES_TEST_TEST_BODY_SOURCE.p(),
             span::from_array::<6>(STORE_TESTS.p()),
         );
     }
 }
 
-pub static RUN_VARIABLES_TEST_STACK_STORE_VARIABLES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_VARIABLES_TEST_STACK_STORE_VARIABLES_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_run_variables_test_stack_store_variables_test_test_info() {
-    *RUN_VARIABLES_TEST_STACK_STORE_VARIABLES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunVariablesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StackStoreVariables".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 108)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(), 108), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(), 108), UniquePtrRunVariablesTestStackStoreVariablesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunVariablesTestStackStoreVariablesTest>(TestFactoryImpl::<RunVariablesTestStackStoreVariablesTest>::new_run_variables_test_stack_store_variables_test())).0) as *mut TestFactoryBase)
+    *RUN_VARIABLES_TEST_STACK_STORE_VARIABLES_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunVariablesTest".p(), rt::zeroed!(allocator<i8>))).0), c"StackStoreVariables".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-variables-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 108)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-variables-unittest.cc".p(), 108), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-variables-unittest.cc".p(), 108), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunVariablesTestStackStoreVariablesTest>(TestFactoryImpl::<RunVariablesTestStackStoreVariablesTest>::new_run_variables_test_stack_store_variables_test())).0).release().cast())
     };
 }
 
@@ -370,15 +375,14 @@ pub static RUN_VARIABLES_TEST_STACK_STORE_VARIABLES_TEST_TEST_BODY_SOURCE: rt::C
 
 impl RunVariablesTestStackStoreVariablesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(RUN_VARIABLES_TEST_STACK_STORE_VARIABLES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_VARIABLES_TEST_STACK_STORE_VARIABLES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -398,15 +402,18 @@ pub static RUN_VARIABLES_TEST_STACK_STORE_VARIABLES_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunVariablesTestStackStoreVariablesTestVtable {
-        destroy: RunVariablesTestStackStoreVariablesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunVariablesTestStackStoreVariablesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunVariablesTestStackStoreVariablesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -416,21 +423,23 @@ pub struct RunVariablesTestContextStoreVariablesTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(RunVariablesTestContextStoreVariablesTest, base: TestWithContext);
+
 impl RunVariablesTestContextStoreVariablesTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         run_variable_tests(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithIsolate::i_isolate(self),
             *RUN_VARIABLES_TEST_CONTEXT_STORE_VARIABLES_TEST_TEST_BODY_SOURCE.p(),
             span::from_array::<6>(STORE_TESTS.p()),
         );
     }
 }
 
-pub static RUN_VARIABLES_TEST_CONTEXT_STORE_VARIABLES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_VARIABLES_TEST_CONTEXT_STORE_VARIABLES_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_run_variables_test_context_store_variables_test_test_info() {
-    *RUN_VARIABLES_TEST_CONTEXT_STORE_VARIABLES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunVariablesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ContextStoreVariables".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 113)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(), 113), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(), 113), UniquePtrRunVariablesTestContextStoreVariablesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunVariablesTestContextStoreVariablesTest>(TestFactoryImpl::<RunVariablesTestContextStoreVariablesTest>::new_run_variables_test_context_store_variables_test())).0) as *mut TestFactoryBase)
+    *RUN_VARIABLES_TEST_CONTEXT_STORE_VARIABLES_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunVariablesTest".p(), rt::zeroed!(allocator<i8>))).0), c"ContextStoreVariables".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-variables-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 113)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-variables-unittest.cc".p(), 113), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-variables-unittest.cc".p(), 113), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunVariablesTestContextStoreVariablesTest>(TestFactoryImpl::<RunVariablesTestContextStoreVariablesTest>::new_run_variables_test_context_store_variables_test())).0).release().cast())
     };
 }
 
@@ -439,15 +448,14 @@ pub static RUN_VARIABLES_TEST_CONTEXT_STORE_VARIABLES_TEST_TEST_BODY_SOURCE: rt:
 
 impl RunVariablesTestContextStoreVariablesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(RUN_VARIABLES_TEST_CONTEXT_STORE_VARIABLES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_VARIABLES_TEST_CONTEXT_STORE_VARIABLES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -467,15 +475,18 @@ pub static RUN_VARIABLES_TEST_CONTEXT_STORE_VARIABLES_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunVariablesTestContextStoreVariablesTestVtable {
-        destroy: RunVariablesTestContextStoreVariablesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunVariablesTestContextStoreVariablesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunVariablesTestContextStoreVariablesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -485,40 +496,41 @@ pub struct RunVariablesTestSelfReferenceVariableTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(RunVariablesTestSelfReferenceVariableTest, base: TestWithContext);
+
 impl RunVariablesTestSelfReferenceVariableTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(
             t = FunctionTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                c"(function self() { return self; })".as_ptr(),
+                TestWithIsolate::i_isolate(self),
+                c"(function self() { return self; })".p(),
                 0
             )
         );
-        FunctionTester::check_call(t, DirectHandle::from_handle_js_function((*t).function));
-        compile_run(TestWithIsolate::isolate(this as *const TestWithIsolate), c"var self = 'not a function'".as_ptr());
-        FunctionTester::check_call(t, DirectHandle::from_handle_js_function((*t).function));
+        t.check_call(DirectHandle::from_handle_js_function(t.function));
+        compile_run(TestWithIsolate::isolate(self), c"var self = 'not a function'".p());
+        t.check_call(DirectHandle::from_handle_js_function(t.function));
     }
 }
 
-pub static RUN_VARIABLES_TEST_SELF_REFERENCE_VARIABLE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_VARIABLES_TEST_SELF_REFERENCE_VARIABLE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_run_variables_test_self_reference_variable_test_test_info() {
-    *RUN_VARIABLES_TEST_SELF_REFERENCE_VARIABLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunVariablesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SelfReferenceVariable".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 119)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(), 119), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(), 119), UniquePtrRunVariablesTestSelfReferenceVariableTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunVariablesTestSelfReferenceVariableTest>(TestFactoryImpl::<RunVariablesTestSelfReferenceVariableTest>::new_run_variables_test_self_reference_variable_test())).0) as *mut TestFactoryBase)
+    *RUN_VARIABLES_TEST_SELF_REFERENCE_VARIABLE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunVariablesTest".p(), rt::zeroed!(allocator<i8>))).0), c"SelfReferenceVariable".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-variables-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 119)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-variables-unittest.cc".p(), 119), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-variables-unittest.cc".p(), 119), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunVariablesTestSelfReferenceVariableTest>(TestFactoryImpl::<RunVariablesTestSelfReferenceVariableTest>::new_run_variables_test_self_reference_variable_test())).0).release().cast())
     };
 }
 
 impl RunVariablesTestSelfReferenceVariableTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(RUN_VARIABLES_TEST_SELF_REFERENCE_VARIABLE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_VARIABLES_TEST_SELF_REFERENCE_VARIABLE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -538,14 +550,17 @@ pub static RUN_VARIABLES_TEST_SELF_REFERENCE_VARIABLE_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunVariablesTestSelfReferenceVariableTestVtable {
-        destroy: RunVariablesTestSelfReferenceVariableTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunVariablesTestSelfReferenceVariableTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunVariablesTestSelfReferenceVariableTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

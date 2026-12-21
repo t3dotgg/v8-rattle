@@ -4,6 +4,8 @@
 //
 // From src/base/macros.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 /// Bounds checks for float to integer conversions, which does truncation. Hence,
 /// the range of legal values is (min - 1, max + 1).
 pub unsafe fn is_inbounds_i32_f64(v: f64) -> bool {

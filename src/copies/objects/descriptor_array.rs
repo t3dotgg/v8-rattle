@@ -5,7 +5,9 @@
 // From src/objects/descriptor-array.h
 
 use crate::src::objects::descriptor_array::DescriptorArray;
-use rt::offset_of;
+use rt::{Place as _, Text as _, offset_of};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 impl DescriptorArray {
     #[inline]

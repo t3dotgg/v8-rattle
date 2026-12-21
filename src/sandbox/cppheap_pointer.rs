@@ -9,8 +9,10 @@ use crate::include::v8_internal::{CppHeapPointerTagRange, NULL_CPP_HEAP_POINTER_
 use crate::include::v8_sandbox::{CppHeapPointerTag, cpp_heap_pointer_tag};
 use crate::src::common::globals::CPP_HEAP_POINTER_SLOT_SIZE;
 use crate::src::objects::slots::CppHeapPointerSlot;
-use crate::src::sandbox::cppheap_pointer_table::CppHeapPointerTable;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// In-object member holding a CppHeapPointer. Mirror of ExternalPointerMember
 /// (see src/sandbox/external-pointer.h), but backed by the CppHeapPointerTable.
@@ -24,7 +26,7 @@ pub struct CppHeapPointerMember {
 
 impl CppHeapPointerMember {
     #[inline]
-    pub unsafe fn storage_address(this: *const Self) -> usize { &raw const (*this).storage as *const i8 as usize }
+    pub unsafe fn storage_address(&self) -> usize { self.storage.p().cast::<i8>().raw() as usize }
 }
 
 const _: () = assert!(size_of::<CppHeapPointerMember>() == CPP_HEAP_POINTER_SLOT_SIZE as usize);
@@ -34,7 +36,7 @@ const _: () = assert!(size_of::<CppHeapPointerMember>() == CPP_HEAP_POINTER_SLOT
 /// TODO(saelo): consider passing a CppHeapPointerTagRange as template parameter
 /// once C++20 is supported everywhere.
 #[inline(always)]
-pub unsafe fn read_cpp_heap_pointer_field(field_address: usize, mut isolate: IsolateForPointerCompression) -> usize {
+pub unsafe fn read_cpp_heap_pointer_field(field_address: usize, isolate: IsolateForPointerCompression) -> usize {
     let slot = CppHeapPointerSlot::new(field_address);
     let tag_range = CppHeapPointerTagRange::with_last(
         cpp_heap_pointer_tag::FIRST_NON_WRAPPABLE_TAG,
@@ -46,17 +48,13 @@ pub unsafe fn read_cpp_heap_pointer_field(field_address: usize, mut isolate: Iso
     // between the two loads and therefore use relaxed memory ordering, but
     // technically we should use memory_order_consume here.
     let handle = slot.relaxed_load_handle();
-    CppHeapPointerTable::get(
-        IsolateForPointerCompression::get_cpp_heap_pointer_table(&raw mut isolate),
-        handle,
-        tag_range,
-    )
+    isolate.get_cpp_heap_pointer_table().get(handle, tag_range)
 }
 
 #[inline(always)]
 pub unsafe fn read_cpp_heap_pointer_field_with_tag_range(
     field_address: usize,
-    mut isolate: IsolateForPointerCompression,
+    isolate: IsolateForPointerCompression,
     tag_range: CppHeapPointerTagRange,
 ) -> usize {
     let slot = CppHeapPointerSlot::new(field_address);
@@ -66,36 +64,27 @@ pub unsafe fn read_cpp_heap_pointer_field_with_tag_range(
     // between the two loads and therefore use relaxed memory ordering, but
     // technically we should use memory_order_consume here.
     let handle = slot.relaxed_load_handle();
-    CppHeapPointerTable::get(
-        IsolateForPointerCompression::get_cpp_heap_pointer_table(&raw mut isolate),
-        handle,
-        tag_range,
-    )
+    isolate.get_cpp_heap_pointer_table().get(handle, tag_range)
 }
 
 #[inline(always)]
 pub unsafe fn write_lazily_initialized_cpp_heap_pointer_field(
     field_address: usize,
-    mut isolate: IsolateForPointerCompression,
+    isolate: IsolateForPointerCompression,
     value: usize,
     tag: CppHeapPointerTag,
 ) {
     let slot = CppHeapPointerSlot::new(field_address);
     rt::dcheck!(tag != cpp_heap_pointer_tag::NULL_TAG);
     // See comment above for why this uses a relaxed_load and release_store.
-    let table = IsolateForPointerCompression::get_cpp_heap_pointer_table(&raw mut isolate);
+    let table = isolate.get_cpp_heap_pointer_table();
     let handle = slot.relaxed_load_handle();
     if handle == NULL_CPP_HEAP_POINTER_HANDLE {
         // Field has not been initialized yet.
-        let new_handle = CppHeapPointerTable::allocate_and_initialize_entry(
-            table,
-            IsolateForPointerCompression::get_cpp_heap_pointer_table_space(&raw mut isolate),
-            value,
-            tag,
-        );
+        let new_handle = table.allocate_and_initialize_entry(isolate.get_cpp_heap_pointer_table_space(), value, tag);
         slot.release_store_handle(new_handle);
     } else {
-        CppHeapPointerTable::set(table, handle, value, tag);
+        table.set(handle, value, tag);
     }
 }
 
@@ -103,28 +92,17 @@ impl CppHeapPointerMember {
     /// Set the slot to its "lazy-null" state: NULL_CPP_HEAP_POINTER_HANDLE under
     /// pointer compression, NULL_ADDRESS otherwise. No table entry is allocated.
     #[inline]
-    pub unsafe fn setup_lazily_initialized(this: *mut Self) {
-        CppHeapPointerSlot::new(Self::storage_address(this)).init();
-    }
+    pub unsafe fn setup_lazily_initialized(&self) { CppHeapPointerSlot::new(self.storage_address()).init(); }
 
     /// Write a value. If the slot is still in its lazy-null state, a table entry
     /// is allocated on the fly.
     #[inline]
-    pub unsafe fn store_lazy(
-        this: *mut Self,
-        isolate: IsolateForPointerCompression,
-        value: usize,
-        tag: CppHeapPointerTag,
-    ) {
-        write_lazily_initialized_cpp_heap_pointer_field(Self::storage_address(this), isolate, value, tag);
+    pub unsafe fn store_lazy(&self, isolate: IsolateForPointerCompression, value: usize, tag: CppHeapPointerTag) {
+        write_lazily_initialized_cpp_heap_pointer_field(self.storage_address(), isolate, value, tag);
     }
 
     #[inline]
-    pub unsafe fn load(
-        this: *const Self,
-        isolate: IsolateForPointerCompression,
-        tag_range: CppHeapPointerTagRange,
-    ) -> usize {
-        read_cpp_heap_pointer_field_with_tag_range(Self::storage_address(this), isolate, tag_range)
+    pub unsafe fn load(&self, isolate: IsolateForPointerCompression, tag_range: CppHeapPointerTagRange) -> usize {
+        read_cpp_heap_pointer_field_with_tag_range(self.storage_address(), isolate, tag_range)
     }
 }

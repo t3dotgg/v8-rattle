@@ -6,20 +6,20 @@
 
 use std::ptr;
 use crate::include::libplatform::libplatform::{IdleTaskSupport, MessageLoopBehavior};
-use crate::include::v8_maybe::{Dtor, NewWithZone};
+use crate::include::v8_maybe::NewWithZone;
 use crate::include::v8_platform::{IdleTask, Task, TaskRunner};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::deque::{__deque_iterator, deque, eq, eq_2};
+use crate::lib::deque::{__deque_iterator, deque, eq};
 use crate::lib::iterator::{__wrap_iter, make_move_iterator};
 use crate::lib::memory::{default_delete, shared_ptr, unique_ptr};
 use crate::lib::queue::{PriorityQueueDelayedEntry, QueueIdleTask};
-use crate::lib::utility::{PairDefaultForegroundTaskRunnerNestability, make_pair_move};
+use crate::lib::utility::{PairDefaultForegroundTaskRunnerNestability, make_pair};
 use crate::lib::vector::VectorTask;
 use crate::src::base::logging::v8_fatal;
 use crate::src::base::platform::condition_variable::ConditionVariable;
 use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::platform::time::{TimeConstants, TimeDelta};
-use crate::src::copies::base::logging::cmp_eq_impl_idle_task_support;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -36,27 +36,26 @@ pub struct DefaultForegroundTaskRunner {
     pub time_function: Option<unsafe fn() -> f64>,
 }
 
+rt::derives!(DefaultForegroundTaskRunner, base: TaskRunner);
+
 impl DefaultForegroundTaskRunner {
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn dyn_destroy(this: *mut Self) {
-        ((**(this as *const *const DefaultForegroundTaskRunnerVtable)).destroy)(this)
+    pub unsafe fn dyn_destroy(&self) {
+        ((*self.p().cast::<Ptr<DefaultForegroundTaskRunnerVtable>>()).destroy)(self.p().raw())
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(DEFAULT_FOREGROUND_TASK_RUNNER_VTABLE);
-        PriorityQueueDelayedEntry::destroy_delayed_entry(&raw mut (*this).delayed_task_queue);
-        QueueIdleTask::destroy(&raw mut (*this).idle_task_queue);
-        deque::destroy_2::<32, 32>(&raw mut (*this).task_queue);
-        ConditionVariable::destroy(&raw mut (*this).event_loop_control);
-        Mutex::destroy(&raw mut (*this).mutex);
-        TaskRunner::destroy(this as *mut TaskRunner);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(DEFAULT_FOREGROUND_TASK_RUNNER_VTABLE));
+        self.delayed_task_queue.destroy_delayed_entry();
+        self.idle_task_queue.destroy::<64, 64>();
+        self.task_queue.destroy_2::<32, 32>();
+        self.event_loop_control.destroy();
+        self.mutex.destroy();
+        TaskRunner::destroy(self);
     }
 }
-
-#[cfg(not(feature = "libv8.so"))]
-rt::forward!(DefaultForegroundTaskRunner as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::dyn_destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -66,7 +65,7 @@ pub struct RunTaskScope {
 
 impl rt::Destroy for RunTaskScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut RunTaskScope) { RunTaskScope::destroy(this) }
+    unsafe fn destroy(this: *mut RunTaskScope) { RunTaskScope::destroy(&*this) }
 }
 
 #[repr(u32)]
@@ -87,7 +86,7 @@ pub struct DelayedEntry {
 
 impl rt::Destroy for DelayedEntry {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DelayedEntry) { DelayedEntry::destroy(this) }
+    unsafe fn destroy(this: *mut DelayedEntry) { DelayedEntry::destroy(&*this) }
 }
 
 /// Define a comparison operator for the delayed_task_queue to make sure
@@ -102,31 +101,31 @@ pub struct DelayedEntryCompare {
 
 impl DelayedEntryCompare {
     #[inline]
-    pub unsafe fn call(self, left: *const DelayedEntry, right: *const DelayedEntry) -> bool {
-        (*left).timeout_time > (*right).timeout_time
+    pub unsafe fn call(self, left: Ptr<DelayedEntry>, right: Ptr<DelayedEntry>) -> bool {
+        left.timeout_time > right.timeout_time
     }
 }
 
 impl DelayedEntry {
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            timeout_time: (*other).timeout_time,
-            nestability: (*other).nestability,
-            task: unique_ptr::new_move(&raw mut (*other).task),
+            timeout_time: other.timeout_time,
+            nestability: other.nestability,
+            task: unique_ptr::new_move(other.task.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        (*this).timeout_time = (*other).timeout_time;
-        (*this).nestability = (*other).nestability;
-        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).task, &raw mut (*other).task);
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().timeout_time = other.timeout_time;
+        self.m().nestability = other.nestability;
+        self.task.assign_move::<(), (), ()>(other.task.p());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { unique_ptr::destroy::<(), (), ()>(&raw mut (*this).task); }
+    pub unsafe fn destroy(&self) { self.task.destroy::<(), (), (), ()>(); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -152,72 +151,63 @@ pub static DEFAULT_FOREGROUND_TASK_RUNNER_VTABLE: rt::Const<(rt::VTable<DefaultF
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: DefaultForegroundTaskRunnerVtable {
-            idle_tasks_enabled: DefaultForegroundTaskRunner::idle_tasks_enabled,
-            non_nestable_tasks_enabled: DefaultForegroundTaskRunner::non_nestable_tasks_enabled,
-            non_nestable_delayed_tasks_enabled: DefaultForegroundTaskRunner::non_nestable_delayed_tasks_enabled,
-            destroy: DefaultForegroundTaskRunner::destroy,
+            idle_tasks_enabled: |p0| unsafe { (*p0).idle_tasks_enabled() },
+            non_nestable_tasks_enabled: |p0| unsafe { (*p0).non_nestable_tasks_enabled() },
+            non_nestable_delayed_tasks_enabled: |p0| unsafe { (*p0).non_nestable_delayed_tasks_enabled() },
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                DefaultForegroundTaskRunner::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            post_task_impl: |p0, p1, p2| unsafe {
-                DefaultForegroundTaskRunner::post_task_impl(p0, rt::same_bytes(p1), p2)
-            },
+            post_task_impl: |p0, p1, p2| unsafe { (*p0).post_task_impl(rt::same_bytes(p1), Ptr::new(p2)) },
             post_non_nestable_task_impl: |p0, p1, p2| unsafe {
-                DefaultForegroundTaskRunner::post_non_nestable_task_impl(p0, rt::same_bytes(p1), p2)
+                (*p0).post_non_nestable_task_impl(rt::same_bytes(p1), Ptr::new(p2))
             },
             post_delayed_task_impl: |p0, p1, p2, p3| unsafe {
-                DefaultForegroundTaskRunner::post_delayed_task_impl(p0, rt::same_bytes(p1), p2, p3)
+                (*p0).post_delayed_task_impl(rt::same_bytes(p1), p2, Ptr::new(p3))
             },
             post_non_nestable_delayed_task_impl: |p0, p1, p2, p3| unsafe {
-                DefaultForegroundTaskRunner::post_non_nestable_delayed_task_impl(p0, rt::same_bytes(p1), p2, p3)
+                (*p0).post_non_nestable_delayed_task_impl(rt::same_bytes(p1), p2, Ptr::new(p3))
             },
-            post_idle_task_impl: |p0, p1, p2| unsafe {
-                DefaultForegroundTaskRunner::post_idle_task_impl(p0, rt::same_bytes(p1), p2)
-            },
+            post_idle_task_impl: |p0, p1, p2| unsafe { (*p0).post_idle_task_impl(rt::same_bytes(p1), Ptr::new(p2)) },
         },
     },));
 
-rt::forward!(DelayedEntry as NewWithZone<*mut DelayedEntry, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(DelayedEntry as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(DelayedEntry as NewWithZone<Ptr<DelayedEntry>, false, (), (), (), false>: new(other: Ptr<DelayedEntry>) -> Self = Self::new_move);
 
 impl RunTaskScope {
-    pub unsafe fn construct(this: *mut Self, mut task_runner: shared_ptr<DefaultForegroundTaskRunner>) {
-        let _task_runner = rt::guard(&raw mut task_runner);
-        (*this).task_runner = shared_ptr::new_copy(task_runner);
+    pub unsafe fn construct(&self, mut task_runner: shared_ptr<DefaultForegroundTaskRunner>) {
+        let _task_runner = rt::guard(task_runner.p());
+        self.m().task_runner = shared_ptr::new_copy(task_runner);
         // DCHECK_GE(task_runner->nesting_depth, 0);
-        let p = &raw mut (*task_runner.arrow()).nesting_depth;
-        *p = (*p).wrapping_add(1);
+        let p = task_runner.nesting_depth.p();
+        *p.m() = (*p).wrapping_add(1);
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy(&self) {
         // DCHECK_GT(task_runner->nesting_depth, 0);
-        let p = &raw mut (*(*this).task_runner.arrow()).nesting_depth;
-        *p = (*p).wrapping_sub(1);
-        shared_ptr::destroy(&raw mut (*this).task_runner);
+        let p = self.task_runner.nesting_depth.p();
+        *p.m() = (*p).wrapping_sub(1);
+        self.task_runner.destroy();
     }
 }
 
 impl DefaultForegroundTaskRunner {
-    pub unsafe fn construct(
-        this: *mut Self,
-        idle_task_support: IdleTaskSupport,
-        time_function: Option<unsafe fn() -> f64>,
-    ) {
-        *(this as *mut TaskRunner) = TaskRunner::new();
-        (*this).base.vptr = rt::table!(DEFAULT_FOREGROUND_TASK_RUNNER_VTABLE);
-        (*this).terminated = false;
-        Mutex::construct(&raw mut (*this).mutex);
-        ConditionVariable::construct(&raw mut (*this).event_loop_control);
-        (*this).nesting_depth = 0;
-        (*this).task_queue = deque::new();
-        (*this).idle_task_support = idle_task_support;
-        (*this).idle_task_queue = QueueIdleTask::new();
-        (*this).delayed_task_queue = PriorityQueueDelayedEntry::new();
-        (*this).time_function = time_function;
+    pub unsafe fn construct(&self, idle_task_support: IdleTaskSupport, time_function: Option<unsafe fn() -> f64>) {
+        *self.p().cast::<TaskRunner>().m() = TaskRunner::new();
+        self.m().vptr = Ptr::new(rt::table!(DEFAULT_FOREGROUND_TASK_RUNNER_VTABLE));
+        self.m().terminated = false;
+        self.mutex.construct();
+        self.event_loop_control.construct();
+        self.m().nesting_depth = 0;
+        self.m().task_queue = deque::<PairDefaultForegroundTaskRunnerNestability>::new();
+        self.m().idle_task_support = idle_task_support;
+        self.m().idle_task_queue = QueueIdleTask::new();
+        self.m().delayed_task_queue = PriorityQueueDelayedEntry::new();
+        self.m().time_function = time_function;
     }
 
-    pub unsafe fn terminate(this: *mut Self) {
+    pub unsafe fn terminate(&self) {
         // Drain the task queues.
         // We make sure to delete tasks outside the TaskRunner lock, to avoid
         // potential deadlocks.
@@ -228,20 +218,20 @@ impl DefaultForegroundTaskRunner {
         rt::scoped!(PriorityQueueDelayedEntry, obsolete_delayed_tasks = PriorityQueueDelayedEntry::new());
         rt::scoped!(QueueIdleTask, obsolete_idle_tasks = QueueIdleTask::new());
         {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-            (*this).terminated = true;
-            deque::swap(&raw mut (*this).task_queue, &raw mut obsolete_tasks);
-            PriorityQueueDelayedEntry::swap(&raw mut (*this).delayed_task_queue, &raw mut obsolete_delayed_tasks);
-            QueueIdleTask::swap(&raw mut (*this).idle_task_queue, &raw mut obsolete_idle_tasks);
+            let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+            self.m().terminated = true;
+            self.task_queue.swap(obsolete_tasks.p());
+            self.delayed_task_queue.swap(obsolete_delayed_tasks.p());
+            self.idle_task_queue.swap(obsolete_idle_tasks.p());
         }
-        while !deque::empty(&raw const obsolete_tasks) {
-            deque::pop_front_2::<32>(&raw mut obsolete_tasks);
+        while !obsolete_tasks.empty() {
+            obsolete_tasks.pop_front::<32>();
         }
-        while !PriorityQueueDelayedEntry::empty(&raw const obsolete_delayed_tasks) {
-            PriorityQueueDelayedEntry::pop_delayed_entry(&raw mut obsolete_delayed_tasks);
+        while !obsolete_delayed_tasks.empty() {
+            obsolete_delayed_tasks.pop_delayed_entry();
         }
-        while !QueueIdleTask::empty(&raw const obsolete_idle_tasks) {
-            QueueIdleTask::pop(&raw mut obsolete_idle_tasks);
+        while !obsolete_idle_tasks.empty() {
+            obsolete_idle_tasks.pop::<64>();
         }
     }
 
@@ -250,156 +240,151 @@ impl DefaultForegroundTaskRunner {
     /// returned (such that it can be deleted later, after releasing the lock).
     /// Otherwise, nullptr is returned.
     pub unsafe fn post_task_locked(
-        this: *mut Self,
+        &self,
         mut task: unique_ptr<Task, default_delete<Task>>,
         nestability: DefaultForegroundTaskRunnerNestability,
     ) -> unique_ptr<Task, default_delete<Task>> {
-        let _task = rt::guard(&raw mut task);
-        if (*this).terminated {
-            return unique_ptr::new_move(&raw mut task);
+        let _task = rt::guard(task.p());
+        if self.terminated {
+            return unique_ptr::new_move(task.p());
         }
-        deque::push_back::<32>(
-            &raw mut (*this).task_queue,
-            &mut rt::scoped(make_pair_move(nestability, &raw mut task)).0,
-        );
-        ConditionVariable::notify_one(&raw mut (*this).event_loop_control);
+        self.task_queue.push_back::<32>(Ptr::to(
+            &mut rt::scoped(make_pair::<
+                Ptr<DefaultForegroundTaskRunnerNestability>,
+                unique_ptr<Task, default_delete<Task>>,
+                _,
+                _,
+                DefaultForegroundTaskRunnerNestability,
+                unique_ptr<Task, default_delete<Task>>,
+            >(nestability, task.p()))
+            .0,
+        ));
+        self.event_loop_control.notify_one();
         unique_ptr::new()
     }
 
     /// v8::TaskRunner implementation.
     pub unsafe fn post_task_impl(
-        this: *mut Self,
+        &self,
         mut task: unique_ptr<Task, default_delete<Task>>,
-        location: *const SourceLocation,
+        location: Ptr<SourceLocation>,
     ) {
-        let _task = rt::guard(&raw mut task);
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        unique_ptr::assign_move::<(), (), ()>(
-            &raw mut task,
-            &mut rt::scoped(Self::post_task_locked(
-                this,
-                unique_ptr::new_move(&raw mut task),
-                DefaultForegroundTaskRunnerNestability::Nestable,
-            ))
+        let _task = rt::guard(task.p());
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        task.assign_move::<(), (), ()>(Ptr::to(
+            &mut rt::scoped(
+                self.post_task_locked(unique_ptr::new_move(task.p()), DefaultForegroundTaskRunnerNestability::Nestable),
+            )
             .0,
-        );
+        ));
     }
 
-    pub unsafe fn monotonically_increasing_time(this: *mut Self) -> f64 { rt::known((*this).time_function)() }
+    pub unsafe fn monotonically_increasing_time(&self) -> f64 { rt::known(self.time_function)() }
 
     /// The same as post_delayed_task or post_non_nestable_delayed_task, but the lock is
     /// already held by the caller.
     pub unsafe fn post_delayed_task_locked(
-        this: *mut Self,
+        &self,
         mut task: unique_ptr<Task, default_delete<Task>>,
         delay_in_seconds: f64,
         nestability: DefaultForegroundTaskRunnerNestability,
     ) {
-        let _task = rt::guard(&raw mut task);
+        let _task = rt::guard(task.p());
         rt::dcheck!(delay_in_seconds >= 0.0);
-        if (*this).terminated {
+        if self.terminated {
             return;
         }
-        let deadline = Self::monotonically_increasing_time(this) + delay_in_seconds;
-        PriorityQueueDelayedEntry::push_move_delayed_entry(
-            &raw mut (*this).delayed_task_queue,
-            &mut rt::scoped(DelayedEntry {
-                timeout_time: deadline,
-                nestability,
-                task: unique_ptr::new_move(&raw mut task),
-            })
-            .0,
-        );
-        ConditionVariable::notify_one(&raw mut (*this).event_loop_control);
+        let deadline = self.monotonically_increasing_time() + delay_in_seconds;
+        self.delayed_task_queue.push_move_delayed_entry(Ptr::to(
+            &mut rt::scoped(DelayedEntry { timeout_time: deadline, nestability, task: unique_ptr::new_move(task.p()) })
+                .0,
+        ));
+        self.event_loop_control.notify_one();
     }
 
     pub unsafe fn post_delayed_task_impl(
-        this: *mut Self,
+        &self,
         mut task: unique_ptr<Task, default_delete<Task>>,
         delay_in_seconds: f64,
-        location: *const SourceLocation,
+        location: Ptr<SourceLocation>,
     ) {
-        let _task = rt::guard(&raw mut task);
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        Self::post_delayed_task_locked(
-            this,
-            unique_ptr::new_move(&raw mut task),
+        let _task = rt::guard(task.p());
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        self.post_delayed_task_locked(
+            unique_ptr::new_move(task.p()),
             delay_in_seconds,
             DefaultForegroundTaskRunnerNestability::Nestable,
         );
     }
 
     pub unsafe fn post_non_nestable_delayed_task_impl(
-        this: *mut Self,
+        &self,
         mut task: unique_ptr<Task, default_delete<Task>>,
         delay_in_seconds: f64,
-        location: *const SourceLocation,
+        location: Ptr<SourceLocation>,
     ) {
-        let _task = rt::guard(&raw mut task);
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        Self::post_delayed_task_locked(
-            this,
-            unique_ptr::new_move(&raw mut task),
+        let _task = rt::guard(task.p());
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        self.post_delayed_task_locked(
+            unique_ptr::new_move(task.p()),
             delay_in_seconds,
             DefaultForegroundTaskRunnerNestability::NonNestable,
         );
     }
 
     pub unsafe fn post_idle_task_impl(
-        this: *mut Self,
+        &self,
         mut task: unique_ptr<IdleTask, default_delete<IdleTask>>,
-        location: *const SourceLocation,
+        location: Ptr<SourceLocation>,
     ) {
-        let _task = rt::guard(&raw mut task);
-        let _cmp = cmp_eq_impl_idle_task_support(IdleTaskSupport::Enabled, (*this).idle_task_support);
+        let _task = rt::guard(task.p());
+        let _cmp = matches!(self.idle_task_support, IdleTaskSupport::Enabled);
         rt::check!(_cmp, v8_fatal, c"IdleTaskSupport::kEnabled == idle_task_support_");
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        if (*this).terminated {
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        if self.terminated {
             return;
         }
-        QueueIdleTask::push(&raw mut (*this).idle_task_queue, &raw mut task);
+        self.idle_task_queue.push(task.p());
     }
 
     /// v8::TaskRunner implementation.
-    pub unsafe fn idle_tasks_enabled(this: *mut Self) -> bool {
-        matches!((*this).idle_task_support, IdleTaskSupport::Enabled)
-    }
+    pub unsafe fn idle_tasks_enabled(&self) -> bool { matches!(self.idle_task_support, IdleTaskSupport::Enabled) }
 
     pub unsafe fn post_non_nestable_task_impl(
-        this: *mut Self,
+        &self,
         mut task: unique_ptr<Task, default_delete<Task>>,
-        location: *const SourceLocation,
+        location: Ptr<SourceLocation>,
     ) {
-        let _task = rt::guard(&raw mut task);
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        unique_ptr::assign_move::<(), (), ()>(
-            &raw mut task,
-            &mut rt::scoped(Self::post_task_locked(
-                this,
-                unique_ptr::new_move(&raw mut task),
-                DefaultForegroundTaskRunnerNestability::NonNestable,
-            ))
+        let _task = rt::guard(task.p());
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        task.assign_move::<(), (), ()>(Ptr::to(
+            &mut rt::scoped(
+                self.post_task_locked(
+                    unique_ptr::new_move(task.p()),
+                    DefaultForegroundTaskRunnerNestability::NonNestable,
+                ),
+            )
             .0,
-        );
+        ));
     }
 
-    pub unsafe fn non_nestable_tasks_enabled(this: *const Self) -> bool { true }
+    pub unsafe fn non_nestable_tasks_enabled(&self) -> bool { true }
 
-    pub unsafe fn non_nestable_delayed_tasks_enabled(this: *const Self) -> bool { true }
+    pub unsafe fn non_nestable_delayed_tasks_enabled(&self) -> bool { true }
 
     /// A non-nestable task is poppable only if the task runner is not nested,
     /// i.e. if a task is not being run from within a task. A nestable task is
     /// always poppable.
-    pub unsafe fn has_poppable_task_in_queue(this: *const Self) -> bool {
-        if (*this).nesting_depth == 0 {
-            return !deque::empty(&raw const (*this).task_queue);
+    pub unsafe fn has_poppable_task_in_queue(&self) -> bool {
+        if self.nesting_depth == 0 {
+            return !self.task_queue.empty();
         }
-        let mut it = deque::<PairDefaultForegroundTaskRunnerNestability>::cbegin(&raw const (*this).task_queue);
-        while !eq_2(it, deque::<PairDefaultForegroundTaskRunnerNestability>::cend(&raw const (*this).task_queue)) {
-            if matches!((*it.arrow()).first, DefaultForegroundTaskRunnerNestability::Nestable) {
+        let it = self.task_queue.cbegin();
+        while !eq(it, self.task_queue.cend()) {
+            if matches!(it.first, DefaultForegroundTaskRunnerNestability::Nestable) {
                 return true;
             }
-            __deque_iterator::post_inc(&raw mut it, 0);
+            it.post_inc(0);
         }
         false
     }
@@ -407,80 +392,73 @@ impl DefaultForegroundTaskRunner {
     /// Move delayed tasks that hit their deadline to the main queue. Returns all
     /// tasks that expired but were not scheduled because the task runner was
     /// terminated.
-    pub unsafe fn move_expired_delayed_tasks_locked(ret: *mut VectorTask, this: *mut Self) {
+    pub unsafe fn move_expired_delayed_tasks_locked(&self, ret: Ptr<VectorTask>) {
         let mut nestability = DefaultForegroundTaskRunnerNestability::Nestable;
-        *ret = VectorTask::new();
+        *ret.m() = VectorTask::new();
         let _expired_tasks_to_delete = rt::guard(ret);
         loop {
-            rt::scoped!(unique_ptr<Task, default_delete<Task>>, task = Self::pop_task_from_delayed_queue_locked(this, &raw mut nestability));
+            rt::scoped!(unique_ptr<Task, default_delete<Task>>, task = self.pop_task_from_delayed_queue_locked(nestability.p()));
             if !task.to_bool() {
                 break;
             }
-            rt::scoped!(unique_ptr<Task, default_delete<Task>>, to_delete = Self::post_task_locked(this, unique_ptr::new_move(&raw mut task), nestability));
+            rt::scoped!(unique_ptr<Task, default_delete<Task>>, to_delete = self.post_task_locked(unique_ptr::new_move(task.p()), nestability));
             if to_delete.to_bool() {
-                VectorTask::emplace_back_with_arg(ret, &raw mut to_delete);
+                ret.emplace_back_with_arg::<unique_ptr<Task, default_delete<Task>>, _>(to_delete.p());
             }
         }
         core::mem::forget(_expired_tasks_to_delete);
     }
 
     pub unsafe fn pop_task_from_queue(
-        this: *mut Self,
+        &self,
         wait_for_work: MessageLoopBehavior,
     ) -> unique_ptr<Task, default_delete<Task>> {
         rt::scoped!(VectorTask, tasks_to_delete = VectorTask::new());
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
         {
-            rt::temp!(t, VectorTask);
-            Self::move_expired_delayed_tasks_locked(t.p(), this);
-            VectorTask::assign_move_move(&raw mut tasks_to_delete, t.live());
+            rt::object!(VectorTask, t = self.move_expired_delayed_tasks_locked());
+            tasks_to_delete.assign_move_move(t);
         }
-        while !Self::has_poppable_task_in_queue(this) {
+        while !self.has_poppable_task_in_queue() {
             if matches!(wait_for_work, MessageLoopBehavior::DoNotWait) {
                 return unique_ptr::new();
             }
-            Self::wait_for_task_locked(this);
-            rt::object!(VectorTask, new_tasks_to_delete = Self::move_expired_delayed_tasks_locked(this));
-            VectorTask::insert_copy_with_last_task(
-                &raw mut tasks_to_delete,
-                __wrap_iter::from_ptr(VectorTask::end_mut(&raw mut tasks_to_delete)),
-                make_move_iterator(VectorTask::begin_mut(new_tasks_to_delete)),
-                make_move_iterator(VectorTask::end_mut(new_tasks_to_delete)),
+            self.wait_for_task_locked();
+            rt::object!(VectorTask, new_tasks_to_delete = self.move_expired_delayed_tasks_locked());
+            tasks_to_delete.insert_copy_with_last_task(
+                __wrap_iter::from_ptr(tasks_to_delete.end_mut()),
+                make_move_iterator(new_tasks_to_delete.begin_mut()),
+                make_move_iterator(new_tasks_to_delete.end_mut()),
             );
         }
-        let mut it = deque::begin_mut::<32>(&raw mut (*this).task_queue);
-        while !eq(it, deque::end_mut::<32>(&raw mut (*this).task_queue)) {
+        let it = self.task_queue.begin_mut::<32>();
+        while !eq(it, self.task_queue.end_mut::<32>()) {
             // When the task queue is nested (i.e. popping a task from the queue from
             // within a task), only nestable tasks may run. Otherwise, any task may run.
-            if (*this).nesting_depth == 0
-                || matches!((*it.arrow()).first, DefaultForegroundTaskRunnerNestability::Nestable)
-            {
+            if self.nesting_depth == 0 || matches!(it.first, DefaultForegroundTaskRunnerNestability::Nestable) {
                 break;
             }
-            __deque_iterator::post_inc(&raw mut it, 0);
+            it.post_inc(0);
         }
         // DCHECK(it != task_queue.end());
-        let mut task = unique_ptr::new_move(&raw mut (*it.arrow()).second);
-        let _task = rt::guard(&raw mut task);
-        deque::<PairDefaultForegroundTaskRunnerNestability>::erase(
-            &raw mut (*this).task_queue,
-            __deque_iterator::new(it),
-        );
+        let mut task = unique_ptr::new_move(it.second.p());
+        let _task = rt::guard(task.p());
+        self.task_queue.erase(__deque_iterator::new(it));
         core::mem::forget(_task);
         task
     }
 
     /// A caller of this function has to hold {mutex}.
     pub unsafe fn pop_task_from_delayed_queue_locked(
-        this: *mut Self,
-        nestability: *mut DefaultForegroundTaskRunnerNestability,
+        &self,
+        nestability: Ptr<DefaultForegroundTaskRunnerNestability>,
     ) -> unique_ptr<Task, default_delete<Task>> {
-        if PriorityQueueDelayedEntry::empty(&raw const (*this).delayed_task_queue) {
+        if self.delayed_task_queue.empty() {
             return unique_ptr::new();
         }
-        let now = Self::monotonically_increasing_time(this);
-        let entry = PriorityQueueDelayedEntry::top(&raw const (*this).delayed_task_queue);
-        if (*entry).timeout_time > now {
+        let now = self.monotonically_increasing_time();
+        let entry = self.delayed_task_queue.top();
+        if entry.timeout_time > now {
             return unique_ptr::new();
         }
         // The const_cast here is necessary because there does not exist a clean way
@@ -489,42 +467,41 @@ impl DefaultForegroundTaskRunner {
         // queue does not access the unique_ptr. Therefore it should be safe to reset
         // the unique_ptr in the priority queue here. Note that the DelayedEntry is
         // removed from the priority_queue immediately afterwards.
-        let mut task = unique_ptr::new_move(&raw mut (*(entry as *mut DelayedEntry)).task);
-        let _task = rt::guard(&raw mut task);
-        *nestability = (*entry).nestability;
-        PriorityQueueDelayedEntry::pop_delayed_entry(&raw mut (*this).delayed_task_queue);
+        let mut task = unique_ptr::new_move(entry.task.p());
+        let _task = rt::guard(task.p());
+        *nestability.m() = entry.nestability;
+        self.delayed_task_queue.pop_delayed_entry();
         core::mem::forget(_task);
         task
     }
 
-    pub unsafe fn pop_task_from_idle_queue(this: *mut Self) -> unique_ptr<IdleTask, default_delete<IdleTask>> {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        if QueueIdleTask::empty(&raw const (*this).idle_task_queue) {
+    pub unsafe fn pop_task_from_idle_queue(&self) -> unique_ptr<IdleTask, default_delete<IdleTask>> {
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        if self.idle_task_queue.empty() {
             return unique_ptr::new();
         }
-        let mut task = unique_ptr::new_move(QueueIdleTask::front::<64>(&raw mut (*this).idle_task_queue));
-        let _task = rt::guard(&raw mut task);
-        QueueIdleTask::pop(&raw mut (*this).idle_task_queue);
+        let mut task = unique_ptr::new_move(self.idle_task_queue.front::<64>());
+        let _task = rt::guard(task.p());
+        self.idle_task_queue.pop::<64>();
         core::mem::forget(_task);
         task
     }
 
-    pub unsafe fn wait_for_task_locked(this: *mut Self) {
-        if !PriorityQueueDelayedEntry::empty(&raw const (*this).delayed_task_queue) {
-            let now = Self::monotonically_increasing_time(this);
-            let entry = PriorityQueueDelayedEntry::top(&raw const (*this).delayed_task_queue);
-            let time_until_task = (*entry).timeout_time - now;
+    pub unsafe fn wait_for_task_locked(&self) {
+        if !self.delayed_task_queue.empty() {
+            let now = self.monotonically_increasing_time();
+            let entry = self.delayed_task_queue.top();
+            let time_until_task = entry.timeout_time - now;
             if time_until_task > 0.0 {
-                ConditionVariable::wait_for(
-                    &raw mut (*this).event_loop_control,
-                    &raw mut (*this).mutex,
-                    &TimeDelta::from_microseconds(rt::f64_to_isize(
+                self.event_loop_control.wait_for(
+                    self.mutex.p(),
+                    Ptr::to(&mut TimeDelta::from_microseconds(rt::f64_to_isize(
                         time_until_task * TimeConstants::MICROSECONDS_PER_SECOND as f64,
-                    )),
+                    ))),
                 );
             }
         } else {
-            ConditionVariable::wait(&raw mut (*this).event_loop_control, &raw mut (*this).mutex);
+            self.event_loop_control.wait(self.mutex.p());
         }
     }
 }

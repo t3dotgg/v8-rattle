@@ -17,104 +17,112 @@
 use std::marker::PhantomData;
 use crate::experimental::fuzztests::modules_fuzztest::{DriverActionKind, EdgeKind, OpKind, ThenSettleKind, WrapperKind};
 use crate::include::v8_maybe::NewWithZone;
+use crate::lib::tuple;
 use crate::lib::absl::types::span::Span;
 use crate::lib::array::array;
 use crate::lib::json::value::Value;
-use crate::lib::list::{CreateNode, ListElementOfImplCorpusType, __list_imp, list};
+use crate::lib::list::{ListElementOfImplCorpusType, list};
+use crate::lib::map::MapValueString;
 use crate::lib::memory::{NewWithIsolate, allocator};
 use crate::lib::optional::{
-    NULLOPT, OptionalASTNode, OptionalASTNodeTuple, OptionalCopyableAny, OptionalCopyableAnyTuple,
-    OptionalCopyableAnyTupleCopyableAny, OptionalCopyableAnyTupleCopyableAnyCopyableAny,
+    NULLOPT, OptionalASTNode, OptionalASTNodeTuple, OptionalBool, OptionalCopyableAny, OptionalCopyableAnyListTuple,
+    OptionalCopyableAnyTuple, OptionalCopyableAnyTupleCopyableAny, OptionalCopyableAnyTupleCopyableAnyCopyableAny,
     OptionalCopyableAnyTupleCopyableAnyCopyableAny_2, OptionalCopyableAnyTupleTuple, OptionalCopyableAnyVariant,
     OptionalElementOfImplCorpusTypeList, OptionalElementOfImplCorpusTypeListElementOfImplCorpusType,
     OptionalElementOfImplCorpusTypeListU8, OptionalElementOfImplCorpusTypeTuple,
     OptionalElementOfImplCorpusTypeTupleBool, OptionalElementOfImplCorpusTypeTupleCopyableAny,
     OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple, OptionalElementOfImplCorpusTypeTupleCopyableAny_2,
     OptionalElementOfImplCorpusTypeTupleCopyableAny_3, OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType,
-    OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2,
+    OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2, OptionalElementOfImplCorpusTypeTupleU8,
     OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType, OptionalElementOfImplCorpusTypeTupleU8U8,
     OptionalElementOfImplCorpusTypeTuple_2, OptionalElementOfImplCorpusTypeVariantI32,
     OptionalElementOfImplCorpusTypeVariantTuple, OptionalElementOfImplCorpusTypeVariantU32,
     OptionalElementOfImplCorpusTypeVariantVariant, OptionalElementOfImplCorpusTypeVariant_2,
-    OptionalElementOfImplCorpusTypeVariant_3, OptionalElementOfImplCorpusTypeVariant_4, OptionalI32Tuple,
-    OptionalI32TupleI32, OptionalI8List, OptionalI8Tuple, OptionalI8TupleList, OptionalI8Variant, OptionalList,
-    OptionalMoveBaseCopyableAnyTupleTuple, OptionalMoveBaseCopyableAnyVariant,
-    OptionalMoveBaseElementOfImplCorpusTypeTuple, OptionalMoveBaseElementOfImplCorpusTypeVariant,
+    OptionalElementOfImplCorpusTypeVariant_3, OptionalElementOfImplCorpusTypeVariant_4, OptionalF64Tuple, OptionalFlag,
+    OptionalFlagTuple, OptionalI32Array, OptionalI32Tuple, OptionalI32TupleI32, OptionalI8List, OptionalI8TupleList,
+    OptionalI8Tuple_2, OptionalI8Variant, OptionalList, OptionalMoveBaseCopyableAnyTupleTuple,
+    OptionalMoveBaseCopyableAnyVariant, OptionalMoveBaseElementOfImplCorpusTypeTuple,
+    OptionalMoveBaseElementOfImplCorpusTypeVariant,
     OptionalMoveBaseElementOfImplCorpusTypeVariantElementOfImplCorpusType,
-    OptionalMoveBaseElementOfImplCorpusTypeVariantVariant, OptionalMoveBaseTrue, OptionalStringBasicString,
-    OptionalStringTupleCopyableAny, OptionalStringTupleI8, OptionalStringTupleList, OptionalTupleList,
-    OptionalTupleVariantList_2, OptionalU8List, OptionalU8ListTuple, OptionalU8Tuple, OptionalU8TupleList,
-    OptionalU8TupleList_2, OptionalU8TupleTuple, OptionalVariantTuple, __optional_copy_base, __optional_destruct_base,
-    __optional_move_base, nullopt_t, optional, optional_2,
+    OptionalMoveBaseElementOfImplCorpusTypeVariantVariant, OptionalMoveBaseStringDictionaryEntry, OptionalMoveBaseTrue,
+    OptionalStringBasicString, OptionalStringTupleCopyableAny, OptionalStringTupleI8, OptionalStringTupleList,
+    OptionalTupleList, OptionalTupleVariantList_2, OptionalTupleVariantVariant, OptionalU32Tuple, OptionalU8List,
+    OptionalU8ListTuple, OptionalU8Tuple, OptionalU8TupleList, OptionalU8TupleList_2, OptionalU8TupleTuple,
+    OptionalVariantTuple, __optional_copy_base, __optional_destruct_base, __optional_move_base, nullopt_t, optional,
+    optional_2, optional_3,
 };
-use crate::lib::set::SetI32Allocator;
+use crate::lib::set::SetI32AllocatorI32;
 use crate::lib::string::string;
 use crate::lib::tuple::{
-    TupleAggregateOfImpl, TupleArray, TupleCopyableAnyTupleCopyableAny, TupleEdgeSpecSequenceContainerOfImpl,
-    TupleElementOfImplArbitraryImpl, TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
+    ConstructForwardArgs, ConstructMoveUsize, TupleAggregateOfImpl, TupleArray, TupleCopyableAnyTupleCopyableAny,
+    TupleEdgeSpecSequenceContainerOfImpl, TupleElementOfImplArbitraryImpl,
+    TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
     TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
     TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2, TupleElementOfImplCorpusTypeVariantList,
     TupleElementOfImplU32, TupleFlagVariant, TupleFuzzExtMulPairwiseTree, TupleGenericKind, TupleI32InRangeImpl,
     TupleI8Variant, TupleInRangeImpl, TupleList, TupleListList, TupleOneOfImpl, TuplePatternNodeU16,
     TuplePatternNodeU8, TupleSequenceContainerOfImpl, TupleSimd128AggregateOfImpl, TupleSimd128DomainDomain,
-    TupleSimd128DomainDomainDomain, TupleThenSettleKind, TupleTuple, TupleU8ElementOfImpl, TupleU8ListTupleU8,
-    TupleU8ListU8, TupleValueDomainDomain, TupleVector, TupleWasmOpcodeElementOfImplBool,
-    TupleWasmOpcodeElementOfImplFuzzBinopOp, TupleWasmOpcodeElementOfImplSimd128,
-    TupleWasmOpcodeElementOfImplWasmOpcode, TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl, TupleWrapperKind,
-    get_copy, get_copy_0_10, get_copy_0_3, get_copy_0_4, get_copy_0_7, get_copy_0_8, get_copy_0_9, get_copy_0_tuple,
-    get_copy_0_tuple_2, get_copy_1_10, get_copy_1_3, get_copy_1_4, get_copy_1_7, get_copy_1_8, get_copy_1_9,
-    get_copy_1_tuple, get_copy_1_tuple_2, get_copy_2, get_copy_2_2, get_copy_2_3, get_copy_2_tuple, get_copy_3,
-    get_copy_3_2, get_copy_4, get_copy_aggregate_of_impl, get_copy_arbitrary_impl_0, get_copy_arbitrary_impl_1,
-    get_copy_array, get_copy_list_0, get_copy_list_1, get_copy_list_tuple, get_copy_sequence_container_of_impl_0,
-    get_copy_sequence_container_of_impl_1, get_copy_tuple, get_copy_tuple_5, get_copy_vector, tuple, tuple_13,
-    tuple_1_3, tuple_1_4, tuple_4,
+    TupleSimd128DomainDomainDomain, TupleThenSettleKind, TupleTuple, TupleU8ListTupleU8, TupleU8ListU8,
+    TupleValueDomainDomain, TupleVector, TupleWasmOpcodeElementOfImplBool, TupleWasmOpcodeElementOfImplFuzzBinopOp,
+    TupleWasmOpcodeElementOfImplSimd128, TupleWasmOpcodeElementOfImplWasmOpcode,
+    TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl, TupleWrapperKind, __tuple_impl_3, get_copy, get_copy_0_2,
+    get_copy_0_3, get_copy_0_6, get_copy_0_7, get_copy_0_8, get_copy_0_9, get_copy_0_tuple, get_copy_0_tuple_2,
+    get_copy_1_2, get_copy_1_3, get_copy_1_6, get_copy_1_7, get_copy_1_8, get_copy_1_9, get_copy_1_tuple,
+    get_copy_1_tuple_2, get_copy_2, get_copy_2_2, get_copy_2_3, get_copy_2_tuple, get_copy_3, get_copy_3_2, get_copy_4,
+    get_copy_aggregate_of_impl, get_copy_arbitrary_impl_0, get_copy_arbitrary_impl_1, get_copy_array, get_copy_list_0,
+    get_copy_list_1, get_copy_one_of_impl, get_copy_tuple, get_copy_tuple_5, get_copy_tuple_tuple, get_copy_u32_0,
+    get_copy_variant, tuple_13, tuple_1_2, tuple_1_3, tuple_1_4, tuple_4,
 };
 use crate::lib::type_traits::integral_constant;
 use crate::lib::utility::in_place_index_t;
 use crate::lib::variant::{
     AccessBase, CopyAssignmentCopyableAny, CopyAssignmentElementOfImplCorpusType,
-    CopyAssignmentElementOfImplCorpusTypeTuple, CopyConstructorElementOfImplCorpusType, CopyConstructorStringTuple,
-    DestroyClosure, GenericConstructClosure, GetAlt, GetAltVariant, TraitsElementOfImplCorpusType, TraitsString,
-    UnionAvailable, UnionElementOfImplCorpusTypeI32, UnionElementOfImplCorpusTypeU32, UnionFlag, UnionI8,
-    UnionTriviallyAvailable, ValuelessByException, VariantCopyableAny, VariantElementOfImplCorpusType,
-    VariantI8TupleU8, VariantVariant, VisitAlt, VisitAltAt, VisitationBase, __copy_assignment, __copy_assignment_2,
-    __copy_constructor, __dtor, __impl, __move_constructor, __traits, __traits_4, __union_1, __variant, get, get_2,
-    variant, variant_2, variant_3,
+    CopyAssignmentElementOfImplCorpusTypeTuple, CopyAssignmentVariant, CopyConstructorElementOfImplCorpusType,
+    CopyConstructorStringTuple, DestroyClosure, GenericConstructClosure, GetAlt, GetAltVariant,
+    TraitsElementOfImplCorpusType, TraitsString, UnionAvailable, UnionCopyableAnyList, UnionElementOfImplCorpusTypeI32,
+    UnionElementOfImplCorpusTypeU32, UnionFlag, UnionI8, UnionTriviallyAvailable, VariantCopyableAny,
+    VariantElementOfImplCorpusType, VariantVariant, VisitAlt, VisitAltAt, VisitationBase, __copy_assignment,
+    __copy_assignment_2, __copy_constructor, __dtor, __impl, __move_constructor, __traits, __traits_2, __union_1,
+    __variant, get, variant, variant_2, variant_3,
 };
 use crate::lib::vector::vector;
 use crate::src::base::flags::Flags;
 use crate::src::base::strong_alias::SharedFlag;
-use crate::src::base::template_utils::{Get, GetOperation};
 use crate::src::common::simd128::Simd128;
+use crate::src::compiler::turboshaft::fast_hash;
+use crate::src::copies::lib::tuple::TupleBool;
 use crate::src::copies::lib::utility::{IN_PLACE_INDEX_0, IN_PLACE_INDEX_1, IN_PLACE_INDEX_2, IN_PLACE_INDEX_3};
 use crate::src::copies::lib::vector::VectorBool;
-use crate::src::heap::memory_pool::Ctor;
 use crate::src::regexp::regexp_flags::Flag;
 use crate::src::utils::boxed_float::Float32;
-use crate::src::wasm::value_type::Nullability;
+use crate::src::wasm::value_type::{Nullability, ValueType};
 use crate::test_::unittests::copies::lib::tuple::{
-    TupleConstructorOfClosure, TupleConstructorOfClosureOneOfImpl, TupleCopyableAny, TupleCopyableAnyCopyableAny,
-    TupleElementOfImplCorpusTypeCopyableAny, TupleElementOfImplCorpusTypeTuple, TupleElementOfImplCorpusTypeU8,
-    TupleElementOfImplCorpusTypeVariant, TupleElementOfImplCorpusTypeVariantVariant, TupleFlagBitFlagCombinationOfImpl,
-    TupleFnMapImpl, TupleI32SetAssociativeContainerOfImpl, TupleI8, TupleI8InRangeImpl, TupleNumTypeAggregateOfImpl,
-    TupleNumTypeVariant, TupleRecursionGroup, TupleSimd128Domain, TupleStringArbitraryImplValue,
-    TupleStringBasicStringCopyableAny, TupleStringBasicStringI8, TupleStringMap, TupleSubTypeSequenceContainerOfImpl,
-    TupleU8ArbitraryImpl, TupleU8ElementOfImplCorpusType, TupleU8Tuple, TupleValueDomain, TupleValueTypeElementOfImpl,
-    TupleVariant, TupleWasmOpcodeElementOfImplFloat32, get_copy_bool_0_element_of_impl_corpus_type,
-    get_copy_bool_1_element_of_impl_corpus_type, get_copy_bool_arbitrary_impl_0, get_copy_bool_arbitrary_impl_1,
-    get_copy_bool_element_of_impl_0, get_copy_bool_element_of_impl_1,
-    get_copy_constructor_of_closure_0_constructor_of_closure, get_copy_constructor_of_closure_0_num_type,
-    get_copy_constructor_of_closure_1_constructor_of_closure, get_copy_constructor_of_closure_1_num_type,
-    get_copy_copyable_any_copyable_any_0, get_copy_copyable_any_copyable_any_1,
-    get_copy_copyable_any_element_of_impl_corpus_type_0, get_copy_copyable_any_element_of_impl_corpus_type_1,
-    get_copy_copyable_any_string_0, get_copy_copyable_any_string_1, get_copy_edge_kind_0, get_copy_edge_kind_1,
+    TupleBoolArbitraryImpl, TupleConstructorOfClosure, TupleConstructorOfClosureOneOfImpl, TupleCopyableAny,
+    TupleCopyableAnyCopyableAny, TupleElementOfImplCorpusTypeCopyableAny, TupleElementOfImplCorpusTypeTuple,
+    TupleElementOfImplCorpusTypeU8, TupleElementOfImplCorpusTypeVariant, TupleElementOfImplCorpusTypeVariantVariant,
+    TupleF64, TupleF64ArbitraryImpl, TupleFlagBitFlagCombinationOfImpl, TupleFnMapImpl,
+    TupleI32SetAssociativeContainerOfImpl, TupleI8, TupleI8InRangeImpl, TupleNumTypeAggregateOfImpl,
+    TupleNumTypeVariant, TupleRecursionGroup, TupleSimd128Domain, TupleStringArbitraryImplString,
+    TupleStringArbitraryImplValue, TupleStringBasicStringCopyableAny, TupleStringBasicStringI8, TupleStringMap,
+    TupleSubTypeSequenceContainerOfImpl, TupleU32ArbitraryImpl, TupleU8ArbitraryImpl, TupleU8ElementOfImplCorpusType,
+    TupleU8Tuple, TupleValueDomain, TupleValueTypeElementOfImpl, TupleVariant, TupleWasmOpcodeElementOfImplFloat32,
+    get_copy_bool_0_element_of_impl_corpus_type, get_copy_bool_1_element_of_impl_corpus_type,
+    get_copy_bool_arbitrary_impl_0, get_copy_bool_arbitrary_impl_1, get_copy_bool_element_of_impl_0,
+    get_copy_bool_element_of_impl_1, get_copy_constructor_of_closure_0_constructor_of_closure,
+    get_copy_constructor_of_closure_0_num_type, get_copy_constructor_of_closure_1_constructor_of_closure,
+    get_copy_constructor_of_closure_1_num_type, get_copy_copyable_any_copyable_any_0,
+    get_copy_copyable_any_copyable_any_1, get_copy_copyable_any_element_of_impl_corpus_type_0,
+    get_copy_copyable_any_element_of_impl_corpus_type_1, get_copy_copyable_any_string_0,
+    get_copy_copyable_any_string_1, get_copy_copyable_any_tuple, get_copy_edge_kind_0, get_copy_edge_kind_1,
     get_copy_element_of_impl_corpus_type_0_u8, get_copy_element_of_impl_corpus_type_0_variant,
     get_copy_element_of_impl_corpus_type_1_u8, get_copy_element_of_impl_corpus_type_1_variant,
-    get_copy_float32_domain_0, get_copy_float32_domain_1, get_copy_i32_set_0, get_copy_i32_set_1,
-    get_copy_i8_element_of_impl_1, get_copy_num_type, get_copy_recursion_group_0, get_copy_recursion_group_1,
-    get_copy_simd128_0, get_copy_simd128_1, get_copy_u8_0, get_copy_u8_1, get_copy_value_0, get_copy_value_1,
-    get_copy_value_type,
+    get_copy_element_of_impl_corpus_type_tuple, get_copy_f64_arbitrary_impl, get_copy_f64_tuple,
+    get_copy_float32_domain_0, get_copy_float32_domain_1, get_copy_fn_map_impl, get_copy_i8_element_of_impl_1,
+    get_copy_num_type, get_copy_recursion_group_0, get_copy_recursion_group_1, get_copy_simd128_0, get_copy_simd128_1,
+    get_copy_tuple_list, get_copy_tuple_variant, get_copy_u8_0, get_copy_u8_1, get_copy_value_0, get_copy_value_1,
+    get_copy_value_tuple, get_copy_value_type,
 };
+use crate::test_::unittests::copies::lib::variant::UnionCopyableAny0;
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::AggregateOfImplU8InRangeImplU8;
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
     ElementOfImplGenericKind, ElementOfImplWasmOpcode,
@@ -124,42 +132,36 @@ use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::inter
 };
 use crate::test_::unittests::regexp::regexp_fuzzer::ArbitraryBytesClosure;
 use crate::test_::unittests::wasm::simd_cross_compiler_determinism_fuzztest::{FuzzBinopOp, FuzzExtMulPairwiseTree};
-use crate::test_::unittests::wasm::type_canonicalization_fuzztest::ValType;
+use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{FieldType, ValType};
 use crate::third_party::fuzztest::src::fuzztest::domain_core;
-use crate::third_party::fuzztest::src::fuzztest::internal::meta;
+use crate::third_party::fuzztest::src::fuzztest::domain_core::ConstructorOfClosureValType;
+use crate::third_party::fuzztest::src::fuzztest::internal::serialization;
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::{
-    aggregate_of_impl, container_of_impl, domain_base, domain_type_erasure, one_of_impl,
-};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::{aggregate_of_impl, domain_base, one_of_impl};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
     AggregateOfImplConstructorOfClosure, AggregateOfImplDriverActionSpec, AggregateOfImplFieldType,
-    AggregateOfImplI32ArbitraryImpl, AggregateOfImplRecursionGroup, AggregateOfImplSimd128,
-    AggregateOfImplSimd128DomainSimd128, AggregateOfImplSimd128DomainSimd128Domain, AggregateOfImplStringValue,
-    AggregateOfImplSubType, AggregateOfImplU8ArbitraryImpl, AggregateOfImplValType, AggregateOfImplYes,
-    AggregateOfImpl_2, ConstructBool, Deref_2, GetElementOfImpl, NewWith2Values, NewWith2ValuesCopyableAny,
-    NewWithDynamicImportData, NewWithScopesClosure, SerializeWithDomainTupleModuleGraphSpec,
-    SerializeWithDomainTuple_2,
+    AggregateOfImplI32ArbitraryImpl, AggregateOfImplSimd128, AggregateOfImplSimd128DomainSimd128,
+    AggregateOfImplSimd128DomainSimd128Domain, AggregateOfImplStringValue, AggregateOfImplSubType,
+    AggregateOfImplU8ArbitraryImpl, AggregateOfImplValType, AggregateOfImplYes, AggregateOfImpl_2, Construct, Deref_2,
+    GetI32, GetString, NewWith2Values, NewWith2ValuesCopyableAny, NewWithCopyableAny, NewWithDynamicImportData,
+    NewWithScopesClosure, SerializeWithDomainTupleModuleGraphSpec, ToBool,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::{
-    ArbitraryImpl, ArbitraryImplBool, ArbitraryImplString,
+    ArbitraryImpl, ArbitraryImplBool, ArbitraryImplF64, ArbitraryImplString,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
-    AssociativeContainerOfImpl, ContainerOfImplBase, ContainerOfImplBaseConstructorOfClosure,
-    ContainerOfImplBaseDriverActionSpec, ContainerOfImplBaseEdgeSpec, ContainerOfImplBaseI32Allocator,
-    ContainerOfImplBaseI8CharTraits, ContainerOfImplBaseModule, ContainerOfImplBaseOpKind, ContainerOfImplBaseSubType,
-    ContainerOfImplBaseSyntheticModuleKind, ContainerOfImplBaseU8, ContainerOfImplBaseU8InRangeImpl,
-    SequenceContainerOfImpl, SequenceContainerOfImplConstructorOfClosureSubType,
-    SequenceContainerOfImplConstructorOfClosureValType, SequenceContainerOfImplDriverActionSpec,
-    SequenceContainerOfImplFieldType, SequenceContainerOfImplModule, SequenceContainerOfImplRecursionGroup,
-    SequenceContainerOfImplSourceModuleSpec, SequenceContainerOfImplStmtSpec,
-    SequenceContainerOfImplSyntheticModuleKind, SequenceContainerOfImplU8, SequenceContainerOfImplValue, ToBool,
+    AssociativeContainerOfImpl, ContainerOfImplBase, ContainerOfImplBaseDriverActionSpec, ContainerOfImplBaseEdgeSpec,
+    ContainerOfImplBaseI8CharTraits, ContainerOfImplBaseOpKind, ContainerOfImplBaseSubType,
+    ContainerOfImplBaseSyntheticModuleKind, ContainerOfImplBaseU8InRangeImpl, Deref, SequenceContainerOfImpl,
+    SequenceContainerOfImplConstructorOfClosureSubType, SequenceContainerOfImplConstructorOfClosureValType,
+    SequenceContainerOfImplDriverActionSpec, SequenceContainerOfImplFieldType, SequenceContainerOfImplI8ArbitraryImpl,
+    SequenceContainerOfImplModule, SequenceContainerOfImplRecursionGroup, SequenceContainerOfImplSourceModuleSpec,
+    SequenceContainerOfImplStmtSpec, SequenceContainerOfImplSyntheticModuleKind, SequenceContainerOfImplValue,
     ToCorpus,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::Domain;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{
-    DomainBase, DomainBaseBoolArbitraryImpl, DomainBaseI32InRangeImpl, DomainBaseU8ArbitraryImpl,
-    DomainBaseU8InRangeImpl,
-};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::DomainBase;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::SerializeCorpus;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
     ElementOfImpl, ElementOfImplCorpusType,
 };
@@ -167,26 +169,25 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::filter_impl:
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::{ASTNode, InGrammarImpl};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_impl::InRangeImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::{
-    MapImpl, MapImplI32, MapImplNumType, MapImplNumTypeVariant, MapImplSharedFlag, MapImplStringMap, MapImplValue,
-    MapImplValueVector, MapImplWasmOpcode, ReversibleMapImplArbitraryFloat32Closure,
-    ReversibleMapImplArbitrarySimdClosure, SerializeWithDomainTuple, SerializeWithDomainTupleI32,
+    MapImpl, MapImplI32, MapImplNumType, MapImplNumTypeVariant, MapImplStringMap, MapImplValue, MapImplValueVector,
+    ReversibleMapImplArbitraryFloat32Closure, ReversibleMapImplArbitrarySimdClosure, SerializeWithDomainTuple,
+    SerializeWithDomainTupleI32,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::Index;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::{GetBool, GetNumType};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::variant_of_impl::{
     VariantOfImplFunctionType, VariantOfImplGenericKind, VariantOfImplNumType,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::meta::{
-    CallWith11Values, CallWith12Values, CallWith12Values_2, CallWith2Values, CallWith3Values, CallWith3Values_2,
-    CallWith3Values_3, CallWith4Values, CallWith8Values, CallWithIs, CallWithIsAnd10Is, CallWithIsAnd3Is,
-    CallWithIsAnd7Is, CallWithIsAndIs, CallWithUsize, Call_10, Call_2, Call_3, Call_4, Call_5, Call_6, Call_7, Call_8,
-    Call_9, SwitchClosure, apply_index_12_2, apply_index_parse_with_domain_tuple_closure_1,
-    apply_index_parse_with_domain_tuple_closure_1_2, apply_index_parse_with_domain_tuple_closure_1_3,
-    apply_index_parse_with_domain_tuple_closure_1_4, apply_index_parse_with_domain_tuple_closure_1_5,
-    apply_index_parse_with_domain_tuple_closure_1_6, apply_index_parse_with_domain_tuple_closure_2,
-    apply_index_parse_with_domain_tuple_closure_3, apply_index_serialize_with_domain_tuple_closure_1,
+    CallWith2Values_10, CallWith2Values_16, CallWith2Values_3, CallWith3Values_7, CallWith3Values_8, CallWithUsize,
+    CallWithUsize_6, CallWithUsize_8, CallWithUsize_9, Call_10, Call_2, Call_24, Call_28, Call_29, Call_3, Call_40,
+    Call_41, Call_42, SwitchClosure, apply_index_12_2, apply_index_serialize_with_domain_tuple_closure_1,
     apply_index_serialize_with_domain_tuple_closure_1_10, apply_index_serialize_with_domain_tuple_closure_1_11,
     apply_index_serialize_with_domain_tuple_closure_1_12, apply_index_serialize_with_domain_tuple_closure_1_13,
-    apply_index_serialize_with_domain_tuple_closure_1_2, apply_index_serialize_with_domain_tuple_closure_1_3,
+    apply_index_serialize_with_domain_tuple_closure_1_14, apply_index_serialize_with_domain_tuple_closure_1_15,
+    apply_index_serialize_with_domain_tuple_closure_1_16, apply_index_serialize_with_domain_tuple_closure_1_17,
+    apply_index_serialize_with_domain_tuple_closure_1_18, apply_index_serialize_with_domain_tuple_closure_1_19,
+    apply_index_serialize_with_domain_tuple_closure_1_2, apply_index_serialize_with_domain_tuple_closure_1_20,
+    apply_index_serialize_with_domain_tuple_closure_1_21, apply_index_serialize_with_domain_tuple_closure_1_3,
     apply_index_serialize_with_domain_tuple_closure_1_4, apply_index_serialize_with_domain_tuple_closure_1_5,
     apply_index_serialize_with_domain_tuple_closure_1_6, apply_index_serialize_with_domain_tuple_closure_1_7,
     apply_index_serialize_with_domain_tuple_closure_1_8, apply_index_serialize_with_domain_tuple_closure_1_9,
@@ -194,247 +195,309 @@ use crate::third_party::fuzztest::src::fuzztest::internal::meta::{
     apply_index_serialize_with_domain_tuple_closure_2_3, apply_index_serialize_with_domain_tuple_closure_2_4,
     apply_index_serialize_with_domain_tuple_closure_2_5, apply_index_serialize_with_domain_tuple_closure_2_6,
     apply_index_serialize_with_domain_tuple_closure_2_7, apply_index_serialize_with_domain_tuple_closure_2_8,
-    apply_index_serialize_with_domain_tuple_closure_2_9, apply_index_serialize_with_domain_tuple_closure_3,
-    apply_index_serialize_with_domain_tuple_closure_3_2, apply_index_serialize_with_domain_tuple_closure_3_3,
-    apply_index_serialize_with_domain_tuple_closure_3_4, apply_index_serialize_with_domain_tuple_closure_3_5,
-    apply_index_serialize_with_domain_tuple_closure_3_6, apply_index_serialize_with_domain_tuple_closure_3_7,
-    apply_index_serialize_with_domain_tuple_closure_3_8, apply_index_serialize_with_domain_tuple_closure_3_9, switch,
-    switch_2, switch_3,
+    apply_index_serialize_with_domain_tuple_closure_2_9, switch, switch_2, switch_3,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::serialization::{IRObject, New};
+use crate::third_party::fuzztest::src::fuzztest::internal::serialization::IRObject;
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::{
     ContainerDictionary, DictionaryEntry,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 // Helper serialization functions for common patterns: optional/variant/tuple.
 
-pub unsafe fn serialize_with_domain_variant<T: Copy, U: Copy, const N: usize>(
-    ret: *mut IRObject,
-    domains: *const T,
-    v: *const U,
+pub unsafe fn serialize_with_domain_variant_variant<T: Copy, U: Copy, V: Copy, const N: usize>(
+    ret: Ptr<IRObject>,
+    domains: Ptr<T>,
+    v: Ptr<variant<U, V>>,
 ) where
-    U: Index,
-    SwitchClosure<N, SerializeWithDomainVariantClosure<T, U>>:
-        ApplyIndex<*const Option<unsafe fn(*mut SerializeWithDomainVariantClosure<T, U>)>, N, (), (), (), (), ()>,
+    variant<U, V>: one_of_impl::Index,
+    SwitchClosure<N, SerializeWithDomainVariantClosure<T, variant<U, V>>>:
+        ApplyIndex<Ptr<Option<unsafe fn(*mut SerializeWithDomainVariantClosure<T, variant<U, V>>)>>, N>,
 {
-    *ret = IRObject::new();
+    *ret.m() = IRObject::new();
     let _obj = rt::guard(ret);
-    let subs = IRObject::mutable_subs(ret);
+    let subs = ret.mutable_subs();
     {
-        rt::temp!(t, IRObject);
-        IRObject::from_corpus(t.p(), <U as Index>::index(v));
-        vector::push_back_move_2(subs, t.live());
+        rt::object!(IRObject, t = IRObject::from_corpus::<usize>(<variant<U, V> as one_of_impl::Index>::index(&v)));
+        subs.push_back_move_2(t);
     }
-    switch::<N, _>(<U as Index>::index(v), SerializeWithDomainVariantClosure::<T, U> { subs, domains, v });
+    switch::<N, _>(
+        <variant<U, V> as one_of_impl::Index>::index(&v),
+        SerializeWithDomainVariantClosure::<T, variant<U, V>> { subs, domains, v },
+    );
     core::mem::forget(_obj);
 }
 
-pub unsafe fn serialize_with_domain_variant_2<T: Copy, U: Copy, V: Copy, W: Copy>(
-    ret: *mut IRObject,
-    domains: *const T,
-    v: *const variant_2<__traits<U, V>, W>,
+pub unsafe fn serialize_with_domain_variant_tuple<T: Copy, U: Copy, V: Copy, const N: usize>(
+    ret: Ptr<IRObject>,
+    domains: Ptr<T>,
+    v: Ptr<variant_2<8, __copy_assignment<U, V>>>,
 ) where
-    SwitchClosure<2, SerializeWithDomainVariantClosure<T, variant_2<__traits<U, V>, W>>>: CallWithUsize<
-            *const Option<unsafe fn(*mut SerializeWithDomainVariantClosure<T, variant_2<__traits<U, V>, W>>)>,
-            (),
-            (),
-            (),
-            (),
-            (),
+    variant_2<8, __copy_assignment<U, V>>: Index,
+    SwitchClosure<N, SerializeWithDomainVariantClosure<T, variant_2<8, __copy_assignment<U, V>>>>: ApplyIndex<
+            Ptr<Option<unsafe fn(*mut SerializeWithDomainVariantClosure<T, variant_2<8, __copy_assignment<U, V>>>)>>,
+            N,
         >,
 {
-    *ret = IRObject::new();
+    *ret.m() = IRObject::new();
     let _obj = rt::guard(ret);
-    let subs = IRObject::mutable_subs(ret);
+    let subs = ret.mutable_subs();
     {
-        rt::temp!(t, IRObject);
-        IRObject::from_corpus(t.p(), (*v).index());
-        vector::push_back_move_2(subs, t.live());
+        rt::object!(
+            IRObject,
+            t = IRObject::from_corpus::<usize>(<variant_2<8, __copy_assignment<U, V>> as Index>::index(&v))
+        );
+        subs.push_back_move_2(t);
     }
-    switch::<2, _>(
-        (*v).index(),
-        SerializeWithDomainVariantClosure::<T, variant_2<__traits<U, V>, W>> { subs, domains, v },
+    switch::<N, _>(
+        <variant_2<8, __copy_assignment<U, V>> as Index>::index(&v),
+        SerializeWithDomainVariantClosure::<T, variant_2<8, __copy_assignment<U, V>>> { subs, domains, v },
     );
     core::mem::forget(_obj);
+}
+
+pub unsafe fn serialize_with_domain_variant<T: Copy, U: Copy, V: Copy, W: Copy>(
+    ret: Ptr<IRObject>,
+    domains: Ptr<T>,
+    v: Ptr<variant_3<__traits_2<U, V>, W>>,
+) where
+    SwitchClosure<2, SerializeWithDomainVariantClosure<T, variant_3<__traits_2<U, V>, W>>>:
+        CallWithUsize<unsafe fn(*mut SerializeWithDomainVariantClosure<T, variant_3<__traits_2<U, V>, W>>)>,
+{
+    *ret.m() = IRObject::new();
+    let _obj = rt::guard(ret);
+    let subs = ret.mutable_subs();
+    {
+        rt::object!(IRObject, t = IRObject::from_corpus::<usize>(v.index()));
+        subs.push_back_move_2(t);
+    }
+    switch::<2, _>(
+        v.index(),
+        SerializeWithDomainVariantClosure::<T, variant_3<__traits_2<U, V>, W>> { subs, domains, v },
+    );
+    core::mem::forget(_obj);
+}
+
+pub trait Index: Sized {
+    unsafe fn index(&self) -> usize;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeWithDomainVariantClosure<T, U> {
-    pub subs: *mut vector<IRObject, allocator<IRObject>>,
-    pub domains: *const T,
-    pub v: *const U,
+    pub subs: Ptr<vector<IRObject, allocator<IRObject>>>,
+    pub domains: Ptr<T>,
+    pub v: Ptr<U>,
 }
 
 impl SerializeWithDomainVariantClosure<TupleValueDomainDomain, VariantCopyableAny> {
     #[inline]
-    pub unsafe fn call_usize<const N: usize>(this: *const Self, i: integral_constant<usize>)
+    pub unsafe fn call_value(&self, i: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_0_2(self.domains).serialize_corpus_2(t.p(), get::<0, _, CopyableAny, ()>(self.v));
+            t.live()
+        });
+    }
+
+    #[inline]
+    pub unsafe fn call<const N: usize>(&self, i: integral_constant<usize>)
     where
-        *const TupleValueDomainDomain:
-            Get<*const Domain<Value>, N, Domain<Value>, Domain<Value>, Domain<Value>, Domain<Value>, 0>,
-        AccessBase: GetAlt<CopyAssignmentCopyableAny, N, CopyableAny, *const __impl<CopyAssignmentCopyableAny>>,
+        Ptr<TupleValueDomainDomain>: GetBool<Domain<Value>, N>,
+        AccessBase: GetAlt<CopyAssignmentCopyableAny, N, CopyableAny, Ptr<__impl<CopyAssignmentCopyableAny>>, ()>,
     {
-        {
-            rt::temp!(t, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                Domain::serialize_corpus_2(
-                    t.p(),
-                    <*const TupleValueDomainDomain as Get<
-                        *const Domain<Value>,
-                        N,
-                        Domain<Value>,
-                        Domain<Value>,
-                        Domain<Value>,
-                        Domain<Value>,
-                        0,
-                    >>::get((*this).domains),
-                    get::<N, _, CopyableAny>((*this).v),
-                );
-                t.live()
-            });
-        }
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            <Ptr<TupleValueDomainDomain> as GetBool<Domain<Value>, N>>::get(self.domains)
+                .serialize_corpus_2(t.p(), get::<N, _, CopyableAny, ()>(self.v));
+            t.live()
+        });
     }
 }
 
-impl<Domain0: Copy, Domain1: Copy, Domain2: Copy, T: Copy>
-    SerializeWithDomainVariantClosure<tuple<Domain0, Domain1, Domain2>, T>
+impl SerializeWithDomainVariantClosureValue {
+    #[inline]
+    pub unsafe fn call(&self, i: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_0_tuple_2(self.domains).serialize_corpus_2(t.p(), get::<0, _, CopyableAny, ()>(self.v));
+            t.live()
+        });
+    }
+
+    #[inline]
+    pub unsafe fn call_fn(&self, i: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_1_tuple_2(self.domains).serialize_corpus(
+                t.p(),
+                get::<1, _, TupleList<list<CopyableAny, allocator<CopyableAny>>>, Ptr<UnionCopyableAnyList>>(self.v),
+            );
+            t.live()
+        });
+    }
+
+    #[inline]
+    pub unsafe fn call_fn_2(&self, i: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_2_3::<_, _, _, 232>(self.domains).serialize_corpus(
+                t.p(),
+                get::<
+                    2,
+                    _,
+                    TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>,
+                    Ptr<UnionCopyableAnyList>,
+                >(self.v),
+            );
+            t.live()
+        });
+    }
+}
+
+impl SerializeWithDomainVariantClosureFunctionType {
+    #[inline]
+    pub unsafe fn call(&self, i: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_0_tuple_2(self.domains).serialize_corpus(
+                t.p(),
+                get::<
+                    0,
+                    _,
+                    TupleListList<
+                        list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>,
+                    >,
+                    _,
+                >(self.v),
+            );
+            t.live()
+        });
+    }
+
+    #[inline]
+    pub unsafe fn call_struct_type(&self, i: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_1_tuple_2(self.domains).serialize_corpus(
+                t.p(),
+                get::<
+                    1,
+                    _,
+                    TupleList<
+                        list<
+                            TupleElementOfImplCorpusTypeVariantVariant,
+                            allocator<TupleElementOfImplCorpusTypeVariantVariant>,
+                        >,
+                    >,
+                    _,
+                >(self.v),
+            );
+            t.live()
+        });
+    }
+
+    #[inline]
+    pub unsafe fn call_struct_type_2(&self, i: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_2_3::<_, _, _, 3256>(self.domains)
+                .serialize_corpus(t.p(), get::<2, _, TupleElementOfImplCorpusTypeTuple, _>(self.v));
+            t.live()
+        });
+    }
+}
+
+impl
+    SerializeWithDomainVariantClosure<TupleNumTypeAggregateOfImpl, variant_2<8, CopyAssignmentElementOfImplCorpusType>>
 {
     #[inline]
-    pub unsafe fn call_usize_4<U: Copy>(this: *const Self, i: integral_constant<usize>)
+    pub unsafe fn call(&self, i: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_constructor_of_closure_0_num_type(self.domains)
+                .serialize_corpus(t.p(), get::<0, _, tuple_1_3, _>(self.v));
+            t.live()
+        });
+    }
+
+    #[inline]
+    pub unsafe fn call_constructor_of_closure(&self, i: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_constructor_of_closure_1_num_type(self.domains)
+                .serialize_corpus(t.p(), get::<1, _, tuple::TupleElementOfImplCorpusTypeVariant, _>(self.v));
+            t.live()
+        });
+    }
+}
+
+impl SerializeWithDomainVariantClosure<TupleRecursionGroup, VariantVariant> {
+    #[inline]
+    pub unsafe fn call<const N: usize>(&self, i: integral_constant<usize>)
     where
-        Domain0: container_of_impl::SerializeCorpus<U>,
-        T: Index + ValuelessByException,
-        __variant: GetAltVariant<T, 0, U, *const T>,
+        Ptr<TupleRecursionGroup>: GetNumType<AggregateOfImplSubType, N, AggregateOfImplSubType, AggregateOfImplSubType>,
+        AccessBase: GetAlt<CopyAssignmentVariant, N, TupleVariant, Ptr<__impl<CopyAssignmentVariant>>, ()>,
     {
-        {
-            rt::temp!(t, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                <Domain0 as container_of_impl::SerializeCorpus<U>>::serialize_corpus(
-                    t.p(),
-                    get_copy_0_tuple_2((*this).domains),
-                    get::<0, _, U>((*this).v),
-                );
-                t.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_usize_5<U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy>(
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) where
-        Domain1: SerializeCorpusCopyableAny<TupleList<list<U, allocator<U>>>, V, W, X, Y, Z, T2>,
-        T: Index + ValuelessByException,
-        __variant: GetAltVariant<T, 1, TupleList<list<U, allocator<U>>>, *const T>,
-    {
-        {
-            rt::temp!(t, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                <Domain1 as SerializeCorpusCopyableAny<TupleList<list<U, allocator<U>>>, V, W, X, Y, Z, T2>>::serialize_corpus(t.p(), get_copy_1_tuple_2((*this).domains), get::<1, _, TupleList<list<U, allocator<U>>>>((*this).v));
-                t.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_usize_3<U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy, const N: usize>(
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) where
-        Domain2: SerializeCorpusCopyableAny<U, V, W, X, Y, Z, T2>,
-        T: Index + ValuelessByException,
-        __variant: GetAltVariant<T, 2, U, *const T>,
-    {
-        {
-            rt::temp!(t, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                <Domain2 as SerializeCorpusCopyableAny<U, V, W, X, Y, Z, T2>>::serialize_corpus(
-                    t.p(),
-                    get_copy_2_3::<_, _, _, N>((*this).domains),
-                    get::<2, _, U>((*this).v),
-                );
-                t.live()
-            });
-        }
-    }
-}
-
-impl<T: Copy, U: Copy> SerializeWithDomainVariantClosure<T, U> {
-    #[inline]
-    pub unsafe fn call<Domain0: Copy, Domain1: Copy, V: Copy, W: Copy, const N: usize>(
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) where
-        V: container_of_impl::SerializeCorpus<W>,
-        *const T: one_of_impl::Get<V, N, Domain0, Domain1>,
-        U: Index + ValuelessByException,
-        __variant: GetAltVariant<U, N, W, *const U>,
-    {
-        {
-            rt::temp!(t, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                <V as container_of_impl::SerializeCorpus<W>>::serialize_corpus(
-                    t.p(),
-                    <*const T as one_of_impl::Get<V, N, Domain0, Domain1>>::get((*this).domains),
-                    get::<N, _, W>((*this).v),
-                );
-                t.live()
-            });
-        }
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy, W: Copy> SerializeWithDomainVariantClosure<T, variant_2<__traits<U, V>, W>> {
-    #[inline]
-    pub unsafe fn call_usize<Domain0: Copy, Domain1: Copy, X: Copy, Y: Copy, const N: usize>(
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) where
-        IRObject: New<Y>,
-        *const T: GetElementOfImpl<X, N, Domain0, Domain1>,
-        AccessBase:
-            GetAlt<__copy_assignment_2<__traits<U, V>, W>, N, Y, *const __impl<__copy_assignment_2<__traits<U, V>, W>>>,
-    {
-        {
-            rt::temp!(t, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                DomainBase::<X, Y, Y, vector<Y, allocator<Y>>, vector<Y, allocator<Y>>>::serialize_corpus(
-                    t.p(),
-                    <*const T as GetElementOfImpl<X, N, Domain0, Domain1>>::get((*this).domains)
-                        as *const DomainBase<X, Y, Y, vector<Y, allocator<Y>>, vector<Y, allocator<Y>>>,
-                    *get_2::<N, _, _, Y>((*this).v),
-                );
-                t.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_usize_2<Domain0: Copy, Domain1: Copy, X: Copy, const N: usize>(
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) where
-        X: SerializeCorpusElementOfImplCorpusType,
-        *const T: GetElementOfImpl<X, N, Domain0, Domain1>,
-        AccessBase: GetAlt<
-                __copy_assignment_2<__traits<U, V>, W>,
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            <Ptr<TupleRecursionGroup> as GetNumType<
+                AggregateOfImplSubType,
                 N,
-                ElementOfImplCorpusType,
-                *const __impl<__copy_assignment_2<__traits<U, V>, W>>,
+                AggregateOfImplSubType,
+                AggregateOfImplSubType,
+            >>::get(self.domains)
+            .serialize_corpus(t.p(), get::<N, _, TupleVariant, ()>(self.v));
+            t.live()
+        });
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy, W: Copy> SerializeWithDomainVariantClosure<T, variant_3<__traits_2<U, V>, W>> {
+    #[inline]
+    pub unsafe fn call<Domain0: Copy, Domain1: Copy, X: Copy, const N: usize, Y: Copy>(
+        &self,
+        i: integral_constant<usize>,
+    ) where
+        Ptr<T>: one_of_impl::Get<X, N, Domain0, Domain1>,
+        IRObject: serialization::New<Y>,
+        AccessBase: GetAlt<
+                __copy_assignment_2<__traits_2<U, V>, W>,
+                N,
+                Y,
+                Ptr<__impl<__copy_assignment_2<__traits_2<U, V>, W>>>,
+                (),
             >,
     {
-        {
-            rt::temp!(t, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                <X as SerializeCorpusElementOfImplCorpusType>::serialize_corpus(
-                    t.p(),
-                    <*const T as GetElementOfImpl<X, N, Domain0, Domain1>>::get((*this).domains),
-                    *get_2::<N, _, _, ElementOfImplCorpusType>((*this).v),
-                );
-                t.live()
-            });
-        }
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            <Ptr<T> as one_of_impl::Get<X, N, Domain0, Domain1>>::get(self.domains)
+                .cast::<DomainBase<X, Y, Y, vector<Y, allocator<Y>>, vector<Y, allocator<Y>>>>()
+                .serialize_corpus(t.p(), *get::<N, _, Y, ()>(self.v));
+            t.live()
+        });
+    }
+
+    #[inline]
+    pub unsafe fn call_2<Domain0: Copy, Domain1: Copy, X: Copy, const N: usize, Y: Copy>(
+        &self,
+        i: integral_constant<usize>,
+    ) where
+        Ptr<T>: one_of_impl::Get<ElementOfImpl<X>, N, Domain0, Domain1>,
+        AccessBase: GetAlt<
+                __copy_assignment_2<__traits_2<U, V>, W>,
+                N,
+                ElementOfImplCorpusType,
+                Ptr<__impl<__copy_assignment_2<__traits_2<U, V>, W>>>,
+                Y,
+            >,
+    {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            <Ptr<T> as one_of_impl::Get<ElementOfImpl<X>, N, Domain0, Domain1>>::get(self.domains)
+                .serialize_corpus(t.p(), *get::<N, _, ElementOfImplCorpusType, Y>(self.v));
+            t.live()
+        });
     }
 }
 
@@ -471,7 +534,7 @@ impl<T: Copy>
                 ArbitraryImpl<T>,
                 vector<T, allocator<T>>,
                 ContainerDictionary<vector<T, allocator<T>>>,
-                optional_2<
+                optional<
                     DictionaryEntry<vector<T, allocator<T>>>,
                     __optional_move_base<
                         DictionaryEntry<vector<T, allocator<T>>>,
@@ -481,14 +544,14 @@ impl<T: Copy>
             >,
         >,
         variant<
-            __traits_4<
+            __traits<
                 ElementOfImplCorpusType,
                 list<TupleI8Variant, allocator<TupleI8Variant>>,
                 list<TupleI8, allocator<TupleI8>>,
                 vector<T, allocator<T>>,
             >,
             __copy_constructor<
-                __traits_4<
+                __traits<
                     ElementOfImplCorpusType,
                     list<TupleI8Variant, allocator<TupleI8Variant>>,
                     list<TupleI8, allocator<TupleI8>>,
@@ -507,23 +570,40 @@ impl<T: Copy>
     >
 {
     #[inline]
-    pub unsafe fn call_usize_2(this: *const Self, i: integral_constant<usize>) {
-        {
-            rt::temp!(t, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImpl::serialize_corpus(
-                    t.p(),
-                    get_copy_0_4((*this).domains),
-                    *get::<0, _, ElementOfImplCorpusType>((*this).v),
-                );
-                t.live()
-            });
-        }
+    pub unsafe fn call_2(&self, i: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_0_3(self.domains).serialize_corpus(t.p(), *get::<0, _, ElementOfImplCorpusType, ()>(self.v));
+            t.live()
+        });
     }
 
     #[inline]
-    pub unsafe fn call_usize<U: Copy, V: Copy, W: Copy, X: Copy, const N: usize, const M: usize>(
-        this: *const Self,
+    pub unsafe fn call_3(&self, i: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_1_3(self.domains).serialize_corpus(
+                t.p(),
+                get::<
+                    1,
+                    _,
+                    list<TupleI8Variant, allocator<TupleI8Variant>>,
+                    Ptr<
+                        __union_1<
+                            list<TupleI8Variant, allocator<TupleI8Variant>>,
+                            list<TupleI8, allocator<TupleI8>>,
+                            vector<T, allocator<T>>,
+                        >,
+                    >,
+                >(self.v),
+            );
+            t.live()
+        });
+    }
+
+    #[inline]
+    pub unsafe fn call<U: Copy, V: Copy, W: Copy, X: Copy, const N: usize, const M: usize, Y: Copy>(
+        &self,
         i: integral_constant<usize>,
     ) where
         ContainerOfImplBase<
@@ -534,98 +614,16 @@ impl<T: Copy>
             W,
             X,
         >: SerializeCorpus<V>,
-        *const tuple_4<
-            ElementOfImpl<vector<T, allocator<T>>>,
-            SequenceContainerOfImpl<
-                vector<T, allocator<T>>,
-                MapImpl<
-                    ArbitraryBytesClosure<T>,
-                    OneOfImplI8,
-                    T,
-                    TupleI8Variant,
-                    TupleOneOfImpl<OneOfImplI8>,
-                    vector<T, allocator<T>>,
-                >,
-                list<TupleI8Variant, allocator<TupleI8Variant>>,
-            >,
-            SequenceContainerOfImpl<
-                vector<T, allocator<T>>,
-                MapImpl<
-                    ArbitraryBytesClosure<T>,
-                    InRangeImpl<i8>,
-                    T,
-                    TupleI8,
-                    TupleInRangeImpl<InRangeImpl<i8>>,
-                    vector<T, allocator<T>>,
-                >,
-                list<TupleI8, allocator<TupleI8>>,
-            >,
-            SequenceContainerOfImpl<
-                vector<T, allocator<T>>,
-                ArbitraryImpl<T>,
-                vector<T, allocator<T>>,
-                ContainerDictionary<vector<T, allocator<T>>>,
-                optional_2<
-                    DictionaryEntry<vector<T, allocator<T>>>,
-                    __optional_move_base<
-                        DictionaryEntry<vector<T, allocator<T>>>,
-                        __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                    >,
-                >,
-            >,
-        >: Get<
-                *const SequenceContainerOfImpl<vector<T, allocator<T>>, U, V, W, X>,
-                N,
-                ElementOfImpl<vector<T, allocator<T>>>,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    MapImpl<
-                        ArbitraryBytesClosure<T>,
-                        OneOfImplI8,
-                        T,
-                        TupleI8Variant,
-                        TupleOneOfImpl<OneOfImplI8>,
-                        vector<T, allocator<T>>,
-                    >,
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                >,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    MapImpl<
-                        ArbitraryBytesClosure<T>,
-                        InRangeImpl<i8>,
-                        T,
-                        TupleI8,
-                        TupleInRangeImpl<InRangeImpl<i8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    list<TupleI8, allocator<TupleI8>>,
-                >,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    ArbitraryImpl<T>,
-                    vector<T, allocator<T>>,
-                    ContainerDictionary<vector<T, allocator<T>>>,
-                    optional_2<
-                        DictionaryEntry<vector<T, allocator<T>>>,
-                        __optional_move_base<
-                            DictionaryEntry<vector<T, allocator<T>>>,
-                            __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                        >,
-                    >,
-                >,
-                M,
-            >,
         AccessBase: GetAlt<
                 __copy_assignment<
-                    __traits_4<
+                    __traits<
                         ElementOfImplCorpusType,
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
                         list<TupleI8, allocator<TupleI8>>,
                         vector<T, allocator<T>>,
                     >,
                     __copy_constructor<
-                        __traits_4<
+                        __traits<
                             ElementOfImplCorpusType,
                             list<TupleI8Variant, allocator<TupleI8Variant>>,
                             list<TupleI8, allocator<TupleI8>>,
@@ -641,161 +639,57 @@ impl<T: Copy>
                         >,
                     >,
                 >,
-                N,
+                M,
                 V,
-                *const __impl<
-                    __copy_assignment<
-                        __traits_4<
-                            ElementOfImplCorpusType,
-                            list<TupleI8Variant, allocator<TupleI8Variant>>,
-                            list<TupleI8, allocator<TupleI8>>,
-                            vector<T, allocator<T>>,
-                        >,
-                        __copy_constructor<
-                            __traits_4<
+                Ptr<
+                    __impl<
+                        __copy_assignment<
+                            __traits<
                                 ElementOfImplCorpusType,
                                 list<TupleI8Variant, allocator<TupleI8Variant>>,
                                 list<TupleI8, allocator<TupleI8>>,
                                 vector<T, allocator<T>>,
                             >,
-                            UnionAvailable<
-                                __union_1<
+                            __copy_constructor<
+                                __traits<
+                                    ElementOfImplCorpusType,
                                     list<TupleI8Variant, allocator<TupleI8Variant>>,
                                     list<TupleI8, allocator<TupleI8>>,
                                     vector<T, allocator<T>>,
                                 >,
-                                0,
+                                UnionAvailable<
+                                    __union_1<
+                                        list<TupleI8Variant, allocator<TupleI8Variant>>,
+                                        list<TupleI8, allocator<TupleI8>>,
+                                        vector<T, allocator<T>>,
+                                    >,
+                                    0,
+                                >,
                             >,
                         >,
                     >,
                 >,
+                Y,
             >,
     {
-        {
-            rt::temp!(t, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                <ContainerOfImplBase<
-                    SequenceContainerOfImpl<vector<T, allocator<T>>, U, V, W, X>,
-                    vector<T, allocator<T>>,
-                    U,
-                    V,
-                    W,
-                    X,
-                > as SerializeCorpus<V>>::serialize_corpus(
-                    t.p(),
-                    <*const tuple_4<
-                        ElementOfImpl<vector<T, allocator<T>>>,
-                        SequenceContainerOfImpl<
-                            vector<T, allocator<T>>,
-                            MapImpl<
-                                ArbitraryBytesClosure<T>,
-                                OneOfImplI8,
-                                T,
-                                TupleI8Variant,
-                                TupleOneOfImpl<OneOfImplI8>,
-                                vector<T, allocator<T>>,
-                            >,
-                            list<TupleI8Variant, allocator<TupleI8Variant>>,
-                        >,
-                        SequenceContainerOfImpl<
-                            vector<T, allocator<T>>,
-                            MapImpl<
-                                ArbitraryBytesClosure<T>,
-                                InRangeImpl<i8>,
-                                T,
-                                TupleI8,
-                                TupleInRangeImpl<InRangeImpl<i8>>,
-                                vector<T, allocator<T>>,
-                            >,
-                            list<TupleI8, allocator<TupleI8>>,
-                        >,
-                        SequenceContainerOfImpl<
-                            vector<T, allocator<T>>,
-                            ArbitraryImpl<T>,
-                            vector<T, allocator<T>>,
-                            ContainerDictionary<vector<T, allocator<T>>>,
-                            optional_2<
-                                DictionaryEntry<vector<T, allocator<T>>>,
-                                __optional_move_base<
-                                    DictionaryEntry<vector<T, allocator<T>>>,
-                                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                                >,
-                            >,
-                        >,
-                    > as Get<
-                        *const SequenceContainerOfImpl<vector<T, allocator<T>>, U, V, W, X>,
-                        N,
-                        ElementOfImpl<vector<T, allocator<T>>>,
-                        SequenceContainerOfImpl<
-                            vector<T, allocator<T>>,
-                            MapImpl<
-                                ArbitraryBytesClosure<T>,
-                                OneOfImplI8,
-                                T,
-                                TupleI8Variant,
-                                TupleOneOfImpl<OneOfImplI8>,
-                                vector<T, allocator<T>>,
-                            >,
-                            list<TupleI8Variant, allocator<TupleI8Variant>>,
-                        >,
-                        SequenceContainerOfImpl<
-                            vector<T, allocator<T>>,
-                            MapImpl<
-                                ArbitraryBytesClosure<T>,
-                                InRangeImpl<i8>,
-                                T,
-                                TupleI8,
-                                TupleInRangeImpl<InRangeImpl<i8>>,
-                                vector<T, allocator<T>>,
-                            >,
-                            list<TupleI8, allocator<TupleI8>>,
-                        >,
-                        SequenceContainerOfImpl<
-                            vector<T, allocator<T>>,
-                            ArbitraryImpl<T>,
-                            vector<T, allocator<T>>,
-                            ContainerDictionary<vector<T, allocator<T>>>,
-                            optional_2<
-                                DictionaryEntry<vector<T, allocator<T>>>,
-                                __optional_move_base<
-                                    DictionaryEntry<vector<T, allocator<T>>>,
-                                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                                >,
-                            >,
-                        >,
-                        M,
-                    >>::get((*this).domains)
-                        as *const ContainerOfImplBase<
-                            SequenceContainerOfImpl<vector<T, allocator<T>>, U, V, W, X>,
-                            vector<T, allocator<T>>,
-                            U,
-                            V,
-                            W,
-                            X,
-                        >,
-                    get::<N, _, V>((*this).v),
-                );
-                t.live()
-            });
-        }
-    }
-}
-
-impl SerializeWithDomainVariantClosure<TupleU8ElementOfImpl, VariantI8TupleU8> {
-    #[inline]
-    pub unsafe fn call_u8(this: *const Self, i: integral_constant<usize>) {
-        {
-            rt::temp!(t, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                ContainerOfImplBaseU8::serialize_corpus_u8(
-                    t.p(),
-                    get_copy_2::<3, _, _, _, _, SequenceContainerOfImplU8, 920>((*this).domains)
-                        as *const ContainerOfImplBaseU8,
-                    get::<3, _, vector<u8, allocator<u8>>>((*this).v),
-                );
-                t.live()
-            });
-        }
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            <ContainerOfImplBase<
+                SequenceContainerOfImpl<vector<T, allocator<T>>, U, V, W, X>,
+                vector<T, allocator<T>>,
+                U,
+                V,
+                W,
+                X,
+            > as SerializeCorpus<V>>::serialize_corpus(
+                &get_copy_2::<M, _, _, _, _, SequenceContainerOfImpl<vector<T, allocator<T>>, U, V, W, X>, N>(
+                    self.domains,
+                ),
+                t.p(),
+                get::<M, _, V, Y>(self.v),
+            );
+            t.live()
+        });
     }
 }
 
@@ -806,130 +700,165 @@ impl
     >
 {
     #[inline]
-    pub unsafe fn call_fuzz_ext_mul_pairwise_tree(this: *const Self, i: integral_constant<usize>) {
-        {
-            rt::temp!(t, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImpl::serialize_corpus(t.p(), get_copy_0_tuple_2((*this).domains), *get::<0, _, _>((*this).v));
-                t.live()
-            });
-        }
+    pub unsafe fn call(&self, i: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_0_tuple_2(self.domains).serialize_corpus(t.p(), *get::<0, _, ElementOfImplCorpusType, ()>(self.v));
+            t.live()
+        });
     }
 
     #[inline]
-    pub unsafe fn call_fuzz_ext_mul_pairwise_tree_2(this: *const Self, i: integral_constant<usize>) {
-        {
-            rt::temp!(t, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImpl::serialize_corpus(t.p(), get_copy_1_tuple_2((*this).domains), *get::<1, _, _>((*this).v));
-                t.live()
-            });
-        }
+    pub unsafe fn call_fuzz_ext_mul_pairwise_tree(&self, i: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_1_tuple_2(self.domains).serialize_corpus(t.p(), *get::<1, _, ElementOfImplCorpusType, ()>(self.v));
+            t.live()
+        });
+    }
+
+    #[inline]
+    pub unsafe fn call_fuzz_ext_mul_pairwise_tree_2(&self, i: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_2_3::<_, _, _, 160>(self.domains)
+                .serialize_corpus(t.p(), get::<2, _, tuple_13<ElementOfImplCorpusType, u8, bool>, ()>(self.v));
+            t.live()
+        });
     }
 }
 
-pub trait SerializeCorpusCopyableAny<T, U, V, W, X, Y, Z>: Sized {
-    unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const T);
+impl SerializeWithDomainVariantClosureGenericKind {
+    #[inline]
+    pub unsafe fn call_u32(&self, i: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_u32_0(self.domains).serialize_corpus(t.p(), *get::<0, _, ElementOfImplCorpusType, ()>(self.v));
+            t.live()
+        });
+    }
 }
 
-pub trait SerializeCorpus<T>: Sized {
-    unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const T);
-}
-
-pub trait SerializeCorpusElementOfImplCorpusType: Sized {
-    unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: ElementOfImplCorpusType);
+impl
+    SerializeWithDomainVariantClosure<
+        TupleConstructorOfClosure,
+        variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
+    >
+{
+    #[inline]
+    pub unsafe fn call<T: Copy, U: Copy, V: Copy, const N: usize>(&self, i: integral_constant<usize>)
+    where
+        Ptr<TupleConstructorOfClosure>: GetNumType<
+                MapImpl<ConstructorOfClosureValType<T>, T, ValType, U, V>,
+                N,
+                MapImplNumTypeVariant,
+                MapImplNumType,
+            >,
+        Ptr<IRObject>: SerializeWithDomainTuple<V, U>,
+        __variant: GetAltVariant<
+                variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
+                N,
+                U,
+                Ptr<variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>>,
+                (),
+                (),
+            >,
+    {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            <Ptr<TupleConstructorOfClosure> as GetNumType<
+                MapImpl<ConstructorOfClosureValType<T>, T, ValType, U, V>,
+                N,
+                MapImplNumTypeVariant,
+                MapImplNumType,
+            >>::get(self.domains)
+            .serialize_corpus(t.p(), get::<N, _, U, _>(self.v));
+            t.live()
+        });
+    }
 }
 
 pub type SerializeWithDomainVariantClosureU32 = SerializeWithDomainVariantClosure<
     TupleElementOfImplU32<ElementOfImpl<u32>>,
-    variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
+    variant_3<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
 >;
 
 pub type SerializeWithDomainVariantClosureGenericKind = SerializeWithDomainVariantClosure<
     TupleElementOfImplU32<ElementOfImplGenericKind>,
-    variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
+    variant_3<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
 >;
 
 pub type SerializeWithDomainVariantClosureI8 =
-    SerializeWithDomainVariantClosure<TupleI8InRangeImpl, variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>>;
+    SerializeWithDomainVariantClosure<TupleI8InRangeImpl, variant_3<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>;
 
 pub type SerializeWithDomainVariantClosureValue = SerializeWithDomainVariantClosure<
-    tuple<Domain<Value>, MapImplValueVector, MapImplStringMap>,
+    tuple::tuple<Domain<Value>, MapImplValueVector, MapImplStringMap>,
     variant<TraitsString, CopyConstructorStringTuple>,
 >;
 
 pub type SerializeWithDomainVariantClosureFlag =
-    SerializeWithDomainVariantClosure<TupleFlagBitFlagCombinationOfImpl, variant_2<__traits<Flag, Flag>, UnionFlag>>;
+    SerializeWithDomainVariantClosure<TupleFlagBitFlagCombinationOfImpl, variant_3<__traits_2<Flag, Flag>, UnionFlag>>;
 
 pub type SerializeWithDomainVariantClosureFunctionType = SerializeWithDomainVariantClosure<
-    tuple<AggregateOfImplValType, AggregateOfImplFieldType, AggregateOfImplYes>,
+    tuple::tuple<AggregateOfImplValType, AggregateOfImplFieldType, AggregateOfImplYes>,
     VariantElementOfImplCorpusType,
 >;
 
 pub type SerializeWithDomainVariantClosureI32 = SerializeWithDomainVariantClosure<
     TupleElementOfImplArbitraryImpl<ElementOfImpl<i32>, ArbitraryImpl<i32>>,
-    variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
+    variant_3<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
 >;
 
-impl<const N: usize> Call_7<(), (), (), N, 0, (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), ()>
+impl<const N: usize> Call_42<(), (), (), (), N, 0, ()>
     for SerializeWithDomainVariantClosure<TupleValueDomainDomain, VariantCopyableAny>
 where
-    *const TupleValueDomainDomain:
-        Get<*const Domain<Value>, N, Domain<Value>, Domain<Value>, Domain<Value>, Domain<Value>, 0>,
-    AccessBase: GetAlt<CopyAssignmentCopyableAny, N, CopyableAny, *const __impl<CopyAssignmentCopyableAny>>,
+    Ptr<TupleValueDomainDomain>: GetBool<Domain<Value>, N>,
+    AccessBase: GetAlt<CopyAssignmentCopyableAny, N, CopyableAny, Ptr<__impl<CopyAssignmentCopyableAny>>, ()>,
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self, i: integral_constant<usize>) {
-        SerializeWithDomainVariantClosure::<TupleValueDomainDomain, VariantCopyableAny>::call_usize::<N>(this, i)
+    unsafe fn call(&self, i: integral_constant<usize>) {
+        SerializeWithDomainVariantClosure::<TupleValueDomainDomain, VariantCopyableAny>::call::<N>(self, i)
     }
 }
 
-impl<
-    Domain0: Copy,
-    Domain1: Copy,
-    Domain2: Copy,
-    T: Copy,
-    U: Copy,
-    V: Copy,
-    W: Copy,
-    X: Copy,
-    Y: Copy,
-    Z: Copy,
-    T2: Copy,
-    const N: usize,
-> Call_6<U, V, W, X, 0, Y, Z, T2, N> for SerializeWithDomainVariantClosure<tuple<Domain0, Domain1, Domain2>, T>
+rt::forward!(SerializeWithDomainVariantClosureValue as Call_29: call(&self, i: integral_constant<usize>) = Self::call_fn);
+rt::forward!(SerializeWithDomainVariantClosureFunctionType as Call_29: call(&self, i: integral_constant<usize>) = Self::call_struct_type);
+rt::forward!(SerializeWithDomainVariantClosure<TupleNumTypeAggregateOfImpl, variant_2<8, CopyAssignmentElementOfImplCorpusType>> as Call_24<(), 0, (), (), ()>: call(&self, i: integral_constant<usize>) = Self::call_constructor_of_closure);
+
+impl<const N: usize> Call_24<(), N, (), (), ()>
+    for SerializeWithDomainVariantClosure<TupleRecursionGroup, VariantVariant>
 where
-    Domain2: SerializeCorpusCopyableAny<U, V, W, X, Y, Z, T2>,
-    T: Index + ValuelessByException,
-    __variant: GetAltVariant<T, 2, U, *const T>,
+    Ptr<TupleRecursionGroup>: GetNumType<AggregateOfImplSubType, N, AggregateOfImplSubType, AggregateOfImplSubType>,
+    AccessBase: GetAlt<CopyAssignmentVariant, N, TupleVariant, Ptr<__impl<CopyAssignmentVariant>>, ()>,
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self, i: integral_constant<usize>) {
-        SerializeWithDomainVariantClosure::<tuple<Domain0, Domain1, Domain2>, T>::call_usize_3::<U, V, W, X, Y, Z, T2, N>(
-            this, i,
+    unsafe fn call(&self, i: integral_constant<usize>) {
+        SerializeWithDomainVariantClosure::<TupleRecursionGroup, VariantVariant>::call::<N>(self, i)
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, const N: usize, Domain0: Copy, Domain1: Copy, Y: Copy>
+    Call_24<X, N, Domain0, Domain1, Y> for SerializeWithDomainVariantClosure<T, variant_3<__traits_2<U, V>, W>>
+where
+    Ptr<T>: one_of_impl::Get<X, N, Domain0, Domain1>,
+    IRObject: serialization::New<Y>,
+    AccessBase: GetAlt<
+            __copy_assignment_2<__traits_2<U, V>, W>,
+            N,
+            Y,
+            Ptr<__impl<__copy_assignment_2<__traits_2<U, V>, W>>>,
+            (),
+        >,
+{
+    #[inline(always)]
+    unsafe fn call(&self, i: integral_constant<usize>) {
+        SerializeWithDomainVariantClosure::<T, variant_3<__traits_2<U, V>, W>>::call::<Domain0, Domain1, X, N, Y>(
+            self, i,
         )
     }
 }
 
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, const N: usize, Domain0: Copy, Domain1: Copy>
-    Call_4<X, Y, Domain0, Domain1, 0, (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), N>
-    for SerializeWithDomainVariantClosure<T, variant_2<__traits<U, V>, W>>
-where
-    IRObject: New<Y>,
-    *const T: GetElementOfImpl<X, N, Domain0, Domain1>,
-    AccessBase:
-        GetAlt<__copy_assignment_2<__traits<U, V>, W>, N, Y, *const __impl<__copy_assignment_2<__traits<U, V>, W>>>,
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, i: integral_constant<usize>) {
-        SerializeWithDomainVariantClosure::<T, variant_2<__traits<U, V>, W>>::call_usize::<Domain0, Domain1, X, Y, N>(
-            this, i,
-        )
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, const N: usize, const M: usize>
-    Call_7<U, V, W, N, M, X, (), (), (), (), (), (), (), (), (), (), (), (), (), (), ()>
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, const N: usize, const M: usize, Y: Copy> Call_42<U, V, W, X, N, M, Y>
     for SerializeWithDomainVariantClosure<
         tuple_4<
             ElementOfImpl<vector<T, allocator<T>>>,
@@ -962,7 +891,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, const N: usize, const M: usize
                 ArbitraryImpl<T>,
                 vector<T, allocator<T>>,
                 ContainerDictionary<vector<T, allocator<T>>>,
-                optional_2<
+                optional<
                     DictionaryEntry<vector<T, allocator<T>>>,
                     __optional_move_base<
                         DictionaryEntry<vector<T, allocator<T>>>,
@@ -972,14 +901,14 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, const N: usize, const M: usize
             >,
         >,
         variant<
-            __traits_4<
+            __traits<
                 ElementOfImplCorpusType,
                 list<TupleI8Variant, allocator<TupleI8Variant>>,
                 list<TupleI8, allocator<TupleI8>>,
                 vector<T, allocator<T>>,
             >,
             __copy_constructor<
-                __traits_4<
+                __traits<
                     ElementOfImplCorpusType,
                     list<TupleI8Variant, allocator<TupleI8Variant>>,
                     list<TupleI8, allocator<TupleI8>>,
@@ -1005,98 +934,16 @@ where
         W,
         X,
     >: SerializeCorpus<V>,
-    *const tuple_4<
-        ElementOfImpl<vector<T, allocator<T>>>,
-        SequenceContainerOfImpl<
-            vector<T, allocator<T>>,
-            MapImpl<
-                ArbitraryBytesClosure<T>,
-                OneOfImplI8,
-                T,
-                TupleI8Variant,
-                TupleOneOfImpl<OneOfImplI8>,
-                vector<T, allocator<T>>,
-            >,
-            list<TupleI8Variant, allocator<TupleI8Variant>>,
-        >,
-        SequenceContainerOfImpl<
-            vector<T, allocator<T>>,
-            MapImpl<
-                ArbitraryBytesClosure<T>,
-                InRangeImpl<i8>,
-                T,
-                TupleI8,
-                TupleInRangeImpl<InRangeImpl<i8>>,
-                vector<T, allocator<T>>,
-            >,
-            list<TupleI8, allocator<TupleI8>>,
-        >,
-        SequenceContainerOfImpl<
-            vector<T, allocator<T>>,
-            ArbitraryImpl<T>,
-            vector<T, allocator<T>>,
-            ContainerDictionary<vector<T, allocator<T>>>,
-            optional_2<
-                DictionaryEntry<vector<T, allocator<T>>>,
-                __optional_move_base<
-                    DictionaryEntry<vector<T, allocator<T>>>,
-                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                >,
-            >,
-        >,
-    >: Get<
-            *const SequenceContainerOfImpl<vector<T, allocator<T>>, U, V, W, X>,
-            N,
-            ElementOfImpl<vector<T, allocator<T>>>,
-            SequenceContainerOfImpl<
-                vector<T, allocator<T>>,
-                MapImpl<
-                    ArbitraryBytesClosure<T>,
-                    OneOfImplI8,
-                    T,
-                    TupleI8Variant,
-                    TupleOneOfImpl<OneOfImplI8>,
-                    vector<T, allocator<T>>,
-                >,
-                list<TupleI8Variant, allocator<TupleI8Variant>>,
-            >,
-            SequenceContainerOfImpl<
-                vector<T, allocator<T>>,
-                MapImpl<
-                    ArbitraryBytesClosure<T>,
-                    InRangeImpl<i8>,
-                    T,
-                    TupleI8,
-                    TupleInRangeImpl<InRangeImpl<i8>>,
-                    vector<T, allocator<T>>,
-                >,
-                list<TupleI8, allocator<TupleI8>>,
-            >,
-            SequenceContainerOfImpl<
-                vector<T, allocator<T>>,
-                ArbitraryImpl<T>,
-                vector<T, allocator<T>>,
-                ContainerDictionary<vector<T, allocator<T>>>,
-                optional_2<
-                    DictionaryEntry<vector<T, allocator<T>>>,
-                    __optional_move_base<
-                        DictionaryEntry<vector<T, allocator<T>>>,
-                        __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                    >,
-                >,
-            >,
-            M,
-        >,
     AccessBase: GetAlt<
             __copy_assignment<
-                __traits_4<
+                __traits<
                     ElementOfImplCorpusType,
                     list<TupleI8Variant, allocator<TupleI8Variant>>,
                     list<TupleI8, allocator<TupleI8>>,
                     vector<T, allocator<T>>,
                 >,
                 __copy_constructor<
-                    __traits_4<
+                    __traits<
                         ElementOfImplCorpusType,
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
                         list<TupleI8, allocator<TupleI8>>,
@@ -1112,38 +959,41 @@ where
                     >,
                 >,
             >,
-            N,
+            M,
             V,
-            *const __impl<
-                __copy_assignment<
-                    __traits_4<
-                        ElementOfImplCorpusType,
-                        list<TupleI8Variant, allocator<TupleI8Variant>>,
-                        list<TupleI8, allocator<TupleI8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    __copy_constructor<
-                        __traits_4<
+            Ptr<
+                __impl<
+                    __copy_assignment<
+                        __traits<
                             ElementOfImplCorpusType,
                             list<TupleI8Variant, allocator<TupleI8Variant>>,
                             list<TupleI8, allocator<TupleI8>>,
                             vector<T, allocator<T>>,
                         >,
-                        UnionAvailable<
-                            __union_1<
+                        __copy_constructor<
+                            __traits<
+                                ElementOfImplCorpusType,
                                 list<TupleI8Variant, allocator<TupleI8Variant>>,
                                 list<TupleI8, allocator<TupleI8>>,
                                 vector<T, allocator<T>>,
                             >,
-                            0,
+                            UnionAvailable<
+                                __union_1<
+                                    list<TupleI8Variant, allocator<TupleI8Variant>>,
+                                    list<TupleI8, allocator<TupleI8>>,
+                                    vector<T, allocator<T>>,
+                                >,
+                                0,
+                            >,
                         >,
                     >,
                 >,
             >,
+            Y,
         >,
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self, i: integral_constant<usize>) {
+    unsafe fn call(&self, i: integral_constant<usize>) {
         SerializeWithDomainVariantClosure::<
             tuple_4<
                 ElementOfImpl<vector<T, allocator<T>>>,
@@ -1176,7 +1026,7 @@ where
                     ArbitraryImpl<T>,
                     vector<T, allocator<T>>,
                     ContainerDictionary<vector<T, allocator<T>>>,
-                    optional_2<
+                    optional<
                         DictionaryEntry<vector<T, allocator<T>>>,
                         __optional_move_base<
                             DictionaryEntry<vector<T, allocator<T>>>,
@@ -1186,14 +1036,14 @@ where
                 >,
             >,
             variant<
-                __traits_4<
+                __traits<
                     ElementOfImplCorpusType,
                     list<TupleI8Variant, allocator<TupleI8Variant>>,
                     list<TupleI8, allocator<TupleI8>>,
                     vector<T, allocator<T>>,
                 >,
                 __copy_constructor<
-                    __traits_4<
+                    __traits<
                         ElementOfImplCorpusType,
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
                         list<TupleI8, allocator<TupleI8>>,
@@ -1209,486 +1059,375 @@ where
                     >,
                 >,
             >,
-        >::call_usize::<U, V, W, X, N, M>(this, i)
+        >::call::<U, V, W, X, N, M, Y>(self, i)
     }
 }
 
-pub unsafe fn parse_with_domain_variant_2<T: Copy, U: Copy, const N: usize>(
-    ret: *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
-    domains: *const U,
-    obj: *const IRObject,
-) where
-    SwitchClosure<N, ParseWithDomainVariantClosure<U>>: ApplyIndex<
-            *const Option<
-                unsafe fn(
-                    *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
-                    *mut ParseWithDomainVariantClosure<U>,
-                ),
-            >,
+rt::forward!(SerializeWithDomainVariantClosure<TupleFuzzExtMulPairwiseTree, variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>> as Call_29: call(&self, i: integral_constant<usize>) = Self::call);
+
+impl<T: Copy, U: Copy, V: Copy, const N: usize> Call_24<T, N, U, V, ()>
+    for SerializeWithDomainVariantClosure<
+        TupleConstructorOfClosure,
+        variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
+    >
+where
+    Ptr<TupleConstructorOfClosure>:
+        GetNumType<MapImpl<ConstructorOfClosureValType<T>, T, ValType, U, V>, N, MapImplNumTypeVariant, MapImplNumType>,
+    Ptr<IRObject>: SerializeWithDomainTuple<V, U>,
+    __variant: GetAltVariant<
+            variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
             N,
-            (),
-            (),
-            (),
+            U,
+            Ptr<variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>>,
             (),
             (),
         >,
 {
-    let mut subs = IRObject::subs(obj);
-    if !optional::to_bool_2(&raw const subs) || (*optional::arrow_mut(&raw mut subs)).size() != 2 {
-        *ret = optional_2::from_nullopt_t(NULLOPT);
-        return;
+    #[inline(always)]
+    unsafe fn call(&self, i: integral_constant<usize>) {
+        SerializeWithDomainVariantClosure::<
+            TupleConstructorOfClosure,
+            variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
+        >::call::<T, U, V, N>(self, i)
     }
-    let mut alternative = IRObject::get_scalar_usize((*optional::deref_mut_2(&raw mut subs)).index(0));
-    if !alternative.to_bool() || *optional::deref_mut(&raw mut alternative) >= N {
-        *ret = optional_2::from_nullopt_t(NULLOPT);
-        return;
-    }
-    switch_2::<N, _, _>(
-        ret,
-        *optional::deref_mut(&raw mut alternative),
-        ParseWithDomainVariantClosure::<U> { domains, subs: &raw mut subs },
-    );
 }
 
-pub unsafe fn parse_with_domain_variant<T: Copy, U: Copy, const N: usize>(domains: *const T, obj: *const IRObject) -> U
-where
-    U: NewWithZone<nullopt_t, (), false, (), (), false>,
-    SwitchClosure<N, ParseWithDomainVariantClosure<T>>:
-        ApplyIndex<*const Option<unsafe fn(*mut ParseWithDomainVariantClosure<T>) -> U>, N, (), (), (), (), ()>,
+pub unsafe fn parse_with_domain_variant_2<T: Copy, U: Copy, const N: usize>(
+    ret: Ptr<optional<T, __optional_move_base<T, __optional_destruct_base<T>>>>,
+    domains: Ptr<U>,
+    obj: Ptr<IRObject>,
+) where
+    SwitchClosure<N, ParseWithDomainVariantClosure<U>>: ApplyIndex<
+            Ptr<
+                Option<
+                    unsafe fn(
+                        *mut optional<T, __optional_move_base<T, __optional_destruct_base<T>>>,
+                        *mut ParseWithDomainVariantClosure<U>,
+                    ),
+                >,
+            >,
+            N,
+        >,
 {
-    let mut subs = IRObject::subs(obj);
-    if !optional::to_bool_2(&raw const subs) || (*optional::arrow_mut(&raw mut subs)).size() != 2 {
-        return <U as NewWithZone<nullopt_t, (), false, (), (), false>>::new(NULLOPT);
+    let mut subs = obj.subs();
+    if !subs.to_bool_2() || subs.arrow_mut_2().size() != 2 {
+        *ret.m() = optional::from_nullopt_t(NULLOPT);
+        return;
     }
-    let mut alternative = IRObject::get_scalar_usize((*optional::deref_mut_2(&raw mut subs)).index(0));
-    if !alternative.to_bool() || *optional::deref_mut(&raw mut alternative) >= N {
-        return <U as NewWithZone<nullopt_t, (), false, (), (), false>>::new(NULLOPT);
+    let alternative = subs.deref_mut().index(0).get_scalar::<usize, 1>();
+    if !alternative.to_bool() || *alternative.deref_mut() >= N {
+        *ret.m() = optional::from_nullopt_t(NULLOPT);
+        return;
     }
-    switch_3::<N, _, _>(
-        *optional::deref_mut(&raw mut alternative),
-        ParseWithDomainVariantClosure::<T> { domains, subs: &raw mut subs },
-    )
+    switch_2::<N, _, _>(ret, *alternative.deref_mut(), ParseWithDomainVariantClosure::<U> { domains, subs: subs.p() });
+}
+
+pub unsafe fn parse_with_domain_variant<T: Copy, U: Copy, const N: usize>(domains: Ptr<T>, obj: Ptr<IRObject>) -> U
+where
+    U: NewWithZone<nullopt_t, false, (), (), (), false>,
+    SwitchClosure<N, ParseWithDomainVariantClosure<T>>:
+        ApplyIndex<Ptr<Option<unsafe fn(*mut ParseWithDomainVariantClosure<T>) -> U>>, N>,
+{
+    let mut subs = obj.subs();
+    if !subs.to_bool_2() || subs.arrow_mut_2().size() != 2 {
+        return <U as NewWithZone<nullopt_t, false, (), (), (), false>>::new(NULLOPT);
+    }
+    let alternative = subs.deref_mut().index(0).get_scalar::<usize, 1>();
+    if !alternative.to_bool() || *alternative.deref_mut() >= N {
+        return <U as NewWithZone<nullopt_t, false, (), (), (), false>>::new(NULLOPT);
+    }
+    switch_3::<N, _, _>(*alternative.deref_mut(), ParseWithDomainVariantClosure::<T> { domains, subs: subs.p() })
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParseWithDomainVariantClosure<T> {
-    pub domains: *const T,
-    pub subs: *mut optional<Span<IRObject>>,
+    pub domains: Ptr<T>,
+    pub subs: Ptr<optional_3<Span<IRObject>>>,
 }
 
 impl ParseWithDomainVariantClosure<TupleValueDomainDomain> {
     #[inline]
-    pub unsafe fn call_value(ret: *mut OptionalCopyableAnyVariant, this: *const Self, i: integral_constant<usize>) {
-        let mut inner_corpus = rt::room!(OptionalCopyableAny);
-        Domain::parse_corpus_2(
-            &raw mut inner_corpus,
-            get_copy_0_3((*this).domains),
-            (*optional::deref_mut_2((*this).subs)).index(1),
-        );
-        let _inner_corpus = rt::guard(&raw mut inner_corpus);
-        if !OptionalCopyableAny::to_bool(&raw const inner_corpus) {
-            *ret = OptionalCopyableAnyVariant::from_nullopt_t(NULLOPT);
+    pub unsafe fn call_value(&self, ret: Ptr<OptionalCopyableAnyVariant>, i: integral_constant<usize>) {
+        rt::object!(OptionalCopyableAny, mut inner_corpus = get_copy_0_2(self.domains).parse_corpus((*self.subs).deref_mut().index(1)));
+        if !inner_corpus.to_bool() {
+            *ret.m() = OptionalCopyableAnyVariant::from_nullopt_t(NULLOPT);
             return;
         }
-        OptionalCopyableAnyVariant::construct_from_value(
-            ret,
+        ret.construct_from_value(Ptr::to(
             &mut rt::scoped(VariantCopyableAny::with_in_place_index_t::<CopyableAny, _>(
                 IN_PLACE_INDEX_0,
-                OptionalCopyableAny::deref_move(&raw mut inner_corpus),
+                inner_corpus.deref_move(),
             ))
             .0,
-        );
+        ));
     }
 
     #[inline]
-    pub unsafe fn call_value_2(ret: *mut OptionalCopyableAnyVariant, this: *const Self, i: integral_constant<usize>) {
-        let mut inner_corpus = rt::room!(OptionalCopyableAny);
-        Domain::parse_corpus_2(
-            &raw mut inner_corpus,
-            get_copy_1_3((*this).domains),
-            (*optional::deref_mut_2((*this).subs)).index(1),
-        );
-        let _inner_corpus = rt::guard(&raw mut inner_corpus);
-        if !OptionalCopyableAny::to_bool(&raw const inner_corpus) {
-            *ret = OptionalCopyableAnyVariant::from_nullopt_t(NULLOPT);
+    pub unsafe fn call_value_2(&self, ret: Ptr<OptionalCopyableAnyVariant>, i: integral_constant<usize>) {
+        rt::object!(OptionalCopyableAny, mut inner_corpus = get_copy_1_2(self.domains).parse_corpus((*self.subs).deref_mut().index(1)));
+        if !inner_corpus.to_bool() {
+            *ret.m() = OptionalCopyableAnyVariant::from_nullopt_t(NULLOPT);
             return;
         }
-        OptionalCopyableAnyVariant::construct_from_value(
-            ret,
+        ret.construct_from_value(Ptr::to(
             &mut rt::scoped(VariantCopyableAny::with_in_place_index_t_1::<CopyableAny, _>(
                 IN_PLACE_INDEX_1,
-                OptionalCopyableAny::deref_move(&raw mut inner_corpus),
+                inner_corpus.deref_move(),
             ))
             .0,
-        );
+        ));
     }
 
     #[inline]
-    pub unsafe fn call_value_3(ret: *mut OptionalCopyableAnyVariant, this: *const Self, i: integral_constant<usize>) {
-        let mut inner_corpus = rt::room!(OptionalCopyableAny);
-        Domain::parse_corpus_2(
-            &raw mut inner_corpus,
-            get_copy_2_tuple((*this).domains),
-            (*optional::deref_mut_2((*this).subs)).index(1),
-        );
-        let _inner_corpus = rt::guard(&raw mut inner_corpus);
-        if !OptionalCopyableAny::to_bool(&raw const inner_corpus) {
-            *ret = OptionalCopyableAnyVariant::from_nullopt_t(NULLOPT);
+    pub unsafe fn call_value_3(&self, ret: Ptr<OptionalCopyableAnyVariant>, i: integral_constant<usize>) {
+        rt::object!(OptionalCopyableAny, mut inner_corpus = get_copy_2_tuple(self.domains).parse_corpus((*self.subs).deref_mut().index(1)));
+        if !inner_corpus.to_bool() {
+            *ret.m() = OptionalCopyableAnyVariant::from_nullopt_t(NULLOPT);
             return;
         }
-        OptionalCopyableAnyVariant::construct_from_value(
-            ret,
-            &mut rt::scoped(VariantCopyableAny::with_in_place_index_t_2(
-                IN_PLACE_INDEX_2,
-                OptionalCopyableAny::deref_move(&raw mut inner_corpus),
-            ))
-            .0,
-        );
+        ret.construct_from_value(Ptr::to(
+            &mut rt::scoped(VariantCopyableAny::with_in_place_index_t_2(IN_PLACE_INDEX_2, inner_corpus.deref_move())).0,
+        ));
     }
 
     #[inline]
-    pub unsafe fn call_value_4(ret: *mut OptionalCopyableAnyVariant, this: *const Self, i: integral_constant<usize>) {
-        let mut inner_corpus = rt::room!(OptionalCopyableAny);
-        Domain::parse_corpus_2(
-            &raw mut inner_corpus,
-            get_copy_3_2((*this).domains),
-            (*optional::deref_mut_2((*this).subs)).index(1),
-        );
-        let _inner_corpus = rt::guard(&raw mut inner_corpus);
-        if !OptionalCopyableAny::to_bool(&raw const inner_corpus) {
-            *ret = OptionalCopyableAnyVariant::from_nullopt_t(NULLOPT);
+    pub unsafe fn call_value_4(&self, ret: Ptr<OptionalCopyableAnyVariant>, i: integral_constant<usize>) {
+        rt::object!(OptionalCopyableAny, mut inner_corpus = get_copy_3_2(self.domains).parse_corpus((*self.subs).deref_mut().index(1)));
+        if !inner_corpus.to_bool() {
+            *ret.m() = OptionalCopyableAnyVariant::from_nullopt_t(NULLOPT);
             return;
         }
-        OptionalCopyableAnyVariant::construct_from_value(
-            ret,
-            &mut rt::scoped(VariantCopyableAny::with_in_place_index_t_3(
-                IN_PLACE_INDEX_3,
-                OptionalCopyableAny::deref_move(&raw mut inner_corpus),
-            ))
-            .0,
-        );
+        ret.construct_from_value(Ptr::to(
+            &mut rt::scoped(VariantCopyableAny::with_in_place_index_t_3(IN_PLACE_INDEX_3, inner_corpus.deref_move())).0,
+        ));
     }
 }
 
 impl ParseWithDomainVariantClosureValue {
     #[inline]
     pub unsafe fn call_fn(
-        ret: *mut optional_2<variant<TraitsString, CopyConstructorStringTuple>, OptionalMoveBaseCopyableAnyVariant>,
-        this: *const Self,
+        &self,
+        ret: Ptr<optional<variant<TraitsString, CopyConstructorStringTuple>, OptionalMoveBaseCopyableAnyVariant>>,
         i: integral_constant<usize>,
     ) {
-        let mut inner_corpus = rt::room!(OptionalCopyableAny);
-        Domain::parse_corpus_2(
-            &raw mut inner_corpus,
-            get_copy_0_tuple_2((*this).domains),
-            (*optional::deref_mut_2((*this).subs)).index(1),
-        );
-        let _inner_corpus = rt::guard(&raw mut inner_corpus);
-        if !OptionalCopyableAny::to_bool(&raw const inner_corpus) {
-            *ret = optional_2::from_nullopt_t(NULLOPT);
+        rt::object!(OptionalCopyableAny, mut inner_corpus = get_copy_0_tuple_2(self.domains).parse_corpus((*self.subs).deref_mut().index(1)));
+        if !inner_corpus.to_bool() {
+            *ret.m() = optional::from_nullopt_t(NULLOPT);
             return;
         }
-        optional_2::construct_from_value(
-            ret,
+        ret.construct_from_value(Ptr::to(
             &mut rt::scoped(variant::<TraitsString, CopyConstructorStringTuple>::with_in_place_index_t_0(
                 IN_PLACE_INDEX_0,
-                OptionalCopyableAny::deref_move(&raw mut inner_corpus),
+                inner_corpus.deref_move(),
             ))
             .0,
-        );
+        ));
     }
 
     #[inline]
     pub unsafe fn call_fn_2(
-        ret: *mut optional_2<variant<TraitsString, CopyConstructorStringTuple>, OptionalMoveBaseCopyableAnyVariant>,
-        this: *const Self,
+        &self,
+        ret: Ptr<optional<variant<TraitsString, CopyConstructorStringTuple>, OptionalMoveBaseCopyableAnyVariant>>,
         i: integral_constant<usize>,
     ) {
-        let mut inner_corpus = rt::room!(OptionalStringTupleList);
-        MapImplStringMap::parse_corpus_ir_object_2::<AggregateOfImplStringValue>(
-            &raw mut inner_corpus,
-            get_copy_2_3::<_, _, _, 232>((*this).domains),
-            (*optional::deref_mut_2((*this).subs)).index(1),
-        );
-        let _inner_corpus = rt::guard(&raw mut inner_corpus);
-        if !OptionalStringTupleList::to_bool(&raw const inner_corpus) {
-            *ret = optional_2::from_nullopt_t(NULLOPT);
+        rt::object!(OptionalCopyableAnyListTuple, mut inner_corpus = get_copy_1_tuple_2(self.domains).parse_corpus_2::<SequenceContainerOfImplValue, vector<Value, allocator<Value>>, Domain<Value>>((*self.subs).deref_mut().index(1)));
+        if !inner_corpus.to_bool() {
+            *ret.m() = optional::from_nullopt_t(NULLOPT);
             return;
         }
-        {
-            rt::temp!(t, variant<TraitsString, CopyConstructorStringTuple>);
-            variant::<TraitsString, CopyConstructorStringTuple>::construct_2(
-                t.p(),
-                IN_PLACE_INDEX_2,
-                OptionalStringTupleList::deref_move(&raw mut inner_corpus),
-            );
-            optional_2::construct_from_value(ret, t.live());
-        }
+        rt::object!(variant<TraitsString, CopyConstructorStringTuple>, t = variant::<TraitsString, CopyConstructorStringTuple>::construct::<TupleList<list<CopyableAny, allocator<CopyableAny>>>>(IN_PLACE_INDEX_1, inner_corpus.deref_move()));
+        ret.construct_from_value(t);
     }
-}
 
-impl<Domain0: Copy, Domain1: Copy, Domain2: Copy> ParseWithDomainVariantClosure<tuple<Domain0, Domain1, Domain2>> {
     #[inline]
-    pub unsafe fn call_3<ReturnT: Copy, T: Copy, U: Copy>(
-        ret: *mut optional_2<ReturnT, __optional_move_base<ReturnT, __optional_destruct_base<ReturnT>>>,
-        this: *const Self,
+    pub unsafe fn call_fn_3(
+        &self,
+        ret: Ptr<optional<variant<TraitsString, CopyConstructorStringTuple>, OptionalMoveBaseCopyableAnyVariant>>,
         i: integral_constant<usize>,
-    ) where
-        optional_2<
-            TupleList<list<T, allocator<T>>>,
-            __optional_move_base<
-                TupleList<list<T, allocator<T>>>,
-                __optional_destruct_base<TupleList<list<T, allocator<T>>>>,
-            >,
-        >: rt::Destroy,
-        ReturnT: rt::Destroy
-            + Construct<1, TupleList<list<T, allocator<T>>>>
-            + Ctor<*mut ReturnT, 0, (), (), (), (), (), (), (), (), (), ()>,
-        Domain1: domain_type_erasure::ParseCorpus<T, U>,
-    {
-        let mut inner_corpus = rt::room::<
-            optional_2<
-                TupleList<list<T, allocator<T>>>,
-                __optional_move_base<
-                    TupleList<list<T, allocator<T>>>,
-                    __optional_destruct_base<TupleList<list<T, allocator<T>>>>,
-                >,
-            >,
-        >();
-        <Domain1 as domain_type_erasure::ParseCorpus<T, U>>::parse_corpus(
-            &raw mut inner_corpus,
-            get_copy_1_tuple_2((*this).domains),
-            (*optional::deref_mut_2((*this).subs)).index(1),
-        );
-        let _inner_corpus = rt::guard(&raw mut inner_corpus);
-        if !optional_2::<
-            TupleList<list<T, allocator<T>>>,
-            __optional_move_base<
-                TupleList<list<T, allocator<T>>>,
-                __optional_destruct_base<TupleList<list<T, allocator<T>>>>,
-            >,
-        >::to_bool(&raw const inner_corpus)
-        {
-            *ret = optional_2::from_nullopt_t(NULLOPT);
+    ) {
+        rt::object!(OptionalStringTupleList, mut inner_corpus = get_copy_2_3::<_, _, _, 232>(self.domains).parse_corpus_2::<AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue>, MapValueString, AggregateOfImplStringValue>((*self.subs).deref_mut().index(1)));
+        if !inner_corpus.to_bool() {
+            *ret.m() = optional::from_nullopt_t(NULLOPT);
             return;
         }
-        {
-            rt::temp!(t, ReturnT);
-            <ReturnT as Construct<1, TupleList<list<T, allocator<T>>>>>::construct(
-                t.p(),
-                IN_PLACE_INDEX_1,
-                optional_2::<
-                    TupleList<list<T, allocator<T>>>,
-                    __optional_move_base<
-                        TupleList<list<T, allocator<T>>>,
-                        __optional_destruct_base<TupleList<list<T, allocator<T>>>>,
-                    >,
-                >::deref_move(&raw mut inner_corpus),
-            );
-            optional_2::<ReturnT, __optional_move_base<ReturnT, __optional_destruct_base<ReturnT>>>::construct_from_value(ret, t.live());
-        }
+        rt::object!(variant<TraitsString, CopyConstructorStringTuple>, t = variant::<TraitsString, CopyConstructorStringTuple>::construct_2::<TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>>(IN_PLACE_INDEX_2, inner_corpus.deref_move()));
+        ret.construct_from_value(t);
     }
 }
 
-impl ParseWithDomainVariantClosure<tuple<AggregateOfImplValType, AggregateOfImplFieldType, AggregateOfImplYes>> {
+impl ParseWithDomainVariantClosure<tuple::tuple<AggregateOfImplValType, AggregateOfImplFieldType, AggregateOfImplYes>> {
     #[inline]
     pub unsafe fn call_array_type(
-        ret: *mut OptionalElementOfImplCorpusTypeVariantVariant,
-        this: *const Self,
+        &self,
+        ret: Ptr<OptionalElementOfImplCorpusTypeVariantVariant>,
         i: integral_constant<usize>,
     ) {
-        let mut inner_corpus = rt::room!(OptionalElementOfImplCorpusTypeVariant_2);
-        AggregateOfImplValType::parse_corpus::<
-            SequenceContainerOfImplConstructorOfClosureValType,
-            vector<ValType, allocator<ValType>>,
-            MapImplNumTypeVariant,
-        >(
-            &raw mut inner_corpus, get_copy_0_tuple_2((*this).domains), (*optional::deref_mut_2((*this).subs)).index(1)
-        );
-        let _inner_corpus = rt::guard(&raw mut inner_corpus);
-        if !OptionalElementOfImplCorpusTypeVariant_2::to_bool(&raw const inner_corpus) {
-            *ret = OptionalElementOfImplCorpusTypeVariantVariant::from_nullopt_t(NULLOPT);
+        rt::object!(OptionalElementOfImplCorpusTypeVariant_2, mut inner_corpus = get_copy_0_tuple_2(self.domains).parse_corpus::<SequenceContainerOfImplConstructorOfClosureValType, vector<ValType, allocator<ValType>>, MapImplNumTypeVariant>((*self.subs).deref_mut().index(1)));
+        if !inner_corpus.to_bool() {
+            *ret.m() = OptionalElementOfImplCorpusTypeVariantVariant::from_nullopt_t(NULLOPT);
             return;
         }
-        {
-            rt::temp!(t, VariantElementOfImplCorpusType);
-            VariantElementOfImplCorpusType::construct_0(
-                t.p(),
-                IN_PLACE_INDEX_0,
-                OptionalElementOfImplCorpusTypeVariant_2::deref_move(&raw mut inner_corpus),
-            );
-            OptionalElementOfImplCorpusTypeVariantVariant::construct_from_value(ret, t.live());
-        }
+        rt::object!(t = VariantElementOfImplCorpusType::construct_0(IN_PLACE_INDEX_0, inner_corpus.deref_move()));
+        ret.construct_from_value(t);
     }
 
     #[inline]
     pub unsafe fn call_array_type_2(
-        ret: *mut OptionalElementOfImplCorpusTypeVariantVariant,
-        this: *const Self,
+        &self,
+        ret: Ptr<OptionalElementOfImplCorpusTypeVariantVariant>,
         i: integral_constant<usize>,
     ) {
-        let mut inner_corpus = AggregateOfImplYes::parse_corpus(
-            get_copy_2_3::<_, _, _, 3256>((*this).domains),
-            (*optional::deref_mut_2((*this).subs)).index(1),
-        );
-        if !OptionalElementOfImplCorpusTypeVariantTuple::to_bool_3(&raw const inner_corpus) {
-            *ret = OptionalElementOfImplCorpusTypeVariantVariant::from_nullopt_t(NULLOPT);
+        rt::object!(OptionalTupleVariantVariant, mut inner_corpus = get_copy_1_tuple_2(self.domains).parse_corpus::<SequenceContainerOfImplFieldType, vector<FieldType, allocator<FieldType>>, AggregateOfImplConstructorOfClosure>((*self.subs).deref_mut().index(1)));
+        if !inner_corpus.to_bool() {
+            *ret.m() = OptionalElementOfImplCorpusTypeVariantVariant::from_nullopt_t(NULLOPT);
             return;
         }
-        OptionalElementOfImplCorpusTypeVariantVariant::construct_from_value(
-            ret,
+        rt::object!(t = VariantElementOfImplCorpusType::construct_1(IN_PLACE_INDEX_1, inner_corpus.deref_move()));
+        ret.construct_from_value(t);
+    }
+
+    #[inline]
+    pub unsafe fn call_array_type_3(
+        &self,
+        ret: Ptr<OptionalElementOfImplCorpusTypeVariantVariant>,
+        i: integral_constant<usize>,
+    ) {
+        let inner_corpus =
+            get_copy_2_3::<_, _, _, 3256>(self.domains).parse_corpus_ir_object((*self.subs).deref_mut().index(1));
+        if !inner_corpus.to_bool_3() {
+            *ret.m() = OptionalElementOfImplCorpusTypeVariantVariant::from_nullopt_t(NULLOPT);
+            return;
+        }
+        ret.construct_from_value(Ptr::to(
             &mut rt::scoped(VariantElementOfImplCorpusType::new_in_place_index_t_2(
                 IN_PLACE_INDEX_2,
-                OptionalElementOfImplCorpusTypeVariantTuple::deref_move_3(&raw mut inner_corpus),
+                inner_corpus.deref_move_3(),
             ))
             .0,
-        );
+        ));
     }
 }
 
 impl ParseWithDomainVariantClosure<TupleNumTypeAggregateOfImpl> {
     #[inline]
-    pub unsafe fn call_element_of_impl_corpus_type(
-        this: *const Self,
+    pub unsafe fn call_element_of_impl_corpus_type_tuple(
+        &self,
         i: integral_constant<usize>,
-    ) -> optional_2<variant_3<8, CopyAssignmentElementOfImplCorpusType>, OptionalMoveBaseElementOfImplCorpusTypeVariant>
+    ) -> optional<variant_2<8, CopyAssignmentElementOfImplCorpusType>, OptionalMoveBaseElementOfImplCorpusTypeVariant>
     {
-        let mut inner_corpus = AggregateOfImpl_2::parse_corpus(
-            get_copy_constructor_of_closure_0_num_type((*this).domains),
-            (*optional::deref_mut_2((*this).subs)).index(1),
-        );
+        let inner_corpus = get_copy_constructor_of_closure_0_num_type(self.domains)
+            .parse_corpus_ir_object((*self.subs).deref_mut().index(1));
         if !inner_corpus.to_bool_2() {
-            return optional_2::from_nullopt_t(NULLOPT);
+            return optional::from_nullopt_t(NULLOPT);
         }
-        optional_2::<variant_3<8, CopyAssignmentElementOfImplCorpusType>, OptionalMoveBaseElementOfImplCorpusTypeVariant>::from_value_2(&mut variant_3::<8, CopyAssignmentElementOfImplCorpusType>::new_in_place_index_t::<tuple_1_4, _>(IN_PLACE_INDEX_0, *OptionalElementOfImplCorpusTypeTuple::deref_move_2(&raw mut inner_corpus)))
+        optional::<variant_2<8, CopyAssignmentElementOfImplCorpusType>, OptionalMoveBaseElementOfImplCorpusTypeVariant>::from_value_2(Ptr::to(&mut variant_2::<8, CopyAssignmentElementOfImplCorpusType>::new_in_place_index_t::<tuple_1_3, _>(IN_PLACE_INDEX_0, *inner_corpus.deref_move_2())))
     }
 
     #[inline]
-    pub unsafe fn call_element_of_impl_corpus_type_2(
-        this: *const Self,
+    pub unsafe fn call_element_of_impl_corpus_type_tuple_2(
+        &self,
         i: integral_constant<usize>,
-    ) -> optional_2<variant_3<8, CopyAssignmentElementOfImplCorpusType>, OptionalMoveBaseElementOfImplCorpusTypeVariant>
+    ) -> optional<variant_2<8, CopyAssignmentElementOfImplCorpusType>, OptionalMoveBaseElementOfImplCorpusTypeVariant>
     {
-        let mut inner_corpus = MapImplSharedFlag::parse_corpus(
-            get_copy_constructor_of_closure_1_num_type((*this).domains),
-            (*optional::deref_mut_2((*this).subs)).index(1),
-        );
-        if !OptionalElementOfImplCorpusTypeTuple_2::to_bool(&raw const inner_corpus) {
-            return optional_2::from_nullopt_t(NULLOPT);
+        let inner_corpus =
+            get_copy_constructor_of_closure_1_num_type(self.domains).parse_corpus((*self.subs).deref_mut().index(1));
+        if !inner_corpus.to_bool() {
+            return optional::from_nullopt_t(NULLOPT);
         }
-        optional_2::<variant_3<8, CopyAssignmentElementOfImplCorpusType>, OptionalMoveBaseElementOfImplCorpusTypeVariant>::from_value_2(&mut variant_3::<8, CopyAssignmentElementOfImplCorpusType>::new_in_place_index_t_element_of_impl_corpus_type_variant(IN_PLACE_INDEX_1, OptionalElementOfImplCorpusTypeTuple_2::deref_move(&raw mut inner_corpus)))
+        optional::<variant_2<8, CopyAssignmentElementOfImplCorpusType>, OptionalMoveBaseElementOfImplCorpusTypeVariant>::from_value_2(Ptr::to(&mut variant_2::<8, CopyAssignmentElementOfImplCorpusType>::new_in_place_index_t_element_of_impl_corpus_type_variant(IN_PLACE_INDEX_1, inner_corpus.deref_move())))
     }
 }
 
 impl ParseWithDomainVariantClosure<TupleRecursionGroup> {
     #[inline]
-    pub unsafe fn call_list(ret: *mut OptionalList, this: *const Self, i: integral_constant<usize>) {
-        let mut inner_corpus = rt::room!(OptionalTupleList);
-        AggregateOfImplSubType::parse_corpus::<(), (), ()>(
-            &raw mut inner_corpus,
-            get_copy_recursion_group_0((*this).domains),
-            (*optional::deref_mut_2((*this).subs)).index(1),
-        );
-        let _inner_corpus = rt::guard(&raw mut inner_corpus);
-        if !OptionalTupleList::to_bool(&raw const inner_corpus) {
-            *ret = OptionalList::from_nullopt_t(NULLOPT);
+    pub unsafe fn call_list(&self, ret: Ptr<OptionalList>, i: integral_constant<usize>) {
+        rt::object!(OptionalTupleList, mut inner_corpus = get_copy_recursion_group_0(self.domains).parse_corpus::<(), (), ()>((*self.subs).deref_mut().index(1)));
+        if !inner_corpus.to_bool() {
+            *ret.m() = OptionalList::from_nullopt_t(NULLOPT);
             return;
         }
-        {
-            rt::temp!(t, VariantVariant);
-            VariantVariant::construct_0(t.p(), IN_PLACE_INDEX_0, OptionalTupleList::deref_move(&raw mut inner_corpus));
-            OptionalList::construct_from_value(ret, t.live());
-        }
+        rt::object!(t = VariantVariant::construct_0(IN_PLACE_INDEX_0, inner_corpus.deref_move()));
+        ret.construct_from_value(t);
     }
 
     #[inline]
-    pub unsafe fn call_list_2(ret: *mut OptionalList, this: *const Self, i: integral_constant<usize>) {
-        let mut inner_corpus = rt::room!(OptionalTupleList);
-        AggregateOfImplSubType::parse_corpus::<(), (), ()>(
-            &raw mut inner_corpus,
-            get_copy_recursion_group_1((*this).domains),
-            (*optional::deref_mut_2((*this).subs)).index(1),
-        );
-        let _inner_corpus = rt::guard(&raw mut inner_corpus);
-        if !OptionalTupleList::to_bool(&raw const inner_corpus) {
-            *ret = OptionalList::from_nullopt_t(NULLOPT);
+    pub unsafe fn call_list_2(&self, ret: Ptr<OptionalList>, i: integral_constant<usize>) {
+        rt::object!(OptionalTupleList, mut inner_corpus = get_copy_recursion_group_1(self.domains).parse_corpus::<(), (), ()>((*self.subs).deref_mut().index(1)));
+        if !inner_corpus.to_bool() {
+            *ret.m() = OptionalList::from_nullopt_t(NULLOPT);
             return;
         }
-        {
-            rt::temp!(t, VariantVariant);
-            VariantVariant::construct(t.p(), IN_PLACE_INDEX_1, OptionalTupleList::deref_move(&raw mut inner_corpus));
-            OptionalList::construct_from_value(ret, t.live());
-        }
+        rt::object!(
+            VariantVariant,
+            t = VariantVariant::construct::<TupleVariant>(IN_PLACE_INDEX_1, inner_corpus.deref_move())
+        );
+        ret.construct_from_value(t);
     }
 }
 
 impl<T: Copy> ParseWithDomainVariantClosure<T> {
     #[inline]
-    pub unsafe fn call_4<Domain0: Copy, Domain1: Copy, U: Copy, V: Copy, W: Copy>(
-        this: *const Self,
+    pub unsafe fn call_2<Domain0: Copy, Domain1: Copy, U: Copy, V: Copy, W: Copy>(
+        &self,
         i: integral_constant<usize>,
-    ) -> optional<variant_2<__traits<U, V>, W>>
+    ) -> optional_3<variant_3<__traits_2<U, V>, W>>
     where
+        Ptr<T>: one_of_impl::Get<Domain0, 0, Domain0, Domain1>,
         DomainBase<Domain0, U, U, vector<U, allocator<U>>, vector<U, allocator<U>>>: ParseCorpus<U>,
-        *const T: GetElementOfImpl<Domain0, 0, Domain0, Domain1>,
         W: NewWithIsolate<in_place_index_t<0>, U, U>,
     {
-        let mut inner_corpus = <DomainBase<Domain0, U, U, vector<U, allocator<U>>, vector<U, allocator<U>>> as ParseCorpus<U>>::parse_corpus(<*const T as GetElementOfImpl<Domain0, 0, Domain0, Domain1>>::get((*this).domains) as *const DomainBase<Domain0, U, U, vector<U, allocator<U>>, vector<U, allocator<U>>>, (*optional::deref_mut_2((*this).subs)).index(1));
+        let inner_corpus = <DomainBase<Domain0, U, U, vector<U, allocator<U>>, vector<U, allocator<U>>> as ParseCorpus<U>>::parse_corpus(&<Ptr<T> as one_of_impl::Get<Domain0, 0, Domain0, Domain1>>::get(self.domains).cast::<DomainBase<Domain0, U, U, vector<U, allocator<U>>, vector<U, allocator<U>>>>(), (*self.subs).deref_mut().index(1));
         if !inner_corpus.to_bool() {
-            return optional::from_nullopt_t(NULLOPT);
+            return optional_3::from_nullopt_t(NULLOPT);
         }
-        optional::from_value(variant_2::<__traits<U, V>, W>::new_in_place_index_t(
+        optional_3::from_value(variant_3::<__traits_2<U, V>, W>::new_in_place_index_t(
             IN_PLACE_INDEX_0,
-            *optional::deref_move(&raw mut inner_corpus),
+            *inner_corpus.deref_move(),
         ))
     }
 
     #[inline]
     pub unsafe fn call<Domain0: Copy, Domain1: Copy, U: Copy, V: Copy>(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
-    ) -> optional<variant_2<__traits<U, V>, UnionTriviallyAvailable<0, U, V, 1, 2>>>
+    ) -> optional_3<variant_3<__traits_2<U, V>, UnionTriviallyAvailable<0, U, V, 1, 2>>>
     where
+        Ptr<T>: one_of_impl::Get<Domain1, 1, Domain0, Domain1>,
         DomainBase<Domain1, V, V, vector<V, allocator<V>>, vector<V, allocator<V>>>: ParseCorpus<V>,
-        *const T: GetElementOfImpl<Domain1, 1, Domain0, Domain1>,
     {
-        let mut inner_corpus = <DomainBase<Domain1, V, V, vector<V, allocator<V>>, vector<V, allocator<V>>> as ParseCorpus<V>>::parse_corpus(<*const T as GetElementOfImpl<Domain1, 1, Domain0, Domain1>>::get((*this).domains) as *const DomainBase<Domain1, V, V, vector<V, allocator<V>>, vector<V, allocator<V>>>, (*optional::deref_mut_2((*this).subs)).index(1));
+        let inner_corpus = <DomainBase<Domain1, V, V, vector<V, allocator<V>>, vector<V, allocator<V>>> as ParseCorpus<V>>::parse_corpus(&<Ptr<T> as one_of_impl::Get<Domain1, 1, Domain0, Domain1>>::get(self.domains).cast::<DomainBase<Domain1, V, V, vector<V, allocator<V>>, vector<V, allocator<V>>>>(), (*self.subs).deref_mut().index(1));
         if !inner_corpus.to_bool() {
-            return optional::from_nullopt_t(NULLOPT);
+            return optional_3::from_nullopt_t(NULLOPT);
         }
-        optional::from_value(
-            variant_2::<__traits<U, V>, UnionTriviallyAvailable<0, U, V, 1, 2>>::new_in_place_index_t_1(
+        optional_3::from_value(
+            variant_3::<__traits_2<U, V>, UnionTriviallyAvailable<0, U, V, 1, 2>>::new_in_place_index_t_1(
                 IN_PLACE_INDEX_1,
-                *optional::deref_move(&raw mut inner_corpus),
+                *inner_corpus.deref_move(),
             ),
         )
     }
 
     #[inline]
-    pub unsafe fn call_2<Domain0: Copy, Domain1: Copy, U: Copy>(
-        this: *const Self,
+    pub unsafe fn call_3<Domain1: Copy, U: Copy>(
+        &self,
         i: integral_constant<usize>,
-    ) -> optional<
-        variant_2<__traits<ElementOfImplCorpusType, U>, UnionTriviallyAvailable<0, ElementOfImplCorpusType, U, 1, 2>>,
+    ) -> optional_3<
+        variant_3<__traits_2<ElementOfImplCorpusType, U>, UnionTriviallyAvailable<0, ElementOfImplCorpusType, U, 1, 2>>,
     >
     where
-        Domain0: container_of_impl::ParseCorpus_2<optional<usize>, (), ()>,
-        *const T: GetElementOfImpl<Domain0, 0, Domain0, Domain1>,
+        Ptr<T>: one_of_impl::Get<ElementOfImpl<U>, 0, ElementOfImpl<U>, Domain1>,
     {
-        let mut inner_corpus = <Domain0 as container_of_impl::ParseCorpus_2<optional<usize>, (), ()>>::parse_corpus(
-            <*const T as GetElementOfImpl<Domain0, 0, Domain0, Domain1>>::get((*this).domains),
-            (*optional::deref_mut_2((*this).subs)).index(1),
-        );
+        let inner_corpus =
+            <Ptr<T> as one_of_impl::Get<ElementOfImpl<U>, 0, ElementOfImpl<U>, Domain1>>::get(self.domains)
+                .parse_corpus((*self.subs).deref_mut().index(1));
         if !inner_corpus.to_bool() {
-            return optional::from_nullopt_t(NULLOPT);
+            return optional_3::from_nullopt_t(NULLOPT);
         }
-        optional::from_value(variant_2::<
-            __traits<ElementOfImplCorpusType, U>,
+        optional_3::from_value(variant_3::<
+            __traits_2<ElementOfImplCorpusType, U>,
             UnionTriviallyAvailable<0, ElementOfImplCorpusType, U, 1, 2>,
-        >::new_in_place_index_t(
-            IN_PLACE_INDEX_0, *optional::deref_move(&raw mut inner_corpus)
-        ))
+        >::new_in_place_index_t(IN_PLACE_INDEX_0, *inner_corpus.deref_move()))
     }
 }
 
@@ -1725,7 +1464,7 @@ impl<T: Copy>
                 ArbitraryImpl<T>,
                 vector<T, allocator<T>>,
                 ContainerDictionary<vector<T, allocator<T>>>,
-                optional_2<
+                optional<
                     DictionaryEntry<vector<T, allocator<T>>>,
                     __optional_move_base<
                         DictionaryEntry<vector<T, allocator<T>>>,
@@ -1737,42 +1476,19 @@ impl<T: Copy>
     >
 {
     #[inline]
-    pub unsafe fn call_3(
-        ret: *mut optional_2<
-            variant<
-                __traits_4<
-                    ElementOfImplCorpusType,
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                    list<TupleI8, allocator<TupleI8>>,
-                    vector<T, allocator<T>>,
-                >,
-                __copy_constructor<
-                    __traits_4<
-                        ElementOfImplCorpusType,
-                        list<TupleI8Variant, allocator<TupleI8Variant>>,
-                        list<TupleI8, allocator<TupleI8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    UnionAvailable<
-                        __union_1<
-                            list<TupleI8Variant, allocator<TupleI8Variant>>,
-                            list<TupleI8, allocator<TupleI8>>,
-                            vector<T, allocator<T>>,
-                        >,
-                        0,
-                    >,
-                >,
-            >,
-            __optional_move_base<
+    pub unsafe fn call_4(
+        &self,
+        ret: Ptr<
+            optional<
                 variant<
-                    __traits_4<
+                    __traits<
                         ElementOfImplCorpusType,
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
                         list<TupleI8, allocator<TupleI8>>,
                         vector<T, allocator<T>>,
                     >,
                     __copy_constructor<
-                        __traits_4<
+                        __traits<
                             ElementOfImplCorpusType,
                             list<TupleI8Variant, allocator<TupleI8Variant>>,
                             list<TupleI8, allocator<TupleI8>>,
@@ -1788,16 +1504,16 @@ impl<T: Copy>
                         >,
                     >,
                 >,
-                __optional_destruct_base<
+                __optional_move_base<
                     variant<
-                        __traits_4<
+                        __traits<
                             ElementOfImplCorpusType,
                             list<TupleI8Variant, allocator<TupleI8Variant>>,
                             list<TupleI8, allocator<TupleI8>>,
                             vector<T, allocator<T>>,
                         >,
                         __copy_constructor<
-                            __traits_4<
+                            __traits<
                                 ElementOfImplCorpusType,
                                 list<TupleI8Variant, allocator<TupleI8Variant>>,
                                 list<TupleI8, allocator<TupleI8>>,
@@ -1813,21 +1529,46 @@ impl<T: Copy>
                             >,
                         >,
                     >,
+                    __optional_destruct_base<
+                        variant<
+                            __traits<
+                                ElementOfImplCorpusType,
+                                list<TupleI8Variant, allocator<TupleI8Variant>>,
+                                list<TupleI8, allocator<TupleI8>>,
+                                vector<T, allocator<T>>,
+                            >,
+                            __copy_constructor<
+                                __traits<
+                                    ElementOfImplCorpusType,
+                                    list<TupleI8Variant, allocator<TupleI8Variant>>,
+                                    list<TupleI8, allocator<TupleI8>>,
+                                    vector<T, allocator<T>>,
+                                >,
+                                UnionAvailable<
+                                    __union_1<
+                                        list<TupleI8Variant, allocator<TupleI8Variant>>,
+                                        list<TupleI8, allocator<TupleI8>>,
+                                        vector<T, allocator<T>>,
+                                    >,
+                                    0,
+                                >,
+                            >,
+                        >,
+                    >,
                 >,
             >,
         >,
-        this: *const Self,
         i: integral_constant<usize>,
     ) where
         variant<
-            __traits_4<
+            __traits<
                 ElementOfImplCorpusType,
                 list<TupleI8Variant, allocator<TupleI8Variant>>,
                 list<TupleI8, allocator<TupleI8>>,
                 vector<T, allocator<T>>,
             >,
             __copy_constructor<
-                __traits_4<
+                __traits<
                     ElementOfImplCorpusType,
                     list<TupleI8Variant, allocator<TupleI8Variant>>,
                     list<TupleI8, allocator<TupleI8>>,
@@ -1844,7 +1585,7 @@ impl<T: Copy>
             >,
         >: rt::Destroy,
         VisitationBase: VisitAlt<
-                __traits_4<
+                __traits<
                     ElementOfImplCorpusType,
                     list<TupleI8Variant, allocator<TupleI8Variant>>,
                     list<TupleI8, allocator<TupleI8>>,
@@ -1859,15 +1600,40 @@ impl<T: Copy>
                     0,
                 >,
                 DestroyClosure<
-                    __traits_4<
+                    __traits<
                         ElementOfImplCorpusType,
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
                         list<TupleI8, allocator<TupleI8>>,
                         vector<T, allocator<T>>,
                     >,
                 >,
-                *mut __dtor<
-                    __traits_4<
+                Ptr<
+                    __dtor<
+                        __traits<
+                            ElementOfImplCorpusType,
+                            list<TupleI8Variant, allocator<TupleI8Variant>>,
+                            list<TupleI8, allocator<TupleI8>>,
+                            vector<T, allocator<T>>,
+                        >,
+                        UnionAvailable<
+                            __union_1<
+                                list<TupleI8Variant, allocator<TupleI8Variant>>,
+                                list<TupleI8, allocator<TupleI8>>,
+                                vector<T, allocator<T>>,
+                            >,
+                            0,
+                        >,
+                    >,
+                >,
+            > + VisitAltAt<
+                __traits<
+                    ElementOfImplCorpusType,
+                    list<TupleI8Variant, allocator<TupleI8Variant>>,
+                    list<TupleI8, allocator<TupleI8>>,
+                    vector<T, allocator<T>>,
+                >,
+                __move_constructor<
+                    __traits<
                         ElementOfImplCorpusType,
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
                         list<TupleI8, allocator<TupleI8>>,
@@ -1882,13 +1648,6 @@ impl<T: Copy>
                         0,
                     >,
                 >,
-            > + VisitAltAt<
-                __traits_4<
-                    ElementOfImplCorpusType,
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                    list<TupleI8, allocator<TupleI8>>,
-                    vector<T, allocator<T>>,
-                >,
                 UnionAvailable<
                     __union_1<
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
@@ -1897,15 +1656,31 @@ impl<T: Copy>
                     >,
                     0,
                 >,
+                __move_constructor<
+                    __traits<
+                        ElementOfImplCorpusType,
+                        list<TupleI8Variant, allocator<TupleI8Variant>>,
+                        list<TupleI8, allocator<TupleI8>>,
+                        vector<T, allocator<T>>,
+                    >,
+                    UnionAvailable<
+                        __union_1<
+                            list<TupleI8Variant, allocator<TupleI8Variant>>,
+                            list<TupleI8, allocator<TupleI8>>,
+                            vector<T, allocator<T>>,
+                        >,
+                        0,
+                    >,
+                >,
                 GenericConstructClosure<
-                    __traits_4<
+                    __traits<
                         ElementOfImplCorpusType,
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
                         list<TupleI8, allocator<TupleI8>>,
                         vector<T, allocator<T>>,
                     >,
                     __move_constructor<
-                        __traits_4<
+                        __traits<
                             ElementOfImplCorpusType,
                             list<TupleI8Variant, allocator<TupleI8Variant>>,
                             list<TupleI8, allocator<TupleI8>>,
@@ -1931,23 +1706,21 @@ impl<T: Copy>
                 >,
             >,
     {
-        let mut inner_corpus =
-            ElementOfImpl::parse_corpus(get_copy_0_4((*this).domains), (*optional::deref_mut_2((*this).subs)).index(1));
+        let inner_corpus = get_copy_0_3(self.domains).parse_corpus((*self.subs).deref_mut().index(1));
         if !inner_corpus.to_bool() {
-            *ret = optional_2::from_nullopt_t(NULLOPT);
+            *ret.m() = optional::from_nullopt_t(NULLOPT);
             return;
         }
-        optional_2::construct_from_value(
-            ret,
+        ret.construct_from_value(Ptr::to(
             &mut rt::scoped(variant::<
-                __traits_4<
+                __traits<
                     ElementOfImplCorpusType,
                     list<TupleI8Variant, allocator<TupleI8Variant>>,
                     list<TupleI8, allocator<TupleI8>>,
                     vector<T, allocator<T>>,
                 >,
                 __copy_constructor<
-                    __traits_4<
+                    __traits<
                         ElementOfImplCorpusType,
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
                         list<TupleI8, allocator<TupleI8>>,
@@ -1963,50 +1736,26 @@ impl<T: Copy>
                     >,
                 >,
             >::with_in_place_index_t::<ElementOfImplCorpusType, _>(
-                IN_PLACE_INDEX_0,
-                *optional::deref_move(&raw mut inner_corpus),
+                IN_PLACE_INDEX_0, *inner_corpus.deref_move()
             ))
             .0,
-        );
+        ));
     }
 
     #[inline]
     pub unsafe fn call_5(
-        ret: *mut optional_2<
-            variant<
-                __traits_4<
-                    ElementOfImplCorpusType,
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                    list<TupleI8, allocator<TupleI8>>,
-                    vector<T, allocator<T>>,
-                >,
-                __copy_constructor<
-                    __traits_4<
-                        ElementOfImplCorpusType,
-                        list<TupleI8Variant, allocator<TupleI8Variant>>,
-                        list<TupleI8, allocator<TupleI8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    UnionAvailable<
-                        __union_1<
-                            list<TupleI8Variant, allocator<TupleI8Variant>>,
-                            list<TupleI8, allocator<TupleI8>>,
-                            vector<T, allocator<T>>,
-                        >,
-                        0,
-                    >,
-                >,
-            >,
-            __optional_move_base<
+        &self,
+        ret: Ptr<
+            optional<
                 variant<
-                    __traits_4<
+                    __traits<
                         ElementOfImplCorpusType,
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
                         list<TupleI8, allocator<TupleI8>>,
                         vector<T, allocator<T>>,
                     >,
                     __copy_constructor<
-                        __traits_4<
+                        __traits<
                             ElementOfImplCorpusType,
                             list<TupleI8Variant, allocator<TupleI8Variant>>,
                             list<TupleI8, allocator<TupleI8>>,
@@ -2022,16 +1771,16 @@ impl<T: Copy>
                         >,
                     >,
                 >,
-                __optional_destruct_base<
+                __optional_move_base<
                     variant<
-                        __traits_4<
+                        __traits<
                             ElementOfImplCorpusType,
                             list<TupleI8Variant, allocator<TupleI8Variant>>,
                             list<TupleI8, allocator<TupleI8>>,
                             vector<T, allocator<T>>,
                         >,
                         __copy_constructor<
-                            __traits_4<
+                            __traits<
                                 ElementOfImplCorpusType,
                                 list<TupleI8Variant, allocator<TupleI8Variant>>,
                                 list<TupleI8, allocator<TupleI8>>,
@@ -2047,21 +1796,46 @@ impl<T: Copy>
                             >,
                         >,
                     >,
+                    __optional_destruct_base<
+                        variant<
+                            __traits<
+                                ElementOfImplCorpusType,
+                                list<TupleI8Variant, allocator<TupleI8Variant>>,
+                                list<TupleI8, allocator<TupleI8>>,
+                                vector<T, allocator<T>>,
+                            >,
+                            __copy_constructor<
+                                __traits<
+                                    ElementOfImplCorpusType,
+                                    list<TupleI8Variant, allocator<TupleI8Variant>>,
+                                    list<TupleI8, allocator<TupleI8>>,
+                                    vector<T, allocator<T>>,
+                                >,
+                                UnionAvailable<
+                                    __union_1<
+                                        list<TupleI8Variant, allocator<TupleI8Variant>>,
+                                        list<TupleI8, allocator<TupleI8>>,
+                                        vector<T, allocator<T>>,
+                                    >,
+                                    0,
+                                >,
+                            >,
+                        >,
+                    >,
                 >,
             >,
         >,
-        this: *const Self,
         i: integral_constant<usize>,
     ) where
         variant<
-            __traits_4<
+            __traits<
                 ElementOfImplCorpusType,
                 list<TupleI8Variant, allocator<TupleI8Variant>>,
                 list<TupleI8, allocator<TupleI8>>,
                 vector<T, allocator<T>>,
             >,
             __copy_constructor<
-                __traits_4<
+                __traits<
                     ElementOfImplCorpusType,
                     list<TupleI8Variant, allocator<TupleI8Variant>>,
                     list<TupleI8, allocator<TupleI8>>,
@@ -2078,7 +1852,7 @@ impl<T: Copy>
             >,
         >: rt::Destroy,
         VisitationBase: VisitAlt<
-                __traits_4<
+                __traits<
                     ElementOfImplCorpusType,
                     list<TupleI8Variant, allocator<TupleI8Variant>>,
                     list<TupleI8, allocator<TupleI8>>,
@@ -2093,15 +1867,40 @@ impl<T: Copy>
                     0,
                 >,
                 DestroyClosure<
-                    __traits_4<
+                    __traits<
                         ElementOfImplCorpusType,
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
                         list<TupleI8, allocator<TupleI8>>,
                         vector<T, allocator<T>>,
                     >,
                 >,
-                *mut __dtor<
-                    __traits_4<
+                Ptr<
+                    __dtor<
+                        __traits<
+                            ElementOfImplCorpusType,
+                            list<TupleI8Variant, allocator<TupleI8Variant>>,
+                            list<TupleI8, allocator<TupleI8>>,
+                            vector<T, allocator<T>>,
+                        >,
+                        UnionAvailable<
+                            __union_1<
+                                list<TupleI8Variant, allocator<TupleI8Variant>>,
+                                list<TupleI8, allocator<TupleI8>>,
+                                vector<T, allocator<T>>,
+                            >,
+                            0,
+                        >,
+                    >,
+                >,
+            > + VisitAltAt<
+                __traits<
+                    ElementOfImplCorpusType,
+                    list<TupleI8Variant, allocator<TupleI8Variant>>,
+                    list<TupleI8, allocator<TupleI8>>,
+                    vector<T, allocator<T>>,
+                >,
+                __move_constructor<
+                    __traits<
                         ElementOfImplCorpusType,
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
                         list<TupleI8, allocator<TupleI8>>,
@@ -2116,13 +1915,6 @@ impl<T: Copy>
                         0,
                     >,
                 >,
-            > + VisitAltAt<
-                __traits_4<
-                    ElementOfImplCorpusType,
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                    list<TupleI8, allocator<TupleI8>>,
-                    vector<T, allocator<T>>,
-                >,
                 UnionAvailable<
                     __union_1<
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
@@ -2131,15 +1923,31 @@ impl<T: Copy>
                     >,
                     0,
                 >,
+                __move_constructor<
+                    __traits<
+                        ElementOfImplCorpusType,
+                        list<TupleI8Variant, allocator<TupleI8Variant>>,
+                        list<TupleI8, allocator<TupleI8>>,
+                        vector<T, allocator<T>>,
+                    >,
+                    UnionAvailable<
+                        __union_1<
+                            list<TupleI8Variant, allocator<TupleI8Variant>>,
+                            list<TupleI8, allocator<TupleI8>>,
+                            vector<T, allocator<T>>,
+                        >,
+                        0,
+                    >,
+                >,
                 GenericConstructClosure<
-                    __traits_4<
+                    __traits<
                         ElementOfImplCorpusType,
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
                         list<TupleI8, allocator<TupleI8>>,
                         vector<T, allocator<T>>,
                     >,
                     __move_constructor<
-                        __traits_4<
+                        __traits<
                             ElementOfImplCorpusType,
                             list<TupleI8Variant, allocator<TupleI8Variant>>,
                             list<TupleI8, allocator<TupleI8>>,
@@ -2165,101 +1973,21 @@ impl<T: Copy>
                 >,
             >,
     {
-        let mut inner_corpus = rt::room!(OptionalI8TupleList);
-        <ContainerOfImplBase<
-            SequenceContainerOfImpl<
-                vector<T, allocator<T>>,
-                MapImpl<
-                    ArbitraryBytesClosure<T>,
-                    OneOfImplI8,
-                    T,
-                    TupleI8Variant,
-                    TupleOneOfImpl<OneOfImplI8>,
-                    vector<T, allocator<T>>,
-                >,
-                list<TupleI8Variant, allocator<TupleI8Variant>>,
-            >,
-            vector<T, allocator<T>>,
-            MapImpl<
-                ArbitraryBytesClosure<T>,
-                OneOfImplI8,
-                T,
-                TupleI8Variant,
-                TupleOneOfImpl<OneOfImplI8>,
-                vector<T, allocator<T>>,
-            >,
-            list<TupleI8Variant, allocator<TupleI8Variant>>,
-        >>::parse_corpus(
-            &raw mut inner_corpus,
-            get_copy_1_4((*this).domains)
-                as *const ContainerOfImplBase<
-                    SequenceContainerOfImpl<
-                        vector<T, allocator<T>>,
-                        MapImpl<
-                            ArbitraryBytesClosure<T>,
-                            OneOfImplI8,
-                            T,
-                            TupleI8Variant,
-                            TupleOneOfImpl<OneOfImplI8>,
-                            vector<T, allocator<T>>,
-                        >,
-                        list<TupleI8Variant, allocator<TupleI8Variant>>,
-                    >,
-                    vector<T, allocator<T>>,
-                    MapImpl<
-                        ArbitraryBytesClosure<T>,
-                        OneOfImplI8,
-                        T,
-                        TupleI8Variant,
-                        TupleOneOfImpl<OneOfImplI8>,
-                        vector<T, allocator<T>>,
-                    >,
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                >,
-            (*optional::deref_mut_2((*this).subs)).index(1),
-        );
-        let _inner_corpus = rt::guard(&raw mut inner_corpus);
-        if !OptionalI8TupleList::to_bool(&raw const inner_corpus) {
-            *ret = optional_2::from_nullopt_t(NULLOPT);
+        rt::object!(OptionalI8TupleList, mut inner_corpus = get_copy_1_3(self.domains).parse_corpus((*self.subs).deref_mut().index(1)));
+        if !inner_corpus.to_bool() {
+            *ret.m() = optional::from_nullopt_t(NULLOPT);
             return;
         }
-        {
-            rt::temp!(
-                t,
-                variant<
-                    __traits_4<
-                        ElementOfImplCorpusType,
-                        list<TupleI8Variant, allocator<TupleI8Variant>>,
-                        list<TupleI8, allocator<TupleI8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    __copy_constructor<
-                        __traits_4<
-                            ElementOfImplCorpusType,
-                            list<TupleI8Variant, allocator<TupleI8Variant>>,
-                            list<TupleI8, allocator<TupleI8>>,
-                            vector<T, allocator<T>>,
-                        >,
-                        UnionAvailable<
-                            __union_1<
-                                list<TupleI8Variant, allocator<TupleI8Variant>>,
-                                list<TupleI8, allocator<TupleI8>>,
-                                vector<T, allocator<T>>,
-                            >,
-                            0,
-                        >,
-                    >,
-                >
-            );
-            variant::<
-                __traits_4<
+        rt::object!(
+            variant<
+                __traits<
                     ElementOfImplCorpusType,
                     list<TupleI8Variant, allocator<TupleI8Variant>>,
                     list<TupleI8, allocator<TupleI8>>,
                     vector<T, allocator<T>>,
                 >,
                 __copy_constructor<
-                    __traits_4<
+                    __traits<
                         ElementOfImplCorpusType,
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
                         list<TupleI8, allocator<TupleI8>>,
@@ -2274,48 +2002,52 @@ impl<T: Copy>
                         0,
                     >,
                 >,
-            >::construct(t.p(), IN_PLACE_INDEX_1, OptionalI8TupleList::deref_move(&raw mut inner_corpus));
-            optional_2::construct_from_value(ret, t.live());
-        }
+            >,
+            t = variant::<
+                __traits<
+                    ElementOfImplCorpusType,
+                    list<TupleI8Variant, allocator<TupleI8Variant>>,
+                    list<TupleI8, allocator<TupleI8>>,
+                    vector<T, allocator<T>>,
+                >,
+                __copy_constructor<
+                    __traits<
+                        ElementOfImplCorpusType,
+                        list<TupleI8Variant, allocator<TupleI8Variant>>,
+                        list<TupleI8, allocator<TupleI8>>,
+                        vector<T, allocator<T>>,
+                    >,
+                    UnionAvailable<
+                        __union_1<
+                            list<TupleI8Variant, allocator<TupleI8Variant>>,
+                            list<TupleI8, allocator<TupleI8>>,
+                            vector<T, allocator<T>>,
+                        >,
+                        0,
+                    >,
+                >,
+            >::construct::<list<TupleI8Variant, allocator<TupleI8Variant>>>(
+                IN_PLACE_INDEX_1,
+                inner_corpus.deref_move()
+            )
+        );
+        ret.construct_from_value(t);
     }
 
     #[inline]
     pub unsafe fn call_6(
-        ret: *mut optional_2<
-            variant<
-                __traits_4<
-                    ElementOfImplCorpusType,
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                    list<TupleI8, allocator<TupleI8>>,
-                    vector<T, allocator<T>>,
-                >,
-                __copy_constructor<
-                    __traits_4<
-                        ElementOfImplCorpusType,
-                        list<TupleI8Variant, allocator<TupleI8Variant>>,
-                        list<TupleI8, allocator<TupleI8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    UnionAvailable<
-                        __union_1<
-                            list<TupleI8Variant, allocator<TupleI8Variant>>,
-                            list<TupleI8, allocator<TupleI8>>,
-                            vector<T, allocator<T>>,
-                        >,
-                        0,
-                    >,
-                >,
-            >,
-            __optional_move_base<
+        &self,
+        ret: Ptr<
+            optional<
                 variant<
-                    __traits_4<
+                    __traits<
                         ElementOfImplCorpusType,
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
                         list<TupleI8, allocator<TupleI8>>,
                         vector<T, allocator<T>>,
                     >,
                     __copy_constructor<
-                        __traits_4<
+                        __traits<
                             ElementOfImplCorpusType,
                             list<TupleI8Variant, allocator<TupleI8Variant>>,
                             list<TupleI8, allocator<TupleI8>>,
@@ -2331,16 +2063,16 @@ impl<T: Copy>
                         >,
                     >,
                 >,
-                __optional_destruct_base<
+                __optional_move_base<
                     variant<
-                        __traits_4<
+                        __traits<
                             ElementOfImplCorpusType,
                             list<TupleI8Variant, allocator<TupleI8Variant>>,
                             list<TupleI8, allocator<TupleI8>>,
                             vector<T, allocator<T>>,
                         >,
                         __copy_constructor<
-                            __traits_4<
+                            __traits<
                                 ElementOfImplCorpusType,
                                 list<TupleI8Variant, allocator<TupleI8Variant>>,
                                 list<TupleI8, allocator<TupleI8>>,
@@ -2356,21 +2088,46 @@ impl<T: Copy>
                             >,
                         >,
                     >,
+                    __optional_destruct_base<
+                        variant<
+                            __traits<
+                                ElementOfImplCorpusType,
+                                list<TupleI8Variant, allocator<TupleI8Variant>>,
+                                list<TupleI8, allocator<TupleI8>>,
+                                vector<T, allocator<T>>,
+                            >,
+                            __copy_constructor<
+                                __traits<
+                                    ElementOfImplCorpusType,
+                                    list<TupleI8Variant, allocator<TupleI8Variant>>,
+                                    list<TupleI8, allocator<TupleI8>>,
+                                    vector<T, allocator<T>>,
+                                >,
+                                UnionAvailable<
+                                    __union_1<
+                                        list<TupleI8Variant, allocator<TupleI8Variant>>,
+                                        list<TupleI8, allocator<TupleI8>>,
+                                        vector<T, allocator<T>>,
+                                    >,
+                                    0,
+                                >,
+                            >,
+                        >,
+                    >,
                 >,
             >,
         >,
-        this: *const Self,
         i: integral_constant<usize>,
     ) where
         variant<
-            __traits_4<
+            __traits<
                 ElementOfImplCorpusType,
                 list<TupleI8Variant, allocator<TupleI8Variant>>,
                 list<TupleI8, allocator<TupleI8>>,
                 vector<T, allocator<T>>,
             >,
             __copy_constructor<
-                __traits_4<
+                __traits<
                     ElementOfImplCorpusType,
                     list<TupleI8Variant, allocator<TupleI8Variant>>,
                     list<TupleI8, allocator<TupleI8>>,
@@ -2387,7 +2144,7 @@ impl<T: Copy>
             >,
         >: rt::Destroy,
         VisitationBase: VisitAlt<
-                __traits_4<
+                __traits<
                     ElementOfImplCorpusType,
                     list<TupleI8Variant, allocator<TupleI8Variant>>,
                     list<TupleI8, allocator<TupleI8>>,
@@ -2402,15 +2159,40 @@ impl<T: Copy>
                     0,
                 >,
                 DestroyClosure<
-                    __traits_4<
+                    __traits<
                         ElementOfImplCorpusType,
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
                         list<TupleI8, allocator<TupleI8>>,
                         vector<T, allocator<T>>,
                     >,
                 >,
-                *mut __dtor<
-                    __traits_4<
+                Ptr<
+                    __dtor<
+                        __traits<
+                            ElementOfImplCorpusType,
+                            list<TupleI8Variant, allocator<TupleI8Variant>>,
+                            list<TupleI8, allocator<TupleI8>>,
+                            vector<T, allocator<T>>,
+                        >,
+                        UnionAvailable<
+                            __union_1<
+                                list<TupleI8Variant, allocator<TupleI8Variant>>,
+                                list<TupleI8, allocator<TupleI8>>,
+                                vector<T, allocator<T>>,
+                            >,
+                            0,
+                        >,
+                    >,
+                >,
+            > + VisitAltAt<
+                __traits<
+                    ElementOfImplCorpusType,
+                    list<TupleI8Variant, allocator<TupleI8Variant>>,
+                    list<TupleI8, allocator<TupleI8>>,
+                    vector<T, allocator<T>>,
+                >,
+                __move_constructor<
+                    __traits<
                         ElementOfImplCorpusType,
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
                         list<TupleI8, allocator<TupleI8>>,
@@ -2425,13 +2207,6 @@ impl<T: Copy>
                         0,
                     >,
                 >,
-            > + VisitAltAt<
-                __traits_4<
-                    ElementOfImplCorpusType,
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                    list<TupleI8, allocator<TupleI8>>,
-                    vector<T, allocator<T>>,
-                >,
                 UnionAvailable<
                     __union_1<
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
@@ -2440,15 +2215,31 @@ impl<T: Copy>
                     >,
                     0,
                 >,
+                __move_constructor<
+                    __traits<
+                        ElementOfImplCorpusType,
+                        list<TupleI8Variant, allocator<TupleI8Variant>>,
+                        list<TupleI8, allocator<TupleI8>>,
+                        vector<T, allocator<T>>,
+                    >,
+                    UnionAvailable<
+                        __union_1<
+                            list<TupleI8Variant, allocator<TupleI8Variant>>,
+                            list<TupleI8, allocator<TupleI8>>,
+                            vector<T, allocator<T>>,
+                        >,
+                        0,
+                    >,
+                >,
                 GenericConstructClosure<
-                    __traits_4<
+                    __traits<
                         ElementOfImplCorpusType,
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
                         list<TupleI8, allocator<TupleI8>>,
                         vector<T, allocator<T>>,
                     >,
                     __move_constructor<
-                        __traits_4<
+                        __traits<
                             ElementOfImplCorpusType,
                             list<TupleI8Variant, allocator<TupleI8Variant>>,
                             list<TupleI8, allocator<TupleI8>>,
@@ -2474,120 +2265,21 @@ impl<T: Copy>
                 >,
             >,
     {
-        let mut inner_corpus = rt::room!(OptionalI8List);
-        <ContainerOfImplBase<
-            SequenceContainerOfImpl<
-                vector<T, allocator<T>>,
-                MapImpl<
-                    ArbitraryBytesClosure<T>,
-                    InRangeImpl<i8>,
-                    T,
-                    TupleI8,
-                    TupleInRangeImpl<InRangeImpl<i8>>,
-                    vector<T, allocator<T>>,
-                >,
-                list<TupleI8, allocator<TupleI8>>,
-            >,
-            vector<T, allocator<T>>,
-            MapImpl<
-                ArbitraryBytesClosure<T>,
-                InRangeImpl<i8>,
-                T,
-                TupleI8,
-                TupleInRangeImpl<InRangeImpl<i8>>,
-                vector<T, allocator<T>>,
-            >,
-            list<TupleI8, allocator<TupleI8>>,
-        >>::parse_corpus_ir_object_2::<OptionalI8Tuple, i8, vector<i8, allocator<i8>>>(
-            &raw mut inner_corpus,
-            get_copy_2::<
-                2,
-                _,
-                _,
-                _,
-                _,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    MapImpl<
-                        ArbitraryBytesClosure<T>,
-                        InRangeImpl<i8>,
-                        T,
-                        TupleI8,
-                        TupleInRangeImpl<InRangeImpl<i8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    list<TupleI8, allocator<TupleI8>>,
-                >,
-                568,
-            >((*this).domains)
-                as *const ContainerOfImplBase<
-                    SequenceContainerOfImpl<
-                        vector<T, allocator<T>>,
-                        MapImpl<
-                            ArbitraryBytesClosure<T>,
-                            InRangeImpl<i8>,
-                            T,
-                            TupleI8,
-                            TupleInRangeImpl<InRangeImpl<i8>>,
-                            vector<T, allocator<T>>,
-                        >,
-                        list<TupleI8, allocator<TupleI8>>,
-                    >,
-                    vector<T, allocator<T>>,
-                    MapImpl<
-                        ArbitraryBytesClosure<T>,
-                        InRangeImpl<i8>,
-                        T,
-                        TupleI8,
-                        TupleInRangeImpl<InRangeImpl<i8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    list<TupleI8, allocator<TupleI8>>,
-                >,
-            (*optional::deref_mut_2((*this).subs)).index(1),
-        );
-        let _inner_corpus = rt::guard(&raw mut inner_corpus);
-        if !OptionalI8List::to_bool(&raw const inner_corpus) {
-            *ret = optional_2::from_nullopt_t(NULLOPT);
+        rt::object!(OptionalI8List, mut inner_corpus = get_copy_2::<2, _, _, _, _, SequenceContainerOfImpl<vector<T, allocator<T>>, MapImpl<ArbitraryBytesClosure<T>, InRangeImpl<i8>, T, TupleI8, TupleInRangeImpl<InRangeImpl<i8>>, vector<T, allocator<T>>>, list<TupleI8, allocator<TupleI8>>>, 568>(self.domains).parse_corpus((*self.subs).deref_mut().index(1)));
+        if !inner_corpus.to_bool() {
+            *ret.m() = optional::from_nullopt_t(NULLOPT);
             return;
         }
-        {
-            rt::temp!(
-                t,
-                variant<
-                    __traits_4<
-                        ElementOfImplCorpusType,
-                        list<TupleI8Variant, allocator<TupleI8Variant>>,
-                        list<TupleI8, allocator<TupleI8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    __copy_constructor<
-                        __traits_4<
-                            ElementOfImplCorpusType,
-                            list<TupleI8Variant, allocator<TupleI8Variant>>,
-                            list<TupleI8, allocator<TupleI8>>,
-                            vector<T, allocator<T>>,
-                        >,
-                        UnionAvailable<
-                            __union_1<
-                                list<TupleI8Variant, allocator<TupleI8Variant>>,
-                                list<TupleI8, allocator<TupleI8>>,
-                                vector<T, allocator<T>>,
-                            >,
-                            0,
-                        >,
-                    >,
-                >
-            );
-            variant::<
-                __traits_4<
+        rt::object!(
+            variant<
+                __traits<
                     ElementOfImplCorpusType,
                     list<TupleI8Variant, allocator<TupleI8Variant>>,
                     list<TupleI8, allocator<TupleI8>>,
                     vector<T, allocator<T>>,
                 >,
                 __copy_constructor<
-                    __traits_4<
+                    __traits<
                         ElementOfImplCorpusType,
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
                         list<TupleI8, allocator<TupleI8>>,
@@ -2602,48 +2294,51 @@ impl<T: Copy>
                         0,
                     >,
                 >,
-            >::construct_2(t.p(), IN_PLACE_INDEX_2, OptionalI8List::deref_move(&raw mut inner_corpus));
-            optional_2::construct_from_value(ret, t.live());
-        }
+            >,
+            t = variant::<
+                __traits<
+                    ElementOfImplCorpusType,
+                    list<TupleI8Variant, allocator<TupleI8Variant>>,
+                    list<TupleI8, allocator<TupleI8>>,
+                    vector<T, allocator<T>>,
+                >,
+                __copy_constructor<
+                    __traits<
+                        ElementOfImplCorpusType,
+                        list<TupleI8Variant, allocator<TupleI8Variant>>,
+                        list<TupleI8, allocator<TupleI8>>,
+                        vector<T, allocator<T>>,
+                    >,
+                    UnionAvailable<
+                        __union_1<
+                            list<TupleI8Variant, allocator<TupleI8Variant>>,
+                            list<TupleI8, allocator<TupleI8>>,
+                            vector<T, allocator<T>>,
+                        >,
+                        0,
+                    >,
+                >,
+            >::construct_2::<list<TupleI8, allocator<TupleI8>>>(
+                IN_PLACE_INDEX_2, inner_corpus.deref_move()
+            )
+        );
+        ret.construct_from_value(t);
     }
 
     #[inline]
     pub unsafe fn call_7(
-        ret: *mut optional_2<
-            variant<
-                __traits_4<
-                    ElementOfImplCorpusType,
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                    list<TupleI8, allocator<TupleI8>>,
-                    vector<T, allocator<T>>,
-                >,
-                __copy_constructor<
-                    __traits_4<
-                        ElementOfImplCorpusType,
-                        list<TupleI8Variant, allocator<TupleI8Variant>>,
-                        list<TupleI8, allocator<TupleI8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    UnionAvailable<
-                        __union_1<
-                            list<TupleI8Variant, allocator<TupleI8Variant>>,
-                            list<TupleI8, allocator<TupleI8>>,
-                            vector<T, allocator<T>>,
-                        >,
-                        0,
-                    >,
-                >,
-            >,
-            __optional_move_base<
+        &self,
+        ret: Ptr<
+            optional<
                 variant<
-                    __traits_4<
+                    __traits<
                         ElementOfImplCorpusType,
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
                         list<TupleI8, allocator<TupleI8>>,
                         vector<T, allocator<T>>,
                     >,
                     __copy_constructor<
-                        __traits_4<
+                        __traits<
                             ElementOfImplCorpusType,
                             list<TupleI8Variant, allocator<TupleI8Variant>>,
                             list<TupleI8, allocator<TupleI8>>,
@@ -2659,16 +2354,16 @@ impl<T: Copy>
                         >,
                     >,
                 >,
-                __optional_destruct_base<
+                __optional_move_base<
                     variant<
-                        __traits_4<
+                        __traits<
                             ElementOfImplCorpusType,
                             list<TupleI8Variant, allocator<TupleI8Variant>>,
                             list<TupleI8, allocator<TupleI8>>,
                             vector<T, allocator<T>>,
                         >,
                         __copy_constructor<
-                            __traits_4<
+                            __traits<
                                 ElementOfImplCorpusType,
                                 list<TupleI8Variant, allocator<TupleI8Variant>>,
                                 list<TupleI8, allocator<TupleI8>>,
@@ -2684,25 +2379,50 @@ impl<T: Copy>
                             >,
                         >,
                     >,
+                    __optional_destruct_base<
+                        variant<
+                            __traits<
+                                ElementOfImplCorpusType,
+                                list<TupleI8Variant, allocator<TupleI8Variant>>,
+                                list<TupleI8, allocator<TupleI8>>,
+                                vector<T, allocator<T>>,
+                            >,
+                            __copy_constructor<
+                                __traits<
+                                    ElementOfImplCorpusType,
+                                    list<TupleI8Variant, allocator<TupleI8Variant>>,
+                                    list<TupleI8, allocator<TupleI8>>,
+                                    vector<T, allocator<T>>,
+                                >,
+                                UnionAvailable<
+                                    __union_1<
+                                        list<TupleI8Variant, allocator<TupleI8Variant>>,
+                                        list<TupleI8, allocator<TupleI8>>,
+                                        vector<T, allocator<T>>,
+                                    >,
+                                    0,
+                                >,
+                            >,
+                        >,
+                    >,
                 >,
             >,
         >,
-        this: *const Self,
         i: integral_constant<usize>,
     ) where
-        optional_2<
+        optional<
             vector<T, allocator<T>>,
             __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
         >: rt::Destroy,
         variant<
-            __traits_4<
+            __traits<
                 ElementOfImplCorpusType,
                 list<TupleI8Variant, allocator<TupleI8Variant>>,
                 list<TupleI8, allocator<TupleI8>>,
                 vector<T, allocator<T>>,
             >,
             __copy_constructor<
-                __traits_4<
+                __traits<
                     ElementOfImplCorpusType,
                     list<TupleI8Variant, allocator<TupleI8Variant>>,
                     list<TupleI8, allocator<TupleI8>>,
@@ -2720,7 +2440,7 @@ impl<T: Copy>
         >: rt::Destroy,
         IRObject: ToCorpus<vector<T, allocator<T>>>,
         VisitationBase: VisitAlt<
-                __traits_4<
+                __traits<
                     ElementOfImplCorpusType,
                     list<TupleI8Variant, allocator<TupleI8Variant>>,
                     list<TupleI8, allocator<TupleI8>>,
@@ -2735,15 +2455,40 @@ impl<T: Copy>
                     0,
                 >,
                 DestroyClosure<
-                    __traits_4<
+                    __traits<
                         ElementOfImplCorpusType,
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
                         list<TupleI8, allocator<TupleI8>>,
                         vector<T, allocator<T>>,
                     >,
                 >,
-                *mut __dtor<
-                    __traits_4<
+                Ptr<
+                    __dtor<
+                        __traits<
+                            ElementOfImplCorpusType,
+                            list<TupleI8Variant, allocator<TupleI8Variant>>,
+                            list<TupleI8, allocator<TupleI8>>,
+                            vector<T, allocator<T>>,
+                        >,
+                        UnionAvailable<
+                            __union_1<
+                                list<TupleI8Variant, allocator<TupleI8Variant>>,
+                                list<TupleI8, allocator<TupleI8>>,
+                                vector<T, allocator<T>>,
+                            >,
+                            0,
+                        >,
+                    >,
+                >,
+            > + VisitAltAt<
+                __traits<
+                    ElementOfImplCorpusType,
+                    list<TupleI8Variant, allocator<TupleI8Variant>>,
+                    list<TupleI8, allocator<TupleI8>>,
+                    vector<T, allocator<T>>,
+                >,
+                __move_constructor<
+                    __traits<
                         ElementOfImplCorpusType,
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
                         list<TupleI8, allocator<TupleI8>>,
@@ -2758,13 +2503,6 @@ impl<T: Copy>
                         0,
                     >,
                 >,
-            > + VisitAltAt<
-                __traits_4<
-                    ElementOfImplCorpusType,
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                    list<TupleI8, allocator<TupleI8>>,
-                    vector<T, allocator<T>>,
-                >,
                 UnionAvailable<
                     __union_1<
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
@@ -2773,15 +2511,31 @@ impl<T: Copy>
                     >,
                     0,
                 >,
+                __move_constructor<
+                    __traits<
+                        ElementOfImplCorpusType,
+                        list<TupleI8Variant, allocator<TupleI8Variant>>,
+                        list<TupleI8, allocator<TupleI8>>,
+                        vector<T, allocator<T>>,
+                    >,
+                    UnionAvailable<
+                        __union_1<
+                            list<TupleI8Variant, allocator<TupleI8Variant>>,
+                            list<TupleI8, allocator<TupleI8>>,
+                            vector<T, allocator<T>>,
+                        >,
+                        0,
+                    >,
+                >,
                 GenericConstructClosure<
-                    __traits_4<
+                    __traits<
                         ElementOfImplCorpusType,
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
                         list<TupleI8, allocator<TupleI8>>,
                         vector<T, allocator<T>>,
                     >,
                     __move_constructor<
-                        __traits_4<
+                        __traits<
                             ElementOfImplCorpusType,
                             list<TupleI8Variant, allocator<TupleI8Variant>>,
                             list<TupleI8, allocator<TupleI8>>,
@@ -2807,108 +2561,21 @@ impl<T: Copy>
                 >,
             >,
     {
-        let mut inner_corpus = rt::room::<
-            optional_2<
-                vector<T, allocator<T>>,
-                __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
-            >,
-        >();
-        ContainerOfImplBase::<
-            SequenceContainerOfImpl<
-                vector<T, allocator<T>>,
-                ArbitraryImpl<T>,
-                vector<T, allocator<T>>,
-                ContainerDictionary<vector<T, allocator<T>>>,
-                optional_2<
-                    DictionaryEntry<vector<T, allocator<T>>>,
-                    __optional_move_base<
-                        DictionaryEntry<vector<T, allocator<T>>>,
-                        __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                    >,
-                >,
-            >,
-            vector<T, allocator<T>>,
-            ArbitraryImpl<T>,
-            vector<T, allocator<T>>,
-            ContainerDictionary<vector<T, allocator<T>>>,
-            optional_2<
-                DictionaryEntry<vector<T, allocator<T>>>,
-                __optional_move_base<
-                    DictionaryEntry<vector<T, allocator<T>>>,
-                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                >,
-            >,
-        >::parse_corpus(
-            &raw mut inner_corpus,
-            get_copy_2::<
-                3,
-                _,
-                _,
-                _,
-                _,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    ArbitraryImpl<T>,
-                    vector<T, allocator<T>>,
-                    ContainerDictionary<vector<T, allocator<T>>>,
-                    optional_2<
-                        DictionaryEntry<vector<T, allocator<T>>>,
-                        __optional_move_base<
-                            DictionaryEntry<vector<T, allocator<T>>>,
-                            __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                        >,
-                    >,
-                >,
-                920,
-            >((*this).domains)
-                as *const ContainerOfImplBase<
-                    SequenceContainerOfImpl<
-                        vector<T, allocator<T>>,
-                        ArbitraryImpl<T>,
-                        vector<T, allocator<T>>,
-                        ContainerDictionary<vector<T, allocator<T>>>,
-                        optional_2<
-                            DictionaryEntry<vector<T, allocator<T>>>,
-                            __optional_move_base<
-                                DictionaryEntry<vector<T, allocator<T>>>,
-                                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                            >,
-                        >,
-                    >,
-                    vector<T, allocator<T>>,
-                    ArbitraryImpl<T>,
-                    vector<T, allocator<T>>,
-                    ContainerDictionary<vector<T, allocator<T>>>,
-                    optional_2<
-                        DictionaryEntry<vector<T, allocator<T>>>,
-                        __optional_move_base<
-                            DictionaryEntry<vector<T, allocator<T>>>,
-                            __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                        >,
-                    >,
-                >,
-            (*optional::deref_mut_2((*this).subs)).index(1),
-        );
-        let _inner_corpus = rt::guard(&raw mut inner_corpus);
-        if !optional_2::<
-            vector<T, allocator<T>>,
-            __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
-        >::to_bool(&raw const inner_corpus)
-        {
-            *ret = optional_2::from_nullopt_t(NULLOPT);
+        rt::object!(optional<vector<T, allocator<T>>, __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>>, mut inner_corpus = get_copy_2::<3, _, _, _, _, SequenceContainerOfImpl<vector<T, allocator<T>>, ArbitraryImpl<T>, vector<T, allocator<T>>, ContainerDictionary<vector<T, allocator<T>>>, optional<DictionaryEntry<vector<T, allocator<T>>>, __optional_move_base<DictionaryEntry<vector<T, allocator<T>>>, __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>>>>, 920>(self.domains).parse_corpus((*self.subs).deref_mut().index(1)));
+        if !inner_corpus.to_bool() {
+            *ret.m() = optional::from_nullopt_t(NULLOPT);
             return;
         }
-        optional_2::construct_from_value(
-            ret,
+        ret.construct_from_value(Ptr::to(
             &mut rt::scoped(variant::<
-                __traits_4<
+                __traits<
                     ElementOfImplCorpusType,
                     list<TupleI8Variant, allocator<TupleI8Variant>>,
                     list<TupleI8, allocator<TupleI8>>,
                     vector<T, allocator<T>>,
                 >,
                 __copy_constructor<
-                    __traits_4<
+                    __traits<
                         ElementOfImplCorpusType,
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
                         list<TupleI8, allocator<TupleI8>>,
@@ -2923,88 +2590,113 @@ impl<T: Copy>
                         0,
                     >,
                 >,
-            >::with_in_place_index_t_3(
-                IN_PLACE_INDEX_3,
-                optional_2::<
-                    vector<T, allocator<T>>,
-                    __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
-                >::deref_move(&raw mut inner_corpus),
-            ))
+            >::with_in_place_index_t_3(IN_PLACE_INDEX_3, inner_corpus.deref_move()))
             .0,
-        );
+        ));
     }
 }
 
 impl ParseWithDomainVariantClosure<TupleFuzzExtMulPairwiseTree> {
     #[inline]
     pub unsafe fn call_ext_mul_pairwise_tree_closure(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
-    ) -> optional_2<
+    ) -> optional<
         variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>,
         OptionalMoveBaseElementOfImplCorpusTypeVariantElementOfImplCorpusType,
     > {
-        let mut inner_corpus = ElementOfImpl::parse_corpus(
-            get_copy_0_tuple_2((*this).domains),
-            (*optional::deref_mut_2((*this).subs)).index(1),
-        );
+        let inner_corpus = get_copy_0_tuple_2(self.domains).parse_corpus((*self.subs).deref_mut().index(1));
         if !inner_corpus.to_bool() {
-            return optional_2::from_nullopt_t(NULLOPT);
+            return optional::from_nullopt_t(NULLOPT);
         }
-        optional_2::<variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>, OptionalMoveBaseElementOfImplCorpusTypeVariantElementOfImplCorpusType>::from_value_2(&mut variant::<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>::with_in_place_index_t::<ElementOfImplCorpusType, _>(IN_PLACE_INDEX_0, *optional::deref_move(&raw mut inner_corpus)))
+        optional::<
+            variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>,
+            OptionalMoveBaseElementOfImplCorpusTypeVariantElementOfImplCorpusType,
+        >::from_value_2(Ptr::to(&mut variant::<
+            TraitsElementOfImplCorpusType,
+            CopyConstructorElementOfImplCorpusType,
+        >::with_in_place_index_t::<ElementOfImplCorpusType, _>(
+            IN_PLACE_INDEX_0, *inner_corpus.deref_move()
+        )))
     }
 
     #[inline]
     pub unsafe fn call_ext_mul_pairwise_tree_closure_2(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
-    ) -> optional_2<
+    ) -> optional<
         variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>,
         OptionalMoveBaseElementOfImplCorpusTypeVariantElementOfImplCorpusType,
     > {
-        let mut inner_corpus = ElementOfImpl::parse_corpus(
-            get_copy_1_tuple_2((*this).domains),
-            (*optional::deref_mut_2((*this).subs)).index(1),
-        );
+        let inner_corpus = get_copy_1_tuple_2(self.domains).parse_corpus((*self.subs).deref_mut().index(1));
         if !inner_corpus.to_bool() {
-            return optional_2::from_nullopt_t(NULLOPT);
+            return optional::from_nullopt_t(NULLOPT);
         }
-        optional_2::<variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>, OptionalMoveBaseElementOfImplCorpusTypeVariantElementOfImplCorpusType>::from_value_2(&mut variant::<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>::with_in_place_index_t_1::<ElementOfImplCorpusType, _>(IN_PLACE_INDEX_1, *optional::deref_move(&raw mut inner_corpus)))
+        optional::<
+            variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>,
+            OptionalMoveBaseElementOfImplCorpusTypeVariantElementOfImplCorpusType,
+        >::from_value_2(Ptr::to(&mut variant::<
+            TraitsElementOfImplCorpusType,
+            CopyConstructorElementOfImplCorpusType,
+        >::with_in_place_index_t_1::<ElementOfImplCorpusType, _>(
+            IN_PLACE_INDEX_1, *inner_corpus.deref_move()
+        )))
     }
 
     #[inline]
     pub unsafe fn call_ext_mul_pairwise_tree_closure_3(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
-    ) -> optional_2<
+    ) -> optional<
         variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>,
         OptionalMoveBaseElementOfImplCorpusTypeVariantElementOfImplCorpusType,
     > {
-        let mut inner_corpus = MapImplWasmOpcode::parse_corpus(
-            get_copy_2_3::<_, _, _, 160>((*this).domains),
-            (*optional::deref_mut_2((*this).subs)).index(1),
-        );
-        if !OptionalElementOfImplCorpusTypeTupleU8U8::to_bool_3(&raw const inner_corpus) {
-            return optional_2::from_nullopt_t(NULLOPT);
+        let inner_corpus = get_copy_2_3::<_, _, _, 160>(self.domains).parse_corpus((*self.subs).deref_mut().index(1));
+        if !inner_corpus.to_bool_3() {
+            return optional::from_nullopt_t(NULLOPT);
         }
-        optional_2::<variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>, OptionalMoveBaseElementOfImplCorpusTypeVariantElementOfImplCorpusType>::from_value_2(&mut variant::<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>::with_in_place_index_t_2(IN_PLACE_INDEX_2, OptionalElementOfImplCorpusTypeTupleU8U8::deref_move_3(&raw mut inner_corpus)))
+        optional::<
+            variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>,
+            OptionalMoveBaseElementOfImplCorpusTypeVariantElementOfImplCorpusType,
+        >::from_value_2(Ptr::to(&mut variant::<
+            TraitsElementOfImplCorpusType,
+            CopyConstructorElementOfImplCorpusType,
+        >::with_in_place_index_t_2(
+            IN_PLACE_INDEX_2, inner_corpus.deref_move_3()
+        )))
+    }
+}
+
+impl ParseWithDomainVariantClosure<TupleElementOfImplU32<ElementOfImplGenericKind>> {
+    #[inline]
+    pub unsafe fn call_element_of_impl_corpus_type_variant(
+        &self,
+        i: integral_constant<usize>,
+    ) -> OptionalElementOfImplCorpusTypeVariantU32 {
+        let inner_corpus = get_copy_u32_0(self.domains).parse_corpus((*self.subs).deref_mut().index(1));
+        if !inner_corpus.to_bool() {
+            return OptionalElementOfImplCorpusTypeVariantU32::from_nullopt_t(NULLOPT);
+        }
+        OptionalElementOfImplCorpusTypeVariantU32::from_value(variant_3::<
+            __traits_2<ElementOfImplCorpusType, u32>,
+            UnionElementOfImplCorpusTypeU32,
+        >::new_in_place_index_t(
+            IN_PLACE_INDEX_0, *inner_corpus.deref_move()
+        ))
     }
 }
 
 impl ParseWithDomainVariantClosure<TupleI8InRangeImpl> {
     #[inline]
-    pub unsafe fn call_i8(this: *const Self, i: integral_constant<usize>) -> OptionalI8Variant {
-        let mut inner_corpus = ElementOfImpl::parse_corpus(
-            get_copy_i8_element_of_impl_1((*this).domains),
-            (*optional::deref_mut_2((*this).subs)).index(1),
-        );
+    pub unsafe fn call_i8(&self, i: integral_constant<usize>) -> OptionalI8Variant {
+        let inner_corpus = get_copy_i8_element_of_impl_1(self.domains).parse_corpus((*self.subs).deref_mut().index(1));
         if !inner_corpus.to_bool() {
             return OptionalI8Variant::from_nullopt_t(NULLOPT);
         }
         OptionalI8Variant::from_value(
-            variant_2::<__traits<i8, ElementOfImplCorpusType>, UnionI8>::new_in_place_index_t_1(
+            variant_3::<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>::new_in_place_index_t_1(
                 IN_PLACE_INDEX_1,
-                *optional::deref_move(&raw mut inner_corpus),
+                *inner_corpus.deref_move(),
             ),
         )
     }
@@ -3012,203 +2704,91 @@ impl ParseWithDomainVariantClosure<TupleI8InRangeImpl> {
 
 impl ParseWithDomainVariantClosure<TupleConstructorOfClosure> {
     #[inline]
-    pub unsafe fn call_element_of_impl_corpus_type_tuple(
-        this: *const Self,
+    pub unsafe fn call_element_of_impl_corpus_type_tuple_tuple(
+        &self,
         i: integral_constant<usize>,
-    ) -> optional_2<
-        variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
+    ) -> optional<
+        variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
         OptionalMoveBaseElementOfImplCorpusTypeVariantVariant,
     > {
-        let mut inner_corpus = MapImplNumTypeVariant::parse_corpus_constructor_of_closure(
-            get_copy_constructor_of_closure_0_constructor_of_closure((*this).domains),
-            (*optional::deref_mut_2((*this).subs)).index(1),
-        );
-        if !OptionalElementOfImplCorpusTypeVariant_3::to_bool(&raw const inner_corpus) {
-            return optional_2::from_nullopt_t(NULLOPT);
+        let inner_corpus = get_copy_constructor_of_closure_0_constructor_of_closure(self.domains)
+            .parse_corpus((*self.subs).deref_mut().index(1));
+        if !inner_corpus.to_bool() {
+            return optional::from_nullopt_t(NULLOPT);
         }
-        optional_2::<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>, OptionalMoveBaseElementOfImplCorpusTypeVariantVariant>::from_value_2(&mut variant_3::<8, CopyAssignmentElementOfImplCorpusTypeTuple>::new_in_place_index_t_element_of_impl_corpus_type_tuple(IN_PLACE_INDEX_0, OptionalElementOfImplCorpusTypeVariant_3::deref_move(&raw mut inner_corpus)))
+        optional::<variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>, OptionalMoveBaseElementOfImplCorpusTypeVariantVariant>::from_value_2(Ptr::to(&mut variant_2::<8, CopyAssignmentElementOfImplCorpusTypeTuple>::new_in_place_index_t_element_of_impl_corpus_type_tuple(IN_PLACE_INDEX_0, inner_corpus.deref_move())))
     }
 
     #[inline]
-    pub unsafe fn call_element_of_impl_corpus_type_tuple_2(
-        this: *const Self,
+    pub unsafe fn call_element_of_impl_corpus_type_tuple_tuple_2(
+        &self,
         i: integral_constant<usize>,
-    ) -> optional_2<
-        variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
+    ) -> optional<
+        variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
         OptionalMoveBaseElementOfImplCorpusTypeVariantVariant,
     > {
-        let mut inner_corpus = MapImplNumType::parse_corpus_ir_object::<OptionalElementOfImplCorpusTypeTuple, _>(
-            get_copy_constructor_of_closure_1_constructor_of_closure((*this).domains),
-            (*optional::deref_mut_2((*this).subs)).index(1),
-        );
+        let inner_corpus = get_copy_constructor_of_closure_1_constructor_of_closure(self.domains)
+            .parse_corpus((*self.subs).deref_mut().index(1));
         if !inner_corpus.to_bool_2() {
-            return optional_2::from_nullopt_t(NULLOPT);
+            return optional::from_nullopt_t(NULLOPT);
         }
-        optional_2::<
-            variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
+        optional::<
+            variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
             OptionalMoveBaseElementOfImplCorpusTypeVariantVariant,
-        >::from_value_2(
-            &mut variant_3::<8, CopyAssignmentElementOfImplCorpusTypeTuple>::new_in_place_index_t_1::<
-            TupleTuple<tuple_1_4>,
-            _,
-        >(
-            IN_PLACE_INDEX_1,
-            *optional_2::<TupleTuple<tuple_1_4>, OptionalMoveBaseElementOfImplCorpusTypeTuple>::deref_move_2(
-                &raw mut inner_corpus,
-            ),
-        )
-        )
+        >::from_value_2(Ptr::to(
+            &mut variant_2::<8, CopyAssignmentElementOfImplCorpusTypeTuple>::new_in_place_index_t_1::<
+                TupleTuple<tuple_1_3>,
+                _,
+            >(IN_PLACE_INDEX_1, *inner_corpus.deref_move_2()),
+        ))
     }
 }
 
 pub trait ParseCorpus<ValueType>: Sized {
-    unsafe fn parse_corpus(this: *const Self, obj: *const IRObject) -> optional<ValueType>;
+    unsafe fn parse_corpus(&self, obj: Ptr<IRObject>) -> optional_2<ValueType>;
 }
 
 pub type ParseWithDomainVariantClosureValue =
-    ParseWithDomainVariantClosure<tuple<Domain<Value>, MapImplValueVector, MapImplStringMap>>;
+    ParseWithDomainVariantClosure<tuple::tuple<Domain<Value>, MapImplValueVector, MapImplStringMap>>;
 
 pub type ParseWithDomainVariantClosureI32 =
     ParseWithDomainVariantClosure<TupleElementOfImplArbitraryImpl<ElementOfImpl<i32>, ArbitraryImpl<i32>>>;
 
-pub trait Construct<const N: usize, T>: Sized {
-    unsafe fn construct(this: *mut Self, p1: in_place_index_t<N>, __args: *mut T);
-}
-
-rt::forward!(ParseWithDomainVariantClosure<TupleValueDomainDomain> as Call_9<OptionalCopyableAnyVariant, (), (), (), (), 0, 0, ()>: call(ret: *mut OptionalCopyableAnyVariant, this: *const Self, i: integral_constant<usize>) = Self::call_value);
-
-impl<ReturnT: Copy, Domain0: Copy, Domain1: Copy, Domain2: Copy, T: Copy, U: Copy>
-    Call_8<optional_2<ReturnT, __optional_move_base<ReturnT, __optional_destruct_base<ReturnT>>>, T, 0, U>
-    for ParseWithDomainVariantClosure<tuple<Domain0, Domain1, Domain2>>
-where
-    optional_2<
-        TupleList<list<T, allocator<T>>>,
-        __optional_move_base<
-            TupleList<list<T, allocator<T>>>,
-            __optional_destruct_base<TupleList<list<T, allocator<T>>>>,
-        >,
-    >: rt::Destroy,
-    ReturnT: rt::Destroy
-        + Construct<1, TupleList<list<T, allocator<T>>>>
-        + Ctor<*mut ReturnT, 0, (), (), (), (), (), (), (), (), (), ()>,
-    Domain1: domain_type_erasure::ParseCorpus<T, U>,
-{
-    #[inline(always)]
-    unsafe fn call(
-        ret: *mut optional_2<ReturnT, __optional_move_base<ReturnT, __optional_destruct_base<ReturnT>>>,
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) {
-        ParseWithDomainVariantClosure::<tuple<Domain0, Domain1, Domain2>>::call_3::<ReturnT, T, U>(ret, this, i)
-    }
-}
-
-rt::forward!(ParseWithDomainVariantClosure<TupleNumTypeAggregateOfImpl> as Call_3<optional_2<variant_3<8, CopyAssignmentElementOfImplCorpusType>, OptionalMoveBaseElementOfImplCorpusTypeVariant>, (), (), 0>: call(this: *const Self, i: integral_constant<usize>) -> optional_2<variant_3<8, CopyAssignmentElementOfImplCorpusType>, OptionalMoveBaseElementOfImplCorpusTypeVariant> = Self::call_element_of_impl_corpus_type);
-rt::forward!(ParseWithDomainVariantClosure<TupleRecursionGroup> as Call_5<OptionalList, 0, (), (), ()>: call(ret: *mut OptionalList, this: *const Self, i: integral_constant<usize>) = Self::call_list);
+rt::forward!(ParseWithDomainVariantClosure<TupleValueDomainDomain> as Call_41<CopyableAny, CopyableAny, CopyableAny, CopyableAny, UnionCopyableAny0>: call(&self, ret: Ptr<OptionalCopyableAnyVariant>, i: integral_constant<usize>) = Self::call_value);
+rt::forward!(ParseWithDomainVariantClosureValue as Call_40<variant<TraitsString, CopyConstructorStringTuple>>: call(&self, ret: Ptr<optional<variant<TraitsString, CopyConstructorStringTuple>, OptionalMoveBaseCopyableAnyVariant>>, i: integral_constant<usize>) = Self::call_fn_2);
+rt::forward!(ParseWithDomainVariantClosure<tuple::tuple<AggregateOfImplValType, AggregateOfImplFieldType, AggregateOfImplYes>> as Call_40<VariantElementOfImplCorpusType>: call(&self, ret: Ptr<OptionalElementOfImplCorpusTypeVariantVariant>, i: integral_constant<usize>) = Self::call_array_type);
+rt::forward!(ParseWithDomainVariantClosure<TupleNumTypeAggregateOfImpl> as Call_28<optional<variant_2<8, CopyAssignmentElementOfImplCorpusType>, OptionalMoveBaseElementOfImplCorpusTypeVariant>, (), ()>: call(&self, i: integral_constant<usize>) -> optional<variant_2<8, CopyAssignmentElementOfImplCorpusType>, OptionalMoveBaseElementOfImplCorpusTypeVariant> = Self::call_element_of_impl_corpus_type_tuple);
 
 impl<U: Copy, V: Copy, T: Copy, Domain1: Copy, Domain0: Copy>
-    Call_3<optional<variant_2<__traits<U, V>, UnionTriviallyAvailable<0, U, V, 1, 2>>>, Domain1, Domain0, 0>
+    Call_28<optional_3<variant_3<__traits_2<U, V>, UnionTriviallyAvailable<0, U, V, 1, 2>>>, Domain1, Domain0>
     for ParseWithDomainVariantClosure<T>
 where
+    Ptr<T>: one_of_impl::Get<Domain1, 1, Domain0, Domain1>,
     DomainBase<Domain1, V, V, vector<V, allocator<V>>, vector<V, allocator<V>>>: ParseCorpus<V>,
-    *const T: GetElementOfImpl<Domain1, 1, Domain0, Domain1>,
 {
     #[inline(always)]
     unsafe fn call(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
-    ) -> optional<variant_2<__traits<U, V>, UnionTriviallyAvailable<0, U, V, 1, 2>>> {
-        ParseWithDomainVariantClosure::<T>::call::<Domain0, Domain1, U, V>(this, i)
+    ) -> optional_3<variant_3<__traits_2<U, V>, UnionTriviallyAvailable<0, U, V, 1, 2>>> {
+        ParseWithDomainVariantClosure::<T>::call::<Domain0, Domain1, U, V>(self, i)
     }
 }
 
 impl<T: Copy>
-    Call_9<
-        optional_2<
-            variant<
-                __traits_4<
-                    ElementOfImplCorpusType,
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                    list<TupleI8, allocator<TupleI8>>,
-                    vector<T, allocator<T>>,
-                >,
-                __copy_constructor<
-                    __traits_4<
-                        ElementOfImplCorpusType,
-                        list<TupleI8Variant, allocator<TupleI8Variant>>,
-                        list<TupleI8, allocator<TupleI8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    UnionAvailable<
-                        __union_1<
-                            list<TupleI8Variant, allocator<TupleI8Variant>>,
-                            list<TupleI8, allocator<TupleI8>>,
-                            vector<T, allocator<T>>,
-                        >,
-                        0,
-                    >,
-                >,
+    Call_41<
+        ElementOfImplCorpusType,
+        list<TupleI8Variant, allocator<TupleI8Variant>>,
+        list<TupleI8, allocator<TupleI8>>,
+        vector<T, allocator<T>>,
+        UnionAvailable<
+            __union_1<
+                list<TupleI8Variant, allocator<TupleI8Variant>>,
+                list<TupleI8, allocator<TupleI8>>,
+                vector<T, allocator<T>>,
             >,
-            __optional_move_base<
-                variant<
-                    __traits_4<
-                        ElementOfImplCorpusType,
-                        list<TupleI8Variant, allocator<TupleI8Variant>>,
-                        list<TupleI8, allocator<TupleI8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    __copy_constructor<
-                        __traits_4<
-                            ElementOfImplCorpusType,
-                            list<TupleI8Variant, allocator<TupleI8Variant>>,
-                            list<TupleI8, allocator<TupleI8>>,
-                            vector<T, allocator<T>>,
-                        >,
-                        UnionAvailable<
-                            __union_1<
-                                list<TupleI8Variant, allocator<TupleI8Variant>>,
-                                list<TupleI8, allocator<TupleI8>>,
-                                vector<T, allocator<T>>,
-                            >,
-                            0,
-                        >,
-                    >,
-                >,
-                __optional_destruct_base<
-                    variant<
-                        __traits_4<
-                            ElementOfImplCorpusType,
-                            list<TupleI8Variant, allocator<TupleI8Variant>>,
-                            list<TupleI8, allocator<TupleI8>>,
-                            vector<T, allocator<T>>,
-                        >,
-                        __copy_constructor<
-                            __traits_4<
-                                ElementOfImplCorpusType,
-                                list<TupleI8Variant, allocator<TupleI8Variant>>,
-                                list<TupleI8, allocator<TupleI8>>,
-                                vector<T, allocator<T>>,
-                            >,
-                            UnionAvailable<
-                                __union_1<
-                                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                                    list<TupleI8, allocator<TupleI8>>,
-                                    vector<T, allocator<T>>,
-                                >,
-                                0,
-                            >,
-                        >,
-                    >,
-                >,
-            >,
+            0,
         >,
-        (),
-        (),
-        (),
-        (),
-        0,
-        0,
-        (),
     >
     for ParseWithDomainVariantClosure<
         tuple_4<
@@ -3242,7 +2822,7 @@ impl<T: Copy>
                 ArbitraryImpl<T>,
                 vector<T, allocator<T>>,
                 ContainerDictionary<vector<T, allocator<T>>>,
-                optional_2<
+                optional<
                     DictionaryEntry<vector<T, allocator<T>>>,
                     __optional_move_base<
                         DictionaryEntry<vector<T, allocator<T>>>,
@@ -3254,14 +2834,14 @@ impl<T: Copy>
     >
 where
     variant<
-        __traits_4<
+        __traits<
             ElementOfImplCorpusType,
             list<TupleI8Variant, allocator<TupleI8Variant>>,
             list<TupleI8, allocator<TupleI8>>,
             vector<T, allocator<T>>,
         >,
         __copy_constructor<
-            __traits_4<
+            __traits<
                 ElementOfImplCorpusType,
                 list<TupleI8Variant, allocator<TupleI8Variant>>,
                 list<TupleI8, allocator<TupleI8>>,
@@ -3278,7 +2858,7 @@ where
         >,
     >: rt::Destroy,
     VisitationBase: VisitAlt<
-            __traits_4<
+            __traits<
                 ElementOfImplCorpusType,
                 list<TupleI8Variant, allocator<TupleI8Variant>>,
                 list<TupleI8, allocator<TupleI8>>,
@@ -3293,15 +2873,40 @@ where
                 0,
             >,
             DestroyClosure<
-                __traits_4<
+                __traits<
                     ElementOfImplCorpusType,
                     list<TupleI8Variant, allocator<TupleI8Variant>>,
                     list<TupleI8, allocator<TupleI8>>,
                     vector<T, allocator<T>>,
                 >,
             >,
-            *mut __dtor<
-                __traits_4<
+            Ptr<
+                __dtor<
+                    __traits<
+                        ElementOfImplCorpusType,
+                        list<TupleI8Variant, allocator<TupleI8Variant>>,
+                        list<TupleI8, allocator<TupleI8>>,
+                        vector<T, allocator<T>>,
+                    >,
+                    UnionAvailable<
+                        __union_1<
+                            list<TupleI8Variant, allocator<TupleI8Variant>>,
+                            list<TupleI8, allocator<TupleI8>>,
+                            vector<T, allocator<T>>,
+                        >,
+                        0,
+                    >,
+                >,
+            >,
+        > + VisitAltAt<
+            __traits<
+                ElementOfImplCorpusType,
+                list<TupleI8Variant, allocator<TupleI8Variant>>,
+                list<TupleI8, allocator<TupleI8>>,
+                vector<T, allocator<T>>,
+            >,
+            __move_constructor<
+                __traits<
                     ElementOfImplCorpusType,
                     list<TupleI8Variant, allocator<TupleI8Variant>>,
                     list<TupleI8, allocator<TupleI8>>,
@@ -3316,13 +2921,6 @@ where
                     0,
                 >,
             >,
-        > + VisitAltAt<
-            __traits_4<
-                ElementOfImplCorpusType,
-                list<TupleI8Variant, allocator<TupleI8Variant>>,
-                list<TupleI8, allocator<TupleI8>>,
-                vector<T, allocator<T>>,
-            >,
             UnionAvailable<
                 __union_1<
                     list<TupleI8Variant, allocator<TupleI8Variant>>,
@@ -3331,15 +2929,31 @@ where
                 >,
                 0,
             >,
+            __move_constructor<
+                __traits<
+                    ElementOfImplCorpusType,
+                    list<TupleI8Variant, allocator<TupleI8Variant>>,
+                    list<TupleI8, allocator<TupleI8>>,
+                    vector<T, allocator<T>>,
+                >,
+                UnionAvailable<
+                    __union_1<
+                        list<TupleI8Variant, allocator<TupleI8Variant>>,
+                        list<TupleI8, allocator<TupleI8>>,
+                        vector<T, allocator<T>>,
+                    >,
+                    0,
+                >,
+            >,
             GenericConstructClosure<
-                __traits_4<
+                __traits<
                     ElementOfImplCorpusType,
                     list<TupleI8Variant, allocator<TupleI8Variant>>,
                     list<TupleI8, allocator<TupleI8>>,
                     vector<T, allocator<T>>,
                 >,
                 __move_constructor<
-                    __traits_4<
+                    __traits<
                         ElementOfImplCorpusType,
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
                         list<TupleI8, allocator<TupleI8>>,
@@ -3367,41 +2981,18 @@ where
 {
     #[inline(always)]
     unsafe fn call(
-        ret: *mut optional_2<
-            variant<
-                __traits_4<
-                    ElementOfImplCorpusType,
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                    list<TupleI8, allocator<TupleI8>>,
-                    vector<T, allocator<T>>,
-                >,
-                __copy_constructor<
-                    __traits_4<
-                        ElementOfImplCorpusType,
-                        list<TupleI8Variant, allocator<TupleI8Variant>>,
-                        list<TupleI8, allocator<TupleI8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    UnionAvailable<
-                        __union_1<
-                            list<TupleI8Variant, allocator<TupleI8Variant>>,
-                            list<TupleI8, allocator<TupleI8>>,
-                            vector<T, allocator<T>>,
-                        >,
-                        0,
-                    >,
-                >,
-            >,
-            __optional_move_base<
+        &self,
+        ret: Ptr<
+            optional<
                 variant<
-                    __traits_4<
+                    __traits<
                         ElementOfImplCorpusType,
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
                         list<TupleI8, allocator<TupleI8>>,
                         vector<T, allocator<T>>,
                     >,
                     __copy_constructor<
-                        __traits_4<
+                        __traits<
                             ElementOfImplCorpusType,
                             list<TupleI8Variant, allocator<TupleI8Variant>>,
                             list<TupleI8, allocator<TupleI8>>,
@@ -3417,16 +3008,16 @@ where
                         >,
                     >,
                 >,
-                __optional_destruct_base<
+                __optional_move_base<
                     variant<
-                        __traits_4<
+                        __traits<
                             ElementOfImplCorpusType,
                             list<TupleI8Variant, allocator<TupleI8Variant>>,
                             list<TupleI8, allocator<TupleI8>>,
                             vector<T, allocator<T>>,
                         >,
                         __copy_constructor<
-                            __traits_4<
+                            __traits<
                                 ElementOfImplCorpusType,
                                 list<TupleI8Variant, allocator<TupleI8Variant>>,
                                 list<TupleI8, allocator<TupleI8>>,
@@ -3442,10 +3033,35 @@ where
                             >,
                         >,
                     >,
+                    __optional_destruct_base<
+                        variant<
+                            __traits<
+                                ElementOfImplCorpusType,
+                                list<TupleI8Variant, allocator<TupleI8Variant>>,
+                                list<TupleI8, allocator<TupleI8>>,
+                                vector<T, allocator<T>>,
+                            >,
+                            __copy_constructor<
+                                __traits<
+                                    ElementOfImplCorpusType,
+                                    list<TupleI8Variant, allocator<TupleI8Variant>>,
+                                    list<TupleI8, allocator<TupleI8>>,
+                                    vector<T, allocator<T>>,
+                                >,
+                                UnionAvailable<
+                                    __union_1<
+                                        list<TupleI8Variant, allocator<TupleI8Variant>>,
+                                        list<TupleI8, allocator<TupleI8>>,
+                                        vector<T, allocator<T>>,
+                                    >,
+                                    0,
+                                >,
+                            >,
+                        >,
+                    >,
                 >,
             >,
         >,
-        this: *const Self,
         i: integral_constant<usize>,
     ) {
         ParseWithDomainVariantClosure::<
@@ -3480,7 +3096,7 @@ where
                     ArbitraryImpl<T>,
                     vector<T, allocator<T>>,
                     ContainerDictionary<vector<T, allocator<T>>>,
-                    optional_2<
+                    optional<
                         DictionaryEntry<vector<T, allocator<T>>>,
                         __optional_move_base<
                             DictionaryEntry<vector<T, allocator<T>>>,
@@ -3489,21 +3105,20 @@ where
                     >,
                 >,
             >,
-        >::call_3(ret, this, i)
+        >::call_4(self, ret, i)
     }
 }
 
-rt::forward!(ParseWithDomainVariantClosure<TupleFuzzExtMulPairwiseTree> as Call_10<optional_2<variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>, OptionalMoveBaseElementOfImplCorpusTypeVariantElementOfImplCorpusType>, false>: call(this: *const Self, i: integral_constant<usize>) -> optional_2<variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>, OptionalMoveBaseElementOfImplCorpusTypeVariantElementOfImplCorpusType> = Self::call_ext_mul_pairwise_tree_closure_2);
-rt::forward!(ParseWithDomainVariantClosure<TupleConstructorOfClosure> as Call_3<optional_2<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>, OptionalMoveBaseElementOfImplCorpusTypeVariantVariant>, (), (), 0>: call(this: *const Self, i: integral_constant<usize>) -> optional_2<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>, OptionalMoveBaseElementOfImplCorpusTypeVariantVariant> = Self::call_element_of_impl_corpus_type_tuple);
+rt::forward!(ParseWithDomainVariantClosure<TupleConstructorOfClosure> as Call_28<optional<variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>, OptionalMoveBaseElementOfImplCorpusTypeVariantVariant>, (), ()>: call(&self, i: integral_constant<usize>) -> optional<variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>, OptionalMoveBaseElementOfImplCorpusTypeVariantVariant> = Self::call_element_of_impl_corpus_type_tuple_tuple);
 
-pub unsafe fn serialize_with_domain_tuple_copyable_any(
-    ret: *mut IRObject,
-    domains: *const TupleValueDomain,
-    corpus: *const TupleCopyableAny,
+pub unsafe fn serialize_with_domain_tuple_value_tuple(
+    ret: Ptr<IRObject>,
+    domains: Ptr<TupleValueDomain>,
+    corpus: Ptr<TupleCopyableAny>,
 ) {
     rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
-    apply_index_serialize_with_domain_tuple_closure_1_3(SerializeWithDomainTupleClosure::<
+    let subs = obj.mutable_subs();
+    apply_index_serialize_with_domain_tuple_closure_1_6(SerializeWithDomainTupleClosure::<
         TupleValueDomain,
         TupleCopyableAny,
     > {
@@ -3511,16 +3126,32 @@ pub unsafe fn serialize_with_domain_tuple_copyable_any(
         domains,
         corpus,
     });
-    IRObject::construct_move(ret, &raw mut obj);
+    ret.construct_move(obj.p());
 }
 
 pub unsafe fn serialize_with_domain_tuple<T: Copy, U: Copy, const N: usize>(
-    ret: *mut IRObject,
-    domains: *const T,
-    corpus: *const U,
+    ret: Ptr<IRObject>,
+    domains: Ptr<T>,
+    corpus: Ptr<U>,
 ) where
     SerializeWithDomainTupleClosure<T, U>: ApplyIndexUpdateMemoryDictionaryClosure<
             N,
+            (),
+            (),
+            (),
+            0,
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            0,
             0,
             (),
             (),
@@ -3537,27 +3168,28 @@ pub unsafe fn serialize_with_domain_tuple<T: Copy, U: Copy, const N: usize>(
             (),
             (),
             (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            0,
         >,
 {
     rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
+    let subs = obj.mutable_subs();
     <SerializeWithDomainTupleClosure<T, U> as ApplyIndexUpdateMemoryDictionaryClosure<
         N,
+        (),
+        (),
+        (),
+        0,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        0,
         0,
         (),
         (),
@@ -3574,43 +3206,17 @@ pub unsafe fn serialize_with_domain_tuple<T: Copy, U: Copy, const N: usize>(
         (),
         (),
         (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        0,
     >>::apply_index(SerializeWithDomainTupleClosure::<T, U> { subs, domains, corpus });
-    IRObject::construct_move(ret, &raw mut obj);
+    ret.construct_move(obj.p());
 }
 
 pub unsafe fn serialize_with_domain_tuple_simd128(
-    ret: *mut IRObject,
-    domains: *const TupleSimd128DomainDomain,
-    corpus: *const tuple<CopyableAny, CopyableAny, CopyableAny>,
+    ret: Ptr<IRObject>,
+    domains: Ptr<TupleSimd128Domain>,
+    corpus: Ptr<TupleCopyableAnyCopyableAny>,
 ) {
     rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
-    apply_index_serialize_with_domain_tuple_closure_3(SerializeWithDomainTupleClosureSimd128 { subs, domains, corpus });
-    IRObject::construct_move(ret, &raw mut obj);
-}
-
-pub unsafe fn serialize_with_domain_tuple_simd128_tuple(
-    ret: *mut IRObject,
-    domains: *const TupleSimd128Domain,
-    corpus: *const TupleCopyableAnyCopyableAny,
-) {
-    rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
+    let subs = obj.mutable_subs();
     apply_index_serialize_with_domain_tuple_closure_2(SerializeWithDomainTupleClosure::<
         TupleSimd128Domain,
         TupleCopyableAnyCopyableAny,
@@ -3619,32 +3225,32 @@ pub unsafe fn serialize_with_domain_tuple_simd128_tuple(
         domains,
         corpus,
     });
-    IRObject::construct_move(ret, &raw mut obj);
+    ret.construct_move(obj.p());
 }
 
 pub unsafe fn serialize_with_domain_tuple_i32_array(
-    ret: *mut IRObject,
-    domains: *const TupleAggregateOfImpl<AggregateOfImplI32ArbitraryImpl>,
-    corpus: *const TupleArray<array<i32, 4>>,
+    ret: Ptr<IRObject>,
+    domains: Ptr<TupleAggregateOfImpl<AggregateOfImplI32ArbitraryImpl>>,
+    corpus: Ptr<TupleArray<array<i32, 4>>>,
 ) {
     rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
-    apply_index_serialize_with_domain_tuple_closure_1_7(SerializeWithDomainTupleClosureI32ArbitraryImpl {
+    let subs = obj.mutable_subs();
+    apply_index_serialize_with_domain_tuple_closure_1_12(SerializeWithDomainTupleClosureI32ArbitraryImpl {
         subs,
         domains,
         corpus,
     });
-    IRObject::construct_move(ret, &raw mut obj);
+    ret.construct_move(obj.p());
 }
 
-pub unsafe fn serialize_with_domain_tuple_tuple_list(
-    ret: *mut IRObject,
-    domains: *const TupleAggregateOfImpl<AggregateOfImplDriverActionSpec>,
-    corpus: *const TupleU8Tuple,
+pub unsafe fn serialize_with_domain_tuple_module_graph_spec(
+    ret: Ptr<IRObject>,
+    domains: Ptr<TupleAggregateOfImpl<AggregateOfImplDriverActionSpec>>,
+    corpus: Ptr<TupleU8Tuple>,
 ) {
     rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
-    apply_index_serialize_with_domain_tuple_closure_1_13(SerializeWithDomainTupleClosure::<
+    let subs = obj.mutable_subs();
+    apply_index_serialize_with_domain_tuple_closure_1_20(SerializeWithDomainTupleClosure::<
         TupleAggregateOfImpl<AggregateOfImplDriverActionSpec>,
         TupleU8Tuple,
     > {
@@ -3652,17 +3258,17 @@ pub unsafe fn serialize_with_domain_tuple_tuple_list(
         domains,
         corpus,
     });
-    IRObject::construct_move(ret, &raw mut obj);
+    ret.construct_move(obj.p());
 }
 
-pub unsafe fn serialize_with_domain_tuple_tuple_variant(
-    ret: *mut IRObject,
-    domains: *const TupleAggregateOfImpl<AggregateOfImplConstructorOfClosure>,
-    corpus: *const TupleElementOfImplCorpusTypeTuple,
+pub unsafe fn serialize_with_domain_tuple_field_type_aggregate_of_impl(
+    ret: Ptr<IRObject>,
+    domains: Ptr<TupleAggregateOfImpl<AggregateOfImplConstructorOfClosure>>,
+    corpus: Ptr<TupleElementOfImplCorpusTypeTuple>,
 ) {
     rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
-    apply_index_serialize_with_domain_tuple_closure_1_12(SerializeWithDomainTupleClosure::<
+    let subs = obj.mutable_subs();
+    apply_index_serialize_with_domain_tuple_closure_1_18(SerializeWithDomainTupleClosure::<
         TupleAggregateOfImpl<AggregateOfImplConstructorOfClosure>,
         TupleElementOfImplCorpusTypeTuple,
     > {
@@ -3670,53 +3276,70 @@ pub unsafe fn serialize_with_domain_tuple_tuple_variant(
         domains,
         corpus,
     });
-    IRObject::construct_move(ret, &raw mut obj);
+    ret.construct_move(obj.p());
 }
 
-pub unsafe fn serialize_with_domain_tuple_element_of_impl_corpus_type_tuple(
-    ret: *mut IRObject,
-    domains: *const TupleAggregateOfImpl<AggregateOfImpl_2>,
-    corpus: *const TupleTuple<tuple_1_4>,
+pub unsafe fn serialize_with_domain_tuple_num_type_aggregate_of_impl(
+    ret: Ptr<IRObject>,
+    domains: Ptr<TupleAggregateOfImpl<AggregateOfImpl_2>>,
+    corpus: Ptr<TupleTuple<tuple_1_3>>,
 ) {
     rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
-    apply_index_serialize_with_domain_tuple_closure_1_10(SerializeWithDomainTupleClosure::<
+    let subs = obj.mutable_subs();
+    apply_index_serialize_with_domain_tuple_closure_1_15(SerializeWithDomainTupleClosure::<
         TupleAggregateOfImpl<AggregateOfImpl_2>,
-        TupleTuple<tuple_1_4>,
+        TupleTuple<tuple_1_3>,
     > {
         subs,
         domains,
         corpus,
     });
-    IRObject::construct_move(ret, &raw mut obj);
+    ret.construct_move(obj.p());
 }
 
-pub unsafe fn serialize_with_domain_tuple_tuple<Domain0: Copy, T: Copy, U: Copy, V: Copy, W: Copy>(
-    ret: *mut IRObject,
-    domains: *const T,
-    corpus: *const U,
-) where
-    IRObject: New<V>,
-    *const T: aggregate_of_impl::Get<Domain0>,
-    *const U: GetOperation<*const V, V>,
-{
+pub unsafe fn serialize_with_domain_tuple_bool_tuple(
+    ret: Ptr<IRObject>,
+    domains: Ptr<TupleBoolArbitraryImpl>,
+    corpus: Ptr<TupleBool>,
+) {
     rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
-    apply_index_serialize_with_domain_tuple_closure_1::<_, _, Domain0, V, W>(SerializeWithDomainTupleClosure::<T, U> {
+    let subs = obj.mutable_subs();
+    apply_index_serialize_with_domain_tuple_closure_1_3(SerializeWithDomainTupleClosure::<
+        TupleBoolArbitraryImpl,
+        TupleBool,
+    > {
         subs,
         domains,
         corpus,
     });
-    IRObject::construct_move(ret, &raw mut obj);
+    ret.construct_move(obj.p());
 }
 
-pub unsafe fn serialize_with_domain_tuple_string(
-    ret: *mut IRObject,
-    domains: *const TupleStringArbitraryImplValue,
-    corpus: *const TupleStringBasicStringCopyableAny,
+pub unsafe fn serialize_with_domain_tuple_f64(
+    ret: Ptr<IRObject>,
+    domains: Ptr<TupleF64ArbitraryImpl>,
+    corpus: Ptr<TupleF64>,
 ) {
     rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
+    let subs = obj.mutable_subs();
+    apply_index_serialize_with_domain_tuple_closure_1_4(SerializeWithDomainTupleClosure::<
+        TupleF64ArbitraryImpl,
+        TupleF64,
+    > {
+        subs,
+        domains,
+        corpus,
+    });
+    ret.construct_move(obj.p());
+}
+
+pub unsafe fn serialize_with_domain_tuple_value(
+    ret: Ptr<IRObject>,
+    domains: Ptr<TupleStringArbitraryImplValue>,
+    corpus: Ptr<TupleStringBasicStringCopyableAny>,
+) {
+    rt::scoped!(IRObject, obj = IRObject::new());
+    let subs = obj.mutable_subs();
     apply_index_serialize_with_domain_tuple_closure_2_6(SerializeWithDomainTupleClosure::<
         TupleStringArbitraryImplValue,
         TupleStringBasicStringCopyableAny,
@@ -3725,43 +3348,34 @@ pub unsafe fn serialize_with_domain_tuple_string(
         domains,
         corpus,
     });
-    IRObject::construct_move(ret, &raw mut obj);
+    ret.construct_move(obj.p());
 }
 
-pub unsafe fn serialize_with_domain_tuple_tuple_2<
-    Domain0: Copy,
-    T: Copy,
-    U: Copy,
-    V: Copy,
-    W: Copy,
-    X: Copy,
-    Y: Copy,
-    Z: Copy,
-    T2: Copy,
->(
-    ret: *mut IRObject,
-    domains: *const T,
-    corpus: *const U,
-) where
-    ContainerOfImplBase<V, W, X, Y, Z, T2>: SerializeCorpus<Y>,
-    *const T: aggregate_of_impl::Get<Domain0>,
-    *const U: GetOperation<*const Y, Y>,
-{
-    rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
-    apply_index_serialize_with_domain_tuple_closure_1_2::<_, _, V, W, X, Y, Z, T2, Domain0>(
-        SerializeWithDomainTupleClosure::<T, U> { subs, domains, corpus },
-    );
-    IRObject::construct_move(ret, &raw mut obj);
-}
-
-pub unsafe fn serialize_with_domain_tuple_u8_tuple(
-    ret: *mut IRObject,
-    domains: *const TupleU8ArbitraryImpl,
-    corpus: *const TupleU8ElementOfImplCorpusType,
+pub unsafe fn serialize_with_domain_tuple_string_arbitrary_impl(
+    ret: Ptr<IRObject>,
+    domains: Ptr<TupleStringArbitraryImplString>,
+    corpus: Ptr<TupleStringBasicStringI8>,
 ) {
     rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
+    let subs = obj.mutable_subs();
+    apply_index_serialize_with_domain_tuple_closure_1_10(SerializeWithDomainTupleClosure::<
+        TupleStringArbitraryImplString,
+        TupleStringBasicStringI8,
+    > {
+        subs,
+        domains,
+        corpus,
+    });
+    ret.construct_move(obj.p());
+}
+
+pub unsafe fn serialize_with_domain_tuple_edge_kind(
+    ret: Ptr<IRObject>,
+    domains: Ptr<TupleU8ArbitraryImpl>,
+    corpus: Ptr<TupleU8ElementOfImplCorpusType>,
+) {
+    rt::scoped!(IRObject, obj = IRObject::new());
+    let subs = obj.mutable_subs();
     apply_index_serialize_with_domain_tuple_closure_2_2(SerializeWithDomainTupleClosure::<
         TupleU8ArbitraryImpl,
         TupleU8ElementOfImplCorpusType,
@@ -3770,90 +3384,93 @@ pub unsafe fn serialize_with_domain_tuple_u8_tuple(
         domains,
         corpus,
     });
-    IRObject::construct_move(ret, &raw mut obj);
+    ret.construct_move(obj.p());
 }
 
-pub unsafe fn serialize_with_domain_tuple_i32_set(
-    ret: *mut IRObject,
-    domains: *const TupleI32SetAssociativeContainerOfImpl,
-    corpus: *const TupleListList<list<i32, allocator<i32>>>,
+pub unsafe fn serialize_with_domain_tuple_u32(
+    ret: Ptr<IRObject>,
+    domains: Ptr<TupleU32ArbitraryImpl>,
+    corpus: Ptr<tuple_1_4>,
 ) {
     rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
-    apply_index_serialize_with_domain_tuple_closure_2_5(SerializeWithDomainTupleClosureI32InRangeImpl {
-        subs,
-        domains,
-        corpus,
-    });
-    IRObject::construct_move(ret, &raw mut obj);
-}
-
-pub unsafe fn serialize_with_domain_tuple_driver_action_kind(
-    ret: *mut IRObject,
-    domains: *const TupleElementOfImplArbitraryImpl<ElementOfImpl<DriverActionKind>, ArbitraryImpl<u8>>,
-    corpus: *const TupleElementOfImplCorpusTypeU8,
-) {
-    rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
-    apply_index_serialize_with_domain_tuple_closure_2_4(SerializeWithDomainTupleClosureU8 { subs, domains, corpus });
-    IRObject::construct_move(ret, &raw mut obj);
-}
-
-pub unsafe fn serialize_with_domain_tuple_u8(
-    ret: *mut IRObject,
-    domains: *const TupleThenSettleKind,
-    corpus: *const tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>,
-) {
-    rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
-    apply_index_serialize_with_domain_tuple_closure_3_4(SerializeWithDomainTupleClosureThenSettleKind {
-        subs,
-        domains,
-        corpus,
-    });
-    IRObject::construct_move(ret, &raw mut obj);
-}
-
-pub unsafe fn serialize_with_domain_tuple_element_of_impl_corpus_type(
-    ret: *mut IRObject,
-    domains: *const TupleValueTypeElementOfImpl,
-    corpus: *const tuple_1_4,
-) {
-    rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
-    apply_index_serialize_with_domain_tuple_closure_1_4(SerializeWithDomainTupleClosure::<
-        TupleValueTypeElementOfImpl,
+    let subs = obj.mutable_subs();
+    apply_index_serialize_with_domain_tuple_closure_1_5(SerializeWithDomainTupleClosure::<
+        TupleU32ArbitraryImpl,
         tuple_1_4,
     > {
         subs,
         domains,
         corpus,
     });
-    IRObject::construct_move(ret, &raw mut obj);
+    ret.construct_move(obj.p());
 }
 
-pub unsafe fn serialize_with_domain_tuple_float32(
-    ret: *mut IRObject,
-    domains: *const TupleWasmOpcodeElementOfImplWasmOpcode,
-    corpus: *const tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>,
+pub unsafe fn serialize_with_domain_tuple_string_map(
+    ret: Ptr<IRObject>,
+    domains: Ptr<TupleStringMap>,
+    corpus: Ptr<TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>>,
 ) {
     rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
-    apply_index_serialize_with_domain_tuple_closure_3_2(SerializeWithDomainTupleClosureWasmOpcode {
+    let subs = obj.mutable_subs();
+    apply_index_serialize_with_domain_tuple_closure_1_16(SerializeWithDomainTupleClosureString {
         subs,
         domains,
         corpus,
     });
-    IRObject::construct_move(ret, &raw mut obj);
+    ret.construct_move(obj.p());
 }
 
-pub unsafe fn serialize_with_domain_tuple_wasm_opcode(
-    ret: *mut IRObject,
-    domains: *const TupleWasmOpcodeElementOfImplFloat32,
-    corpus: *const TupleElementOfImplCorpusTypeCopyableAny,
+pub unsafe fn serialize_with_domain_tuple_i32_set(
+    ret: Ptr<IRObject>,
+    domains: Ptr<TupleI32SetAssociativeContainerOfImpl>,
+    corpus: Ptr<TupleListList<list<i32, allocator<i32>>>>,
 ) {
     rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
+    let subs = obj.mutable_subs();
+    apply_index_serialize_with_domain_tuple_closure_2_5(SerializeWithDomainTupleClosureI32InRangeImpl {
+        subs,
+        domains,
+        corpus,
+    });
+    ret.construct_move(obj.p());
+}
+
+pub unsafe fn serialize_with_domain_tuple_u8(
+    ret: Ptr<IRObject>,
+    domains: Ptr<TupleElementOfImplArbitraryImpl<ElementOfImpl<DriverActionKind>, ArbitraryImpl<u8>>>,
+    corpus: Ptr<TupleElementOfImplCorpusTypeU8>,
+) {
+    rt::scoped!(IRObject, obj = IRObject::new());
+    let subs = obj.mutable_subs();
+    apply_index_serialize_with_domain_tuple_closure_2_4(SerializeWithDomainTupleClosureU8 { subs, domains, corpus });
+    ret.construct_move(obj.p());
+}
+
+pub unsafe fn serialize_with_domain_tuple_value_type(
+    ret: Ptr<IRObject>,
+    domains: Ptr<TupleValueTypeElementOfImpl>,
+    corpus: Ptr<tuple_1_3>,
+) {
+    rt::scoped!(IRObject, obj = IRObject::new());
+    let subs = obj.mutable_subs();
+    apply_index_serialize_with_domain_tuple_closure_1_7(SerializeWithDomainTupleClosure::<
+        TupleValueTypeElementOfImpl,
+        tuple_1_3,
+    > {
+        subs,
+        domains,
+        corpus,
+    });
+    ret.construct_move(obj.p());
+}
+
+pub unsafe fn serialize_with_domain_tuple_float32(
+    ret: Ptr<IRObject>,
+    domains: Ptr<TupleWasmOpcodeElementOfImplFloat32>,
+    corpus: Ptr<TupleElementOfImplCorpusTypeCopyableAny>,
+) {
+    rt::scoped!(IRObject, obj = IRObject::new());
+    let subs = obj.mutable_subs();
     apply_index_serialize_with_domain_tuple_closure_2_3(SerializeWithDomainTupleClosure::<
         TupleWasmOpcodeElementOfImplFloat32,
         TupleElementOfImplCorpusTypeCopyableAny,
@@ -3862,28 +3479,53 @@ pub unsafe fn serialize_with_domain_tuple_wasm_opcode(
         domains,
         corpus,
     });
-    IRObject::construct_move(ret, &raw mut obj);
+    ret.construct_move(obj.p());
 }
 
-pub unsafe fn serialize_with_domain_tuple_arbitrary_binop_structure_closure(
-    ret: *mut IRObject,
-    domains: *const TupleI32InRangeImpl,
-    corpus: *const tuple<i32, i32, tuple_1_3>,
+pub unsafe fn serialize_with_domain_tuple_i8_tuple(
+    ret: Ptr<IRObject>,
+    domains: Ptr<TupleInRangeImpl<InRangeImpl<i8>>>,
+    corpus: Ptr<TupleI8>,
 ) {
     rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
-    apply_index_serialize_with_domain_tuple_closure_3_3(SerializeWithDomainTupleClosureI32 { subs, domains, corpus });
-    IRObject::construct_move(ret, &raw mut obj);
+    let subs = obj.mutable_subs();
+    apply_index_serialize_with_domain_tuple_closure_1(SerializeWithDomainTupleClosure::<
+        TupleInRangeImpl<InRangeImpl<i8>>,
+        TupleI8,
+    > {
+        subs,
+        domains,
+        corpus,
+    });
+    ret.construct_move(obj.p());
 }
 
-pub unsafe fn serialize_with_domain_tuple_copyable_any_tuple(
-    ret: *mut IRObject,
-    domains: *const TupleFnMapImpl,
-    corpus: *const TupleTuple<TupleCopyableAny>,
+pub unsafe fn serialize_with_domain_tuple_i32_in_range_impl(
+    ret: Ptr<IRObject>,
+    domains: Ptr<TupleInRangeImpl<InRangeImpl<i32>>>,
+    corpus: Ptr<tuple_1_2>,
 ) {
     rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
-    apply_index_serialize_with_domain_tuple_closure_1_8(SerializeWithDomainTupleClosure::<
+    let subs = obj.mutable_subs();
+    apply_index_serialize_with_domain_tuple_closure_1_2(SerializeWithDomainTupleClosure::<
+        TupleInRangeImpl<InRangeImpl<i32>>,
+        tuple_1_2,
+    > {
+        subs,
+        domains,
+        corpus,
+    });
+    ret.construct_move(obj.p());
+}
+
+pub unsafe fn serialize_with_domain_tuple_fn(
+    ret: Ptr<IRObject>,
+    domains: Ptr<TupleFnMapImpl>,
+    corpus: Ptr<TupleTuple<TupleCopyableAny>>,
+) {
+    rt::scoped!(IRObject, obj = IRObject::new());
+    let subs = obj.mutable_subs();
+    apply_index_serialize_with_domain_tuple_closure_1_13(SerializeWithDomainTupleClosure::<
         TupleFnMapImpl,
         TupleTuple<TupleCopyableAny>,
     > {
@@ -3891,17 +3533,17 @@ pub unsafe fn serialize_with_domain_tuple_copyable_any_tuple(
         domains,
         corpus,
     });
-    IRObject::construct_move(ret, &raw mut obj);
+    ret.construct_move(obj.p());
 }
 
 pub unsafe fn serialize_with_domain_tuple_flag(
-    ret: *mut IRObject,
-    domains: *const TupleOneOfImpl<OneOfImplFlag>,
-    corpus: *const TupleFlagVariant,
+    ret: Ptr<IRObject>,
+    domains: Ptr<TupleOneOfImpl<OneOfImplFlag>>,
+    corpus: Ptr<TupleFlagVariant>,
 ) {
     rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
-    apply_index_serialize_with_domain_tuple_closure_1_6(SerializeWithDomainTupleClosure::<
+    let subs = obj.mutable_subs();
+    apply_index_serialize_with_domain_tuple_closure_1_9(SerializeWithDomainTupleClosure::<
         TupleOneOfImpl<OneOfImplFlag>,
         TupleFlagVariant,
     > {
@@ -3909,17 +3551,17 @@ pub unsafe fn serialize_with_domain_tuple_flag(
         domains,
         corpus,
     });
-    IRObject::construct_move(ret, &raw mut obj);
+    ret.construct_move(obj.p());
 }
 
-pub unsafe fn serialize_with_domain_tuple_i8(
-    ret: *mut IRObject,
-    domains: *const TupleOneOfImpl<OneOfImplI8>,
-    corpus: *const TupleI8Variant,
+pub unsafe fn serialize_with_domain_tuple_i8_one_of_impl(
+    ret: Ptr<IRObject>,
+    domains: Ptr<TupleOneOfImpl<OneOfImplI8>>,
+    corpus: Ptr<TupleI8Variant>,
 ) {
     rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
-    apply_index_serialize_with_domain_tuple_closure_1_5(SerializeWithDomainTupleClosure::<
+    let subs = obj.mutable_subs();
+    apply_index_serialize_with_domain_tuple_closure_1_8(SerializeWithDomainTupleClosure::<
         TupleOneOfImpl<OneOfImplI8>,
         TupleI8Variant,
     > {
@@ -3927,16 +3569,16 @@ pub unsafe fn serialize_with_domain_tuple_i8(
         domains,
         corpus,
     });
-    IRObject::construct_move(ret, &raw mut obj);
+    ret.construct_move(obj.p());
 }
 
-pub unsafe fn serialize_with_domain_tuple_constructor_of_closure(
-    ret: *mut IRObject,
-    domains: *const TupleConstructorOfClosureOneOfImpl,
-    corpus: *const TupleElementOfImplCorpusTypeVariantVariant,
+pub unsafe fn serialize_with_domain_tuple_bool_arbitrary_impl(
+    ret: Ptr<IRObject>,
+    domains: Ptr<TupleConstructorOfClosureOneOfImpl>,
+    corpus: Ptr<TupleElementOfImplCorpusTypeVariantVariant>,
 ) {
     rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
+    let subs = obj.mutable_subs();
     apply_index_serialize_with_domain_tuple_closure_2_8(SerializeWithDomainTupleClosure::<
         TupleConstructorOfClosureOneOfImpl,
         TupleElementOfImplCorpusTypeVariantVariant,
@@ -3945,50 +3587,80 @@ pub unsafe fn serialize_with_domain_tuple_constructor_of_closure(
         domains,
         corpus,
     });
-    IRObject::construct_move(ret, &raw mut obj);
+    ret.construct_move(obj.p());
 }
 
-pub unsafe fn serialize_with_domain_tuple_driver_action_spec(
-    ret: *mut IRObject,
-    domains: *const tuple<
-        SequenceContainerOfImplSourceModuleSpec,
-        SequenceContainerOfImplSyntheticModuleKind,
-        SequenceContainerOfImplDriverActionSpec,
+pub unsafe fn serialize_with_domain_tuple_value_sequence_container_of_impl(
+    ret: Ptr<IRObject>,
+    domains: Ptr<TupleVector<SequenceContainerOfImplValue>>,
+    corpus: Ptr<TupleList<list<CopyableAny, allocator<CopyableAny>>>>,
+) {
+    rt::scoped!(IRObject, obj = IRObject::new());
+    let subs = obj.mutable_subs();
+    apply_index_serialize_with_domain_tuple_closure_1_11(SerializeWithDomainTupleClosureValue {
+        subs,
+        domains,
+        corpus,
+    });
+    ret.construct_move(obj.p());
+}
+
+pub unsafe fn serialize_with_domain_tuple_field_type_vector(
+    ret: Ptr<IRObject>,
+    domains: Ptr<TupleVector<SequenceContainerOfImplFieldType>>,
+    corpus: Ptr<
+        TupleList<
+            list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
+        >,
     >,
-    corpus: *const TupleU8ListTupleU8,
 ) {
     rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
-    apply_index_serialize_with_domain_tuple_closure_3_8(SerializeWithDomainTupleClosureSourceModuleSpec {
+    let subs = obj.mutable_subs();
+    apply_index_serialize_with_domain_tuple_closure_1_19(SerializeWithDomainTupleClosureFieldType {
         subs,
         domains,
         corpus,
     });
-    IRObject::construct_move(ret, &raw mut obj);
+    ret.construct_move(obj.p());
 }
 
-pub unsafe fn serialize_with_domain_tuple_copyable_any_list(
-    ret: *mut IRObject,
-    domains: *const TupleVector<SequenceContainerOfImplModule>,
-    corpus: *const TupleList<list<CopyableAny, allocator<CopyableAny>>>,
+pub unsafe fn serialize_with_domain_tuple_module(
+    ret: Ptr<IRObject>,
+    domains: Ptr<TupleVector<SequenceContainerOfImplModule>>,
+    corpus: Ptr<TupleList<list<CopyableAny, allocator<CopyableAny>>>>,
 ) {
     rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
-    apply_index_serialize_with_domain_tuple_closure_1_9(SerializeWithDomainTupleClosureModule {
+    let subs = obj.mutable_subs();
+    apply_index_serialize_with_domain_tuple_closure_1_14(SerializeWithDomainTupleClosureModule {
         subs,
         domains,
         corpus,
     });
-    IRObject::construct_move(ret, &raw mut obj);
+    ret.construct_move(obj.p());
 }
 
-pub unsafe fn serialize_with_domain_tuple_sub_type(
-    ret: *mut IRObject,
-    domains: *const TupleSubTypeSequenceContainerOfImpl,
-    corpus: *const TupleVariant,
+pub unsafe fn serialize_with_domain_tuple_recursion_group(
+    ret: Ptr<IRObject>,
+    domains: Ptr<TupleVector<SequenceContainerOfImplRecursionGroup>>,
+    corpus: Ptr<TupleList<list<VariantVariant, allocator<VariantVariant>>>>,
 ) {
     rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
+    let subs = obj.mutable_subs();
+    apply_index_serialize_with_domain_tuple_closure_1_21(SerializeWithDomainTupleClosureRecursionGroup {
+        subs,
+        domains,
+        corpus,
+    });
+    ret.construct_move(obj.p());
+}
+
+pub unsafe fn serialize_with_domain_tuple_bool_element_of_impl(
+    ret: Ptr<IRObject>,
+    domains: Ptr<TupleSubTypeSequenceContainerOfImpl>,
+    corpus: Ptr<TupleVariant>,
+) {
+    rt::scoped!(IRObject, obj = IRObject::new());
+    let subs = obj.mutable_subs();
     apply_index_serialize_with_domain_tuple_closure_2_9(SerializeWithDomainTupleClosure::<
         TupleSubTypeSequenceContainerOfImpl,
         TupleVariant,
@@ -3997,67 +3669,34 @@ pub unsafe fn serialize_with_domain_tuple_sub_type(
         domains,
         corpus,
     });
-    IRObject::construct_move(ret, &raw mut obj);
+    ret.construct_move(obj.p());
 }
 
 pub unsafe fn serialize_with_domain_tuple_val_type(
-    ret: *mut IRObject,
-    domains: *const TupleSequenceContainerOfImpl<SequenceContainerOfImplConstructorOfClosureValType>,
-    corpus: *const TupleListList<
-        list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>,
+    ret: Ptr<IRObject>,
+    domains: Ptr<TupleSequenceContainerOfImpl<SequenceContainerOfImplConstructorOfClosureValType>>,
+    corpus: Ptr<
+        TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>,
     >,
 ) {
     rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
+    let subs = obj.mutable_subs();
     apply_index_serialize_with_domain_tuple_closure_2_7(SerializeWithDomainTupleClosureConstructorOfClosure {
         subs,
         domains,
         corpus,
     });
-    IRObject::construct_move(ret, &raw mut obj);
+    ret.construct_move(obj.p());
 }
 
-pub unsafe fn serialize_with_domain_tuple_nullability(
-    ret: *mut IRObject,
-    domains: *const TupleGenericKind,
-    corpus: *const crate::lib::tuple::TupleElementOfImplCorpusTypeVariant,
+pub unsafe fn serialize_with_domain_tuple_num_type_variant(
+    ret: Ptr<IRObject>,
+    domains: Ptr<TupleNumTypeVariant>,
+    corpus: Ptr<TupleElementOfImplCorpusTypeVariant>,
 ) {
     rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
-    apply_index_serialize_with_domain_tuple_closure_3_7(SerializeWithDomainTupleClosure::<
-        TupleGenericKind,
-        crate::lib::tuple::TupleElementOfImplCorpusTypeVariant,
-    > {
-        subs,
-        domains,
-        corpus,
-    });
-    IRObject::construct_move(ret, &raw mut obj);
-}
-
-pub unsafe fn serialize_with_domain_tuple_u32(
-    ret: *mut IRObject,
-    domains: *const tuple<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32>,
-    corpus: *const TupleElementOfImplCorpusTypeVariantList,
-) {
-    rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
-    apply_index_serialize_with_domain_tuple_closure_3_9(SerializeWithDomainTupleClosureFunctionType {
-        subs,
-        domains,
-        corpus,
-    });
-    IRObject::construct_move(ret, &raw mut obj);
-}
-
-pub unsafe fn serialize_with_domain_tuple_element_of_impl_corpus_type_variant(
-    ret: *mut IRObject,
-    domains: *const TupleNumTypeVariant,
-    corpus: *const TupleElementOfImplCorpusTypeVariant,
-) {
-    rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
-    apply_index_serialize_with_domain_tuple_closure_1_11(SerializeWithDomainTupleClosure::<
+    let subs = obj.mutable_subs();
+    apply_index_serialize_with_domain_tuple_closure_1_17(SerializeWithDomainTupleClosure::<
         TupleNumTypeVariant,
         TupleElementOfImplCorpusTypeVariant,
     > {
@@ -4065,45 +3704,15 @@ pub unsafe fn serialize_with_domain_tuple_element_of_impl_corpus_type_variant(
         domains,
         corpus,
     });
-    IRObject::construct_move(ret, &raw mut obj);
-}
-
-pub unsafe fn serialize_with_domain_tuple_u8_domain(
-    ret: *mut IRObject,
-    domains: *const TuplePatternNodeU8,
-    corpus: *const tuple<ASTNode, CopyableAny, CopyableAny>,
-) {
-    rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
-    apply_index_serialize_with_domain_tuple_closure_3_5(SerializeWithDomainTupleClosurePatternNodeU8 {
-        subs,
-        domains,
-        corpus,
-    });
-    IRObject::construct_move(ret, &raw mut obj);
-}
-
-pub unsafe fn serialize_with_domain_tuple_u16(
-    ret: *mut IRObject,
-    domains: *const TuplePatternNodeU16,
-    corpus: *const tuple<ASTNode, CopyableAny, CopyableAny>,
-) {
-    rt::scoped!(IRObject, obj = IRObject::new());
-    let subs = IRObject::mutable_subs(&raw mut obj);
-    apply_index_serialize_with_domain_tuple_closure_3_6(SerializeWithDomainTupleClosurePatternNodeU16 {
-        subs,
-        domains,
-        corpus,
-    });
-    IRObject::construct_move(ret, &raw mut obj);
+    ret.construct_move(obj.p());
 }
 
 pub trait ApplyIndexUpdateMemoryDictionaryClosure<
     const N: usize,
-    const M: usize,
     T,
     U,
     V,
+    const M: i32,
     W,
     X,
     Y,
@@ -4115,6 +3724,8 @@ pub trait ApplyIndexUpdateMemoryDictionaryClosure<
     T2_5,
     T2_6,
     T2_7,
+    const K: usize,
+    const L: usize,
     T2_8,
     T2_9,
     T2_10,
@@ -4130,560 +3741,473 @@ pub trait ApplyIndexUpdateMemoryDictionaryClosure<
     T2_20,
     T2_21,
     T2_22,
-    const K: usize,
 >: Sized
 {
     unsafe fn apply_index(f: Self);
 }
 
-rt::forward!(*mut IRObject as SerializeWithDomainTuple<TupleValueDomain, TupleCopyableAny>: serialize_with_domain_tuple(ret: Self, domains: *const TupleValueDomain, corpus: *const TupleCopyableAny) = serialize_with_domain_tuple_copyable_any);
-rt::forward!(*mut IRObject as SerializeWithDomainTuple_2<Domain<Simd128>, Domain<Simd128>, Domain<Simd128>, CopyableAny, CopyableAny, CopyableAny>: serialize_with_domain_tuple(ret: Self, domains: *const TupleSimd128DomainDomain, corpus: *const tuple<CopyableAny, CopyableAny, CopyableAny>) = serialize_with_domain_tuple_simd128);
-rt::forward!(*mut IRObject as aggregate_of_impl::SerializeWithDomainTuple<TupleSimd128Domain, TupleCopyableAnyCopyableAny>: serialize_with_domain_tuple(ret: Self, domains: *const TupleSimd128Domain, corpus: *const TupleCopyableAnyCopyableAny) = serialize_with_domain_tuple_simd128_tuple);
-rt::forward!(*mut IRObject as SerializeWithDomainTupleModuleGraphSpec<TupleAggregateOfImpl<AggregateOfImplDriverActionSpec>, TupleU8Tuple>: serialize_with_domain_tuple(ret: Self, domains: *const TupleAggregateOfImpl<AggregateOfImplDriverActionSpec>, corpus: *const TupleU8Tuple) = serialize_with_domain_tuple_tuple_list);
-rt::forward!(*mut IRObject as SerializeWithDomainTupleModuleGraphSpec<TupleAggregateOfImpl<AggregateOfImplConstructorOfClosure>, TupleElementOfImplCorpusTypeTuple>: serialize_with_domain_tuple(ret: Self, domains: *const TupleAggregateOfImpl<AggregateOfImplConstructorOfClosure>, corpus: *const TupleElementOfImplCorpusTypeTuple) = serialize_with_domain_tuple_tuple_variant);
-rt::forward!(*mut IRObject as SerializeWithDomainTuple<TupleAggregateOfImpl<AggregateOfImpl_2>, TupleTuple<tuple_1_4>>: serialize_with_domain_tuple(ret: Self, domains: *const TupleAggregateOfImpl<AggregateOfImpl_2>, corpus: *const TupleTuple<tuple_1_4>) = serialize_with_domain_tuple_element_of_impl_corpus_type_tuple);
-rt::forward!(*mut IRObject as aggregate_of_impl::SerializeWithDomainTuple<TupleStringArbitraryImplValue, TupleStringBasicStringCopyableAny>: serialize_with_domain_tuple(ret: Self, domains: *const TupleStringArbitraryImplValue, corpus: *const TupleStringBasicStringCopyableAny) = serialize_with_domain_tuple_string);
-rt::forward!(*mut IRObject as aggregate_of_impl::SerializeWithDomainTuple<TupleU8ArbitraryImpl, TupleU8ElementOfImplCorpusType>: serialize_with_domain_tuple(ret: Self, domains: *const TupleU8ArbitraryImpl, corpus: *const TupleU8ElementOfImplCorpusType) = serialize_with_domain_tuple_u8_tuple);
-rt::forward!(*mut IRObject as aggregate_of_impl::SerializeWithDomainTuple<TupleI32SetAssociativeContainerOfImpl, TupleListList<list<i32, allocator<i32>>>>: serialize_with_domain_tuple(ret: Self, domains: *const TupleI32SetAssociativeContainerOfImpl, corpus: *const TupleListList<list<i32, allocator<i32>>>) = serialize_with_domain_tuple_i32_set);
-rt::forward!(*mut IRObject as aggregate_of_impl::SerializeWithDomainTuple<TupleElementOfImplArbitraryImpl<ElementOfImpl<DriverActionKind>, ArbitraryImpl<u8>>, TupleElementOfImplCorpusTypeU8>: serialize_with_domain_tuple(ret: Self, domains: *const TupleElementOfImplArbitraryImpl<ElementOfImpl<DriverActionKind>, ArbitraryImpl<u8>>, corpus: *const TupleElementOfImplCorpusTypeU8) = serialize_with_domain_tuple_driver_action_kind);
-rt::forward!(*mut IRObject as SerializeWithDomainTuple_2<ElementOfImpl<ThenSettleKind>, ElementOfImpl<OpKind>, ArbitraryImpl<u8>, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>: serialize_with_domain_tuple(ret: Self, domains: *const TupleThenSettleKind, corpus: *const tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>) = serialize_with_domain_tuple_u8);
-rt::forward!(*mut IRObject as aggregate_of_impl::SerializeWithDomainTuple<TupleWasmOpcodeElementOfImplFloat32, TupleElementOfImplCorpusTypeCopyableAny>: serialize_with_domain_tuple(ret: Self, domains: *const TupleWasmOpcodeElementOfImplFloat32, corpus: *const TupleElementOfImplCorpusTypeCopyableAny) = serialize_with_domain_tuple_wasm_opcode);
-rt::forward!(*mut IRObject as SerializeWithDomainTupleI32<InRangeImpl<i32>, InRangeImpl<i32>, MapImplI32, i32, i32, tuple_1_3>: serialize_with_domain_tuple(ret: Self, domains: *const TupleI32InRangeImpl, corpus: *const tuple<i32, i32, tuple_1_3>) = serialize_with_domain_tuple_arbitrary_binop_structure_closure);
-rt::forward!(*mut IRObject as SerializeWithDomainTupleModuleGraphSpec<TupleFnMapImpl, TupleTuple<TupleCopyableAny>>: serialize_with_domain_tuple(ret: Self, domains: *const TupleFnMapImpl, corpus: *const TupleTuple<TupleCopyableAny>) = serialize_with_domain_tuple_copyable_any_tuple);
-rt::forward!(*mut IRObject as SerializeWithDomainTuple<TupleOneOfImpl<OneOfImplFlag>, TupleFlagVariant>: serialize_with_domain_tuple(ret: Self, domains: *const TupleOneOfImpl<OneOfImplFlag>, corpus: *const TupleFlagVariant) = serialize_with_domain_tuple_flag);
-rt::forward!(*mut IRObject as SerializeWithDomainTuple<TupleOneOfImpl<OneOfImplI8>, TupleI8Variant>: serialize_with_domain_tuple(ret: Self, domains: *const TupleOneOfImpl<OneOfImplI8>, corpus: *const TupleI8Variant) = serialize_with_domain_tuple_i8);
-rt::forward!(*mut IRObject as aggregate_of_impl::SerializeWithDomainTuple<TupleConstructorOfClosureOneOfImpl, TupleElementOfImplCorpusTypeVariantVariant>: serialize_with_domain_tuple(ret: Self, domains: *const TupleConstructorOfClosureOneOfImpl, corpus: *const TupleElementOfImplCorpusTypeVariantVariant) = serialize_with_domain_tuple_constructor_of_closure);
-rt::forward!(*mut IRObject as SerializeWithDomainTuple_2<SequenceContainerOfImplSourceModuleSpec, SequenceContainerOfImplSyntheticModuleKind, SequenceContainerOfImplDriverActionSpec, list<TupleU8ListU8, allocator<TupleU8ListU8>>, list<ElementOfImplCorpusType, allocator<usize>>, list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>>: serialize_with_domain_tuple(ret: Self, domains: *const tuple<SequenceContainerOfImplSourceModuleSpec, SequenceContainerOfImplSyntheticModuleKind, SequenceContainerOfImplDriverActionSpec>, corpus: *const TupleU8ListTupleU8) = serialize_with_domain_tuple_driver_action_spec);
-rt::forward!(*mut IRObject as aggregate_of_impl::SerializeWithDomainTuple<TupleSubTypeSequenceContainerOfImpl, TupleVariant>: serialize_with_domain_tuple(ret: Self, domains: *const TupleSubTypeSequenceContainerOfImpl, corpus: *const TupleVariant) = serialize_with_domain_tuple_sub_type);
-rt::forward!(*mut IRObject as aggregate_of_impl::SerializeWithDomainTuple<TupleSequenceContainerOfImpl<SequenceContainerOfImplConstructorOfClosureValType>, TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>>: serialize_with_domain_tuple(ret: Self, domains: *const TupleSequenceContainerOfImpl<SequenceContainerOfImplConstructorOfClosureValType>, corpus: *const TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>) = serialize_with_domain_tuple_val_type);
-rt::forward!(*mut IRObject as SerializeWithDomainTupleI32<VariantOfImplGenericKind, ElementOfImpl<SharedFlag>, ElementOfImpl<Nullability>, variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>, ElementOfImplCorpusType, ElementOfImplCorpusType>: serialize_with_domain_tuple(ret: Self, domains: *const TupleGenericKind, corpus: *const crate::lib::tuple::TupleElementOfImplCorpusTypeVariant) = serialize_with_domain_tuple_nullability);
-rt::forward!(*mut IRObject as SerializeWithDomainTupleI32<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32, VariantElementOfImplCorpusType, bool, variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>: serialize_with_domain_tuple(ret: Self, domains: *const tuple<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32>, corpus: *const TupleElementOfImplCorpusTypeVariantList) = serialize_with_domain_tuple_u32);
-rt::forward!(*mut IRObject as SerializeWithDomainTuple<TupleNumTypeVariant, TupleElementOfImplCorpusTypeVariant>: serialize_with_domain_tuple(ret: Self, domains: *const TupleNumTypeVariant, corpus: *const TupleElementOfImplCorpusTypeVariant) = serialize_with_domain_tuple_element_of_impl_corpus_type_variant);
-rt::forward!(*mut IRObject as SerializeWithDomainTuple_2<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<u8, allocator<u8>>>, ASTNode, CopyableAny, CopyableAny>: serialize_with_domain_tuple(ret: Self, domains: *const TuplePatternNodeU8, corpus: *const tuple<ASTNode, CopyableAny, CopyableAny>) = serialize_with_domain_tuple_u8_domain);
-rt::forward!(*mut IRObject as SerializeWithDomainTuple_2<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<u16, allocator<u16>>>, ASTNode, CopyableAny, CopyableAny>: serialize_with_domain_tuple(ret: Self, domains: *const TuplePatternNodeU16, corpus: *const tuple<ASTNode, CopyableAny, CopyableAny>) = serialize_with_domain_tuple_u16);
+rt::forward!(Ptr<IRObject> as SerializeWithDomainTuple<TupleValueDomain, TupleCopyableAny>: serialize_with_domain_tuple(ret: Self, domains: Ptr<TupleValueDomain>, corpus: Ptr<TupleCopyableAny>) = serialize_with_domain_tuple_value_tuple);
+rt::forward!(Ptr<IRObject> as aggregate_of_impl::SerializeWithDomainTuple<TupleSimd128Domain, TupleCopyableAnyCopyableAny>: serialize_with_domain_tuple(ret: Self, domains: Ptr<TupleSimd128Domain>, corpus: Ptr<TupleCopyableAnyCopyableAny>) = serialize_with_domain_tuple_simd128);
+rt::forward!(Ptr<IRObject> as SerializeWithDomainTupleI32<TupleAggregateOfImpl<AggregateOfImplI32ArbitraryImpl>, TupleArray<array<i32, 4>>>: serialize_with_domain_tuple(ret: Self, domains: Ptr<TupleAggregateOfImpl<AggregateOfImplI32ArbitraryImpl>>, corpus: Ptr<TupleArray<array<i32, 4>>>) = serialize_with_domain_tuple_i32_array);
+rt::forward!(Ptr<IRObject> as SerializeWithDomainTupleModuleGraphSpec<TupleAggregateOfImpl<AggregateOfImplDriverActionSpec>, TupleU8Tuple>: serialize_with_domain_tuple(ret: Self, domains: Ptr<TupleAggregateOfImpl<AggregateOfImplDriverActionSpec>>, corpus: Ptr<TupleU8Tuple>) = serialize_with_domain_tuple_module_graph_spec);
+rt::forward!(Ptr<IRObject> as SerializeWithDomainTupleModuleGraphSpec<TupleAggregateOfImpl<AggregateOfImplConstructorOfClosure>, TupleElementOfImplCorpusTypeTuple>: serialize_with_domain_tuple(ret: Self, domains: Ptr<TupleAggregateOfImpl<AggregateOfImplConstructorOfClosure>>, corpus: Ptr<TupleElementOfImplCorpusTypeTuple>) = serialize_with_domain_tuple_field_type_aggregate_of_impl);
+rt::forward!(Ptr<IRObject> as SerializeWithDomainTuple<TupleAggregateOfImpl<AggregateOfImpl_2>, TupleTuple<tuple_1_3>>: serialize_with_domain_tuple(ret: Self, domains: Ptr<TupleAggregateOfImpl<AggregateOfImpl_2>>, corpus: Ptr<TupleTuple<tuple_1_3>>) = serialize_with_domain_tuple_num_type_aggregate_of_impl);
+rt::forward!(Ptr<IRObject> as SerializeWithDomainTuple<TupleBoolArbitraryImpl, TupleBool>: serialize_with_domain_tuple(ret: Self, domains: Ptr<TupleBoolArbitraryImpl>, corpus: Ptr<TupleBool>) = serialize_with_domain_tuple_bool_tuple);
+rt::forward!(Ptr<IRObject> as SerializeWithDomainTuple<TupleF64ArbitraryImpl, TupleF64>: serialize_with_domain_tuple(ret: Self, domains: Ptr<TupleF64ArbitraryImpl>, corpus: Ptr<TupleF64>) = serialize_with_domain_tuple_f64);
+rt::forward!(Ptr<IRObject> as aggregate_of_impl::SerializeWithDomainTuple<TupleStringArbitraryImplValue, TupleStringBasicStringCopyableAny>: serialize_with_domain_tuple(ret: Self, domains: Ptr<TupleStringArbitraryImplValue>, corpus: Ptr<TupleStringBasicStringCopyableAny>) = serialize_with_domain_tuple_value);
+rt::forward!(Ptr<IRObject> as SerializeWithDomainTuple<TupleStringArbitraryImplString, TupleStringBasicStringI8>: serialize_with_domain_tuple(ret: Self, domains: Ptr<TupleStringArbitraryImplString>, corpus: Ptr<TupleStringBasicStringI8>) = serialize_with_domain_tuple_string_arbitrary_impl);
+rt::forward!(Ptr<IRObject> as aggregate_of_impl::SerializeWithDomainTuple<TupleU8ArbitraryImpl, TupleU8ElementOfImplCorpusType>: serialize_with_domain_tuple(ret: Self, domains: Ptr<TupleU8ArbitraryImpl>, corpus: Ptr<TupleU8ElementOfImplCorpusType>) = serialize_with_domain_tuple_edge_kind);
+rt::forward!(Ptr<IRObject> as SerializeWithDomainTupleI32<TupleU32ArbitraryImpl, tuple_1_4>: serialize_with_domain_tuple(ret: Self, domains: Ptr<TupleU32ArbitraryImpl>, corpus: Ptr<tuple_1_4>) = serialize_with_domain_tuple_u32);
+rt::forward!(Ptr<IRObject> as SerializeWithDomainTuple<TupleStringMap, TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>>: serialize_with_domain_tuple(ret: Self, domains: Ptr<TupleStringMap>, corpus: Ptr<TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>>) = serialize_with_domain_tuple_string_map);
+rt::forward!(Ptr<IRObject> as aggregate_of_impl::SerializeWithDomainTuple<TupleI32SetAssociativeContainerOfImpl, TupleListList<list<i32, allocator<i32>>>>: serialize_with_domain_tuple(ret: Self, domains: Ptr<TupleI32SetAssociativeContainerOfImpl>, corpus: Ptr<TupleListList<list<i32, allocator<i32>>>>) = serialize_with_domain_tuple_i32_set);
+rt::forward!(Ptr<IRObject> as aggregate_of_impl::SerializeWithDomainTuple<TupleElementOfImplArbitraryImpl<ElementOfImpl<DriverActionKind>, ArbitraryImpl<u8>>, TupleElementOfImplCorpusTypeU8>: serialize_with_domain_tuple(ret: Self, domains: Ptr<TupleElementOfImplArbitraryImpl<ElementOfImpl<DriverActionKind>, ArbitraryImpl<u8>>>, corpus: Ptr<TupleElementOfImplCorpusTypeU8>) = serialize_with_domain_tuple_u8);
+rt::forward!(Ptr<IRObject> as SerializeWithDomainTupleModuleGraphSpec<TupleValueTypeElementOfImpl, tuple_1_3>: serialize_with_domain_tuple(ret: Self, domains: Ptr<TupleValueTypeElementOfImpl>, corpus: Ptr<tuple_1_3>) = serialize_with_domain_tuple_value_type);
+rt::forward!(Ptr<IRObject> as aggregate_of_impl::SerializeWithDomainTuple<TupleWasmOpcodeElementOfImplFloat32, TupleElementOfImplCorpusTypeCopyableAny>: serialize_with_domain_tuple(ret: Self, domains: Ptr<TupleWasmOpcodeElementOfImplFloat32>, corpus: Ptr<TupleElementOfImplCorpusTypeCopyableAny>) = serialize_with_domain_tuple_float32);
+rt::forward!(Ptr<IRObject> as SerializeWithDomainTuple<TupleInRangeImpl<InRangeImpl<i8>>, TupleI8>: serialize_with_domain_tuple(ret: Self, domains: Ptr<TupleInRangeImpl<InRangeImpl<i8>>>, corpus: Ptr<TupleI8>) = serialize_with_domain_tuple_i8_tuple);
+rt::forward!(Ptr<IRObject> as SerializeWithDomainTuple<TupleInRangeImpl<InRangeImpl<i32>>, tuple_1_2>: serialize_with_domain_tuple(ret: Self, domains: Ptr<TupleInRangeImpl<InRangeImpl<i32>>>, corpus: Ptr<tuple_1_2>) = serialize_with_domain_tuple_i32_in_range_impl);
+rt::forward!(Ptr<IRObject> as SerializeWithDomainTupleModuleGraphSpec<TupleFnMapImpl, TupleTuple<TupleCopyableAny>>: serialize_with_domain_tuple(ret: Self, domains: Ptr<TupleFnMapImpl>, corpus: Ptr<TupleTuple<TupleCopyableAny>>) = serialize_with_domain_tuple_fn);
+rt::forward!(Ptr<IRObject> as SerializeWithDomainTuple<TupleOneOfImpl<OneOfImplFlag>, TupleFlagVariant>: serialize_with_domain_tuple(ret: Self, domains: Ptr<TupleOneOfImpl<OneOfImplFlag>>, corpus: Ptr<TupleFlagVariant>) = serialize_with_domain_tuple_flag);
+rt::forward!(Ptr<IRObject> as SerializeWithDomainTuple<TupleOneOfImpl<OneOfImplI8>, TupleI8Variant>: serialize_with_domain_tuple(ret: Self, domains: Ptr<TupleOneOfImpl<OneOfImplI8>>, corpus: Ptr<TupleI8Variant>) = serialize_with_domain_tuple_i8_one_of_impl);
+rt::forward!(Ptr<IRObject> as aggregate_of_impl::SerializeWithDomainTuple<TupleConstructorOfClosureOneOfImpl, TupleElementOfImplCorpusTypeVariantVariant>: serialize_with_domain_tuple(ret: Self, domains: Ptr<TupleConstructorOfClosureOneOfImpl>, corpus: Ptr<TupleElementOfImplCorpusTypeVariantVariant>) = serialize_with_domain_tuple_bool_arbitrary_impl);
+rt::forward!(Ptr<IRObject> as SerializeWithDomainTuple<TupleVector<SequenceContainerOfImplValue>, TupleList<list<CopyableAny, allocator<CopyableAny>>>>: serialize_with_domain_tuple(ret: Self, domains: Ptr<TupleVector<SequenceContainerOfImplValue>>, corpus: Ptr<TupleList<list<CopyableAny, allocator<CopyableAny>>>>) = serialize_with_domain_tuple_value_sequence_container_of_impl);
+rt::forward!(Ptr<IRObject> as SerializeWithDomainTupleModuleGraphSpec<TupleVector<SequenceContainerOfImplFieldType>, TupleList<list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>>>: serialize_with_domain_tuple(ret: Self, domains: Ptr<TupleVector<SequenceContainerOfImplFieldType>>, corpus: Ptr<TupleList<list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>>>) = serialize_with_domain_tuple_field_type_vector);
+rt::forward!(Ptr<IRObject> as SerializeWithDomainTupleModuleGraphSpec<TupleVector<SequenceContainerOfImplModule>, TupleList<list<CopyableAny, allocator<CopyableAny>>>>: serialize_with_domain_tuple(ret: Self, domains: Ptr<TupleVector<SequenceContainerOfImplModule>>, corpus: Ptr<TupleList<list<CopyableAny, allocator<CopyableAny>>>>) = serialize_with_domain_tuple_module);
+rt::forward!(Ptr<IRObject> as SerializeWithDomainTupleModuleGraphSpec<TupleVector<SequenceContainerOfImplRecursionGroup>, TupleList<list<VariantVariant, allocator<VariantVariant>>>>: serialize_with_domain_tuple(ret: Self, domains: Ptr<TupleVector<SequenceContainerOfImplRecursionGroup>>, corpus: Ptr<TupleList<list<VariantVariant, allocator<VariantVariant>>>>) = serialize_with_domain_tuple_recursion_group);
+rt::forward!(Ptr<IRObject> as aggregate_of_impl::SerializeWithDomainTuple<TupleSubTypeSequenceContainerOfImpl, TupleVariant>: serialize_with_domain_tuple(ret: Self, domains: Ptr<TupleSubTypeSequenceContainerOfImpl>, corpus: Ptr<TupleVariant>) = serialize_with_domain_tuple_bool_element_of_impl);
+rt::forward!(Ptr<IRObject> as aggregate_of_impl::SerializeWithDomainTuple<TupleSequenceContainerOfImpl<SequenceContainerOfImplConstructorOfClosureValType>, TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>>: serialize_with_domain_tuple(ret: Self, domains: Ptr<TupleSequenceContainerOfImpl<SequenceContainerOfImplConstructorOfClosureValType>>, corpus: Ptr<TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>>) = serialize_with_domain_tuple_val_type);
+rt::forward!(Ptr<IRObject> as SerializeWithDomainTuple<TupleNumTypeVariant, TupleElementOfImplCorpusTypeVariant>: serialize_with_domain_tuple(ret: Self, domains: Ptr<TupleNumTypeVariant>, corpus: Ptr<TupleElementOfImplCorpusTypeVariant>) = serialize_with_domain_tuple_num_type_variant);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeWithDomainTupleClosure<T, U> {
-    pub subs: *mut vector<IRObject, allocator<IRObject>>,
-    pub domains: *const T,
-    pub corpus: *const U,
+    pub subs: Ptr<vector<IRObject, allocator<IRObject>>>,
+    pub domains: Ptr<T>,
+    pub corpus: Ptr<U>,
 }
 
-impl<T: Copy, U: Copy> SerializeWithDomainTupleClosure<T, U> {
+impl SerializeWithDomainTupleClosure<TupleValueDomain, TupleCopyableAny> {
     #[inline]
-    pub unsafe fn call_with_arg<Domain0: Copy, V: Copy>(this: *const Self, i: integral_constant<usize>)
-    where
-        Domain0: container_of_impl::SerializeCorpus<V>,
-        *const T: aggregate_of_impl::Get<Domain0>,
-        *const U: GetOperation<*const V, V>,
-    {
-        {
-            rt::temp!(t, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                <Domain0 as container_of_impl::SerializeCorpus<V>>::serialize_corpus(
-                    t.p(),
-                    <*const T as aggregate_of_impl::Get<Domain0>>::get((*this).domains),
-                    <*const U as GetOperation<*const V, V>>::get((*this).corpus),
-                );
-                t.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_with_arg_usize<Domain0: Copy, V: Copy, W: Copy>(this: *const Self, i: integral_constant<usize>)
-    where
-        IRObject: New<V>,
-        *const T: aggregate_of_impl::Get<Domain0>,
-        *const U: GetOperation<*const V, V>,
-    {
-        {
-            rt::temp!(t, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                DomainBase::<Domain0, V, V, W, W>::serialize_corpus(
-                    t.p(),
-                    <*const T as aggregate_of_impl::Get<Domain0>>::get((*this).domains)
-                        as *const DomainBase<Domain0, V, V, W, W>,
-                    *<*const U as GetOperation<*const V, V>>::get((*this).corpus),
-                );
-                t.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_with_arg_usize_2<Domain0: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy>(
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) where
-        ContainerOfImplBase<V, W, X, Y, Z, T2>: SerializeCorpus<Y>,
-        *const T: aggregate_of_impl::Get<Domain0>,
-        *const U: GetOperation<*const Y, Y>,
-    {
-        {
-            rt::temp!(t, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                <ContainerOfImplBase<V, W, X, Y, Z, T2> as SerializeCorpus<Y>>::serialize_corpus(
-                    t.p(),
-                    <*const T as aggregate_of_impl::Get<Domain0>>::get((*this).domains)
-                        as *const ContainerOfImplBase<V, W, X, Y, Z, T2>,
-                    <*const U as GetOperation<*const Y, Y>>::get((*this).corpus),
-                );
-                t.live()
-            });
-        }
+    pub unsafe fn call_with_arg_value(&self, i: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_value_tuple(self.domains).serialize_corpus_2(t.p(), get_copy_copyable_any_tuple(self.corpus));
+            t.live()
+        });
     }
 }
 
 impl SerializeWithDomainTupleClosureSimd128Domain {
     #[inline]
     pub unsafe fn call_with_4_args(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
         i_4: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            rt::temp!(t_3, IRObject);
-            rt::temp!(t_4, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                Domain::serialize_corpus::<ReversibleMapImplArbitrarySimdClosure>(
-                    t.p(),
-                    get_copy_0_3((*this).domains),
-                    get_copy_0_3((*this).corpus),
-                );
-                t.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                Domain::serialize_corpus::<ReversibleMapImplArbitrarySimdClosure>(
-                    t_2.p(),
-                    get_copy_1_3((*this).domains),
-                    get_copy_1_3((*this).corpus),
-                );
-                t_2.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                Domain::serialize_corpus::<ReversibleMapImplArbitrarySimdClosure>(
-                    t_3.p(),
-                    get_copy_2_tuple((*this).domains),
-                    get_copy_2_tuple((*this).corpus),
-                );
-                t_3.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                Domain::serialize_corpus::<ReversibleMapImplArbitrarySimdClosure>(
-                    t_4.p(),
-                    get_copy_3_2((*this).domains),
-                    get_copy_3_2((*this).corpus),
-                );
-                t_4.live()
-            });
-        }
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_0_2(self.domains)
+                .serialize_corpus::<ReversibleMapImplArbitrarySimdClosure>(t.p(), get_copy_0_2(self.corpus));
+            t.live()
+        });
+        rt::temp!(t_2, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_1_2(self.domains)
+                .serialize_corpus::<ReversibleMapImplArbitrarySimdClosure>(t_2.p(), get_copy_1_2(self.corpus));
+            t_2.live()
+        });
+        rt::temp!(t_3, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_2_tuple(self.domains)
+                .serialize_corpus::<ReversibleMapImplArbitrarySimdClosure>(t_3.p(), get_copy_2_tuple(self.corpus));
+            t_3.live()
+        });
+        rt::temp!(t_4, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_3_2(self.domains)
+                .serialize_corpus::<ReversibleMapImplArbitrarySimdClosure>(t_4.p(), get_copy_3_2(self.corpus));
+            t_4.live()
+        });
     }
 }
 
 impl SerializeWithDomainTupleClosureSimd128 {
     #[inline]
     pub unsafe fn call_with_3_args(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            rt::temp!(t_3, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                Domain::serialize_corpus::<ReversibleMapImplArbitrarySimdClosure>(
-                    t.p(),
-                    get_copy_0_tuple((*this).domains),
-                    get_copy_0_tuple((*this).corpus),
-                );
-                t.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                Domain::serialize_corpus::<ReversibleMapImplArbitrarySimdClosure>(
-                    t_2.p(),
-                    get_copy_1_tuple((*this).domains),
-                    get_copy_1_tuple((*this).corpus),
-                );
-                t_2.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                Domain::serialize_corpus::<ReversibleMapImplArbitrarySimdClosure>(
-                    t_3.p(),
-                    get_copy_2_2((*this).domains),
-                    get_copy_2_2((*this).corpus),
-                );
-                t_3.live()
-            });
-        }
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_0_tuple(self.domains)
+                .serialize_corpus::<ReversibleMapImplArbitrarySimdClosure>(t.p(), get_copy_0_tuple(self.corpus));
+            t.live()
+        });
+        rt::temp!(t_2, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_1_tuple(self.domains)
+                .serialize_corpus::<ReversibleMapImplArbitrarySimdClosure>(t_2.p(), get_copy_1_tuple(self.corpus));
+            t_2.live()
+        });
+        rt::temp!(t_3, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_2_2(self.domains)
+                .serialize_corpus::<ReversibleMapImplArbitrarySimdClosure>(t_3.p(), get_copy_2_2(self.corpus));
+            t_3.live()
+        });
     }
 }
 
 impl SerializeWithDomainTupleClosure<TupleSimd128Domain, TupleCopyableAnyCopyableAny> {
     #[inline]
-    pub unsafe fn call_with_2_args(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) {
-        {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                Domain::serialize_corpus::<ReversibleMapImplArbitrarySimdClosure>(
-                    t.p(),
-                    get_copy_simd128_0((*this).domains),
-                    get_copy_copyable_any_copyable_any_0((*this).corpus),
-                );
-                t.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                Domain::serialize_corpus::<ReversibleMapImplArbitrarySimdClosure>(
-                    t_2.p(),
-                    get_copy_simd128_1((*this).domains),
-                    get_copy_copyable_any_copyable_any_1((*this).corpus),
-                );
-                t_2.live()
-            });
-        }
+    pub unsafe fn call_with_2_args(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_simd128_0(self.domains).serialize_corpus::<ReversibleMapImplArbitrarySimdClosure>(
+                t.p(),
+                get_copy_copyable_any_copyable_any_0(self.corpus),
+            );
+            t.live()
+        });
+        rt::temp!(t_2, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_simd128_1(self.domains).serialize_corpus::<ReversibleMapImplArbitrarySimdClosure>(
+                t_2.p(),
+                get_copy_copyable_any_copyable_any_1(self.corpus),
+            );
+            t_2.live()
+        });
     }
 }
 
 impl SerializeWithDomainTupleClosureI32ArbitraryImpl {
     #[inline]
-    pub unsafe fn call_with_arg_i32(this: *const Self, i: integral_constant<usize>) {
-        {
-            rt::temp!(t, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                AggregateOfImplI32ArbitraryImpl::serialize_corpus_2(
-                    t.p(),
-                    get_copy_aggregate_of_impl((*this).domains),
-                    get_copy_array((*this).corpus),
-                );
-                t.live()
-            });
-        }
+    pub unsafe fn call_with_arg_i32(&self, i: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_aggregate_of_impl(self.domains).serialize_corpus_2(t.p(), get_copy_array(self.corpus));
+            t.live()
+        });
     }
 }
 
 impl SerializeWithDomainTupleClosure<TupleSimd128AggregateOfImpl, TupleCopyableAnyTupleCopyableAny> {
     #[inline]
     pub unsafe fn call_with_4_args(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
         i_4: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            rt::temp!(t_3, IRObject);
-            rt::temp!(t_4, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                AggregateOfImplSimd128DomainSimd128Domain::serialize_corpus(
-                    t.p(),
-                    get_copy_0_4((*this).domains),
-                    get_copy_0_4((*this).corpus),
-                );
-                t.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                Domain::serialize_corpus_2(t_2.p(), get_copy_1_4((*this).domains), get_copy_1_4((*this).corpus));
-                t_2.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                DomainBaseI32InRangeImpl::serialize_corpus(
-                    t_3.p(),
-                    get_copy_2::<2, _, _, _, _, InRangeImpl<i32>, 96>((*this).domains)
-                        as *const DomainBaseI32InRangeImpl,
-                    *get_copy_2::<2, _, _, _, _, i32, 80>((*this).corpus),
-                );
-                t_3.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                DomainBaseBoolArbitraryImpl::serialize_corpus(
-                    t_4.p(),
-                    get_copy_2::<3, _, _, _, _, ArbitraryImplBool, 232>((*this).domains)
-                        as *const DomainBaseBoolArbitraryImpl,
-                    *get_copy_2::<3, _, _, _, _, bool, 84>((*this).corpus),
-                );
-                t_4.live()
-            });
-        }
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_0_3(self.domains).serialize_corpus(t.p(), get_copy_0_3(self.corpus));
+            t.live()
+        });
+        rt::temp!(t_2, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_1_3(self.domains).serialize_corpus_2(t_2.p(), get_copy_1_3(self.corpus));
+            t_2.live()
+        });
+        rt::temp!(t_3, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_2::<2, _, _, _, _, InRangeImpl<i32>, 96>(self.domains)
+                .serialize_corpus(t_3.p(), *get_copy_2::<2, _, _, _, _, i32, 80>(self.corpus));
+            t_3.live()
+        });
+        rt::temp!(t_4, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_2::<3, _, _, _, _, ArbitraryImplBool, 232>(self.domains)
+                .serialize_corpus(t_4.p(), *get_copy_2::<3, _, _, _, _, bool, 84>(self.corpus));
+            t_4.live()
+        });
+    }
+}
+
+impl SerializeWithDomainTupleClosure<TupleAggregateOfImpl<AggregateOfImplDriverActionSpec>, TupleU8Tuple> {
+    #[inline]
+    pub unsafe fn call_with_arg_module_graph_spec(&self, i: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_aggregate_of_impl(self.domains).serialize_corpus(t.p(), get_copy_tuple_list(self.corpus));
+            t.live()
+        });
+    }
+}
+
+impl
+    SerializeWithDomainTupleClosure<
+        TupleAggregateOfImpl<AggregateOfImplConstructorOfClosure>,
+        TupleElementOfImplCorpusTypeTuple,
+    >
+{
+    #[inline]
+    pub unsafe fn call_with_arg_field_type(&self, i: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_aggregate_of_impl(self.domains).serialize_corpus(t.p(), get_copy_tuple_variant(self.corpus));
+            t.live()
+        });
+    }
+}
+
+impl SerializeWithDomainTupleClosure<TupleAggregateOfImpl<AggregateOfImpl_2>, TupleTuple<tuple_1_3>> {
+    #[inline]
+    pub unsafe fn call_with_arg_num_type_aggregate_of_impl(&self, i: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_aggregate_of_impl(self.domains).serialize_corpus(t.p(), get_copy_tuple_tuple(self.corpus));
+            t.live()
+        });
+    }
+}
+
+impl<T: Copy, U: Copy> SerializeWithDomainTupleClosure<T, U> {
+    #[inline]
+    pub unsafe fn call_with_arg_usize<Domain0: Copy, V: Copy, W: Copy>(&self, i: integral_constant<usize>)
+    where
+        Ptr<T>: Get<Domain0>,
+        IRObject: serialization::New<V>,
+        Ptr<U>: fast_hash::Get<V, V>,
+    {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            <Ptr<T> as Get<Domain0>>::get(self.domains)
+                .cast::<DomainBase<Domain0, V, V, W, W>>()
+                .serialize_corpus(t.p(), *<Ptr<U> as fast_hash::Get<V, V>>::get(self.corpus));
+            t.live()
+        });
+    }
+
+    #[inline]
+    pub unsafe fn call_with_arg<Domain0: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy>(
+        &self,
+        i: integral_constant<usize>,
+    ) where
+        Ptr<T>: GetI32<Domain0>,
+        ContainerOfImplBase<V, W, X, Y, Z, T2>: SerializeCorpus<Y>,
+        Ptr<U>: fast_hash::Get<Y, Y>,
+    {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            <ContainerOfImplBase<V, W, X, Y, Z, T2> as SerializeCorpus<Y>>::serialize_corpus(
+                &<Ptr<T> as GetI32<Domain0>>::get(self.domains).cast::<ContainerOfImplBase<V, W, X, Y, Z, T2>>(),
+                t.p(),
+                <Ptr<U> as fast_hash::Get<Y, Y>>::get(self.corpus),
+            );
+            t.live()
+        });
+    }
+}
+
+impl SerializeWithDomainTupleClosure<TupleF64ArbitraryImpl, TupleF64> {
+    #[inline]
+    pub unsafe fn call_with_arg_f64(&self, i: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_f64_arbitrary_impl(self.domains).serialize_corpus(t.p(), *get_copy_f64_tuple(self.corpus));
+            t.live()
+        });
     }
 }
 
 impl SerializeWithDomainTupleClosure<TupleStringArbitraryImplValue, TupleStringBasicStringCopyableAny> {
     #[inline]
-    pub unsafe fn call_with_2_args(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) {
-        {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                ContainerOfImplBaseI8CharTraits::serialize_corpus(
-                    t.p(),
-                    get_copy_value_0((*this).domains) as *const ContainerOfImplBaseI8CharTraits,
-                    get_copy_copyable_any_string_0((*this).corpus),
-                );
-                t.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                Domain::serialize_corpus_2(
-                    t_2.p(),
-                    get_copy_value_1((*this).domains),
-                    get_copy_copyable_any_string_1((*this).corpus),
-                );
-                t_2.live()
-            });
-        }
+    pub unsafe fn call_with_2_args(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            ContainerOfImplBaseI8CharTraits::serialize_corpus(
+                &*get_copy_value_0(self.domains),
+                t.p(),
+                get_copy_copyable_any_string_0(self.corpus),
+            );
+            t.live()
+        });
+        rt::temp!(t_2, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_value_1(self.domains).serialize_corpus_2(t_2.p(), get_copy_copyable_any_string_1(self.corpus));
+            t_2.live()
+        });
     }
 }
 
 impl SerializeWithDomainTupleClosure<TupleU8ArbitraryImpl, TupleU8ElementOfImplCorpusType> {
     #[inline]
-    pub unsafe fn call_with_2_args(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) {
-        {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                DomainBaseU8ArbitraryImpl::serialize_corpus(
-                    t.p(),
-                    get_copy_edge_kind_0((*this).domains) as *const DomainBaseU8ArbitraryImpl,
-                    *get_copy_element_of_impl_corpus_type_0_u8((*this).corpus),
-                );
-                t.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImpl::serialize_corpus(
-                    t_2.p(),
-                    get_copy_edge_kind_1((*this).domains),
-                    *get_copy_element_of_impl_corpus_type_1_u8((*this).corpus),
-                );
-                t_2.live()
-            });
-        }
+    pub unsafe fn call_with_2_args(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_edge_kind_0(self.domains)
+                .serialize_corpus(t.p(), *get_copy_element_of_impl_corpus_type_0_u8(self.corpus));
+            t.live()
+        });
+        rt::temp!(t_2, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_edge_kind_1(self.domains)
+                .serialize_corpus(t_2.p(), *get_copy_element_of_impl_corpus_type_1_u8(self.corpus));
+            t_2.live()
+        });
     }
 }
 
-impl SerializeWithDomainTupleClosureI32InRangeImpl {
+impl<T: Copy, U: Copy> SerializeWithDomainTupleClosure<T, TupleListList<list<U, allocator<U>>>> {
     #[inline]
-    pub unsafe fn call_with_2_args(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) {
-        {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                ContainerOfImplBaseI32Allocator::serialize_corpus_i32(
-                    t.p(),
-                    get_copy_i32_set_0((*this).domains) as *const ContainerOfImplBaseI32Allocator,
-                    get_copy_list_0((*this).corpus),
-                );
-                t.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                ContainerOfImplBaseI32Allocator::serialize_corpus_i32(
-                    t_2.p(),
-                    get_copy_i32_set_1((*this).domains) as *const ContainerOfImplBaseI32Allocator,
-                    get_copy_list_1((*this).corpus),
-                );
-                t_2.live()
-            });
-        }
+    pub unsafe fn call_with_2_args<Domain0: Copy, V: Copy, W: Copy>(
+        &self,
+        i: integral_constant<usize>,
+        i_2: integral_constant<usize>,
+    ) where
+        Ptr<T>: GetString<Domain0, 0, Domain0, Domain0> + GetString<Domain0, 1, Domain0, Domain0>,
+        ContainerOfImplBase<Domain0, V, W, list<U, allocator<U>>>: SerializeCorpus<list<U, allocator<U>>>,
+    {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            <ContainerOfImplBase<Domain0, V, W, list<U, allocator<U>>> as SerializeCorpus<list<U, allocator<U>>>>::serialize_corpus(&<Ptr<T> as GetString<Domain0, 0, Domain0, Domain0>>::get(self.domains).cast::<ContainerOfImplBase<Domain0, V, W, list<U, allocator<U>>>>(), t.p(), get_copy_list_0(self.corpus));
+            t.live()
+        });
+        rt::temp!(t_2, IRObject);
+        self.subs.push_back_move_2({
+            <ContainerOfImplBase<Domain0, V, W, list<U, allocator<U>>> as SerializeCorpus<list<U, allocator<U>>>>::serialize_corpus(&<Ptr<T> as GetString<Domain0, 1, Domain0, Domain0>>::get(self.domains).cast::<ContainerOfImplBase<Domain0, V, W, list<U, allocator<U>>>>(), t_2.p(), get_copy_list_1(self.corpus));
+            t_2.live()
+        });
     }
 }
 
 impl SerializeWithDomainTupleClosureU8 {
     #[inline]
-    pub unsafe fn call_with_2_args(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) {
-        {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImpl::serialize_corpus(
-                    t.p(),
-                    get_copy_arbitrary_impl_0((*this).domains),
-                    *get_copy_u8_0((*this).corpus),
-                );
-                t.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                DomainBaseU8ArbitraryImpl::serialize_corpus(
-                    t_2.p(),
-                    get_copy_arbitrary_impl_1((*this).domains) as *const DomainBaseU8ArbitraryImpl,
-                    *get_copy_u8_1((*this).corpus),
-                );
-                t_2.live()
-            });
-        }
+    pub unsafe fn call_with_2_args(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_arbitrary_impl_0(self.domains).serialize_corpus(t.p(), *get_copy_u8_0(self.corpus));
+            t.live()
+        });
+        rt::temp!(t_2, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_arbitrary_impl_1(self.domains).serialize_corpus(t_2.p(), *get_copy_u8_1(self.corpus));
+            t_2.live()
+        });
     }
 }
 
 impl SerializeWithDomainTupleClosureThenSettleKind {
     #[inline]
     pub unsafe fn call_with_3_args(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            rt::temp!(t_3, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImpl::serialize_corpus(
-                    t.p(),
-                    get_copy_0_tuple_2((*this).domains),
-                    *get_copy_0_tuple((*this).corpus),
-                );
-                t.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImpl::serialize_corpus(
-                    t_2.p(),
-                    get_copy_1_tuple_2((*this).domains),
-                    *get_copy_1_tuple((*this).corpus),
-                );
-                t_2.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                DomainBaseU8ArbitraryImpl::serialize_corpus(
-                    t_3.p(),
-                    get_copy_2_3::<_, _, _, 160>((*this).domains) as *const DomainBaseU8ArbitraryImpl,
-                    *get_copy_2_2((*this).corpus),
-                );
-                t_3.live()
-            });
-        }
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_0_tuple_2(self.domains).serialize_corpus(t.p(), *get_copy_0_tuple(self.corpus));
+            t.live()
+        });
+        rt::temp!(t_2, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_1_tuple_2(self.domains).serialize_corpus(t_2.p(), *get_copy_1_tuple(self.corpus));
+            t_2.live()
+        });
+        rt::temp!(t_3, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_2_3::<_, _, _, 160>(self.domains).serialize_corpus(t_3.p(), *get_copy_2_2(self.corpus));
+            t_3.live()
+        });
     }
 }
 
 impl SerializeWithDomainTupleClosureU8ArbitraryImpl {
     #[inline]
     pub unsafe fn call_with_4_args(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
         i_4: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            rt::temp!(t_3, IRObject);
-            rt::temp!(t_4, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImpl::serialize_corpus(t.p(), get_copy_0_4((*this).domains), *get_copy_0_3((*this).corpus));
-                t.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImpl::serialize_corpus(t_2.p(), get_copy_1_4((*this).domains), *get_copy_1_3((*this).corpus));
-                t_2.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImpl::serialize_corpus(
-                    t_3.p(),
-                    get_copy_2::<2, _, _, _, _, ElementOfImpl<OpKind>, 160>((*this).domains),
-                    *get_copy_2_tuple((*this).corpus),
-                );
-                t_3.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                DomainBaseU8ArbitraryImpl::serialize_corpus(
-                    t_4.p(),
-                    get_copy_2::<3, _, _, _, _, ArbitraryImpl<u8>, 240>((*this).domains)
-                        as *const DomainBaseU8ArbitraryImpl,
-                    *get_copy_3_2((*this).corpus),
-                );
-                t_4.live()
-            });
-        }
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_0_3(self.domains).serialize_corpus(t.p(), *get_copy_0_2(self.corpus));
+            t.live()
+        });
+        rt::temp!(t_2, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_1_3(self.domains).serialize_corpus(t_2.p(), *get_copy_1_2(self.corpus));
+            t_2.live()
+        });
+        rt::temp!(t_3, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_2::<2, _, _, _, _, ElementOfImpl<OpKind>, 160>(self.domains)
+                .serialize_corpus(t_3.p(), *get_copy_2_tuple(self.corpus));
+            t_3.live()
+        });
+        rt::temp!(t_4, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_2::<3, _, _, _, _, ArbitraryImpl<u8>, 240>(self.domains)
+                .serialize_corpus(t_4.p(), *get_copy_3_2(self.corpus));
+            t_4.live()
+        });
     }
 }
 
-impl SerializeWithDomainTupleClosure<TupleValueTypeElementOfImpl, tuple_1_4> {
+impl SerializeWithDomainTupleClosure<TupleValueTypeElementOfImpl, tuple_1_3> {
     #[inline]
-    pub unsafe fn call_with_arg_value_type(this: *const Self, i: integral_constant<usize>) {
-        {
-            rt::temp!(t, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImpl::serialize_corpus(
-                    t.p(),
-                    get_copy_value_type((*this).domains),
-                    *get_copy_tuple_5((*this).corpus),
-                );
-                t.live()
-            });
-        }
+    pub unsafe fn call_with_arg_value_type(&self, i: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_value_type(self.domains).serialize_corpus(t.p(), *get_copy_tuple_5(self.corpus));
+            t.live()
+        });
     }
 }
 
 impl SerializeWithDomainTupleClosureWasmOpcode {
     #[inline]
     pub unsafe fn call_with_3_args(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            rt::temp!(t_3, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImplWasmOpcode::serialize_corpus(
-                    t.p(),
-                    get_copy_0_tuple_2((*this).domains),
-                    *get_copy_0_tuple((*this).corpus),
-                );
-                t.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                Domain::serialize_corpus::<ReversibleMapImplArbitraryFloat32Closure>(
-                    t_2.p(),
-                    get_copy_1_tuple_2((*this).domains),
-                    get_copy_1_tuple((*this).corpus),
-                );
-                t_2.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                Domain::serialize_corpus::<ReversibleMapImplArbitraryFloat32Closure>(
-                    t_3.p(),
-                    get_copy_2_3::<_, _, _, 88>((*this).domains),
-                    get_copy_2_2((*this).corpus),
-                );
-                t_3.live()
-            });
-        }
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_0_tuple_2(self.domains).serialize_corpus(t.p(), *get_copy_0_tuple(self.corpus));
+            t.live()
+        });
+        rt::temp!(t_2, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_1_tuple_2(self.domains)
+                .serialize_corpus::<ReversibleMapImplArbitraryFloat32Closure>(t_2.p(), get_copy_1_tuple(self.corpus));
+            t_2.live()
+        });
+        rt::temp!(t_3, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_2_3::<_, _, _, 88>(self.domains)
+                .serialize_corpus::<ReversibleMapImplArbitraryFloat32Closure>(t_3.p(), get_copy_2_2(self.corpus));
+            t_3.live()
+        });
     }
 }
 
 impl SerializeWithDomainTupleClosure<TupleWasmOpcodeElementOfImplFloat32, TupleElementOfImplCorpusTypeCopyableAny> {
     #[inline]
-    pub unsafe fn call_with_2_args(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) {
-        {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImplWasmOpcode::serialize_corpus(
-                    t.p(),
-                    get_copy_float32_domain_0((*this).domains),
-                    *get_copy_copyable_any_element_of_impl_corpus_type_0((*this).corpus),
-                );
-                t.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                Domain::serialize_corpus::<ReversibleMapImplArbitraryFloat32Closure>(
-                    t_2.p(),
-                    get_copy_float32_domain_1((*this).domains),
-                    get_copy_copyable_any_element_of_impl_corpus_type_1((*this).corpus),
-                );
-                t_2.live()
-            });
-        }
+    pub unsafe fn call_with_2_args(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_float32_domain_0(self.domains)
+                .serialize_corpus(t.p(), *get_copy_copyable_any_element_of_impl_corpus_type_0(self.corpus));
+            t.live()
+        });
+        rt::temp!(t_2, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_float32_domain_1(self.domains).serialize_corpus::<ReversibleMapImplArbitraryFloat32Closure>(
+                t_2.p(),
+                get_copy_copyable_any_element_of_impl_corpus_type_1(self.corpus),
+            );
+            t_2.live()
+        });
     }
 }
 
@@ -4695,104 +4219,68 @@ impl
 {
     #[inline]
     pub unsafe fn call_with_4_args(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
         i_4: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            rt::temp!(t_3, IRObject);
-            rt::temp!(t_4, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImplWasmOpcode::serialize_corpus(
-                    t.p(),
-                    get_copy_0_4((*this).domains),
-                    *get_copy_0_3((*this).corpus),
-                );
-                t.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                AggregateOfImplSimd128DomainSimd128::serialize_corpus(
-                    t_2.p(),
-                    get_copy_1_4((*this).domains),
-                    get_copy_1_3((*this).corpus),
-                );
-                t_2.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                DomainBaseI32InRangeImpl::serialize_corpus(
-                    t_3.p(),
-                    get_copy_2::<2, _, _, _, _, InRangeImpl<i32>, 160>((*this).domains)
-                        as *const DomainBaseI32InRangeImpl,
-                    *get_copy_2_tuple((*this).corpus),
-                );
-                t_3.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                DomainBaseBoolArbitraryImpl::serialize_corpus(
-                    t_4.p(),
-                    get_copy_2::<3, _, _, _, _, ArbitraryImplBool, 296>((*this).domains)
-                        as *const DomainBaseBoolArbitraryImpl,
-                    *get_copy_3_2((*this).corpus),
-                );
-                t_4.live()
-            });
-        }
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_0_3(self.domains).serialize_corpus(t.p(), *get_copy_0_2(self.corpus));
+            t.live()
+        });
+        rt::temp!(t_2, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_1_3(self.domains).serialize_corpus(t_2.p(), get_copy_1_2(self.corpus));
+            t_2.live()
+        });
+        rt::temp!(t_3, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_2::<2, _, _, _, _, InRangeImpl<i32>, 160>(self.domains)
+                .serialize_corpus(t_3.p(), *get_copy_2_tuple(self.corpus));
+            t_3.live()
+        });
+        rt::temp!(t_4, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_2::<3, _, _, _, _, ArbitraryImplBool, 296>(self.domains)
+                .serialize_corpus(t_4.p(), *get_copy_3_2(self.corpus));
+            t_4.live()
+        });
     }
 }
 
 impl SerializeWithDomainTupleClosureFuzzBinopOp {
     #[inline]
     pub unsafe fn call_with_4_args(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
         i_4: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            rt::temp!(t_3, IRObject);
-            rt::temp!(t_4, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImplWasmOpcode::serialize_corpus(
-                    t.p(),
-                    get_copy_0_4((*this).domains),
-                    *get_copy_0_3((*this).corpus),
-                );
-                t.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImplWasmOpcode::serialize_corpus(
-                    t_2.p(),
-                    get_copy_1_4((*this).domains),
-                    *get_copy_1_3((*this).corpus),
-                );
-                t_2.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                Domain::serialize_corpus::<ReversibleMapImplArbitrarySimdClosure>(
-                    t_3.p(),
-                    get_copy_2::<2, _, _, _, _, Domain<Simd128>, 160>((*this).domains),
-                    get_copy_2_tuple((*this).corpus),
-                );
-                t_3.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                FilterImpl::serialize_corpus(
-                    t_4.p(),
-                    get_copy_2::<3, _, _, _, _, FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>, 168>(
-                        (*this).domains,
-                    ),
-                    get_copy_3_2((*this).corpus),
-                );
-                t_4.live()
-            });
-        }
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_0_3(self.domains).serialize_corpus(t.p(), *get_copy_0_2(self.corpus));
+            t.live()
+        });
+        rt::temp!(t_2, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_1_3(self.domains).serialize_corpus(t_2.p(), *get_copy_1_2(self.corpus));
+            t_2.live()
+        });
+        rt::temp!(t_3, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_2::<2, _, _, _, _, Domain<Simd128>, 160>(self.domains)
+                .serialize_corpus::<ReversibleMapImplArbitrarySimdClosure>(t_3.p(), get_copy_2_tuple(self.corpus));
+            t_3.live()
+        });
+        rt::temp!(t_4, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_2::<3, _, _, _, _, FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>, 168>(self.domains)
+                .serialize_corpus(t_4.p(), get_copy_3_2(self.corpus));
+            t_4.live()
+        });
     }
 }
 
@@ -4804,7 +4292,7 @@ impl
 {
     #[inline]
     pub unsafe fn call_with_12_args(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
@@ -4818,120 +4306,81 @@ impl
         i_11: integral_constant<usize>,
         i_12: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            rt::temp!(t_3, IRObject);
-            rt::temp!(t_4, IRObject);
-            rt::temp!(t_5, IRObject);
-            rt::temp!(t_6, IRObject);
-            rt::temp!(t_7, IRObject);
-            rt::temp!(t_8, IRObject);
-            rt::temp!(t_9, IRObject);
-            rt::temp!(t_10, IRObject);
-            rt::temp!(t_11, IRObject);
-            rt::temp!(t_12, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImplWasmOpcode::serialize_corpus(
-                    t.p(),
-                    get_copy_0_9((*this).domains),
-                    *get_copy_0_9((*this).corpus),
-                );
-                t.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImplWasmOpcode::serialize_corpus(
-                    t_2.p(),
-                    get_copy_1_9((*this).domains),
-                    *get_copy_1_9((*this).corpus),
-                );
-                t_2.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImplWasmOpcode::serialize_corpus(
-                    t_3.p(),
-                    get_copy_3::<2, _, _, _, _, _, ElementOfImplWasmOpcode, 160>((*this).domains),
-                    *get_copy_3::<2, _, _, _, _, _, ElementOfImplCorpusType, 16>((*this).corpus),
-                );
-                t_3.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                AggregateOfImplSimd128DomainSimd128Domain::serialize_corpus(
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_0_8(self.domains).serialize_corpus(t.p(), *get_copy_0_8(self.corpus));
+            t.live()
+        });
+        rt::temp!(t_2, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_1_8(self.domains).serialize_corpus(t_2.p(), *get_copy_1_8(self.corpus));
+            t_2.live()
+        });
+        rt::temp!(t_3, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_3::<2, _, _, _, _, _, ElementOfImplWasmOpcode, 160>(self.domains)
+                .serialize_corpus(t_3.p(), *get_copy_3::<2, _, _, _, _, _, ElementOfImplCorpusType, 16>(self.corpus));
+            t_3.live()
+        });
+        rt::temp!(t_4, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_3::<3, _, _, _, _, _, AggregateOfImplSimd128DomainSimd128Domain, 240>(self.domains)
+                .serialize_corpus(
                     t_4.p(),
-                    get_copy_3::<3, _, _, _, _, _, AggregateOfImplSimd128DomainSimd128Domain, 240>((*this).domains),
                     get_copy_3::<3, _, _, _, _, _, tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, 24>(
-                        (*this).corpus,
+                        self.corpus,
                     ),
                 );
-                t_4.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                AggregateOfImplU8InRangeImplU8::serialize_corpus(
-                    t_5.p(),
-                    get_copy_3::<4, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 328>((*this).domains),
-                    get_copy_3::<4, _, _, _, _, _, array<u8, 16>, 88>((*this).corpus),
-                );
-                t_5.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                AggregateOfImplU8InRangeImplU8::serialize_corpus(
-                    t_6.p(),
-                    get_copy_3::<5, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 2560>((*this).domains),
-                    get_copy_3::<5, _, _, _, _, _, array<u8, 16>, 104>((*this).corpus),
-                );
-                t_6.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                AggregateOfImplU8InRangeImplU8::serialize_corpus(
-                    t_7.p(),
-                    get_copy_3::<6, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 4792>((*this).domains),
-                    get_copy_3::<6, _, _, _, _, _, array<u8, 16>, 120>((*this).corpus),
-                );
-                t_7.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                AggregateOfImplU8InRangeImplU8::serialize_corpus(
-                    t_8.p(),
-                    get_copy_3::<7, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 7024>((*this).domains),
-                    get_copy_3::<7, _, _, _, _, _, array<u8, 16>, 136>((*this).corpus),
-                );
-                t_8.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                AggregateOfImplU8InRangeImplU8::serialize_corpus(
-                    t_9.p(),
-                    get_copy_3::<8, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 9256>((*this).domains),
-                    get_copy_3::<8, _, _, _, _, _, array<u8, 16>, 152>((*this).corpus),
-                );
-                t_9.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                AggregateOfImplU8InRangeImplU8::serialize_corpus(
-                    t_10.p(),
-                    get_copy_3::<9, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 11488>((*this).domains),
-                    get_copy_3::<9, _, _, _, _, _, array<u8, 16>, 168>((*this).corpus),
-                );
-                t_10.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                DomainBaseI32InRangeImpl::serialize_corpus(
-                    t_11.p(),
-                    get_copy_3::<10, _, _, _, _, _, InRangeImpl<i32>, 13720>((*this).domains)
-                        as *const DomainBaseI32InRangeImpl,
-                    *get_copy_3::<10, _, _, _, _, _, i32, 184>((*this).corpus),
-                );
-                t_11.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                DomainBaseBoolArbitraryImpl::serialize_corpus(
-                    t_12.p(),
-                    get_copy_3::<11, _, _, _, _, _, ArbitraryImplBool, 13856>((*this).domains)
-                        as *const DomainBaseBoolArbitraryImpl,
-                    *get_copy_3::<11, _, _, _, _, _, bool, 188>((*this).corpus),
-                );
-                t_12.live()
-            });
-        }
+            t_4.live()
+        });
+        rt::temp!(t_5, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_3::<4, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 328>(self.domains)
+                .serialize_corpus(t_5.p(), get_copy_3::<4, _, _, _, _, _, array<u8, 16>, 88>(self.corpus));
+            t_5.live()
+        });
+        rt::temp!(t_6, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_3::<5, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 2560>(self.domains)
+                .serialize_corpus(t_6.p(), get_copy_3::<5, _, _, _, _, _, array<u8, 16>, 104>(self.corpus));
+            t_6.live()
+        });
+        rt::temp!(t_7, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_3::<6, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 4792>(self.domains)
+                .serialize_corpus(t_7.p(), get_copy_3::<6, _, _, _, _, _, array<u8, 16>, 120>(self.corpus));
+            t_7.live()
+        });
+        rt::temp!(t_8, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_3::<7, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 7024>(self.domains)
+                .serialize_corpus(t_8.p(), get_copy_3::<7, _, _, _, _, _, array<u8, 16>, 136>(self.corpus));
+            t_8.live()
+        });
+        rt::temp!(t_9, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_3::<8, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 9256>(self.domains)
+                .serialize_corpus(t_9.p(), get_copy_3::<8, _, _, _, _, _, array<u8, 16>, 152>(self.corpus));
+            t_9.live()
+        });
+        rt::temp!(t_10, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_3::<9, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 11488>(self.domains)
+                .serialize_corpus(t_10.p(), get_copy_3::<9, _, _, _, _, _, array<u8, 16>, 168>(self.corpus));
+            t_10.live()
+        });
+        rt::temp!(t_11, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_3::<10, _, _, _, _, _, InRangeImpl<i32>, 13720>(self.domains)
+                .serialize_corpus(t_11.p(), *get_copy_3::<10, _, _, _, _, _, i32, 184>(self.corpus));
+            t_11.live()
+        });
+        rt::temp!(t_12, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_3::<11, _, _, _, _, _, ArbitraryImplBool, 13856>(self.domains)
+                .serialize_corpus(t_12.p(), *get_copy_3::<11, _, _, _, _, _, bool, 188>(self.corpus));
+            t_12.live()
+        });
     }
 }
 
@@ -4943,7 +4392,7 @@ impl
 {
     #[inline]
     pub unsafe fn call_with_9_args(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
@@ -4954,109 +4403,83 @@ impl
         i_8: integral_constant<usize>,
         i_9: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            rt::temp!(t_3, IRObject);
-            rt::temp!(t_4, IRObject);
-            rt::temp!(t_5, IRObject);
-            rt::temp!(t_6, IRObject);
-            rt::temp!(t_7, IRObject);
-            rt::temp!(t_8, IRObject);
-            rt::temp!(t_9, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImplWasmOpcode::serialize_corpus(
-                    t.p(),
-                    get_copy_0_10((*this).domains),
-                    *get_copy_0_10((*this).corpus),
-                );
-                t.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImplWasmOpcode::serialize_corpus(
-                    t_2.p(),
-                    get_copy_1_10((*this).domains),
-                    *get_copy_1_10((*this).corpus),
-                );
-                t_2.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImplWasmOpcode::serialize_corpus(
-                    t_3.p(),
-                    get_copy_4::<2, _, _, _, _, _, _, ElementOfImplWasmOpcode, 160>((*this).domains),
-                    *get_copy_4::<2, _, _, _, _, _, _, ElementOfImplCorpusType, 16>((*this).corpus),
-                );
-                t_3.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImplWasmOpcode::serialize_corpus(
-                    t_4.p(),
-                    get_copy_4::<3, _, _, _, _, _, _, ElementOfImplWasmOpcode, 240>((*this).domains),
-                    *get_copy_4::<3, _, _, _, _, _, _, ElementOfImplCorpusType, 24>((*this).corpus),
-                );
-                t_4.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                AggregateOfImplSimd128::serialize_corpus(
-                    t_5.p(),
-                    get_copy_4::<4, _, _, _, _, _, _, AggregateOfImplSimd128, 320>((*this).domains),
-                    get_copy_4::<4, _, _, _, _, _, _, TupleCopyableAnyCopyableAny, 32>((*this).corpus),
-                );
-                t_5.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                OneOfImplI32::serialize_corpus(
-                    t_6.p(),
-                    get_copy_4::<5, _, _, _, _, _, _, OneOfImplI32, 392>((*this).domains),
-                    get_copy_4::<
-                        5,
-                        _,
-                        _,
-                        _,
-                        _,
-                        _,
-                        _,
-                        variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
-                        64,
-                    >((*this).corpus),
-                );
-                t_6.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                DomainBaseU8InRangeImpl::serialize_corpus(
-                    t_7.p(),
-                    get_copy_4::<6, _, _, _, _, _, _, InRangeImpl<u8>, 640>((*this).domains)
-                        as *const DomainBaseU8InRangeImpl,
-                    *get_copy_4::<6, _, _, _, _, _, _, u8, 80>((*this).corpus),
-                );
-                t_7.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                DomainBaseI32InRangeImpl::serialize_corpus(
-                    t_8.p(),
-                    get_copy_4::<7, _, _, _, _, _, _, InRangeImpl<i32>, 776>((*this).domains)
-                        as *const DomainBaseI32InRangeImpl,
-                    *get_copy_4::<7, _, _, _, _, _, _, i32, 84>((*this).corpus),
-                );
-                t_8.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                DomainBaseBoolArbitraryImpl::serialize_corpus(
-                    t_9.p(),
-                    get_copy_4::<8, _, _, _, _, _, _, ArbitraryImplBool, 912>((*this).domains)
-                        as *const DomainBaseBoolArbitraryImpl,
-                    *get_copy_4::<8, _, _, _, _, _, _, bool, 88>((*this).corpus),
-                );
-                t_9.live()
-            });
-        }
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_0_9(self.domains).serialize_corpus(t.p(), *get_copy_0_9(self.corpus));
+            t.live()
+        });
+        rt::temp!(t_2, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_1_9(self.domains).serialize_corpus(t_2.p(), *get_copy_1_9(self.corpus));
+            t_2.live()
+        });
+        rt::temp!(t_3, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_4::<2, _, _, _, _, _, _, ElementOfImplWasmOpcode, 160>(self.domains).serialize_corpus(
+                t_3.p(),
+                *get_copy_4::<2, _, _, _, _, _, _, ElementOfImplCorpusType, 16>(self.corpus),
+            );
+            t_3.live()
+        });
+        rt::temp!(t_4, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_4::<3, _, _, _, _, _, _, ElementOfImplWasmOpcode, 240>(self.domains).serialize_corpus(
+                t_4.p(),
+                *get_copy_4::<3, _, _, _, _, _, _, ElementOfImplCorpusType, 24>(self.corpus),
+            );
+            t_4.live()
+        });
+        rt::temp!(t_5, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_4::<4, _, _, _, _, _, _, AggregateOfImplSimd128, 320>(self.domains).serialize_corpus(
+                t_5.p(),
+                get_copy_4::<4, _, _, _, _, _, _, TupleCopyableAnyCopyableAny, 32>(self.corpus),
+            );
+            t_5.live()
+        });
+        rt::temp!(t_6, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_4::<5, _, _, _, _, _, _, OneOfImplI32, 392>(self.domains).serialize_corpus(
+                t_6.p(),
+                get_copy_4::<
+                    5,
+                    _,
+                    _,
+                    _,
+                    _,
+                    _,
+                    _,
+                    variant_3<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
+                    64,
+                >(self.corpus),
+            );
+            t_6.live()
+        });
+        rt::temp!(t_7, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_4::<6, _, _, _, _, _, _, InRangeImpl<u8>, 640>(self.domains)
+                .serialize_corpus(t_7.p(), *get_copy_4::<6, _, _, _, _, _, _, u8, 80>(self.corpus));
+            t_7.live()
+        });
+        rt::temp!(t_8, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_4::<7, _, _, _, _, _, _, InRangeImpl<i32>, 776>(self.domains)
+                .serialize_corpus(t_8.p(), *get_copy_4::<7, _, _, _, _, _, _, i32, 84>(self.corpus));
+            t_8.live()
+        });
+        rt::temp!(t_9, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_4::<8, _, _, _, _, _, _, ArbitraryImplBool, 912>(self.domains)
+                .serialize_corpus(t_9.p(), *get_copy_4::<8, _, _, _, _, _, _, bool, 88>(self.corpus));
+            t_9.live()
+        });
     }
 }
 
 impl SerializeWithDomainTupleClosureU8InRangeImpl {
     #[inline]
     pub unsafe fn call_with_13_args(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
@@ -5071,489 +4494,374 @@ impl SerializeWithDomainTupleClosureU8InRangeImpl {
         i_12: integral_constant<usize>,
         i_13: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            rt::temp!(t_3, IRObject);
-            rt::temp!(t_4, IRObject);
-            rt::temp!(t_5, IRObject);
-            rt::temp!(t_6, IRObject);
-            rt::temp!(t_7, IRObject);
-            rt::temp!(t_8, IRObject);
-            rt::temp!(t_9, IRObject);
-            rt::temp!(t_10, IRObject);
-            rt::temp!(t_11, IRObject);
-            rt::temp!(t_12, IRObject);
-            rt::temp!(t_13, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImplWasmOpcode::serialize_corpus(
-                    t.p(),
-                    get_copy_0_8((*this).domains),
-                    *get_copy_0_8((*this).corpus),
-                );
-                t.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImplWasmOpcode::serialize_corpus(
-                    t_2.p(),
-                    get_copy_1_7((*this).domains),
-                    *get_copy_1_7((*this).corpus),
-                );
-                t_2.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                DomainBaseU8InRangeImpl::serialize_corpus(
-                    t_3.p(),
-                    get_copy::<2, _, _, _, InRangeImpl<u8>, 160>((*this).domains) as *const DomainBaseU8InRangeImpl,
-                    *get_copy::<2, _, _, _, u8, 16>((*this).corpus),
-                );
-                t_3.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                DomainBaseU8InRangeImpl::serialize_corpus(
-                    t_4.p(),
-                    get_copy::<3, _, _, _, InRangeImpl<u8>, 296>((*this).domains) as *const DomainBaseU8InRangeImpl,
-                    *get_copy::<3, _, _, _, u8, 17>((*this).corpus),
-                );
-                t_4.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImplWasmOpcode::serialize_corpus(
-                    t_5.p(),
-                    get_copy::<4, _, _, _, ElementOfImplWasmOpcode, 432>((*this).domains),
-                    *get_copy::<4, _, _, _, ElementOfImplCorpusType, 24>((*this).corpus),
-                );
-                t_5.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImplWasmOpcode::serialize_corpus(
-                    t_6.p(),
-                    get_copy::<5, _, _, _, ElementOfImplWasmOpcode, 512>((*this).domains),
-                    *get_copy::<5, _, _, _, ElementOfImplCorpusType, 32>((*this).corpus),
-                );
-                t_6.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                DomainBaseU8InRangeImpl::serialize_corpus(
-                    t_7.p(),
-                    get_copy::<6, _, _, _, InRangeImpl<u8>, 592>((*this).domains) as *const DomainBaseU8InRangeImpl,
-                    *get_copy::<6, _, _, _, u8, 40>((*this).corpus),
-                );
-                t_7.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                DomainBaseU8InRangeImpl::serialize_corpus(
-                    t_8.p(),
-                    get_copy::<7, _, _, _, InRangeImpl<u8>, 728>((*this).domains) as *const DomainBaseU8InRangeImpl,
-                    *get_copy::<7, _, _, _, u8, 41>((*this).corpus),
-                );
-                t_8.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImplWasmOpcode::serialize_corpus(
-                    t_9.p(),
-                    get_copy::<8, _, _, _, ElementOfImplWasmOpcode, 864>((*this).domains),
-                    *get_copy::<8, _, _, _, ElementOfImplCorpusType, 48>((*this).corpus),
-                );
-                t_9.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                DomainBaseU8InRangeImpl::serialize_corpus(
-                    t_10.p(),
-                    get_copy::<9, _, _, _, InRangeImpl<u8>, 944>((*this).domains) as *const DomainBaseU8InRangeImpl,
-                    *get_copy::<9, _, _, _, u8, 56>((*this).corpus),
-                );
-                t_10.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                DomainBaseBoolArbitraryImpl::serialize_corpus(
-                    t_11.p(),
-                    get_copy::<10, _, _, _, ArbitraryImplBool, 1080>((*this).domains)
-                        as *const DomainBaseBoolArbitraryImpl,
-                    *get_copy::<10, _, _, _, bool, 57>((*this).corpus),
-                );
-                t_11.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImplWasmOpcode::serialize_corpus(
-                    t_12.p(),
-                    get_copy::<11, _, _, _, ElementOfImplWasmOpcode, 1136>((*this).domains),
-                    *get_copy::<11, _, _, _, ElementOfImplCorpusType, 64>((*this).corpus),
-                );
-                t_12.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                DomainBaseBoolArbitraryImpl::serialize_corpus(
-                    t_13.p(),
-                    get_copy::<12, _, _, _, ArbitraryImplBool, 1216>((*this).domains)
-                        as *const DomainBaseBoolArbitraryImpl,
-                    *get_copy::<12, _, _, _, bool, 72>((*this).corpus),
-                );
-                t_13.live()
-            });
-        }
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_0_7(self.domains).serialize_corpus(t.p(), *get_copy_0_7(self.corpus));
+            t.live()
+        });
+        rt::temp!(t_2, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_1_6(self.domains).serialize_corpus(t_2.p(), *get_copy_1_6(self.corpus));
+            t_2.live()
+        });
+        rt::temp!(t_3, IRObject);
+        self.subs.push_back_move_2({
+            get_copy::<2, _, _, _, InRangeImpl<u8>, 160>(self.domains)
+                .serialize_corpus(t_3.p(), *get_copy::<2, _, _, _, u8, 16>(self.corpus));
+            t_3.live()
+        });
+        rt::temp!(t_4, IRObject);
+        self.subs.push_back_move_2({
+            get_copy::<3, _, _, _, InRangeImpl<u8>, 296>(self.domains)
+                .serialize_corpus(t_4.p(), *get_copy::<3, _, _, _, u8, 17>(self.corpus));
+            t_4.live()
+        });
+        rt::temp!(t_5, IRObject);
+        self.subs.push_back_move_2({
+            get_copy::<4, _, _, _, ElementOfImplWasmOpcode, 432>(self.domains)
+                .serialize_corpus(t_5.p(), *get_copy::<4, _, _, _, ElementOfImplCorpusType, 24>(self.corpus));
+            t_5.live()
+        });
+        rt::temp!(t_6, IRObject);
+        self.subs.push_back_move_2({
+            get_copy::<5, _, _, _, ElementOfImplWasmOpcode, 512>(self.domains)
+                .serialize_corpus(t_6.p(), *get_copy::<5, _, _, _, ElementOfImplCorpusType, 32>(self.corpus));
+            t_6.live()
+        });
+        rt::temp!(t_7, IRObject);
+        self.subs.push_back_move_2({
+            get_copy::<6, _, _, _, InRangeImpl<u8>, 592>(self.domains)
+                .serialize_corpus(t_7.p(), *get_copy::<6, _, _, _, u8, 40>(self.corpus));
+            t_7.live()
+        });
+        rt::temp!(t_8, IRObject);
+        self.subs.push_back_move_2({
+            get_copy::<7, _, _, _, InRangeImpl<u8>, 728>(self.domains)
+                .serialize_corpus(t_8.p(), *get_copy::<7, _, _, _, u8, 41>(self.corpus));
+            t_8.live()
+        });
+        rt::temp!(t_9, IRObject);
+        self.subs.push_back_move_2({
+            get_copy::<8, _, _, _, ElementOfImplWasmOpcode, 864>(self.domains)
+                .serialize_corpus(t_9.p(), *get_copy::<8, _, _, _, ElementOfImplCorpusType, 48>(self.corpus));
+            t_9.live()
+        });
+        rt::temp!(t_10, IRObject);
+        self.subs.push_back_move_2({
+            get_copy::<9, _, _, _, InRangeImpl<u8>, 944>(self.domains)
+                .serialize_corpus(t_10.p(), *get_copy::<9, _, _, _, u8, 56>(self.corpus));
+            t_10.live()
+        });
+        rt::temp!(t_11, IRObject);
+        self.subs.push_back_move_2({
+            get_copy::<10, _, _, _, ArbitraryImplBool, 1080>(self.domains)
+                .serialize_corpus(t_11.p(), *get_copy::<10, _, _, _, bool, 57>(self.corpus));
+            t_11.live()
+        });
+        rt::temp!(t_12, IRObject);
+        self.subs.push_back_move_2({
+            get_copy::<11, _, _, _, ElementOfImplWasmOpcode, 1136>(self.domains)
+                .serialize_corpus(t_12.p(), *get_copy::<11, _, _, _, ElementOfImplCorpusType, 64>(self.corpus));
+            t_12.live()
+        });
+        rt::temp!(t_13, IRObject);
+        self.subs.push_back_move_2({
+            get_copy::<12, _, _, _, ArbitraryImplBool, 1216>(self.domains)
+                .serialize_corpus(t_13.p(), *get_copy::<12, _, _, _, bool, 72>(self.corpus));
+            t_13.live()
+        });
     }
 }
 
 impl SerializeWithDomainTupleClosureI32 {
     #[inline]
     pub unsafe fn call_with_3_args(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            rt::temp!(t_3, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                DomainBaseI32InRangeImpl::serialize_corpus(
-                    t.p(),
-                    get_copy_0_tuple_2((*this).domains) as *const DomainBaseI32InRangeImpl,
-                    *get_copy_0_tuple((*this).corpus),
-                );
-                t.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                DomainBaseI32InRangeImpl::serialize_corpus(
-                    t_2.p(),
-                    get_copy_1_tuple_2((*this).domains) as *const DomainBaseI32InRangeImpl,
-                    *get_copy_1_tuple((*this).corpus),
-                );
-                t_2.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                MapImplI32::serialize_corpus_2::<i32, vector<i32, allocator<i32>>>(
-                    t_3.p(),
-                    get_copy_2_3::<_, _, _, 272>((*this).domains),
-                    get_copy_2_2((*this).corpus),
-                );
-                t_3.live()
-            });
-        }
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_0_tuple_2(self.domains).serialize_corpus(t.p(), *get_copy_0_tuple(self.corpus));
+            t.live()
+        });
+        rt::temp!(t_2, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_1_tuple_2(self.domains).serialize_corpus(t_2.p(), *get_copy_1_tuple(self.corpus));
+            t_2.live()
+        });
+        rt::temp!(t_3, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_2_3::<_, _, _, 272>(self.domains).serialize_corpus(t_3.p(), get_copy_2_2(self.corpus));
+            t_3.live()
+        });
+    }
+}
+
+impl SerializeWithDomainTupleClosure<TupleFnMapImpl, TupleTuple<TupleCopyableAny>> {
+    #[inline]
+    pub unsafe fn call_with_arg_fn(&self, i: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_fn_map_impl(self.domains).serialize_corpus(t.p(), get_copy_tuple_tuple(self.corpus));
+            t.live()
+        });
+    }
+}
+
+impl SerializeWithDomainTupleClosure<TupleOneOfImpl<OneOfImplFlag>, TupleFlagVariant> {
+    #[inline]
+    pub unsafe fn call_with_arg_flag(&self, i: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_one_of_impl(self.domains).serialize_corpus(t.p(), get_copy_variant(self.corpus));
+            t.live()
+        });
+    }
+}
+
+impl SerializeWithDomainTupleClosure<TupleOneOfImpl<OneOfImplI8>, TupleI8Variant> {
+    #[inline]
+    pub unsafe fn call_with_arg_i8(&self, i: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_one_of_impl(self.domains).serialize_corpus(t.p(), get_copy_variant(self.corpus));
+            t.live()
+        });
     }
 }
 
 impl SerializeWithDomainTupleClosure<TupleConstructorOfClosureOneOfImpl, TupleElementOfImplCorpusTypeVariantVariant> {
     #[inline]
-    pub unsafe fn call_with_2_args(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) {
-        {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                OneOfImplConstructorOfClosure::serialize_corpus(
-                    t.p(),
-                    get_copy_bool_arbitrary_impl_0((*this).domains),
-                    get_copy_bool_0_element_of_impl_corpus_type((*this).corpus),
-                );
-                t.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                DomainBaseBoolArbitraryImpl::serialize_corpus(
-                    t_2.p(),
-                    get_copy_bool_arbitrary_impl_1((*this).domains) as *const DomainBaseBoolArbitraryImpl,
-                    *get_copy_bool_1_element_of_impl_corpus_type((*this).corpus),
-                );
-                t_2.live()
-            });
-        }
+    pub unsafe fn call_with_2_args(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_bool_arbitrary_impl_0(self.domains)
+                .serialize_corpus(t.p(), get_copy_bool_0_element_of_impl_corpus_type(self.corpus));
+            t.live()
+        });
+        rt::temp!(t_2, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_bool_arbitrary_impl_1(self.domains)
+                .serialize_corpus(t_2.p(), *get_copy_bool_1_element_of_impl_corpus_type(self.corpus));
+            t_2.live()
+        });
     }
 }
 
 impl SerializeWithDomainTupleClosure<TupleEdgeSpecSequenceContainerOfImpl, TupleU8ListU8> {
     #[inline]
     pub unsafe fn call_with_5_args(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
         i_4: integral_constant<usize>,
         i_5: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            rt::temp!(t_3, IRObject);
-            rt::temp!(t_4, IRObject);
-            rt::temp!(t_5, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                ContainerOfImplBaseEdgeSpec::serialize_corpus(
-                    t.p(),
-                    get_copy_0_7((*this).domains) as *const ContainerOfImplBaseEdgeSpec,
-                    get_copy_0_7((*this).corpus),
-                );
-                t.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImpl::serialize_corpus(t_2.p(), get_copy_1_8((*this).domains), *get_copy_1_8((*this).corpus));
-                t_2.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                DomainBaseU8InRangeImpl::serialize_corpus(
-                    t_3.p(),
-                    get_copy_tuple::<2, _, _, _, _, _, InRangeImpl<u8>, 464>((*this).domains)
-                        as *const DomainBaseU8InRangeImpl,
-                    *get_copy_tuple::<2, _, _, _, _, _, u8, 32>((*this).corpus),
-                );
-                t_3.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                AggregateOfImplU8ArbitraryImpl::serialize_corpus(
-                    t_4.p(),
-                    get_copy_tuple::<3, _, _, _, _, _, AggregateOfImplU8ArbitraryImpl, 600>((*this).domains),
-                    get_copy_tuple::<3, _, _, _, _, _, tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>, 40>(
-                        (*this).corpus,
-                    ),
-                );
-                t_4.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                ContainerOfImplBaseOpKind::serialize_corpus(
-                    t_5.p(),
-                    get_copy_tuple::<4, _, _, _, _, _, SequenceContainerOfImplStmtSpec, 928>((*this).domains)
-                        as *const ContainerOfImplBaseOpKind,
-                    get_copy_tuple::<4, _, _, _, _, _, ListElementOfImplCorpusType, 64>((*this).corpus),
-                );
-                t_5.live()
-            });
-        }
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            ContainerOfImplBaseEdgeSpec::serialize_corpus(
+                &*get_copy_0_6(self.domains),
+                t.p(),
+                get_copy_0_6(self.corpus),
+            );
+            t.live()
+        });
+        rt::temp!(t_2, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_1_7(self.domains).serialize_corpus(t_2.p(), *get_copy_1_7(self.corpus));
+            t_2.live()
+        });
+        rt::temp!(t_3, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_tuple::<2, _, _, _, _, _, InRangeImpl<u8>, 464>(self.domains)
+                .serialize_corpus(t_3.p(), *get_copy_tuple::<2, _, _, _, _, _, u8, 32>(self.corpus));
+            t_3.live()
+        });
+        rt::temp!(t_4, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_tuple::<3, _, _, _, _, _, AggregateOfImplU8ArbitraryImpl, 600>(self.domains).serialize_corpus(
+                t_4.p(),
+                get_copy_tuple::<
+                    3,
+                    _,
+                    _,
+                    _,
+                    _,
+                    _,
+                    tuple::tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>,
+                    40,
+                >(self.corpus),
+            );
+            t_4.live()
+        });
+        rt::temp!(t_5, IRObject);
+        self.subs.push_back_move_2({
+            ContainerOfImplBaseOpKind::serialize_corpus_stmt_spec(
+                &*get_copy_tuple::<4, _, _, _, _, _, SequenceContainerOfImplStmtSpec, 928>(self.domains),
+                t_5.p(),
+                get_copy_tuple::<4, _, _, _, _, _, ListElementOfImplCorpusType, 64>(self.corpus),
+            );
+            t_5.live()
+        });
     }
 }
 
 impl SerializeWithDomainTupleClosureSourceModuleSpec {
     #[inline]
     pub unsafe fn call_with_3_args(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            rt::temp!(t_3, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                ContainerOfImplBaseU8InRangeImpl::serialize_corpus(
-                    t.p(),
-                    get_copy_0_tuple_2((*this).domains) as *const ContainerOfImplBaseU8InRangeImpl,
-                    get_copy_0_tuple_2((*this).corpus),
-                );
-                t.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                ContainerOfImplBaseSyntheticModuleKind::serialize_corpus_synthetic_module_kind(
-                    t_2.p(),
-                    get_copy_1_tuple_2((*this).domains) as *const ContainerOfImplBaseSyntheticModuleKind,
-                    get_copy_1_tuple_2((*this).corpus),
-                );
-                t_2.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                ContainerOfImplBaseDriverActionSpec::serialize_corpus(
-                    t_3.p(),
-                    get_copy_2_3::<_, _, _, 1880>((*this).domains) as *const ContainerOfImplBaseDriverActionSpec,
-                    get_copy_2_3::<_, _, _, 48>((*this).corpus),
-                );
-                t_3.live()
-            });
-        }
-    }
-}
-
-impl SerializeWithDomainTupleClosureModule {
-    #[inline]
-    pub unsafe fn call_with_arg_module(this: *const Self, i: integral_constant<usize>) {
-        {
-            rt::temp!(t, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                ContainerOfImplBaseModule::serialize_corpus_copyable_any::<AggregateOfImplRecursionGroup>(
-                    t.p(),
-                    get_copy_vector((*this).domains) as *const ContainerOfImplBaseModule,
-                    get_copy_list_tuple((*this).corpus),
-                );
-                t.live()
-            });
-        }
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            ContainerOfImplBaseU8InRangeImpl::serialize_corpus_source_module_spec(
+                &*get_copy_0_tuple_2(self.domains),
+                t.p(),
+                get_copy_0_tuple_2(self.corpus),
+            );
+            t.live()
+        });
+        rt::temp!(t_2, IRObject);
+        self.subs.push_back_move_2({
+            ContainerOfImplBaseSyntheticModuleKind::serialize_corpus_synthetic_module_kind(
+                &*get_copy_1_tuple_2(self.domains),
+                t_2.p(),
+                get_copy_1_tuple_2(self.corpus),
+            );
+            t_2.live()
+        });
+        rt::temp!(t_3, IRObject);
+        self.subs.push_back_move_2({
+            ContainerOfImplBaseDriverActionSpec::serialize_corpus(
+                &*get_copy_2_3::<_, _, _, 1880>(self.domains),
+                t_3.p(),
+                get_copy_2_3::<_, _, _, 48>(self.corpus),
+            );
+            t_3.live()
+        });
     }
 }
 
 impl SerializeWithDomainTupleClosure<TupleSubTypeSequenceContainerOfImpl, TupleVariant> {
     #[inline]
-    pub unsafe fn call_with_2_args(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) {
-        {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                ContainerOfImplBaseSubType::serialize_corpus(
-                    t.p(),
-                    get_copy_bool_element_of_impl_0((*this).domains) as *const ContainerOfImplBaseSubType,
-                    get_copy_element_of_impl_corpus_type_0_variant((*this).corpus),
-                );
-                t.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImpl::serialize_corpus(
-                    t_2.p(),
-                    get_copy_bool_element_of_impl_1((*this).domains),
-                    *get_copy_element_of_impl_corpus_type_1_variant((*this).corpus),
-                );
-                t_2.live()
-            });
-        }
+    pub unsafe fn call_with_2_args(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            ContainerOfImplBaseSubType::serialize_corpus_sub_type(
+                &*get_copy_bool_element_of_impl_0(self.domains),
+                t.p(),
+                get_copy_element_of_impl_corpus_type_0_variant(self.corpus),
+            );
+            t.live()
+        });
+        rt::temp!(t_2, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_bool_element_of_impl_1(self.domains)
+                .serialize_corpus(t_2.p(), *get_copy_element_of_impl_corpus_type_1_variant(self.corpus));
+            t_2.live()
+        });
     }
 }
 
-impl SerializeWithDomainTupleClosureConstructorOfClosure {
-    #[inline]
-    pub unsafe fn call_with_2_args(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) {
-        {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                ContainerOfImplBaseConstructorOfClosure::serialize_corpus(
-                    t.p(),
-                    get_copy_sequence_container_of_impl_0((*this).domains)
-                        as *const ContainerOfImplBaseConstructorOfClosure,
-                    get_copy_list_0((*this).corpus),
-                );
-                t.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                ContainerOfImplBaseConstructorOfClosure::serialize_corpus(
-                    t_2.p(),
-                    get_copy_sequence_container_of_impl_1((*this).domains)
-                        as *const ContainerOfImplBaseConstructorOfClosure,
-                    get_copy_list_1((*this).corpus),
-                );
-                t_2.live()
-            });
-        }
-    }
-}
-
-impl SerializeWithDomainTupleClosure<TupleGenericKind, crate::lib::tuple::TupleElementOfImplCorpusTypeVariant> {
+impl SerializeWithDomainTupleClosure<TupleGenericKind, tuple::TupleElementOfImplCorpusTypeVariant> {
     #[inline]
     pub unsafe fn call_with_3_args(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            rt::temp!(t_3, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                VariantOfImplGenericKind::serialize_corpus(
-                    t.p(),
-                    get_copy_0_tuple_2((*this).domains),
-                    get_copy_0_tuple((*this).corpus),
-                );
-                t.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImpl::serialize_corpus(
-                    t_2.p(),
-                    get_copy_1_tuple_2((*this).domains),
-                    *get_copy_1_tuple((*this).corpus),
-                );
-                t_2.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                ElementOfImpl::serialize_corpus(
-                    t_3.p(),
-                    get_copy_2_3::<_, _, _, 352>((*this).domains),
-                    *get_copy_2_2((*this).corpus),
-                );
-                t_3.live()
-            });
-        }
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_0_tuple_2(self.domains).serialize_corpus(t.p(), get_copy_0_tuple(self.corpus));
+            t.live()
+        });
+        rt::temp!(t_2, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_1_tuple_2(self.domains).serialize_corpus(t_2.p(), *get_copy_1_tuple(self.corpus));
+            t_2.live()
+        });
+        rt::temp!(t_3, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_2_3::<_, _, _, 352>(self.domains).serialize_corpus(t_3.p(), *get_copy_2_2(self.corpus));
+            t_3.live()
+        });
     }
 }
 
 impl SerializeWithDomainTupleClosureFunctionType {
     #[inline]
     pub unsafe fn call_with_3_args(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            rt::temp!(t_3, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                VariantOfImplFunctionType::serialize_corpus(
-                    t.p(),
-                    get_copy_0_tuple_2((*this).domains),
-                    get_copy_0_tuple_2((*this).corpus),
-                );
-                t.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                DomainBaseBoolArbitraryImpl::serialize_corpus(
-                    t_2.p(),
-                    get_copy_1_tuple_2((*this).domains) as *const DomainBaseBoolArbitraryImpl,
-                    *get_copy_1_tuple_2((*this).corpus),
-                );
-                t_2.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                OneOfImplU32::serialize_corpus(
-                    t_3.p(),
-                    get_copy_2_3::<_, _, _, 4592>((*this).domains),
-                    get_copy_2_3::<_, _, _, 96>((*this).corpus),
-                );
-                t_3.live()
-            });
-        }
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_0_tuple_2(self.domains).serialize_corpus(t.p(), get_copy_0_tuple_2(self.corpus));
+            t.live()
+        });
+        rt::temp!(t_2, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_1_tuple_2(self.domains).serialize_corpus(t_2.p(), *get_copy_1_tuple_2(self.corpus));
+            t_2.live()
+        });
+        rt::temp!(t_3, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_2_3::<_, _, _, 4592>(self.domains)
+                .serialize_corpus(t_3.p(), get_copy_2_3::<_, _, _, 96>(self.corpus));
+            t_3.live()
+        });
+    }
+}
+
+impl SerializeWithDomainTupleClosure<TupleNumTypeVariant, TupleElementOfImplCorpusTypeVariant> {
+    #[inline]
+    pub unsafe fn call_with_arg_num_type_variant(&self, i: integral_constant<usize>) {
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_num_type(self.domains)
+                .serialize_corpus(t.p(), get_copy_element_of_impl_corpus_type_tuple(self.corpus));
+            t.live()
+        });
     }
 }
 
 impl<T: Copy>
     SerializeWithDomainTupleClosure<
-        tuple<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<T, allocator<T>>>>,
-        tuple<ASTNode, CopyableAny, CopyableAny>,
+        tuple::tuple<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<T, allocator<T>>>>,
+        tuple::tuple<ASTNode, CopyableAny, CopyableAny>,
     >
 {
     #[inline]
     pub unsafe fn call_with_3_args(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            rt::temp!(t_3, IRObject);
-            vector::push_back_move_2((*this).subs, {
-                InGrammarImpl::serialize_corpus(
-                    t.p(),
-                    get_copy_0_tuple_2((*this).domains),
-                    get_copy_0_tuple_2((*this).corpus),
-                );
-                t.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                Domain::serialize_corpus_2(
-                    t_2.p(),
-                    get_copy_1_tuple_2((*this).domains),
-                    get_copy_1_tuple_2((*this).corpus),
-                );
-                t_2.live()
-            });
-            vector::push_back_move_2((*this).subs, {
-                Domain::serialize_corpus_2(
-                    t_3.p(),
-                    get_copy_2_3::<_, _, _, 64>((*this).domains),
-                    get_copy_2_3::<_, _, _, 56>((*this).corpus),
-                );
-                t_3.live()
-            });
-        }
+        rt::temp!(t, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_0_tuple_2(self.domains).serialize_corpus(t.p(), get_copy_0_tuple_2(self.corpus));
+            t.live()
+        });
+        rt::temp!(t_2, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_1_tuple_2(self.domains).serialize_corpus_2(t_2.p(), get_copy_1_tuple_2(self.corpus));
+            t_2.live()
+        });
+        rt::temp!(t_3, IRObject);
+        self.subs.push_back_move_2({
+            get_copy_2_3::<_, _, _, 64>(self.domains)
+                .serialize_corpus_2(t_3.p(), get_copy_2_3::<_, _, _, 56>(self.corpus));
+            t_3.live()
+        });
     }
 }
 
@@ -5562,16 +4870,18 @@ pub type SerializeWithDomainTupleClosureValue = SerializeWithDomainTupleClosure<
     TupleList<list<CopyableAny, allocator<CopyableAny>>>,
 >;
 
-pub type SerializeWithDomainTupleClosureThenSettleKind =
-    SerializeWithDomainTupleClosure<TupleThenSettleKind, tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>>;
+pub type SerializeWithDomainTupleClosureThenSettleKind = SerializeWithDomainTupleClosure<
+    TupleThenSettleKind,
+    tuple::tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>,
+>;
 
 pub type SerializeWithDomainTupleClosureFunctionType = SerializeWithDomainTupleClosure<
-    tuple<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32>,
+    tuple::tuple<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32>,
     TupleElementOfImplCorpusTypeVariantList,
 >;
 
 pub type SerializeWithDomainTupleClosurePatternNodeU8 =
-    SerializeWithDomainTupleClosure<TuplePatternNodeU8, tuple<ASTNode, CopyableAny, CopyableAny>>;
+    SerializeWithDomainTupleClosure<TuplePatternNodeU8, tuple::tuple<ASTNode, CopyableAny, CopyableAny>>;
 
 pub type SerializeWithDomainTupleClosureSimd128Domain = SerializeWithDomainTupleClosure<
     TupleSimd128DomainDomainDomain,
@@ -5602,7 +4912,7 @@ pub type SerializeWithDomainTupleClosureU8ArbitraryImpl = SerializeWithDomainTup
 >;
 
 pub type SerializeWithDomainTupleClosurePatternNodeU16 =
-    SerializeWithDomainTupleClosure<TuplePatternNodeU16, tuple<ASTNode, CopyableAny, CopyableAny>>;
+    SerializeWithDomainTupleClosure<TuplePatternNodeU16, tuple::tuple<ASTNode, CopyableAny, CopyableAny>>;
 
 pub type SerializeWithDomainTupleClosureConstructorOfClosure = SerializeWithDomainTupleClosure<
     TupleSequenceContainerOfImpl<SequenceContainerOfImplConstructorOfClosureValType>,
@@ -5610,7 +4920,7 @@ pub type SerializeWithDomainTupleClosureConstructorOfClosure = SerializeWithDoma
 >;
 
 pub type SerializeWithDomainTupleClosureI32 =
-    SerializeWithDomainTupleClosure<TupleI32InRangeImpl, tuple<i32, i32, tuple_1_3>>;
+    SerializeWithDomainTupleClosure<TupleI32InRangeImpl, tuple::tuple<i32, i32, tuple_1_2>>;
 
 pub type SerializeWithDomainTupleClosureU8InRangeImpl = SerializeWithDomainTupleClosure<
     tuple_13<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>,
@@ -5633,15 +4943,15 @@ pub type SerializeWithDomainTupleClosureModule = SerializeWithDomainTupleClosure
 >;
 
 pub type SerializeWithDomainTupleClosureSimd128 =
-    SerializeWithDomainTupleClosure<TupleSimd128DomainDomain, tuple<CopyableAny, CopyableAny, CopyableAny>>;
+    SerializeWithDomainTupleClosure<TupleSimd128DomainDomain, tuple::tuple<CopyableAny, CopyableAny, CopyableAny>>;
 
 pub type SerializeWithDomainTupleClosureWasmOpcode = SerializeWithDomainTupleClosure<
     TupleWasmOpcodeElementOfImplWasmOpcode,
-    tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>,
+    tuple::tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>,
 >;
 
 pub type SerializeWithDomainTupleClosureSourceModuleSpec = SerializeWithDomainTupleClosure<
-    tuple<
+    tuple::tuple<
         SequenceContainerOfImplSourceModuleSpec,
         SequenceContainerOfImplSyntheticModuleKind,
         SequenceContainerOfImplDriverActionSpec,
@@ -5652,831 +4962,511 @@ pub type SerializeWithDomainTupleClosureSourceModuleSpec = SerializeWithDomainTu
 pub type SerializeWithDomainTupleClosureI32ArbitraryImpl =
     SerializeWithDomainTupleClosure<TupleAggregateOfImpl<AggregateOfImplI32ArbitraryImpl>, TupleArray<array<i32, 4>>>;
 
-rt::forward!(SerializeWithDomainTupleClosureSimd128Domain as CallWith3Values_2<(), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), 0, 0>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
-rt::forward!(SerializeWithDomainTupleClosure<TupleSimd128AggregateOfImpl, TupleCopyableAnyTupleCopyableAny> as CallWith3Values_2<(), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), 0, 0>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
-rt::forward!(SerializeWithDomainTupleClosureU8ArbitraryImpl as CallWith3Values_2<(), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), 0, 0>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
-rt::forward!(SerializeWithDomainTupleClosure<TupleWasmOpcodeElementOfImplBool, TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny> as CallWith3Values_2<(), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), 0, 0>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
-rt::forward!(SerializeWithDomainTupleClosureFuzzBinopOp as CallWith3Values_2<(), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), 0, 0>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
-rt::forward!(SerializeWithDomainTupleClosure<TupleWasmOpcodeElementOfImplSimd128, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2> as CallWith11Values: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>, i_6: integral_constant<usize>, i_7: integral_constant<usize>, i_8: integral_constant<usize>, i_9: integral_constant<usize>, i_10: integral_constant<usize>, i_11: integral_constant<usize>, i_12: integral_constant<usize>) = Self::call_with_12_args);
-rt::forward!(SerializeWithDomainTupleClosure<TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny> as CallWith8Values: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>, i_6: integral_constant<usize>, i_7: integral_constant<usize>, i_8: integral_constant<usize>, i_9: integral_constant<usize>) = Self::call_with_9_args);
-rt::forward!(SerializeWithDomainTupleClosureU8InRangeImpl as CallWith12Values: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>, i_6: integral_constant<usize>, i_7: integral_constant<usize>, i_8: integral_constant<usize>, i_9: integral_constant<usize>, i_10: integral_constant<usize>, i_11: integral_constant<usize>, i_12: integral_constant<usize>, i_13: integral_constant<usize>) = Self::call_with_13_args);
-rt::forward!(SerializeWithDomainTupleClosure<TupleEdgeSpecSequenceContainerOfImpl, TupleU8ListU8> as CallWith4Values: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>) = Self::call_with_5_args);
-
-/// Parse a corpus given a tuple of domains, skipping the first `skip` subs.
-pub unsafe fn parse_with_domain_tuple_tuple_3<Domain0: Copy, T: Copy, U: Copy, V: Copy>(
-    ret: *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
-    domains: *const U,
-    obj: *const IRObject,
-    mut skip: i32,
-) where
-    optional_2<V, __optional_move_base<V, __optional_destruct_base<V>>>: rt::Destroy,
-    ParseWithDomainTupleClosureUsize<Domain0>:
-        Call<T, V, optional_2<V, __optional_move_base<V, __optional_destruct_base<V>>>>,
-    Domain0: container_of_impl::ParseCorpus<V, (), (), ()>,
-    *const U: aggregate_of_impl::Get<Domain0>,
-{
-    let mut subs = IRObject::subs(obj);
-    if !optional::to_bool_2(&raw const subs)
-        || (*optional::arrow_mut(&raw mut subs)).size() != 1usize.wrapping_add(skip as usize)
-    {
-        *ret = optional_2::from_nullopt_t(NULLOPT);
-        return;
-    }
-    apply_index_parse_with_domain_tuple_closure_1_2::<_, _, V, Domain0>(
-        ret,
-        ParseWithDomainTupleClosure::<U> { domains, subs: &raw mut subs, skip: &raw mut skip },
-    );
+pub trait Get<_Tp0>: Sized {
+    unsafe fn get(__t: Self) -> Ptr<_Tp0>;
 }
 
+rt::forward!(SerializeWithDomainTupleClosure<TupleValueDomain, TupleCopyableAny> as Call_3: call(&self, i: integral_constant<usize>) = Self::call_with_arg_value);
+rt::forward!(SerializeWithDomainTupleClosureSimd128Domain as CallWith3Values_7: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
+rt::forward!(SerializeWithDomainTupleClosureSimd128 as CallWith2Values_3: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call_with_3_args);
+rt::forward!(SerializeWithDomainTupleClosure<TupleSimd128Domain, TupleCopyableAnyCopyableAny> as CallWithUsize_6<(), (), ()>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args);
+rt::forward!(SerializeWithDomainTupleClosureI32ArbitraryImpl as Call_3: call(&self, i: integral_constant<usize>) = Self::call_with_arg_i32);
+rt::forward!(SerializeWithDomainTupleClosure<TupleSimd128AggregateOfImpl, TupleCopyableAnyTupleCopyableAny> as CallWith3Values_7: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
+rt::forward!(SerializeWithDomainTupleClosure<TupleAggregateOfImpl<AggregateOfImplDriverActionSpec>, TupleU8Tuple> as Call_3: call(&self, i: integral_constant<usize>) = Self::call_with_arg_module_graph_spec);
+rt::forward!(SerializeWithDomainTupleClosure<TupleAggregateOfImpl<AggregateOfImplConstructorOfClosure>, TupleElementOfImplCorpusTypeTuple> as Call_3: call(&self, i: integral_constant<usize>) = Self::call_with_arg_field_type);
+rt::forward!(SerializeWithDomainTupleClosure<TupleAggregateOfImpl<AggregateOfImpl_2>, TupleTuple<tuple_1_3>> as Call_3: call(&self, i: integral_constant<usize>) = Self::call_with_arg_num_type_aggregate_of_impl);
+rt::forward!(SerializeWithDomainTupleClosure<TupleBoolArbitraryImpl, TupleBool> as Call_3: call(&self, i: integral_constant<usize>) = Self::call_with_arg_usize::<ArbitraryImplBool, bool, VectorBool>);
+rt::forward!(SerializeWithDomainTupleClosure<TupleU32ArbitraryImpl, tuple_1_4> as Call_3: call(&self, i: integral_constant<usize>) = Self::call_with_arg_usize::<ArbitraryImpl<u32>, u32, vector<u32, allocator<u32>>>);
+
+impl<T: Copy, U: Copy> Call_3 for SerializeWithDomainTupleClosure<TupleInRangeImpl<InRangeImpl<T>>, U>
+where
+    IRObject: serialization::New<T>,
+    Ptr<U>: fast_hash::Get<T, T>,
+{
+    #[inline(always)]
+    unsafe fn call(&self, i: integral_constant<usize>) {
+        SerializeWithDomainTupleClosure::<TupleInRangeImpl<InRangeImpl<T>>, U>::call_with_arg_usize::<
+            InRangeImpl<T>,
+            T,
+            vector<T, allocator<T>>,
+        >(self, i)
+    }
+}
+
+rt::forward!(SerializeWithDomainTupleClosure<TupleF64ArbitraryImpl, TupleF64> as Call_3: call(&self, i: integral_constant<usize>) = Self::call_with_arg_f64);
+rt::forward!(SerializeWithDomainTupleClosure<TupleStringArbitraryImplValue, TupleStringBasicStringCopyableAny> as CallWithUsize_6<(), (), ()>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args);
+rt::forward!(SerializeWithDomainTupleClosure<TupleStringArbitraryImplString, TupleStringBasicStringI8> as Call_3: call(&self, i: integral_constant<usize>) = Self::call_with_arg::<ArbitraryImplString, SequenceContainerOfImplI8ArbitraryImpl, string, ArbitraryImpl<i8>, string, ContainerDictionary<string>, optional<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>>);
+rt::forward!(SerializeWithDomainTupleClosureString as Call_3: call(&self, i: integral_constant<usize>) = Self::call_with_arg::<AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue>, AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue>, MapValueString, AggregateOfImplStringValue, list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>, bool, optional_2<bool>>);
+
+impl<T: Copy, U: Copy, V: Copy> Call_3
+    for SerializeWithDomainTupleClosure<
+        TupleVector<SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>>,
+        TupleList<list<V, allocator<V>>>,
+    >
+where
+    ContainerOfImplBase<
+        SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>,
+        vector<T, allocator<T>>,
+        U,
+        list<V, allocator<V>>,
+    >: SerializeCorpus<list<V, allocator<V>>>,
+{
+    #[inline(always)]
+    unsafe fn call(&self, i: integral_constant<usize>) {
+        SerializeWithDomainTupleClosure::<
+            TupleVector<SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>>,
+            TupleList<list<V, allocator<V>>>,
+        >::call_with_arg::<
+            SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>,
+            SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>,
+            vector<T, allocator<T>>,
+            U,
+            list<V, allocator<V>>,
+            bool,
+            optional_2<bool>,
+        >(self, i)
+    }
+}
+
+rt::forward!(SerializeWithDomainTupleClosure<TupleU8ArbitraryImpl, TupleU8ElementOfImplCorpusType> as CallWithUsize_6<(), (), ()>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args);
+
+impl<T: Copy, U: Copy, Domain0: Copy, V: Copy, W: Copy> CallWithUsize_6<Domain0, V, W>
+    for SerializeWithDomainTupleClosure<T, TupleListList<list<U, allocator<U>>>>
+where
+    Ptr<T>: GetString<Domain0, 0, Domain0, Domain0> + GetString<Domain0, 1, Domain0, Domain0>,
+    ContainerOfImplBase<Domain0, V, W, list<U, allocator<U>>>: SerializeCorpus<list<U, allocator<U>>>,
+{
+    #[inline(always)]
+    unsafe fn call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) {
+        SerializeWithDomainTupleClosure::<T, TupleListList<list<U, allocator<U>>>>::call_with_2_args::<Domain0, V, W>(
+            self, i, i_2,
+        )
+    }
+}
+
+rt::forward!(SerializeWithDomainTupleClosureU8 as CallWithUsize_6<(), (), ()>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args);
+rt::forward!(SerializeWithDomainTupleClosureThenSettleKind as CallWith2Values_3: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call_with_3_args);
+rt::forward!(SerializeWithDomainTupleClosureU8ArbitraryImpl as CallWith3Values_7: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
+rt::forward!(SerializeWithDomainTupleClosure<TupleValueTypeElementOfImpl, tuple_1_3> as Call_3: call(&self, i: integral_constant<usize>) = Self::call_with_arg_value_type);
+rt::forward!(SerializeWithDomainTupleClosureWasmOpcode as CallWith2Values_3: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call_with_3_args);
+rt::forward!(SerializeWithDomainTupleClosure<TupleWasmOpcodeElementOfImplFloat32, TupleElementOfImplCorpusTypeCopyableAny> as CallWithUsize_6<(), (), ()>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args);
+rt::forward!(SerializeWithDomainTupleClosure<TupleWasmOpcodeElementOfImplBool, TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny> as CallWith3Values_7: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
+rt::forward!(SerializeWithDomainTupleClosureFuzzBinopOp as CallWith3Values_7: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
+rt::forward!(SerializeWithDomainTupleClosureI32 as CallWith2Values_3: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call_with_3_args);
+rt::forward!(SerializeWithDomainTupleClosure<TupleFnMapImpl, TupleTuple<TupleCopyableAny>> as Call_3: call(&self, i: integral_constant<usize>) = Self::call_with_arg_fn);
+rt::forward!(SerializeWithDomainTupleClosure<TupleOneOfImpl<OneOfImplFlag>, TupleFlagVariant> as Call_3: call(&self, i: integral_constant<usize>) = Self::call_with_arg_flag);
+rt::forward!(SerializeWithDomainTupleClosure<TupleOneOfImpl<OneOfImplI8>, TupleI8Variant> as Call_3: call(&self, i: integral_constant<usize>) = Self::call_with_arg_i8);
+rt::forward!(SerializeWithDomainTupleClosure<TupleConstructorOfClosureOneOfImpl, TupleElementOfImplCorpusTypeVariantVariant> as CallWithUsize_6<(), (), ()>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args);
+rt::forward!(SerializeWithDomainTupleClosureSourceModuleSpec as CallWith2Values_3: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call_with_3_args);
+rt::forward!(SerializeWithDomainTupleClosure<TupleSubTypeSequenceContainerOfImpl, TupleVariant> as CallWithUsize_6<(), (), ()>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args);
+rt::forward!(SerializeWithDomainTupleClosure<TupleGenericKind, tuple::TupleElementOfImplCorpusTypeVariant> as CallWith2Values_3: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call_with_3_args);
+rt::forward!(SerializeWithDomainTupleClosureFunctionType as CallWith2Values_3: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call_with_3_args);
+rt::forward!(SerializeWithDomainTupleClosure<TupleNumTypeVariant, TupleElementOfImplCorpusTypeVariant> as Call_3: call(&self, i: integral_constant<usize>) = Self::call_with_arg_num_type_variant);
+
+impl<T: Copy> CallWith2Values_3
+    for SerializeWithDomainTupleClosure<
+        tuple::tuple<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<T, allocator<T>>>>,
+        tuple::tuple<ASTNode, CopyableAny, CopyableAny>,
+    >
+{
+    #[inline(always)]
+    unsafe fn call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) {
+        SerializeWithDomainTupleClosure::<
+            tuple::tuple<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<T, allocator<T>>>>,
+            tuple::tuple<ASTNode, CopyableAny, CopyableAny>,
+        >::call_with_3_args(self, i, i_2, i_3)
+    }
+}
+
+/// Parse a corpus given a tuple of domains, skipping the first `skip` subs.
 pub unsafe fn parse_with_domain_tuple<T: Copy, U: Copy, const N: usize, V: Copy, W: Copy, X: Copy>(
-    ret: *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
-    domains: *const U,
-    obj: *const IRObject,
+    ret: Ptr<optional<T, __optional_move_base<T, __optional_destruct_base<T>>>>,
+    domains: Ptr<U>,
+    obj: Ptr<IRObject>,
     mut skip: i32,
 ) where
-    *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>:
-        domain_core::ApplyIndex<ParseWithDomainTupleClosure<U>, N, V, W, X, (), (), (), ()>,
+    Ptr<optional<T, __optional_move_base<T, __optional_destruct_base<T>>>>:
+        domain_core::ApplyIndex<ParseWithDomainTupleClosure<U>, N, V, W, X>,
 {
-    let mut subs = IRObject::subs(obj);
-    if !optional::to_bool_2(&raw const subs)
-        || (*optional::arrow_mut(&raw mut subs)).size() != N.wrapping_add(skip as usize)
-    {
-        *ret = optional_2::from_nullopt_t(NULLOPT);
+    let mut subs = obj.subs();
+    if !subs.to_bool_2() || subs.arrow_mut_2().size() != N.wrapping_add(skip as usize) {
+        *ret.m() = optional::from_nullopt_t(NULLOPT);
         return;
     }
-    <*mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>> as domain_core::ApplyIndex<
+    <Ptr<optional<T, __optional_move_base<T, __optional_destruct_base<T>>>> as domain_core::ApplyIndex<
         ParseWithDomainTupleClosure<U>,
         N,
         V,
         W,
         X,
-        (),
-        (),
-        (),
-        (),
-    >>::apply_index(ret, ParseWithDomainTupleClosure::<U> { domains, subs: &raw mut subs, skip: &raw mut skip });
+    >>::apply_index(ret, ParseWithDomainTupleClosure::<U> { domains, subs: subs.p(), skip: skip.p() });
 }
 
-pub unsafe fn parse_with_domain_tuple_tuple_4<Domain0: Copy, T: Copy, U: Copy, V: Copy>(
-    domains: *const T,
-    obj: *const IRObject,
+pub unsafe fn parse_with_domain_tuple_2<T: Copy, U: Copy, const N: usize>(
+    domains: Ptr<T>,
+    obj: Ptr<IRObject>,
     mut skip: i32,
-) -> optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>
+) -> optional<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>
 where
-    U: NewWithScopesClosure<V, V>,
-    Domain0: ParseCorpus_2<V>,
-    *const T: aggregate_of_impl::Get<Domain0>,
+    ParseWithDomainTupleClosure<T>: ApplyIndex<optional<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>, N>,
 {
-    let mut subs = IRObject::subs(obj);
-    if !optional::to_bool_2(&raw const subs)
-        || (*optional::arrow_mut(&raw mut subs)).size() != 1usize.wrapping_add(skip as usize)
-    {
-        return optional_2::from_nullopt_t(NULLOPT);
+    let mut subs = obj.subs();
+    if !subs.to_bool_2() || subs.arrow_mut_2().size() != N.wrapping_add(skip as usize) {
+        return optional::from_nullopt_t(NULLOPT);
     }
-    apply_index_parse_with_domain_tuple_closure_1_4::<_, _, Domain0, V>(ParseWithDomainTupleClosure::<T> {
-        domains,
-        subs: &raw mut subs,
-        skip: &raw mut skip,
-    })
-}
-
-pub unsafe fn parse_with_domain_tuple_field_type(
-    domains: *const TupleAggregateOfImpl<AggregateOfImplConstructorOfClosure>,
-    obj: *const IRObject,
-    mut skip: i32,
-) -> OptionalElementOfImplCorpusTypeVariantTuple {
-    let mut subs = IRObject::subs(obj);
-    if !optional::to_bool_2(&raw const subs)
-        || (*optional::arrow_mut(&raw mut subs)).size() != 1usize.wrapping_add(skip as usize)
-    {
-        return OptionalElementOfImplCorpusTypeVariantTuple::from_nullopt_t(NULLOPT);
-    }
-    apply_index_parse_with_domain_tuple_closure_1_6(ParseWithDomainTupleClosure::<
-        TupleAggregateOfImpl<AggregateOfImplConstructorOfClosure>,
-    > {
-        domains,
-        subs: &raw mut subs,
-        skip: &raw mut skip,
-    })
-}
-
-pub unsafe fn parse_with_domain_tuple_tuple<
-    T: Copy,
-    U: Copy,
-    const N: usize,
-    V: Copy,
-    W: Copy,
-    X: Copy,
-    Y: Copy,
-    Z: Copy,
->(
-    domains: *const T,
-    obj: *const IRObject,
-    mut skip: i32,
-) -> optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>
-where
-    ParseWithDomainTupleClosure<T>:
-        ApplyIndex<optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>, N, V, W, X, Y, Z>,
-{
-    let mut subs = IRObject::subs(obj);
-    if !optional::to_bool_2(&raw const subs)
-        || (*optional::arrow_mut(&raw mut subs)).size() != N.wrapping_add(skip as usize)
-    {
-        return optional_2::from_nullopt_t(NULLOPT);
-    }
-    <ParseWithDomainTupleClosure<T> as ApplyIndex<
-        optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>,
-        N,
-        V,
-        W,
-        X,
-        Y,
-        Z,
-    >>::apply_index(ParseWithDomainTupleClosure::<T> { domains, subs: &raw mut subs, skip: &raw mut skip })
-}
-
-pub unsafe fn parse_with_domain_tuple_tuple_2<Domain0: Copy, T: Copy, U: Copy, V: Copy, W: Copy>(
-    domains: *const T,
-    obj: *const IRObject,
-    mut skip: i32,
-) -> optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>
-where
-    U: NewWithScopesClosure<V, V>,
-    IRObject: domain_base::ToCorpus<V>,
-    *const T: aggregate_of_impl::Get<Domain0>,
-{
-    let mut subs = IRObject::subs(obj);
-    if !optional::to_bool_2(&raw const subs)
-        || (*optional::arrow_mut(&raw mut subs)).size() != 1usize.wrapping_add(skip as usize)
-    {
-        return optional_2::from_nullopt_t(NULLOPT);
-    }
-    apply_index_parse_with_domain_tuple_closure_1::<_, _, Domain0, V, W>(ParseWithDomainTupleClosure::<T> {
-        domains,
-        subs: &raw mut subs,
-        skip: &raw mut skip,
-    })
-}
-
-pub unsafe fn parse_with_domain_tuple_tuple_5<
-    Domain0: Copy,
-    T: Copy,
-    U: Copy,
-    V: Copy,
-    W: Copy,
-    X: Copy,
-    Y: Copy,
-    Z: Copy,
->(
-    ret: *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
-    domains: *const U,
-    obj: *const IRObject,
-    mut skip: i32,
-) where
-    optional_2<V, __optional_move_base<V, __optional_destruct_base<V>>>: rt::Destroy,
-    ParseWithDomainTupleClosureUsize<Domain0>:
-        Call<T, V, optional_2<V, __optional_move_base<V, __optional_destruct_base<V>>>>,
-    ContainerOfImplBase<SequenceContainerOfImpl<W, X, V, Y, Z>, W, X, V, Y, Z>: ParseCorpus_3<V>,
-    *const U: aggregate_of_impl::Get<Domain0>,
-{
-    let mut subs = IRObject::subs(obj);
-    if !optional::to_bool_2(&raw const subs)
-        || (*optional::arrow_mut(&raw mut subs)).size() != 1usize.wrapping_add(skip as usize)
-    {
-        *ret = optional_2::from_nullopt_t(NULLOPT);
-        return;
-    }
-    apply_index_parse_with_domain_tuple_closure_1_3::<_, _, V, Domain0, W, X, Y, Z>(
-        ret,
-        ParseWithDomainTupleClosure::<U> { domains, subs: &raw mut subs, skip: &raw mut skip },
-    );
-}
-
-pub unsafe fn parse_with_domain_tuple_edge_kind(
-    domains: *const TupleU8ArbitraryImpl,
-    obj: *const IRObject,
-    mut skip: i32,
-) -> OptionalU8Tuple {
-    let mut subs = IRObject::subs(obj);
-    if !optional::to_bool_2(&raw const subs)
-        || (*optional::arrow_mut(&raw mut subs)).size() != 2usize.wrapping_add(skip as usize)
-    {
-        return OptionalU8Tuple::from_nullopt_t(NULLOPT);
-    }
-    apply_index_parse_with_domain_tuple_closure_2(ParseWithDomainTupleClosure::<TupleU8ArbitraryImpl> {
-        domains,
-        subs: &raw mut subs,
-        skip: &raw mut skip,
-    })
-}
-
-pub unsafe fn parse_with_domain_tuple_float32(
-    ret: *mut OptionalElementOfImplCorpusTypeTupleCopyableAny,
-    domains: *const TupleWasmOpcodeElementOfImplWasmOpcode,
-    obj: *const IRObject,
-    mut skip: i32,
-) {
-    let mut subs = IRObject::subs(obj);
-    if !optional::to_bool_2(&raw const subs)
-        || (*optional::arrow_mut(&raw mut subs)).size() != 3usize.wrapping_add(skip as usize)
-    {
-        *ret = OptionalElementOfImplCorpusTypeTupleCopyableAny::from_nullopt_t(NULLOPT);
-        return;
-    }
-    apply_index_parse_with_domain_tuple_closure_3(
-        ret,
-        ParseWithDomainTupleClosure::<TupleWasmOpcodeElementOfImplWasmOpcode> {
-            domains,
-            subs: &raw mut subs,
-            skip: &raw mut skip,
-        },
-    );
+    <ParseWithDomainTupleClosure<T> as ApplyIndex<optional<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>, N>>::apply_index(ParseWithDomainTupleClosure::<T> { domains, subs: subs.p(), skip: skip.p() })
 }
 
 pub unsafe fn parse_with_domain_tuple_wasm_opcode(
-    ret: *mut OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple,
-    domains: *const TupleWasmOpcodeElementOfImplSimd128,
-    obj: *const IRObject,
+    ret: Ptr<OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple>,
+    domains: Ptr<TupleWasmOpcodeElementOfImplSimd128>,
+    obj: Ptr<IRObject>,
     mut skip: i32,
 ) {
-    let mut subs = IRObject::subs(obj);
-    if !optional::to_bool_2(&raw const subs)
-        || (*optional::arrow_mut(&raw mut subs)).size() != 12usize.wrapping_add(skip as usize)
-    {
-        OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple::construct_from_nullopt_t(ret, NULLOPT);
+    let mut subs = obj.subs();
+    if !subs.to_bool_2() || subs.arrow_mut_2().size() != 12usize.wrapping_add(skip as usize) {
+        ret.construct_from_nullopt_t(NULLOPT);
         return;
     }
     apply_index_12_2(
         ret,
-        ParseWithDomainTupleClosure::<TupleWasmOpcodeElementOfImplSimd128> {
-            domains,
-            subs: &raw mut subs,
-            skip: &raw mut skip,
-        },
+        ParseWithDomainTupleClosure::<TupleWasmOpcodeElementOfImplSimd128> { domains, subs: subs.p(), skip: skip.p() },
     );
 }
 
-pub unsafe fn parse_with_domain_tuple_num_type(
-    domains: *const TupleNumTypeVariant,
-    obj: *const IRObject,
-    mut skip: i32,
-) -> OptionalElementOfImplCorpusTypeVariant_3 {
-    let mut subs = IRObject::subs(obj);
-    if !optional::to_bool_2(&raw const subs)
-        || (*optional::arrow_mut(&raw mut subs)).size() != 1usize.wrapping_add(skip as usize)
-    {
-        return OptionalElementOfImplCorpusTypeVariant_3::from_nullopt_t(NULLOPT);
-    }
-    apply_index_parse_with_domain_tuple_closure_1_5(ParseWithDomainTupleClosure::<TupleNumTypeVariant> {
-        domains,
-        subs: &raw mut subs,
-        skip: &raw mut skip,
-    })
-}
-
-pub trait ApplyIndex<T, const N: usize, U, V, W, X, Y>: Sized {
+pub trait ApplyIndex<T, const N: usize>: Sized {
     unsafe fn apply_index(f: Self) -> T;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParseWithDomainTupleClosure<T> {
-    pub domains: *const T,
-    pub subs: *mut optional<Span<IRObject>>,
-    pub skip: *mut i32,
+    pub domains: Ptr<T>,
+    pub subs: Ptr<optional_3<Span<IRObject>>>,
+    pub skip: Ptr<i32>,
 }
 
-impl<T: Copy> ParseWithDomainTupleClosure<T> {
+impl ParseWithDomainTupleClosure<TupleValueDomain> {
     #[inline]
-    pub unsafe fn call_with_arg_usize_2<Domain0: Copy, U: Copy, V: Copy>(
-        ret: *mut optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) where
-        optional_2<V, __optional_move_base<V, __optional_destruct_base<V>>>: rt::Destroy,
-        ParseWithDomainTupleClosureUsize<Domain0>:
-            Call<U, V, optional_2<V, __optional_move_base<V, __optional_destruct_base<V>>>>,
-        Domain0: container_of_impl::ParseCorpus<V, (), (), ()>,
-        *const T: aggregate_of_impl::Get<Domain0>,
-    {
-        {
-            rt::temp!(t, optional_2<V, __optional_move_base<V, __optional_destruct_base<V>>>);
-            <ParseWithDomainTupleClosureUsize<Domain0> as Call<
-                U,
-                V,
-                optional_2<V, __optional_move_base<V, __optional_destruct_base<V>>>,
-            >>::call(ret, &ParseWithDomainTupleClosureUsize::<Domain0> { _empty: 0, _of: PhantomData }, {
-                <Domain0 as container_of_impl::ParseCorpus<V, (), (), ()>>::parse_corpus(
-                    t.p(),
-                    <*const T as aggregate_of_impl::Get<Domain0>>::get((*this).domains),
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)),
-                );
-                t.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_with_arg_usize_4<Domain0: Copy, U: Copy, V: Copy>(
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) -> optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>
-    where
-        U: NewWithScopesClosure<V, V>,
-        Domain0: ParseCorpus_2<V>,
-        *const T: aggregate_of_impl::Get<Domain0>,
-    {
-        ParseWithDomainTupleClosureUsize::call_optional_2(
-            &ParseWithDomainTupleClosureUsize::<Domain0> { _empty: 0, _of: PhantomData },
-            <Domain0 as ParseCorpus_2<V>>::parse_corpus(
-                <*const T as aggregate_of_impl::Get<Domain0>>::get((*this).domains),
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)),
-            ),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn call_with_arg_usize_3<Domain0: Copy, U: Copy, V: Copy, W: Copy>(
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) -> optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>
-    where
-        V: ToBool + Deref_2<W>,
-        U: NewWithScopesClosure<W, W>,
-        Domain0: container_of_impl::ParseCorpus_2<V, (), ()>,
-        *const T: aggregate_of_impl::Get<Domain0>,
-    {
-        ParseWithDomainTupleClosureUsize::call_optional::<_, _, W>(
-            &ParseWithDomainTupleClosureUsize::<Domain0> { _empty: 0, _of: PhantomData },
-            <Domain0 as container_of_impl::ParseCorpus_2<V, (), ()>>::parse_corpus(
-                <*const T as aggregate_of_impl::Get<Domain0>>::get((*this).domains),
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)),
-            ),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn call_with_arg<Domain0: Copy, U: Copy, V: Copy, W: Copy>(
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) -> optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>
-    where
-        U: NewWithScopesClosure<V, V>,
-        IRObject: domain_base::ToCorpus<V>,
-        *const T: aggregate_of_impl::Get<Domain0>,
-    {
-        ParseWithDomainTupleClosureUsize::call_optional(
-            &ParseWithDomainTupleClosureUsize::<Domain0> { _empty: 0, _of: PhantomData },
-            DomainBase::<Domain0, V, V, W, W>::parse_corpus(
-                <*const T as aggregate_of_impl::Get<Domain0>>::get((*this).domains)
-                    as *const DomainBase<Domain0, V, V, W, W>,
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)),
-            ),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn call_with_arg_usize_5<Domain0: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy>(
-        ret: *mut optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) where
-        optional_2<V, __optional_move_base<V, __optional_destruct_base<V>>>: rt::Destroy,
-        ParseWithDomainTupleClosureUsize<Domain0>:
-            Call<U, V, optional_2<V, __optional_move_base<V, __optional_destruct_base<V>>>>,
-        ContainerOfImplBase<SequenceContainerOfImpl<W, X, V, Y, Z>, W, X, V, Y, Z>: ParseCorpus_3<V>,
-        *const T: aggregate_of_impl::Get<Domain0>,
-    {
-        {
-            rt::temp!(t, optional_2<V, __optional_move_base<V, __optional_destruct_base<V>>>);
-            <ParseWithDomainTupleClosureUsize<Domain0> as Call<
-                U,
-                V,
-                optional_2<V, __optional_move_base<V, __optional_destruct_base<V>>>,
-            >>::call(ret, &ParseWithDomainTupleClosureUsize::<Domain0> { _empty: 0, _of: PhantomData }, {
-                <ContainerOfImplBase<SequenceContainerOfImpl<W, X, V, Y, Z>, W, X, V, Y, Z> as ParseCorpus_3<V>>::parse_corpus(t.p(), <*const T as aggregate_of_impl::Get<Domain0>>::get((*this).domains) as *const ContainerOfImplBase<SequenceContainerOfImpl<W, X, V, Y, Z>, W, X, V, Y, Z>, (*optional::deref_mut_2((*this).subs)).index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)));
-                t.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_with_arg_usize<Domain0: Copy, U: Copy, V: Copy, W: Copy>(
-        ret: *mut optional_2<
-            TupleList<list<U, allocator<U>>>,
-            __optional_move_base<
-                TupleList<list<U, allocator<U>>>,
-                __optional_destruct_base<TupleList<list<U, allocator<U>>>>,
-            >,
-        >,
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) where
-        TupleList<list<U, allocator<U>>>: rt::Destroy,
-        list<U, allocator<U>>: rt::Destroy,
-        optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>: rt::Destroy,
-        optional_2<
-            list<U, allocator<U>>,
-            __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
-        >: rt::Destroy,
-        W: container_of_impl::ParseCorpus<U, (), (), ()>,
-        __list_imp<U, allocator<U>>: CreateNode<U, *mut U, U>,
-        *const T: aggregate_of_impl::Get<Domain0>,
-    {
-        {
-            rt::temp!(
-                t,
-                optional_2<
-                    list<U, allocator<U>>,
-                    __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
-                >
-            );
-            ParseWithDomainTupleClosureUsize::call_list(
-                ret,
-                &ParseWithDomainTupleClosureUsize::<Domain0> { _empty: 0, _of: PhantomData },
-                {
-                    <ContainerOfImplBase<Domain0, V, W, list<U, allocator<U>>>>::parse_corpus_ir_object(
-                        t.p(),
-                        <*const T as aggregate_of_impl::Get<Domain0>>::get((*this).domains)
-                            as *const ContainerOfImplBase<Domain0, V, W, list<U, allocator<U>>>,
-                        (*optional::deref_mut_2((*this).subs))
-                            .index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)),
-                    );
-                    t.live()
-                },
-            );
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_with_2_args<Domain0: Copy, U: Copy, V: Copy, W: Copy>(
-        ret: *mut optional_2<
-            TupleListList<list<U, allocator<U>>>,
-            __optional_move_base<
-                TupleListList<list<U, allocator<U>>>,
-                __optional_destruct_base<TupleListList<list<U, allocator<U>>>>,
-            >,
-        >,
-        this: *const Self,
-        i: integral_constant<usize>,
-        i_2: integral_constant<usize>,
-    ) where
-        optional_2<
-            list<U, allocator<U>>,
-            __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
-        >: rt::Destroy,
-        ContainerOfImplBase<Domain0, V, W, list<U, allocator<U>>>: ParseCorpus_4<U>,
-        *const T: GetElementOfImpl<Domain0, 0, Domain0, Domain0> + GetElementOfImpl<Domain0, 1, Domain0, Domain0>,
-    {
-        {
-            rt::temp!(
-                t,
-                optional_2<
-                    list<U, allocator<U>>,
-                    __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
-                >
-            );
-            rt::temp!(
-                t_2,
-                optional_2<
-                    list<U, allocator<U>>,
-                    __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
-                >
-            );
-            ParseWithDomainTupleClosure0::call_list(
-                ret,
-                &ParseWithDomainTupleClosure0::<Domain0, Domain0> { _empty: 0, _of: PhantomData },
-                {
-                    <ContainerOfImplBase<Domain0, V, W, list<U, allocator<U>>> as ParseCorpus_4<U>>::parse_corpus(
-                        t.p(),
-                        <*const T as GetElementOfImpl<Domain0, 0, Domain0, Domain0>>::get((*this).domains)
-                            as *const ContainerOfImplBase<Domain0, V, W, list<U, allocator<U>>>,
-                        (*optional::deref_mut_2((*this).subs))
-                            .index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)),
-                    );
-                    t.live()
-                },
-                {
-                    <ContainerOfImplBase<Domain0, V, W, list<U, allocator<U>>> as ParseCorpus_4<U>>::parse_corpus(
-                        t_2.p(),
-                        <*const T as GetElementOfImpl<Domain0, 1, Domain0, Domain0>>::get((*this).domains)
-                            as *const ContainerOfImplBase<Domain0, V, W, list<U, allocator<U>>>,
-                        (*optional::deref_mut_2((*this).subs))
-                            .index(i_2.to_value_type::<1>().wrapping_add(*(*this).skip as usize)),
-                    );
-                    t_2.live()
-                },
-            );
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_with_2_args_usize<Domain0: Copy, Domain1: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
-        this: *const Self,
-        i: integral_constant<usize>,
-        i_2: integral_constant<usize>,
-    ) -> optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>
-    where
-        ParseWithDomainTupleClosure0<Domain0, Domain1>: CallU8<V, W, U, optional<W>>,
-        Domain0: container_of_impl::ParseCorpus_2<V, (), ()>,
-        *const T: GetElementOfImpl<Domain0, 0, Domain0, Domain1> + GetElementOfImpl<Domain1, 1, Domain0, Domain1>,
-        IRObject: domain_base::ToCorpus<W>,
-    {
-        <ParseWithDomainTupleClosure0<Domain0, Domain1> as CallU8<V, W, U, optional<W>>>::call(
-            &ParseWithDomainTupleClosure0::<Domain0, Domain1> { _empty: 0, _of: PhantomData },
-            <Domain0 as container_of_impl::ParseCorpus_2<V, (), ()>>::parse_corpus(
-                <*const T as GetElementOfImpl<Domain0, 0, Domain0, Domain1>>::get((*this).domains),
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)),
-            ),
-            DomainBase::<Domain1, W, W, X, X>::parse_corpus(
-                <*const T as GetElementOfImpl<Domain1, 1, Domain0, Domain1>>::get((*this).domains)
-                    as *const DomainBase<Domain1, W, W, X, X>,
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i_2.to_value_type::<1>().wrapping_add(*(*this).skip as usize)),
-            ),
-        )
+    pub unsafe fn call_with_arg_value(&self, ret: Ptr<OptionalCopyableAnyTuple>, i: integral_constant<usize>) {
+        let a = ParseWithDomainTupleClosureUsize::<Domain<Value>> { _empty: 0, _of: PhantomData };
+        rt::object!(
+            OptionalCopyableAny,
+            t = get_copy_value_tuple(self.domains)
+                .parse_corpus((*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize)))
+        );
+        a.call(ret, t);
     }
 }
 
 impl ParseWithDomainTupleClosure<TupleSimd128DomainDomainDomain> {
     #[inline]
     pub unsafe fn call_with_4_args(
-        ret: *mut OptionalCopyableAnyTupleCopyableAnyCopyableAny,
-        this: *const Self,
+        &self,
+        ret: Ptr<OptionalCopyableAnyTupleCopyableAnyCopyableAny>,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
         i_4: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, OptionalCopyableAny);
-            rt::temp!(t_2, OptionalCopyableAny);
-            rt::temp!(t_3, OptionalCopyableAny);
-            rt::temp!(t_4, OptionalCopyableAny);
-            ParseWithDomainTupleClosureSimd128DomainUsize::call(
-                ret,
-                &ParseWithDomainTupleClosureSimd128DomainUsize { _empty: 0, _of: PhantomData },
-                {
-                    Domain::parse_corpus::<ReversibleMapImplArbitrarySimdClosure>(
-                        t.p(),
-                        get_copy_0_3((*this).domains),
-                        (*optional::deref_mut_2((*this).subs))
-                            .index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)),
-                    );
-                    t.live()
-                },
-                {
-                    Domain::parse_corpus::<ReversibleMapImplArbitrarySimdClosure>(
-                        t_2.p(),
-                        get_copy_1_3((*this).domains),
-                        (*optional::deref_mut_2((*this).subs))
-                            .index(i_2.to_value_type::<1>().wrapping_add(*(*this).skip as usize)),
-                    );
-                    t_2.live()
-                },
-                {
-                    Domain::parse_corpus::<ReversibleMapImplArbitrarySimdClosure>(
-                        t_3.p(),
-                        get_copy_2_tuple((*this).domains),
-                        (*optional::deref_mut_2((*this).subs))
-                            .index(i_3.to_value_type::<2>().wrapping_add(*(*this).skip as usize)),
-                    );
-                    t_3.live()
-                },
-                {
-                    Domain::parse_corpus::<ReversibleMapImplArbitrarySimdClosure>(
-                        t_4.p(),
-                        get_copy_3_2((*this).domains),
-                        (*optional::deref_mut_2((*this).subs))
-                            .index(i_4.to_value_type::<3>().wrapping_add(*(*this).skip as usize)),
-                    );
-                    t_4.live()
-                },
-            );
-        }
+        let a = ParseWithDomainTupleClosureSimd128DomainUsize { _empty: 0, _of: PhantomData };
+        rt::object!(
+            OptionalCopyableAny,
+            t = get_copy_0_2(self.domains).parse_corpus_2::<ReversibleMapImplArbitrarySimdClosure>(
+                (*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize))
+            )
+        );
+        rt::object!(
+            OptionalCopyableAny,
+            t_2 = get_copy_1_2(self.domains).parse_corpus_2::<ReversibleMapImplArbitrarySimdClosure>(
+                (*self.subs).deref_mut().index(i_2.to_value_type::<1>().wrapping_add(*self.skip as usize))
+            )
+        );
+        rt::object!(
+            OptionalCopyableAny,
+            t_3 = get_copy_2_tuple(self.domains).parse_corpus_2::<ReversibleMapImplArbitrarySimdClosure>(
+                (*self.subs).deref_mut().index(i_3.to_value_type::<2>().wrapping_add(*self.skip as usize))
+            )
+        );
+        rt::object!(
+            OptionalCopyableAny,
+            t_4 = get_copy_3_2(self.domains).parse_corpus_2::<ReversibleMapImplArbitrarySimdClosure>(
+                (*self.subs).deref_mut().index(i_4.to_value_type::<3>().wrapping_add(*self.skip as usize))
+            )
+        );
+        a.call(ret, t, t_2, t_3, t_4);
     }
 }
 
 impl ParseWithDomainTupleClosure<TupleSimd128DomainDomain> {
     #[inline]
     pub unsafe fn call_with_3_args(
-        ret: *mut OptionalCopyableAnyTupleCopyableAnyCopyableAny_2,
-        this: *const Self,
+        &self,
+        ret: Ptr<OptionalCopyableAnyTupleCopyableAnyCopyableAny_2>,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, OptionalCopyableAny);
-            rt::temp!(t_2, OptionalCopyableAny);
-            rt::temp!(t_3, OptionalCopyableAny);
-            ParseWithDomainTupleClosureSimd128DomainSimd128::call_simd128(
-                ret,
-                &ParseWithDomainTupleClosureSimd128DomainSimd128 { _empty: 0, _of: PhantomData },
-                {
-                    Domain::parse_corpus::<ReversibleMapImplArbitrarySimdClosure>(
-                        t.p(),
-                        get_copy_0_tuple((*this).domains),
-                        (*optional::deref_mut_2((*this).subs))
-                            .index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)),
-                    );
-                    t.live()
-                },
-                {
-                    Domain::parse_corpus::<ReversibleMapImplArbitrarySimdClosure>(
-                        t_2.p(),
-                        get_copy_1_tuple((*this).domains),
-                        (*optional::deref_mut_2((*this).subs))
-                            .index(i_2.to_value_type::<1>().wrapping_add(*(*this).skip as usize)),
-                    );
-                    t_2.live()
-                },
-                {
-                    Domain::parse_corpus::<ReversibleMapImplArbitrarySimdClosure>(
-                        t_3.p(),
-                        get_copy_2_2((*this).domains),
-                        (*optional::deref_mut_2((*this).subs))
-                            .index(i_3.to_value_type::<2>().wrapping_add(*(*this).skip as usize)),
-                    );
-                    t_3.live()
-                },
-            );
-        }
+        let a = ParseWithDomainTupleClosureSimd128DomainSimd128 { _empty: 0, _of: PhantomData };
+        rt::object!(
+            OptionalCopyableAny,
+            t = get_copy_0_tuple(self.domains).parse_corpus_2::<ReversibleMapImplArbitrarySimdClosure>(
+                (*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize))
+            )
+        );
+        rt::object!(
+            OptionalCopyableAny,
+            t_2 = get_copy_1_tuple(self.domains).parse_corpus_2::<ReversibleMapImplArbitrarySimdClosure>(
+                (*self.subs).deref_mut().index(i_2.to_value_type::<1>().wrapping_add(*self.skip as usize))
+            )
+        );
+        rt::object!(
+            OptionalCopyableAny,
+            t_3 = get_copy_2_2(self.domains).parse_corpus_2::<ReversibleMapImplArbitrarySimdClosure>(
+                (*self.subs).deref_mut().index(i_3.to_value_type::<2>().wrapping_add(*self.skip as usize))
+            )
+        );
+        a.call_simd128(ret, t, t_2, t_3);
     }
 }
 
 impl ParseWithDomainTupleClosure<TupleSimd128Domain> {
     #[inline]
     pub unsafe fn call_with_2_args_simd128(
-        ret: *mut OptionalCopyableAnyTupleCopyableAny,
-        this: *const Self,
+        &self,
+        ret: Ptr<OptionalCopyableAnyTupleCopyableAny>,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, OptionalCopyableAny);
-            rt::temp!(t_2, OptionalCopyableAny);
-            ParseWithDomainTupleClosure0::<Domain<Simd128>, Domain<Simd128>>::call(
-                ret,
-                &ParseWithDomainTupleClosure0::<Domain<Simd128>, Domain<Simd128>> { _empty: 0, _of: PhantomData },
-                {
-                    Domain::parse_corpus::<ReversibleMapImplArbitrarySimdClosure>(
-                        t.p(),
-                        get_copy_simd128_0((*this).domains),
-                        (*optional::deref_mut_2((*this).subs))
-                            .index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)),
-                    );
-                    t.live()
-                },
-                {
-                    Domain::parse_corpus::<ReversibleMapImplArbitrarySimdClosure>(
-                        t_2.p(),
-                        get_copy_simd128_1((*this).domains),
-                        (*optional::deref_mut_2((*this).subs))
-                            .index(i_2.to_value_type::<1>().wrapping_add(*(*this).skip as usize)),
-                    );
-                    t_2.live()
-                },
-            );
-        }
+        let a = ParseWithDomainTupleClosure0::<Domain<Simd128>, Domain<Simd128>> { _empty: 0, _of: PhantomData };
+        rt::object!(
+            OptionalCopyableAny,
+            t = get_copy_simd128_0(self.domains).parse_corpus_2::<ReversibleMapImplArbitrarySimdClosure>(
+                (*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize))
+            )
+        );
+        rt::object!(
+            OptionalCopyableAny,
+            t_2 = get_copy_simd128_1(self.domains).parse_corpus_2::<ReversibleMapImplArbitrarySimdClosure>(
+                (*self.subs).deref_mut().index(i_2.to_value_type::<1>().wrapping_add(*self.skip as usize))
+            )
+        );
+        a.call(ret, t, t_2);
+    }
+}
+
+impl ParseWithDomainTupleClosure<TupleAggregateOfImpl<AggregateOfImplI32ArbitraryImpl>> {
+    #[inline]
+    pub unsafe fn call_with_arg_i32(&self, i: integral_constant<usize>) -> OptionalI32Array {
+        ParseWithDomainTupleClosureUsize::<AggregateOfImplI32ArbitraryImpl> { _empty: 0, _of: PhantomData }
+            .call_optional_3::<_, TupleArray<array<i32, 4>>>(
+                get_copy_aggregate_of_impl(self.domains).parse_corpus_i32_array(
+                    (*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize)),
+                ),
+            )
     }
 }
 
 impl ParseWithDomainTupleClosure<TupleSimd128AggregateOfImpl> {
     #[inline]
     pub unsafe fn call_with_4_args(
-        ret: *mut OptionalCopyableAnyTupleTuple,
-        this: *const Self,
+        &self,
+        ret: Ptr<OptionalCopyableAnyTupleTuple>,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
         i_4: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, OptionalCopyableAnyTupleCopyableAnyCopyableAny);
-            rt::temp!(t_2, OptionalCopyableAny);
-            ParseWithDomainTupleClosureFuzzExtMulPairwiseTree::call(
-                ret,
-                &ParseWithDomainTupleClosureFuzzExtMulPairwiseTree { _empty: 0, _of: PhantomData },
-                {
-                    AggregateOfImplSimd128DomainSimd128Domain::parse_corpus(
-                        t.p(),
-                        get_copy_0_4((*this).domains),
-                        (*optional::deref_mut_2((*this).subs))
-                            .index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)),
-                    );
-                    t.live()
-                },
-                {
-                    Domain::parse_corpus_2(
-                        t_2.p(),
-                        get_copy_1_4((*this).domains),
-                        (*optional::deref_mut_2((*this).subs))
-                            .index(i_2.to_value_type::<1>().wrapping_add(*(*this).skip as usize)),
-                    );
-                    t_2.live()
-                },
-                DomainBaseI32InRangeImpl::parse_corpus(
-                    get_copy_2::<2, _, _, _, _, InRangeImpl<i32>, 96>((*this).domains)
-                        as *const DomainBaseI32InRangeImpl,
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i_3.to_value_type::<2>().wrapping_add(*(*this).skip as usize)),
-                ),
-                DomainBaseBoolArbitraryImpl::parse_corpus(
-                    get_copy_2::<3, _, _, _, _, ArbitraryImplBool, 232>((*this).domains)
-                        as *const DomainBaseBoolArbitraryImpl,
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i_4.to_value_type::<3>().wrapping_add(*(*this).skip as usize)),
-                ),
-            );
-        }
+        let a = ParseWithDomainTupleClosureFuzzExtMulPairwiseTree { _empty: 0, _of: PhantomData };
+        rt::object!(
+            OptionalCopyableAnyTupleCopyableAnyCopyableAny,
+            t = get_copy_0_3(self.domains)
+                .parse_corpus((*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize)))
+        );
+        rt::object!(
+            OptionalCopyableAny,
+            t_2 = get_copy_1_3(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_2.to_value_type::<1>().wrapping_add(*self.skip as usize))
+            )
+        );
+        a.call(
+            ret,
+            t,
+            t_2,
+            get_copy_2::<2, _, _, _, _, InRangeImpl<i32>, 96>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_3.to_value_type::<2>().wrapping_add(*self.skip as usize)),
+            ),
+            get_copy_2::<3, _, _, _, _, ArbitraryImplBool, 232>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_4.to_value_type::<3>().wrapping_add(*self.skip as usize)),
+            ),
+        );
+    }
+}
+
+impl ParseWithDomainTupleClosure<TupleAggregateOfImpl<AggregateOfImplDriverActionSpec>> {
+    #[inline]
+    pub unsafe fn call_with_arg_module_graph_spec(&self, ret: Ptr<OptionalU8TupleTuple>, i: integral_constant<usize>) {
+        let a = ParseWithDomainTupleClosureUsize::<AggregateOfImplDriverActionSpec> { _empty: 0, _of: PhantomData };
+        rt::object!(
+            OptionalU8TupleList,
+            t = get_copy_aggregate_of_impl(self.domains)
+                .parse_corpus((*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize)))
+        );
+        a.call_optional(ret, t);
     }
 }
 
 impl ParseWithDomainTupleClosure<TupleAggregateOfImpl<AggregateOfImplConstructorOfClosure>> {
     #[inline]
     pub unsafe fn call_with_arg_field_type(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
     ) -> OptionalElementOfImplCorpusTypeVariantTuple {
-        ParseWithDomainTupleClosureUsize::<AggregateOfImplConstructorOfClosure>::call_element_of_impl_corpus_type_tuple(
-            &ParseWithDomainTupleClosureUsize::<AggregateOfImplConstructorOfClosure> { _empty: 0, _of: PhantomData },
-            AggregateOfImplConstructorOfClosure::parse_corpus_ir_object::<
-                optional_2<
-                    variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
-                    OptionalMoveBaseElementOfImplCorpusTypeVariantVariant,
-                >,
-                bool,
-                VectorBool,
-            >(
-                get_copy_aggregate_of_impl((*this).domains),
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)),
+        ParseWithDomainTupleClosureUsize::<AggregateOfImplConstructorOfClosure> { _empty: 0, _of: PhantomData }
+            .call_optional_4::<_, TupleElementOfImplCorpusTypeTuple>(
+            get_copy_aggregate_of_impl(self.domains).parse_corpus_2(
+                (*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize)),
             ),
         )
+    }
+}
+
+impl ParseWithDomainTupleClosure<TupleAggregateOfImpl<AggregateOfImpl_2>> {
+    #[inline]
+    pub unsafe fn call_with_arg_num_type_aggregate_of_impl(
+        &self,
+        i: integral_constant<usize>,
+    ) -> optional<TupleTuple<tuple_1_3>, OptionalMoveBaseElementOfImplCorpusTypeTuple> {
+        ParseWithDomainTupleClosureUsize::<AggregateOfImpl_2> { _empty: 0, _of: PhantomData }
+            .call_element_of_impl_corpus_type(get_copy_aggregate_of_impl(self.domains).parse_corpus_ir_object(
+                (*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize)),
+            ))
+    }
+}
+
+impl<T: Copy> ParseWithDomainTupleClosure<T> {
+    #[inline]
+    pub unsafe fn call_with_arg<Domain0: Copy, U: Copy, V: Copy, W: Copy>(
+        &self,
+        i: integral_constant<usize>,
+    ) -> optional<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>
+    where
+        U: NewWithScopesClosure<V, V>,
+        Ptr<T>: Get<Domain0>,
+        IRObject: domain_base::ToCorpus<V>,
+    {
+        ParseWithDomainTupleClosureUsize::<Domain0> { _empty: 0, _of: PhantomData }.call_optional_2::<_, U>(
+            <Ptr<T> as Get<Domain0>>::get(self.domains)
+                .cast::<DomainBase<Domain0, V, V, W, W>>()
+                .parse_corpus((*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize))),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn call_with_arg_usize<Domain0: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy>(
+        &self,
+        ret: Ptr<optional<U, __optional_move_base<U, __optional_destruct_base<U>>>>,
+        i: integral_constant<usize>,
+    ) where
+        optional<V, __optional_move_base<V, __optional_destruct_base<V>>>: rt::Destroy,
+        Ptr<T>: GetI32<Domain0>,
+        ContainerOfImplBase<W, X, Y, V, Z, T2>: ParseCorpus_2<V>,
+        ParseWithDomainTupleClosureUsize<Domain0>:
+            Call<U, V, optional<V, __optional_move_base<V, __optional_destruct_base<V>>>>,
+    {
+        let a = ParseWithDomainTupleClosureUsize::<Domain0> { _empty: 0, _of: PhantomData };
+        rt::object!(optional<V, __optional_move_base<V, __optional_destruct_base<V>>>, t => <ContainerOfImplBase<W, X, Y, V, Z, T2> as ParseCorpus_2<V>>::parse_corpus(&<Ptr<T> as GetI32<Domain0>>::get(self.domains).cast::<ContainerOfImplBase<W, X, Y, V, Z, T2>>(), t, (*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize))));
+        <ParseWithDomainTupleClosureUsize<Domain0> as Call<
+            U,
+            V,
+            optional<V, __optional_move_base<V, __optional_destruct_base<V>>>,
+        >>::call(&a, ret, t);
+    }
+
+    #[inline]
+    pub unsafe fn call_with_2_args<Domain0: Copy, U: Copy, V: Copy, W: Copy>(
+        &self,
+        ret: Ptr<
+            optional<
+                TupleListList<list<U, allocator<U>>>,
+                __optional_move_base<
+                    TupleListList<list<U, allocator<U>>>,
+                    __optional_destruct_base<TupleListList<list<U, allocator<U>>>>,
+                >,
+            >,
+        >,
+        i: integral_constant<usize>,
+        i_2: integral_constant<usize>,
+    ) where
+        TupleListList<list<U, allocator<U>>>: rt::Destroy,
+        optional<
+            list<U, allocator<U>>,
+            __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+        >: rt::Destroy,
+        Ptr<T>: GetString<Domain0, 0, Domain0, Domain0> + GetString<Domain0, 1, Domain0, Domain0>,
+        ContainerOfImplBase<Domain0, V, W, list<U, allocator<U>>>: ParseCorpus_3<U>,
+    {
+        let a = ParseWithDomainTupleClosure0::<Domain0, Domain0> { _empty: 0, _of: PhantomData };
+        rt::object!(optional<list<U, allocator<U>>, __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>>, t => <ContainerOfImplBase<Domain0, V, W, list<U, allocator<U>>> as ParseCorpus_3<U>>::parse_corpus(&<Ptr<T> as GetString<Domain0, 0, Domain0, Domain0>>::get(self.domains).cast::<ContainerOfImplBase<Domain0, V, W, list<U, allocator<U>>>>(), t, (*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize))));
+        rt::object!(optional<list<U, allocator<U>>, __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>>, t_2 => <ContainerOfImplBase<Domain0, V, W, list<U, allocator<U>>> as ParseCorpus_3<U>>::parse_corpus(&<Ptr<T> as GetString<Domain0, 1, Domain0, Domain0>>::get(self.domains).cast::<ContainerOfImplBase<Domain0, V, W, list<U, allocator<U>>>>(), t_2, (*self.subs).deref_mut().index(i_2.to_value_type::<1>().wrapping_add(*self.skip as usize))));
+        a.call_list(ret, t, t_2);
     }
 }
 
 impl ParseWithDomainTupleClosure<TupleStringArbitraryImplValue> {
     #[inline]
     pub unsafe fn call_with_2_args_string(
-        ret: *mut OptionalStringTupleCopyableAny,
-        this: *const Self,
+        &self,
+        ret: Ptr<OptionalStringTupleCopyableAny>,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, OptionalStringBasicString);
-            rt::temp!(t_2, OptionalCopyableAny);
-            ParseWithDomainTupleClosure0::<ArbitraryImplString, Domain<Value>>::call::<_, string>(
-                ret,
-                &ParseWithDomainTupleClosure0::<ArbitraryImplString, Domain<Value>> { _empty: 0, _of: PhantomData },
-                {
-                    ContainerOfImplBaseI8CharTraits::parse_corpus(
-                        t.p(),
-                        get_copy_value_0((*this).domains) as *const ContainerOfImplBaseI8CharTraits,
-                        (*optional::deref_mut_2((*this).subs))
-                            .index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)),
-                    );
-                    t.live()
-                },
-                {
-                    Domain::parse_corpus_2(
-                        t_2.p(),
-                        get_copy_value_1((*this).domains),
-                        (*optional::deref_mut_2((*this).subs))
-                            .index(i_2.to_value_type::<1>().wrapping_add(*(*this).skip as usize)),
-                    );
-                    t_2.live()
-                },
-            );
-        }
+        let a = ParseWithDomainTupleClosure0::<ArbitraryImplString, Domain<Value>> { _empty: 0, _of: PhantomData };
+        rt::object!(OptionalStringBasicString, t => ContainerOfImplBaseI8CharTraits::parse_corpus(&*get_copy_value_0(self.domains), t, (*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize))));
+        rt::object!(
+            OptionalCopyableAny,
+            t_2 = get_copy_value_1(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_2.to_value_type::<1>().wrapping_add(*self.skip as usize))
+            )
+        );
+        a.call(ret, t, t_2);
     }
 }
 
 impl ParseWithDomainTupleClosure<TupleU8ArbitraryImpl> {
     #[inline]
     pub unsafe fn call_with_2_args_u8(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
     ) -> OptionalU8Tuple {
-        ParseWithDomainTupleClosure0::call_optional(
-            &ParseWithDomainTupleClosure0::<ArbitraryImpl<u8>, ElementOfImpl<EdgeKind>> { _empty: 0, _of: PhantomData },
-            DomainBaseU8ArbitraryImpl::parse_corpus(
-                get_copy_edge_kind_0((*this).domains) as *const DomainBaseU8ArbitraryImpl,
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)),
+        ParseWithDomainTupleClosure0::<ArbitraryImpl<u8>, ElementOfImpl<EdgeKind>> { _empty: 0, _of: PhantomData }
+            .call_optional::<_, _, TupleU8ElementOfImplCorpusType>(
+            get_copy_edge_kind_0(self.domains)
+                .parse_corpus((*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize))),
+            get_copy_edge_kind_1(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_2.to_value_type::<1>().wrapping_add(*self.skip as usize)),
             ),
-            ElementOfImpl::parse_corpus(
-                get_copy_edge_kind_1((*this).domains),
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i_2.to_value_type::<1>().wrapping_add(*(*this).skip as usize)),
+        )
+    }
+}
+
+impl ParseWithDomainTupleClosureDriverActionKind {
+    #[inline]
+    pub unsafe fn call_with_2_args_driver_action_kind(
+        &self,
+        i: integral_constant<usize>,
+        i_2: integral_constant<usize>,
+    ) -> OptionalElementOfImplCorpusTypeTupleU8 {
+        ParseWithDomainTupleClosure0::<ElementOfImpl<DriverActionKind>, ArbitraryImpl<u8>> {
+            _empty: 0,
+            _of: PhantomData,
+        }
+        .call_optional::<_, _, TupleElementOfImplCorpusTypeU8>(
+            get_copy_arbitrary_impl_0(self.domains)
+                .parse_corpus((*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize))),
+            get_copy_arbitrary_impl_1(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_2.to_value_type::<1>().wrapping_add(*self.skip as usize)),
             ),
         )
     }
@@ -6485,27 +5475,19 @@ impl ParseWithDomainTupleClosure<TupleU8ArbitraryImpl> {
 impl ParseWithDomainTupleClosure<TupleThenSettleKind> {
     #[inline]
     pub unsafe fn call_with_3_args(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) -> OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2 {
-        ParseWithDomainTupleClosureU8ArbitraryImpl::call_then_settle_kind(
-            &ParseWithDomainTupleClosureU8ArbitraryImpl { _empty: 0, _of: PhantomData },
-            ElementOfImpl::parse_corpus(
-                get_copy_0_tuple_2((*this).domains),
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)),
+        ParseWithDomainTupleClosureU8ArbitraryImpl { _empty: 0, _of: PhantomData }.call_then_settle_kind(
+            get_copy_0_tuple_2(self.domains)
+                .parse_corpus((*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize))),
+            get_copy_1_tuple_2(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_2.to_value_type::<1>().wrapping_add(*self.skip as usize)),
             ),
-            ElementOfImpl::parse_corpus(
-                get_copy_1_tuple_2((*this).domains),
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i_2.to_value_type::<1>().wrapping_add(*(*this).skip as usize)),
-            ),
-            DomainBaseU8ArbitraryImpl::parse_corpus(
-                get_copy_2_3::<_, _, _, 160>((*this).domains) as *const DomainBaseU8ArbitraryImpl,
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i_3.to_value_type::<2>().wrapping_add(*(*this).skip as usize)),
+            get_copy_2_3::<_, _, _, 160>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_3.to_value_type::<2>().wrapping_add(*self.skip as usize)),
             ),
         )
     }
@@ -6514,219 +5496,167 @@ impl ParseWithDomainTupleClosure<TupleThenSettleKind> {
 impl ParseWithDomainTupleClosure<TupleWrapperKind> {
     #[inline]
     pub unsafe fn call_with_4_args(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
         i_4: integral_constant<usize>,
     ) -> OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType {
-        ParseWithDomainTupleClosureOpKind::call(
-            &ParseWithDomainTupleClosureOpKind { _empty: 0, _of: PhantomData },
-            ElementOfImpl::parse_corpus(
-                get_copy_0_4((*this).domains),
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)),
+        ParseWithDomainTupleClosureOpKind { _empty: 0, _of: PhantomData }.call(
+            get_copy_0_3(self.domains)
+                .parse_corpus((*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize))),
+            get_copy_1_3(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_2.to_value_type::<1>().wrapping_add(*self.skip as usize)),
             ),
-            ElementOfImpl::parse_corpus(
-                get_copy_1_4((*this).domains),
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i_2.to_value_type::<1>().wrapping_add(*(*this).skip as usize)),
+            get_copy_2::<2, _, _, _, _, ElementOfImpl<OpKind>, 160>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_3.to_value_type::<2>().wrapping_add(*self.skip as usize)),
             ),
-            ElementOfImpl::parse_corpus(
-                get_copy_2::<2, _, _, _, _, ElementOfImpl<OpKind>, 160>((*this).domains),
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i_3.to_value_type::<2>().wrapping_add(*(*this).skip as usize)),
-            ),
-            DomainBaseU8ArbitraryImpl::parse_corpus(
-                get_copy_2::<3, _, _, _, _, ArbitraryImpl<u8>, 240>((*this).domains)
-                    as *const DomainBaseU8ArbitraryImpl,
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i_4.to_value_type::<3>().wrapping_add(*(*this).skip as usize)),
+            get_copy_2::<3, _, _, _, _, ArbitraryImpl<u8>, 240>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_4.to_value_type::<3>().wrapping_add(*self.skip as usize)),
             ),
         )
+    }
+}
+
+impl ParseWithDomainTupleClosure<TupleValueTypeElementOfImpl> {
+    #[inline]
+    pub unsafe fn call_with_arg_value_type(&self, i: integral_constant<usize>) -> OptionalElementOfImplCorpusTypeTuple {
+        ParseWithDomainTupleClosureUsize::<ElementOfImpl<ValueType>> { _empty: 0, _of: PhantomData }
+            .call_optional_2::<_, tuple_1_3>(
+                get_copy_value_type(self.domains).parse_corpus(
+                    (*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize)),
+                ),
+            )
     }
 }
 
 impl ParseWithDomainTupleClosure<TupleWasmOpcodeElementOfImplWasmOpcode> {
     #[inline]
     pub unsafe fn call_with_3_args(
-        ret: *mut OptionalElementOfImplCorpusTypeTupleCopyableAny,
-        this: *const Self,
+        &self,
+        ret: Ptr<OptionalElementOfImplCorpusTypeTupleCopyableAny>,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, OptionalCopyableAny);
-            rt::temp!(t_2, OptionalCopyableAny);
-            ParseWithDomainTupleClosureFloat32::call_wasm_opcode(
-                ret,
-                &ParseWithDomainTupleClosureFloat32 { _empty: 0, _of: PhantomData },
-                ElementOfImplWasmOpcode::parse_corpus(
-                    get_copy_0_tuple_2((*this).domains),
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)),
-                ),
-                {
-                    Domain::parse_corpus::<ReversibleMapImplArbitraryFloat32Closure>(
-                        t.p(),
-                        get_copy_1_tuple_2((*this).domains),
-                        (*optional::deref_mut_2((*this).subs))
-                            .index(i_2.to_value_type::<1>().wrapping_add(*(*this).skip as usize)),
-                    );
-                    t.live()
-                },
-                {
-                    Domain::parse_corpus::<ReversibleMapImplArbitraryFloat32Closure>(
-                        t_2.p(),
-                        get_copy_2_3::<_, _, _, 88>((*this).domains),
-                        (*optional::deref_mut_2((*this).subs))
-                            .index(i_3.to_value_type::<2>().wrapping_add(*(*this).skip as usize)),
-                    );
-                    t_2.live()
-                },
-            );
-        }
+        let a = ParseWithDomainTupleClosureFloat32 { _empty: 0, _of: PhantomData };
+        let a_2 = get_copy_0_tuple_2(self.domains)
+            .parse_corpus((*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize)));
+        rt::object!(
+            OptionalCopyableAny,
+            t = get_copy_1_tuple_2(self.domains).parse_corpus_2::<ReversibleMapImplArbitraryFloat32Closure>(
+                (*self.subs).deref_mut().index(i_2.to_value_type::<1>().wrapping_add(*self.skip as usize))
+            )
+        );
+        rt::object!(
+            OptionalCopyableAny,
+            t_2 = get_copy_2_3::<_, _, _, 88>(self.domains).parse_corpus_2::<ReversibleMapImplArbitraryFloat32Closure>(
+                (*self.subs).deref_mut().index(i_3.to_value_type::<2>().wrapping_add(*self.skip as usize))
+            )
+        );
+        a.call_wasm_opcode(ret, a_2, t, t_2);
     }
 }
 
 impl ParseWithDomainTupleClosure<TupleWasmOpcodeElementOfImplFloat32> {
     #[inline]
     pub unsafe fn call_with_2_args_wasm_opcode(
-        ret: *mut OptionalElementOfImplCorpusTypeTupleCopyableAny_2,
-        this: *const Self,
+        &self,
+        ret: Ptr<OptionalElementOfImplCorpusTypeTupleCopyableAny_2>,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, OptionalCopyableAny);
-            ParseWithDomainTupleClosure0::<ElementOfImplWasmOpcode, Domain<Float32>>::call_usize(
-                ret,
-                &ParseWithDomainTupleClosure0::<ElementOfImplWasmOpcode, Domain<Float32>> {
-                    _empty: 0,
-                    _of: PhantomData,
-                },
-                ElementOfImplWasmOpcode::parse_corpus(
-                    get_copy_float32_domain_0((*this).domains),
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)),
-                ),
-                {
-                    Domain::parse_corpus::<ReversibleMapImplArbitraryFloat32Closure>(
-                        t.p(),
-                        get_copy_float32_domain_1((*this).domains),
-                        (*optional::deref_mut_2((*this).subs))
-                            .index(i_2.to_value_type::<1>().wrapping_add(*(*this).skip as usize)),
-                    );
-                    t.live()
-                },
-            );
-        }
+        let a =
+            ParseWithDomainTupleClosure0::<ElementOfImplWasmOpcode, Domain<Float32>> { _empty: 0, _of: PhantomData };
+        let a_2 = get_copy_float32_domain_0(self.domains)
+            .parse_corpus((*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize)));
+        rt::object!(
+            OptionalCopyableAny,
+            t = get_copy_float32_domain_1(self.domains).parse_corpus_2::<ReversibleMapImplArbitraryFloat32Closure>(
+                (*self.subs).deref_mut().index(i_2.to_value_type::<1>().wrapping_add(*self.skip as usize))
+            )
+        );
+        a.call_usize(ret, a_2, t);
     }
 }
 
 impl ParseWithDomainTupleClosure<TupleWasmOpcodeElementOfImplBool> {
     #[inline]
     pub unsafe fn call_with_4_args(
-        ret: *mut OptionalElementOfImplCorpusTypeTupleBool,
-        this: *const Self,
+        &self,
+        ret: Ptr<OptionalElementOfImplCorpusTypeTupleBool>,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
         i_4: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, OptionalCopyableAnyTupleCopyableAnyCopyableAny_2);
-            ParseWithDomainTupleClosureSimd128Array::call(
-                ret,
-                &ParseWithDomainTupleClosureSimd128Array { _empty: 0, _of: PhantomData },
-                ElementOfImplWasmOpcode::parse_corpus(
-                    get_copy_0_4((*this).domains),
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)),
-                ),
-                {
-                    AggregateOfImplSimd128DomainSimd128::parse_corpus(
-                        t.p(),
-                        get_copy_1_4((*this).domains),
-                        (*optional::deref_mut_2((*this).subs))
-                            .index(i_2.to_value_type::<1>().wrapping_add(*(*this).skip as usize)),
-                    );
-                    t.live()
-                },
-                DomainBaseI32InRangeImpl::parse_corpus(
-                    get_copy_2::<2, _, _, _, _, InRangeImpl<i32>, 160>((*this).domains)
-                        as *const DomainBaseI32InRangeImpl,
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i_3.to_value_type::<2>().wrapping_add(*(*this).skip as usize)),
-                ),
-                DomainBaseBoolArbitraryImpl::parse_corpus(
-                    get_copy_2::<3, _, _, _, _, ArbitraryImplBool, 296>((*this).domains)
-                        as *const DomainBaseBoolArbitraryImpl,
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i_4.to_value_type::<3>().wrapping_add(*(*this).skip as usize)),
-                ),
-            );
-        }
+        let a = ParseWithDomainTupleClosureSimd128Array { _empty: 0, _of: PhantomData };
+        let a_2 = get_copy_0_3(self.domains)
+            .parse_corpus((*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize)));
+        rt::object!(
+            OptionalCopyableAnyTupleCopyableAnyCopyableAny_2,
+            t = get_copy_1_3(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_2.to_value_type::<1>().wrapping_add(*self.skip as usize))
+            )
+        );
+        a.call(
+            ret,
+            a_2,
+            t,
+            get_copy_2::<2, _, _, _, _, InRangeImpl<i32>, 160>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_3.to_value_type::<2>().wrapping_add(*self.skip as usize)),
+            ),
+            get_copy_2::<3, _, _, _, _, ArbitraryImplBool, 296>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_4.to_value_type::<3>().wrapping_add(*self.skip as usize)),
+            ),
+        );
     }
 }
 
 impl ParseWithDomainTupleClosure<TupleWasmOpcodeElementOfImplFuzzBinopOp> {
     #[inline]
     pub unsafe fn call_with_4_args(
-        ret: *mut OptionalElementOfImplCorpusTypeTupleCopyableAny_3,
-        this: *const Self,
+        &self,
+        ret: Ptr<OptionalElementOfImplCorpusTypeTupleCopyableAny_3>,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
         i_4: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, OptionalCopyableAny);
-            rt::temp!(t_2, OptionalCopyableAny);
-            ParseWithDomainTupleClosureWasmOpcodeUsize::call(
-                ret,
-                &ParseWithDomainTupleClosureWasmOpcodeUsize { _empty: 0, _of: PhantomData },
-                ElementOfImplWasmOpcode::parse_corpus(
-                    get_copy_0_4((*this).domains),
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)),
-                ),
-                ElementOfImplWasmOpcode::parse_corpus(
-                    get_copy_1_4((*this).domains),
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i_2.to_value_type::<1>().wrapping_add(*(*this).skip as usize)),
-                ),
-                {
-                    Domain::parse_corpus::<ReversibleMapImplArbitrarySimdClosure>(
+        rt::temp!(t, OptionalCopyableAny);
+        rt::temp!(t_2, OptionalCopyableAny);
+        ParseWithDomainTupleClosureWasmOpcodeUsize { _empty: 0, _of: PhantomData }.call(
+            ret,
+            get_copy_0_3(self.domains)
+                .parse_corpus((*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize))),
+            get_copy_1_3(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_2.to_value_type::<1>().wrapping_add(*self.skip as usize)),
+            ),
+            {
+                get_copy_2::<2, _, _, _, _, Domain<Simd128>, 160>(self.domains)
+                    .parse_corpus_2::<ReversibleMapImplArbitrarySimdClosure>(
                         t.p(),
-                        get_copy_2::<2, _, _, _, _, Domain<Simd128>, 160>((*this).domains),
-                        (*optional::deref_mut_2((*this).subs))
-                            .index(i_3.to_value_type::<2>().wrapping_add(*(*this).skip as usize)),
+                        (*self.subs).deref_mut().index(i_3.to_value_type::<2>().wrapping_add(*self.skip as usize)),
                     );
-                    t.live()
-                },
-                {
-                    FilterImpl::parse_corpus(
+                t.live()
+            },
+            {
+                get_copy_2::<3, _, _, _, _, FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>, 168>(self.domains)
+                    .parse_corpus(
                         t_2.p(),
-                        get_copy_2::<3, _, _, _, _, FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>, 168>(
-                            (*this).domains,
-                        ),
-                        (*optional::deref_mut_2((*this).subs))
-                            .index(i_4.to_value_type::<3>().wrapping_add(*(*this).skip as usize)),
+                        (*self.subs).deref_mut().index(i_4.to_value_type::<3>().wrapping_add(*self.skip as usize)),
                     );
-                    t_2.live()
-                },
-            );
-        }
+                t_2.live()
+            },
+        );
     }
 }
 
 impl ParseWithDomainTupleClosure<TupleWasmOpcodeElementOfImplSimd128> {
     #[inline]
     pub unsafe fn call_with_12_args(
-        ret: *mut OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple,
-        this: *const Self,
+        &self,
+        ret: Ptr<OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple>,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
@@ -6740,87 +5670,58 @@ impl ParseWithDomainTupleClosure<TupleWasmOpcodeElementOfImplSimd128> {
         i_11: integral_constant<usize>,
         i_12: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, OptionalCopyableAnyTupleCopyableAnyCopyableAny);
-            ParseWithDomainTupleClosureUsizeU8Array::call(
-                ret,
-                &ParseWithDomainTupleClosureUsizeU8Array { _empty: 0 },
-                ElementOfImplWasmOpcode::parse_corpus(
-                    get_copy_0_9((*this).domains),
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)),
-                ),
-                ElementOfImplWasmOpcode::parse_corpus(
-                    get_copy_1_9((*this).domains),
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i_2.to_value_type::<1>().wrapping_add(*(*this).skip as usize)),
-                ),
-                ElementOfImplWasmOpcode::parse_corpus(
-                    get_copy_3::<2, _, _, _, _, _, ElementOfImplWasmOpcode, 160>((*this).domains),
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i_3.to_value_type::<2>().wrapping_add(*(*this).skip as usize)),
-                ),
-                {
-                    AggregateOfImplSimd128DomainSimd128Domain::parse_corpus(
+        rt::temp!(t, OptionalCopyableAnyTupleCopyableAnyCopyableAny);
+        ParseWithDomainTupleClosureUsizeU8Array { _empty: 0 }.call(
+            ret,
+            get_copy_0_8(self.domains)
+                .parse_corpus((*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize))),
+            get_copy_1_8(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_2.to_value_type::<1>().wrapping_add(*self.skip as usize)),
+            ),
+            get_copy_3::<2, _, _, _, _, _, ElementOfImplWasmOpcode, 160>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_3.to_value_type::<2>().wrapping_add(*self.skip as usize)),
+            ),
+            {
+                get_copy_3::<3, _, _, _, _, _, AggregateOfImplSimd128DomainSimd128Domain, 240>(self.domains)
+                    .parse_corpus(
                         t.p(),
-                        get_copy_3::<3, _, _, _, _, _, AggregateOfImplSimd128DomainSimd128Domain, 240>((*this).domains),
-                        (*optional::deref_mut_2((*this).subs))
-                            .index(i_4.to_value_type::<3>().wrapping_add(*(*this).skip as usize)),
+                        (*self.subs).deref_mut().index(i_4.to_value_type::<3>().wrapping_add(*self.skip as usize)),
                     );
-                    t.live()
-                },
-                AggregateOfImplU8InRangeImplU8::parse_corpus(
-                    get_copy_3::<4, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 328>((*this).domains),
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i_5.to_value_type::<4>().wrapping_add(*(*this).skip as usize)),
-                ),
-                AggregateOfImplU8InRangeImplU8::parse_corpus(
-                    get_copy_3::<5, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 2560>((*this).domains),
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i_6.to_value_type::<5>().wrapping_add(*(*this).skip as usize)),
-                ),
-                AggregateOfImplU8InRangeImplU8::parse_corpus(
-                    get_copy_3::<6, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 4792>((*this).domains),
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i_7.to_value_type::<6>().wrapping_add(*(*this).skip as usize)),
-                ),
-                AggregateOfImplU8InRangeImplU8::parse_corpus(
-                    get_copy_3::<7, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 7024>((*this).domains),
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i_8.to_value_type::<7>().wrapping_add(*(*this).skip as usize)),
-                ),
-                AggregateOfImplU8InRangeImplU8::parse_corpus(
-                    get_copy_3::<8, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 9256>((*this).domains),
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i_9.to_value_type::<8>().wrapping_add(*(*this).skip as usize)),
-                ),
-                AggregateOfImplU8InRangeImplU8::parse_corpus(
-                    get_copy_3::<9, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 11488>((*this).domains),
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i_10.to_value_type::<9>().wrapping_add(*(*this).skip as usize)),
-                ),
-                DomainBaseI32InRangeImpl::parse_corpus(
-                    get_copy_3::<10, _, _, _, _, _, InRangeImpl<i32>, 13720>((*this).domains)
-                        as *const DomainBaseI32InRangeImpl,
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i_11.to_value_type::<10>().wrapping_add(*(*this).skip as usize)),
-                ),
-                DomainBaseBoolArbitraryImpl::parse_corpus(
-                    get_copy_3::<11, _, _, _, _, _, ArbitraryImplBool, 13856>((*this).domains)
-                        as *const DomainBaseBoolArbitraryImpl,
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i_12.to_value_type::<11>().wrapping_add(*(*this).skip as usize)),
-                ),
-            );
-        }
+                t.live()
+            },
+            get_copy_3::<4, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 328>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_5.to_value_type::<4>().wrapping_add(*self.skip as usize)),
+            ),
+            get_copy_3::<5, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 2560>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_6.to_value_type::<5>().wrapping_add(*self.skip as usize)),
+            ),
+            get_copy_3::<6, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 4792>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_7.to_value_type::<6>().wrapping_add(*self.skip as usize)),
+            ),
+            get_copy_3::<7, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 7024>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_8.to_value_type::<7>().wrapping_add(*self.skip as usize)),
+            ),
+            get_copy_3::<8, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 9256>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_9.to_value_type::<8>().wrapping_add(*self.skip as usize)),
+            ),
+            get_copy_3::<9, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 11488>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_10.to_value_type::<9>().wrapping_add(*self.skip as usize)),
+            ),
+            get_copy_3::<10, _, _, _, _, _, InRangeImpl<i32>, 13720>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_11.to_value_type::<10>().wrapping_add(*self.skip as usize)),
+            ),
+            get_copy_3::<11, _, _, _, _, _, ArbitraryImplBool, 13856>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_12.to_value_type::<11>().wrapping_add(*self.skip as usize)),
+            ),
+        );
     }
 }
 
 impl ParseWithDomainTupleClosure<TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl> {
     #[inline]
     pub unsafe fn call_with_9_args(
-        ret: *mut OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType,
-        this: *const Self,
+        &self,
+        ret: Ptr<OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType>,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
@@ -6831,72 +5732,48 @@ impl ParseWithDomainTupleClosure<TupleWasmOpcodeElementOfImplWasmOpcodeElementOf
         i_8: integral_constant<usize>,
         i_9: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, OptionalCopyableAnyTupleCopyableAny);
-            ParseWithDomainTupleClosureUsizeI32::call(
-                ret,
-                &ParseWithDomainTupleClosureUsizeI32 { _empty: 0 },
-                ElementOfImplWasmOpcode::parse_corpus(
-                    get_copy_0_10((*this).domains),
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)),
-                ),
-                ElementOfImplWasmOpcode::parse_corpus(
-                    get_copy_1_10((*this).domains),
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i_2.to_value_type::<1>().wrapping_add(*(*this).skip as usize)),
-                ),
-                ElementOfImplWasmOpcode::parse_corpus(
-                    get_copy_4::<2, _, _, _, _, _, _, ElementOfImplWasmOpcode, 160>((*this).domains),
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i_3.to_value_type::<2>().wrapping_add(*(*this).skip as usize)),
-                ),
-                ElementOfImplWasmOpcode::parse_corpus(
-                    get_copy_4::<3, _, _, _, _, _, _, ElementOfImplWasmOpcode, 240>((*this).domains),
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i_4.to_value_type::<3>().wrapping_add(*(*this).skip as usize)),
-                ),
-                {
-                    AggregateOfImplSimd128::parse_corpus::<(), (), ()>(
+        rt::temp!(t, OptionalCopyableAnyTupleCopyableAny);
+        ParseWithDomainTupleClosureUsizeI32 { _empty: 0 }.call(
+            ret,
+            get_copy_0_9(self.domains)
+                .parse_corpus((*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize))),
+            get_copy_1_9(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_2.to_value_type::<1>().wrapping_add(*self.skip as usize)),
+            ),
+            get_copy_4::<2, _, _, _, _, _, _, ElementOfImplWasmOpcode, 160>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_3.to_value_type::<2>().wrapping_add(*self.skip as usize)),
+            ),
+            get_copy_4::<3, _, _, _, _, _, _, ElementOfImplWasmOpcode, 240>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_4.to_value_type::<3>().wrapping_add(*self.skip as usize)),
+            ),
+            {
+                get_copy_4::<4, _, _, _, _, _, _, AggregateOfImplSimd128, 320>(self.domains)
+                    .parse_corpus::<(), (), ()>(
                         t.p(),
-                        get_copy_4::<4, _, _, _, _, _, _, AggregateOfImplSimd128, 320>((*this).domains),
-                        (*optional::deref_mut_2((*this).subs))
-                            .index(i_5.to_value_type::<4>().wrapping_add(*(*this).skip as usize)),
+                        (*self.subs).deref_mut().index(i_5.to_value_type::<4>().wrapping_add(*self.skip as usize)),
                     );
-                    t.live()
-                },
-                OneOfImplI32::parse_corpus(
-                    get_copy_4::<5, _, _, _, _, _, _, OneOfImplI32, 392>((*this).domains),
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i_6.to_value_type::<5>().wrapping_add(*(*this).skip as usize)),
-                ),
-                DomainBaseU8InRangeImpl::parse_corpus(
-                    get_copy_4::<6, _, _, _, _, _, _, InRangeImpl<u8>, 640>((*this).domains)
-                        as *const DomainBaseU8InRangeImpl,
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i_7.to_value_type::<6>().wrapping_add(*(*this).skip as usize)),
-                ),
-                DomainBaseI32InRangeImpl::parse_corpus(
-                    get_copy_4::<7, _, _, _, _, _, _, InRangeImpl<i32>, 776>((*this).domains)
-                        as *const DomainBaseI32InRangeImpl,
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i_8.to_value_type::<7>().wrapping_add(*(*this).skip as usize)),
-                ),
-                DomainBaseBoolArbitraryImpl::parse_corpus(
-                    get_copy_4::<8, _, _, _, _, _, _, ArbitraryImplBool, 912>((*this).domains)
-                        as *const DomainBaseBoolArbitraryImpl,
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i_9.to_value_type::<8>().wrapping_add(*(*this).skip as usize)),
-                ),
-            );
-        }
+                t.live()
+            },
+            get_copy_4::<5, _, _, _, _, _, _, OneOfImplI32, 392>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_6.to_value_type::<5>().wrapping_add(*self.skip as usize)),
+            ),
+            get_copy_4::<6, _, _, _, _, _, _, InRangeImpl<u8>, 640>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_7.to_value_type::<6>().wrapping_add(*self.skip as usize)),
+            ),
+            get_copy_4::<7, _, _, _, _, _, _, InRangeImpl<i32>, 776>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_8.to_value_type::<7>().wrapping_add(*self.skip as usize)),
+            ),
+            get_copy_4::<8, _, _, _, _, _, _, ArbitraryImplBool, 912>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_9.to_value_type::<8>().wrapping_add(*self.skip as usize)),
+            ),
+        );
     }
 }
 
 impl ParseWithDomainTupleClosureWasmOpcodeWasmOpcode {
     #[inline]
     pub unsafe fn call_with_13_args(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
@@ -6911,72 +5788,44 @@ impl ParseWithDomainTupleClosureWasmOpcodeWasmOpcode {
         i_12: integral_constant<usize>,
         i_13: integral_constant<usize>,
     ) -> OptionalElementOfImplCorpusTypeTupleU8U8 {
-        ParseWithDomainTupleClosureUsizeU8InRangeImpl::call(
-            &ParseWithDomainTupleClosureUsizeU8InRangeImpl { _empty: 0 },
-            ElementOfImplWasmOpcode::parse_corpus(
-                get_copy_0_8((*this).domains),
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)),
+        ParseWithDomainTupleClosureUsizeU8InRangeImpl { _empty: 0 }.call(
+            get_copy_0_7(self.domains)
+                .parse_corpus((*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize))),
+            get_copy_1_6(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_2.to_value_type::<1>().wrapping_add(*self.skip as usize)),
             ),
-            ElementOfImplWasmOpcode::parse_corpus(
-                get_copy_1_7((*this).domains),
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i_2.to_value_type::<1>().wrapping_add(*(*this).skip as usize)),
+            get_copy::<2, _, _, _, InRangeImpl<u8>, 160>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_3.to_value_type::<2>().wrapping_add(*self.skip as usize)),
             ),
-            DomainBaseU8InRangeImpl::parse_corpus(
-                get_copy::<2, _, _, _, InRangeImpl<u8>, 160>((*this).domains) as *const DomainBaseU8InRangeImpl,
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i_3.to_value_type::<2>().wrapping_add(*(*this).skip as usize)),
+            get_copy::<3, _, _, _, InRangeImpl<u8>, 296>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_4.to_value_type::<3>().wrapping_add(*self.skip as usize)),
             ),
-            DomainBaseU8InRangeImpl::parse_corpus(
-                get_copy::<3, _, _, _, InRangeImpl<u8>, 296>((*this).domains) as *const DomainBaseU8InRangeImpl,
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i_4.to_value_type::<3>().wrapping_add(*(*this).skip as usize)),
+            get_copy::<4, _, _, _, ElementOfImplWasmOpcode, 432>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_5.to_value_type::<4>().wrapping_add(*self.skip as usize)),
             ),
-            ElementOfImplWasmOpcode::parse_corpus(
-                get_copy::<4, _, _, _, ElementOfImplWasmOpcode, 432>((*this).domains),
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i_5.to_value_type::<4>().wrapping_add(*(*this).skip as usize)),
+            get_copy::<5, _, _, _, ElementOfImplWasmOpcode, 512>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_6.to_value_type::<5>().wrapping_add(*self.skip as usize)),
             ),
-            ElementOfImplWasmOpcode::parse_corpus(
-                get_copy::<5, _, _, _, ElementOfImplWasmOpcode, 512>((*this).domains),
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i_6.to_value_type::<5>().wrapping_add(*(*this).skip as usize)),
+            get_copy::<6, _, _, _, InRangeImpl<u8>, 592>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_7.to_value_type::<6>().wrapping_add(*self.skip as usize)),
             ),
-            DomainBaseU8InRangeImpl::parse_corpus(
-                get_copy::<6, _, _, _, InRangeImpl<u8>, 592>((*this).domains) as *const DomainBaseU8InRangeImpl,
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i_7.to_value_type::<6>().wrapping_add(*(*this).skip as usize)),
+            get_copy::<7, _, _, _, InRangeImpl<u8>, 728>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_8.to_value_type::<7>().wrapping_add(*self.skip as usize)),
             ),
-            DomainBaseU8InRangeImpl::parse_corpus(
-                get_copy::<7, _, _, _, InRangeImpl<u8>, 728>((*this).domains) as *const DomainBaseU8InRangeImpl,
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i_8.to_value_type::<7>().wrapping_add(*(*this).skip as usize)),
+            get_copy::<8, _, _, _, ElementOfImplWasmOpcode, 864>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_9.to_value_type::<8>().wrapping_add(*self.skip as usize)),
             ),
-            ElementOfImplWasmOpcode::parse_corpus(
-                get_copy::<8, _, _, _, ElementOfImplWasmOpcode, 864>((*this).domains),
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i_9.to_value_type::<8>().wrapping_add(*(*this).skip as usize)),
+            get_copy::<9, _, _, _, InRangeImpl<u8>, 944>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_10.to_value_type::<9>().wrapping_add(*self.skip as usize)),
             ),
-            DomainBaseU8InRangeImpl::parse_corpus(
-                get_copy::<9, _, _, _, InRangeImpl<u8>, 944>((*this).domains) as *const DomainBaseU8InRangeImpl,
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i_10.to_value_type::<9>().wrapping_add(*(*this).skip as usize)),
+            get_copy::<10, _, _, _, ArbitraryImplBool, 1080>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_11.to_value_type::<10>().wrapping_add(*self.skip as usize)),
             ),
-            DomainBaseBoolArbitraryImpl::parse_corpus(
-                get_copy::<10, _, _, _, ArbitraryImplBool, 1080>((*this).domains) as *const DomainBaseBoolArbitraryImpl,
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i_11.to_value_type::<10>().wrapping_add(*(*this).skip as usize)),
+            get_copy::<11, _, _, _, ElementOfImplWasmOpcode, 1136>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_12.to_value_type::<11>().wrapping_add(*self.skip as usize)),
             ),
-            ElementOfImplWasmOpcode::parse_corpus(
-                get_copy::<11, _, _, _, ElementOfImplWasmOpcode, 1136>((*this).domains),
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i_12.to_value_type::<11>().wrapping_add(*(*this).skip as usize)),
-            ),
-            DomainBaseBoolArbitraryImpl::parse_corpus(
-                get_copy::<12, _, _, _, ArbitraryImplBool, 1216>((*this).domains) as *const DomainBaseBoolArbitraryImpl,
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i_13.to_value_type::<12>().wrapping_add(*(*this).skip as usize)),
+            get_copy::<12, _, _, _, ArbitraryImplBool, 1216>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_13.to_value_type::<12>().wrapping_add(*self.skip as usize)),
             ),
         )
     }
@@ -6985,92 +5834,125 @@ impl ParseWithDomainTupleClosureWasmOpcodeWasmOpcode {
 impl ParseWithDomainTupleClosure<TupleI32InRangeImpl> {
     #[inline]
     pub unsafe fn call_with_3_args(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) -> OptionalI32TupleI32 {
-        ParseWithDomainTupleClosureArbitraryBinopStructureClosure::call_i32(
-            &ParseWithDomainTupleClosureArbitraryBinopStructureClosure { _empty: 0, _of: PhantomData },
-            DomainBaseI32InRangeImpl::parse_corpus(
-                get_copy_0_tuple_2((*this).domains) as *const DomainBaseI32InRangeImpl,
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)),
+        ParseWithDomainTupleClosureArbitraryBinopStructureClosure { _empty: 0, _of: PhantomData }.call_i32(
+            get_copy_0_tuple_2(self.domains)
+                .parse_corpus((*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize))),
+            get_copy_1_tuple_2(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_2.to_value_type::<1>().wrapping_add(*self.skip as usize)),
             ),
-            DomainBaseI32InRangeImpl::parse_corpus(
-                get_copy_1_tuple_2((*this).domains) as *const DomainBaseI32InRangeImpl,
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i_2.to_value_type::<1>().wrapping_add(*(*this).skip as usize)),
-            ),
-            MapImplI32::parse_corpus::<i32, vector<i32, allocator<i32>>>(
-                get_copy_2_3::<_, _, _, 272>((*this).domains),
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i_3.to_value_type::<2>().wrapping_add(*(*this).skip as usize)),
+            get_copy_2_3::<_, _, _, 272>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_3.to_value_type::<2>().wrapping_add(*self.skip as usize)),
             ),
         )
+    }
+}
+
+impl ParseWithDomainTupleClosure<TupleFnMapImpl> {
+    #[inline]
+    pub unsafe fn call_with_arg_fn(
+        &self,
+        ret: Ptr<optional<TupleTuple<TupleCopyableAny>, OptionalMoveBaseCopyableAnyTupleTuple>>,
+        i: integral_constant<usize>,
+    ) {
+        let a = ParseWithDomainTupleClosureUsize::<MapImplValue> { _empty: 0, _of: PhantomData };
+        rt::object!(
+            OptionalCopyableAnyTuple,
+            t = get_copy_fn_map_impl(self.domains).parse_corpus_2::<(), (), ()>(
+                (*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize))
+            )
+        );
+        a.call(ret, t);
+    }
+}
+
+impl ParseWithDomainTupleClosure<TupleOneOfImpl<OneOfImplFlag>> {
+    #[inline]
+    pub unsafe fn call_with_arg_flag(&self, i: integral_constant<usize>) -> OptionalFlagTuple {
+        ParseWithDomainTupleClosureUsize::<OneOfImplFlag> { _empty: 0, _of: PhantomData }.call_flag(
+            get_copy_one_of_impl(self.domains)
+                .parse_corpus((*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize))),
+        )
+    }
+}
+
+impl ParseWithDomainTupleClosure<TupleOneOfImpl<OneOfImplI8>> {
+    #[inline]
+    pub unsafe fn call_with_arg_i8(&self, i: integral_constant<usize>) -> OptionalI8Tuple_2 {
+        ParseWithDomainTupleClosureUsize::<OneOfImplI8> { _empty: 0, _of: PhantomData }
+            .call_optional_3::<_, TupleI8Variant>(
+                get_copy_one_of_impl(self.domains).parse_corpus(
+                    (*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize)),
+                ),
+            )
+    }
+}
+
+impl ParseWithDomainTupleClosure<TupleConstructorOfClosureOneOfImpl> {
+    #[inline]
+    pub unsafe fn call_with_2_args_constructor_of_closure(
+        &self,
+        i: integral_constant<usize>,
+        i_2: integral_constant<usize>,
+    ) -> OptionalElementOfImplCorpusTypeVariant_4 {
+        ParseWithDomainTupleClosure0::<OneOfImplConstructorOfClosure, ArbitraryImplBool> { _empty: 0, _of: PhantomData }
+            .call(
+                get_copy_bool_arbitrary_impl_0(self.domains).parse_corpus(
+                    (*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize)),
+                ),
+                get_copy_bool_arbitrary_impl_1(self.domains).parse_corpus(
+                    (*self.subs).deref_mut().index(i_2.to_value_type::<1>().wrapping_add(*self.skip as usize)),
+                ),
+            )
     }
 }
 
 impl ParseWithDomainTupleClosure<TupleEdgeSpecSequenceContainerOfImpl> {
     #[inline]
     pub unsafe fn call_with_5_args(
-        ret: *mut OptionalU8TupleList_2,
-        this: *const Self,
+        &self,
+        ret: Ptr<OptionalU8TupleList_2>,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
         i_4: integral_constant<usize>,
         i_5: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, OptionalU8List);
-            rt::temp!(t_2, OptionalElementOfImplCorpusTypeListElementOfImplCorpusType);
-            ParseWithDomainTupleClosureEdgeSpec::call(
-                ret,
-                &ParseWithDomainTupleClosureEdgeSpec { _empty: 0 },
-                {
-                    ContainerOfImplBaseEdgeSpec::parse_corpus(
-                        t.p(),
-                        get_copy_0_7((*this).domains) as *const ContainerOfImplBaseEdgeSpec,
-                        (*optional::deref_mut_2((*this).subs))
-                            .index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)),
-                    );
-                    t.live()
-                },
-                ElementOfImpl::parse_corpus(
-                    get_copy_1_8((*this).domains),
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i_2.to_value_type::<1>().wrapping_add(*(*this).skip as usize)),
+        let a = ParseWithDomainTupleClosureEdgeSpec { _empty: 0 };
+        rt::object!(OptionalU8List, t => ContainerOfImplBaseEdgeSpec::parse_corpus(&*get_copy_0_6(self.domains), t, (*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize))));
+        rt::temp!(t_2, OptionalElementOfImplCorpusTypeListElementOfImplCorpusType);
+        a.call(
+            ret,
+            t,
+            get_copy_1_7(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_2.to_value_type::<1>().wrapping_add(*self.skip as usize)),
+            ),
+            get_copy_tuple::<2, _, _, _, _, _, InRangeImpl<u8>, 464>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_3.to_value_type::<2>().wrapping_add(*self.skip as usize)),
+            ),
+            get_copy_tuple::<3, _, _, _, _, _, AggregateOfImplU8ArbitraryImpl, 600>(self.domains)
+                .parse_corpus_then_export_spec(
+                    (*self.subs).deref_mut().index(i_4.to_value_type::<3>().wrapping_add(*self.skip as usize)),
                 ),
-                DomainBaseU8InRangeImpl::parse_corpus(
-                    get_copy_tuple::<2, _, _, _, _, _, InRangeImpl<u8>, 464>((*this).domains)
-                        as *const DomainBaseU8InRangeImpl,
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i_3.to_value_type::<2>().wrapping_add(*(*this).skip as usize)),
-                ),
-                AggregateOfImplU8ArbitraryImpl::parse_corpus_then_export_spec(
-                    get_copy_tuple::<3, _, _, _, _, _, AggregateOfImplU8ArbitraryImpl, 600>((*this).domains),
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i_4.to_value_type::<3>().wrapping_add(*(*this).skip as usize)),
-                ),
-                {
-                    ContainerOfImplBaseOpKind::parse_corpus(
-                        t_2.p(),
-                        get_copy_tuple::<4, _, _, _, _, _, SequenceContainerOfImplStmtSpec, 928>((*this).domains)
-                            as *const ContainerOfImplBaseOpKind,
-                        (*optional::deref_mut_2((*this).subs))
-                            .index(i_5.to_value_type::<4>().wrapping_add(*(*this).skip as usize)),
-                    );
-                    t_2.live()
-                },
-            );
-        }
+            {
+                ContainerOfImplBaseOpKind::parse_corpus_stmt_spec(
+                    &*get_copy_tuple::<4, _, _, _, _, _, SequenceContainerOfImplStmtSpec, 928>(self.domains),
+                    t_2.p(),
+                    (*self.subs).deref_mut().index(i_5.to_value_type::<4>().wrapping_add(*self.skip as usize)),
+                );
+                t_2.live()
+            },
+        );
     }
 }
 
 impl
     ParseWithDomainTupleClosure<
-        tuple<
+        tuple::tuple<
             SequenceContainerOfImplSourceModuleSpec,
             SequenceContainerOfImplSyntheticModuleKind,
             SequenceContainerOfImplDriverActionSpec,
@@ -7079,198 +5961,158 @@ impl
 {
     #[inline]
     pub unsafe fn call_with_3_args(
-        ret: *mut OptionalU8TupleList,
-        this: *const Self,
+        &self,
+        ret: Ptr<OptionalU8TupleList>,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, OptionalU8ListTuple);
-            rt::temp!(t_2, OptionalElementOfImplCorpusTypeList);
-            rt::temp!(t_3, OptionalElementOfImplCorpusTypeListU8);
-            ParseWithDomainTupleClosure_2::<
-                SequenceContainerOfImplSourceModuleSpec,
-                SequenceContainerOfImplSyntheticModuleKind,
-                SequenceContainerOfImplDriverActionSpec,
-            >::call::<
-                list<TupleU8ListU8, allocator<TupleU8ListU8>>,
-                list<ElementOfImplCorpusType, allocator<usize>>,
-                list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>,
-            >(
-                ret,
-                &ParseWithDomainTupleClosure_2::<
-                    SequenceContainerOfImplSourceModuleSpec,
-                    SequenceContainerOfImplSyntheticModuleKind,
-                    SequenceContainerOfImplDriverActionSpec,
-                > {
-                    _empty: 0,
-                    _of: PhantomData,
-                },
-                {
-                    ContainerOfImplBaseU8InRangeImpl::parse_corpus_source_module_spec(
-                        t.p(),
-                        get_copy_0_tuple_2((*this).domains) as *const ContainerOfImplBaseU8InRangeImpl,
-                        (*optional::deref_mut_2((*this).subs))
-                            .index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)),
-                    );
-                    t.live()
-                },
-                {
-                    ContainerOfImplBaseSyntheticModuleKind::parse_corpus_ir_object_2::<optional<usize>, (), ()>(
-                        t_2.p(),
-                        get_copy_1_tuple_2((*this).domains) as *const ContainerOfImplBaseSyntheticModuleKind,
-                        (*optional::deref_mut_2((*this).subs))
-                            .index(i_2.to_value_type::<1>().wrapping_add(*(*this).skip as usize)),
-                    );
-                    t_2.live()
-                },
-                {
-                    ContainerOfImplBaseDriverActionSpec::parse_corpus(
-                        t_3.p(),
-                        get_copy_2_3::<_, _, _, 1880>((*this).domains) as *const ContainerOfImplBaseDriverActionSpec,
-                        (*optional::deref_mut_2((*this).subs))
-                            .index(i_3.to_value_type::<2>().wrapping_add(*(*this).skip as usize)),
-                    );
-                    t_3.live()
-                },
-            );
-        }
+        let a = ParseWithDomainTupleClosure_2::<
+            SequenceContainerOfImplSourceModuleSpec,
+            SequenceContainerOfImplSyntheticModuleKind,
+            SequenceContainerOfImplDriverActionSpec,
+        > {
+            _empty: 0,
+            _of: PhantomData,
+        };
+        rt::object!(OptionalU8ListTuple, t => ContainerOfImplBaseU8InRangeImpl::parse_corpus_source_module_spec(&*get_copy_0_tuple_2(self.domains), t, (*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize))));
+        rt::object!(OptionalElementOfImplCorpusTypeList, t_2 => ContainerOfImplBaseSyntheticModuleKind::parse_corpus_synthetic_module_kind(&*get_copy_1_tuple_2(self.domains), t_2, (*self.subs).deref_mut().index(i_2.to_value_type::<1>().wrapping_add(*self.skip as usize))));
+        rt::object!(OptionalElementOfImplCorpusTypeListU8, t_3 => ContainerOfImplBaseDriverActionSpec::parse_corpus(&*get_copy_2_3::<_, _, _, 1880>(self.domains), t_3, (*self.subs).deref_mut().index(i_3.to_value_type::<2>().wrapping_add(*self.skip as usize))));
+        a.call(ret, t, t_2, t_3);
     }
 }
 
 impl ParseWithDomainTupleClosure<TupleSubTypeSequenceContainerOfImpl> {
     #[inline]
     pub unsafe fn call_with_2_args_sub_type(
-        ret: *mut OptionalTupleList,
-        this: *const Self,
+        &self,
+        ret: Ptr<OptionalTupleList>,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, OptionalVariantTuple);
-            ParseWithDomainTupleClosure0::<
-                SequenceContainerOfImplConstructorOfClosureSubType,
-                ElementOfImpl<bool, VectorBool>,
-            >::call(
-                ret,
-                &ParseWithDomainTupleClosure0::<
-                    SequenceContainerOfImplConstructorOfClosureSubType,
-                    ElementOfImpl<bool, VectorBool>,
-                > {
-                    _empty: 0,
-                    _of: PhantomData,
-                },
-                {
-                    ContainerOfImplBaseSubType::parse_corpus_sub_type(
-                        t.p(),
-                        get_copy_bool_element_of_impl_0((*this).domains) as *const ContainerOfImplBaseSubType,
-                        (*optional::deref_mut_2((*this).subs))
-                            .index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)),
-                    );
-                    t.live()
-                },
-                ElementOfImpl::parse_corpus(
-                    get_copy_bool_element_of_impl_1((*this).domains),
-                    (*optional::deref_mut_2((*this).subs))
-                        .index(i_2.to_value_type::<1>().wrapping_add(*(*this).skip as usize)),
-                ),
-            );
-        }
+        let a = ParseWithDomainTupleClosure0::<
+            SequenceContainerOfImplConstructorOfClosureSubType,
+            ElementOfImpl<bool, VectorBool>,
+        > {
+            _empty: 0,
+            _of: PhantomData,
+        };
+        rt::object!(OptionalVariantTuple, t => ContainerOfImplBaseSubType::parse_corpus_sub_type(&*get_copy_bool_element_of_impl_0(self.domains), t, (*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize))));
+        a.call(
+            ret,
+            t,
+            get_copy_bool_element_of_impl_1(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_2.to_value_type::<1>().wrapping_add(*self.skip as usize)),
+            ),
+        );
     }
 }
 
 impl ParseWithDomainTupleClosure<TupleGenericKind> {
     #[inline]
     pub unsafe fn call_with_3_args(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) -> OptionalElementOfImplCorpusTypeTuple_2 {
-        ParseWithDomainTupleClosureNullability::call_generic_kind(
-            &ParseWithDomainTupleClosureNullability { _empty: 0, _of: PhantomData },
-            VariantOfImplGenericKind::parse_corpus(
-                get_copy_0_tuple_2((*this).domains),
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)),
+        ParseWithDomainTupleClosureNullability { _empty: 0, _of: PhantomData }.call_generic_kind(
+            get_copy_0_tuple_2(self.domains)
+                .parse_corpus((*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize))),
+            get_copy_1_tuple_2(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_2.to_value_type::<1>().wrapping_add(*self.skip as usize)),
             ),
-            ElementOfImpl::parse_corpus(
-                get_copy_1_tuple_2((*this).domains),
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i_2.to_value_type::<1>().wrapping_add(*(*this).skip as usize)),
-            ),
-            ElementOfImpl::parse_corpus(
-                get_copy_2_3::<_, _, _, 352>((*this).domains),
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i_3.to_value_type::<2>().wrapping_add(*(*this).skip as usize)),
+            get_copy_2_3::<_, _, _, 352>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_3.to_value_type::<2>().wrapping_add(*self.skip as usize)),
             ),
         )
     }
 }
 
-impl ParseWithDomainTupleClosure<tuple<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32>> {
+impl ParseWithDomainTupleClosure<tuple::tuple<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32>> {
     #[inline]
     pub unsafe fn call_with_3_args(
-        ret: *mut OptionalTupleVariantList_2,
-        this: *const Self,
+        &self,
+        ret: Ptr<OptionalTupleVariantList_2>,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, OptionalElementOfImplCorpusTypeVariantVariant);
-            ParseWithDomainTupleClosure_2::<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32>::call_function_type(ret, &ParseWithDomainTupleClosure_2::<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32> { _empty: 0, _of: PhantomData }, {
-                VariantOfImplFunctionType::parse_corpus(t.p(), get_copy_0_tuple_2((*this).domains), (*optional::deref_mut_2((*this).subs)).index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)));
-                t.live()
-            }, DomainBaseBoolArbitraryImpl::parse_corpus(get_copy_1_tuple_2((*this).domains) as *const DomainBaseBoolArbitraryImpl, (*optional::deref_mut_2((*this).subs)).index(i_2.to_value_type::<1>().wrapping_add(*(*this).skip as usize))), OneOfImplU32::parse_corpus(get_copy_2_3::<_, _, _, 4592>((*this).domains), (*optional::deref_mut_2((*this).subs)).index(i_3.to_value_type::<2>().wrapping_add(*(*this).skip as usize))));
-        }
+        let a = ParseWithDomainTupleClosure_2::<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32> {
+            _empty: 0,
+            _of: PhantomData,
+        };
+        rt::object!(
+            OptionalElementOfImplCorpusTypeVariantVariant,
+            t = get_copy_0_tuple_2(self.domains)
+                .parse_corpus((*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize)))
+        );
+        a.call_function_type(
+            ret,
+            t,
+            get_copy_1_tuple_2(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_2.to_value_type::<1>().wrapping_add(*self.skip as usize)),
+            ),
+            get_copy_2_3::<_, _, _, 4592>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_3.to_value_type::<2>().wrapping_add(*self.skip as usize)),
+            ),
+        );
     }
 }
 
 impl ParseWithDomainTupleClosure<TupleNumTypeVariant> {
     #[inline]
-    pub unsafe fn call_with_arg_num_type(
-        this: *const Self,
+    pub unsafe fn call_with_arg_num_type_variant(
+        &self,
         i: integral_constant<usize>,
     ) -> OptionalElementOfImplCorpusTypeVariant_3 {
-        ParseWithDomainTupleClosureUsize::<VariantOfImplNumType>::call_element_of_impl_corpus_type_optional(
-            &ParseWithDomainTupleClosureUsize::<VariantOfImplNumType> { _empty: 0, _of: PhantomData },
-            VariantOfImplNumType::parse_corpus(
-                get_copy_num_type((*this).domains),
-                (*optional::deref_mut_2((*this).subs))
-                    .index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)),
-            ),
+        ParseWithDomainTupleClosureUsize::<VariantOfImplNumType> { _empty: 0, _of: PhantomData }
+            .call_optional_4::<_, TupleElementOfImplCorpusTypeVariant>(
+            get_copy_num_type(self.domains)
+                .parse_corpus((*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize))),
         )
     }
 }
 
 impl<T: Copy>
-    ParseWithDomainTupleClosure<tuple<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<T, allocator<T>>>>>
+    ParseWithDomainTupleClosure<
+        tuple::tuple<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<T, allocator<T>>>>,
+    >
 {
     #[inline]
     pub unsafe fn call_with_3_args(
-        ret: *mut OptionalASTNodeTuple,
-        this: *const Self,
+        &self,
+        ret: Ptr<OptionalASTNodeTuple>,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, OptionalASTNode);
-            rt::temp!(t_2, OptionalCopyableAny);
-            rt::temp!(t_3, OptionalCopyableAny);
-            ParseWithDomainTupleClosure_2::<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<T, allocator<T>>>>::call::<ASTNode, CopyableAny, CopyableAny>(ret, &ParseWithDomainTupleClosure_2::<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<T, allocator<T>>>> { _empty: 0, _of: PhantomData }, {
-                InGrammarImpl::parse_corpus(t.p(), get_copy_0_tuple_2((*this).domains), (*optional::deref_mut_2((*this).subs)).index(i.to_value_type::<0>().wrapping_add(*(*this).skip as usize)));
-                t.live()
-            }, {
-                Domain::parse_corpus_2(t_2.p(), get_copy_1_tuple_2((*this).domains), (*optional::deref_mut_2((*this).subs)).index(i_2.to_value_type::<1>().wrapping_add(*(*this).skip as usize)));
-                t_2.live()
-            }, {
-                Domain::parse_corpus_2(t_3.p(), get_copy_2_3::<_, _, _, 64>((*this).domains), (*optional::deref_mut_2((*this).subs)).index(i_3.to_value_type::<2>().wrapping_add(*(*this).skip as usize)));
-                t_3.live()
-            });
-        }
+        let a = ParseWithDomainTupleClosure_2::<
+            InGrammarImpl,
+            Domain<Flags<i32, i32, i32>>,
+            Domain<vector<T, allocator<T>>>,
+        > {
+            _empty: 0,
+            _of: PhantomData,
+        };
+        rt::object!(
+            OptionalASTNode,
+            t = get_copy_0_tuple_2(self.domains)
+                .parse_corpus((*self.subs).deref_mut().index(i.to_value_type::<0>().wrapping_add(*self.skip as usize)))
+        );
+        rt::object!(
+            OptionalCopyableAny,
+            t_2 = get_copy_1_tuple_2(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_2.to_value_type::<1>().wrapping_add(*self.skip as usize))
+            )
+        );
+        rt::object!(
+            OptionalCopyableAny,
+            t_3 = get_copy_2_3::<_, _, _, 64>(self.domains).parse_corpus(
+                (*self.subs).deref_mut().index(i_3.to_value_type::<2>().wrapping_add(*self.skip as usize))
+            )
+        );
+        a.call(ret, t, t_2, t_3);
     }
 }
 
@@ -7329,105 +6171,101 @@ pub struct ParseWithDomainTupleClosureUsizeU8Array {
 impl<Domain0: Copy> ParseWithDomainTupleClosureUsize<Domain0> {
     #[inline]
     pub unsafe fn call<T: Copy, U: Copy>(
-        ret: *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
-        this: *const Self,
-        opts: *mut optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
+        &self,
+        ret: Ptr<optional<T, __optional_move_base<T, __optional_destruct_base<T>>>>,
+        opts: Ptr<optional<U, __optional_move_base<U, __optional_destruct_base<U>>>>,
     ) where
-        T: rt::Destroy + NewWithZone<*mut T, (), false, (), (), false> + NewWithDynamicImportData<*mut U, U, (), ()>,
+        T: rt::Destroy + NewWithDynamicImportData<Ptr<U>, U, ()>,
+        optional<T, __optional_move_base<T, __optional_destruct_base<T>>>: New<T>,
     {
-        *ret = {
-            if !optional_2::<U, __optional_move_base<U, __optional_destruct_base<U>>>::to_bool(opts) {
-                optional_2::<T, __optional_move_base<T, __optional_destruct_base<T>>>::from_nullopt_t(NULLOPT)
+        *ret.m() = {
+            if !opts.to_bool() {
+                optional::<T, __optional_move_base<T, __optional_destruct_base<T>>>::from_nullopt_t(NULLOPT)
             } else {
-                optional_2::<T, __optional_move_base<T, __optional_destruct_base<T>>>::from_value(
-                    &mut rt::scoped(<T as NewWithDynamicImportData<*mut U, U, (), ()>>::new(optional_2::<
-                        U,
-                        __optional_move_base<U, __optional_destruct_base<U>>,
-                    >::deref_move(
-                        opts
-                    )))
-                    .0,
-                )
+                <optional<T, __optional_move_base<T, __optional_destruct_base<T>>> as New<T>>::new(Ptr::to(
+                    &mut rt::scoped(<T as NewWithDynamicImportData<Ptr<U>, U, ()>>::new((*opts).deref_move())).0,
+                ))
             }
         };
     }
 
     #[inline]
+    pub unsafe fn call_optional_3<T: Copy, U: Copy>(
+        &self,
+        opts: optional_3<T>,
+    ) -> optional<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>
+    where
+        U: NewWithValueI8<T>,
+    {
+        if !opts.to_bool_2() {
+            optional::<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>::from_nullopt_t(NULLOPT)
+        } else {
+            optional::<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>::from_value(<U as NewWithValueI8<T>>::new(
+                *opts.deref_move(),
+            ))
+        }
+    }
+
+    #[inline]
+    pub unsafe fn call_optional<T: Copy, U: Copy>(
+        &self,
+        ret: Ptr<optional<T, __optional_move_base<T, __optional_destruct_base<T>>>>,
+        opts: Ptr<optional<U, __optional_move_base<U, __optional_destruct_base<U>>>>,
+    ) where
+        T: rt::Destroy + Construct<U>,
+        optional<U, __optional_move_base<U, __optional_destruct_base<U>>>: ToBool + Deref_2<U>,
+        __optional_destruct_base<T>: crate::lib::optional::Construct<T, T>,
+    {
+        if !<optional<U, __optional_move_base<U, __optional_destruct_base<U>>> as ToBool>::to_bool(&opts) {
+            *ret.m() = optional::from_nullopt_t(NULLOPT);
+        } else {
+            rt::object!(
+                T,
+                t = <T as Construct<U>>::construct(
+                    <optional<U, __optional_move_base<U, __optional_destruct_base<U>>> as Deref_2<U>>::deref(&(*opts))
+                )
+            );
+            ret.construct_from_value(t);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn call_optional_4<T: Copy, U: Copy>(
+        &self,
+        opts: optional<T, OptionalMoveBaseTrue<T, __optional_copy_base<T>>>,
+    ) -> optional<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>
+    where
+        optional<T, OptionalMoveBaseTrue<T, __optional_copy_base<T>>>: ToBool + Deref<T>,
+        U: NewWithValue<T>,
+    {
+        if !<optional<T, OptionalMoveBaseTrue<T, __optional_copy_base<T>>> as ToBool>::to_bool(&opts) {
+            optional::<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>::from_nullopt_t(NULLOPT)
+        } else {
+            optional::<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>::from_value_2(Ptr::to(
+                &mut <U as NewWithValue<T>>::new(
+                    <optional<T, OptionalMoveBaseTrue<T, __optional_copy_base<T>>> as Deref<T>>::deref(&opts),
+                ),
+            ))
+        }
+    }
+
+    #[inline]
     pub unsafe fn call_optional_2<T: Copy, U: Copy>(
-        this: *const Self,
-        mut opts: optional<T>,
-    ) -> optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>
+        &self,
+        opts: optional_2<T>,
+    ) -> optional<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>
     where
         U: NewWithScopesClosure<T, T>,
     {
-        if !optional::to_bool_2(&raw const opts) {
-            optional_2::<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>::from_nullopt_t(NULLOPT)
+        if !opts.to_bool() {
+            optional::<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>::from_nullopt_t(NULLOPT)
         } else {
-            optional_2::<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>::from_value(<U as NewWithScopesClosure<
+            optional::<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>::from_value(<U as NewWithScopesClosure<
                 T,
                 T,
             >>::new(
-                *optional::deref_move_2(&raw mut opts),
+                *opts.deref_move()
             ))
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_optional<opts_auto0: Copy, T: Copy, U: Copy>(
-        this: *const Self,
-        mut opts: opts_auto0,
-    ) -> optional_2<T, OptionalMoveBaseTrue<T, __optional_copy_base<T>>>
-    where
-        opts_auto0: ToBool + Deref_2<U>,
-        T: NewWithScopesClosure<U, U>,
-    {
-        if !<opts_auto0 as ToBool>::to_bool(opts) {
-            optional_2::<T, OptionalMoveBaseTrue<T, __optional_copy_base<T>>>::from_nullopt_t(NULLOPT)
-        } else {
-            optional_2::<T, OptionalMoveBaseTrue<T, __optional_copy_base<T>>>::from_value(<T as NewWithScopesClosure<
-                U,
-                U,
-            >>::new(
-                *<opts_auto0 as Deref_2<U>>::deref(&raw mut opts),
-            ))
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_list<T: Copy>(
-        ret: *mut optional_2<
-            TupleList<list<T, allocator<T>>>,
-            __optional_move_base<
-                TupleList<list<T, allocator<T>>>,
-                __optional_destruct_base<TupleList<list<T, allocator<T>>>>,
-            >,
-        >,
-        this: *const Self,
-        opts: *mut optional_2<
-            list<T, allocator<T>>,
-            __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
-        >,
-    ) where
-        TupleList<list<T, allocator<T>>>: rt::Destroy,
-    {
-        {
-            rt::temp!(t, TupleList<list<T, allocator<T>>>);
-            if !optional_2::<
-                list<T, allocator<T>>,
-                __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
-            >::to_bool(opts)
-            {
-                *ret = optional_2::from_nullopt_t(NULLOPT);
-            } else {
-                TupleList::construct(
-                    t.p(),
-                    optional_2::<
-                        list<T, allocator<T>>,
-                        __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
-                    >::deref_move(opts),
-                );
-                optional_2::construct_from_value(ret, t.live());
-            }
         }
     }
 }
@@ -7435,29 +6273,28 @@ impl<Domain0: Copy> ParseWithDomainTupleClosureUsize<Domain0> {
 impl ParseWithDomainTupleClosureSimd128DomainUsize {
     #[inline]
     pub unsafe fn call(
-        ret: *mut OptionalCopyableAnyTupleCopyableAnyCopyableAny,
-        this: *const Self,
-        opts: *mut OptionalCopyableAny,
-        opts_2: *mut OptionalCopyableAny,
-        opts_3: *mut OptionalCopyableAny,
-        opts_4: *mut OptionalCopyableAny,
+        &self,
+        ret: Ptr<OptionalCopyableAnyTupleCopyableAnyCopyableAny>,
+        opts: Ptr<OptionalCopyableAny>,
+        opts_2: Ptr<OptionalCopyableAny>,
+        opts_3: Ptr<OptionalCopyableAny>,
+        opts_4: Ptr<OptionalCopyableAny>,
     ) {
-        *ret = {
-            if !OptionalCopyableAny::to_bool(opts)
-                || (!OptionalCopyableAny::to_bool(opts_2)
-                    || (!OptionalCopyableAny::to_bool(opts_3) || !OptionalCopyableAny::to_bool(opts_4)))
-            {
+        *ret.m() = {
+            if !opts.to_bool() || (!opts_2.to_bool() || (!opts_3.to_bool() || !opts_4.to_bool())) {
                 OptionalCopyableAnyTupleCopyableAnyCopyableAny::from_nullopt_t(NULLOPT)
             } else {
-                OptionalCopyableAnyTupleCopyableAnyCopyableAny::from_value(
-                    &mut rt::scoped(tuple_4::with_4_values_0_move(
-                        OptionalCopyableAny::deref_move(opts),
-                        OptionalCopyableAny::deref_move(opts_2),
-                        OptionalCopyableAny::deref_move(opts_3),
-                        OptionalCopyableAny::deref_move(opts_4),
-                    ))
+                OptionalCopyableAnyTupleCopyableAnyCopyableAny::from_value_tuple(Ptr::to(
+                    &mut rt::scoped(
+                        tuple_4::<CopyableAny, CopyableAny, CopyableAny, CopyableAny>::with_4_values_0_copyable_any(
+                            (*opts).deref_move(),
+                            (*opts_2).deref_move(),
+                            (*opts_3).deref_move(),
+                            (*opts_4).deref_move(),
+                        ),
+                    )
                     .0,
-                )
+                ))
             }
         };
     }
@@ -7466,26 +6303,24 @@ impl ParseWithDomainTupleClosureSimd128DomainUsize {
 impl ParseWithDomainTupleClosureSimd128DomainSimd128 {
     #[inline]
     pub unsafe fn call_simd128(
-        ret: *mut OptionalCopyableAnyTupleCopyableAnyCopyableAny_2,
-        this: *const Self,
-        opts: *mut OptionalCopyableAny,
-        opts_2: *mut OptionalCopyableAny,
-        opts_3: *mut OptionalCopyableAny,
+        &self,
+        ret: Ptr<OptionalCopyableAnyTupleCopyableAnyCopyableAny_2>,
+        opts: Ptr<OptionalCopyableAny>,
+        opts_2: Ptr<OptionalCopyableAny>,
+        opts_3: Ptr<OptionalCopyableAny>,
     ) {
-        *ret = {
-            if !OptionalCopyableAny::to_bool(opts)
-                || (!OptionalCopyableAny::to_bool(opts_2) || !OptionalCopyableAny::to_bool(opts_3))
-            {
+        *ret.m() = {
+            if !opts.to_bool() || (!opts_2.to_bool() || !opts_3.to_bool()) {
                 OptionalCopyableAnyTupleCopyableAnyCopyableAny_2::from_nullopt_t(NULLOPT)
             } else {
-                OptionalCopyableAnyTupleCopyableAnyCopyableAny_2::from_value(
-                    &mut rt::scoped(tuple::<CopyableAny, CopyableAny, CopyableAny>::with_3_values_0_copyable_any(
-                        OptionalCopyableAny::deref_move(opts),
-                        OptionalCopyableAny::deref_move(opts_2),
-                        OptionalCopyableAny::deref_move(opts_3),
+                OptionalCopyableAnyTupleCopyableAnyCopyableAny_2::from_value(Ptr::to(
+                    &mut rt::scoped(tuple::tuple::with_3_values_0_move(
+                        (*opts).deref_move(),
+                        (*opts_2).deref_move(),
+                        (*opts_3).deref_move(),
                     ))
                     .0,
-                )
+                ))
             }
         };
     }
@@ -7494,25 +6329,26 @@ impl ParseWithDomainTupleClosureSimd128DomainSimd128 {
 impl<Domain0: Copy, T: Copy> ParseWithDomainTupleClosure0<Domain0, Domain<T>> {
     #[inline]
     pub unsafe fn call<U: Copy, V: Copy>(
-        ret: *mut optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
-        this: *const Self,
-        opts: *mut optional_2<V, __optional_move_base<V, __optional_destruct_base<V>>>,
-        opts_2: *mut OptionalCopyableAny,
+        &self,
+        ret: Ptr<optional<U, __optional_move_base<U, __optional_destruct_base<U>>>>,
+        opts: Ptr<optional<V, __optional_move_base<V, __optional_destruct_base<V>>>>,
+        opts_2: Ptr<OptionalCopyableAny>,
     ) where
-        U: rt::Destroy + NewWithZone<*mut U, (), false, (), (), false> + NewWith2ValuesCopyableAny<V>,
+        U: rt::Destroy + NewWith2ValuesCopyableAny<V>,
+        optional<U, __optional_move_base<U, __optional_destruct_base<U>>>: NewWithCopyableAny<U>,
     {
-        *ret = {
-            if !optional_2::<V, __optional_move_base<V, __optional_destruct_base<V>>>::to_bool(opts)
-                || !OptionalCopyableAny::to_bool(opts_2)
-            {
-                optional_2::<U, __optional_move_base<U, __optional_destruct_base<U>>>::from_nullopt_t(NULLOPT)
+        *ret.m() = {
+            if !opts.to_bool() || !opts_2.to_bool() {
+                optional::<U, __optional_move_base<U, __optional_destruct_base<U>>>::from_nullopt_t(NULLOPT)
             } else {
-                optional_2::<U, __optional_move_base<U, __optional_destruct_base<U>>>::from_value(
-                    &mut rt::scoped(<U as NewWith2ValuesCopyableAny<V>>::new(
-                        optional_2::<V, __optional_move_base<V, __optional_destruct_base<V>>>::deref_move(opts),
-                        OptionalCopyableAny::deref_move(opts_2),
-                    ))
-                    .0,
+                <optional<U, __optional_move_base<U, __optional_destruct_base<U>>> as NewWithCopyableAny<U>>::new(
+                    Ptr::to(
+                        &mut rt::scoped(<U as NewWith2ValuesCopyableAny<V>>::new(
+                            (*opts).deref_move(),
+                            (*opts_2).deref_move(),
+                        ))
+                        .0,
+                    ),
                 )
             }
         };
@@ -7522,59 +6358,44 @@ impl<Domain0: Copy, T: Copy> ParseWithDomainTupleClosure0<Domain0, Domain<T>> {
 impl ParseWithDomainTupleClosureFuzzExtMulPairwiseTree {
     #[inline]
     pub unsafe fn call(
-        ret: *mut OptionalCopyableAnyTupleTuple,
-        this: *const Self,
-        opts: *mut OptionalCopyableAnyTupleCopyableAnyCopyableAny,
-        opts_2: *mut OptionalCopyableAny,
-        mut opts_3: optional<i32>,
-        mut opts_4: optional<bool>,
+        &self,
+        ret: Ptr<OptionalCopyableAnyTupleTuple>,
+        opts: Ptr<OptionalCopyableAnyTupleCopyableAnyCopyableAny>,
+        opts_2: Ptr<OptionalCopyableAny>,
+        opts_3: optional_2<i32>,
+        opts_4: optional_2<bool>,
     ) {
-        *ret = {
-            if !OptionalCopyableAnyTupleCopyableAnyCopyableAny::to_bool_2(opts)
-                || (!OptionalCopyableAny::to_bool(opts_2) || (!opts_3.to_bool() || !opts_4.to_bool()))
-            {
+        *ret.m() = {
+            if !opts.to_bool_2() || (!opts_2.to_bool() || (!opts_3.to_bool() || !opts_4.to_bool())) {
                 OptionalCopyableAnyTupleTuple::from_nullopt_t(NULLOPT)
             } else {
-                OptionalCopyableAnyTupleTuple::from_value(
+                OptionalCopyableAnyTupleTuple::from_value_tuple(Ptr::to(
                     &mut rt::scoped(TupleCopyableAnyTupleCopyableAny::with_4_values_0_copyable_any(
-                        OptionalCopyableAnyTupleCopyableAnyCopyableAny::deref_move_2(opts),
-                        OptionalCopyableAny::deref_move(opts_2),
-                        optional::deref_move(&raw mut opts_3),
-                        optional::deref_move(&raw mut opts_4),
+                        (*opts).deref_move_2(),
+                        (*opts_2).deref_move(),
+                        opts_3.deref_move(),
+                        opts_4.deref_move(),
                     ))
                     .0,
-                )
+                ))
             }
         };
     }
 }
 
-impl ParseWithDomainTupleClosureUsize<AggregateOfImplDriverActionSpec> {
+impl ParseWithDomainTupleClosureUsize<AggregateOfImpl_2> {
     #[inline]
-    pub unsafe fn call_u8(ret: *mut OptionalU8TupleTuple, this: *const Self, opts: *mut OptionalU8TupleList) {
-        {
-            rt::temp!(t, TupleU8Tuple);
-            if !OptionalU8TupleList::to_bool_2(opts) {
-                *ret = OptionalU8TupleTuple::from_nullopt_t(NULLOPT);
-            } else {
-                TupleU8Tuple::construct(t.p(), OptionalU8TupleList::deref_move_2(opts));
-                OptionalU8TupleTuple::construct_from_value(ret, t.live());
-            }
-        }
-    }
-}
-
-impl ParseWithDomainTupleClosureUsize<AggregateOfImplConstructorOfClosure> {
-    #[inline]
-    pub unsafe fn call_element_of_impl_corpus_type_tuple(
-        this: *const Self,
-        mut opts: OptionalElementOfImplCorpusTypeVariant_4,
-    ) -> OptionalElementOfImplCorpusTypeVariantTuple {
-        if !OptionalElementOfImplCorpusTypeVariant_4::to_bool_3(&raw const opts) {
-            OptionalElementOfImplCorpusTypeVariantTuple::from_nullopt_t(NULLOPT)
+    pub unsafe fn call_element_of_impl_corpus_type(
+        &self,
+        opts: OptionalElementOfImplCorpusTypeTuple,
+    ) -> optional<TupleTuple<tuple_1_3>, OptionalMoveBaseElementOfImplCorpusTypeTuple> {
+        if !opts.to_bool_2() {
+            optional::<TupleTuple<tuple_1_3>, OptionalMoveBaseElementOfImplCorpusTypeTuple>::from_nullopt_t(NULLOPT)
         } else {
-            OptionalElementOfImplCorpusTypeVariantTuple::from_value_2(&mut TupleElementOfImplCorpusTypeTuple::new(
-                OptionalElementOfImplCorpusTypeVariant_4::deref_move_3(&raw mut opts),
+            optional::<TupleTuple<tuple_1_3>, OptionalMoveBaseElementOfImplCorpusTypeTuple>::from_value(TupleTuple::<
+                tuple_1_3,
+            >::new(
+                *opts.deref_move_2(),
             ))
         }
     }
@@ -7583,21 +6404,18 @@ impl ParseWithDomainTupleClosureUsize<AggregateOfImplConstructorOfClosure> {
 impl<Domain0: Copy, Domain1: Copy> ParseWithDomainTupleClosure0<Domain0, Domain1> {
     #[inline]
     pub unsafe fn call_optional<T: Copy, U: Copy, V: Copy>(
-        this: *const Self,
-        mut opts: optional<T>,
-        mut opts_2: optional<U>,
-    ) -> optional_2<V, OptionalMoveBaseTrue<V, __optional_copy_base<V>>>
+        &self,
+        opts: optional_2<T>,
+        opts_2: optional_2<U>,
+    ) -> optional<V, OptionalMoveBaseTrue<V, __optional_copy_base<V>>>
     where
         V: NewWith2Values<T, U>,
     {
         if !opts.to_bool() || !opts_2.to_bool() {
-            optional_2::<V, OptionalMoveBaseTrue<V, __optional_copy_base<V>>>::from_nullopt_t(NULLOPT)
+            optional::<V, OptionalMoveBaseTrue<V, __optional_copy_base<V>>>::from_nullopt_t(NULLOPT)
         } else {
-            optional_2::<V, OptionalMoveBaseTrue<V, __optional_copy_base<V>>>::from_value(
-                <V as NewWith2Values<T, U>>::new(
-                    *optional::deref_move(&raw mut opts),
-                    *optional::deref_move(&raw mut opts_2),
-                ),
+            optional::<V, OptionalMoveBaseTrue<V, __optional_copy_base<V>>>::from_value(
+                <V as NewWith2Values<T, U>>::new(*opts.deref_move(), *opts_2.deref_move()),
             )
         }
     }
@@ -7606,49 +6424,38 @@ impl<Domain0: Copy, Domain1: Copy> ParseWithDomainTupleClosure0<Domain0, Domain1
 impl<Domain0: Copy> ParseWithDomainTupleClosure0<Domain0, Domain0> {
     #[inline]
     pub unsafe fn call_list<T: Copy>(
-        ret: *mut optional_2<
-            TupleListList<list<T, allocator<T>>>,
-            __optional_move_base<
+        &self,
+        ret: Ptr<
+            optional<
                 TupleListList<list<T, allocator<T>>>,
-                __optional_destruct_base<TupleListList<list<T, allocator<T>>>>,
+                __optional_move_base<
+                    TupleListList<list<T, allocator<T>>>,
+                    __optional_destruct_base<TupleListList<list<T, allocator<T>>>>,
+                >,
             >,
         >,
-        this: *const Self,
-        opts: *mut optional_2<
-            list<T, allocator<T>>,
-            __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
-        >,
-        opts_2: *mut optional_2<
-            list<T, allocator<T>>,
-            __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
-        >,
-    ) {
-        {
-            rt::temp!(t, TupleListList<list<T, allocator<T>>>);
-            if !optional_2::<
+        opts: Ptr<
+            optional<
                 list<T, allocator<T>>,
                 __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
-            >::to_bool(opts)
-                || !optional_2::<
-                    list<T, allocator<T>>,
-                    __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
-                >::to_bool(opts_2)
-            {
-                *ret = optional_2::from_nullopt_t(NULLOPT);
-            } else {
-                TupleListList::construct(
-                    t.p(),
-                    optional_2::<
-                        list<T, allocator<T>>,
-                        __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
-                    >::deref_move(opts),
-                    optional_2::<
-                        list<T, allocator<T>>,
-                        __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
-                    >::deref_move(opts_2),
-                );
-                optional_2::construct_from_value(ret, t.live());
-            }
+            >,
+        >,
+        opts_2: Ptr<
+            optional<
+                list<T, allocator<T>>,
+                __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
+            >,
+        >,
+    ) where
+        TupleListList<list<T, allocator<T>>>: rt::Destroy,
+    {
+        if !opts.to_bool() || !opts_2.to_bool() {
+            *ret.m() = optional::from_nullopt_t(NULLOPT);
+        } else {
+            rt::object!(
+                t = TupleListList::<list<T, allocator<T>>>::construct((*opts).deref_move(), (*opts_2).deref_move())
+            );
+            ret.construct_from_value(t);
         }
     }
 }
@@ -7656,18 +6463,16 @@ impl<Domain0: Copy> ParseWithDomainTupleClosure0<Domain0, Domain0> {
 impl ParseWithDomainTupleClosureU8ArbitraryImpl {
     #[inline]
     pub unsafe fn call_then_settle_kind(
-        this: *const Self,
-        mut opts: optional<usize>,
-        mut opts_2: optional<usize>,
-        mut opts_3: optional<u8>,
+        &self,
+        opts: optional_2<usize>,
+        opts_2: optional_2<usize>,
+        opts_3: optional_2<u8>,
     ) -> OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2 {
         if !opts.to_bool() || (!opts_2.to_bool() || !opts_3.to_bool()) {
             OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2::from_nullopt_t(NULLOPT)
         } else {
-            OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2::from_value_2(&mut tuple::with_3_values_0(
-                *optional::deref_move(&raw mut opts),
-                *optional::deref_move(&raw mut opts_2),
-                *optional::deref_move(&raw mut opts_3),
+            OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2::from_value_2(Ptr::to(
+                &mut tuple::tuple::with_3_values_0(*opts.deref_move(), *opts_2.deref_move(), *opts_3.deref_move()),
             ))
         }
     }
@@ -7676,20 +6481,22 @@ impl ParseWithDomainTupleClosureU8ArbitraryImpl {
 impl ParseWithDomainTupleClosureOpKind {
     #[inline]
     pub unsafe fn call(
-        this: *const Self,
-        mut opts: optional<usize>,
-        mut opts_2: optional<usize>,
-        mut opts_3: optional<usize>,
-        mut opts_4: optional<u8>,
+        &self,
+        opts: optional_2<usize>,
+        opts_2: optional_2<usize>,
+        opts_3: optional_2<usize>,
+        opts_4: optional_2<u8>,
     ) -> OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType {
         if !opts.to_bool() || (!opts_2.to_bool() || (!opts_3.to_bool() || !opts_4.to_bool())) {
             OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType::from_nullopt_t(NULLOPT)
         } else {
-            OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType::from_value_2(&mut tuple_4::with_4_values_0(
-                *optional::deref_move(&raw mut opts),
-                *optional::deref_move(&raw mut opts_2),
-                *optional::deref_move(&raw mut opts_3),
-                *optional::deref_move(&raw mut opts_4),
+            OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType::from_value_2(Ptr::to(
+                &mut tuple_4::with_4_values_0(
+                    *opts.deref_move(),
+                    *opts_2.deref_move(),
+                    *opts_3.deref_move(),
+                    *opts_4.deref_move(),
+                ),
             ))
         }
     }
@@ -7698,26 +6505,26 @@ impl ParseWithDomainTupleClosureOpKind {
 impl ParseWithDomainTupleClosureFloat32 {
     #[inline]
     pub unsafe fn call_wasm_opcode(
-        ret: *mut OptionalElementOfImplCorpusTypeTupleCopyableAny,
-        this: *const Self,
-        mut opts: optional<usize>,
-        opts_2: *mut OptionalCopyableAny,
-        opts_3: *mut OptionalCopyableAny,
+        &self,
+        ret: Ptr<OptionalElementOfImplCorpusTypeTupleCopyableAny>,
+        opts: optional_2<usize>,
+        opts_2: Ptr<OptionalCopyableAny>,
+        opts_3: Ptr<OptionalCopyableAny>,
     ) {
-        *ret = {
-            if !opts.to_bool() || (!OptionalCopyableAny::to_bool(opts_2) || !OptionalCopyableAny::to_bool(opts_3)) {
+        *ret.m() = {
+            if !opts.to_bool() || (!opts_2.to_bool() || !opts_3.to_bool()) {
                 OptionalElementOfImplCorpusTypeTupleCopyableAny::from_nullopt_t(NULLOPT)
             } else {
-                OptionalElementOfImplCorpusTypeTupleCopyableAny::from_value(
+                OptionalElementOfImplCorpusTypeTupleCopyableAny::from_value(Ptr::to(
                     &mut rt::scoped(
-                        tuple::<ElementOfImplCorpusType, CopyableAny, CopyableAny>::with_3_values_0_copyable_any(
-                            *optional::deref_move(&raw mut opts),
-                            OptionalCopyableAny::deref_move(opts_2),
-                            OptionalCopyableAny::deref_move(opts_3),
+                        tuple::tuple::<ElementOfImplCorpusType, CopyableAny, CopyableAny>::with_3_values_0_copyable_any(
+                            *opts.deref_move(),
+                            (*opts_2).deref_move(),
+                            (*opts_3).deref_move(),
                         ),
                     )
                     .0,
-                )
+                ))
             }
         };
     }
@@ -7726,22 +6533,22 @@ impl ParseWithDomainTupleClosureFloat32 {
 impl ParseWithDomainTupleClosure0<ElementOfImplWasmOpcode, Domain<Float32>> {
     #[inline]
     pub unsafe fn call_usize(
-        ret: *mut OptionalElementOfImplCorpusTypeTupleCopyableAny_2,
-        this: *const Self,
-        mut opts: optional<usize>,
-        opts_2: *mut OptionalCopyableAny,
+        &self,
+        ret: Ptr<OptionalElementOfImplCorpusTypeTupleCopyableAny_2>,
+        opts: optional_2<usize>,
+        opts_2: Ptr<OptionalCopyableAny>,
     ) {
-        *ret = {
-            if !opts.to_bool() || !OptionalCopyableAny::to_bool(opts_2) {
+        *ret.m() = {
+            if !opts.to_bool() || !opts_2.to_bool() {
                 OptionalElementOfImplCorpusTypeTupleCopyableAny_2::from_nullopt_t(NULLOPT)
             } else {
-                OptionalElementOfImplCorpusTypeTupleCopyableAny_2::from_value(
+                OptionalElementOfImplCorpusTypeTupleCopyableAny_2::from_value_element_of_impl_corpus_type(Ptr::to(
                     &mut rt::scoped(TupleElementOfImplCorpusTypeCopyableAny::new(
-                        *optional::deref_move(&raw mut opts),
-                        OptionalCopyableAny::deref_move(opts_2),
+                        *opts.deref_move(),
+                        (*opts_2).deref_move(),
                     ))
                     .0,
-                )
+                ))
             }
         };
     }
@@ -7750,31 +6557,28 @@ impl ParseWithDomainTupleClosure0<ElementOfImplWasmOpcode, Domain<Float32>> {
 impl ParseWithDomainTupleClosureSimd128Array {
     #[inline]
     pub unsafe fn call(
-        ret: *mut OptionalElementOfImplCorpusTypeTupleBool,
-        this: *const Self,
-        mut opts: optional<usize>,
-        opts_2: *mut OptionalCopyableAnyTupleCopyableAnyCopyableAny_2,
-        mut opts_3: optional<i32>,
-        mut opts_4: optional<bool>,
+        &self,
+        ret: Ptr<OptionalElementOfImplCorpusTypeTupleBool>,
+        opts: optional_2<usize>,
+        opts_2: Ptr<OptionalCopyableAnyTupleCopyableAnyCopyableAny_2>,
+        opts_3: optional_2<i32>,
+        opts_4: optional_2<bool>,
     ) {
-        *ret = {
-            if !opts.to_bool()
-                || (!OptionalCopyableAnyTupleCopyableAnyCopyableAny_2::to_bool(opts_2)
-                    || (!opts_3.to_bool() || !opts_4.to_bool()))
-            {
+        *ret.m() = {
+            if !opts.to_bool() || (!opts_2.to_bool() || (!opts_3.to_bool() || !opts_4.to_bool())) {
                 OptionalElementOfImplCorpusTypeTupleBool::from_nullopt_t(NULLOPT)
             } else {
-                OptionalElementOfImplCorpusTypeTupleBool::from_value(
+                OptionalElementOfImplCorpusTypeTupleBool::from_value_tuple(Ptr::to(
                     &mut rt::scoped(
                         TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny::with_4_values_0_copyable_any_tuple(
-                            *optional::deref_move(&raw mut opts),
-                            OptionalCopyableAnyTupleCopyableAnyCopyableAny_2::deref_move(opts_2),
-                            optional::deref_move(&raw mut opts_3),
-                            optional::deref_move(&raw mut opts_4),
+                            *opts.deref_move(),
+                            (*opts_2).deref_move(),
+                            opts_3.deref_move(),
+                            opts_4.deref_move(),
                         ),
                     )
                     .0,
-                )
+                ))
             }
         };
     }
@@ -7783,34 +6587,31 @@ impl ParseWithDomainTupleClosureSimd128Array {
 impl ParseWithDomainTupleClosureWasmOpcodeUsize {
     #[inline]
     pub unsafe fn call(
-        ret: *mut OptionalElementOfImplCorpusTypeTupleCopyableAny_3,
-        this: *const Self,
-        mut opts: optional<usize>,
-        mut opts_2: optional<usize>,
-        opts_3: *mut OptionalCopyableAny,
-        opts_4: *mut OptionalCopyableAny,
+        &self,
+        ret: Ptr<OptionalElementOfImplCorpusTypeTupleCopyableAny_3>,
+        opts: optional_2<usize>,
+        opts_2: optional_2<usize>,
+        opts_3: Ptr<OptionalCopyableAny>,
+        opts_4: Ptr<OptionalCopyableAny>,
     ) {
-        *ret = {
-            if !opts.to_bool()
-                || (!opts_2.to_bool()
-                    || (!OptionalCopyableAny::to_bool(opts_3) || !OptionalCopyableAny::to_bool(opts_4)))
-            {
+        *ret.m() = {
+            if !opts.to_bool() || (!opts_2.to_bool() || (!opts_3.to_bool() || !opts_4.to_bool())) {
                 OptionalElementOfImplCorpusTypeTupleCopyableAny_3::from_nullopt_t(NULLOPT)
             } else {
-                OptionalElementOfImplCorpusTypeTupleCopyableAny_3::from_value(
+                OptionalElementOfImplCorpusTypeTupleCopyableAny_3::from_value_tuple(Ptr::to(
                     &mut rt::scoped(tuple_4::<
                         ElementOfImplCorpusType,
                         ElementOfImplCorpusType,
                         CopyableAny,
                         CopyableAny,
                     >::with_4_values_0_element_of_impl_corpus_type(
-                        *optional::deref_move(&raw mut opts),
-                        *optional::deref_move(&raw mut opts_2),
-                        OptionalCopyableAny::deref_move(opts_3),
-                        OptionalCopyableAny::deref_move(opts_4),
+                        *opts.deref_move(),
+                        *opts_2.deref_move(),
+                        (*opts_3).deref_move(),
+                        (*opts_4).deref_move(),
                     ))
                     .0,
-                )
+                ))
             }
         };
     }
@@ -7819,54 +6620,58 @@ impl ParseWithDomainTupleClosureWasmOpcodeUsize {
 impl ParseWithDomainTupleClosureUsizeU8Array {
     #[inline]
     pub unsafe fn call(
-        ret: *mut OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple,
-        this: *const Self,
-        mut opts: optional<usize>,
-        mut opts_2: optional<usize>,
-        mut opts_3: optional<usize>,
-        opts_4: *mut OptionalCopyableAnyTupleCopyableAnyCopyableAny,
-        mut opts_5: optional<array<u8, 16>>,
-        mut opts_6: optional<array<u8, 16>>,
-        mut opts_7: optional<array<u8, 16>>,
-        mut opts_8: optional<array<u8, 16>>,
-        mut opts_9: optional<array<u8, 16>>,
-        mut opts_10: optional<array<u8, 16>>,
-        mut opts_11: optional<i32>,
-        mut opts_12: optional<bool>,
+        &self,
+        ret: Ptr<OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple>,
+        opts: optional_2<usize>,
+        opts_2: optional_2<usize>,
+        opts_3: optional_2<usize>,
+        opts_4: Ptr<OptionalCopyableAnyTupleCopyableAnyCopyableAny>,
+        opts_5: optional_3<array<u8, 16>>,
+        opts_6: optional_3<array<u8, 16>>,
+        opts_7: optional_3<array<u8, 16>>,
+        opts_8: optional_3<array<u8, 16>>,
+        opts_9: optional_3<array<u8, 16>>,
+        opts_10: optional_3<array<u8, 16>>,
+        opts_11: optional_2<i32>,
+        opts_12: optional_2<bool>,
     ) {
+        if !opts.to_bool()
+            || (!opts_2.to_bool()
+                || (!opts_3.to_bool()
+                    || (!opts_4.to_bool_2()
+                        || (!opts_5.to_bool_2()
+                            || (!opts_6.to_bool_2()
+                                || (!opts_7.to_bool_2()
+                                    || (!opts_8.to_bool_2()
+                                        || (!opts_9.to_bool_2()
+                                            || (!opts_10.to_bool_2()
+                                                || (!opts_11.to_bool() || !opts_12.to_bool()))))))))))
         {
-            rt::temp!(t, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2);
-            if !opts.to_bool()
-                || (!opts_2.to_bool()
-                    || (!opts_3.to_bool()
-                        || (!OptionalCopyableAnyTupleCopyableAnyCopyableAny::to_bool_2(opts_4)
-                            || (!optional::to_bool_2(&raw const opts_5)
-                                || (!optional::to_bool_2(&raw const opts_6)
-                                    || (!optional::to_bool_2(&raw const opts_7)
-                                        || (!optional::to_bool_2(&raw const opts_8)
-                                            || (!optional::to_bool_2(&raw const opts_9)
-                                                || (!optional::to_bool_2(&raw const opts_10)
-                                                    || (!opts_11.to_bool() || !opts_12.to_bool()))))))))))
-            {
-                OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple::construct_from_nullopt_t(ret, NULLOPT);
-            } else {
-                TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2::construct_with_12_values(
-                    t.p(),
-                    *optional::deref_move(&raw mut opts),
-                    *optional::deref_move(&raw mut opts_2),
-                    *optional::deref_move(&raw mut opts_3),
-                    OptionalCopyableAnyTupleCopyableAnyCopyableAny::deref_move_2(opts_4),
-                    optional::deref_move_2(&raw mut opts_5),
-                    optional::deref_move_2(&raw mut opts_6),
-                    optional::deref_move_2(&raw mut opts_7),
-                    optional::deref_move_2(&raw mut opts_8),
-                    optional::deref_move_2(&raw mut opts_9),
-                    optional::deref_move_2(&raw mut opts_10),
-                    optional::deref_move(&raw mut opts_11),
-                    optional::deref_move(&raw mut opts_12),
-                );
-                OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple::construct_from_value(ret, t.live());
-            }
+            ret.construct_from_nullopt_t(NULLOPT);
+        } else {
+            rt::object!(
+                TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2,
+                t = TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2::construct_with_12_values::<
+                    ElementOfImplCorpusType,
+                    Ptr<array<u8, 16>>,
+                    Ptr<i32>,
+                    Ptr<bool>,
+                >(
+                    *opts.deref_move(),
+                    *opts_2.deref_move(),
+                    *opts_3.deref_move(),
+                    (*opts_4).deref_move_2(),
+                    opts_5.deref_move(),
+                    opts_6.deref_move(),
+                    opts_7.deref_move(),
+                    opts_8.deref_move(),
+                    opts_9.deref_move(),
+                    opts_10.deref_move(),
+                    opts_11.deref_move(),
+                    opts_12.deref_move()
+                )
+            );
+            ret.construct_from_value(t);
         }
     }
 }
@@ -7874,43 +6679,30 @@ impl ParseWithDomainTupleClosureUsizeU8Array {
 impl ParseWithDomainTupleClosureUsizeI32 {
     #[inline]
     pub unsafe fn call(
-        ret: *mut OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType,
-        this: *const Self,
-        mut opts: optional<usize>,
-        mut opts_2: optional<usize>,
-        mut opts_3: optional<usize>,
-        mut opts_4: optional<usize>,
-        opts_5: *mut OptionalCopyableAnyTupleCopyableAny,
-        mut opts_6: OptionalElementOfImplCorpusTypeVariantI32,
-        mut opts_7: optional<u8>,
-        mut opts_8: optional<i32>,
-        mut opts_9: optional<bool>,
+        &self,
+        ret: Ptr<OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType>,
+        opts: optional_2<usize>,
+        opts_2: optional_2<usize>,
+        opts_3: optional_2<usize>,
+        opts_4: optional_2<usize>,
+        opts_5: Ptr<OptionalCopyableAnyTupleCopyableAny>,
+        opts_6: OptionalElementOfImplCorpusTypeVariantI32,
+        opts_7: optional_2<u8>,
+        opts_8: optional_2<i32>,
+        opts_9: optional_2<bool>,
     ) {
-        *ret = {
+        *ret.m() = {
             if !opts.to_bool()
                 || (!opts_2.to_bool()
                     || (!opts_3.to_bool()
                         || (!opts_4.to_bool()
-                            || (!OptionalCopyableAnyTupleCopyableAny::to_bool(opts_5)
-                                || (!OptionalElementOfImplCorpusTypeVariantI32::to_bool_2(&raw const opts_6)
+                            || (!opts_5.to_bool()
+                                || (!opts_6.to_bool_2()
                                     || (!opts_7.to_bool() || (!opts_8.to_bool() || !opts_9.to_bool())))))))
             {
                 OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType::from_nullopt_t(NULLOPT)
             } else {
-                OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType::from_value(
-                    &mut rt::scoped(TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny::new(
-                        *optional::deref_move(&raw mut opts),
-                        *optional::deref_move(&raw mut opts_2),
-                        *optional::deref_move(&raw mut opts_3),
-                        *optional::deref_move(&raw mut opts_4),
-                        OptionalCopyableAnyTupleCopyableAny::deref_move(opts_5),
-                        OptionalElementOfImplCorpusTypeVariantI32::deref_move_2(&raw mut opts_6),
-                        optional::deref_move(&raw mut opts_7),
-                        optional::deref_move(&raw mut opts_8),
-                        optional::deref_move(&raw mut opts_9),
-                    ))
-                    .0,
-                )
+                OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType::from_value_element_of_impl_corpus_type(Ptr::to(&mut rt::scoped(TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny::new_element_of_impl_corpus_type(*opts.deref_move(), *opts_2.deref_move(), *opts_3.deref_move(), *opts_4.deref_move(), (*opts_5).deref_move(), opts_6.deref_move(), opts_7.deref_move(), opts_8.deref_move(), opts_9.deref_move())).0))
             }
         };
     }
@@ -7919,20 +6711,20 @@ impl ParseWithDomainTupleClosureUsizeI32 {
 impl ParseWithDomainTupleClosureUsizeU8InRangeImpl {
     #[inline]
     pub unsafe fn call(
-        this: *const Self,
-        mut opts: optional<usize>,
-        mut opts_2: optional<usize>,
-        mut opts_3: optional<u8>,
-        mut opts_4: optional<u8>,
-        mut opts_5: optional<usize>,
-        mut opts_6: optional<usize>,
-        mut opts_7: optional<u8>,
-        mut opts_8: optional<u8>,
-        mut opts_9: optional<usize>,
-        mut opts_10: optional<u8>,
-        mut opts_11: optional<bool>,
-        mut opts_12: optional<usize>,
-        mut opts_13: optional<bool>,
+        &self,
+        opts: optional_2<usize>,
+        opts_2: optional_2<usize>,
+        opts_3: optional_2<u8>,
+        opts_4: optional_2<u8>,
+        opts_5: optional_2<usize>,
+        opts_6: optional_2<usize>,
+        opts_7: optional_2<u8>,
+        opts_8: optional_2<u8>,
+        opts_9: optional_2<usize>,
+        opts_10: optional_2<u8>,
+        opts_11: optional_2<bool>,
+        opts_12: optional_2<usize>,
+        opts_13: optional_2<bool>,
     ) -> OptionalElementOfImplCorpusTypeTupleU8U8 {
         if !opts.to_bool()
             || (!opts_2.to_bool()
@@ -7949,23 +6741,25 @@ impl ParseWithDomainTupleClosureUsizeU8InRangeImpl {
         {
             OptionalElementOfImplCorpusTypeTupleU8U8::from_nullopt_t(NULLOPT)
         } else {
-            OptionalElementOfImplCorpusTypeTupleU8U8::from_value_2(
-                &mut tuple_13::<ElementOfImplCorpusType, u8, bool>::new(
-                    *optional::deref_move(&raw mut opts),
-                    *optional::deref_move(&raw mut opts_2),
-                    *optional::deref_move(&raw mut opts_3),
-                    *optional::deref_move(&raw mut opts_4),
-                    *optional::deref_move(&raw mut opts_5),
-                    *optional::deref_move(&raw mut opts_6),
-                    *optional::deref_move(&raw mut opts_7),
-                    *optional::deref_move(&raw mut opts_8),
-                    *optional::deref_move(&raw mut opts_9),
-                    *optional::deref_move(&raw mut opts_10),
-                    *optional::deref_move(&raw mut opts_11),
-                    *optional::deref_move(&raw mut opts_12),
-                    *optional::deref_move(&raw mut opts_13),
-                ),
-            )
+            OptionalElementOfImplCorpusTypeTupleU8U8::from_value_2(Ptr::to(&mut tuple_13::<
+                ElementOfImplCorpusType,
+                u8,
+                bool,
+            >::new(
+                *opts.deref_move(),
+                *opts_2.deref_move(),
+                *opts_3.deref_move(),
+                *opts_4.deref_move(),
+                *opts_5.deref_move(),
+                *opts_6.deref_move(),
+                *opts_7.deref_move(),
+                *opts_8.deref_move(),
+                *opts_9.deref_move(),
+                *opts_10.deref_move(),
+                *opts_11.deref_move(),
+                *opts_12.deref_move(),
+                *opts_13.deref_move(),
+            )))
         }
     }
 }
@@ -7973,19 +6767,30 @@ impl ParseWithDomainTupleClosureUsizeU8InRangeImpl {
 impl ParseWithDomainTupleClosureArbitraryBinopStructureClosure {
     #[inline]
     pub unsafe fn call_i32(
-        this: *const Self,
-        mut opts: optional<i32>,
-        mut opts_2: optional<i32>,
-        mut opts_3: OptionalI32Tuple,
+        &self,
+        opts: optional_2<i32>,
+        opts_2: optional_2<i32>,
+        opts_3: OptionalI32Tuple,
     ) -> OptionalI32TupleI32 {
         if !opts.to_bool() || (!opts_2.to_bool() || !opts_3.to_bool_2()) {
             OptionalI32TupleI32::from_nullopt_t(NULLOPT)
         } else {
-            OptionalI32TupleI32::from_value(tuple::with_3_values_0(
-                *optional::deref_move(&raw mut opts),
-                *optional::deref_move(&raw mut opts_2),
-                *OptionalI32Tuple::deref_move_2(&raw mut opts_3),
+            OptionalI32TupleI32::from_value(tuple::tuple::with_3_values_0(
+                *opts.deref_move(),
+                *opts_2.deref_move(),
+                *opts_3.deref_move_2(),
             ))
+        }
+    }
+}
+
+impl ParseWithDomainTupleClosureUsize<OneOfImplFlag> {
+    #[inline]
+    pub unsafe fn call_flag(&self, opts: OptionalFlag) -> OptionalFlagTuple {
+        if !opts.to_bool() {
+            OptionalFlagTuple::from_nullopt_t(NULLOPT)
+        } else {
+            OptionalFlagTuple::from_value(TupleFlagVariant::new(*opts.deref_move_2()))
         }
     }
 }
@@ -7993,22 +6798,19 @@ impl ParseWithDomainTupleClosureArbitraryBinopStructureClosure {
 impl ParseWithDomainTupleClosure0<OneOfImplConstructorOfClosure, ArbitraryImplBool> {
     #[inline]
     pub unsafe fn call(
-        this: *const Self,
-        mut opts: optional_2<
-            variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
+        &self,
+        opts: optional<
+            variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
             OptionalMoveBaseElementOfImplCorpusTypeVariantVariant,
         >,
-        mut opts_2: optional<bool>,
+        opts_2: optional_2<bool>,
     ) -> OptionalElementOfImplCorpusTypeVariant_4 {
-        if !optional_2::to_bool_3(&raw const opts) || !opts_2.to_bool() {
+        if !opts.to_bool_3() || !opts_2.to_bool() {
             OptionalElementOfImplCorpusTypeVariant_4::from_nullopt_t(NULLOPT)
         } else {
-            OptionalElementOfImplCorpusTypeVariant_4::from_value_2(
-                &mut TupleElementOfImplCorpusTypeVariantVariant::new(
-                    optional_2::deref_move_3(&raw mut opts),
-                    *optional::deref_move(&raw mut opts_2),
-                ),
-            )
+            OptionalElementOfImplCorpusTypeVariant_4::from_value_2(Ptr::to(
+                &mut TupleElementOfImplCorpusTypeVariantVariant::new(opts.deref_move_3(), *opts_2.deref_move()),
+            ))
         }
     }
 }
@@ -8016,35 +6818,27 @@ impl ParseWithDomainTupleClosure0<OneOfImplConstructorOfClosure, ArbitraryImplBo
 impl ParseWithDomainTupleClosureEdgeSpec {
     #[inline]
     pub unsafe fn call(
-        ret: *mut OptionalU8TupleList_2,
-        this: *const Self,
-        opts: *mut OptionalU8List,
-        mut opts_2: optional<usize>,
-        mut opts_3: optional<u8>,
-        mut opts_4: OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2,
-        opts_5: *mut OptionalElementOfImplCorpusTypeListElementOfImplCorpusType,
+        &self,
+        ret: Ptr<OptionalU8TupleList_2>,
+        opts: Ptr<OptionalU8List>,
+        opts_2: optional_2<usize>,
+        opts_3: optional_2<u8>,
+        opts_4: OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2,
+        opts_5: Ptr<OptionalElementOfImplCorpusTypeListElementOfImplCorpusType>,
     ) {
-        {
-            rt::temp!(t, TupleU8ListU8);
-            if !OptionalU8List::to_bool(opts)
-                || (!opts_2.to_bool()
-                    || (!opts_3.to_bool()
-                        || (!OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2::to_bool(
-                            &raw const opts_4,
-                        ) || !OptionalElementOfImplCorpusTypeListElementOfImplCorpusType::to_bool(opts_5))))
-            {
-                *ret = OptionalU8TupleList_2::from_nullopt_t(NULLOPT);
-            } else {
-                TupleU8ListU8::construct(
-                    t.p(),
-                    OptionalU8List::deref_move(opts),
-                    optional::deref_move(&raw mut opts_2),
-                    optional::deref_move(&raw mut opts_3),
-                    OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2::deref_move(&raw mut opts_4),
-                    OptionalElementOfImplCorpusTypeListElementOfImplCorpusType::deref_move(opts_5),
-                );
-                OptionalU8TupleList_2::construct_from_value(ret, t.live());
-            }
+        if !opts.to_bool() || (!opts_2.to_bool() || (!opts_3.to_bool() || (!opts_4.to_bool() || !opts_5.to_bool()))) {
+            *ret.m() = OptionalU8TupleList_2::from_nullopt_t(NULLOPT);
+        } else {
+            rt::object!(
+                t = TupleU8ListU8::construct(
+                    (*opts).deref_move(),
+                    opts_2.deref_move(),
+                    opts_3.deref_move(),
+                    opts_4.deref_move(),
+                    (*opts_5).deref_move()
+                )
+            );
+            ret.construct_from_value(t);
         }
     }
 }
@@ -8052,62 +6846,37 @@ impl ParseWithDomainTupleClosureEdgeSpec {
 impl<Domain0: Copy, Domain1: Copy, Domain2: Copy> ParseWithDomainTupleClosure_2<Domain0, Domain1, Domain2> {
     #[inline]
     pub unsafe fn call<T: Copy, U: Copy, V: Copy>(
-        ret: *mut optional_2<
-            tuple<T, U, V>,
-            __optional_move_base<tuple<T, U, V>, __optional_destruct_base<tuple<T, U, V>>>,
+        &self,
+        ret: Ptr<
+            optional<
+                tuple::tuple<T, U, V>,
+                __optional_move_base<tuple::tuple<T, U, V>, __optional_destruct_base<tuple::tuple<T, U, V>>>,
+            >,
         >,
-        this: *const Self,
-        opts: *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
-        opts_2: *mut optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
-        opts_3: *mut optional_2<V, __optional_move_base<V, __optional_destruct_base<V>>>,
+        opts: Ptr<optional<T, __optional_move_base<T, __optional_destruct_base<T>>>>,
+        opts_2: Ptr<optional<U, __optional_move_base<U, __optional_destruct_base<U>>>>,
+        opts_3: Ptr<optional<V, __optional_move_base<V, __optional_destruct_base<V>>>>,
     ) where
-        tuple<T, U, V>: rt::Destroy
-            + ConstructBool<*mut T, *mut U, V, T>
-            + Ctor<*mut tuple<T, U, V>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        tuple::tuple<T, U, V>: rt::Destroy,
+        __tuple_impl_3<T, U, V>: ConstructForwardArgs<Ptr<T>, Ptr<U>, V, T> + ConstructMoveUsize,
     {
-        {
-            rt::temp!(t, tuple<T, U, V>);
-            if !optional_2::<T, __optional_move_base<T, __optional_destruct_base<T>>>::to_bool(opts)
-                || (!optional_2::<U, __optional_move_base<U, __optional_destruct_base<U>>>::to_bool(opts_2)
-                    || !optional_2::<V, __optional_move_base<V, __optional_destruct_base<V>>>::to_bool(opts_3))
-            {
-                *ret = optional_2::from_nullopt_t(NULLOPT);
-            } else {
-                <tuple<T, U, V> as ConstructBool<*mut T, *mut U, V, T>>::construct(
-                    t.p(),
-                    optional_2::<T, __optional_move_base<T, __optional_destruct_base<T>>>::deref_move(opts),
-                    optional_2::<U, __optional_move_base<U, __optional_destruct_base<U>>>::deref_move(opts_2),
-                    optional_2::<V, __optional_move_base<V, __optional_destruct_base<V>>>::deref_move(opts_3),
-                );
-                optional_2::<
-                    tuple<T, U, V>,
-                    __optional_move_base<tuple<T, U, V>, __optional_destruct_base<tuple<T, U, V>>>,
-                >::construct_from_value(ret, t.live());
-            }
+        if !opts.to_bool() || (!opts_2.to_bool() || !opts_3.to_bool()) {
+            *ret.m() = optional::from_nullopt_t(NULLOPT);
+        } else {
+            rt::object!(tuple::tuple<T, U, V>, t = tuple::tuple::<T, U, V>::construct_with_3_values::<T, Ptr<T>, Ptr<U>>((*opts).deref_move(), (*opts_2).deref_move(), (*opts_3).deref_move()));
+            ret.construct_from_value(t);
         }
     }
 }
 
 impl ParseWithDomainTupleClosure0<SequenceContainerOfImplConstructorOfClosureSubType, ElementOfImpl<bool, VectorBool>> {
     #[inline]
-    pub unsafe fn call(
-        ret: *mut OptionalTupleList,
-        this: *const Self,
-        opts: *mut OptionalVariantTuple,
-        mut opts_2: optional<usize>,
-    ) {
-        {
-            rt::temp!(t, TupleVariant);
-            if !OptionalVariantTuple::to_bool(opts) || !opts_2.to_bool() {
-                *ret = OptionalTupleList::from_nullopt_t(NULLOPT);
-            } else {
-                TupleVariant::construct(
-                    t.p(),
-                    OptionalVariantTuple::deref_move(opts),
-                    optional::deref_move(&raw mut opts_2),
-                );
-                OptionalTupleList::construct_from_value(ret, t.live());
-            }
+    pub unsafe fn call(&self, ret: Ptr<OptionalTupleList>, opts: Ptr<OptionalVariantTuple>, opts_2: optional_2<usize>) {
+        if !opts.to_bool() || !opts_2.to_bool() {
+            *ret.m() = OptionalTupleList::from_nullopt_t(NULLOPT);
+        } else {
+            rt::object!(t = TupleVariant::construct((*opts).deref_move(), opts_2.deref_move()));
+            ret.construct_from_value(t);
         }
     }
 }
@@ -8115,23 +6884,21 @@ impl ParseWithDomainTupleClosure0<SequenceContainerOfImplConstructorOfClosureSub
 impl ParseWithDomainTupleClosureNullability {
     #[inline]
     pub unsafe fn call_generic_kind(
-        this: *const Self,
-        mut opts: OptionalElementOfImplCorpusTypeVariantU32,
-        mut opts_2: optional<usize>,
-        mut opts_3: optional<usize>,
+        &self,
+        opts: OptionalElementOfImplCorpusTypeVariantU32,
+        opts_2: optional_2<usize>,
+        opts_3: optional_2<usize>,
     ) -> OptionalElementOfImplCorpusTypeTuple_2 {
-        if !OptionalElementOfImplCorpusTypeVariantU32::to_bool_2(&raw const opts)
-            || (!opts_2.to_bool() || !opts_3.to_bool())
-        {
+        if !opts.to_bool_2() || (!opts_2.to_bool() || !opts_3.to_bool()) {
             OptionalElementOfImplCorpusTypeTuple_2::from_nullopt_t(NULLOPT)
         } else {
-            OptionalElementOfImplCorpusTypeTuple_2::from_value_2(
-                &mut crate::lib::tuple::TupleElementOfImplCorpusTypeVariant::with_3_values_0(
-                    *OptionalElementOfImplCorpusTypeVariantU32::deref_move_2(&raw mut opts),
-                    *optional::deref_move(&raw mut opts_2),
-                    *optional::deref_move(&raw mut opts_3),
+            OptionalElementOfImplCorpusTypeTuple_2::from_value_2(Ptr::to(
+                &mut tuple::TupleElementOfImplCorpusTypeVariant::with_3_values_0(
+                    *opts.deref_move(),
+                    *opts_2.deref_move(),
+                    *opts_3.deref_move(),
                 ),
-            )
+            ))
         }
     }
 }
@@ -8139,77 +6906,46 @@ impl ParseWithDomainTupleClosureNullability {
 impl ParseWithDomainTupleClosure_2<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32> {
     #[inline]
     pub unsafe fn call_function_type(
-        ret: *mut OptionalTupleVariantList_2,
-        this: *const Self,
-        opts: *mut OptionalElementOfImplCorpusTypeVariantVariant,
-        mut opts_2: optional<bool>,
-        mut opts_3: OptionalElementOfImplCorpusTypeVariantU32,
+        &self,
+        ret: Ptr<OptionalTupleVariantList_2>,
+        opts: Ptr<OptionalElementOfImplCorpusTypeVariantVariant>,
+        opts_2: optional_2<bool>,
+        opts_3: OptionalElementOfImplCorpusTypeVariantU32,
     ) {
-        {
-            rt::temp!(t, TupleElementOfImplCorpusTypeVariantList);
-            if !OptionalElementOfImplCorpusTypeVariantVariant::to_bool_2(opts)
-                || (!opts_2.to_bool() || !OptionalElementOfImplCorpusTypeVariantU32::to_bool_2(&raw const opts_3))
-            {
-                *ret = OptionalTupleVariantList_2::from_nullopt_t(NULLOPT);
-            } else {
-                TupleElementOfImplCorpusTypeVariantList::construct_with_3_values_element_of_impl_corpus_type(
-                    t.p(),
-                    OptionalElementOfImplCorpusTypeVariantVariant::deref_move_2(opts),
-                    optional::deref_move(&raw mut opts_2),
-                    OptionalElementOfImplCorpusTypeVariantU32::deref_move_2(&raw mut opts_3),
-                );
-                OptionalTupleVariantList_2::construct_from_value(ret, t.live());
-            }
-        }
-    }
-}
-
-impl ParseWithDomainTupleClosureUsize<VariantOfImplNumType> {
-    #[inline]
-    pub unsafe fn call_element_of_impl_corpus_type_optional(
-        this: *const Self,
-        mut opts: optional_2<
-            variant_3<8, CopyAssignmentElementOfImplCorpusType>,
-            OptionalMoveBaseElementOfImplCorpusTypeVariant,
-        >,
-    ) -> OptionalElementOfImplCorpusTypeVariant_3 {
-        if !optional_2::<
-            variant_3<8, CopyAssignmentElementOfImplCorpusType>,
-            OptionalMoveBaseElementOfImplCorpusTypeVariant,
-        >::to_bool(&raw const opts)
-        {
-            OptionalElementOfImplCorpusTypeVariant_3::from_nullopt_t(NULLOPT)
+        if !opts.to_bool_2() || (!opts_2.to_bool() || !opts_3.to_bool_2()) {
+            *ret.m() = OptionalTupleVariantList_2::from_nullopt_t(NULLOPT);
         } else {
-            OptionalElementOfImplCorpusTypeVariant_3::from_value_2(&mut TupleElementOfImplCorpusTypeVariant::new(
-                optional_2::<
-                    variant_3<8, CopyAssignmentElementOfImplCorpusType>,
-                    OptionalMoveBaseElementOfImplCorpusTypeVariant,
-                >::deref_move(&raw mut opts),
-            ))
+            rt::object!(
+                TupleElementOfImplCorpusTypeVariantList,
+                t = TupleElementOfImplCorpusTypeVariantList::construct_with_3_values::<
+                    VariantElementOfImplCorpusType,
+                    Ptr<VariantElementOfImplCorpusType>,
+                    Ptr<bool>,
+                >((*opts).deref_move_2(), opts_2.deref_move(), opts_3.deref_move())
+            );
+            ret.construct_from_value(t);
         }
     }
 }
 
 pub trait ParseCorpus_2<T>: Sized {
-    unsafe fn parse_corpus(this: *const Self, obj: *const IRObject) -> optional<T>;
-}
-
-pub trait ParseCorpus_4<T>: Sized {
     unsafe fn parse_corpus(
-        ret: *mut optional_2<
-            list<T, allocator<T>>,
-            __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
-        >,
-        this: *const Self,
-        obj: *const IRObject,
+        &self,
+        ret: Ptr<optional<T, __optional_move_base<T, __optional_destruct_base<T>>>>,
+        obj: Ptr<IRObject>,
     );
 }
 
 pub trait ParseCorpus_3<T>: Sized {
     unsafe fn parse_corpus(
-        ret: *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
-        this: *const Self,
-        obj: *const IRObject,
+        &self,
+        ret: Ptr<
+            optional<
+                list<T, allocator<T>>,
+                __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
+            >,
+        >,
+        obj: Ptr<IRObject>,
     );
 }
 
@@ -8221,173 +6957,151 @@ pub type ParseWithDomainTupleClosureWasmOpcodeWasmOpcode =
 
 pub trait Call<T, U, opts_auto0>: Sized {
     unsafe fn call(
-        ret: *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
-        this: *const Self,
-        opts: *mut opts_auto0,
+        &self,
+        ret: Ptr<optional<T, __optional_move_base<T, __optional_destruct_base<T>>>>,
+        opts: Ptr<opts_auto0>,
     );
 }
 
-pub trait CallU8<opts_auto0, T, U, opts_auto1>: Sized {
-    unsafe fn call(
-        this: *const Self,
-        opts: opts_auto0,
-        opts_2: opts_auto1,
-    ) -> optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>;
-}
+rt::forward!(ParseWithDomainTupleClosure<TupleValueDomain> as Call_10<TupleCopyableAny, (), (), ()>: call(&self, ret: Ptr<OptionalCopyableAnyTuple>, i: integral_constant<usize>) = Self::call_with_arg_value);
+rt::forward!(ParseWithDomainTupleClosure<TupleSimd128DomainDomainDomain> as CallWith3Values_8<CopyableAny, CopyableAny, CopyableAny, CopyableAny>: call(&self, ret: Ptr<OptionalCopyableAnyTupleCopyableAnyCopyableAny>, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
+rt::forward!(ParseWithDomainTupleClosure<TupleSimd128DomainDomain> as CallWith2Values_10<CopyableAny, CopyableAny, CopyableAny>: call(&self, ret: Ptr<OptionalCopyableAnyTupleCopyableAnyCopyableAny_2>, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call_with_3_args);
+rt::forward!(ParseWithDomainTupleClosure<TupleSimd128Domain> as CallWithUsize_9<TupleCopyableAnyCopyableAny, (), (), ()>: call(&self, ret: Ptr<OptionalCopyableAnyTupleCopyableAny>, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args_simd128);
+rt::forward!(ParseWithDomainTupleClosure<TupleAggregateOfImpl<AggregateOfImplI32ArbitraryImpl>> as Call_2<TupleArray<array<i32, 4>>>: call(&self, i: integral_constant<usize>) -> OptionalI32Array = Self::call_with_arg_i32);
+rt::forward!(ParseWithDomainTupleClosure<TupleSimd128AggregateOfImpl> as CallWith3Values_8<tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, CopyableAny, i32, bool>: call(&self, ret: Ptr<OptionalCopyableAnyTupleTuple>, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
+rt::forward!(ParseWithDomainTupleClosure<TupleAggregateOfImpl<AggregateOfImplDriverActionSpec>> as Call_10<TupleU8Tuple, (), (), ()>: call(&self, ret: Ptr<OptionalU8TupleTuple>, i: integral_constant<usize>) = Self::call_with_arg_module_graph_spec);
+rt::forward!(ParseWithDomainTupleClosure<TupleAggregateOfImpl<AggregateOfImplConstructorOfClosure>> as Call_2<TupleElementOfImplCorpusTypeTuple>: call(&self, i: integral_constant<usize>) -> OptionalElementOfImplCorpusTypeVariantTuple = Self::call_with_arg_field_type);
+rt::forward!(ParseWithDomainTupleClosure<TupleAggregateOfImpl<AggregateOfImpl_2>> as Call_2<TupleTuple<tuple_1_3>>: call(&self, i: integral_constant<usize>) -> optional<TupleTuple<tuple_1_3>, OptionalMoveBaseElementOfImplCorpusTypeTuple> = Self::call_with_arg_num_type_aggregate_of_impl);
+rt::forward!(ParseWithDomainTupleClosure<TupleBoolArbitraryImpl> as Call_2<TupleBool>: call(&self, i: integral_constant<usize>) -> OptionalBool = Self::call_with_arg::<ArbitraryImplBool, TupleBool, bool, VectorBool>);
+rt::forward!(ParseWithDomainTupleClosure<TupleF64ArbitraryImpl> as Call_2<TupleF64>: call(&self, i: integral_constant<usize>) -> OptionalF64Tuple = Self::call_with_arg::<ArbitraryImplF64, TupleF64, f64, vector<f64, allocator<f64>>>);
+rt::forward!(ParseWithDomainTupleClosure<TupleU32ArbitraryImpl> as Call_2<tuple_1_4>: call(&self, i: integral_constant<usize>) -> OptionalU32Tuple = Self::call_with_arg::<ArbitraryImpl<u32>, tuple_1_4, u32, vector<u32, allocator<u32>>>);
 
-rt::forward!(ParseWithDomainTupleClosure<TupleSimd128DomainDomainDomain> as CallWith3Values_3<OptionalCopyableAnyTupleCopyableAnyCopyableAny>: call(ret: *mut OptionalCopyableAnyTupleCopyableAnyCopyableAny, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
-rt::forward!(ParseWithDomainTupleClosure<TupleSimd128DomainDomain> as CallWithIsAndIs<OptionalCopyableAnyTupleCopyableAnyCopyableAny_2>: call(ret: *mut OptionalCopyableAnyTupleCopyableAnyCopyableAny_2, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call_with_3_args);
-rt::forward!(ParseWithDomainTupleClosure<TupleSimd128Domain> as CallWithIs<OptionalCopyableAnyTupleCopyableAny, (), (), (), (), (), ()>: call(ret: *mut OptionalCopyableAnyTupleCopyableAny, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args_simd128);
-rt::forward!(ParseWithDomainTupleClosure<TupleSimd128AggregateOfImpl> as CallWith3Values_3<OptionalCopyableAnyTupleTuple>: call(ret: *mut OptionalCopyableAnyTupleTuple, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
-
-impl<U: Copy, T: Copy, Domain0: Copy, V: Copy, W: Copy>
-    meta::Call<optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>, Domain0, V, W>
-    for ParseWithDomainTupleClosure<T>
+impl<T: Copy, U: Copy> Call_2<T> for ParseWithDomainTupleClosure<TupleInRangeImpl<InRangeImpl<U>>>
 where
-    V: ToBool + Deref_2<W>,
-    U: NewWithScopesClosure<W, W>,
-    Domain0: container_of_impl::ParseCorpus_2<V, (), ()>,
-    *const T: aggregate_of_impl::Get<Domain0>,
+    T: NewWithScopesClosure<U, U>,
+    IRObject: domain_base::ToCorpus<U>,
 {
     #[inline(always)]
     unsafe fn call(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
-    ) -> optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>> {
-        ParseWithDomainTupleClosure::<T>::call_with_arg_usize_3::<Domain0, U, V, W>(this, i)
+    ) -> optional<T, OptionalMoveBaseTrue<T, __optional_copy_base<T>>> {
+        ParseWithDomainTupleClosure::<TupleInRangeImpl<InRangeImpl<U>>>::call_with_arg::<
+            InRangeImpl<U>,
+            T,
+            U,
+            vector<U, allocator<U>>,
+        >(self, i)
     }
 }
 
-rt::forward!(ParseWithDomainTupleClosure<TupleStringArbitraryImplValue> as CallWithIs<OptionalStringTupleCopyableAny, (), (), (), (), (), ()>: call(ret: *mut OptionalStringTupleCopyableAny, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args_string);
+rt::forward!(ParseWithDomainTupleClosure<TupleStringArbitraryImplValue> as CallWithUsize_9<TupleStringBasicStringCopyableAny, (), (), ()>: call(&self, ret: Ptr<OptionalStringTupleCopyableAny>, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args_string);
+rt::forward!(ParseWithDomainTupleClosure<TupleStringArbitraryImplString> as Call_10<TupleStringBasicStringI8, (), (), ()>: call(&self, ret: Ptr<OptionalStringTupleI8>, i: integral_constant<usize>) = Self::call_with_arg_usize::<ArbitraryImplString, TupleStringBasicStringI8, string, SequenceContainerOfImplI8ArbitraryImpl, string, ArbitraryImpl<i8>, ContainerDictionary<string>, optional<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>>);
 
-impl<U: Copy, T: Copy, Domain0: Copy, V: Copy, W: Copy>
-    Call_2<
-        optional_2<
-            TupleList<list<U, allocator<U>>>,
-            __optional_move_base<
-                TupleList<list<U, allocator<U>>>,
-                __optional_destruct_base<TupleList<list<U, allocator<U>>>>,
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> Call_10<TupleList<list<T, allocator<T>>>, V, W, X>
+    for ParseWithDomainTupleClosure<U>
+where
+    optional<
+        list<T, allocator<T>>,
+        __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
+    >: rt::Destroy,
+    TupleList<list<T, allocator<T>>>: rt::Destroy,
+    Ptr<U>: GetI32<V>,
+    ContainerOfImplBase<V, W, X, list<T, allocator<T>>>: ParseCorpus_2<list<T, allocator<T>>>,
+{
+    #[inline(always)]
+    unsafe fn call(
+        &self,
+        ret: Ptr<
+            optional<
+                TupleList<list<T, allocator<T>>>,
+                __optional_move_base<
+                    TupleList<list<T, allocator<T>>>,
+                    __optional_destruct_base<TupleList<list<T, allocator<T>>>>,
+                >,
             >,
         >,
-        Domain0,
-        V,
-        W,
-    > for ParseWithDomainTupleClosure<T>
+        i: integral_constant<usize>,
+    ) {
+        ParseWithDomainTupleClosure::<U>::call_with_arg_usize::<
+            V,
+            TupleList<list<T, allocator<T>>>,
+            list<T, allocator<T>>,
+            V,
+            W,
+            X,
+            bool,
+            optional_2<bool>,
+        >(self, ret, i)
+    }
+}
+
+rt::forward!(ParseWithDomainTupleClosure<TupleU8ArbitraryImpl> as CallWithUsize_8<TupleU8ElementOfImplCorpusType>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) -> OptionalU8Tuple = Self::call_with_2_args_u8);
+
+impl<U: Copy, T: Copy, Domain0: Copy, V: Copy, W: Copy>
+    CallWithUsize_9<TupleListList<list<U, allocator<U>>>, Domain0, V, W> for ParseWithDomainTupleClosure<T>
 where
-    TupleList<list<U, allocator<U>>>: rt::Destroy,
-    list<U, allocator<U>>: rt::Destroy,
-    optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>: rt::Destroy,
-    optional_2<
+    TupleListList<list<U, allocator<U>>>: rt::Destroy,
+    optional<
         list<U, allocator<U>>,
         __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
     >: rt::Destroy,
-    W: container_of_impl::ParseCorpus<U, (), (), ()>,
-    __list_imp<U, allocator<U>>: CreateNode<U, *mut U, U>,
-    *const T: aggregate_of_impl::Get<Domain0>,
+    Ptr<T>: GetString<Domain0, 0, Domain0, Domain0> + GetString<Domain0, 1, Domain0, Domain0>,
+    ContainerOfImplBase<Domain0, V, W, list<U, allocator<U>>>: ParseCorpus_3<U>,
 {
     #[inline(always)]
     unsafe fn call(
-        ret: *mut optional_2<
-            TupleList<list<U, allocator<U>>>,
-            __optional_move_base<
-                TupleList<list<U, allocator<U>>>,
-                __optional_destruct_base<TupleList<list<U, allocator<U>>>>,
-            >,
-        >,
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) {
-        ParseWithDomainTupleClosure::<T>::call_with_arg_usize::<Domain0, U, V, W>(ret, this, i)
-    }
-}
-
-impl<U: Copy, T: Copy, Domain0: Copy, V: Copy, W: Copy>
-    CallWithIs<
-        optional_2<
-            TupleListList<list<U, allocator<U>>>,
-            __optional_move_base<
+        &self,
+        ret: Ptr<
+            optional<
                 TupleListList<list<U, allocator<U>>>,
-                __optional_destruct_base<TupleListList<list<U, allocator<U>>>>,
+                __optional_move_base<
+                    TupleListList<list<U, allocator<U>>>,
+                    __optional_destruct_base<TupleListList<list<U, allocator<U>>>>,
+                >,
             >,
         >,
-        Domain0,
-        V,
-        W,
-        (),
-        (),
-        (),
-    > for ParseWithDomainTupleClosure<T>
-where
-    optional_2<
-        list<U, allocator<U>>,
-        __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
-    >: rt::Destroy,
-    ContainerOfImplBase<Domain0, V, W, list<U, allocator<U>>>: ParseCorpus_4<U>,
-    *const T: GetElementOfImpl<Domain0, 0, Domain0, Domain0> + GetElementOfImpl<Domain0, 1, Domain0, Domain0>,
-{
-    #[inline(always)]
-    unsafe fn call(
-        ret: *mut optional_2<
-            TupleListList<list<U, allocator<U>>>,
-            __optional_move_base<
-                TupleListList<list<U, allocator<U>>>,
-                __optional_destruct_base<TupleListList<list<U, allocator<U>>>>,
-            >,
-        >,
-        this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
     ) {
-        ParseWithDomainTupleClosure::<T>::call_with_2_args::<Domain0, U, V, W>(ret, this, i, i_2)
+        ParseWithDomainTupleClosure::<T>::call_with_2_args::<Domain0, U, V, W>(self, ret, i, i_2)
     }
 }
 
-impl<U: Copy, T: Copy, Domain0: Copy, Domain1: Copy, V: Copy, W: Copy, X: Copy>
-    CallWithUsize<optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>, Domain0, Domain1, V, W, X>
-    for ParseWithDomainTupleClosure<T>
-where
-    ParseWithDomainTupleClosure0<Domain0, Domain1>: CallU8<V, W, U, optional<W>>,
-    Domain0: container_of_impl::ParseCorpus_2<V, (), ()>,
-    *const T: GetElementOfImpl<Domain0, 0, Domain0, Domain1> + GetElementOfImpl<Domain1, 1, Domain0, Domain1>,
-    IRObject: domain_base::ToCorpus<W>,
+rt::forward!(ParseWithDomainTupleClosureDriverActionKind as CallWithUsize_8<TupleElementOfImplCorpusTypeU8>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) -> OptionalElementOfImplCorpusTypeTupleU8 = Self::call_with_2_args_driver_action_kind);
+rt::forward!(ParseWithDomainTupleClosure<TupleThenSettleKind> as CallWith2Values_16<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) -> OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2 = Self::call_with_3_args);
+rt::forward!(ParseWithDomainTupleClosure<TupleValueTypeElementOfImpl> as Call_2<tuple_1_3>: call(&self, i: integral_constant<usize>) -> OptionalElementOfImplCorpusTypeTuple = Self::call_with_arg_value_type);
+rt::forward!(ParseWithDomainTupleClosure<TupleWasmOpcodeElementOfImplWasmOpcode> as CallWith2Values_10<ElementOfImplCorpusType, CopyableAny, CopyableAny>: call(&self, ret: Ptr<OptionalElementOfImplCorpusTypeTupleCopyableAny>, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call_with_3_args);
+rt::forward!(ParseWithDomainTupleClosure<TupleWasmOpcodeElementOfImplFloat32> as CallWithUsize_9<TupleElementOfImplCorpusTypeCopyableAny, (), (), ()>: call(&self, ret: Ptr<OptionalElementOfImplCorpusTypeTupleCopyableAny_2>, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args_wasm_opcode);
+rt::forward!(ParseWithDomainTupleClosure<TupleWasmOpcodeElementOfImplBool> as CallWith3Values_8<ElementOfImplCorpusType, tuple::tuple<CopyableAny, CopyableAny, CopyableAny>, i32, bool>: call(&self, ret: Ptr<OptionalElementOfImplCorpusTypeTupleBool>, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
+rt::forward!(ParseWithDomainTupleClosure<TupleWasmOpcodeElementOfImplFuzzBinopOp> as CallWith3Values_8<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>: call(&self, ret: Ptr<OptionalElementOfImplCorpusTypeTupleCopyableAny_3>, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
+rt::forward!(ParseWithDomainTupleClosure<TupleI32InRangeImpl> as CallWith2Values_16<i32, i32, tuple_1_2>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) -> OptionalI32TupleI32 = Self::call_with_3_args);
+rt::forward!(ParseWithDomainTupleClosure<TupleFnMapImpl> as Call_10<TupleTuple<TupleCopyableAny>, (), (), ()>: call(&self, ret: Ptr<optional<TupleTuple<TupleCopyableAny>, OptionalMoveBaseCopyableAnyTupleTuple>>, i: integral_constant<usize>) = Self::call_with_arg_fn);
+rt::forward!(ParseWithDomainTupleClosure<TupleOneOfImpl<OneOfImplFlag>> as Call_2<TupleFlagVariant>: call(&self, i: integral_constant<usize>) -> OptionalFlagTuple = Self::call_with_arg_flag);
+rt::forward!(ParseWithDomainTupleClosure<TupleOneOfImpl<OneOfImplI8>> as Call_2<TupleI8Variant>: call(&self, i: integral_constant<usize>) -> OptionalI8Tuple_2 = Self::call_with_arg_i8);
+rt::forward!(ParseWithDomainTupleClosure<TupleConstructorOfClosureOneOfImpl> as CallWithUsize_8<TupleElementOfImplCorpusTypeVariantVariant>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>) -> OptionalElementOfImplCorpusTypeVariant_4 = Self::call_with_2_args_constructor_of_closure);
+rt::forward!(ParseWithDomainTupleClosure<tuple::tuple<SequenceContainerOfImplSourceModuleSpec, SequenceContainerOfImplSyntheticModuleKind, SequenceContainerOfImplDriverActionSpec>> as CallWith2Values_10<list<TupleU8ListU8, allocator<TupleU8ListU8>>, list<ElementOfImplCorpusType, allocator<usize>>, list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>>: call(&self, ret: Ptr<OptionalU8TupleList>, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call_with_3_args);
+rt::forward!(ParseWithDomainTupleClosure<TupleSubTypeSequenceContainerOfImpl> as CallWithUsize_9<TupleVariant, (), (), ()>: call(&self, ret: Ptr<OptionalTupleList>, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args_sub_type);
+rt::forward!(ParseWithDomainTupleClosure<TupleGenericKind> as CallWith2Values_16<variant_3<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>, ElementOfImplCorpusType, ElementOfImplCorpusType>: call(&self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) -> OptionalElementOfImplCorpusTypeTuple_2 = Self::call_with_3_args);
+rt::forward!(ParseWithDomainTupleClosure<tuple::tuple<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32>> as CallWith2Values_10<VariantElementOfImplCorpusType, bool, variant_3<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>: call(&self, ret: Ptr<OptionalTupleVariantList_2>, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call_with_3_args);
+rt::forward!(ParseWithDomainTupleClosure<TupleNumTypeVariant> as Call_2<TupleElementOfImplCorpusTypeVariant>: call(&self, i: integral_constant<usize>) -> OptionalElementOfImplCorpusTypeVariant_3 = Self::call_with_arg_num_type_variant);
+
+impl<T: Copy> CallWith2Values_10<ASTNode, CopyableAny, CopyableAny>
+    for ParseWithDomainTupleClosure<
+        tuple::tuple<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<T, allocator<T>>>>,
+    >
 {
     #[inline(always)]
     unsafe fn call(
-        this: *const Self,
-        i: integral_constant<usize>,
-        i_2: integral_constant<usize>,
-    ) -> optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>> {
-        ParseWithDomainTupleClosure::<T>::call_with_2_args_usize::<Domain0, Domain1, U, V, W, X>(this, i, i_2)
-    }
-}
-
-rt::forward!(ParseWithDomainTupleClosure<TupleThenSettleKind> as CallWith2Values<OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) -> OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType_2 = Self::call_with_3_args);
-rt::forward!(ParseWithDomainTupleClosure<TupleWrapperKind> as CallWith3Values<OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) -> OptionalElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType = Self::call_with_4_args);
-rt::forward!(ParseWithDomainTupleClosure<TupleWasmOpcodeElementOfImplFloat32> as CallWithIs<OptionalElementOfImplCorpusTypeTupleCopyableAny_2, (), (), (), (), (), ()>: call(ret: *mut OptionalElementOfImplCorpusTypeTupleCopyableAny_2, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args_wasm_opcode);
-rt::forward!(ParseWithDomainTupleClosure<TupleWasmOpcodeElementOfImplBool> as CallWith3Values_3<OptionalElementOfImplCorpusTypeTupleBool>: call(ret: *mut OptionalElementOfImplCorpusTypeTupleBool, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
-rt::forward!(ParseWithDomainTupleClosure<TupleWasmOpcodeElementOfImplFuzzBinopOp> as CallWith3Values_3<OptionalElementOfImplCorpusTypeTupleCopyableAny_3>: call(ret: *mut OptionalElementOfImplCorpusTypeTupleCopyableAny_3, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call_with_4_args);
-rt::forward!(ParseWithDomainTupleClosure<TupleWasmOpcodeElementOfImplSimd128> as CallWithIsAnd10Is<OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple>: call(ret: *mut OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>, i_6: integral_constant<usize>, i_7: integral_constant<usize>, i_8: integral_constant<usize>, i_9: integral_constant<usize>, i_10: integral_constant<usize>, i_11: integral_constant<usize>, i_12: integral_constant<usize>) = Self::call_with_12_args);
-rt::forward!(ParseWithDomainTupleClosure<TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl> as CallWithIsAnd7Is<OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType>: call(ret: *mut OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>, i_6: integral_constant<usize>, i_7: integral_constant<usize>, i_8: integral_constant<usize>, i_9: integral_constant<usize>) = Self::call_with_9_args);
-rt::forward!(ParseWithDomainTupleClosureWasmOpcodeWasmOpcode as CallWith12Values_2<OptionalElementOfImplCorpusTypeTupleU8U8>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>, i_6: integral_constant<usize>, i_7: integral_constant<usize>, i_8: integral_constant<usize>, i_9: integral_constant<usize>, i_10: integral_constant<usize>, i_11: integral_constant<usize>, i_12: integral_constant<usize>, i_13: integral_constant<usize>) -> OptionalElementOfImplCorpusTypeTupleU8U8 = Self::call_with_13_args);
-rt::forward!(ParseWithDomainTupleClosure<TupleI32InRangeImpl> as CallWith2Values<OptionalI32TupleI32>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) -> OptionalI32TupleI32 = Self::call_with_3_args);
-rt::forward!(ParseWithDomainTupleClosure<TupleEdgeSpecSequenceContainerOfImpl> as CallWithIsAnd3Is<OptionalU8TupleList_2>: call(ret: *mut OptionalU8TupleList_2, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>) = Self::call_with_5_args);
-rt::forward!(ParseWithDomainTupleClosure<tuple<SequenceContainerOfImplSourceModuleSpec, SequenceContainerOfImplSyntheticModuleKind, SequenceContainerOfImplDriverActionSpec>> as CallWithIsAndIs<OptionalU8TupleList>: call(ret: *mut OptionalU8TupleList, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call_with_3_args);
-rt::forward!(ParseWithDomainTupleClosure<TupleSubTypeSequenceContainerOfImpl> as CallWithIs<OptionalTupleList, (), (), (), (), (), ()>: call(ret: *mut OptionalTupleList, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call_with_2_args_sub_type);
-rt::forward!(ParseWithDomainTupleClosure<TupleGenericKind> as CallWith2Values<OptionalElementOfImplCorpusTypeTuple_2>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) -> OptionalElementOfImplCorpusTypeTuple_2 = Self::call_with_3_args);
-rt::forward!(ParseWithDomainTupleClosure<tuple<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32>> as CallWithIsAndIs<OptionalTupleVariantList_2>: call(ret: *mut OptionalTupleVariantList_2, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call_with_3_args);
-
-impl<T: Copy> CallWithIsAndIs<OptionalASTNodeTuple>
-    for ParseWithDomainTupleClosure<tuple<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<T, allocator<T>>>>>
-{
-    #[inline(always)]
-    unsafe fn call(
-        ret: *mut OptionalASTNodeTuple,
-        this: *const Self,
+        &self,
+        ret: Ptr<OptionalASTNodeTuple>,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) {
-        ParseWithDomainTupleClosure::<tuple<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<T, allocator<T>>>>>::call_with_3_args(ret, this, i, i_2, i_3)
+        ParseWithDomainTupleClosure::<
+            tuple::tuple<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<T, allocator<T>>>>,
+        >::call_with_3_args(self, ret, i, i_2, i_3)
     }
 }
 
@@ -8428,8 +7142,8 @@ pub type ParseWithDomainTupleClosureU8ArbitraryImpl =
     ParseWithDomainTupleClosure_2<ElementOfImpl<ThenSettleKind>, ElementOfImpl<OpKind>, ArbitraryImpl<u8>>;
 
 pub type ParseWithDomainTupleClosure0I32 = ParseWithDomainTupleClosure0<
-    AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>,
-    AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>,
+    AssociativeContainerOfImpl<SetI32AllocatorI32, InRangeImpl<i32>, i32>,
+    AssociativeContainerOfImpl<SetI32AllocatorI32, InRangeImpl<i32>, i32>,
 >;
 
 pub type ParseWithDomainTupleClosureU8Vector =
@@ -8448,55 +7162,56 @@ pub type ParseWithDomainTupleClosureSimd128Array = ParseWithDomainTupleClosureUs
     ArbitraryImplBool,
 >;
 
-rt::forward!(ParseWithDomainTupleClosureUsize<Domain<Value>> as Call<TupleCopyableAny, CopyableAny, OptionalCopyableAny>: call(ret: *mut OptionalCopyableAnyTuple, this: *const Self, opts: *mut OptionalCopyableAny) = Self::call::<TupleCopyableAny, CopyableAny>);
-rt::forward!(ParseWithDomainTupleClosureUsize<ArbitraryImplString> as Call<TupleStringBasicStringI8, string, OptionalStringBasicString>: call(ret: *mut OptionalStringTupleI8, this: *const Self, opts: *mut OptionalStringBasicString) = Self::call::<TupleStringBasicStringI8, string>);
-rt::forward!(ParseWithDomainTupleClosureUsize<MapImplValue> as Call<TupleTuple<TupleCopyableAny>, TupleCopyableAny, OptionalCopyableAnyTuple>: call(ret: *mut optional_2<TupleTuple<TupleCopyableAny>, OptionalMoveBaseCopyableAnyTupleTuple>, this: *const Self, opts: *mut OptionalCopyableAnyTuple) = Self::call::<TupleTuple<TupleCopyableAny>, TupleCopyableAny>);
-rt::forward!(ParseWithDomainTupleClosureUsize<AggregateOfImplDriverActionSpec> as Call<TupleU8Tuple, TupleU8ListTupleU8, OptionalU8TupleList>: call(ret: *mut OptionalU8TupleTuple, this: *const Self, opts: *mut OptionalU8TupleList) = Self::call_u8);
-
-impl<T: Copy, U: Copy, V: Copy, Domain0: Copy, Domain1: Copy> CallU8<optional<T>, U, V, optional<U>>
-    for ParseWithDomainTupleClosure0<Domain0, Domain1>
-where
-    V: NewWith2Values<T, U>,
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        opts: optional<T>,
-        opts_2: optional<U>,
-    ) -> optional_2<V, OptionalMoveBaseTrue<V, __optional_copy_base<V>>> {
-        ParseWithDomainTupleClosure0::<Domain0, Domain1>::call_optional::<T, U, V>(this, opts, opts_2)
-    }
+pub trait New<_Tp>: Sized {
+    unsafe fn new(__v: Ptr<_Tp>) -> Self;
 }
 
-impl<T: Copy, Domain0: Copy>
+pub trait NewWithValueI8<_Tp0>: Sized {
+    unsafe fn new(__u: _Tp0) -> Self;
+}
+
+pub trait NewWithValue<_Tp0>: Sized {
+    unsafe fn new(__u: Ptr<_Tp0>) -> Self;
+}
+
+rt::forward!(ParseWithDomainTupleClosureUsize<Domain<Value>> as Call<TupleCopyableAny, CopyableAny, OptionalCopyableAny>: call(&self, ret: Ptr<OptionalCopyableAnyTuple>, opts: Ptr<OptionalCopyableAny>) = Self::call::<TupleCopyableAny, CopyableAny>);
+rt::forward!(ParseWithDomainTupleClosureUsize<ArbitraryImplString> as Call<TupleStringBasicStringI8, string, OptionalStringBasicString>: call(&self, ret: Ptr<OptionalStringTupleI8>, opts: Ptr<OptionalStringBasicString>) = Self::call::<TupleStringBasicStringI8, string>);
+rt::forward!(ParseWithDomainTupleClosureUsize<MapImplValue> as Call<TupleTuple<TupleCopyableAny>, TupleCopyableAny, OptionalCopyableAnyTuple>: call(&self, ret: Ptr<optional<TupleTuple<TupleCopyableAny>, OptionalMoveBaseCopyableAnyTupleTuple>>, opts: Ptr<OptionalCopyableAnyTuple>) = Self::call::<TupleTuple<TupleCopyableAny>, TupleCopyableAny>);
+rt::forward!(ParseWithDomainTupleClosureUsize<AggregateOfImplDriverActionSpec> as Call<TupleU8Tuple, TupleU8ListTupleU8, OptionalU8TupleList>: call(&self, ret: Ptr<OptionalU8TupleTuple>, opts: Ptr<OptionalU8TupleList>) = Self::call_optional::<TupleU8Tuple, TupleU8ListTupleU8>);
+
+impl<T: Copy, U: Copy>
     Call<
         TupleList<list<T, allocator<T>>>,
         list<T, allocator<T>>,
-        optional_2<
+        optional<
             list<T, allocator<T>>,
             __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
         >,
-    > for ParseWithDomainTupleClosureUsize<Domain0>
+    > for ParseWithDomainTupleClosureUsize<U>
 where
     TupleList<list<T, allocator<T>>>: rt::Destroy,
 {
     #[inline(always)]
     unsafe fn call(
-        ret: *mut optional_2<
-            TupleList<list<T, allocator<T>>>,
-            __optional_move_base<
+        &self,
+        ret: Ptr<
+            optional<
                 TupleList<list<T, allocator<T>>>,
-                __optional_destruct_base<TupleList<list<T, allocator<T>>>>,
+                __optional_move_base<
+                    TupleList<list<T, allocator<T>>>,
+                    __optional_destruct_base<TupleList<list<T, allocator<T>>>>,
+                >,
             >,
         >,
-        this: *const Self,
-        opts: *mut optional_2<
-            list<T, allocator<T>>,
-            __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
+        opts: Ptr<
+            optional<
+                list<T, allocator<T>>,
+                __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
+            >,
         >,
     ) {
-        ParseWithDomainTupleClosureUsize::<Domain0>::call_list::<T>(ret, this, opts)
+        ParseWithDomainTupleClosureUsize::<U>::call_optional::<TupleList<list<T, allocator<T>>>, list<T, allocator<T>>>(
+            self, ret, opts,
+        )
     }
 }
-
-rt::forward!(ParseWithDomainTupleClosure0<OneOfImplConstructorOfClosure, ArbitraryImplBool> as CallU8<optional_2<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>, OptionalMoveBaseElementOfImplCorpusTypeVariantVariant>, bool, TupleElementOfImplCorpusTypeVariantVariant, optional<bool>>: call(this: *const Self, opts: optional_2<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>, OptionalMoveBaseElementOfImplCorpusTypeVariantVariant>, opts_2: optional<bool>) -> OptionalElementOfImplCorpusTypeVariant_4 = Self::call);

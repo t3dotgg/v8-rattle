@@ -4,137 +4,86 @@
 //
 // From src/base/hashing.h
 
-use crate::lib::iterator::{__wrap_iter, eq_wrap_iter, eq_wrap_iter_wrap_iter};
+use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
 use crate::lib::span::span;
 use crate::src::base::hashing::{Hasher, hash};
 use crate::test_::unittests::base::hashing_unittest::Foo;
+use rt::{Place as _, Ptr, Text as _};
 
 impl Hasher {
     /// Hash a range of values and combine the hashes into this hasher's hash.
     #[inline]
-    pub unsafe fn add_range_with_last_i32(this: *mut Self, mut first: *mut i32, last: *mut i32) -> *mut Self {
+    pub unsafe fn add_range_with_last_i32(&self, mut first: Ptr<i32>, last: Ptr<i32>) -> Ptr<Self> {
         // TODO(clemensb): If the iterator returns an integral or POD value smaller
         // than size_t we can combine multiple elements together to get better
         // hashing performance.
         while first != last {
-            Self::add_i32(this, *first);
+            self.add_i32(*first);
             first = first.add(1);
         }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn add_range_with_last_i32_wrap_iter(
-        this: *mut Self,
-        mut first: __wrap_iter<*const i32>,
-        last: __wrap_iter<*const i32>,
-    ) -> *mut Self {
-        // TODO(clemensb): If the iterator returns an integral or POD value smaller
-        // than size_t we can combine multiple elements together to get better
-        // hashing performance.
-        while !eq_wrap_iter_wrap_iter(first, last) {
-            Self::add_i32(this, *first.deref());
-            __wrap_iter::<*const i32>::inc(&raw mut first);
-        }
-        this
+        self.p()
     }
 
     #[inline]
     pub unsafe fn add_range_with_last_foo_wrap_iter(
-        this: *mut Self,
-        mut first: __wrap_iter<*const Foo>,
-        last: __wrap_iter<*const Foo>,
-    ) -> *mut Self {
-        // TODO(clemensb): If the iterator returns an integral or POD value smaller
-        // than size_t we can combine multiple elements together to get better
-        // hashing performance.
-        while !eq_wrap_iter_wrap_iter(first, last) {
-            Self::add::<Foo, *const Foo, ()>(this, first.deref());
-            __wrap_iter::<*const Foo>::inc(&raw mut first);
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn add_range_with_last_i32_wrap_iter_2(
-        this: *mut Self,
-        mut first: __wrap_iter<*mut i32>,
-        last: __wrap_iter<*mut i32>,
-    ) -> *mut Self {
+        &self,
+        first: __wrap_iter<Ptr<Foo>>,
+        last: __wrap_iter<Ptr<Foo>>,
+    ) -> Ptr<Self> {
         // TODO(clemensb): If the iterator returns an integral or POD value smaller
         // than size_t we can combine multiple elements together to get better
         // hashing performance.
         while !eq_wrap_iter(first, last) {
-            Self::add_i32(this, *first.deref());
-            __wrap_iter::<*mut i32>::inc(&raw mut first);
+            self.add_3(first.deref());
+            first.inc();
         }
-        this
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn add_range_with_last_foo(this: *mut Self, mut first: *mut Foo, last: *mut Foo) -> *mut Self {
+    pub unsafe fn add_range_with_last_foo(&self, mut first: Ptr<Foo>, last: Ptr<Foo>) -> Ptr<Self> {
         // TODO(clemensb): If the iterator returns an integral or POD value smaller
         // than size_t we can combine multiple elements together to get better
         // hashing performance.
         while first != last {
-            Self::add::<Foo, *const Foo, ()>(this, first);
+            self.add_3(first);
             first = first.add(1);
         }
-        this
+        self.p()
     }
 
     /// Hash multiple values and combine their hashes.
     #[inline]
-    pub unsafe fn combine_with_4_args(ts: i32, ts_2: *const i32, ts_3: *const i32, ts_4: *const i32) -> usize {
-        let mut hasher = Self::new();
-        Self::add_i32(&raw mut hasher, ts);
-        Self::add_i32(&raw mut hasher, *ts_2);
-        Self::add_i32(&raw mut hasher, *ts_3);
-        Self::add_i32(&raw mut hasher, *ts_4);
+    pub unsafe fn combine_with_4_args(ts: i32, ts_2: Ptr<i32>, ts_3: Ptr<i32>, ts_4: Ptr<i32>) -> usize {
+        let hasher = Self::new();
+        hasher.add_i32(ts);
+        hasher.add_i32(*ts_2);
+        hasher.add_i32(*ts_3);
+        hasher.add_i32(*ts_4);
         hasher.hash()
     }
 }
 
 #[inline(always)]
-pub unsafe fn hash_value_i32(v: *mut [i32; 128]) -> usize {
-    (*Hasher::add_range_with_last_i32(&mut Hasher::new(), v as *mut i32, (v as *mut i32).add(128))).hash()
+pub unsafe fn hash_value(v: span<Foo>) -> usize {
+    Ptr::to(&mut Hasher::new()).add_range_with_last_foo_wrap_iter(v.begin(), v.end()).hash()
 }
 
-#[inline(always)]
-pub unsafe fn hash_value_u8(v: *mut [u8; 128]) -> usize {
-    (*Hasher::add_range_with_last_u8(&mut Hasher::new(), v as *mut u8, (v as *mut u8).add(128))).hash()
-}
-
-#[inline(always)]
-pub unsafe fn hash_value_foo(v: span<Foo, *const Foo>) -> usize {
-    (*Hasher::add_range_with_last_foo_wrap_iter(&mut Hasher::new(), v.begin(), v.end())).hash()
-}
-
-impl hash<span<Foo, *const Foo>> {
+impl hash<span<Foo>> {
     #[inline(always)]
-    pub unsafe fn call_foo(self, v: span<Foo, *const Foo>) -> usize { hash_value_foo(v) }
+    pub unsafe fn call_foo(self, v: span<Foo>) -> usize { hash_value(v) }
 }
 
 /// TODO(clemensb): Depending on the types in this template the compiler might
 /// pick {hash_combine(size_t, size_t)} instead. Thus remove this template and
 /// switch callers to {Hasher::Combine}.
 #[inline(always)]
-pub unsafe fn hash_combine(vs: i32, vs_2: *const i32, vs_3: *const i32, vs_4: *const i32) -> usize {
+pub unsafe fn hash_combine(vs: i32, vs_2: Ptr<i32>, vs_3: Ptr<i32>, vs_4: Ptr<i32>) -> usize {
     Hasher::combine_with_4_args(vs, vs_2, vs_3, vs_4)
 }
 
 /// TODO(clemensb): Switch users to {Hasher{}.AddRange(first, last).hash()}.
 #[inline(always)]
-pub unsafe fn hash_range_i32(first: *mut i32, last: *mut i32) -> usize {
-    (*Hasher::add_range_with_last_i32(&mut Hasher::new(), first, last)).hash()
-}
-
-#[inline(always)]
-pub unsafe fn hash_range_u8(first: *mut u8, last: *mut u8) -> usize {
-    (*Hasher::add_range_with_last_u8(&mut Hasher::new(), first, last)).hash()
-}
-
-#[inline(always)]
-pub unsafe fn hash_range_foo(first: *mut Foo, last: *mut Foo) -> usize {
-    (*Hasher::add_range_with_last_foo(&mut Hasher::new(), first, last)).hash()
+pub unsafe fn hash_range(first: Ptr<Foo>, last: Ptr<Foo>) -> usize {
+    Ptr::to(&mut Hasher::new()).add_range_with_last_foo(first, last).hash()
 }

@@ -4,10 +4,12 @@
 //
 // From src/compiler/turboshaft/wasm-simd-phase.cc, src/compiler/turboshaft/wasm-simd-phase.h
 
+use crate::src::compiler::turboshaft::assembler::AssemblerWasmShuffleReducer;
 use crate::src::compiler::turboshaft::copying_phase::CopyingPhase1;
 use crate::src::compiler::turboshaft::phase::PipelineData;
-use crate::src::compiler::turboshaft::wasm_shuffle_reducer::WasmShuffleAnalyzer;
+use crate::src::compiler::turboshaft::wasm_shuffle_reducer::{WasmShuffleAnalyzer, WasmShuffleReducer};
 use crate::src::zone::zone::Zone;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -16,13 +18,13 @@ pub struct WasmSimdPhase {
 }
 
 impl WasmSimdPhase {
-    pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        rt::object!(analyzer = WasmShuffleAnalyzer::construct(temp_zone, PipelineData::graph(data)));
-        WasmShuffleAnalyzer::run(analyzer);
-        if WasmShuffleAnalyzer::should_reduce(analyzer) {
-            PipelineData::set_wasm_shuffle_analyzer(data, analyzer);
-            CopyingPhase1::run_wasm_shuffle_reducer(data, temp_zone);
-            PipelineData::clear_wasm_shuffle_analyzer(data);
+    pub unsafe fn run(&self, data: Ptr<PipelineData>, temp_zone: Ptr<Zone>) {
+        rt::object!(analyzer = WasmShuffleAnalyzer::construct(temp_zone, data.graph()));
+        analyzer.run();
+        if analyzer.should_reduce() {
+            data.set_wasm_shuffle_analyzer(analyzer);
+            CopyingPhase1::run::<AssemblerWasmShuffleReducer, WasmShuffleReducer>(data, temp_zone);
+            data.clear_wasm_shuffle_analyzer();
         }
     }
 }

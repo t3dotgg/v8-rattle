@@ -12,7 +12,6 @@ use crate::include::v8_callbacks::{
 use crate::include::v8_context::Context;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local};
-use crate::include::v8_maybe::Maybe;
 use crate::include::v8_object::{Object, READ_ONLY};
 use crate::include::v8_primitive::{Integer, String};
 use crate::include::v8_value::Value;
@@ -26,16 +25,12 @@ use crate::lib::memory::{
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::src::api::api::Utils;
-use crate::src::base::logging::{check, check_eq, cmp_eq_impl, cmp_eq_impl_ptr_ptr, v8_fatal};
+use crate::src::base::logging::{check, check_eq};
 use crate::src::common::globals::GarbageCollectionReason;
-use crate::src::execution::isolate;
-use crate::src::flags::flags::{FlagValue, FlagValues, V8_FLAGS};
-use crate::src::heap::heap::Heap;
+use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::objects::casting::cast;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
-use crate::src::objects::js_weak_refs::Call;
 use crate::src::objects::objects::PropertyNormalizationMode;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_gt_usize_u32;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     get_type_id_gc_callbacks_test, get_type_id_test_with_heap_internals_and_context,
 };
@@ -44,11 +39,12 @@ use crate::test_::unittests::test_utils::{
     CountersMode, TestWithHeapInternalsAndContext, TestWithPlatform, WithIsolateMixin, WithIsolateScopeMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, assert_true_3, expect_eq, expect_eq_2, expect_gt,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_death_test::expect_death_if_supported;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::MatcherString;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
@@ -56,7 +52,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     DeathTest, DeathTestAbortReason, ReturnSentinel, TestRole, make_death_test_matcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     always_true, get_bool_assertion_failure_message, make_and_register_test_info,
@@ -64,12 +60,13 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
 use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
     DeathTestImpl, ForkingDeathTest, exited_unsuccessfully,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCCallbacksTest {
     pub base: TestWithHeapInternalsAndContext,
-    pub gc_callbacks_isolate: *mut Isolate,
+    pub gc_callbacks_isolate: Ptr<Isolate>,
     pub prologue_call_count: i32,
     pub epilogue_call_count: i32,
     pub prologue_call_count_second: i32,
@@ -78,123 +75,157 @@ pub struct GCCallbacksTest {
     pub epilogue_call_count_alloc: i32,
 }
 
+rt::derives!(GCCallbacksTest, base: TestWithHeapInternalsAndContext);
+
 impl GCCallbacksTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
-            this as *mut TestWithHeapInternalsAndContext,
+    pub unsafe fn construct(&self) {
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(GC_CALLBACKS_TEST_VTABLE));
+        self.m().gc_callbacks_isolate = Ptr::null();
+        self.m().prologue_call_count = 0;
+        self.m().epilogue_call_count = 0;
+        self.m().prologue_call_count_second = 0;
+        self.m().epilogue_call_count_second = 0;
+        self.m().prologue_call_count_alloc = 0;
+        self.m().epilogue_call_count_alloc = 0;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(&self) { TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(self); }
+
+    #[inline]
+    pub unsafe fn prologue_callback_alloc(isolate: Ptr<Isolate>, p2: GCType, flags: GCCallbackFlags) {
+        let _scope = rt::scoped(HandleScope::new(isolate));
+        check_eq!(flags, NO_GC_CALLBACK_FLAGS, c"flags == v8::kNoGCCallbackFlags");
+        check_eq!(
+            (*CURRENT_TEST.p()).gc_callbacks_isolate,
+            isolate,
+            c"current_test_->gc_callbacks_isolate_ == isolate"
         );
-        *(this as *mut *const rt::Table) = rt::table!(GC_CALLBACKS_TEST_VTABLE);
-        (*this).gc_callbacks_isolate = ptr::null_mut();
-        (*this).prologue_call_count = 0;
-        (*this).epilogue_call_count = 0;
-        (*this).prologue_call_count_second = 0;
-        (*this).epilogue_call_count_second = 0;
-        (*this).prologue_call_count_alloc = 0;
-        (*this).epilogue_call_count_alloc = 0;
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
-    }
-
-    #[inline]
-    pub unsafe fn prologue_callback_alloc(isolate: *mut Isolate, p2: GCType, flags: GCCallbackFlags) {
-        let _scope = rt::scoped(HandleScope::new(isolate));
-        let _cmp = cmp_eq_impl(flags, NO_GC_CALLBACK_FLAGS);
-        rt::check!(_cmp, v8_fatal, c"flags == v8::kNoGCCallbackFlags");
-        let _cmp = cmp_eq_impl_ptr_ptr((**CURRENT_TEST.p()).gc_callbacks_isolate, isolate);
-        rt::check!(_cmp, v8_fatal, c"current_test_->gc_callbacks_isolate_ == isolate");
-        let p = &raw mut (**CURRENT_TEST.p()).prologue_call_count_alloc;
-        *p = (*p).wrapping_add(1);
+        let p = (*CURRENT_TEST.p()).prologue_call_count_alloc.p();
+        *p.m() = (*p).wrapping_add(1);
         if !FlagValues::SINGLE_GENERATION.to_value() {
             // Simulate full heap to see if we will reenter this callback
             TestWithHeapInternals::simulate_full_space_new_space(
-                *CURRENT_TEST.p() as *mut TestWithHeapInternals,
-                Heap::new_space(TestWithHeapInternals::heap(*CURRENT_TEST.p() as *const TestWithHeapInternals)),
-                ptr::null_mut(),
+                &*(*CURRENT_TEST.p()),
+                TestWithHeapInternals::heap(&*(*CURRENT_TEST.p())).new_space(),
+                Ptr::null(),
             );
         }
         let obj = Object::make(isolate);
-        check!(!obj.base.base.is_empty(), c"!obj.IsEmpty()");
-        TestWithHeapInternals::invoke_atomic_major_gc(*CURRENT_TEST.p() as *mut TestWithHeapInternals);
+        check!(!obj.base.is_empty(), c"!obj.IsEmpty()");
+        TestWithHeapInternals::invoke_atomic_major_gc(&*(*CURRENT_TEST.p()));
+    }
+
+    pub unsafe fn prologue_callback_alloc_plain(p0: *mut Isolate, p1: GCType, p2: GCCallbackFlags) {
+        Self::prologue_callback_alloc(Ptr::new(p0), p1, p2)
     }
 
     #[inline]
-    pub unsafe fn epilogue_callback_alloc(isolate: *mut Isolate, p2: GCType, flags: GCCallbackFlags) {
+    pub unsafe fn epilogue_callback_alloc(isolate: Ptr<Isolate>, p2: GCType, flags: GCCallbackFlags) {
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let _cmp = cmp_eq_impl(flags, NO_GC_CALLBACK_FLAGS);
-        rt::check!(_cmp, v8_fatal, c"flags == v8::kNoGCCallbackFlags");
-        let _cmp = cmp_eq_impl_ptr_ptr((**CURRENT_TEST.p()).gc_callbacks_isolate, isolate);
-        rt::check!(_cmp, v8_fatal, c"current_test_->gc_callbacks_isolate_ == isolate");
-        let p = &raw mut (**CURRENT_TEST.p()).epilogue_call_count_alloc;
-        *p = (*p).wrapping_add(1);
+        check_eq!(flags, NO_GC_CALLBACK_FLAGS, c"flags == v8::kNoGCCallbackFlags");
+        check_eq!(
+            (*CURRENT_TEST.p()).gc_callbacks_isolate,
+            isolate,
+            c"current_test_->gc_callbacks_isolate_ == isolate"
+        );
+        let p = (*CURRENT_TEST.p()).epilogue_call_count_alloc.p();
+        *p.m() = (*p).wrapping_add(1);
         if !FlagValues::SINGLE_GENERATION.to_value() {
             // Simulate full heap to see if we will reenter this callback
             TestWithHeapInternals::simulate_full_space_new_space(
-                *CURRENT_TEST.p() as *mut TestWithHeapInternals,
-                Heap::new_space(TestWithHeapInternals::heap(*CURRENT_TEST.p() as *const TestWithHeapInternals)),
-                ptr::null_mut(),
+                &*(*CURRENT_TEST.p()),
+                TestWithHeapInternals::heap(&*(*CURRENT_TEST.p())).new_space(),
+                Ptr::null(),
             );
         }
         let obj = Object::make(isolate);
-        check!(!obj.base.base.is_empty(), c"!obj.IsEmpty()");
-        TestWithHeapInternals::invoke_atomic_major_gc(*CURRENT_TEST.p() as *mut TestWithHeapInternals);
+        check!(!obj.base.is_empty(), c"!obj.IsEmpty()");
+        TestWithHeapInternals::invoke_atomic_major_gc(&*(*CURRENT_TEST.p()));
+    }
+
+    pub unsafe fn epilogue_callback_alloc_plain(p0: *mut Isolate, p1: GCType, p2: GCCallbackFlags) {
+        Self::epilogue_callback_alloc(Ptr::new(p0), p1, p2)
     }
 
     #[inline]
-    pub unsafe fn prologue_callback(isolate: *mut Isolate, p2: GCType, flags: GCCallbackFlags) {
-        let _cmp = cmp_eq_impl(flags, NO_GC_CALLBACK_FLAGS);
-        rt::check!(_cmp, v8_fatal, c"flags == v8::kNoGCCallbackFlags");
-        let _cmp = cmp_eq_impl_ptr_ptr((**CURRENT_TEST.p()).gc_callbacks_isolate, isolate);
-        rt::check!(_cmp, v8_fatal, c"current_test_->gc_callbacks_isolate_ == isolate");
-        let p = &raw mut (**CURRENT_TEST.p()).prologue_call_count;
-        *p = (*p).wrapping_add(1);
+    pub unsafe fn prologue_callback(isolate: Ptr<Isolate>, p2: GCType, flags: GCCallbackFlags) {
+        check_eq!(flags, NO_GC_CALLBACK_FLAGS, c"flags == v8::kNoGCCallbackFlags");
+        check_eq!(
+            (*CURRENT_TEST.p()).gc_callbacks_isolate,
+            isolate,
+            c"current_test_->gc_callbacks_isolate_ == isolate"
+        );
+        let p = (*CURRENT_TEST.p()).prologue_call_count.p();
+        *p.m() = (*p).wrapping_add(1);
+    }
+
+    pub unsafe fn prologue_callback_plain(p0: *mut Isolate, p1: GCType, p2: GCCallbackFlags) {
+        Self::prologue_callback(Ptr::new(p0), p1, p2)
     }
 
     #[inline]
-    pub unsafe fn epilogue_callback(isolate: *mut Isolate, p2: GCType, flags: GCCallbackFlags) {
-        let _cmp = cmp_eq_impl(flags, NO_GC_CALLBACK_FLAGS);
-        rt::check!(_cmp, v8_fatal, c"flags == v8::kNoGCCallbackFlags");
-        let _cmp = cmp_eq_impl_ptr_ptr((**CURRENT_TEST.p()).gc_callbacks_isolate, isolate);
-        rt::check!(_cmp, v8_fatal, c"current_test_->gc_callbacks_isolate_ == isolate");
-        let p = &raw mut (**CURRENT_TEST.p()).epilogue_call_count;
-        *p = (*p).wrapping_add(1);
+    pub unsafe fn epilogue_callback(isolate: Ptr<Isolate>, p2: GCType, flags: GCCallbackFlags) {
+        check_eq!(flags, NO_GC_CALLBACK_FLAGS, c"flags == v8::kNoGCCallbackFlags");
+        check_eq!(
+            (*CURRENT_TEST.p()).gc_callbacks_isolate,
+            isolate,
+            c"current_test_->gc_callbacks_isolate_ == isolate"
+        );
+        let p = (*CURRENT_TEST.p()).epilogue_call_count.p();
+        *p.m() = (*p).wrapping_add(1);
+    }
+
+    pub unsafe fn epilogue_callback_plain(p0: *mut Isolate, p1: GCType, p2: GCCallbackFlags) {
+        Self::epilogue_callback(Ptr::new(p0), p1, p2)
     }
 
     #[inline]
-    pub unsafe fn prologue_callback_second(isolate: *mut Isolate, p2: GCType, flags: GCCallbackFlags) {
-        let _cmp = cmp_eq_impl(flags, NO_GC_CALLBACK_FLAGS);
-        rt::check!(_cmp, v8_fatal, c"flags == v8::kNoGCCallbackFlags");
-        let _cmp = cmp_eq_impl_ptr_ptr((**CURRENT_TEST.p()).gc_callbacks_isolate, isolate);
-        rt::check!(_cmp, v8_fatal, c"current_test_->gc_callbacks_isolate_ == isolate");
-        let p = &raw mut (**CURRENT_TEST.p()).prologue_call_count_second;
-        *p = (*p).wrapping_add(1);
+    pub unsafe fn prologue_callback_second(isolate: Ptr<Isolate>, p2: GCType, flags: GCCallbackFlags) {
+        check_eq!(flags, NO_GC_CALLBACK_FLAGS, c"flags == v8::kNoGCCallbackFlags");
+        check_eq!(
+            (*CURRENT_TEST.p()).gc_callbacks_isolate,
+            isolate,
+            c"current_test_->gc_callbacks_isolate_ == isolate"
+        );
+        let p = (*CURRENT_TEST.p()).prologue_call_count_second.p();
+        *p.m() = (*p).wrapping_add(1);
+    }
+
+    pub unsafe fn prologue_callback_second_plain(p0: *mut Isolate, p1: GCType, p2: GCCallbackFlags) {
+        Self::prologue_callback_second(Ptr::new(p0), p1, p2)
     }
 
     #[inline]
-    pub unsafe fn epilogue_callback_second(isolate: *mut Isolate, p2: GCType, flags: GCCallbackFlags) {
-        let _cmp = cmp_eq_impl(flags, NO_GC_CALLBACK_FLAGS);
-        rt::check!(_cmp, v8_fatal, c"flags == v8::kNoGCCallbackFlags");
-        let _cmp = cmp_eq_impl_ptr_ptr((**CURRENT_TEST.p()).gc_callbacks_isolate, isolate);
-        rt::check!(_cmp, v8_fatal, c"current_test_->gc_callbacks_isolate_ == isolate");
-        let p = &raw mut (**CURRENT_TEST.p()).epilogue_call_count_second;
-        *p = (*p).wrapping_add(1);
+    pub unsafe fn epilogue_callback_second(isolate: Ptr<Isolate>, p2: GCType, flags: GCCallbackFlags) {
+        check_eq!(flags, NO_GC_CALLBACK_FLAGS, c"flags == v8::kNoGCCallbackFlags");
+        check_eq!(
+            (*CURRENT_TEST.p()).gc_callbacks_isolate,
+            isolate,
+            c"current_test_->gc_callbacks_isolate_ == isolate"
+        );
+        let p = (*CURRENT_TEST.p()).epilogue_call_count_second.p();
+        *p.m() = (*p).wrapping_add(1);
+    }
+
+    pub unsafe fn epilogue_callback_second_plain(p0: *mut Isolate, p1: GCType, p2: GCCallbackFlags) {
+        Self::epilogue_callback_second(Ptr::new(p0), p1, p2)
     }
 
     #[inline]
-    pub unsafe fn set_up(this: *mut Self) {
-        Test::set_up(this as *mut Test);
+    pub unsafe fn set_up(&self) {
+        Test::set_up(self);
         rt::dcheck!((*CURRENT_TEST.p()).is_null());
-        *CURRENT_TEST.p() = this;
+        *CURRENT_TEST.p().m() = self.p();
     }
 
     #[inline]
-    pub unsafe fn tear_down(this: *mut Self) {
+    pub unsafe fn tear_down(&self) {
         rt::dcheck!(!(*CURRENT_TEST.p()).is_null());
-        *CURRENT_TEST.p() = ptr::null_mut();
-        Test::tear_down(this as *mut Test);
+        *CURRENT_TEST.p().m() = Ptr::null();
+        Test::tear_down(self);
     }
 }
 
@@ -213,19 +244,22 @@ pub static GC_CALLBACKS_TEST_VTABLE: rt::Const<(rt::VTable<GCCallbacksTestVtable
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCCallbacksTestVtable {
-        destroy: GCCallbacksTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCCallbacksTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: GCCallbacksTest::set_up,
-        tear_down: GCCallbacksTest::tear_down,
+        set_up: |p0| unsafe { (*p0).set_up() },
+        tear_down: |p0| unsafe { (*p0).tear_down() },
         test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
-pub static CURRENT_TEST: rt::Global<*mut GCCallbacksTest> = rt::Global::new(ptr::null_mut());
+pub static CURRENT_TEST: rt::Global<Ptr<GCCallbacksTest>> = rt::Global::new(Ptr::null());
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -233,102 +267,109 @@ pub struct GCCallbacksTestGCCallbacksTest {
     pub base: GCCallbacksTest,
 }
 
+rt::derives!(GCCallbacksTestGCCallbacksTest, base: GCCallbacksTest);
+
 impl GCCallbacksTestGCCallbacksTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // For simulate_full_space in prologue_callback_alloc and epilogue_callback_alloc.
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).stress_concurrent_allocation, false);
-        let isolate = WithIsolateScopeMixin::i_isolate(
-            this as *const WithIsolateScopeMixin<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >,
-        ) as *mut Isolate;
-        (*this).base.gc_callbacks_isolate = isolate;
-        Isolate::add_gc_prologue_callback(isolate, Some(GCCallbacksTest::prologue_callback), GC_TYPE_ALL);
-        Isolate::add_gc_epilogue_callback(isolate, Some(GCCallbacksTest::epilogue_callback), GC_TYPE_ALL);
-        check_eq!(0, (*this).base.prologue_call_count, c"0 == prologue_call_count_");
-        check_eq!(0, (*this).base.epilogue_call_count, c"0 == epilogue_call_count_");
-        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
-        check_eq!(1, (*this).base.prologue_call_count, c"1 == prologue_call_count_");
-        check_eq!(1, (*this).base.epilogue_call_count, c"1 == epilogue_call_count_");
-        Isolate::add_gc_prologue_callback(isolate, Some(GCCallbacksTest::prologue_callback_second), GC_TYPE_ALL);
-        Isolate::add_gc_epilogue_callback(isolate, Some(GCCallbacksTest::epilogue_callback_second), GC_TYPE_ALL);
-        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
-        check_eq!(2, (*this).base.prologue_call_count, c"2 == prologue_call_count_");
-        check_eq!(2, (*this).base.epilogue_call_count, c"2 == epilogue_call_count_");
-        check_eq!(1, (*this).base.prologue_call_count_second, c"1 == prologue_call_count_second_");
-        check_eq!(1, (*this).base.epilogue_call_count_second, c"1 == epilogue_call_count_second_");
-        Isolate::remove_gc_prologue_callback(isolate, Some(GCCallbacksTest::prologue_callback));
-        Isolate::remove_gc_epilogue_callback(isolate, Some(GCCallbacksTest::epilogue_callback));
-        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
-        check_eq!(2, (*this).base.prologue_call_count, c"2 == prologue_call_count_");
-        check_eq!(2, (*this).base.epilogue_call_count, c"2 == epilogue_call_count_");
-        check_eq!(2, (*this).base.prologue_call_count_second, c"2 == prologue_call_count_second_");
-        check_eq!(2, (*this).base.epilogue_call_count_second, c"2 == epilogue_call_count_second_");
-        Isolate::remove_gc_prologue_callback(isolate, Some(GCCallbacksTest::prologue_callback_second));
-        Isolate::remove_gc_epilogue_callback(isolate, Some(GCCallbacksTest::epilogue_callback_second));
-        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
-        check_eq!(2, (*this).base.prologue_call_count, c"2 == prologue_call_count_");
-        check_eq!(2, (*this).base.epilogue_call_count, c"2 == epilogue_call_count_");
-        check_eq!(2, (*this).base.prologue_call_count_second, c"2 == prologue_call_count_second_");
-        check_eq!(2, (*this).base.epilogue_call_count_second, c"2 == epilogue_call_count_second_");
-        check_eq!(0, (*this).base.prologue_call_count_alloc, c"0 == prologue_call_count_alloc_");
-        check_eq!(0, (*this).base.epilogue_call_count_alloc, c"0 == epilogue_call_count_alloc_");
-        Isolate::add_gc_prologue_callback(isolate, Some(GCCallbacksTest::prologue_callback_alloc), GC_TYPE_ALL);
-        Isolate::add_gc_epilogue_callback(isolate, Some(GCCallbacksTest::epilogue_callback_alloc), GC_TYPE_ALL);
-        TestWithHeapInternals::invoke_atomic_major_gc(this as *mut TestWithHeapInternals);
-        check_eq!(1, (*this).base.prologue_call_count_alloc, c"1 == prologue_call_count_alloc_");
-        check_eq!(1, (*this).base.epilogue_call_count_alloc, c"1 == epilogue_call_count_alloc_");
-        Isolate::remove_gc_prologue_callback(isolate, Some(GCCallbacksTest::prologue_callback_alloc));
-        Isolate::remove_gc_epilogue_callback(isolate, Some(GCCallbacksTest::epilogue_callback_alloc));
+        V8_FLAGS.stress_concurrent_allocation.set(false);
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(self)
+        .cast::<Isolate>();
+        self.m().gc_callbacks_isolate = isolate;
+        isolate.add_gc_prologue_callback(Some(GCCallbacksTest::prologue_callback_plain), GC_TYPE_ALL);
+        isolate.add_gc_epilogue_callback(Some(GCCallbacksTest::epilogue_callback_plain), GC_TYPE_ALL);
+        check_eq!(0, self.prologue_call_count, c"0 == prologue_call_count_");
+        check_eq!(0, self.epilogue_call_count, c"0 == epilogue_call_count_");
+        TestWithHeapInternals::invoke_major_gc(self);
+        check_eq!(1, self.prologue_call_count, c"1 == prologue_call_count_");
+        check_eq!(1, self.epilogue_call_count, c"1 == epilogue_call_count_");
+        isolate.add_gc_prologue_callback(Some(GCCallbacksTest::prologue_callback_second_plain), GC_TYPE_ALL);
+        isolate.add_gc_epilogue_callback(Some(GCCallbacksTest::epilogue_callback_second_plain), GC_TYPE_ALL);
+        TestWithHeapInternals::invoke_major_gc(self);
+        check_eq!(2, self.prologue_call_count, c"2 == prologue_call_count_");
+        check_eq!(2, self.epilogue_call_count, c"2 == epilogue_call_count_");
+        check_eq!(1, self.prologue_call_count_second, c"1 == prologue_call_count_second_");
+        check_eq!(1, self.epilogue_call_count_second, c"1 == epilogue_call_count_second_");
+        isolate.remove_gc_prologue_callback(Some(GCCallbacksTest::prologue_callback_plain));
+        isolate.remove_gc_epilogue_callback(Some(GCCallbacksTest::epilogue_callback_plain));
+        TestWithHeapInternals::invoke_major_gc(self);
+        check_eq!(2, self.prologue_call_count, c"2 == prologue_call_count_");
+        check_eq!(2, self.epilogue_call_count, c"2 == epilogue_call_count_");
+        check_eq!(2, self.prologue_call_count_second, c"2 == prologue_call_count_second_");
+        check_eq!(2, self.epilogue_call_count_second, c"2 == epilogue_call_count_second_");
+        isolate.remove_gc_prologue_callback(Some(GCCallbacksTest::prologue_callback_second_plain));
+        isolate.remove_gc_epilogue_callback(Some(GCCallbacksTest::epilogue_callback_second_plain));
+        TestWithHeapInternals::invoke_major_gc(self);
+        check_eq!(2, self.prologue_call_count, c"2 == prologue_call_count_");
+        check_eq!(2, self.epilogue_call_count, c"2 == epilogue_call_count_");
+        check_eq!(2, self.prologue_call_count_second, c"2 == prologue_call_count_second_");
+        check_eq!(2, self.epilogue_call_count_second, c"2 == epilogue_call_count_second_");
+        check_eq!(0, self.prologue_call_count_alloc, c"0 == prologue_call_count_alloc_");
+        check_eq!(0, self.epilogue_call_count_alloc, c"0 == epilogue_call_count_alloc_");
+        isolate.add_gc_prologue_callback(Some(GCCallbacksTest::prologue_callback_alloc_plain), GC_TYPE_ALL);
+        isolate.add_gc_epilogue_callback(Some(GCCallbacksTest::epilogue_callback_alloc_plain), GC_TYPE_ALL);
+        TestWithHeapInternals::invoke_atomic_major_gc(self);
+        check_eq!(1, self.prologue_call_count_alloc, c"1 == prologue_call_count_alloc_");
+        check_eq!(1, self.epilogue_call_count_alloc, c"1 == epilogue_call_count_alloc_");
+        isolate.remove_gc_prologue_callback(Some(GCCallbacksTest::prologue_callback_alloc_plain));
+        isolate.remove_gc_epilogue_callback(Some(GCCallbacksTest::epilogue_callback_alloc_plain));
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"GCCallbacksTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"GCCallbacks".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"GCCallbacksTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"GCCallbacks".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/api/gc-callbacks-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    121,
                 ))
                 .0,
-                121,
-            ))
-            .0,
+            ),
             get_type_id_gc_callbacks_test(),
             SuiteApiResolver::<GCCallbacksTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(),
+                c"../../test/unittests/api/gc-callbacks-unittest.cc".p(),
                 121,
             ),
             SuiteApiResolver::<GCCallbacksTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(),
+                c"../../test/unittests/api/gc-callbacks-unittest.cc".p(),
                 121,
             ),
-            UniquePtrGCCallbacksTestGCCallbacksTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrGCCallbacksTestGCCallbacksTest>(
                     TestFactoryImpl::<GCCallbacksTestGCCallbacksTest>::new_gc_callbacks_test_gc_callbacks_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl GCCallbacksTestGCCallbacksTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GCCallbacksTest::construct(this as *mut GCCallbacksTest);
-        *(this as *mut *const rt::Table) = rt::table!(GC_CALLBACKS_TEST_GC_CALLBACKS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GCCallbacksTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(GC_CALLBACKS_TEST_GC_CALLBACKS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GCCallbacksTest::destroy(this as *mut GCCallbacksTest); }
+    pub unsafe fn destroy(&self) { GCCallbacksTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -347,15 +388,18 @@ pub static GC_CALLBACKS_TEST_GC_CALLBACKS_TEST_VTABLE: rt::Const<(rt::VTable<GCC
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: GCCallbacksTestGCCallbacksTestVtable {
-            destroy: GCCallbacksTestGCCallbacksTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GCCallbacksTestGCCallbacksTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { GCCallbacksTest::set_up(p0 as *mut GCCallbacksTest) },
-            tear_down: |p0| unsafe { GCCallbacksTest::tear_down(p0 as *mut GCCallbacksTest) },
-            test_body: GCCallbacksTestGCCallbacksTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut GCCallbacksTest).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut GCCallbacksTest).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -365,73 +409,46 @@ pub struct GCCallbacksTestDisallowJSObjectModificationTest {
     pub base: GCCallbacksTest,
 }
 
+rt::derives!(GCCallbacksTestDisallowJSObjectModificationTest, base: GCCallbacksTest);
+
 impl GCCallbacksTestDisallowJSObjectModificationTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // `v8_unittests` runs death tests in "threadsafe" mode, which re-spawns the
         // process and re-runs the test from `main()` for every
         // `EXPECT_DEATH_IF_SUPPORTED` check. Ensure `i::v8_flags.hard_abort = true`
         // so each expected `CHECK` failure terminates immediately without `abort()` /
         // core-dump overhead.
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).hard_abort, true);
-        let isolate = WithIsolateMixin::v8_isolate(
-            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-        );
+        V8_FLAGS.hard_abort.set(true);
+        let isolate =
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(self);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let mut context = Isolate::get_current_context(isolate);
-        let mut existing_key = WithIsolateScopeMixin::new_string(
-            this as *mut WithIsolateScopeMixin<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >,
-            c"existing".as_ptr(),
-        );
-        let mut new_key = WithIsolateScopeMixin::new_string(
-            this as *mut WithIsolateScopeMixin<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >,
-            c"new_prop".as_ptr(),
-        );
+        let mut context = isolate.get_current_context();
+        let mut existing_key = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::new_string(self, c"existing".p());
+        let mut new_key = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::new_string(self, c"new_prop".p());
         let mut value = Local::<Value>::from_local_integer(Integer::make(isolate, 42));
         let mut fast_obj = Object::make(isolate);
         check!(
-            Maybe::from_just_move(&mut Object::create_data_property(
-                Local::arrow(&raw const fast_obj),
-                context,
-                Local::from_local(existing_key),
-                value
-            )),
+            Ptr::to(&mut fast_obj.create_data_property(context, Local::from_local(existing_key), value))
+                .from_just_move(),
             c"fast_obj->CreateDataProperty(context, existing_key, value).FromJust()"
         );
         check!(
-            JSReceiver::has_fast_properties(
-                Utils::open_direct_handle_object(Local::deref(&raw const fast_obj)).arrow().arrow().arrow()
-            ),
+            Utils::open_direct_handle_object(fast_obj.deref()).has_fast_properties(),
             c"Utils::OpenDirectHandle(*fast_obj)->HasFastProperties()"
         );
         let mut dict_obj = Object::make(isolate);
         check!(
-            Maybe::from_just_move(&mut Object::create_data_property(
-                Local::arrow(&raw const dict_obj),
-                context,
-                Local::from_local(existing_key),
-                value
-            )),
+            Ptr::to(&mut dict_obj.create_data_property(context, Local::from_local(existing_key), value))
+                .from_just_move(),
             c"dict_obj->CreateDataProperty(context, existing_key, value).FromJust()"
         );
-        JSObject::normalize_properties(
-            WithIsolateScopeMixin::i_isolate(
-                this as *const WithIsolateScopeMixin<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >,
-            ),
-            cast::<JSObject, JSReceiver, _, _>(Utils::open_direct_handle_object(Local::deref(&raw const dict_obj))),
-            PropertyNormalizationMode::KEEP_INOBJECT_PROPERTIES,
-            0,
-            c"test".as_ptr(),
-        );
+        JSObject::normalize_properties(WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>::i_isolate(self), cast::<JSObject, JSReceiver, _, _>(Utils::open_direct_handle_object(dict_obj.deref())), PropertyNormalizationMode::KEEP_INOBJECT_PROPERTIES, 0, c"test".p());
         check!(
-            !JSReceiver::has_fast_properties(
-                Utils::open_direct_handle_object(Local::deref(&raw const dict_obj)).arrow().arrow().arrow()
-            ),
+            !Utils::open_direct_handle_object(dict_obj.deref()).has_fast_properties(),
             c"!Utils::OpenDirectHandle(*dict_obj)->HasFastProperties()"
         );
         let mut prologue_count: usize = 0;
@@ -441,13 +458,13 @@ impl GCCallbacksTestDisallowJSObjectModificationTest {
             on_prologue = <function_7<*mut Isolate, GCType>>::construct::<
                 GCCallbacksTestDisallowJSObjectModificationTestTestBodyClosure,
             >(GCCallbacksTestDisallowJSObjectModificationTestTestBodyClosure {
-                fast_obj: &raw mut fast_obj,
-                context: &raw mut context,
-                new_key: &raw mut new_key,
-                value: &raw mut value,
-                existing_key: &raw mut existing_key,
-                dict_obj: &raw mut dict_obj,
-                prologue_count: &raw mut prologue_count
+                fast_obj: fast_obj.p(),
+                context: context.p(),
+                new_key: new_key.p(),
+                value: value.p(),
+                existing_key: existing_key.p(),
+                dict_obj: dict_obj.p(),
+                prologue_count: prologue_count.p()
             })
         );
         rt::object!(
@@ -455,210 +472,91 @@ impl GCCallbacksTestDisallowJSObjectModificationTest {
             on_epilogue = <function_7<*mut Isolate, GCType>>::construct::<
                 GCCallbacksTestDisallowJSObjectModificationTestTestBodyClosure_2,
             >(GCCallbacksTestDisallowJSObjectModificationTestTestBodyClosure_2 {
-                fast_obj: &raw mut fast_obj,
-                context: &raw mut context,
-                new_key: &raw mut new_key,
-                value: &raw mut value,
-                epilogue_count: &raw mut epilogue_count
+                fast_obj: fast_obj.p(),
+                context: context.p(),
+                new_key: new_key.p(),
+                value: value.p(),
+                epilogue_count: epilogue_count.p()
             })
         );
         let callback_thunk = GCCallbacksTestDisallowJSObjectModificationTestTestBodyClosure_3 { _empty: 0 };
-        Isolate::add_gc_prologue_callback_void(
-            isolate,
-            GCCallbacksTestDisallowJSObjectModificationTestTestBodyClosure_3::to_fn(&raw const callback_thunk),
-            on_prologue as *mut rt::c_void,
-            GC_TYPE_ALL,
+        isolate.add_gc_prologue_callback_void(callback_thunk.to_fn(), on_prologue.cast(), GC_TYPE_ALL);
+        isolate.add_gc_epilogue_callback_void(callback_thunk.to_fn(), on_epilogue.cast(), GC_TYPE_ALL);
+        TestWithHeapInternals::invoke_major_gc(self);
+        isolate.remove_gc_prologue_callback_with_data(callback_thunk.to_fn(), on_prologue.cast());
+        isolate.remove_gc_epilogue_callback_with_data(callback_thunk.to_fn(), on_epilogue.cast());
+        expect_eq!(
+            Ptr::to(&mut 1),
+            prologue_count.p(),
+            u32,
+            usize,
+            c"1u",
+            c"prologue_count",
+            c"../../test/unittests/api/gc-callbacks-unittest.cc",
+            251
         );
-        Isolate::add_gc_epilogue_callback_void(
-            isolate,
-            GCCallbacksTestDisallowJSObjectModificationTestTestBodyClosure_3::to_fn(&raw const callback_thunk),
-            on_epilogue as *mut rt::c_void,
-            GC_TYPE_ALL,
+        expect_eq_2!(
+            Ptr::to(&mut 1),
+            epilogue_count.p(),
+            u32,
+            usize,
+            c"1u",
+            c"epilogue_count",
+            c"../../test/unittests/api/gc-callbacks-unittest.cc",
+            252
         );
-        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
-        Isolate::remove_gc_prologue_callback_with_data(
-            isolate,
-            GCCallbacksTestDisallowJSObjectModificationTestTestBodyClosure_3::to_fn(&raw const callback_thunk),
-            on_prologue as *mut rt::c_void,
-        );
-        Isolate::remove_gc_epilogue_callback_with_data(
-            isolate,
-            GCCallbacksTestDisallowJSObjectModificationTestTestBodyClosure_3::to_fn(&raw const callback_thunk),
-            on_epilogue as *mut rt::c_void,
-        );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"prologue_count".as_ptr(),
-                &1,
-                &raw const prologue_count,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(),
-                        251,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"epilogue_count".as_ptr(),
-                &1,
-                &raw const epilogue_count,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(),
-                        252,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
     }
 }
 
-pub static GC_CALLBACKS_TEST_DISALLOW_JS_OBJECT_MODIFICATION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static GC_CALLBACKS_TEST_DISALLOW_JS_OBJECT_MODIFICATION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_gc_callbacks_test_disallow_js_object_modification_test_test_info() {
-    *GC_CALLBACKS_TEST_DISALLOW_JS_OBJECT_MODIFICATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCCallbacksTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisallowJSObjectModification".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 166)).0, get_type_id_gc_callbacks_test(), SuiteApiResolver::<GCCallbacksTest>::get_set_up_case_or_suite(c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(), 166), SuiteApiResolver::<GCCallbacksTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(), 166), UniquePtrGCCallbacksTestDisallowJSObjectModificationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCCallbacksTestDisallowJSObjectModificationTest>(TestFactoryImpl::<GCCallbacksTestDisallowJSObjectModificationTest>::new_gc_callbacks_test_disallow_js_object_modification_test())).0) as *mut TestFactoryBase)
+    *GC_CALLBACKS_TEST_DISALLOW_JS_OBJECT_MODIFICATION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GCCallbacksTest".p(), rt::zeroed!(allocator<i8>))).0), c"DisallowJSObjectModification".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/api/gc-callbacks-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 166)).0), get_type_id_gc_callbacks_test(), SuiteApiResolver::<GCCallbacksTest>::get_set_up_case_or_suite(c"../../test/unittests/api/gc-callbacks-unittest.cc".p(), 166), SuiteApiResolver::<GCCallbacksTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/gc-callbacks-unittest.cc".p(), 166), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGCCallbacksTestDisallowJSObjectModificationTest>(TestFactoryImpl::<GCCallbacksTestDisallowJSObjectModificationTest>::new_gc_callbacks_test_disallow_js_object_modification_test())).0).release().cast())
     };
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCCallbacksTestDisallowJSObjectModificationTestTestBodyClosure {
-    pub fast_obj: *mut Local<Object>,
-    pub context: *mut Local<Context>,
-    pub new_key: *mut Local<String>,
-    pub value: *mut Local<Value>,
-    pub existing_key: *mut Local<String>,
-    pub dict_obj: *mut Local<Object>,
-    pub prologue_count: *mut usize,
+    pub fast_obj: Ptr<Local<Object>>,
+    pub context: Ptr<Local<Context>>,
+    pub new_key: Ptr<Local<String>>,
+    pub value: Ptr<Local<Value>>,
+    pub existing_key: Ptr<Local<String>>,
+    pub dict_obj: Ptr<Local<Object>>,
+    pub prologue_count: Ptr<usize>,
 }
 
 impl GCCallbacksTestDisallowJSObjectModificationTestTestBodyClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: *mut Isolate, p2: GCType, p3: GCCallbackFlags) {
+    pub unsafe fn call(&self, p1: Ptr<Isolate>, p2: GCType, p3: GCCallbackFlags) {
         let mut jump: i32 = 0;
         // Adding a new property to a fast-mode JSObject.
-        loop {
-            if jump == 0 && always_true() {
-                let mut gtest_dt = ptr::null_mut::<DeathTest>();
-                if {
-                    rt::temp!(t, MatcherString);
-                    !DeathTest::create(
-                        c"fast_obj->CreateDataProperty(context, new_key, value).Check()".as_ptr(),
-                        {
-                            make_death_test_matcher(
-                                t.p(),
-                                c"Check failed: AllowJSObjectModification::IsAllowed".as_ptr(),
-                            );
-                            t.live()
-                        },
-                        c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(),
-                        208,
-                        &raw mut gtest_dt,
-                    )
-                } {
-                    jump = 1;
-                    continue;
-                }
-                if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
-                    match DeathTest::assume_role(gtest_dt) {
-                        TestRole::OVERSEE_TEST => {
-                            if !DeathTestImpl::passed(
-                                gtest_dt as *mut DeathTestImpl,
-                                exited_unsuccessfully(ForkingDeathTest::wait(gtest_dt as *mut ForkingDeathTest)),
-                            ) {
-                                jump = 1;
-                                continue;
-                            }
-                        }
-                        TestRole::EXECUTE_TEST => {
-                            let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
-                            if always_true() {
-                                Object::create_data_property(
-                                    Local::arrow((*this).fast_obj),
-                                    *(*this).context,
-                                    Local::from_local(*(*this).new_key),
-                                    *(*this).value,
-                                )
-                                .check();
-                            }
-                            DeathTestImpl::abort(
-                                gtest_dt as *mut DeathTestImpl,
-                                DeathTestAbortReason::TEST_DID_NOT_DIE,
-                            );
-                        }
-                    }
-                }
-            } else {
-                jump = 0;
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(),
-                        208,
-                        DeathTest::last_message(),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-            break;
-        }
+        expect_death_if_supported!(
+            self.fast_obj.create_data_property(*self.context, Local::from_local(*self.new_key), *self.value).check(),
+            c"Check failed: AllowJSObjectModification::IsAllowed".p(),
+            jump,
+            c"fast_obj->CreateDataProperty(context, new_key, value).Check()",
+            c"../../test/unittests/api/gc-callbacks-unittest.cc",
+            208
+        );
         // Adding an indexed element to a fast-mode JSObject.
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = Ptr::<DeathTest>::null();
                 if {
-                    rt::temp!(t, MatcherString);
+                    rt::object!(
+                        MatcherString,
+                        t = make_death_test_matcher(c"Check failed: AllowJSObjectModification::IsAllowed".p())
+                    );
                     !DeathTest::create(
-                        c"fast_obj->CreateDataProperty(context, 0, value).Check()".as_ptr(),
-                        {
-                            make_death_test_matcher(
-                                t.p(),
-                                c"Check failed: AllowJSObjectModification::IsAllowed".as_ptr(),
-                            );
-                            t.live()
-                        },
-                        c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(),
+                        c"fast_obj->CreateDataProperty(context, 0, value).Check()".p(),
+                        t,
+                        c"../../test/unittests/api/gc-callbacks-unittest.cc".p(),
                         212,
-                        &raw mut gtest_dt,
+                        gtest_dt.p(),
                     )
                 } {
                     jump = 2;
@@ -667,12 +565,12 @@ impl GCCallbacksTestDisallowJSObjectModificationTestTestBodyClosure {
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
                         rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
-                    match DeathTest::assume_role(gtest_dt) {
+                    match gtest_dt.assume_role() {
                         TestRole::OVERSEE_TEST => {
-                            if !DeathTestImpl::passed(
-                                gtest_dt as *mut DeathTestImpl,
-                                exited_unsuccessfully(ForkingDeathTest::wait(gtest_dt as *mut ForkingDeathTest)),
-                            ) {
+                            if !gtest_dt
+                                .cast::<DeathTestImpl>()
+                                .passed(exited_unsuccessfully(gtest_dt.cast::<ForkingDeathTest>().wait()))
+                            {
                                 jump = 2;
                                 continue;
                             }
@@ -680,58 +578,42 @@ impl GCCallbacksTestDisallowJSObjectModificationTestTestBodyClosure {
                         TestRole::EXECUTE_TEST => {
                             let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
                             if always_true() {
-                                Object::create_data_property_u32(
-                                    Local::arrow((*this).fast_obj),
-                                    *(*this).context,
-                                    0,
-                                    *(*this).value,
-                                )
-                                .check();
+                                self.fast_obj.create_data_property_u32(*self.context, 0, *self.value).check();
                             }
-                            DeathTestImpl::abort(
-                                gtest_dt as *mut DeathTestImpl,
-                                DeathTestAbortReason::TEST_DID_NOT_DIE,
-                            );
+                            gtest_dt.cast::<DeathTestImpl>().abort(DeathTestAbortReason::TEST_DID_NOT_DIE);
                         }
                     }
                 }
             } else {
                 jump = 0;
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(),
+                        c"../../test/unittests/api/gc-callbacks-unittest.cc".p(),
                         212,
-                        DeathTest::last_message(),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        DeathTest::last_message()
+                    )
+                );
+                t_2.assign(t);
             }
             break;
         }
         // Reconfiguring an existing property on a fast-mode JSObject.
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = Ptr::<DeathTest>::null();
                 if {
-                    rt::temp!(t, MatcherString);
+                    rt::object!(
+                        MatcherString,
+                        t = make_death_test_matcher(c"Check failed: AllowJSObjectModification::IsAllowed".p())
+                    );
                     !DeathTest::create(
-                        c"fast_obj->DefineOwnProperty(context, existing_key, value, v8::ReadOnly) .Check()".as_ptr(),
-                        {
-                            make_death_test_matcher(
-                                t.p(),
-                                c"Check failed: AllowJSObjectModification::IsAllowed".as_ptr(),
-                            );
-                            t.live()
-                        },
-                        c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(),
+                        c"fast_obj->DefineOwnProperty(context, existing_key, value, v8::ReadOnly) .Check()".p(),
+                        t,
+                        c"../../test/unittests/api/gc-callbacks-unittest.cc".p(),
                         217,
-                        &raw mut gtest_dt,
+                        gtest_dt.p(),
                     )
                 } {
                     jump = 3;
@@ -740,12 +622,12 @@ impl GCCallbacksTestDisallowJSObjectModificationTestTestBodyClosure {
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
                         rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
-                    match DeathTest::assume_role(gtest_dt) {
+                    match gtest_dt.assume_role() {
                         TestRole::OVERSEE_TEST => {
-                            if !DeathTestImpl::passed(
-                                gtest_dt as *mut DeathTestImpl,
-                                exited_unsuccessfully(ForkingDeathTest::wait(gtest_dt as *mut ForkingDeathTest)),
-                            ) {
+                            if !gtest_dt
+                                .cast::<DeathTestImpl>()
+                                .passed(exited_unsuccessfully(gtest_dt.cast::<ForkingDeathTest>().wait()))
+                            {
                                 jump = 3;
                                 continue;
                             }
@@ -753,59 +635,49 @@ impl GCCallbacksTestDisallowJSObjectModificationTestTestBodyClosure {
                         TestRole::EXECUTE_TEST => {
                             let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
                             if always_true() {
-                                Object::define_own_property(
-                                    Local::arrow((*this).fast_obj),
-                                    *(*this).context,
-                                    Local::from_local(*(*this).existing_key),
-                                    *(*this).value,
-                                    READ_ONLY,
-                                )
-                                .check();
+                                self.fast_obj
+                                    .define_own_property(
+                                        *self.context,
+                                        Local::from_local(*self.existing_key),
+                                        *self.value,
+                                        READ_ONLY,
+                                    )
+                                    .check();
                             }
-                            DeathTestImpl::abort(
-                                gtest_dt as *mut DeathTestImpl,
-                                DeathTestAbortReason::TEST_DID_NOT_DIE,
-                            );
+                            gtest_dt.cast::<DeathTestImpl>().abort(DeathTestAbortReason::TEST_DID_NOT_DIE);
                         }
                     }
                 }
             } else {
                 jump = 0;
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(),
+                        c"../../test/unittests/api/gc-callbacks-unittest.cc".p(),
                         217,
-                        DeathTest::last_message(),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        DeathTest::last_message()
+                    )
+                );
+                t_2.assign(t);
             }
             break;
         }
         // Deleting a property from a fast-mode JSObject.
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = Ptr::<DeathTest>::null();
                 if {
-                    rt::temp!(t, MatcherString);
+                    rt::object!(
+                        MatcherString,
+                        t = make_death_test_matcher(c"Check failed: AllowJSObjectModification::IsAllowed".p())
+                    );
                     !DeathTest::create(
-                        c"fast_obj->Delete(context, existing_key).Check()".as_ptr(),
-                        {
-                            make_death_test_matcher(
-                                t.p(),
-                                c"Check failed: AllowJSObjectModification::IsAllowed".as_ptr(),
-                            );
-                            t.live()
-                        },
-                        c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(),
+                        c"fast_obj->Delete(context, existing_key).Check()".p(),
+                        t,
+                        c"../../test/unittests/api/gc-callbacks-unittest.cc".p(),
                         220,
-                        &raw mut gtest_dt,
+                        gtest_dt.p(),
                     )
                 } {
                     jump = 4;
@@ -814,12 +686,12 @@ impl GCCallbacksTestDisallowJSObjectModificationTestTestBodyClosure {
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
                         rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
-                    match DeathTest::assume_role(gtest_dt) {
+                    match gtest_dt.assume_role() {
                         TestRole::OVERSEE_TEST => {
-                            if !DeathTestImpl::passed(
-                                gtest_dt as *mut DeathTestImpl,
-                                exited_unsuccessfully(ForkingDeathTest::wait(gtest_dt as *mut ForkingDeathTest)),
-                            ) {
+                            if !gtest_dt
+                                .cast::<DeathTestImpl>()
+                                .passed(exited_unsuccessfully(gtest_dt.cast::<ForkingDeathTest>().wait()))
+                            {
                                 jump = 4;
                                 continue;
                             }
@@ -827,57 +699,42 @@ impl GCCallbacksTestDisallowJSObjectModificationTestTestBodyClosure {
                         TestRole::EXECUTE_TEST => {
                             let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
                             if always_true() {
-                                Object::delete(
-                                    Local::arrow((*this).fast_obj),
-                                    *(*this).context,
-                                    Local::from_local(*(*this).existing_key),
-                                )
-                                .check();
+                                self.fast_obj.delete(*self.context, Local::from_local(*self.existing_key)).check();
                             }
-                            DeathTestImpl::abort(
-                                gtest_dt as *mut DeathTestImpl,
-                                DeathTestAbortReason::TEST_DID_NOT_DIE,
-                            );
+                            gtest_dt.cast::<DeathTestImpl>().abort(DeathTestAbortReason::TEST_DID_NOT_DIE);
                         }
                     }
                 }
             } else {
                 jump = 0;
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(),
+                        c"../../test/unittests/api/gc-callbacks-unittest.cc".p(),
                         220,
-                        DeathTest::last_message(),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        DeathTest::last_message()
+                    )
+                );
+                t_2.assign(t);
             }
             break;
         }
         // Adding a property to a dictionary-mode JSObject.
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = Ptr::<DeathTest>::null();
                 if {
-                    rt::temp!(t, MatcherString);
+                    rt::object!(
+                        MatcherString,
+                        t = make_death_test_matcher(c"Check failed: AllowJSObjectModification::IsAllowed".p())
+                    );
                     !DeathTest::create(
-                        c"dict_obj->CreateDataProperty(context, new_key, value).Check()".as_ptr(),
-                        {
-                            make_death_test_matcher(
-                                t.p(),
-                                c"Check failed: AllowJSObjectModification::IsAllowed".as_ptr(),
-                            );
-                            t.live()
-                        },
-                        c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(),
+                        c"dict_obj->CreateDataProperty(context, new_key, value).Check()".p(),
+                        t,
+                        c"../../test/unittests/api/gc-callbacks-unittest.cc".p(),
                         224,
-                        &raw mut gtest_dt,
+                        gtest_dt.p(),
                     )
                 } {
                     jump = 5;
@@ -886,12 +743,12 @@ impl GCCallbacksTestDisallowJSObjectModificationTestTestBodyClosure {
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
                         rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
-                    match DeathTest::assume_role(gtest_dt) {
+                    match gtest_dt.assume_role() {
                         TestRole::OVERSEE_TEST => {
-                            if !DeathTestImpl::passed(
-                                gtest_dt as *mut DeathTestImpl,
-                                exited_unsuccessfully(ForkingDeathTest::wait(gtest_dt as *mut ForkingDeathTest)),
-                            ) {
+                            if !gtest_dt
+                                .cast::<DeathTestImpl>()
+                                .passed(exited_unsuccessfully(gtest_dt.cast::<ForkingDeathTest>().wait()))
+                            {
                                 jump = 5;
                                 continue;
                             }
@@ -899,58 +756,44 @@ impl GCCallbacksTestDisallowJSObjectModificationTestTestBodyClosure {
                         TestRole::EXECUTE_TEST => {
                             let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
                             if always_true() {
-                                Object::create_data_property(
-                                    Local::arrow((*this).dict_obj),
-                                    *(*this).context,
-                                    Local::from_local(*(*this).new_key),
-                                    *(*this).value,
-                                )
-                                .check();
+                                self.dict_obj
+                                    .create_data_property(*self.context, Local::from_local(*self.new_key), *self.value)
+                                    .check();
                             }
-                            DeathTestImpl::abort(
-                                gtest_dt as *mut DeathTestImpl,
-                                DeathTestAbortReason::TEST_DID_NOT_DIE,
-                            );
+                            gtest_dt.cast::<DeathTestImpl>().abort(DeathTestAbortReason::TEST_DID_NOT_DIE);
                         }
                     }
                 }
             } else {
                 jump = 0;
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(),
+                        c"../../test/unittests/api/gc-callbacks-unittest.cc".p(),
                         224,
-                        DeathTest::last_message(),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        DeathTest::last_message()
+                    )
+                );
+                t_2.assign(t);
             }
             break;
         }
         // Deleting a property from a dictionary-mode JSObject.
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = Ptr::<DeathTest>::null();
                 if {
-                    rt::temp!(t, MatcherString);
+                    rt::object!(
+                        MatcherString,
+                        t = make_death_test_matcher(c"Check failed: AllowJSObjectModification::IsAllowed".p())
+                    );
                     !DeathTest::create(
-                        c"dict_obj->Delete(context, existing_key).Check()".as_ptr(),
-                        {
-                            make_death_test_matcher(
-                                t.p(),
-                                c"Check failed: AllowJSObjectModification::IsAllowed".as_ptr(),
-                            );
-                            t.live()
-                        },
-                        c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(),
+                        c"dict_obj->Delete(context, existing_key).Check()".p(),
+                        t,
+                        c"../../test/unittests/api/gc-callbacks-unittest.cc".p(),
                         227,
-                        &raw mut gtest_dt,
+                        gtest_dt.p(),
                     )
                 } {
                     jump = 6;
@@ -959,12 +802,12 @@ impl GCCallbacksTestDisallowJSObjectModificationTestTestBodyClosure {
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
                         rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
-                    match DeathTest::assume_role(gtest_dt) {
+                    match gtest_dt.assume_role() {
                         TestRole::OVERSEE_TEST => {
-                            if !DeathTestImpl::passed(
-                                gtest_dt as *mut DeathTestImpl,
-                                exited_unsuccessfully(ForkingDeathTest::wait(gtest_dt as *mut ForkingDeathTest)),
-                            ) {
+                            if !gtest_dt
+                                .cast::<DeathTestImpl>()
+                                .passed(exited_unsuccessfully(gtest_dt.cast::<ForkingDeathTest>().wait()))
+                            {
                                 jump = 6;
                                 continue;
                             }
@@ -972,132 +815,56 @@ impl GCCallbacksTestDisallowJSObjectModificationTestTestBodyClosure {
                         TestRole::EXECUTE_TEST => {
                             let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
                             if always_true() {
-                                Object::delete(
-                                    Local::arrow((*this).dict_obj),
-                                    *(*this).context,
-                                    Local::from_local(*(*this).existing_key),
-                                )
-                                .check();
+                                self.dict_obj.delete(*self.context, Local::from_local(*self.existing_key)).check();
                             }
-                            DeathTestImpl::abort(
-                                gtest_dt as *mut DeathTestImpl,
-                                DeathTestAbortReason::TEST_DID_NOT_DIE,
-                            );
+                            gtest_dt.cast::<DeathTestImpl>().abort(DeathTestAbortReason::TEST_DID_NOT_DIE);
                         }
                     }
                 }
             } else {
                 jump = 0;
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(),
+                        c"../../test/unittests/api/gc-callbacks-unittest.cc".p(),
                         227,
-                        DeathTest::last_message(),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        DeathTest::last_message()
+                    )
+                );
+                t_2.assign(t);
             }
             break;
         }
-        *(*this).prologue_count = (*(*this).prologue_count).wrapping_add(1);
+        *self.prologue_count.m() = (*self.prologue_count).wrapping_add(1);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCCallbacksTestDisallowJSObjectModificationTestTestBodyClosure_2 {
-    pub fast_obj: *mut Local<Object>,
-    pub context: *mut Local<Context>,
-    pub new_key: *mut Local<String>,
-    pub value: *mut Local<Value>,
-    pub epilogue_count: *mut usize,
+    pub fast_obj: Ptr<Local<Object>>,
+    pub context: Ptr<Local<Context>>,
+    pub new_key: Ptr<Local<String>>,
+    pub value: Ptr<Local<Value>>,
+    pub epilogue_count: Ptr<usize>,
 }
 
 impl GCCallbacksTestDisallowJSObjectModificationTestTestBodyClosure_2 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: *mut Isolate, p2: GCType, p3: GCCallbackFlags) {
+    pub unsafe fn call(&self, p1: Ptr<Isolate>, p2: GCType, p3: GCCallbackFlags) {
         let mut jump: i32 = 0;
         // Run a single representative check in epilogue to avoid spawning 6 more
         // "threadsafe" death-test subprocesses.
-        loop {
-            if jump == 0 && always_true() {
-                let mut gtest_dt = ptr::null_mut::<DeathTest>();
-                if {
-                    rt::temp!(t, MatcherString);
-                    !DeathTest::create(
-                        c"fast_obj->CreateDataProperty(context, new_key, value).Check()".as_ptr(),
-                        {
-                            make_death_test_matcher(
-                                t.p(),
-                                c"Check failed: AllowJSObjectModification::IsAllowed".as_ptr(),
-                            );
-                            t.live()
-                        },
-                        c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(),
-                        235,
-                        &raw mut gtest_dt,
-                    )
-                } {
-                    jump = 1;
-                    continue;
-                }
-                if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
-                    match DeathTest::assume_role(gtest_dt) {
-                        TestRole::OVERSEE_TEST => {
-                            if !DeathTestImpl::passed(
-                                gtest_dt as *mut DeathTestImpl,
-                                exited_unsuccessfully(ForkingDeathTest::wait(gtest_dt as *mut ForkingDeathTest)),
-                            ) {
-                                jump = 1;
-                                continue;
-                            }
-                        }
-                        TestRole::EXECUTE_TEST => {
-                            let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
-                            if always_true() {
-                                Object::create_data_property(
-                                    Local::arrow((*this).fast_obj),
-                                    *(*this).context,
-                                    Local::from_local(*(*this).new_key),
-                                    *(*this).value,
-                                )
-                                .check();
-                            }
-                            DeathTestImpl::abort(
-                                gtest_dt as *mut DeathTestImpl,
-                                DeathTestAbortReason::TEST_DID_NOT_DIE,
-                            );
-                        }
-                    }
-                }
-            } else {
-                jump = 0;
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(),
-                        235,
-                        DeathTest::last_message(),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-            break;
-        }
-        *(*this).epilogue_count = (*(*this).epilogue_count).wrapping_add(1);
+        expect_death_if_supported!(
+            self.fast_obj.create_data_property(*self.context, Local::from_local(*self.new_key), *self.value).check(),
+            c"Check failed: AllowJSObjectModification::IsAllowed".p(),
+            jump,
+            c"fast_obj->CreateDataProperty(context, new_key, value).Check()",
+            c"../../test/unittests/api/gc-callbacks-unittest.cc",
+            235
+        );
+        *self.epilogue_count.m() = (*self.epilogue_count).wrapping_add(1);
     }
 }
 
@@ -1109,39 +876,36 @@ pub struct GCCallbacksTestDisallowJSObjectModificationTestTestBodyClosure_3 {
 
 impl GCCallbacksTestDisallowJSObjectModificationTestTestBodyClosure_3 {
     #[inline]
-    pub unsafe fn __invoke(isolate: *mut Isolate, type_: GCType, flags: GCCallbackFlags, data: *mut rt::c_void) {
-        Self::call(ptr::null(), isolate, type_, flags, data);
+    pub unsafe fn __invoke(isolate: Ptr<Isolate>, type_: GCType, flags: GCCallbackFlags, data: Ptr<rt::c_void>) {
+        rt::zeroed!(Self).call(isolate, type_, flags, data);
+    }
+
+    pub unsafe fn __invoke_plain(p0: *mut Isolate, p1: GCType, p2: GCCallbackFlags, p3: *mut rt::c_void) {
+        Self::__invoke(Ptr::new(p0), p1, p2, Ptr::new(p3))
     }
 
     #[inline]
-    pub unsafe fn to_fn(
-        this: *const Self,
-    ) -> Option<unsafe fn(*mut Isolate, GCType, GCCallbackFlags, *mut rt::c_void)> {
-        Some(Self::__invoke)
+    pub unsafe fn to_fn(&self) -> Option<unsafe fn(*mut Isolate, GCType, GCCallbackFlags, *mut rt::c_void)> {
+        Some(Self::__invoke_plain)
     }
 
     #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        isolate: *mut Isolate,
-        type_: GCType,
-        flags: GCCallbackFlags,
-        data: *mut rt::c_void,
-    ) {
-        let fn_ = data as *mut function_7<*mut Isolate, GCType>;
-        <function_7<*mut Isolate, GCType>>::call(fn_, isolate, type_, flags);
+    pub unsafe fn call(&self, isolate: Ptr<Isolate>, type_: GCType, flags: GCCallbackFlags, data: Ptr<rt::c_void>) {
+        let fn_ = data.cast::<function_7<*mut Isolate, GCType>>();
+        fn_.call(isolate, type_, flags);
     }
 }
 
 impl GCCallbacksTestDisallowJSObjectModificationTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GCCallbacksTest::construct(this as *mut GCCallbacksTest);
-        *(this as *mut *const rt::Table) = rt::table!(GC_CALLBACKS_TEST_DISALLOW_JS_OBJECT_MODIFICATION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GCCallbacksTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GC_CALLBACKS_TEST_DISALLOW_JS_OBJECT_MODIFICATION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GCCallbacksTest::destroy(this as *mut GCCallbacksTest); }
+    pub unsafe fn destroy(&self) { GCCallbacksTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1161,25 +925,25 @@ pub static GC_CALLBACKS_TEST_DISALLOW_JS_OBJECT_MODIFICATION_TEST_VTABLE: rt::Co
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCCallbacksTestDisallowJSObjectModificationTestVtable {
-        destroy: GCCallbacksTestDisallowJSObjectModificationTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCCallbacksTestDisallowJSObjectModificationTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { GCCallbacksTest::set_up(p0 as *mut GCCallbacksTest) },
-        tear_down: |p0| unsafe { GCCallbacksTest::tear_down(p0 as *mut GCCallbacksTest) },
-        test_body: GCCallbacksTestDisallowJSObjectModificationTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut GCCallbacksTest).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut GCCallbacksTest).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
-
-rt::forward!(GCCallbacksTestDisallowJSObjectModificationTestTestBodyClosure as Call<*mut Isolate, GCType, GCCallbackFlags>: call(this: *const Self, p1: *mut Isolate, p2: GCType, p3: GCCallbackFlags) = Self::call);
-rt::forward!(GCCallbacksTestDisallowJSObjectModificationTestTestBodyClosure_2 as Call<*mut Isolate, GCType, GCCallbackFlags>: call(this: *const Self, p1: *mut Isolate, p2: GCType, p3: GCCallbackFlags) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CallbackScope {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub prologue: function_7<*mut Isolate, GCType>,
     pub epilogue: function_7<*mut Isolate, GCType>,
 }
@@ -1187,68 +951,58 @@ pub struct CallbackScope {
 impl CallbackScope {
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        prologue: *mut function_7<*mut Isolate, GCType>,
-        epilogue: *mut function_7<*mut Isolate, GCType>,
+        &self,
+        isolate: Ptr<Isolate>,
+        prologue: Ptr<function_7<*mut Isolate, GCType>>,
+        epilogue: Ptr<function_7<*mut Isolate, GCType>>,
     ) {
-        (*this).isolate = isolate;
-        (*this).prologue = function_7::new_copy(prologue);
-        (*this).epilogue = function_7::new_copy(epilogue);
-        Isolate::add_gc_prologue_callback_void(
-            (*this).isolate,
-            Some(Self::prologue_callback),
-            this as *mut rt::c_void,
-            GC_TYPE_ALL,
-        );
-        Isolate::add_gc_epilogue_callback_void(
-            (*this).isolate,
-            Some(Self::epilogue_callback),
-            this as *mut rt::c_void,
-            GC_TYPE_ALL,
-        );
+        self.m().isolate = isolate;
+        self.m().prologue = function_7::new_copy(prologue);
+        self.m().epilogue = function_7::new_copy(epilogue);
+        self.isolate.add_gc_prologue_callback_void(Some(Self::prologue_callback_plain), self.p().cast(), GC_TYPE_ALL);
+        self.isolate.add_gc_epilogue_callback_void(Some(Self::epilogue_callback_plain), self.p().cast(), GC_TYPE_ALL);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        Isolate::remove_gc_prologue_callback_with_data(
-            (*this).isolate,
-            Some(Self::prologue_callback),
-            this as *mut rt::c_void,
-        );
-        Isolate::remove_gc_epilogue_callback_with_data(
-            (*this).isolate,
-            Some(Self::epilogue_callback),
-            this as *mut rt::c_void,
-        );
-        function_7::destroy(&raw mut (*this).epilogue);
-        function_7::destroy(&raw mut (*this).prologue);
+    pub unsafe fn destroy(&self) {
+        self.isolate.remove_gc_prologue_callback_with_data(Some(Self::prologue_callback_plain), self.p().cast());
+        self.isolate.remove_gc_epilogue_callback_with_data(Some(Self::epilogue_callback_plain), self.p().cast());
+        self.epilogue.destroy();
+        self.prologue.destroy();
     }
 
     #[inline]
     pub unsafe fn prologue_callback(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         gc_type: GCType,
         flags: GCCallbackFlags,
-        data: *mut rt::c_void,
+        data: Ptr<rt::c_void>,
     ) {
-        <function_7<*mut Isolate, GCType>>::call(&raw const (*(data as *mut Self)).prologue, isolate, gc_type, flags);
+        data.cast::<Self>().prologue.call(isolate, gc_type, flags);
+    }
+
+    pub unsafe fn prologue_callback_plain(p0: *mut Isolate, p1: GCType, p2: GCCallbackFlags, p3: *mut rt::c_void) {
+        Self::prologue_callback(Ptr::new(p0), p1, p2, Ptr::new(p3))
     }
 
     #[inline]
     pub unsafe fn epilogue_callback(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         gc_type: GCType,
         flags: GCCallbackFlags,
-        data: *mut rt::c_void,
+        data: Ptr<rt::c_void>,
     ) {
-        <function_7<*mut Isolate, GCType>>::call(&raw const (*(data as *mut Self)).epilogue, isolate, gc_type, flags);
+        data.cast::<Self>().epilogue.call(isolate, gc_type, flags);
+    }
+
+    pub unsafe fn epilogue_callback_plain(p0: *mut Isolate, p1: GCType, p2: GCCallbackFlags, p3: *mut rt::c_void) {
+        Self::epilogue_callback(Ptr::new(p0), p1, p2, Ptr::new(p3))
     }
 }
 
 impl rt::Destroy for CallbackScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CallbackScope) { CallbackScope::destroy(this) }
+    unsafe fn destroy(this: *mut CallbackScope) { CallbackScope::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -1257,308 +1011,166 @@ pub struct GCCallbackFlagsTestCollectAllAvailableGarbageTest {
     pub base: TestWithHeapInternalsAndContext,
 }
 
+rt::derives!(GCCallbackFlagsTestCollectAllAvailableGarbageTest, base: TestWithHeapInternalsAndContext);
+
 impl GCCallbackFlagsTestCollectAllAvailableGarbageTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(
-            gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
-                this as *const WithIsolateScopeMixin<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >
-            ))
+            gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >::i_isolate(self))
         );
         let mut prologue_count: usize = 0;
         let mut epilogue_count: usize = 0;
-        rt::local!(callback_scope, CallbackScope);
-        {
-            rt::temp!(t, function_7<*mut Isolate, GCType>);
-            rt::temp!(t_2, function_7<*mut Isolate, GCType>);
-            CallbackScope::construct(
-                callback_scope,
-                WithIsolateMixin::v8_isolate(
-                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        rt::object!(
+            callback_scope = CallbackScope::construct(
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    self
                 ),
-                {
-                    <function_7<*mut Isolate, GCType>>::construct(
-                        t.p(),
-                        GCCallbackFlagsTestCollectAllAvailableGarbageTestTestBodyClosure {
-                            prologue_count: &raw mut prologue_count,
-                        },
-                    );
-                    t.live()
-                },
-                {
-                    <function_7<*mut Isolate, GCType>>::construct(
-                        t_2.p(),
-                        GCCallbackFlagsTestCollectAllAvailableGarbageTestTestBodyClosure_2 {
-                            epilogue_count: &raw mut epilogue_count,
-                        },
-                    );
-                    t_2.live()
-                },
-            );
-        }
-        let _callback_scope = rt::guard(callback_scope);
-        Heap::collect_all_available_garbage(
-            isolate::Isolate::heap_mut(WithIsolateScopeMixin::i_isolate(
-                this as *const WithIsolateScopeMixin<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >,
-            )),
-            GarbageCollectionReason::HeapProfiler,
+                Ptr::to(
+                    &mut rt::scoped::<function_7<*mut Isolate, GCType>>(rt::function!({
+                        let prologue_count = prologue_count.p();
+                        move |isolate: Ptr<Isolate>, _: GCType, flags: GCCallbackFlags| {
+                            assert_true_3!(
+                                (flags & GC_CALLBACK_FLAG_COLLECT_ALL_AVAILABLE_GARBAGE) as i32,
+                                c"../../test/unittests/api/gc-callbacks-unittest.cc",
+                                c"flags & GCCallbackFlags::kGCCallbackFlagCollectAllAvailableGarbage",
+                                304
+                            );
+                            {
+                                rt::scoped!(
+                                    AssertionResultExpectation,
+                                    gtest_are_ = AssertionResultExpectation {
+                                        assertion_result: AssertionResult::from_i32(
+                                            (flags & GC_CALLBACK_FLAG_LAST_RESORT) as i32
+                                        ),
+                                        expected_result: false
+                                    }
+                                );
+                                if !gtest_are_.to_bool() {
+                                    {
+                                        rt::object!(t = Message::construct());
+                                        let a = string_view::of(c"../../test/unittests/api/gc-callbacks-unittest.cc");
+                                        rt::object!(
+                                            string,
+                                            t_2 = get_bool_assertion_failure_message(
+                                                gtest_are_.assertion_result.p(),
+                                                c"flags & GCCallbackFlags::kGCCallbackFlagLastResort".p(),
+                                                c"true".p(),
+                                                c"false".p()
+                                            )
+                                        );
+                                        rt::object!(
+                                            t_3 = AssertHelper::construct_string_view(
+                                                TestPartResultType::FatalFailure,
+                                                a,
+                                                305,
+                                                t_2.to_basic_string_view()
+                                            )
+                                        );
+                                        t_3.assign(t);
+                                    }
+                                    return;
+                                }
+                            }
+                            *prologue_count.m() = (*prologue_count).wrapping_add(1);
+                        }
+                    }))
+                    .0
+                ),
+                Ptr::to(
+                    &mut rt::scoped::<function_7<*mut Isolate, GCType>>(rt::function!({
+                        let epilogue_count = epilogue_count.p();
+                        move |isolate: Ptr<Isolate>, _: GCType, flags: GCCallbackFlags| {
+                            assert_true_3!(
+                                (flags & GC_CALLBACK_FLAG_COLLECT_ALL_AVAILABLE_GARBAGE) as i32,
+                                c"../../test/unittests/api/gc-callbacks-unittest.cc",
+                                c"flags & GCCallbackFlags::kGCCallbackFlagCollectAllAvailableGarbage",
+                                310
+                            );
+                            {
+                                rt::scoped!(
+                                    AssertionResultExpectation,
+                                    gtest_are_ = AssertionResultExpectation {
+                                        assertion_result: AssertionResult::from_i32(
+                                            (flags & GC_CALLBACK_FLAG_LAST_RESORT) as i32
+                                        ),
+                                        expected_result: false
+                                    }
+                                );
+                                if !gtest_are_.to_bool() {
+                                    {
+                                        rt::object!(t = Message::construct());
+                                        let a = string_view::of(c"../../test/unittests/api/gc-callbacks-unittest.cc");
+                                        rt::object!(
+                                            string,
+                                            t_2 = get_bool_assertion_failure_message(
+                                                gtest_are_.assertion_result.p(),
+                                                c"flags & GCCallbackFlags::kGCCallbackFlagLastResort".p(),
+                                                c"true".p(),
+                                                c"false".p()
+                                            )
+                                        );
+                                        rt::object!(
+                                            t_3 = AssertHelper::construct_string_view(
+                                                TestPartResultType::FatalFailure,
+                                                a,
+                                                311,
+                                                t_2.to_basic_string_view()
+                                            )
+                                        );
+                                        t_3.assign(t);
+                                    }
+                                    return;
+                                }
+                            }
+                            *epilogue_count.m() = (*epilogue_count).wrapping_add(1);
+                        }
+                    }))
+                    .0
+                )
+            )
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_gt_usize_u32(
-                &raw mut gtest_ar,
-                c"prologue_count".as_ptr(),
-                c"0u".as_ptr(),
-                &raw const prologue_count,
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(),
-                        317,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"prologue_count".as_ptr(),
-                c"epilogue_count".as_ptr(),
-                &raw const prologue_count,
-                &raw const epilogue_count,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(),
-                        318,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>::i_isolate(self).heap_mut().collect_all_available_garbage(GarbageCollectionReason::HeapProfiler);
+        expect_gt!(
+            prologue_count.p(),
+            Ptr::to(&mut 0),
+            c"prologue_count",
+            c"../../test/unittests/api/gc-callbacks-unittest.cc",
+            317
+        );
+        expect_eq_2!(
+            prologue_count.p(),
+            epilogue_count.p(),
+            usize,
+            usize,
+            c"prologue_count",
+            c"epilogue_count",
+            c"../../test/unittests/api/gc-callbacks-unittest.cc",
+            318
+        );
     }
 }
 
-pub static GC_CALLBACK_FLAGS_TEST_COLLECT_ALL_AVAILABLE_GARBAGE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static GC_CALLBACK_FLAGS_TEST_COLLECT_ALL_AVAILABLE_GARBAGE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_gc_callback_flags_test_collect_all_available_garbage_test_test_info() {
-    *GC_CALLBACK_FLAGS_TEST_COLLECT_ALL_AVAILABLE_GARBAGE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCCallbackFlagsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CollectAllAvailableGarbage".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 294)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(), 294), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(), 294), UniquePtrGCCallbackFlagsTestCollectAllAvailableGarbageTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCCallbackFlagsTestCollectAllAvailableGarbageTest>(TestFactoryImpl::<GCCallbackFlagsTestCollectAllAvailableGarbageTest>::new_gc_callback_flags_test_collect_all_available_garbage_test())).0) as *mut TestFactoryBase)
+    *GC_CALLBACK_FLAGS_TEST_COLLECT_ALL_AVAILABLE_GARBAGE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GCCallbackFlagsTest".p(), rt::zeroed!(allocator<i8>))).0), c"CollectAllAvailableGarbage".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/api/gc-callbacks-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 294)).0), get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/api/gc-callbacks-unittest.cc".p(), 294), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/gc-callbacks-unittest.cc".p(), 294), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGCCallbackFlagsTestCollectAllAvailableGarbageTest>(TestFactoryImpl::<GCCallbackFlagsTestCollectAllAvailableGarbageTest>::new_gc_callback_flags_test_collect_all_available_garbage_test())).0).release().cast())
     };
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GCCallbackFlagsTestCollectAllAvailableGarbageTestTestBodyClosure {
-    pub prologue_count: *mut usize,
-}
-
-impl GCCallbackFlagsTestCollectAllAvailableGarbageTestTestBodyClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, isolate: *mut Isolate, p2: GCType, flags: GCCallbackFlags) {
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_i32(
-                        (flags & GC_CALLBACK_FLAG_COLLECT_ALL_AVAILABLE_GARBAGE) as i32
-                    ),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/api/gc-callbacks-unittest.cc"),
-                        304,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"flags & GCCallbackFlags::kGCCallbackFlagCollectAllAvailableGarbage".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_i32((flags & GC_CALLBACK_FLAG_LAST_RESORT) as i32),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/api/gc-callbacks-unittest.cc"),
-                        305,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"flags & GCCallbackFlags::kGCCallbackFlagLastResort".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        *(*this).prologue_count = (*(*this).prologue_count).wrapping_add(1);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GCCallbackFlagsTestCollectAllAvailableGarbageTestTestBodyClosure_2 {
-    pub epilogue_count: *mut usize,
-}
-
-impl GCCallbackFlagsTestCollectAllAvailableGarbageTestTestBodyClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, isolate: *mut Isolate, p2: GCType, flags: GCCallbackFlags) {
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_i32(
-                        (flags & GC_CALLBACK_FLAG_COLLECT_ALL_AVAILABLE_GARBAGE) as i32
-                    ),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/api/gc-callbacks-unittest.cc"),
-                        310,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"flags & GCCallbackFlags::kGCCallbackFlagCollectAllAvailableGarbage".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_i32((flags & GC_CALLBACK_FLAG_LAST_RESORT) as i32),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/api/gc-callbacks-unittest.cc"),
-                        311,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"flags & GCCallbackFlags::kGCCallbackFlagLastResort".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        *(*this).epilogue_count = (*(*this).epilogue_count).wrapping_add(1);
-    }
 }
 
 impl GCCallbackFlagsTestCollectAllAvailableGarbageTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
-            this as *mut TestWithHeapInternalsAndContext,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(GC_CALLBACK_FLAGS_TEST_COLLECT_ALL_AVAILABLE_GARBAGE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GC_CALLBACK_FLAGS_TEST_COLLECT_ALL_AVAILABLE_GARBAGE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(self); }
 }
 
 #[repr(C)]
@@ -1578,20 +1190,20 @@ pub static GC_CALLBACK_FLAGS_TEST_COLLECT_ALL_AVAILABLE_GARBAGE_TEST_VTABLE: rt:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCCallbackFlagsTestCollectAllAvailableGarbageTestVtable {
-        destroy: GCCallbackFlagsTestCollectAllAvailableGarbageTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCCallbackFlagsTestCollectAllAvailableGarbageTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCCallbackFlagsTestCollectAllAvailableGarbageTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
-
-rt::forward!(GCCallbackFlagsTestCollectAllAvailableGarbageTestTestBodyClosure as Call<*mut Isolate, GCType, GCCallbackFlags>: call(this: *const Self, isolate: *mut Isolate, p2: GCType, flags: GCCallbackFlags) = Self::call);
-rt::forward!(GCCallbackFlagsTestCollectAllAvailableGarbageTestTestBodyClosure_2 as Call<*mut Isolate, GCType, GCCallbackFlags>: call(this: *const Self, isolate: *mut Isolate, p2: GCType, flags: GCCallbackFlags) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1599,310 +1211,107 @@ pub struct GCCallbackFlagsTestCollectAllAvailableGarbageAndLastResortTest {
     pub base: TestWithHeapInternalsAndContext,
 }
 
+rt::derives!(GCCallbackFlagsTestCollectAllAvailableGarbageAndLastResortTest, base: TestWithHeapInternalsAndContext);
+
 impl GCCallbackFlagsTestCollectAllAvailableGarbageAndLastResortTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(
-            gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
-                this as *const WithIsolateScopeMixin<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >
-            ))
+            gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >::i_isolate(self))
         );
         let mut prologue_count: usize = 0;
         let mut epilogue_count: usize = 0;
-        rt::local!(callback_scope, CallbackScope);
-        {
-            rt::temp!(t, function_7<*mut Isolate, GCType>);
-            rt::temp!(t_2, function_7<*mut Isolate, GCType>);
-            CallbackScope::construct(
-                callback_scope,
-                WithIsolateMixin::v8_isolate(
-                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        rt::object!(
+            callback_scope = CallbackScope::construct(
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    self
                 ),
-                {
-                    <function_7<*mut Isolate, GCType>>::construct(
-                        t.p(),
-                        GCCallbackFlagsTestCollectAllAvailableGarbageAndLastResortTestTestBodyClosure {
-                            prologue_count: &raw mut prologue_count,
-                        },
-                    );
-                    t.live()
-                },
-                {
-                    <function_7<*mut Isolate, GCType>>::construct(
-                        t_2.p(),
-                        GCCallbackFlagsTestCollectAllAvailableGarbageAndLastResortTestTestBodyClosure_2 {
-                            epilogue_count: &raw mut epilogue_count,
-                        },
-                    );
-                    t_2.live()
-                },
-            );
-        }
-        let _callback_scope = rt::guard(callback_scope);
-        Heap::collect_all_available_garbage(
-            isolate::Isolate::heap_mut(WithIsolateScopeMixin::i_isolate(
-                this as *const WithIsolateScopeMixin<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >,
-            )),
-            GarbageCollectionReason::LastResort,
+                Ptr::to(
+                    &mut rt::scoped::<function_7<*mut Isolate, GCType>>(rt::function!({
+                        let prologue_count = prologue_count.p();
+                        move |isolate: Ptr<Isolate>, _: GCType, flags: GCCallbackFlags| {
+                            assert_true_3!(
+                                (flags & GC_CALLBACK_FLAG_COLLECT_ALL_AVAILABLE_GARBAGE) as i32,
+                                c"../../test/unittests/api/gc-callbacks-unittest.cc",
+                                c"flags & GCCallbackFlags::kGCCallbackFlagCollectAllAvailableGarbage",
+                                331
+                            );
+                            assert_true_3!(
+                                (flags & GC_CALLBACK_FLAG_LAST_RESORT) as i32,
+                                c"../../test/unittests/api/gc-callbacks-unittest.cc",
+                                c"flags & GCCallbackFlags::kGCCallbackFlagLastResort",
+                                332
+                            );
+                            *prologue_count.m() = (*prologue_count).wrapping_add(1);
+                        }
+                    }))
+                    .0
+                ),
+                Ptr::to(
+                    &mut rt::scoped::<function_7<*mut Isolate, GCType>>(rt::function!({
+                        let epilogue_count = epilogue_count.p();
+                        move |isolate: Ptr<Isolate>, _: GCType, flags: GCCallbackFlags| {
+                            assert_true_3!(
+                                (flags & GC_CALLBACK_FLAG_COLLECT_ALL_AVAILABLE_GARBAGE) as i32,
+                                c"../../test/unittests/api/gc-callbacks-unittest.cc",
+                                c"flags & GCCallbackFlags::kGCCallbackFlagCollectAllAvailableGarbage",
+                                337
+                            );
+                            assert_true_3!(
+                                (flags & GC_CALLBACK_FLAG_LAST_RESORT) as i32,
+                                c"../../test/unittests/api/gc-callbacks-unittest.cc",
+                                c"flags & GCCallbackFlags::kGCCallbackFlagLastResort",
+                                338
+                            );
+                            *epilogue_count.m() = (*epilogue_count).wrapping_add(1);
+                        }
+                    }))
+                    .0
+                )
+            )
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_gt_usize_u32(
-                &raw mut gtest_ar,
-                c"prologue_count".as_ptr(),
-                c"0u".as_ptr(),
-                &raw const prologue_count,
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(),
-                        344,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"prologue_count".as_ptr(),
-                c"epilogue_count".as_ptr(),
-                &raw const prologue_count,
-                &raw const epilogue_count,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(),
-                        345,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>::i_isolate(self).heap_mut().collect_all_available_garbage(GarbageCollectionReason::LastResort);
+        expect_gt!(
+            prologue_count.p(),
+            Ptr::to(&mut 0),
+            c"prologue_count",
+            c"../../test/unittests/api/gc-callbacks-unittest.cc",
+            344
+        );
+        expect_eq_2!(
+            prologue_count.p(),
+            epilogue_count.p(),
+            usize,
+            usize,
+            c"prologue_count",
+            c"epilogue_count",
+            c"../../test/unittests/api/gc-callbacks-unittest.cc",
+            345
+        );
     }
 }
 
 pub static GC_CALLBACK_FLAGS_TEST_COLLECT_ALL_AVAILABLE_GARBAGE_AND_LAST_RESORT_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_gc_callback_flags_test_collect_all_available_garbage_and_last_resort_test_test_info() {
-    *GC_CALLBACK_FLAGS_TEST_COLLECT_ALL_AVAILABLE_GARBAGE_AND_LAST_RESORT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCCallbackFlagsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CollectAllAvailableGarbageAndLastResort".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 321)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(), 321), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(), 321), UniquePtrGCCallbackFlagsTestCollectAllAvailableGarbageAndLastResortTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCCallbackFlagsTestCollectAllAvailableGarbageAndLastResortTest>(TestFactoryImpl::<GCCallbackFlagsTestCollectAllAvailableGarbageAndLastResortTest>::new_gc_callback_flags_test_collect_all_available_garbage_and_last_resort_test())).0) as *mut TestFactoryBase)
+    *GC_CALLBACK_FLAGS_TEST_COLLECT_ALL_AVAILABLE_GARBAGE_AND_LAST_RESORT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GCCallbackFlagsTest".p(), rt::zeroed!(allocator<i8>))).0), c"CollectAllAvailableGarbageAndLastResort".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/api/gc-callbacks-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 321)).0), get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/api/gc-callbacks-unittest.cc".p(), 321), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/gc-callbacks-unittest.cc".p(), 321), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGCCallbackFlagsTestCollectAllAvailableGarbageAndLastResortTest>(TestFactoryImpl::<GCCallbackFlagsTestCollectAllAvailableGarbageAndLastResortTest>::new_gc_callback_flags_test_collect_all_available_garbage_and_last_resort_test())).0).release().cast())
     };
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GCCallbackFlagsTestCollectAllAvailableGarbageAndLastResortTestTestBodyClosure {
-    pub prologue_count: *mut usize,
-}
-
-impl GCCallbackFlagsTestCollectAllAvailableGarbageAndLastResortTestTestBodyClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, isolate: *mut Isolate, p2: GCType, flags: GCCallbackFlags) {
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_i32(
-                        (flags & GC_CALLBACK_FLAG_COLLECT_ALL_AVAILABLE_GARBAGE) as i32
-                    ),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/api/gc-callbacks-unittest.cc"),
-                        331,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"flags & GCCallbackFlags::kGCCallbackFlagCollectAllAvailableGarbage".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_i32((flags & GC_CALLBACK_FLAG_LAST_RESORT) as i32),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/api/gc-callbacks-unittest.cc"),
-                        332,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"flags & GCCallbackFlags::kGCCallbackFlagLastResort".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        *(*this).prologue_count = (*(*this).prologue_count).wrapping_add(1);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GCCallbackFlagsTestCollectAllAvailableGarbageAndLastResortTestTestBodyClosure_2 {
-    pub epilogue_count: *mut usize,
-}
-
-impl GCCallbackFlagsTestCollectAllAvailableGarbageAndLastResortTestTestBodyClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, isolate: *mut Isolate, p2: GCType, flags: GCCallbackFlags) {
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_i32(
-                        (flags & GC_CALLBACK_FLAG_COLLECT_ALL_AVAILABLE_GARBAGE) as i32
-                    ),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/api/gc-callbacks-unittest.cc"),
-                        337,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"flags & GCCallbackFlags::kGCCallbackFlagCollectAllAvailableGarbage".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_i32((flags & GC_CALLBACK_FLAG_LAST_RESORT) as i32),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/api/gc-callbacks-unittest.cc"),
-                        338,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"flags & GCCallbackFlags::kGCCallbackFlagLastResort".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        *(*this).epilogue_count = (*(*this).epilogue_count).wrapping_add(1);
-    }
 }
 
 impl GCCallbackFlagsTestCollectAllAvailableGarbageAndLastResortTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
-            this as *mut TestWithHeapInternalsAndContext,
-        );
-        *(this as *mut *const rt::Table) =
-            rt::table!(GC_CALLBACK_FLAGS_TEST_COLLECT_ALL_AVAILABLE_GARBAGE_AND_LAST_RESORT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GC_CALLBACK_FLAGS_TEST_COLLECT_ALL_AVAILABLE_GARBAGE_AND_LAST_RESORT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(self); }
 }
 
 #[repr(C)]
@@ -1924,17 +1333,17 @@ pub static GC_CALLBACK_FLAGS_TEST_COLLECT_ALL_AVAILABLE_GARBAGE_AND_LAST_RESORT_
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCCallbackFlagsTestCollectAllAvailableGarbageAndLastResortTestVtable {
-        destroy: GCCallbackFlagsTestCollectAllAvailableGarbageAndLastResortTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCCallbackFlagsTestCollectAllAvailableGarbageAndLastResortTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCCallbackFlagsTestCollectAllAvailableGarbageAndLastResortTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
-
-rt::forward!(GCCallbackFlagsTestCollectAllAvailableGarbageAndLastResortTestTestBodyClosure as Call<*mut Isolate, GCType, GCCallbackFlags>: call(this: *const Self, isolate: *mut Isolate, p2: GCType, flags: GCCallbackFlags) = Self::call);
-rt::forward!(GCCallbackFlagsTestCollectAllAvailableGarbageAndLastResortTestTestBodyClosure_2 as Call<*mut Isolate, GCType, GCCallbackFlags>: call(this: *const Self, isolate: *mut Isolate, p2: GCType, flags: GCCallbackFlags) = Self::call);

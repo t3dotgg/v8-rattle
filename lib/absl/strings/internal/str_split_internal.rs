@@ -22,6 +22,7 @@ use crate::lib::memory::allocator;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::lib::vector::vector;
+use rt::{Place as _, Ptr, Text as _};
 
 /// This class is implicitly constructible from everything that absl::string_view
 /// is implicitly constructible from, except for rvalue strings.  This means it
@@ -35,7 +36,7 @@ pub struct ConvertibleToStringView {
 
 impl ConvertibleToStringView {
     #[inline]
-    pub unsafe fn new(s: *const i8) -> Self { Self { value: string_view::from_value(s) } }
+    pub unsafe fn new(s: Ptr<i8>) -> Self { Self { value: string_view::from_value(s) } }
 
     #[inline]
     pub unsafe fn from_string_view(s: string_view) -> Self { Self { value: s } }
@@ -56,7 +57,7 @@ pub struct SplitIterator {
     pub pos: usize,
     pub state: SplitIteratorState,
     pub curr: string_view,
-    pub splitter: *const Splitter,
+    pub splitter: Ptr<Splitter>,
     pub delimiter: ByChar,
     pub predicate: AllowEmpty,
 }
@@ -68,13 +69,13 @@ impl SplitIterator {
     pub const END_STATE: SplitIteratorState = 2;
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: SplitIteratorState, splitter: *const Splitter) {
-        (*this).pos = 0;
-        (*this).state = state;
-        (*this).curr = string_view::new();
-        (*this).splitter = splitter;
-        (*this).delimiter = *Splitter::delimiter(splitter);
-        _ = *Splitter::predicate(splitter);
+    pub unsafe fn construct(&self, state: SplitIteratorState, splitter: Ptr<Splitter>) {
+        self.m().pos = 0;
+        self.m().state = state;
+        self.m().curr = string_view::new();
+        self.m().splitter = splitter;
+        self.m().delimiter = *splitter.delimiter();
+        _ = *splitter.predicate();
         // Hack to maintain backward compatibility. This one block makes it so an
         // empty absl::string_view whose .data() happens to be nullptr behaves
         // *differently* from an otherwise empty absl::string_view whose .data() is
@@ -84,56 +85,56 @@ impl SplitIterator {
         // difference in behavior is as follows:
         //   split(absl::string_view(""), '-');  // {""}
         //   split(absl::string_view(), '-');    // {}
-        if Splitter::text((*this).splitter).data().is_null() {
-            (*this).state = Self::END_STATE;
-            (*this).pos = Splitter::text((*this).splitter).size();
+        if self.splitter.text().data().is_null() {
+            self.m().state = Self::END_STATE;
+            self.m().pos = self.splitter.text().size();
             return;
         }
-        if (*this).state == Self::END_STATE {
-            (*this).pos = Splitter::text((*this).splitter).size();
+        if self.state == Self::END_STATE {
+            self.m().pos = self.splitter.text().size();
         } else {
-            Self::inc(this);
+            self.inc();
         }
     }
 
     #[inline]
-    pub unsafe fn at_end(this: *const Self) -> bool { (*this).state == Self::END_STATE }
+    pub unsafe fn at_end(&self) -> bool { self.state == Self::END_STATE }
 
     #[inline]
-    pub unsafe fn deref(this: *const Self) -> *const string_view { &raw const (*this).curr }
+    pub unsafe fn deref(&self) -> Ptr<string_view> { self.curr.p() }
 
     #[inline]
-    pub unsafe fn arrow(this: *const Self) -> *const string_view { &raw const (*this).curr }
+    pub unsafe fn arrow(&self) -> Ptr<string_view> { self.curr.p() }
 
     #[inline]
-    pub unsafe fn inc(this: *mut Self) -> *mut Self {
+    pub unsafe fn inc(&self) -> Ptr<Self> {
         loop {
-            if (*this).state == Self::LAST_STATE {
-                (*this).state = Self::END_STATE;
-                return this;
+            if self.state == Self::LAST_STATE {
+                self.m().state = Self::END_STATE;
+                return self.p();
             }
-            let text = Splitter::text((*this).splitter);
-            let d = find(&raw const (*this).delimiter, text, (*this).pos);
+            let text = self.splitter.text();
+            let d: string_view = rt::same_bytes(find(self.delimiter.p().raw(), rt::same_bytes(text), self.pos));
             if d.data() == text.data().add(text.size()) {
-                (*this).state = Self::LAST_STATE;
+                self.m().state = Self::LAST_STATE;
             }
-            (*this).curr = text.substr_i8((*this).pos, rt::ptr_diff(d.data(), text.data().add((*this).pos)) as usize);
-            (*this).pos = (*this).pos.wrapping_add((*this).curr.size().wrapping_add(d.size()));
-            if (*this).predicate.call((*this).curr) {
+            self.m().curr = text.substr_i8(self.pos, rt::ptr_diff(d.data(), text.data().add(self.pos)) as usize);
+            self.m().pos = self.pos.wrapping_add(self.curr.size().wrapping_add(d.size()));
+            if self.predicate.call(self.curr) {
                 break;
             }
         }
-        this
+        self.p()
     }
 }
 
 #[inline]
-pub unsafe fn eq(a: *const SplitIterator, b: *const SplitIterator) -> bool {
-    (*a).state == (*b).state && (*a).pos == (*b).pos
-}
+pub unsafe fn eq(a: Ptr<SplitIterator>, b: Ptr<SplitIterator>) -> bool { a.state == b.state && a.pos == b.pos }
 
 #[inline]
-pub unsafe fn ne(a: *const SplitIterator, b: *const SplitIterator) -> bool { !eq(a, b) }
+pub unsafe fn ne(a: Ptr<SplitIterator>, b: Ptr<SplitIterator>) -> bool { !eq(a, b) }
+
+rt::leads!(SplitIterator => string_view, |this| this.arrow());
 
 /// This class implements the range that is returned by absl::str_split(). This
 /// class has templated conversion operators that allow it to be implicitly
@@ -177,29 +178,28 @@ pub struct ConvertToContainerStringView {
 
 impl ConvertToContainerStringView {
     #[inline]
-    pub unsafe fn call(ret: *mut vector<string_view, allocator<string_view>>, this: Self, splitter: *const Splitter) {
-        *ret = vector::new();
+    pub unsafe fn call(self, ret: Ptr<vector<string_view, allocator<string_view>>>, splitter: Ptr<Splitter>) {
+        *ret.m() = vector::new();
         let _v = rt::guard(ret);
         rt::local!(ar, array<raw_view, 16>);
-        let mut it = Splitter::begin(splitter);
-        while !SplitIterator::at_end(&raw const it) {
+        let it = splitter.begin();
+        while !it.at_end() {
             let mut index: usize = 0;
             loop {
-                (*array::index_mut(ar, index)).data = (*SplitIterator::arrow(&raw const it)).data();
-                (*array::index_mut(ar, index)).size = (*SplitIterator::arrow(&raw const it)).size();
-                SplitIterator::inc(&raw mut it);
+                ar.index_mut(index).m().data = it.data();
+                ar.index_mut(index).m().size = it.size();
+                it.inc();
                 index = index.wrapping_add(1);
-                if !(index != array::size_2(ar) && !SplitIterator::at_end(&raw const it)) {
+                if !(index != ar.size_2() && !it.at_end()) {
                     break;
                 }
             }
             // We static_cast index to a signed type to work around overzealous
             // compiler warnings about signedness.
-            vector::<string_view, allocator<string_view>>::insert_copy_with_last_raw_view(
-                ret,
-                __wrap_iter::from_ptr(vector::end_mut(ret)),
-                array::begin_mut(ar),
-                array::begin_mut(ar).add(index as isize),
+            ret.insert_copy_with_last_raw_view(
+                __wrap_iter::from_ptr(ret.end_mut()),
+                ar.begin_mut(),
+                ar.begin_mut().add(index as isize),
             );
         }
         core::mem::forget(_v);
@@ -209,7 +209,7 @@ impl ConvertToContainerStringView {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct raw_view {
-    pub data: *const i8,
+    pub data: Ptr<i8>,
     pub size: usize,
 }
 
@@ -235,14 +235,9 @@ pub struct ConvertToContainerString {
 
 impl ConvertToContainerString {
     #[inline]
-    pub unsafe fn call(ret: *mut vector<string, allocator<string>>, this: Self, splitter: *const Splitter) {
-        let mut v = rt::room!(vector<string_view, allocator<string_view>>);
-        Splitter::to_value::<_, ConvertToContainerStringView>(&raw mut v, splitter);
-        let _v = rt::guard(&raw mut v);
-        *ret = vector::<string, allocator<string>>::with_first_first_4(
-            vector::begin(&raw const v),
-            vector::end(&raw const v),
-        );
+    pub unsafe fn call(self, ret: Ptr<vector<string, allocator<string>>>, splitter: Ptr<Splitter>) {
+        rt::object!(vector<string_view, allocator<string_view>>, mut v = splitter.to_string_view());
+        *ret.m() = vector::with_first_first_3(v.begin(), v.end());
     }
 }
 
@@ -253,41 +248,36 @@ impl Splitter {
     }
 
     #[inline]
-    pub unsafe fn text(this: *const Self) -> string_view { (*this).text }
+    pub unsafe fn text(&self) -> string_view { self.text }
 
     #[inline]
-    pub unsafe fn delimiter(this: *const Self) -> *const ByChar { &raw const (*this).delimiter }
+    pub unsafe fn delimiter(&self) -> Ptr<ByChar> { self.delimiter.p() }
 
     #[inline]
-    pub unsafe fn predicate(this: *const Self) -> *const AllowEmpty { &raw const (*this).predicate }
+    pub unsafe fn predicate(&self) -> Ptr<AllowEmpty> { self.predicate.p() }
 
     /// Range functions that iterate the split substrings as absl::string_view
     /// objects. These methods enable a Splitter to be used in a range-based for
     /// loop.
     #[inline]
-    pub unsafe fn begin(this: *const Self) -> SplitIterator {
-        rt::local!(v = SplitIterator::construct(SplitIterator::INIT_STATE, this));
+    pub unsafe fn begin(&self) -> SplitIterator {
+        rt::local!(v = SplitIterator::construct(SplitIterator::INIT_STATE, self.p()));
         *v
     }
 
     #[inline]
-    pub unsafe fn end(this: *const Self) -> SplitIterator {
-        rt::local!(v = SplitIterator::construct(SplitIterator::END_STATE, this));
+    pub unsafe fn end(&self) -> SplitIterator {
+        rt::local!(v = SplitIterator::construct(SplitIterator::END_STATE, self.p()));
         *v
     }
 
     #[inline]
-    pub unsafe fn to_value<T: Copy, U: Copy>(ret: *mut vector<T, allocator<T>>, this: *const Self)
-    where
-        U: Call<T>,
-    {
-        <U as Call<T>>::call(ret, rt::zeroed::<U>(), this);
+    pub unsafe fn to_string(&self, ret: Ptr<vector<string, allocator<string>>>) {
+        rt::zeroed!(ConvertToContainerString).call(ret, self.p());
+    }
+
+    #[inline]
+    pub unsafe fn to_string_view(&self, ret: Ptr<vector<string_view, allocator<string_view>>>) {
+        rt::zeroed!(ConvertToContainerStringView).call(ret, self.p());
     }
 }
-
-pub trait Call<ValueType>: Sized {
-    unsafe fn call(ret: *mut vector<ValueType, allocator<ValueType>>, this: Self, splitter: *const Splitter);
-}
-
-rt::forward!(ConvertToContainerStringView as Call<string_view>: call(ret: *mut vector<string_view, allocator<string_view>>, this: Self, splitter: *const Splitter) = Self::call);
-rt::forward!(ConvertToContainerString as Call<string>: call(ret: *mut vector<string, allocator<string>>, this: Self, splitter: *const Splitter) = Self::call);

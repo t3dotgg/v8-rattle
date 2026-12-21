@@ -11,77 +11,67 @@ use crate::include::v8_fast_api_calls::CFunctionInfo;
 use crate::include::v8_internal::{KB, MB, ManagedTypeId, NULL_ADDRESS};
 use crate::include::v8_isolate::MemoryPressureLevel;
 use crate::include::v8_local_handle::Local;
-use crate::include::v8_maybe::{Dtor, NewWithZone, OpAssign};
+use crate::include::v8_maybe::NewWithZone;
 use crate::include::v8_platform::{PageAllocator, PageAllocatorAllocationHint, PageAllocatorPermission, PagePermissions};
 use crate::include::v8_primitive::String;
 use crate::lib::map;
 use crate::lib::algorithm::{UnwrapIterImplWasmCode, fill_n, sort_with_comp_2};
-use crate::lib::array::array;
 use crate::lib::atomic::{
-    AtomicBaseTrue, AtomicBool, AtomicPtr, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_ACQ_REL, MEMORY_ORDER_RELAXED,
+    AtomicBaseFalse, AtomicBool, AtomicPtr, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_ACQ_REL, MEMORY_ORDER_RELAXED,
     MEMORY_ORDER_RELEASE, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl, atomic,
 };
-use crate::lib::hash_table::{HashConstIteratorWasmWrapperHandle, ne_hash_const_iterator};
+use crate::lib::hash_table::ne_hash_const_iterator;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter, make_move_iterator, ne_wrap_iter, reverse_iterator};
-use crate::lib::map::{
-    MapConstIteratorWasmCodeUniquePtr, MapIteratorWasmCodeUniquePtr, MapU32U32, MapUsizePairUsize,
-    MapWasmCodeUniquePtr, __map_const_iterator, ne,
-};
+use crate::lib::iterator::{__wrap_iter, begin, end, eq_wrap_iter, make_move_iterator, ne_ptr___wrap_iter};
+use crate::lib::map::{MapConstIteratorWasmCodeUniquePtr, MapU32U32, MapUsizePairUsize, MapWasmCodeUniquePtr, ne};
 use crate::lib::memory::{
-    UniquePtrArrayU32, UniquePtrArray_2, allocator, default_delete, eq_unique_ptr, make_shared_with_arg, make_unique_4,
-    make_unique_with_n, make_unique_with_n_2, shared_ptr, unique_ptr,
+    DefaultDeleteArray, UniquePtrArray, UniquePtrArrayU32, allocator, default_delete, destroy, eq_unique_ptr,
+    make_shared_with_arg, make_unique_with_n, make_unique_with_n_2, shared_ptr, unique_ptr,
 };
-use crate::lib::optional::optional;
+use crate::lib::optional::optional_3;
 use crate::lib::ostream::{ostream, print_str};
 use crate::lib::set::SetAddressRegion;
 use crate::lib::span::span;
 use crate::lib::string::string;
 use crate::lib::tree::{
-    TreeNodeU32U32, TreeNodeUsizePairUsize, __tree_const_iterator, __tree_node, eq_tree_const_iterator,
-    ne_tree_const_iterator,
+    TreeNodeU32U32, TreeNodeUsizePairUsize, __tree_node, eq_tree_const_iterator, ne_tree_const_iterator,
 };
 use crate::lib::tuple::{
-    TupleI8ArrayI8, TupleI8ArrayI8Usize_4, TupleI8ArrayI8Usize_5, TupleI8ArrayI8Usize_6, TupleI8ArrayI8Usize_7,
-    TupleI8ArrayI8Usize_8, TupleI8ArrayU32_2, TupleI8ArrayUsizeFormattedStringPartI8Array_2,
-    TupleI8ArrayUsizeFormattedStringPartI8Array_3, TupleI8ArrayUsizeFormattedStringPartI8Array_4,
-    TupleI8ArrayUsizeFormattedStringPartI8Array_5, TupleI8ArrayUsizeFormattedStringPartI8FormattedStringPart_2,
+    TupleI8ArrayI8Usize_4, TupleI8ArrayI8Usize_5, TupleI8ArrayI8Usize_6, TupleI8ArrayI8Usize_7, TupleI8ArrayI8Usize_8,
+    TupleI8ArrayU32_2, TupleI8ArrayUsizeFormattedStringPartI8Array_2, TupleI8ArrayUsizeFormattedStringPartI8Array_3,
+    TupleI8ArrayUsizeFormattedStringPartI8Array_4, TupleI8ArrayUsizeFormattedStringPartI8Array_5,
+    TupleI8ArrayUsizeFormattedStringPartI8FormattedStringPart_2,
     TupleI8ArrayUsizeFormattedStringPartI8FormattedStringPart_3,
-    TupleI8ArrayUsizeFormattedStringPartI8FormattedStringPart_4, TupleI8ArrayUsize_21, TupleI8ArrayUsize_22,
-    TupleI8ArrayUsize_23, TupleI8ArrayUsize_24, TupleI8ArrayUsize_25, TupleI8ArrayUsize_26, get_mut_0, get_mut_1,
+    TupleI8ArrayUsizeFormattedStringPartI8FormattedStringPart_4, TupleI8ArrayUsize_16, TupleI8ArrayUsize_17,
+    TupleI8ArrayUsize_18, TupleI8ArrayUsize_19, TupleI8ArrayUsize_20, TupleI8ArrayUsize_21, get_mut_0, get_mut_1,
     get_mut_2_2, tuple, tuple_0,
 };
 use crate::lib::unordered_map::UnorderedMapWasmCode;
 use crate::lib::unordered_set::UnorderedSetWasmWrapperHandle;
-use crate::lib::utility::{PairUsizeConstWasmCode, PairWasmCodeVector, make_pair, pair};
-use crate::lib::vector::{VectorU32PairWellKnownImport, VectorWasmCode, vector};
+use crate::lib::utility::{PairUsizeConstWasmCode, PairWasmCodeVector, __integer_sequence_2, make_pair, pair};
+use crate::lib::vector::{VectorWasmCode, vector};
 use crate::opaque::ValueTypeWasmCode;
 use crate::src::base::macros;
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::bit_field::{BIT_FIELD_SHIFT_3, BIT_FIELD_SHIFT_7, BitField};
-use crate::src::base::functional::function_ref::FunctionRef;
-use crate::src::base::iterator::reversed;
-use crate::src::base::logging::{
-    check, check_le_2, cmp_eq_impl_12, cmp_eq_impl_i32_usize, fatal, fatal_no_security_impact, v8_fatal,
-};
+use crate::src::base::iterator::reversed_vector;
+use crate::src::base::logging::{check, check_eq_2, check_le, fatal, fatal_no_security_impact, v8_fatal};
 use crate::src::base::macros::{round_down_usize, round_up_i32, round_up_usize};
+use crate::src::base::platform::memory::free;
 use crate::src::base::platform::memory_protection_key::MemoryProtectionKey;
 use crate::src::base::platform::mutex::{Mutex, MutexGuard, RecursiveMutex, RecursiveMutexGuard};
 use crate::src::base::small_vector::SmallVector;
-use crate::src::base::string_format::{FormattedString, FormattedStringPartI8};
+use crate::src::base::string_format::FormattedString;
 use crate::src::base::strings::snprintf;
 use crate::src::base::strong_alias::eq;
 use crate::src::base::thread_id::ThreadId;
 use crate::src::base::unique_array::UniqueArray;
-use crate::src::base::vector::{ConstVector, Vector, vector_of, vector_of_wasm_code_ref, vector_of_with_size};
+use crate::src::base::vector::{Vector, vector_of, vector_of_with_size};
 use crate::src::builtins::builtins::{Builtin, Builtins};
 use crate::src::codegen::code_desc::CodeDesc;
 use crate::src::codegen::flush_instruction_cache::flush_instruction_cache_void;
-use crate::src::codegen::reloc_info::{
-    ICacheFlushMode, RelocInfo, RelocInfoMode, RelocIteratorBase, WritableRelocInfo, WritableRelocIterator,
-};
+use crate::src::codegen::reloc_info::{ICacheFlushMode, RelocInfo, RelocInfoMode, WritableRelocIterator};
 use crate::src::codegen::safepoint_table::{SafepointEntry, SafepointTable};
-use crate::src::codegen::safepoint_table_base::SafepointEntryBase;
 use crate::src::codegen::signature::MachineSignature;
 use crate::src::codegen::source_position::SourcePosition;
 use crate::src::codegen::source_position_table::{FunctionEntryFilter, IterationFilter, SourcePositionTableIterator};
@@ -94,70 +84,65 @@ use crate::src::common::globals::{
     NO_SOURCE_POSITION, SYSTEM_POINTER_SIZE, SaveFPRegsMode, WasmCodePointer,
 };
 use crate::src::copies::base::address_region::address_region_of;
+use crate::src::copies::base::logging::{cmp_eq_impl_lhs_address_region, cmp_eq_impl_lhs_thread_id};
 use crate::src::copies::base::macros::round_up;
 use crate::src::copies::base::small_vector::INLINE_SIZE_1;
-use crate::src::copies::lib::algorithm::binary_search_trapping_instruction_data;
+use crate::src::copies::lib::algorithm::binary_search;
 use crate::src::copies::lib::memory::{
-    SharedPtrSharedPtrDefaultDeleteArray, atomic_load, atomic_store, make_unique_names_provider,
-    make_unique_wasm_module_source_map,
+    SharedPtrSharedPtrDefaultDeleteArray, atomic_load, atomic_store, make_unique_debug_info,
+    make_unique_names_provider, make_unique_wasm_module_source_map,
 };
-use crate::src::copies::lib::ostream::endl;
+use crate::src::copies::lib::ostream::endl_plain;
 use crate::src::debug::debug_interface::{DisassemblyCollector, disassemble};
 use crate::src::execution::frame_constants::WasmFrameConstants;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::handles::handles::{DirectHandle, HandleScope};
-use crate::src::heap::heap::Heap;
-use crate::src::heap::heap_allocator::HeapAllocator;
 use crate::src::init::v8::V8;
-use crate::src::logging::code_events::{CodeTag, Logger};
+use crate::src::logging::code_events::CodeTag;
 use crate::src::logging::counters::{Counters, DelayedCounterUpdates, Histogram};
-use crate::src::logging::log::V8FileLogger;
-use crate::src::objects::backing_store::Call;
 use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::is_string;
 use crate::src::objects::objects::Object;
 use crate::src::objects::script::Script;
 use crate::src::objects::tagged::Tagged;
-use crate::src::snapshot::embedded::embedded_data::EmbeddedData;
-use crate::src::tasks::operations_barrier::{OperationsBarrier, OperationsBarrierToken};
+use crate::src::snapshot::embedded::embedded_data::{EmbeddedData, OffHeapInstructionStream};
+use crate::src::tasks::operations_barrier::OperationsBarrierToken;
 use crate::src::trap_handler::handler_outside::{register_handler_data, release_handler_data};
 use crate::src::trap_handler::trap_handler::TrappingInstructionData;
 use crate::src::utils::allocation;
-use crate::src::utils::allocation::{VirtualMemory, get_platform_page_allocator, set_permissions};
+use crate::src::utils::allocation::{VirtualMemory, alloc_zero_filled, get_platform_page_allocator, set_permissions};
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::utils::utils::{compute_address_hash, printf};
 use crate::src::wasm::canonical_types::get_type_canonicalizer;
 use crate::src::wasm::compilation_environment::{CompilationState, WireBytesStorage};
 use crate::src::wasm::function_compiler::{AssumptionsJournal, WasmCompilationResult, WasmCompilationResultKind};
 use crate::src::wasm::jump_table_assembler::JumpTableAssembler;
+use crate::src::wasm::module_compiler::initial_tiering_budget;
 use crate::src::wasm::names_provider::NamesProvider;
 use crate::src::wasm::pgo::dump_profile_to_file;
 use crate::src::wasm::std_object_sizes::{content_size, content_size_map, content_size_unordered_set};
 use crate::src::wasm::wasm_builtin_list::BuiltinLookup;
 use crate::src::wasm::wasm_code_coverage::WasmModuleCoverageData;
-use crate::src::wasm::wasm_code_pointer_table::{WasmCodePointerTable, get_process_wide_wasm_code_pointer_table};
+use crate::src::wasm::wasm_code_pointer_table::get_process_wide_wasm_code_pointer_table;
 use crate::src::wasm::wasm_constants::ANONYMOUS_FUNC_INDEX;
-use crate::src::wasm::wasm_debug::{DebugInfo, DebugSideTable};
+use crate::src::wasm::wasm_debug::DebugInfo;
 use crate::src::wasm::wasm_engine::{
-    WasmEngine, get_wasm_code_manager, get_wasm_engine, get_wasm_import_wrapper_cache,
-    get_wasm_stack_entry_wrapper_cache,
+    get_wasm_code_manager, get_wasm_engine, get_wasm_import_wrapper_cache, get_wasm_stack_entry_wrapper_cache,
 };
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmDetectedFeatures, WasmEnabledFeatures};
-use crate::src::wasm::wasm_import_wrapper_cache::ImportWrapperCacheKey;
 use crate::src::wasm::wasm_limits::V8_MAX_WASM_FUNCTION_PARAMS;
 use crate::src::wasm::wasm_module::{
-    LazilyGeneratedNames, ModuleWireBytes, WasmDebugSymbolsType, WasmModule, WireBytesRef, declared_function_index,
-    jump_table_offset,
+    ModuleWireBytes, WasmDebugSymbolsType, WasmModule, WireBytesRef, declared_function_index, jump_table_offset,
 };
 use crate::src::wasm::wasm_module_sourcemap::WasmModuleSourceMap;
-use crate::src::wasm::wasm_stack_wrapper_cache::{StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash};
 use crate::src::wasm::wasm_tier::{DebugState, ExecutionTier, ForDebugging};
-use crate::src::wasm::wasm_wrapper_cache::{WasmWrapperCache, WasmWrapperHandle};
+use crate::src::wasm::wasm_wrapper_cache::WasmWrapperHandle;
 use crate::src::wasm::well_known_imports::{WellKnownImport, WellKnownImportsList};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapPolicy, FlatHashMapU32WasmCodePointer};
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::raw_hash_set_2;
-use rt::offset_of;
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
+use rt::{Place as _, Ptr, Text as _, offset_of};
 use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::base::address_region::StartAddressLess;
@@ -171,8 +156,8 @@ use crate::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FastApiData {
-    pub target: atomic<usize, AtomicBaseTrue<usize>>,
-    pub signature: AtomicPtr<*const MachineSignature>,
+    pub target: atomic<usize, __atomic_base<usize>>,
+    pub signature: AtomicPtr<Ptr<MachineSignature>>,
 }
 
 impl FastApiData {
@@ -191,32 +176,28 @@ pub struct DisjointAllocationPool {
 
 impl DisjointAllocationPool {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { SetAddressRegion::destroy(&raw mut (*this).regions); }
+    pub unsafe fn destroy(&self) { self.regions.destroy(); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) { SetAddressRegion::construct(&raw mut (*this).regions); }
+    pub unsafe fn construct(&self) { self.regions.construct(); }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn construct_with_region(this: *mut Self, region: AddressRegion) {
-        SetAddressRegion::construct_with_il_2(
-            &raw mut (*this).regions,
-            initializer_list::of(&[region]),
-            rt::zeroed!(StartAddressLess),
-        );
+    pub unsafe fn construct_with_region(&self, region: AddressRegion) {
+        self.regions.construct_with_il(initializer_list::of(&[region]), rt::zeroed!(StartAddressLess));
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn is_empty(this: *const Self) -> bool { SetAddressRegion::empty(&raw const (*this).regions) }
+    pub unsafe fn is_empty(&self) -> bool { self.regions.empty() }
 
     #[inline]
-    pub unsafe fn regions(this: *const Self) -> *const SetAddressRegion { &raw const (*this).regions }
+    pub unsafe fn regions(&self) -> Ptr<SetAddressRegion> { self.regions.p() }
 }
 
 impl rt::Destroy for DisjointAllocationPool {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DisjointAllocationPool) { DisjointAllocationPool::destroy(this) }
+    unsafe fn destroy(this: *mut DisjointAllocationPool) { DisjointAllocationPool::destroy(&*this) }
 }
 
 pub const INVALID_WASM_CODE_POINTER: WasmCodePointer = WasmCodePointer { value: u32::MAX };
@@ -224,8 +205,8 @@ pub const INVALID_WASM_CODE_POINTER: WasmCodePointer = WasmCodePointer { value: 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmCode {
-    pub native_module: *mut NativeModule,
-    pub instructions: *mut u8,
+    pub native_module: Ptr<NativeModule>,
+    pub instructions: Ptr<u8>,
     pub signature_hash: usize,
     /// {meta_data} contains several byte vectors concatenated into one:
     ///  - trapping instructions data of size {trapping_instructions_size}
@@ -233,7 +214,7 @@ pub struct WasmCode {
     ///  - source positions of size {source_positions_size}
     ///  - deopt data of size {deopt_data_size}
     /// Note that the trapping instructions come first to ensure alignment.
-    pub meta_data: UniquePtrArray_2<[u8; 0], *const u8>,
+    pub meta_data: UniquePtrArray<DefaultDeleteArray<[u8; 0]>, u8>,
     pub instructions_size: u32,
     pub reloc_info_size: u32,
     pub source_positions_size: u32,
@@ -260,7 +241,7 @@ pub struct WasmCode {
     pub effect_handlers_size: u32,
     /// Bit field, see below.
     pub flags: u8,
-    pub ref_count_bitfield: atomic<u32, AtomicBaseTrue<u32>>,
+    pub ref_count_bitfield: atomic<u32, __atomic_base<u32>>,
 }
 
 #[repr(u32)]
@@ -294,151 +275,144 @@ impl WasmCode {
     }
 
     #[inline]
-    pub unsafe fn instructions(this: *const Self) -> Vector<u8> {
-        vector_of_with_size((*this).instructions, (*this).instructions_size as usize)
+    pub unsafe fn instructions(&self) -> Vector<u8> {
+        vector_of_with_size(self.instructions, self.instructions_size as usize)
     }
 
     #[inline]
-    pub unsafe fn instruction_start(this: *const Self) -> usize { (*this).instructions as usize }
+    pub unsafe fn instruction_start(&self) -> usize { self.instructions.raw() as usize }
 
     #[inline]
-    pub unsafe fn instructions_size(this: *const Self) -> usize { (*this).instructions_size as usize }
+    pub unsafe fn instructions_size(&self) -> usize { self.instructions_size as usize }
 
     #[inline]
-    pub unsafe fn reloc_info(this: *const Self) -> ConstVector<u8> {
-        ConstVector::with_data(Self::trapping_instructions_data(this).end(), (*this).reloc_info_size as usize)
+    pub unsafe fn reloc_info(&self) -> Vector<u8> {
+        Vector::with_data(self.trapping_instructions_data().end(), self.reloc_info_size as usize)
     }
 
     #[inline]
-    pub unsafe fn source_positions(this: *const Self) -> ConstVector<u8> {
-        ConstVector::with_data(Self::reloc_info(this).end(), (*this).source_positions_size as usize)
+    pub unsafe fn source_positions(&self) -> Vector<u8> {
+        Vector::with_data(self.reloc_info().end(), self.source_positions_size as usize)
     }
 
     #[inline]
-    pub unsafe fn inlining_positions(this: *const Self) -> ConstVector<u8> {
-        ConstVector::with_data(Self::source_positions(this).end(), (*this).inlining_positions_size as usize)
+    pub unsafe fn inlining_positions(&self) -> Vector<u8> {
+        Vector::with_data(self.source_positions().end(), self.inlining_positions_size as usize)
     }
 
     #[inline]
-    pub unsafe fn deopt_data(this: *const Self) -> ConstVector<u8> {
-        ConstVector::with_data(Self::inlining_positions(this).end(), (*this).deopt_data_size as usize)
+    pub unsafe fn deopt_data(&self) -> Vector<u8> {
+        Vector::with_data(self.inlining_positions().end(), self.deopt_data_size as usize)
     }
 
     #[inline]
-    pub unsafe fn index(this: *const Self) -> i32 { (*this).index }
+    pub unsafe fn index(&self) -> i32 { self.index }
 
     /// Anonymous functions are functions that don't carry an index.
     #[inline]
-    pub unsafe fn is_anonymous(this: *const Self) -> bool { (*this).index == ANONYMOUS_FUNC_INDEX }
+    pub unsafe fn is_anonymous(&self) -> bool { self.index == ANONYMOUS_FUNC_INDEX }
 
     #[inline]
-    pub unsafe fn kind(this: *const Self) -> WasmCodeKind { BitField::<WasmCodeKind, 0, 3, u8>::decode((*this).flags) }
+    pub unsafe fn kind(&self) -> WasmCodeKind { BitField::<WasmCodeKind, 0, 3, u8>::decode(self.flags) }
 
     #[inline]
-    pub unsafe fn native_module(this: *const Self) -> *mut NativeModule { (*this).native_module }
+    pub unsafe fn native_module(&self) -> Ptr<NativeModule> { self.native_module }
 
     #[inline]
-    pub unsafe fn tier(this: *const Self) -> ExecutionTier {
+    pub unsafe fn tier(&self) -> ExecutionTier {
         BitField::<ExecutionTier, 3, 2, u8>::decode::<
             { BitField::<ExecutionTier, 3, 2, u8>::MASK_EXECUTION_TIER },
             { BIT_FIELD_SHIFT_3 },
-        >((*this).flags)
+        >(self.flags)
     }
 
     #[inline]
-    pub unsafe fn constant_pool_offset(this: *const Self) -> i32 { (*this).constant_pool_offset }
+    pub unsafe fn constant_pool_offset(&self) -> i32 { self.constant_pool_offset }
 
     #[inline]
-    pub unsafe fn safepoint_table_offset(this: *const Self) -> i32 { (*this).safepoint_table_offset }
+    pub unsafe fn safepoint_table_offset(&self) -> i32 { self.safepoint_table_offset }
 
     #[inline]
-    pub unsafe fn handler_table_offset(this: *const Self) -> i32 { (*this).handler_table_offset }
+    pub unsafe fn handler_table_offset(&self) -> i32 { self.handler_table_offset }
 
     #[inline]
-    pub unsafe fn code_comments_offset(this: *const Self) -> i32 { (*this).code_comments_offset }
+    pub unsafe fn code_comments_offset(&self) -> i32 { self.code_comments_offset }
 
     #[inline]
-    pub unsafe fn jump_table_info_offset(this: *const Self) -> i32 { (*this).jump_table_info_offset }
+    pub unsafe fn jump_table_info_offset(&self) -> i32 { self.jump_table_info_offset }
 
     #[inline]
-    pub unsafe fn unpadded_binary_size(this: *const Self) -> i32 { (*this).unpadded_binary_size }
+    pub unsafe fn unpadded_binary_size(&self) -> i32 { self.unpadded_binary_size }
 
     #[inline]
-    pub unsafe fn stack_slots(this: *const Self) -> i32 { (*this).stack_slots }
+    pub unsafe fn stack_slots(&self) -> i32 { self.stack_slots }
 
     #[inline]
-    pub unsafe fn ool_spills(this: *const Self) -> i32 { (*this).ool_spills }
+    pub unsafe fn ool_spills(&self) -> i32 { self.ool_spills }
 
     #[inline]
-    pub unsafe fn signature_hash(this: *const Self) -> usize { (*this).signature_hash }
+    pub unsafe fn signature_hash(&self) -> usize { self.signature_hash }
 
     #[inline]
-    pub unsafe fn first_tagged_parameter_slot(this: *const Self) -> u16 {
-        ((*this).tagged_parameter_slots >> 16) as u16
-    }
+    pub unsafe fn first_tagged_parameter_slot(&self) -> u16 { (self.tagged_parameter_slots >> 16) as u16 }
 
     #[inline]
-    pub unsafe fn num_tagged_parameter_slots(this: *const Self) -> u16 {
-        ((*this).tagged_parameter_slots & 0xFFFF) as u16
-    }
+    pub unsafe fn num_tagged_parameter_slots(&self) -> u16 { (self.tagged_parameter_slots & 0xFFFF) as u16 }
 
     #[inline]
-    pub unsafe fn raw_tagged_parameter_slots_for_serialization(this: *const Self) -> u32 {
-        (*this).tagged_parameter_slots
-    }
+    pub unsafe fn raw_tagged_parameter_slots_for_serialization(&self) -> u32 { self.tagged_parameter_slots }
 
     #[inline]
-    pub unsafe fn is_liftoff(this: *const Self) -> bool { matches!(Self::tier(this), ExecutionTier::Liftoff) }
+    pub unsafe fn is_liftoff(&self) -> bool { matches!(self.tier(), ExecutionTier::Liftoff) }
 
     #[inline]
-    pub unsafe fn is_turbofan(this: *const Self) -> bool { matches!(Self::tier(this), ExecutionTier::Turbofan) }
+    pub unsafe fn is_turbofan(&self) -> bool { matches!(self.tier(), ExecutionTier::Turbofan) }
 
     #[inline]
-    pub unsafe fn contains(this: *const Self, pc: usize) -> bool {
-        (*this).instructions as usize <= pc
-            && pc < (*this).instructions.offset((*this).instructions_size as isize) as usize
+    pub unsafe fn contains(&self, pc: usize) -> bool {
+        self.instructions.raw() as usize <= pc
+            && pc < self.instructions.offset(self.instructions_size as isize).raw() as usize
     }
 
     /// Only Liftoff code that was generated for debugging can be inspected
     /// (otherwise debug side table positions would not match up).
     #[inline]
-    pub unsafe fn is_inspectable(this: *const Self) -> bool {
-        Self::is_liftoff(this) && !matches!(Self::for_debugging(this), ForDebugging::NotForDebugging)
+    pub unsafe fn is_inspectable(&self) -> bool {
+        self.is_liftoff() && !matches!(self.for_debugging(), ForDebugging::NotForDebugging)
     }
 
     #[inline]
-    pub unsafe fn trapping_instructions_data(this: *const Self) -> ConstVector<u8> {
-        ConstVector::with_data((*this).meta_data.get(), (*this).trapping_instructions_size as usize)
+    pub unsafe fn trapping_instructions_data(&self) -> Vector<u8> {
+        Vector::with_data(self.meta_data.get(), self.trapping_instructions_size as usize)
     }
 
     #[inline]
-    pub unsafe fn trapping_instructions(this: *const Self) -> ConstVector<TrappingInstructionData> {
-        ConstVector::cast_const(Self::trapping_instructions_data(this))
+    pub unsafe fn trapping_instructions(&self) -> Vector<TrappingInstructionData> {
+        Vector::cast_const(self.trapping_instructions_data())
     }
 
     #[inline]
-    pub unsafe fn effect_handlers(this: *const Self) -> ConstVector<u8> {
-        ConstVector::with_data(Self::deopt_data(this).end(), (*this).effect_handlers_size as usize)
+    pub unsafe fn effect_handlers(&self) -> Vector<u8> {
+        Vector::with_data(self.deopt_data().end(), self.effect_handlers_size as usize)
     }
 
     #[inline]
-    pub unsafe fn inc_ref(this: *mut Self) {
-        AtomicBaseTrue::fetch_add(&raw mut (*this).ref_count_bitfield.base, 1, MEMORY_ORDER_ACQ_REL);
+    pub unsafe fn inc_ref(&self) {
+        self.ref_count_bitfield.fetch_add(1, MEMORY_ORDER_ACQ_REL);
         // DCHECK_LE(1, refcount(old_field));
         // DCHECK_GT(MAX_INT, refcount(old_field));
     }
 
     /// Returns true if the refcount was incremented, false if {this->is_dying()}.
     #[inline]
-    pub unsafe fn inc_ref_if_not_dying(this: *mut Self) -> bool {
-        let mut old_field = __atomic_base::load(&raw const (*this).ref_count_bitfield.base.base, MEMORY_ORDER_ACQUIRE);
+    pub unsafe fn inc_ref_if_not_dying(&self) -> bool {
+        let mut old_field = self.ref_count_bitfield.load(MEMORY_ORDER_ACQUIRE);
         loop {
             if Self::is_dying_with_bit_field_value(old_field) {
                 return false;
             }
-            if __atomic_base::compare_exchange_weak(
-                &raw mut (*this).ref_count_bitfield.base.base,
-                &raw mut old_field,
+            if self.ref_count_bitfield.compare_exchange_weak(
+                old_field.p(),
                 old_field.wrapping_add(1),
                 MEMORY_ORDER_ACQ_REL,
             ) {
@@ -450,8 +424,8 @@ impl WasmCode {
     /// Decrement the ref count. Returns whether this code becomes dead and needs
     /// to be freed.
     #[inline]
-    pub unsafe fn dec_ref(this: *mut Self) -> bool {
-        let mut old_field = __atomic_base::load(&raw const (*this).ref_count_bitfield.base.base, MEMORY_ORDER_ACQUIRE);
+    pub unsafe fn dec_ref(&self) -> bool {
+        let mut old_field = self.ref_count_bitfield.load(MEMORY_ORDER_ACQUIRE);
         loop {
             rt::dcheck!(1 <= Self::refcount(old_field));
             if Self::refcount(old_field) == 1 {
@@ -459,26 +433,24 @@ impl WasmCode {
                     // The code was already on the path to deletion, only temporary
                     // C++ references to it are left. Decrement the refcount, and
                     // return true if it drops to zero.
-                    return Self::dec_ref_on_dead_code(this);
+                    return self.dec_ref_on_dead_code();
                 }
                 // Otherwise, the code enters the path to destruction now.
-                if __atomic_base::compare_exchange_weak(
-                    &raw mut (*this).ref_count_bitfield.base.base,
-                    &raw mut old_field,
+                if self.ref_count_bitfield.compare_exchange_weak(
+                    old_field.p(),
                     old_field | Self::IS_DYING_MASK,
                     MEMORY_ORDER_ACQ_REL,
                 ) {
                     // No other thread got in the way. Commit to the decision.
-                    Self::dec_ref_on_potentially_dead_code(this);
+                    self.dec_ref_on_potentially_dead_code();
                     return false;
                 }
                 // Another thread interfered. Re-evaluate what to do.
                 continue;
             }
             rt::dcheck!(1 < Self::refcount(old_field));
-            if __atomic_base::compare_exchange_weak(
-                &raw mut (*this).ref_count_bitfield.base.base,
-                &raw mut old_field,
+            if self.ref_count_bitfield.compare_exchange_weak(
+                old_field.p(),
                 old_field.wrapping_sub(1),
                 MEMORY_ORDER_ACQ_REL,
             ) {
@@ -490,8 +462,8 @@ impl WasmCode {
     /// Decrement the ref count on code that is known to be in use (i.e. the ref
     /// count cannot drop to zero here).
     #[inline]
-    pub unsafe fn dec_ref_on_live_code(this: *mut Self) {
-        AtomicBaseTrue::fetch_sub(&raw mut (*this).ref_count_bitfield.base, 1, MEMORY_ORDER_ACQ_REL);
+    pub unsafe fn dec_ref_on_live_code(&self) {
+        self.ref_count_bitfield.fetch_sub(1, MEMORY_ORDER_ACQ_REL);
         // DCHECK_LE(2, refcount(old_bitfield_value));
     }
 
@@ -499,9 +471,8 @@ impl WasmCode {
     /// might still be C++ references. Returns whether this drops the last
     /// reference and the code needs to be freed.
     #[inline]
-    pub unsafe fn dec_ref_on_dead_code(this: *mut Self) -> bool {
-        let old_bitfield_value =
-            AtomicBaseTrue::fetch_sub(&raw mut (*this).ref_count_bitfield.base, 1, MEMORY_ORDER_ACQ_REL);
+    pub unsafe fn dec_ref_on_dead_code(&self) -> bool {
+        let old_bitfield_value = self.ref_count_bitfield.fetch_sub(1, MEMORY_ORDER_ACQ_REL);
         Self::refcount(old_bitfield_value) == 1
     }
 
@@ -509,16 +480,11 @@ impl WasmCode {
     /// {ForDebugging}, but {tier()} is not {kLiftoff}, then Liftoff compilation
     /// bailed out.
     #[inline]
-    pub unsafe fn for_debugging(this: *const Self) -> ForDebugging {
-        BitField::<ForDebugging, 5, 2, u8>::decode((*this).flags)
-    }
+    pub unsafe fn for_debugging(&self) -> ForDebugging { BitField::<ForDebugging, 5, 2, u8>::decode(self.flags) }
 
     #[inline]
-    pub unsafe fn is_dying(this: *const Self) -> bool {
-        Self::is_dying_with_bit_field_value(__atomic_base::load(
-            &raw const (*this).ref_count_bitfield.base.base,
-            MEMORY_ORDER_ACQUIRE,
-        ))
+    pub unsafe fn is_dying(&self) -> bool {
+        Self::is_dying_with_bit_field_value(self.ref_count_bitfield.load(MEMORY_ORDER_ACQUIRE))
     }
 
     #[inline]
@@ -533,14 +499,14 @@ impl WasmCode {
     /// stack frame.
     /// TODO(jkummerow): This can be dropped when we ship Wasm inlining.
     #[inline]
-    pub unsafe fn frame_has_feedback_slot(this: *const Self) -> bool {
-        BitField::<bool, 7, 1, u8>::decode::<{ BitField::<bool, 7, 1, u8>::MASK_BOOL }>((*this).flags)
+    pub unsafe fn frame_has_feedback_slot(&self) -> bool {
+        BitField::<bool, 7, 1, u8>::decode::<{ BitField::<bool, 7, 1, u8>::MASK_BOOL }>(self.flags)
     }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        native_module: *mut NativeModule,
+        &self,
+        native_module: Ptr<NativeModule>,
         index: i32,
         instructions: Vector<u8>,
         stack_slots: i32,
@@ -552,55 +518,52 @@ impl WasmCode {
         code_comments_offset: i32,
         jump_table_info_offset: i32,
         unpadded_binary_size: i32,
-        trapping_instructions_data: ConstVector<u8>,
-        reloc_info: ConstVector<u8>,
-        source_position_table: ConstVector<u8>,
-        inlining_positions: ConstVector<u8>,
-        deopt_data: ConstVector<u8>,
+        trapping_instructions_data: Vector<u8>,
+        reloc_info: Vector<u8>,
+        source_position_table: Vector<u8>,
+        inlining_positions: Vector<u8>,
+        deopt_data: Vector<u8>,
         kind: WasmCodeKind,
         tier: ExecutionTier,
         for_debugging: ForDebugging,
         signature_hash: usize,
-        effect_handlers: ConstVector<u8>,
+        effect_handlers: Vector<u8>,
         frame_has_feedback_slot: bool,
     ) {
-        (*this).native_module = native_module;
-        (*this).instructions = instructions.begin();
-        (*this).signature_hash = signature_hash;
-        (*this).meta_data = Self::concatenate_bytes(
-            this,
-            initializer_list::of(&[
-                trapping_instructions_data,
-                reloc_info,
-                source_position_table,
-                inlining_positions,
-                deopt_data,
-                effect_handlers,
-            ]),
-        );
-        (*this).instructions_size = instructions.size() as u32;
-        (*this).reloc_info_size = reloc_info.size() as u32;
-        (*this).source_positions_size = source_position_table.size() as u32;
-        (*this).inlining_positions_size = inlining_positions.size() as u32;
-        (*this).deopt_data_size = deopt_data.size() as u32;
-        (*this).trapping_instructions_size = trapping_instructions_data.size() as u32;
-        (*this).index = index;
-        (*this).constant_pool_offset = constant_pool_offset;
-        (*this).stack_slots = stack_slots;
-        (*this).ool_spills = ool_spills;
-        (*this).tagged_parameter_slots = tagged_parameter_slots;
-        (*this).safepoint_table_offset = safepoint_table_offset;
-        (*this).handler_table_offset = handler_table_offset;
-        (*this).code_comments_offset = code_comments_offset;
-        (*this).jump_table_info_offset = jump_table_info_offset;
-        (*this).unpadded_binary_size = unpadded_binary_size;
-        (*this).trap_handler_index = -1;
-        (*this).effect_handlers_size = effect_handlers.size() as u32;
-        (*this).flags = BitField::<WasmCodeKind, 0, 3, u8>::encode(kind)
+        self.m().native_module = native_module;
+        self.m().instructions = instructions.begin();
+        self.m().signature_hash = signature_hash;
+        self.m().meta_data = self.concatenate_bytes(initializer_list::of(&[
+            trapping_instructions_data,
+            reloc_info,
+            source_position_table,
+            inlining_positions,
+            deopt_data,
+            effect_handlers,
+        ]));
+        self.m().instructions_size = instructions.size() as u32;
+        self.m().reloc_info_size = reloc_info.size() as u32;
+        self.m().source_positions_size = source_position_table.size() as u32;
+        self.m().inlining_positions_size = inlining_positions.size() as u32;
+        self.m().deopt_data_size = deopt_data.size() as u32;
+        self.m().trapping_instructions_size = trapping_instructions_data.size() as u32;
+        self.m().index = index;
+        self.m().constant_pool_offset = constant_pool_offset;
+        self.m().stack_slots = stack_slots;
+        self.m().ool_spills = ool_spills;
+        self.m().tagged_parameter_slots = tagged_parameter_slots;
+        self.m().safepoint_table_offset = safepoint_table_offset;
+        self.m().handler_table_offset = handler_table_offset;
+        self.m().code_comments_offset = code_comments_offset;
+        self.m().jump_table_info_offset = jump_table_info_offset;
+        self.m().unpadded_binary_size = unpadded_binary_size;
+        self.m().trap_handler_index = -1;
+        self.m().effect_handlers_size = effect_handlers.size() as u32;
+        self.m().flags = BitField::<WasmCodeKind, 0, 3, u8>::encode(kind)
             | BitField::<ExecutionTier, 3, 2, u8>::encode::<{ BIT_FIELD_SHIFT_3 }>(tier)
             | BitField::<ForDebugging, 5, 2, u8>::encode(for_debugging)
             | BitField::<bool, 7, 1, u8>::encode::<{ BIT_FIELD_SHIFT_7 }>(frame_has_feedback_slot);
-        (*this).ref_count_bitfield = atomic::from_value(1);
+        self.m().ref_count_bitfield = atomic::<u32, __atomic_base<u32>>::from_value(1);
         rt::dcheck!(safepoint_table_offset <= unpadded_binary_size);
         rt::dcheck!(handler_table_offset <= unpadded_binary_size);
         rt::dcheck!(code_comments_offset <= unpadded_binary_size);
@@ -612,19 +575,19 @@ impl WasmCode {
     /// handler within this process, will have a {trap_handler_index} associated
     /// with them.
     #[inline]
-    pub unsafe fn trap_handler_index(this: *const Self) -> i32 {
-        check!(Self::has_trap_handler_index(this), c"has_trap_handler_index()");
-        (*this).trap_handler_index
+    pub unsafe fn trap_handler_index(&self) -> i32 {
+        check!(self.has_trap_handler_index(), c"has_trap_handler_index()");
+        self.trap_handler_index
     }
 
     #[inline]
-    pub unsafe fn set_trap_handler_index(this: *mut Self, value: i32) {
-        check!(!Self::has_trap_handler_index(this), c"!has_trap_handler_index()");
-        (*this).trap_handler_index = value;
+    pub unsafe fn set_trap_handler_index(&self, value: i32) {
+        check!(!self.has_trap_handler_index(), c"!has_trap_handler_index()");
+        self.m().trap_handler_index = value;
     }
 
     #[inline]
-    pub unsafe fn has_trap_handler_index(this: *const Self) -> bool { (*this).trap_handler_index >= 0 }
+    pub unsafe fn has_trap_handler_index(&self) -> bool { self.trap_handler_index >= 0 }
 
     /// WasmCode is ref counted. Counters are held by:
     ///   1) The jump table / code table.
@@ -654,40 +617,36 @@ pub struct UnpublishedWasmCode {
 
 impl UnpublishedWasmCode {
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            code: unique_ptr::new_move(&raw mut (*other).code),
-            assumptions: unique_ptr::new_move(&raw mut (*other).assumptions),
-            for_deopt: (*other).for_deopt,
+            code: unique_ptr::new_move(other.code.p()),
+            assumptions: unique_ptr::new_move(other.assumptions.p()),
+            for_deopt: other.for_deopt,
         }
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        unique_ptr::assign_move_unique_ptr(&raw mut (*this).code, &raw mut (*other).code);
-        unique_ptr::assign_move_unique_ptr(&raw mut (*this).assumptions, &raw mut (*other).assumptions);
-        (*this).for_deopt = (*other).for_deopt;
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.code.assign_move::<(), (), ()>(other.code.p());
+        self.assumptions.assign_move::<(), (), ()>(other.assumptions.p());
+        self.m().for_deopt = other.for_deopt;
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<AssumptionsJournal, default_delete<AssumptionsJournal>>::destroy_2::<()>(
-            &raw mut (*this).assumptions,
-        );
-        unique_ptr::<WasmCode, default_delete<WasmCode>>::destroy_2::<()>(&raw mut (*this).code);
+    pub unsafe fn destroy(&self) {
+        self.assumptions.destroy::<(), (), (), ()>();
+        self.code.destroy::<(), (), (), ()>();
     }
 }
 
-rt::forward!(UnpublishedWasmCode as NewWithZone<*mut UnpublishedWasmCode, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(UnpublishedWasmCode as OpAssign<*mut UnpublishedWasmCode, (), (), ()>: op_assign(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
-rt::forward!(UnpublishedWasmCode as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(UnpublishedWasmCode as NewWithZone<Ptr<UnpublishedWasmCode>, false, (), (), (), false>: new(other: Ptr<UnpublishedWasmCode>) -> Self = Self::new_move);
 
-pub static NO_ASSUMPTIONS: rt::Const<*mut AssumptionsJournal> = rt::Const::new(ptr::null_mut());
+pub static NO_ASSUMPTIONS: rt::Const<Ptr<AssumptionsJournal>> = rt::Const::new(Ptr::null());
 
 impl rt::Destroy for UnpublishedWasmCode {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UnpublishedWasmCode) { UnpublishedWasmCode::destroy(this) }
+    unsafe fn destroy(this: *mut UnpublishedWasmCode) { UnpublishedWasmCode::destroy(&*this) }
 }
 
 /// Manages the code reservations and allocations of a single {NativeModule} or
@@ -706,36 +665,21 @@ pub struct WasmCodeAllocator {
     pub freed_code_space: DisjointAllocationPool,
     pub owned_code_space: vector<VirtualMemory, allocator<VirtualMemory>>,
     // End of fields protected by {mutex}.
-    pub committed_code_space: atomic<usize, AtomicBaseTrue<usize>>,
-    pub generated_code_size: atomic<usize, AtomicBaseTrue<usize>>,
-    pub freed_code_size: atomic<usize, AtomicBaseTrue<usize>>,
-    pub counter_updates: *mut DelayedCounterUpdates,
+    pub committed_code_space: atomic<usize, __atomic_base<usize>>,
+    pub generated_code_size: atomic<usize, __atomic_base<usize>>,
+    pub freed_code_size: atomic<usize, __atomic_base<usize>>,
+    pub counter_updates: Ptr<DelayedCounterUpdates>,
 }
 
 impl WasmCodeAllocator {
     #[inline]
-    pub unsafe fn committed_code_space(this: *const Self) -> usize {
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-            &raw const (*this).committed_code_space.base.base,
-            MEMORY_ORDER_ACQUIRE,
-        )
-    }
+    pub unsafe fn committed_code_space(&self) -> usize { self.committed_code_space.load(MEMORY_ORDER_ACQUIRE) }
 
     #[inline]
-    pub unsafe fn generated_code_size(this: *const Self) -> usize {
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-            &raw const (*this).generated_code_size.base.base,
-            MEMORY_ORDER_ACQUIRE,
-        )
-    }
+    pub unsafe fn generated_code_size(&self) -> usize { self.generated_code_size.load(MEMORY_ORDER_ACQUIRE) }
 
     #[inline]
-    pub unsafe fn freed_code_size(this: *const Self) -> usize {
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-            &raw const (*this).freed_code_size.base.base,
-            MEMORY_ORDER_ACQUIRE,
-        )
-    }
+    pub unsafe fn freed_code_size(&self) -> usize { self.freed_code_size.load(MEMORY_ORDER_ACQUIRE) }
 }
 
 #[repr(C)]
@@ -756,19 +700,19 @@ pub struct NativeModule {
     pub compile_imports: CompileTimeImports,
     /// The decoded module, stored in a shared_ptr such that background compile
     /// tasks can keep this alive.
-    pub module: shared_ptr<WasmModule, *const WasmModule>,
+    pub module: shared_ptr<WasmModule>,
     /// Wire bytes, held in a shared_ptr so they can be kept alive by the
     /// {WireBytesStorage}, held by background compile tasks.
-    pub wire_bytes: shared_ptr<UniqueArray<u8, *const u8>>,
+    pub wire_bytes: shared_ptr<UniqueArray<u8>>,
     /// The first allocated jump table. Always used by external calls (from JS).
     /// Wasm calls might use one of the other jump tables stored in
     /// {code_space_data}.
-    pub main_jump_table: *mut WasmCode,
+    pub main_jump_table: Ptr<WasmCode>,
     /// The first allocated far jump table.
-    pub main_far_jump_table: *mut WasmCode,
+    pub main_far_jump_table: Ptr<WasmCode>,
     /// Lazy compile stub table, containing entries to jump to the
     /// {WasmCompileLazy} builtin, passing the function index.
-    pub lazy_compile_table: *mut WasmCode,
+    pub lazy_compile_table: Ptr<WasmCode>,
     /// The compilation state keeps track of compilation tasks for this module.
     /// Note that its destructor blocks until all tasks are finished/aborted and
     /// hence needs to be destructed first when this native module dies.
@@ -796,11 +740,11 @@ pub struct NativeModule {
     /// compilation and tier up. The number of entries is
     /// {WasmModule::num_declared_functions}, i.e. there are no entries for
     /// imported functions.
-    pub code_table: UniquePtrArray_2<[*mut WasmCode; 0], *mut *mut WasmCode>,
+    pub code_table: UniquePtrArray<DefaultDeleteArray<[Ptr<WasmCode>; 0]>, Ptr<WasmCode>>,
     /// CodePointerTable handles for all declared functions. The entries are
     /// initialized to point to the lazy compile table and will later be updated to
     /// point to the compiled code.
-    pub code_pointer_handles: UniquePtrArray_2<[WasmCodePointer; 0], *mut WasmCodePointer>,
+    pub code_pointer_handles: UniquePtrArray<DefaultDeleteArray<[WasmCodePointer; 0]>, WasmCodePointer>,
     /// The size will usually be num_declared_functions, except that we sometimes
     /// allocate larger arrays for testing.
     pub code_pointer_handles_size: usize,
@@ -821,7 +765,7 @@ pub struct NativeModule {
     pub debug_state: DebugState,
     // End of fields protected by {allocation_mutex}.
     pub lazy_compile_frozen: bool,
-    pub liftoff_bailout_count: atomic<usize, AtomicBaseTrue<usize>>,
+    pub liftoff_bailout_count: atomic<usize, __atomic_base<usize>>,
     /// Whether the next instantiation should trigger repeated output of PGO data
     /// (if --wasm-pgo-to-file is enabled).
     pub should_pgo_data_be_written: AtomicBool,
@@ -831,7 +775,7 @@ pub struct NativeModule {
     /// you would typically call into {WasmEngine::log_code} which then checks
     /// (under a mutex) which isolate needs logging.
     pub log_code: AtomicBool,
-    pub fast_api_data: shared_ptr<[FastApiData; 0], *mut FastApiData>,
+    pub fast_api_data: shared_ptr<[FastApiData; 0], FastApiData>,
     pub coverage_data: shared_ptr<WasmModuleCoverageData>,
     /// The native module does not belong to an isolate, so we cannot immediately
     /// update counters in an isolate. Store them here instead and publish them the
@@ -878,8 +822,8 @@ pub enum JumpTableType {
 #[derive(Clone, Copy)]
 pub struct CodeSpaceData {
     pub region: AddressRegion,
-    pub jump_table: *mut WasmCode,
-    pub far_jump_table: *mut WasmCode,
+    pub jump_table: Ptr<WasmCode>,
+    pub far_jump_table: Ptr<WasmCode>,
 }
 
 impl NativeModule {
@@ -895,111 +839,96 @@ impl JumpTablesRef {
 
 impl NativeModule {
     #[inline]
-    pub unsafe fn jump_table_start(this: *const Self) -> usize {
-        if !(*this).main_jump_table.is_null() {
-            WasmCode::instruction_start((*this).main_jump_table)
-        } else {
-            NULL_ADDRESS
-        }
+    pub unsafe fn jump_table_start(&self) -> usize {
+        if !self.main_jump_table.is_null() { self.main_jump_table.instruction_start() } else { NULL_ADDRESS }
     }
 
     #[inline]
-    pub unsafe fn compilation_state(this: *const Self) -> *mut CompilationState { (*this).compilation_state.get() }
+    pub unsafe fn compilation_state(&self) -> Ptr<CompilationState> { self.compilation_state.get() }
 
     #[inline]
-    pub unsafe fn num_functions(this: *const Self) -> u32 {
-        (*(*this).module.arrow()).num_declared_functions.wrapping_add((*(*this).module.arrow()).num_imported_functions)
+    pub unsafe fn num_functions(&self) -> u32 {
+        self.module.num_declared_functions.wrapping_add(self.module.num_imported_functions)
     }
 
     #[inline]
-    pub unsafe fn num_imported_functions(this: *const Self) -> u32 { (*(*this).module.arrow()).num_imported_functions }
+    pub unsafe fn num_imported_functions(&self) -> u32 { self.module.num_imported_functions }
 
     #[inline]
-    pub unsafe fn num_declared_functions(this: *const Self) -> u32 { (*(*this).module.arrow()).num_declared_functions }
+    pub unsafe fn num_declared_functions(&self) -> u32 { self.module.num_declared_functions }
 
     #[inline]
-    pub unsafe fn set_lazy_compile_frozen(this: *mut Self, frozen: bool) { (*this).lazy_compile_frozen = frozen; }
+    pub unsafe fn set_lazy_compile_frozen(&self, frozen: bool) { self.m().lazy_compile_frozen = frozen; }
 
     #[inline]
-    pub unsafe fn wire_bytes(this: *const Self) -> ConstVector<u8> {
-        ConstVector::from_span(UniqueArray::as_span(rt::scoped(atomic_load(&raw const (*this).wire_bytes)).0.arrow()))
+    pub unsafe fn wire_bytes(&self) -> Vector<u8> {
+        Vector::from_span(rt::scoped(atomic_load(self.wire_bytes.p())).0.as_span())
     }
 
     #[inline]
-    pub unsafe fn module(this: *const Self) -> *const WasmModule { (*this).module.get() }
+    pub unsafe fn module(&self) -> Ptr<WasmModule> { self.module.get() }
 
     #[inline]
-    pub unsafe fn shared_module(this: *const Self) -> shared_ptr<WasmModule, *const WasmModule> {
-        shared_ptr::new_copy((*this).module)
-    }
+    pub unsafe fn shared_module(&self) -> shared_ptr<WasmModule> { shared_ptr::new_copy(self.module) }
 
     #[inline]
-    pub unsafe fn committed_code_space(this: *const Self) -> usize {
-        WasmCodeAllocator::committed_code_space(&raw const (*this).code_allocator)
-    }
+    pub unsafe fn committed_code_space(&self) -> usize { self.code_allocator.committed_code_space() }
 
     #[inline]
-    pub unsafe fn generated_code_size(this: *const Self) -> usize {
-        WasmCodeAllocator::generated_code_size(&raw const (*this).code_allocator)
-    }
+    pub unsafe fn generated_code_size(&self) -> usize { self.code_allocator.generated_code_size() }
 
     #[inline]
-    pub unsafe fn liftoff_bailout_count(this: *const Self) -> usize {
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-            &raw const (*this).liftoff_bailout_count.base.base,
-            MEMORY_ORDER_RELAXED,
-        )
-    }
+    pub unsafe fn liftoff_bailout_count(&self) -> usize { self.liftoff_bailout_count.load(MEMORY_ORDER_RELAXED) }
 
     /// Scheduling a repeated task to write out PGO data is only
     /// needed once per module, not per instantiation.
     #[inline]
-    pub unsafe fn should_pgo_data_be_written(this: *mut Self) -> bool {
-        __atomic_base::exchange(&raw mut (*this).should_pgo_data_be_written.base, false, MEMORY_ORDER_RELAXED)
+    pub unsafe fn should_pgo_data_be_written(&self) -> bool {
+        AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::exchange(
+            &self.should_pgo_data_be_written,
+            false,
+            MEMORY_ORDER_RELAXED,
+        )
     }
 
     #[inline]
-    pub unsafe fn has_wire_bytes(this: *const Self) -> bool {
-        rt::scoped!(shared_ptr<UniqueArray<u8, *const u8>>, wire_bytes = atomic_load(&raw const (*this).wire_bytes));
-        wire_bytes.to_bool() && !UniqueArray::empty(wire_bytes.arrow())
+    pub unsafe fn has_wire_bytes(&self) -> bool {
+        rt::scoped!(shared_ptr<UniqueArray<u8>>, wire_bytes = atomic_load(self.wire_bytes.p()));
+        wire_bytes.to_bool() && !wire_bytes.empty()
     }
 
     #[inline]
-    pub unsafe fn add_liftoff_bailout(this: *mut Self) {
-        AtomicBaseTrue::fetch_add(&raw mut (*this).liftoff_bailout_count.base, 1, MEMORY_ORDER_RELAXED);
-    }
+    pub unsafe fn add_liftoff_bailout(&self) { self.liftoff_bailout_count.fetch_add(1, MEMORY_ORDER_RELAXED); }
 
     #[inline]
-    pub unsafe fn enabled_features(this: *const Self) -> WasmEnabledFeatures { (*this).enabled_features }
+    pub unsafe fn enabled_features(&self) -> WasmEnabledFeatures { self.enabled_features }
 
     #[inline]
-    pub unsafe fn compile_imports(this: *const Self) -> *const CompileTimeImports { &raw const (*this).compile_imports }
+    pub unsafe fn compile_imports(&self) -> Ptr<CompileTimeImports> { self.compile_imports.p() }
 
     /// Check whether this modules is in debug state.
     #[inline]
-    pub unsafe fn is_in_debug_state(this: *const Self) -> DebugState {
-        let _lock = rt::scoped(RecursiveMutexGuard::new(&raw mut (*(this as *mut Self)).allocation_mutex));
-        (*this).debug_state
+    pub unsafe fn is_in_debug_state(&self) -> DebugState {
+        let _lock = rt::scoped(RecursiveMutexGuard::new(self.allocation_mutex.p()));
+        self.debug_state
     }
 
     #[inline]
-    pub unsafe fn tiering_budget_array(this: *const Self) -> *mut atomic<u32, AtomicBaseTrue<u32>> {
-        (*this).tiering_budgets.get()
+    pub unsafe fn tiering_budget_array(&self) -> Ptr<atomic<u32, __atomic_base<u32>>> { self.tiering_budgets.get() }
+
+    #[inline]
+    pub unsafe fn log_code(&self) -> bool {
+        AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::load(&self.log_code, MEMORY_ORDER_RELAXED)
     }
 
     #[inline]
-    pub unsafe fn log_code(this: *const Self) -> bool {
-        __atomic_base::load(&raw const (*this).log_code.base, MEMORY_ORDER_RELAXED)
+    pub unsafe fn enable_code_logging(&self) {
+        AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::store(&self.log_code, true, MEMORY_ORDER_RELAXED);
     }
 
     #[inline]
-    pub unsafe fn enable_code_logging(this: *mut Self) {
-        __atomic_base::store(&raw mut (*this).log_code.base, true, MEMORY_ORDER_RELAXED);
-    }
-
-    #[inline]
-    pub unsafe fn disable_code_logging(this: *mut Self) {
-        __atomic_base::store(&raw mut (*this).log_code.base, false, MEMORY_ORDER_RELAXED);
+    pub unsafe fn disable_code_logging(&self) {
+        AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::store(&self.log_code, false, MEMORY_ORDER_RELAXED);
     }
 
     /// This function tries to set the fast API call target of function import
@@ -1009,11 +938,8 @@ impl NativeModule {
     /// module gets flushed, and future calls to this import will not use fast API
     /// calls.
     #[inline]
-    pub unsafe fn try_set_fast_api_call_target(this: *mut Self, func_index: i32, target: usize) -> bool {
-        let mut old_val = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-            &raw const (*(*this).fast_api_data.index(func_index as isize)).target.base.base,
-            MEMORY_ORDER_RELAXED,
-        );
+    pub unsafe fn try_set_fast_api_call_target(&self, func_index: i32, target: usize) -> bool {
+        let mut old_val = self.fast_api_data.index(func_index as isize).target.load(MEMORY_ORDER_RELAXED);
         if old_val == target {
             return true;
         }
@@ -1025,9 +951,8 @@ impl NativeModule {
             // future.
             return false;
         }
-        if __atomic_base::compare_exchange_strong(
-            &raw mut (*(*this).fast_api_data.index(func_index as isize)).target.base.base,
-            &raw mut old_val,
+        if self.fast_api_data.index(func_index as isize).target.compare_exchange_strong(
+            old_val.p(),
             target,
             MEMORY_ORDER_RELAXED,
         ) {
@@ -1039,40 +964,33 @@ impl NativeModule {
     }
 
     #[inline]
-    pub unsafe fn fast_api_data(this: *const Self) -> *const shared_ptr<[FastApiData; 0], *mut FastApiData> {
-        &raw const (*this).fast_api_data
-    }
+    pub unsafe fn fast_api_data(&self) -> Ptr<shared_ptr<[FastApiData; 0], FastApiData>> { self.fast_api_data.p() }
 
     /// Stores the signature of the C++ call target of an imported web API
     /// function. The signature got copied from the `FunctionTemplateInfo` object
     /// of the web API function into the `signature_storage` of the `WasmModule` so
     /// that it stays alive as long as the `WasmModule` exists.
     #[inline]
-    pub unsafe fn set_fast_api_signature(this: *mut Self, func_index: i32, sig: *const MachineSignature) {
-        AtomicPtr::assign(&raw mut (*(*this).fast_api_data.index(func_index as isize)).signature, sig);
+    pub unsafe fn set_fast_api_signature(&self, func_index: i32, sig: Ptr<MachineSignature>) {
+        self.fast_api_data.index(func_index as isize).signature.assign(sig);
     }
 
     #[inline]
-    pub unsafe fn has_fast_api_signature(this: *mut Self, index: i32) -> bool {
-        !__atomic_base::to_value(&raw const (*(*this).fast_api_data.index(index as isize)).signature.base).is_null()
+    pub unsafe fn has_fast_api_signature(&self, index: i32) -> bool {
+        !self.fast_api_data.index(index as isize).signature.to_value().is_null()
     }
 
     #[inline]
-    pub unsafe fn coverage_data(this: *const Self) -> *const shared_ptr<WasmModuleCoverageData> {
-        &raw const (*this).coverage_data
-    }
+    pub unsafe fn coverage_data(&self) -> Ptr<shared_ptr<WasmModuleCoverageData>> { self.coverage_data.p() }
 
     #[inline]
-    pub unsafe fn counter_updates(this: *mut Self) -> *mut DelayedCounterUpdates { &raw mut (*this).counter_updates }
+    pub unsafe fn counter_updates(&self) -> Ptr<DelayedCounterUpdates> { self.counter_updates.p() }
 
     #[inline]
-    pub unsafe fn register_stack_entry_wrapper(this: *mut Self, mut wrapper: shared_ptr<WasmWrapperHandle>) {
-        let _wrapper = rt::guard(&raw mut wrapper);
-        let _guard = rt::scoped(MutexGuard::from_mutex(&raw mut (*this).stack_wrapper_mutex));
-        UnorderedSetWasmWrapperHandle::insert_wasm_wrapper_handle(
-            &raw mut (*this).stack_entry_wrappers,
-            &raw mut wrapper,
-        );
+    pub unsafe fn register_stack_entry_wrapper(&self, mut wrapper: shared_ptr<WasmWrapperHandle>) {
+        let _wrapper = rt::guard(wrapper.p());
+        let _guard = rt::scoped(MutexGuard::from_mutex(self.stack_wrapper_mutex.p()));
+        self.stack_entry_wrappers.insert_3(wrapper.p());
     }
 }
 
@@ -1080,12 +998,12 @@ impl NativeModule {
 #[derive(Clone, Copy)]
 pub struct WasmCodeManager {
     pub max_committed_code_space: usize,
-    pub total_committed_code_space: atomic<usize, AtomicBaseTrue<usize>>,
+    pub total_committed_code_space: atomic<usize, __atomic_base<usize>>,
     /// If the committed code space exceeds {critical_committed_code_space}, then
     /// we trigger a GC before creating the next module. This value is set to the
     /// currently committed space plus 50% of the available code space on creation
     /// and updated after each GC.
-    pub critical_committed_code_space: atomic<usize, AtomicBaseTrue<usize>>,
+    pub critical_committed_code_space: atomic<usize, __atomic_base<usize>>,
     pub native_modules_mutex: Mutex,
     //
     // Protected by {native_modules_mutex}:
@@ -1097,17 +1015,12 @@ pub struct WasmCodeManager {
     /// other with a high likelyhood. This improves the performance of cross-module
     /// calls as the branch predictor can only predict indirect call targets within
     /// a certain range around the call instruction.
-    pub next_code_space_hint: atomic<usize, AtomicBaseTrue<usize>>,
+    pub next_code_space_hint: atomic<usize, __atomic_base<usize>>,
 }
 
 impl WasmCodeManager {
     #[inline]
-    pub unsafe fn committed_code_space(this: *const Self) -> usize {
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-            &raw const (*this).total_committed_code_space.base.base,
-            MEMORY_ORDER_SEQ_CST,
-        )
-    }
+    pub unsafe fn committed_code_space(&self) -> usize { self.total_committed_code_space.load(MEMORY_ORDER_SEQ_CST) }
 }
 
 /// {WasmCodeRefScope}s form a perfect stack. New {WasmCode} pointers generated
@@ -1116,61 +1029,54 @@ impl WasmCodeManager {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmCodeRefScope {
-    pub previous_scope: *mut WasmCodeRefScope,
-    pub code_ptrs: vector<*mut WasmCode, allocator<*mut WasmCode>>,
+    pub previous_scope: Ptr<WasmCodeRefScope>,
+    pub code_ptrs: vector<Ptr<WasmCode>, allocator<Ptr<WasmCode>>>,
 }
 
 impl rt::Destroy for WasmCodeRefScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut WasmCodeRefScope) { WasmCodeRefScope::destroy(this) }
+    unsafe fn destroy(this: *mut WasmCodeRefScope) { WasmCodeRefScope::destroy(&*this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmCodeLookupCache {
+    /// Whether any entry was ever filled. flush() is also called by the threads of
+    /// other isolates, when a NativeModule dies.
+    pub was_used: AtomicBool,
     pub cache: [CacheEntry; WasmCodeLookupCache::WASM_CODE_LOOKUP_CACHE_SIZE as usize],
-}
-
-impl WasmCodeLookupCache {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        rt::destroy_array(&raw mut (*this).cache as *mut CacheEntry, rt::len(&raw const (*this).cache));
-    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CacheEntry {
-    pub pc: atomic<usize, AtomicBaseTrue<usize>>,
-    pub code: *mut WasmCode,
+    pub pc: atomic<usize, __atomic_base<usize>>,
+    pub code: Ptr<WasmCode>,
     pub safepoint_entry: SafepointEntry,
 }
 
-impl CacheEntry {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self { pc: atomic::new(), code: ptr::null_mut(), safepoint_entry: SafepointEntry::new() }
-    }
-}
-
-impl rt::Destroy for CacheEntry {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut CacheEntry) { CacheEntry::destroy(this) }
-}
-
 impl WasmCodeLookupCache {
+    /// The memory is zero-filled for cache.
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        rt::construct_array(&raw mut (*this).cache as *mut CacheEntry, rt::len(&raw const (*this).cache), |e_1| {
-            *e_1 = CacheEntry::new()
-        });
-        Self::flush(this);
+    pub unsafe fn operator_new(size: usize) -> Ptr<rt::c_void> { alloc_zero_filled(size) }
+
+    #[inline]
+    pub unsafe fn operator_delete(memory: Ptr<rt::c_void>) { free(memory); }
+
+    #[inline]
+    pub unsafe fn construct(&self) { self.m().was_used = AtomicBool::from_value(false); }
+
+    #[inline]
+    pub unsafe fn destroy(&self) {
+        if AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::load(&self.was_used, MEMORY_ORDER_RELAXED) {
+            destroy(begin(self.cache.p()), end(self.cache.p()));
+        }
     }
 }
 
 impl CacheEntry {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { SafepointEntry::destroy(&raw mut (*this).safepoint_entry); }
+    pub unsafe fn destroy(&self) { self.safepoint_entry.destroy(); }
 }
 
 impl WasmCodeLookupCache {
@@ -1187,313 +1093,267 @@ impl DisjointAllocationPool {
     /// Merge the parameter region into this object. The assumption is that the
     /// passed parameter is not intersecting this object - for example, it was
     /// obtained from a previous Allocate. Returns the merged region.
-    pub unsafe fn merge(this: *mut Self, new_region: AddressRegion) -> AddressRegion {
+    pub unsafe fn merge(&self, new_region: AddressRegion) -> AddressRegion {
         // Find the possible insertion position by identifying the first region whose
         // start address is not less than that of {new_region}. Since there cannot be
         // any overlap between regions, this also means that the start of {above} is
         // bigger or equal than the *end* of {new_region}.
-        let above = SetAddressRegion::lower_bound(&raw mut (*this).regions, &raw const new_region);
+        let above = self.regions.lower_bound(new_region.p());
         // DCHECK(above == regions.end() || above->begin() >= new_region.end());
         // Check whether to merge with {above}.
-        if ne_tree_const_iterator(above, SetAddressRegion::end_mut(&raw mut (*this).regions))
-            && new_region.end() == (*__tree_const_iterator::arrow(&raw const above)).begin()
-        {
-            let mut merged_region = AddressRegion::with_address(
-                new_region.begin(),
-                new_region.size().wrapping_add((*__tree_const_iterator::arrow(&raw const above)).size()),
-            );
+        if ne_tree_const_iterator(above, self.regions.end_mut()) && new_region.end() == above.begin() {
+            let mut merged_region =
+                AddressRegion::with_address(new_region.begin(), new_region.size().wrapping_add(above.size()));
             // DCHECK_EQ(merged_region.end(), above->end());
             // Check whether to also merge with the region below.
-            if ne_tree_const_iterator(above, SetAddressRegion::begin_mut(&raw mut (*this).regions)) {
-                let mut below = above;
-                __tree_const_iterator::dec(&raw mut below);
-                if (*__tree_const_iterator::arrow(&raw const below)).end() == new_region.begin() {
-                    merged_region = AddressRegion::with_address(
-                        (*__tree_const_iterator::arrow(&raw const below)).begin(),
-                        (*__tree_const_iterator::arrow(&raw const below)).size().wrapping_add(merged_region.size()),
-                    );
-                    SetAddressRegion::erase::<_, allocator<__tree_node<AddressRegion, AddressRegion>>>(
-                        &raw mut (*this).regions,
-                        below,
-                    );
+            if ne_tree_const_iterator(above, self.regions.begin_mut()) {
+                let below = above;
+                below.dec();
+                if below.end() == new_region.begin() {
+                    merged_region =
+                        AddressRegion::with_address(below.begin(), below.size().wrapping_add(merged_region.size()));
+                    self.regions.erase(below);
                 }
             }
-            let insert_pos = SetAddressRegion::erase::<_, allocator<__tree_node<AddressRegion, AddressRegion>>>(
-                &raw mut (*this).regions,
-                above,
-            );
-            SetAddressRegion::insert_tree_const_iterator_copy(
-                &raw mut (*this).regions,
-                insert_pos,
-                &raw const merged_region,
-            );
+            let insert_pos = self.regions.erase(above);
+            self.regions.insert_tree_const_iterator_copy(insert_pos, merged_region.p());
             return merged_region;
         }
         // No element below, and not adjavent to {above}: insert and done.
-        if eq_tree_const_iterator(above, SetAddressRegion::begin_mut(&raw mut (*this).regions)) {
-            SetAddressRegion::insert_tree_const_iterator_copy(&raw mut (*this).regions, above, &raw const new_region);
+        if eq_tree_const_iterator(above, self.regions.begin_mut()) {
+            self.regions.insert_tree_const_iterator_copy(above, new_region.p());
             return new_region;
         }
-        let mut below = above;
-        __tree_const_iterator::dec(&raw mut below);
+        let below = above;
+        below.dec();
         // Consistency check:
         // DCHECK(above == regions.end() || below->end() < above->begin());
         // Adjacent to {below}: merge and done.
-        if (*__tree_const_iterator::arrow(&raw const below)).end() == new_region.begin() {
-            let mut merged_region = AddressRegion::with_address(
-                (*__tree_const_iterator::arrow(&raw const below)).begin(),
-                (*__tree_const_iterator::arrow(&raw const below)).size().wrapping_add(new_region.size()),
-            );
+        if below.end() == new_region.begin() {
+            let mut merged_region =
+                AddressRegion::with_address(below.begin(), below.size().wrapping_add(new_region.size()));
             rt::dcheck!(merged_region.end() == new_region.end());
-            SetAddressRegion::erase::<_, allocator<__tree_node<AddressRegion, AddressRegion>>>(
-                &raw mut (*this).regions,
-                below,
-            );
-            SetAddressRegion::insert_tree_const_iterator_copy(
-                &raw mut (*this).regions,
-                above,
-                &raw const merged_region,
-            );
+            self.regions.erase(below);
+            self.regions.insert_tree_const_iterator_copy(above, merged_region.p());
             return merged_region;
         }
         // Not adjacent to any existing region: insert between {below} and {above}.
         // DCHECK_LT(below->end(), new_region.begin());
-        SetAddressRegion::insert_tree_const_iterator_copy(&raw mut (*this).regions, above, &raw const new_region);
+        self.regions.insert_tree_const_iterator_copy(above, new_region.p());
         new_region
     }
 
     /// Allocate a contiguous region of size {size}. Return an empty region on
     /// failure.
-    pub unsafe fn allocate(this: *mut Self, size: usize) -> AddressRegion {
-        Self::allocate_in_region(this, size, AddressRegion::with_address(NULL_ADDRESS, usize::MAX))
+    pub unsafe fn allocate(&self, size: usize) -> AddressRegion {
+        self.allocate_in_region(size, AddressRegion::with_address(NULL_ADDRESS, usize::MAX))
     }
 
     /// Allocate a contiguous region of size {size} within {region}. Return an
     /// empty region on failure.
-    pub unsafe fn allocate_in_region(this: *mut Self, size: usize, region: AddressRegion) -> AddressRegion {
+    pub unsafe fn allocate_in_region(&self, size: usize, region: AddressRegion) -> AddressRegion {
         // Get an iterator to the first contained region whose start address is not
         // smaller than the start address of {region}. Start the search from the
         // region one before that (the last one whose start address is smaller).
-        let mut it = SetAddressRegion::lower_bound(&raw mut (*this).regions, &raw const region);
-        if ne_tree_const_iterator(it, SetAddressRegion::begin_mut(&raw mut (*this).regions)) {
-            __tree_const_iterator::dec(&raw mut it);
+        let it = self.regions.lower_bound(region.p());
+        if ne_tree_const_iterator(it, self.regions.begin_mut()) {
+            it.dec();
         }
-        let end = SetAddressRegion::end_mut(&raw mut (*this).regions);
+        let end = self.regions.end_mut();
         while ne_tree_const_iterator(it, end) {
             'next: {
-                let overlap = (*__tree_const_iterator::arrow(&raw const it)).get_overlap(region);
+                let overlap = it.get_overlap(region);
                 if size > overlap.size() {
                     break 'next;
                 }
                 let ret_ = AddressRegion::with_address(overlap.begin(), size);
-                let old = *__tree_const_iterator::deref::<AddressRegion>(&raw const it);
-                let insert_pos = SetAddressRegion::erase::<_, allocator<__tree_node<AddressRegion, AddressRegion>>>(
-                    &raw mut (*this).regions,
-                    it,
-                );
+                let old = *it.deref();
+                let insert_pos = self.regions.erase(it);
                 if size == old.size() {
                     // We use the full region --> nothing to add back.
                 } else if ret_.begin() == old.begin() {
                     // We return a region at the start --> shrink old region from front.
-                    SetAddressRegion::insert_tree_const_iterator::<__tree_node<AddressRegion, AddressRegion>>(
-                        &raw mut (*this).regions,
+                    self.regions.insert_tree_const_iterator(
                         insert_pos,
-                        &mut AddressRegion::with_address(old.begin().wrapping_add(size), old.size().wrapping_sub(size)),
+                        Ptr::to(&mut AddressRegion::with_address(
+                            old.begin().wrapping_add(size),
+                            old.size().wrapping_sub(size),
+                        )),
                     );
                 } else if ret_.end() == old.end() {
                     // We return a region at the end --> shrink remaining region.
-                    SetAddressRegion::insert_tree_const_iterator::<__tree_node<AddressRegion, AddressRegion>>(
-                        &raw mut (*this).regions,
+                    self.regions.insert_tree_const_iterator(
                         insert_pos,
-                        &mut AddressRegion::with_address(old.begin(), old.size().wrapping_sub(size)),
+                        Ptr::to(&mut AddressRegion::with_address(old.begin(), old.size().wrapping_sub(size))),
                     );
                 } else {
                     // We return something in the middle --> split the remaining region
                     // (insert the region with smaller address first).
-                    SetAddressRegion::insert_tree_const_iterator::<__tree_node<AddressRegion, AddressRegion>>(
-                        &raw mut (*this).regions,
+                    self.regions.insert_tree_const_iterator(
                         insert_pos,
-                        &mut AddressRegion::with_address(old.begin(), ret_.begin().wrapping_sub(old.begin())),
+                        Ptr::to(&mut AddressRegion::with_address(old.begin(), ret_.begin().wrapping_sub(old.begin()))),
                     );
-                    SetAddressRegion::insert_tree_const_iterator::<__tree_node<AddressRegion, AddressRegion>>(
-                        &raw mut (*this).regions,
+                    self.regions.insert_tree_const_iterator(
                         insert_pos,
-                        &mut AddressRegion::with_address(ret_.end(), old.end().wrapping_sub(ret_.end())),
+                        Ptr::to(&mut AddressRegion::with_address(ret_.end(), old.end().wrapping_sub(ret_.end()))),
                     );
                 }
                 return ret_;
             }
-            __tree_const_iterator::inc(&raw mut it);
+            it.inc();
         }
         AddressRegion::new()
     }
 }
 
 impl WasmCode {
-    pub unsafe fn constant_pool(this: *const Self) -> usize { NULL_ADDRESS }
+    pub unsafe fn constant_pool(&self) -> usize { NULL_ADDRESS }
 
-    pub unsafe fn handler_table(this: *const Self) -> usize {
-        Self::instruction_start(this).wrapping_add((*this).handler_table_offset as usize)
+    pub unsafe fn handler_table(&self) -> usize {
+        self.instruction_start().wrapping_add(self.handler_table_offset as usize)
     }
 
     // DCHECK_GE(constant_pool_offset, handler_table_offset);
-    pub unsafe fn handler_table_size(this: *const Self) -> i32 {
-        (*this).constant_pool_offset.wrapping_sub((*this).handler_table_offset)
-    }
+    pub unsafe fn handler_table_size(&self) -> i32 { self.constant_pool_offset.wrapping_sub(self.handler_table_offset) }
 
-    pub unsafe fn code_comments(this: *const Self) -> usize {
-        Self::instruction_start(this).wrapping_add((*this).code_comments_offset as usize)
+    pub unsafe fn code_comments(&self) -> usize {
+        self.instruction_start().wrapping_add(self.code_comments_offset as usize)
     }
 
     // DCHECK_GE(jump_table_info_offset, code_comments_offset);
-    pub unsafe fn code_comments_size(this: *const Self) -> i32 {
-        (*this).jump_table_info_offset.wrapping_sub((*this).code_comments_offset)
+    pub unsafe fn code_comments_size(&self) -> i32 {
+        self.jump_table_info_offset.wrapping_sub(self.code_comments_offset)
     }
 
-    pub unsafe fn jump_table_info(this: *const Self) -> usize {
-        Self::instruction_start(this).wrapping_add((*this).jump_table_info_offset as usize)
+    pub unsafe fn jump_table_info(&self) -> usize {
+        self.instruction_start().wrapping_add(self.jump_table_info_offset as usize)
     }
 
     // DCHECK_GE(unpadded_binary_size, jump_table_info_offset);
-    pub unsafe fn jump_table_info_size(this: *const Self) -> i32 {
-        (*this).unpadded_binary_size.wrapping_sub((*this).jump_table_info_offset)
+    pub unsafe fn jump_table_info_size(&self) -> i32 {
+        self.unpadded_binary_size.wrapping_sub(self.jump_table_info_offset)
     }
 
     pub unsafe fn concatenate_bytes(
-        this: *mut Self,
-        vectors: initializer_list<ConstVector<u8>>,
-    ) -> UniquePtrArray_2<[u8; 0], *const u8> {
+        &self,
+        vectors: initializer_list<Vector<u8>>,
+    ) -> UniquePtrArray<DefaultDeleteArray<[u8; 0]>, u8> {
         let mut total_size: usize = 0;
         for vec in rt::each(vectors.begin(), vectors.end()) {
-            total_size = total_size.wrapping_add((*vec).size());
+            total_size = total_size.wrapping_add(vec.size());
         }
         // Use default-initialization (== no initialization).
-        rt::scoped!(UniquePtrArray_2<[u8; 0], *mut u8>, result = UniquePtrArray_2::<[u8; 0], *mut u8>::with_ptr(rt::operator_new_array(rt::array_size::<u8>(total_size, 0)) as *mut u8));
+        rt::scoped!(
+            UniquePtrArray<DefaultDeleteArray<[u8; 0]>, u8>,
+            result = UniquePtrArray::<DefaultDeleteArray<[u8; 0]>, u8>::with_ptr(
+                rt::operator_new_array(rt::array_size::<u8>(total_size, 0)).cast()
+            )
+        );
         let mut ptr = result.get();
         for vec in rt::each(vectors.begin(), vectors.end()) {
-            if (*vec).empty() {
+            if vec.empty() {
                 // Avoid nullptr in {memcpy}.
                 continue;
             }
-            rt::memcpy(ptr as *mut rt::c_void, (*vec).begin() as *const rt::c_void, (*vec).size());
-            ptr = ptr.add((*vec).size());
+            rt::memcpy(ptr.cast::<rt::c_void>(), vec.begin().cast::<rt::c_void>(), vec.size());
+            ptr = ptr.add(vec.size());
         }
-        UniquePtrArray_2::<[u8; 0], *const u8>::from_u8(&raw mut result)
+        UniquePtrArray::<DefaultDeleteArray<[u8; 0]>, u8>::from_u8(result.p())
     }
 
     /// Register trapping instruction information with the trap handler. Sets
     /// trap_handler_index.
-    pub unsafe fn register_trap_handler_data(this: *mut Self) {
-        rt::dcheck!(!Self::has_trap_handler_index(this));
-        if !matches!(Self::kind(this), WasmCodeKind::WasmFunction) {
+    pub unsafe fn register_trap_handler_data(&self) {
+        rt::dcheck!(!self.has_trap_handler_index());
+        if !matches!(self.kind(), WasmCodeKind::WasmFunction) {
             return;
         }
-        if (*this).trapping_instructions_size == 0 {
+        if self.trapping_instructions_size == 0 {
             return;
         }
-        let base = Self::instruction_start(this);
-        let size = Self::instructions(this).size();
-        let protected_instruction_data = Self::trapping_instructions(this);
+        let base = self.instruction_start();
+        let size = self.instructions().size();
+        let protected_instruction_data = self.trapping_instructions();
         let index =
             register_handler_data(base, size, protected_instruction_data.size(), protected_instruction_data.begin());
         // TODO(eholk): if index is negative, fail.
-        check_le_2!(0, index, c"0 <= index");
-        Self::set_trap_handler_index(this, index);
-        rt::dcheck!(Self::has_trap_handler_index(this));
+        check_le!(0, index, c"0 <= index");
+        self.set_trap_handler_index(index);
+        rt::dcheck!(self.has_trap_handler_index());
     }
 
-    pub unsafe fn should_be_logged(isolate: *mut Isolate) -> bool {
+    pub unsafe fn should_be_logged(isolate: Ptr<Isolate>) -> bool {
         // The return value is cached in {WasmEngine::IsolateData::log_codes}. Ensure
         // to call {WasmEngine::enable_code_logging} if this return value would change
         // for any isolate. Otherwise we might lose code events.
-        Isolate::is_logging_code_creation(isolate)
+        isolate.is_logging_code_creation()
     }
 
     /// Tries to get a reasonable name. Lazily looks up the name section, and falls
     /// back to the function index. Return value is guaranteed to not be empty.
-    pub unsafe fn debug_name(ret: *mut string, this: *const Self) {
-        match Self::kind(this) {
+    pub unsafe fn debug_name(&self, ret: Ptr<string>) {
+        match self.kind() {
             WasmCodeKind::WasmToCapiWrapper => {
-                *ret = string::with_value(c"wasm-to-c".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"wasm-to-c".p(), rt::zeroed!(allocator<i8>));
                 return;
             }
             WasmCodeKind::JumpTable => {
-                *ret = string::with_value(c"jump-table".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"jump-table".p(), rt::zeroed!(allocator<i8>));
                 return;
             }
             WasmCodeKind::WasmToJsWrapper => {
-                *ret = string::with_value(c"wasm-to-js".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"wasm-to-js".p(), rt::zeroed!(allocator<i8>));
                 return;
             }
             WasmCodeKind::WasmStackEntryWrapper => {
-                *ret = string::with_value(c"wasm-stack-entry".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"wasm-stack-entry".p(), rt::zeroed!(allocator<i8>));
                 return;
             }
             WasmCodeKind::WasmFunction => {
                 // Gets handled below
             }
         }
-        let wire_bytes = ModuleWireBytes::new(NativeModule::wire_bytes(Self::native_module(this)));
-        let module = NativeModule::module(Self::native_module(this));
-        let name_ref = LazilyGeneratedNames::lookup_function_name(
-            &raw mut (*(module as *mut WasmModule)).lazily_generated_names,
-            wire_bytes,
-            Self::index(this) as u32,
-        );
-        let name = ModuleWireBytes::get_name_or_null(&raw const wire_bytes, name_ref);
-        *ret = string::new();
+        let wire_bytes = ModuleWireBytes::new(self.native_module().wire_bytes());
+        let module = self.native_module().module();
+        let name_ref = module.lazily_generated_names.lookup_function_name(wire_bytes, self.index() as u32);
+        let name = wire_bytes.get_name_or_null(name_ref);
+        *ret.m() = string::new();
         let _name_buffer = rt::guard(ret);
         if name.empty() {
-            string::resize(ret, 32);
-            string::resize(
-                ret,
-                snprintf(
-                    <span<i8>>::from_value(vector_of_with_size::<_, Vector<i8>>(
-                        string::front_mut(ret),
-                        string::size(ret),
-                    )),
-                    c"wasm-function[%d]".as_ptr(),
-                    rt::va!(Self::index(this)),
-                ) as usize,
-            );
+            ret.resize(32);
+            ret.resize(snprintf(
+                span::from_value(vector_of_with_size(ret.front_mut(), ret.size())),
+                c"wasm-function[%d]".p(),
+                rt::va!(self.index()),
+            ) as usize);
         } else {
-            string::append_with_last_str(ret, name.begin(), name.end());
+            ret.append_with_last_str(name.begin(), name.end());
         }
         core::mem::forget(_name_buffer);
     }
 
-    pub unsafe fn log_code(this: *const Self, isolate: *mut Isolate, source_url: *const i8, script_id: i32) {
+    pub unsafe fn log_code(&self, isolate: Ptr<Isolate>, source_url: Ptr<i8>, script_id: i32) {
         rt::dcheck!(Self::should_be_logged(isolate));
-        if Self::is_anonymous(this) && !matches!(Self::kind(this), WasmCodeKind::WasmToJsWrapper) {
+        if self.is_anonymous() && !matches!(self.kind(), WasmCodeKind::WasmToJsWrapper) {
             return;
         }
-        rt::object!(string, fn_name = Self::debug_name(this));
-        let name = vector_of::<_, i8>(fn_name).to_vector();
+        rt::object!(string, fn_name = self.debug_name());
+        let name = vector_of::<_, i8, string>(fn_name).to_vector();
         // Record source positions before adding code, otherwise when code is added,
         // there are no source positions to associate with the added code.
-        if !Self::source_positions(this).empty() {
-            let logger = Isolate::v8_file_logger(isolate);
-            if V8FileLogger::is_listening_to_code_events(logger) {
-                V8FileLogger::wasm_code_line_pos_info_record_event(
-                    logger,
-                    Self::instruction_start(this),
-                    Self::source_positions(this),
-                );
+        if !self.source_positions().empty() {
+            let logger = isolate.v8_file_logger();
+            if logger.is_listening_to_code_events() {
+                logger.wasm_code_line_pos_info_record_event(self.instruction_start(), self.source_positions());
             }
         }
         let mut code_offset: i32 = 0;
-        if !Self::is_anonymous(this) {
-            code_offset = (*vector::index(
-                &raw const (*NativeModule::module((*this).native_module)).functions,
-                (*this).index as usize,
-            ))
-            .code
-            .offset() as i32;
+        if !self.is_anonymous() {
+            code_offset = self.native_module.module().functions.index(self.index as usize).code.offset() as i32;
         }
-        Logger::code_create_event_wasm_code(
-            Isolate::logger(isolate),
+        isolate.logger().code_create_event_wasm_code(
             CodeTag::Function,
-            this,
+            self.p(),
             name,
             source_url,
             code_offset,
@@ -1514,18 +1374,18 @@ pub unsafe fn trapping_instruction_data_compare_plain(
 }
 
 impl WasmCode {
-    pub unsafe fn is_trapping_instruction(this: *mut Self, pc: usize) -> bool {
-        let instructions = Self::trapping_instructions(this);
-        let offset = TrappingInstructionData { instr_offset: pc.wrapping_sub(Self::instruction_start(this)) as u32 };
-        binary_search_trapping_instruction_data(
+    pub unsafe fn is_trapping_instruction(&self, pc: usize) -> bool {
+        let instructions = self.trapping_instructions();
+        let offset = TrappingInstructionData { instr_offset: pc.wrapping_sub(self.instruction_start()) as u32 };
+        binary_search(
             instructions.begin(),
             instructions.end(),
-            &raw const offset,
+            offset.p(),
             Some(trapping_instruction_data_compare_plain),
         )
     }
 
-    pub unsafe fn validate(this: *const Self) {
+    pub unsafe fn validate(&self) {
         // The packing strategy for {tagged_parameter_slots} only works if both the
         // max number of parameters and their max combined stack slot usage fits into
         // their respective half of the result value.
@@ -1533,242 +1393,198 @@ impl WasmCode {
         const { assert!(V8_MAX_WASM_FUNCTION_PARAMS * 4 < u16::MAX as usize) };
     }
 
-    pub unsafe fn maybe_print(this: *const Self) {
+    pub unsafe fn maybe_print(&self) {
         // Determines whether flags want this code to be printed.
         let function_index_matches =
-            !Self::is_anonymous(this) && V8_FLAGS.print_wasm_code_function_index.to_value() == Self::index(this);
+            !self.is_anonymous() && V8_FLAGS.print_wasm_code_function_index.to_value() == self.index();
         if FlagValues::PRINT_CODE.to_value()
-            || if matches!(Self::kind(this), WasmCodeKind::WasmFunction) {
+            || if matches!(self.kind(), WasmCodeKind::WasmFunction) {
                 V8_FLAGS.print_wasm_code.to_value() || function_index_matches
             } else {
                 V8_FLAGS.print_wasm_stub_code.value()
             }
         {
-            rt::object!(string, name = Self::debug_name(this));
-            Self::print(this, string::c_str_i8(name));
+            rt::object!(string, name = self.debug_name());
+            self.print(name.c_str());
         }
     }
 
-    pub unsafe fn print(this: *const Self, name: *const i8) {
+    pub unsafe fn print(&self, name: Ptr<i8>) {
         rt::object!(os = StdoutStream::construct());
-        print_str(os as *mut ostream, c"--- WebAssembly code ---\n".as_ptr());
-        Self::disassemble(this, name, os as *mut ostream, NULL_ADDRESS);
-        if !(*this).native_module.is_null() && NativeModule::has_debug_info((*this).native_module) {
-            let debug_side_table =
-                DebugInfo::get_debug_side_table_if_exists(NativeModule::get_debug_info((*this).native_module), this);
+        print_str(os.cast(), c"--- WebAssembly code ---\n".p());
+        self.disassemble(name, os.cast(), NULL_ADDRESS);
+        if !self.native_module.is_null() && self.native_module.has_debug_info() {
+            let debug_side_table = self.native_module.get_debug_info().get_debug_side_table_if_exists(self.p());
             if !debug_side_table.is_null() {
-                DebugSideTable::print(debug_side_table, os as *mut ostream);
+                debug_side_table.print(os.cast());
             }
         }
-        print_str(os as *mut ostream, c"--- End code ---\n".as_ptr());
+        print_str(os.cast(), c"--- End code ---\n".p());
     }
 
-    pub unsafe fn disassemble(this: *const Self, name: *const i8, os: *mut ostream, current_pc: usize) {
+    pub unsafe fn disassemble(&self, name: Ptr<i8>, os: Ptr<ostream>, current_pc: usize) {
         if !name.is_null() {
-            print_str(print_str(print_str(os, c"name: ".as_ptr()), name), c"\n".as_ptr());
+            print_str(print_str(print_str(os, c"name: ".p()), name), c"\n".p());
         }
-        if !Self::is_anonymous(this) {
-            print_str(ostream::shl_i32(print_str(os, c"index: ".as_ptr()), Self::index(this)), c"\n".as_ptr());
+        if !self.is_anonymous() {
+            print_str(print_str(os, c"index: ".p()).shl_i32(self.index()), c"\n".p());
         }
-        print_str(
-            print_str(print_str(os, c"kind: ".as_ptr()), get_wasm_code_kind_as_string(Self::kind(this))),
-            c"\n".as_ptr(),
-        );
-        if matches!(Self::kind(this), WasmCodeKind::WasmFunction) {
-            rt::dcheck!(Self::is_liftoff(this) || matches!(Self::tier(this), ExecutionTier::Turbofan));
-            let compiler: *const i8 = if Self::is_liftoff(this) {
-                if !matches!(Self::for_debugging(this), ForDebugging::NotForDebugging) {
-                    c"Liftoff (debug)".as_ptr()
+        print_str(print_str(print_str(os, c"kind: ".p()), get_wasm_code_kind_as_string(self.kind())), c"\n".p());
+        if matches!(self.kind(), WasmCodeKind::WasmFunction) {
+            rt::dcheck!(self.is_liftoff() || matches!(self.tier(), ExecutionTier::Turbofan));
+            let compiler: Ptr<i8> = if self.is_liftoff() {
+                if !matches!(self.for_debugging(), ForDebugging::NotForDebugging) {
+                    c"Liftoff (debug)".p()
                 } else {
-                    c"Liftoff".as_ptr()
+                    c"Liftoff".p()
                 }
             } else {
-                c"TurboFan".as_ptr()
+                c"TurboFan".p()
             };
-            print_str(print_str(print_str(os, c"compiler: ".as_ptr()), compiler), c"\n".as_ptr());
+            print_str(print_str(print_str(os, c"compiler: ".p()), compiler), c"\n".p());
         }
-        let padding = Self::instructions(this).size().wrapping_sub((*this).unpadded_binary_size as usize);
+        let padding = self.instructions().size().wrapping_sub(self.unpadded_binary_size as usize);
         print_str(
-            ostream::shl_usize(
-                print_str(
-                    ostream::shl_i32(
-                        print_str(
-                            ostream::shl_usize(
-                                print_str(os, c"Body (size = ".as_ptr()),
-                                Self::instructions(this).size(),
-                            ),
-                            c" = ".as_ptr(),
-                        ),
-                        (*this).unpadded_binary_size,
-                    ),
-                    c" + ".as_ptr(),
-                ),
-                padding,
-            ),
-            c" padding)\n".as_ptr(),
+            print_str(
+                print_str(print_str(os, c"Body (size = ".p()).shl_usize(self.instructions().size()), c" = ".p())
+                    .shl_i32(self.unpadded_binary_size),
+                c" + ".p(),
+            )
+            .shl_usize(padding),
+            c" padding)\n".p(),
         );
-        let mut instruction_size = (*this).unpadded_binary_size;
-        if (*this).constant_pool_offset < instruction_size {
-            instruction_size = (*this).constant_pool_offset;
+        let mut instruction_size = self.unpadded_binary_size;
+        if self.constant_pool_offset < instruction_size {
+            instruction_size = self.constant_pool_offset;
         }
-        if (*this).safepoint_table_offset != 0 && (*this).safepoint_table_offset < instruction_size {
-            instruction_size = (*this).safepoint_table_offset;
+        if self.safepoint_table_offset != 0 && self.safepoint_table_offset < instruction_size {
+            instruction_size = self.safepoint_table_offset;
         }
-        if (*this).handler_table_offset < instruction_size {
-            instruction_size = (*this).handler_table_offset;
+        if self.handler_table_offset < instruction_size {
+            instruction_size = self.handler_table_offset;
         }
         rt::dcheck!(0 < instruction_size);
         print_str(
-            ostream::shl_void(
-                print_str(
-                    ostream::shl_void(
-                        print_str(
-                            ostream::shl_i32(print_str(os, c"Instructions (size = ".as_ptr()), instruction_size),
-                            c", ".as_ptr(),
-                        ),
-                        Self::instructions(this).begin() as *const rt::c_void,
-                    ),
-                    c"-".as_ptr(),
-                ),
-                Self::instructions(this).begin().offset(instruction_size as isize) as *const rt::c_void,
-            ),
-            c")\n".as_ptr(),
+            print_str(
+                print_str(print_str(os, c"Instructions (size = ".p()).shl_i32(instruction_size), c", ".p())
+                    .shl_void(self.instructions().begin().cast()),
+                c"-".p(),
+            )
+            .shl_void(self.instructions().begin().offset(instruction_size as isize).cast()),
+            c")\n".p(),
         );
     }
 }
 
 /// Return a textual description of the kind.
-pub unsafe fn get_wasm_code_kind_as_string(kind: WasmCodeKind) -> *const i8 {
+pub unsafe fn get_wasm_code_kind_as_string(kind: WasmCodeKind) -> Ptr<i8> {
     match kind {
-        WasmCodeKind::WasmFunction => c"wasm function".as_ptr(),
-        WasmCodeKind::WasmToCapiWrapper => c"wasm-to-capi".as_ptr(),
-        WasmCodeKind::WasmToJsWrapper => c"wasm-to-js".as_ptr(),
-        WasmCodeKind::WasmStackEntryWrapper => c"wasm-stack-entry".as_ptr(),
-        WasmCodeKind::JumpTable => c"jump table".as_ptr(),
+        WasmCodeKind::WasmFunction => c"wasm function".p(),
+        WasmCodeKind::WasmToCapiWrapper => c"wasm-to-capi".p(),
+        WasmCodeKind::WasmToJsWrapper => c"wasm-to-js".p(),
+        WasmCodeKind::WasmStackEntryWrapper => c"wasm-stack-entry".p(),
+        WasmCodeKind::JumpTable => c"jump table".p(),
     }
 }
 
 impl WasmCode {
-    pub unsafe fn destroy(this: *mut Self) {
-        if Self::has_trap_handler_index(this) {
-            release_handler_data(Self::trap_handler_index(this));
+    pub unsafe fn destroy(&self) {
+        if self.has_trap_handler_index() {
+            release_handler_data(self.trap_handler_index());
         }
-        UniquePtrArray_2::destroy(&raw mut (*this).meta_data);
+        self.meta_data.destroy();
     }
-}
 
-rt::forward!(WasmCode as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl WasmCode {
     /// Slow path for {dec_ref}: The code becomes potentially dead. Schedule it
     /// for consideration in the next Code GC cycle.
     #[inline(never)]
-    pub unsafe fn dec_ref_on_potentially_dead_code(this: *mut Self) {
-        WasmEngine::add_potentially_dead_code(get_wasm_engine(), this);
-    }
+    pub unsafe fn dec_ref_on_potentially_dead_code(&self) { get_wasm_engine().add_potentially_dead_code(self.p()); }
 
     /// Decrement the ref count on a set of {WasmCode} objects, potentially
     /// belonging to different {NativeModule}s. Dead code will be deleted.
-    pub unsafe fn decrement_ref_count(code_vec: ConstVector<*mut Self>) {
+    pub unsafe fn decrement_ref_count(code_vec: Vector<Ptr<Self>>) {
         // Decrement the ref counter of all given code objects. Keep the ones whose
         // ref count drops to zero.
         rt::scoped!(UnorderedMapWasmCode, dead_code = UnorderedMapWasmCode::new());
         rt::scoped!(
-            vector<*mut Self, allocator<*mut Self>>,
-            dead_import_wrappers = vector::<*mut Self, allocator<*mut Self>>::new()
+            vector<Ptr<Self>, allocator<Ptr<Self>>>,
+            dead_import_wrappers = vector::<Ptr<Self>, allocator<Ptr<Self>>>::new()
         );
         rt::scoped!(
-            vector<*mut Self, allocator<*mut Self>>,
-            dead_stack_wrappers = vector::<*mut Self, allocator<*mut Self>>::new()
+            vector<Ptr<Self>, allocator<Ptr<Self>>>,
+            dead_stack_wrappers = vector::<Ptr<Self>, allocator<Ptr<Self>>>::new()
         );
         for code in rt::values(code_vec.begin(), code_vec.end()) {
-            if !Self::dec_ref(code) {
+            if !code.dec_ref() {
                 // Remaining references.
                 continue;
             }
-            let native_module = Self::native_module(code);
+            let native_module = code.native_module();
             if !native_module.is_null() {
-                vector::<*mut Self, allocator<*mut Self>>::push_back_copy_wasm_code(
-                    UnorderedMapWasmCode::index_copy_2(&raw mut dead_code, &raw const native_module),
-                    code,
-                );
-            } else if matches!(Self::kind(code), WasmCodeKind::WasmStackEntryWrapper) {
-                vector::<*mut Self, allocator<*mut Self>>::push_back_copy_wasm_code(&raw mut dead_stack_wrappers, code);
+                dead_code.index_copy(native_module.p()).push_back_copy(code);
+            } else if matches!(code.kind(), WasmCodeKind::WasmStackEntryWrapper) {
+                dead_stack_wrappers.push_back_copy(code);
             } else {
-                vector::<*mut Self, allocator<*mut Self>>::push_back_copy_wasm_code(
-                    &raw mut dead_import_wrappers,
-                    code,
-                );
+                dead_import_wrappers.push_back_copy(code);
             }
         }
-        if UnorderedMapWasmCode::empty(&raw const dead_code)
-            && vector::empty(&raw const dead_import_wrappers)
-            && vector::empty(&raw const dead_stack_wrappers)
-        {
+        if dead_code.empty() && dead_import_wrappers.empty() && dead_stack_wrappers.empty() {
             return;
         }
-        WasmEngine::free_dead_code(
-            get_wasm_engine(),
-            &raw const dead_code,
-            &raw mut dead_import_wrappers,
-            &raw mut dead_stack_wrappers,
-        );
+        get_wasm_engine().free_dead_code(dead_code.p(), dead_import_wrappers.p(), dead_stack_wrappers.p());
     }
 
     /// Returns the last source position before {offset}.
-    pub unsafe fn get_source_position_before(this: *mut Self, code_offset: i32) -> SourcePosition {
+    pub unsafe fn get_source_position_before(&self, code_offset: i32) -> SourcePosition {
         let mut position = SourcePosition::new(NO_SOURCE_POSITION, SourcePosition::NOT_INLINED);
         {
             rt::local!(
                 iterator = SourcePositionTableIterator::construct_with_bytes(
-                    Self::source_positions(this),
+                    self.source_positions(),
                     IterationFilter::JavaScriptOnly,
                     FunctionEntryFilter::SkipFunctionEntry
                 )
             );
-            while !SourcePositionTableIterator::done(iterator)
-                && SourcePositionTableIterator::code_offset(iterator) < code_offset
-            {
-                position = SourcePositionTableIterator::source_position(iterator);
-                SourcePositionTableIterator::advance(iterator);
+            while !iterator.done() && iterator.code_offset() < code_offset {
+                position = iterator.source_position();
+                iterator.advance();
             }
         }
         position
     }
 
-    pub unsafe fn get_source_offset_before(this: *mut Self, code_offset: i32) -> i32 {
-        Self::get_source_position_before(this, code_offset).script_offset()
+    pub unsafe fn get_source_offset_before(&self, code_offset: i32) -> i32 {
+        self.get_source_position_before(code_offset).script_offset()
     }
 
-    pub unsafe fn get_inlining_position(this: *const Self, inlining_id: i32) -> tuple<i32, bool, SourcePosition> {
+    pub unsafe fn get_inlining_position(&self, inlining_id: i32) -> tuple<i32, bool, SourcePosition> {
         let elem_size: usize = size_of::<i32>() + size_of::<bool>() + size_of::<SourcePosition>();
-        let start = Self::inlining_positions(this).begin().add(elem_size.wrapping_mul(inlining_id as usize));
+        let start = self.inlining_positions().begin().add(elem_size.wrapping_mul(inlining_id as usize));
         // DCHECK_LE(start, inlining_positions().end());
-        let mut result = tuple::<i32, bool, SourcePosition>::new_i32();
-        *get_mut_0(&raw mut result) = (start as *const i32).read_unaligned();
+        let mut result = tuple::<i32, bool, SourcePosition>::new();
+        *get_mut_0(result.p()).m() = start.cast::<i32>().read_unaligned();
         rt::memcpy_inline(
-            get_mut_1(&raw mut result) as *mut rt::c_void,
-            start.add(size_of::<i32>()) as *const rt::c_void,
+            get_mut_1(result.p()).cast::<rt::c_void>(),
+            start.add(size_of::<i32>()).cast::<rt::c_void>(),
             size_of::<bool>(),
         );
         rt::memcpy_inline(
-            get_mut_2_2(&raw mut result) as *mut rt::c_void,
-            start.add(size_of::<i32>()).add(size_of::<bool>()) as *const rt::c_void,
+            get_mut_2_2(result.p()).cast::<rt::c_void>(),
+            start.add(size_of::<i32>()).add(size_of::<bool>()).cast::<rt::c_void>(),
             size_of::<SourcePosition>(),
         );
         result
     }
 
-    pub unsafe fn estimate_current_memory_consumption(this: *const Self) -> usize {
+    pub unsafe fn estimate_current_memory_consumption(&self) -> usize {
         let mut result: usize = size_of::<Self>();
         // For meta_data.
         result = result.wrapping_add(
-            (*this)
-                .trapping_instructions_size
-                .wrapping_add((*this).reloc_info_size)
-                .wrapping_add((*this).source_positions_size)
-                .wrapping_add((*this).inlining_positions_size)
-                .wrapping_add((*this).deopt_data_size) as usize,
+            self.trapping_instructions_size
+                .wrapping_add(self.reloc_info_size)
+                .wrapping_add(self.source_positions_size)
+                .wrapping_add(self.inlining_positions_size)
+                .wrapping_add(self.deopt_data_size) as usize,
         );
         result
     }
@@ -1778,41 +1594,38 @@ impl WasmCodeAllocator {
     /// The passed {DelayedCounterUpdates} object must outlive the
     /// {WasmCodeAllocator}. It's typically a field in the class which also holds
     /// the code allocator.
-    pub unsafe fn construct(this: *mut Self, counter_updates: *mut DelayedCounterUpdates) {
-        DisjointAllocationPool::construct(&raw mut (*this).free_code_space);
-        DisjointAllocationPool::construct(&raw mut (*this).freed_code_space);
-        (*this).owned_code_space = vector::new();
-        (*this).committed_code_space = atomic::from_value(0);
-        (*this).generated_code_size = atomic::from_value(0);
-        (*this).freed_code_size = atomic::from_value(0);
-        (*this).counter_updates = counter_updates;
-        vector::reserve_6(&raw mut (*this).owned_code_space, 4);
+    pub unsafe fn construct(&self, counter_updates: Ptr<DelayedCounterUpdates>) {
+        self.free_code_space.construct();
+        self.freed_code_space.construct();
+        self.m().owned_code_space = vector::<VirtualMemory, allocator<VirtualMemory>>::new();
+        self.m().committed_code_space = atomic::<usize, __atomic_base<usize>>::from_value(0);
+        self.m().generated_code_size = atomic::<usize, __atomic_base<usize>>::from_value(0);
+        self.m().freed_code_size = atomic::<usize, __atomic_base<usize>>::from_value(0);
+        self.m().counter_updates = counter_updates;
+        self.owned_code_space.reserve_2(4);
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        WasmCodeManager::free_native_module(
-            get_wasm_code_manager(),
-            vector_of(&raw mut (*this).owned_code_space),
-            Self::committed_code_space(this),
-        );
-        vector::destroy_2(&raw mut (*this).owned_code_space);
-        DisjointAllocationPool::destroy(&raw mut (*this).freed_code_space);
-        DisjointAllocationPool::destroy(&raw mut (*this).free_code_space);
+    pub unsafe fn destroy(&self) {
+        get_wasm_code_manager().free_native_module(vector_of(self.owned_code_space.p()), self.committed_code_space());
+        self.owned_code_space.destroy_2();
+        self.freed_code_space.destroy();
+        self.free_code_space.destroy();
     }
 
     /// Call before use, after the {NativeModule} / {WasmImportWrapperCache} is set
     /// up completely.
-    pub unsafe fn init(this: *mut Self, code_space: *mut VirtualMemory) {
+    pub unsafe fn init(&self, code_space: Ptr<VirtualMemory>) {
         // DCHECK(owned_code_space.empty());
-        // DCHECK(free_code_space.IsEmpty());
-        if VirtualMemory::is_reserved(code_space) {
-            DisjointAllocationPool::merge(&raw mut (*this).free_code_space, *VirtualMemory::region(code_space));
-            vector::emplace_back_6(&raw mut (*this).owned_code_space, code_space);
+        // DCHECK(free_code_space.is_empty());
+        if code_space.is_reserved() {
+            self.free_code_space.merge(*code_space.region());
+            self.owned_code_space.emplace_back_with_arg_2::<VirtualMemory, VirtualMemory>(code_space);
         }
-        DelayedCounterUpdates::add_sample(
-            (*this).counter_updates,
-            rt::MemberFn::new(Counters::wasm_module_num_code_spaces as unsafe fn(*mut Counters) -> *mut Histogram),
-            if VirtualMemory::is_reserved(code_space) { 1 } else { 0 },
+        self.counter_updates.add_sample(
+            rt::MemberFn::new(
+                Counters::wasm_module_num_code_spaces_plain as unsafe fn(*mut Counters) -> *mut Histogram,
+            ),
+            if code_space.is_reserved() { 1 } else { 0 },
         );
     }
 }
@@ -1820,38 +1633,33 @@ impl WasmCodeAllocator {
 pub const NEEDS_TO_SPLIT_RANGE_BY_RESERVATIONS: bool = false;
 
 pub unsafe fn split_range_by_reservations_if_needed(
-    ret: *mut SmallVector<AddressRegion, 1>,
+    ret: Ptr<SmallVector<AddressRegion, 1>>,
     range: AddressRegion,
-    owned_code_space: *const vector<VirtualMemory, allocator<VirtualMemory>>,
+    owned_code_space: Ptr<vector<VirtualMemory, allocator<VirtualMemory>>>,
 ) {
     if !NEEDS_TO_SPLIT_RANGE_BY_RESERVATIONS {
-        SmallVector::construct_with_init::<{ INLINE_SIZE_1 }>(
-            ret,
+        ret.construct_with_init::<{ INLINE_SIZE_1 }>(
             initializer_list::of(&[range]),
             rt::zeroed!(allocator<AddressRegion>),
         );
         return;
     }
-    SmallVector::construct::<{ INLINE_SIZE_1 }>(ret);
+    ret.construct();
     let _split_ranges = rt::guard(ret);
     let mut missing_begin = range.begin();
     let mut missing_end = range.end();
-    let range_2 = reversed::<_, __wrap_iter<*const VirtualMemory>, _>(owned_code_space);
-    let mut begin = range_2.begin();
-    let end = range_2.end();
-    'outer: while ne_wrap_iter(begin, end) {
+    let range_2 = reversed_vector(owned_code_space);
+    let begin = range_2.begin_2();
+    let end = range_2.end_2();
+    'outer: while ne_ptr___wrap_iter(begin, end) {
         'next: {
-            let vmem = begin.deref_2::<*const VirtualMemory, 0>();
-            let mut overlap_begin = missing_begin.max(VirtualMemory::address(vmem));
-            let overlap_end = missing_end.min(VirtualMemory::end(vmem));
+            let vmem = begin.deref();
+            let mut overlap_begin = missing_begin.max(vmem.address());
+            let overlap_end = missing_end.min(vmem.end());
             if overlap_begin >= overlap_end {
                 break 'next;
             }
-            SmallVector::emplace_back_3::<_, usize, _>(
-                ret,
-                &raw mut overlap_begin,
-                &mut overlap_end.wrapping_sub(overlap_begin),
-            );
+            ret.emplace_back_3::<usize, _, _>(overlap_begin.p(), Ptr::to(&mut overlap_end.wrapping_sub(overlap_begin)));
             // Opportunistically reduce the missing range. This might terminate the loop
             // early.
             if missing_begin == overlap_begin {
@@ -1864,7 +1672,7 @@ pub unsafe fn split_range_by_reservations_if_needed(
                 break 'outer;
             }
         }
-        reverse_iterator::inc(&raw mut begin);
+        begin.inc();
     }
     core::mem::forget(_split_ranges);
 }
@@ -1915,31 +1723,23 @@ pub unsafe fn reservation_size_for_wasm_code(
         macros::round_up::<64>(needed_size).wrapping_add(overhead).max(minimum_size).max(total_reserved_so_far / 4);
     let max_code_space_size = (V8_FLAGS.wasm_max_code_space_size_mb.to_value() as usize).wrapping_mul(MB as usize);
     if minimum_size > max_code_space_size {
-        let oom_detail = FormattedString::<TupleI8ArrayUsizeFormattedStringPartI8Array_4>::shl(
-            &FormattedString::<TupleI8ArrayI8Usize_6>::shl(
-                &FormattedString::<TupleI8ArrayUsize_24>::shl(
-                    &FormattedString::<TupleI8ArrayI8<FormattedStringPartI8<[i8; 31]>>>::shl(
-                        &FormattedString::shl_i8(
-                            &FormattedString::<tuple_0>::new(),
-                            rt::literal(b"required reservation minimum (\0"),
-                        ),
-                        minimum_size,
-                    ),
-                    rt::literal(b") is bigger than supported maximum (\0"),
-                ),
-                max_code_space_size,
-            ),
-            rt::literal(b")\0"),
-        );
+        let oom_detail = FormattedString::<tuple_0>::new()
+            .shl_i8_2::<31>(Ptr::new(rt::literal(b"required reservation minimum (\0")))
+            .shl::<_, TupleI8ArrayUsize_19, ()>(minimum_size)
+            .shl_i8::<37, TupleI8ArrayI8Usize_6, __integer_sequence_2>(Ptr::new(rt::literal(
+                b") is bigger than supported maximum (\0",
+            )))
+            .shl::<_, TupleI8ArrayUsizeFormattedStringPartI8Array_4, ()>(max_code_space_size)
+            .shl_i8::<2, TupleI8ArrayUsizeFormattedStringPartI8FormattedStringPart_3, ()>(Ptr::new(rt::literal(
+                b")\0",
+            )));
         V8::fatal_process_out_of_memory(
-            ptr::null_mut(),
-            c"Exceeding maximum wasm code space size".as_ptr(),
-            &OOMDetails {
+            Ptr::null(),
+            c"Exceeding maximum wasm code space size".p(),
+            Ptr::to(&mut OOMDetails {
                 is_heap_oom: false,
-                detail: array::data_mut(&mut FormattedString::<
-                    TupleI8ArrayUsizeFormattedStringPartI8FormattedStringPart_3,
-                >::print_to_array(&raw const oom_detail)),
-            },
+                detail: Ptr::to(&mut oom_detail.print_to_array()).data_mut(),
+            }),
         );
     }
     // Limit by the maximum code space size.
@@ -1955,31 +1755,23 @@ pub unsafe fn reservation_size_for_wrappers(mut needed_size: usize, total_reserv
     let suggested_size = needed_size.max(total_reserved_so_far / 4);
     let max_code_space_size = (V8_FLAGS.wasm_max_code_space_size_mb.to_value() as usize).wrapping_mul(MB as usize);
     if needed_size > max_code_space_size {
-        let oom_detail = FormattedString::<TupleI8ArrayUsizeFormattedStringPartI8Array_4>::shl(
-            &FormattedString::<TupleI8ArrayI8Usize_6>::shl(
-                &FormattedString::<TupleI8ArrayUsize_24>::shl(
-                    &FormattedString::<TupleI8ArrayI8<FormattedStringPartI8<[i8; 31]>>>::shl(
-                        &FormattedString::shl_i8(
-                            &FormattedString::<tuple_0>::new(),
-                            rt::literal(b"required reservation minimum (\0"),
-                        ),
-                        needed_size,
-                    ),
-                    rt::literal(b") is bigger than supported maximum (\0"),
-                ),
-                max_code_space_size,
-            ),
-            rt::literal(b")\0"),
-        );
+        let oom_detail = FormattedString::<tuple_0>::new()
+            .shl_i8_2::<31>(Ptr::new(rt::literal(b"required reservation minimum (\0")))
+            .shl::<_, TupleI8ArrayUsize_19, ()>(needed_size)
+            .shl_i8::<37, TupleI8ArrayI8Usize_6, __integer_sequence_2>(Ptr::new(rt::literal(
+                b") is bigger than supported maximum (\0",
+            )))
+            .shl::<_, TupleI8ArrayUsizeFormattedStringPartI8Array_4, ()>(max_code_space_size)
+            .shl_i8::<2, TupleI8ArrayUsizeFormattedStringPartI8FormattedStringPart_3, ()>(Ptr::new(rt::literal(
+                b")\0",
+            )));
         V8::fatal_process_out_of_memory(
-            ptr::null_mut(),
-            c"Exceeding maximum wasm code space size".as_ptr(),
-            &OOMDetails {
+            Ptr::null(),
+            c"Exceeding maximum wasm code space size".p(),
+            Ptr::to(&mut OOMDetails {
                 is_heap_oom: false,
-                detail: array::data_mut(&mut FormattedString::<
-                    TupleI8ArrayUsizeFormattedStringPartI8FormattedStringPart_3,
-                >::print_to_array(&raw const oom_detail)),
-            },
+                detail: Ptr::to(&mut oom_detail.print_to_array()).data_mut(),
+            }),
         );
     }
     // Limit by the maximum code space size.
@@ -1992,17 +1784,17 @@ pub const UNRESTRICTED_REGION: AddressRegion = AddressRegion { address: NULL_ADD
 
 impl WasmCodeAllocator {
     /// Call on newly allocated code ranges, to write platform-specific headers.
-    pub unsafe fn initialize_code_range(this: *mut Self, native_module: *mut NativeModule, region: AddressRegion) {}
+    pub unsafe fn initialize_code_range(&self, native_module: Ptr<NativeModule>, region: AddressRegion) {}
 
     /// Allocate code space. Returns a valid buffer or fails with OOM (crash).
     /// Hold the {NativeModule}'s {allocation_mutex} when calling this method.
-    pub unsafe fn allocate_for_code(this: *mut Self, native_module: *mut NativeModule, size: usize) -> Vector<u8> {
-        Self::allocate_for_code_in_region(this, native_module, size, UNRESTRICTED_REGION)
+    pub unsafe fn allocate_for_code(&self, native_module: Ptr<NativeModule>, size: usize) -> Vector<u8> {
+        self.allocate_for_code_in_region(native_module, size, UNRESTRICTED_REGION)
     }
 
     /// Same, but for wrappers (which are shared across NativeModules).
-    pub unsafe fn allocate_for_wrapper(this: *mut Self, size: usize) -> Vector<u8> {
-        Self::allocate_for_code_in_region(this, ptr::null_mut(), size, UNRESTRICTED_REGION)
+    pub unsafe fn allocate_for_wrapper(&self, size: usize) -> Vector<u8> {
+        self.allocate_for_code_in_region(Ptr::null(), size, UNRESTRICTED_REGION)
     }
 
     /// Allocate code space within a specific region. Returns a valid buffer or
@@ -2010,110 +1802,90 @@ impl WasmCodeAllocator {
     /// Hold the {NativeModule}'s {allocation_mutex} when calling this method.
     /// {native_module} may be {nullptr} when allocating wrapper code.
     pub unsafe fn allocate_for_code_in_region(
-        this: *mut Self,
-        native_module: *mut NativeModule,
+        &self,
+        native_module: Ptr<NativeModule>,
         mut size: usize,
         region: AddressRegion,
     ) -> Vector<u8> {
         rt::dcheck!(0 < size);
         let code_manager = get_wasm_code_manager();
         size = macros::round_up::<64>(size);
-        let mut code_space = DisjointAllocationPool::allocate_in_region(&raw mut (*this).free_code_space, size, region);
+        let mut code_space = self.free_code_space.allocate_in_region(size, region);
         if code_space.is_empty() {
             // Only allocations without a specific region are allowed to fail. Otherwise
             // the region must have been allocated big enough to hold all initial
             // allocations (jump tables etc).
-            let _cmp = cmp_eq_impl_12(UNRESTRICTED_REGION, region);
+            let _cmp = cmp_eq_impl_lhs_address_region(UNRESTRICTED_REGION, region);
             rt::check!(_cmp, v8_fatal, c"kUnrestrictedRegion == region");
             let mut total_reserved: usize = 0;
-            for vmem in rt::each(
-                vector::begin_mut(&raw mut (*this).owned_code_space).__i,
-                vector::end_mut(&raw mut (*this).owned_code_space).__i,
-            ) {
-                total_reserved = total_reserved.wrapping_add(VirtualMemory::size(vmem));
+            for vmem in rt::each(self.owned_code_space.begin_mut().__i, self.owned_code_space.end_mut().__i) {
+                total_reserved = total_reserved.wrapping_add(vmem.size());
             }
             let reserve_size: usize = if !native_module.is_null() {
                 reservation_size_for_wasm_code(
                     size,
-                    (*NativeModule::module(native_module)).num_declared_functions as i32,
+                    native_module.module().num_declared_functions as i32,
                     total_reserved,
                 )
             } else {
                 reservation_size_for_wrappers(size, total_reserved)
             };
             if reserve_size < size {
-                let oom_detail = FormattedString::<TupleI8ArrayUsizeFormattedStringPartI8Array_3>::shl(
-                    &FormattedString::<TupleI8ArrayI8Usize_5>::shl(
-                        &FormattedString::<TupleI8ArrayUsize_23>::shl(
-                            &FormattedString::<TupleI8ArrayI8<FormattedStringPartI8<[i8; 26]>>>::shl(
-                                &FormattedString::shl_i8(
-                                    &FormattedString::<tuple_0>::new(),
-                                    rt::literal(b"cannot reserve space for \0"),
-                                ),
-                                size,
-                            ),
-                            rt::literal(b"bytes of code (maximum reservation size is \0"),
-                        ),
-                        reserve_size,
-                    ),
-                    rt::literal(b")\0"),
-                );
+                let oom_detail = FormattedString::<tuple_0>::new()
+                    .shl_i8_2::<26>(Ptr::new(rt::literal(b"cannot reserve space for \0")))
+                    .shl::<_, TupleI8ArrayUsize_18, ()>(size)
+                    .shl_i8::<44, TupleI8ArrayI8Usize_5, __integer_sequence_2>(Ptr::new(rt::literal(
+                        b"bytes of code (maximum reservation size is \0",
+                    )))
+                    .shl::<_, TupleI8ArrayUsizeFormattedStringPartI8Array_3, ()>(reserve_size)
+                    .shl_i8::<2, TupleI8ArrayUsizeFormattedStringPartI8FormattedStringPart_2, ()>(Ptr::new(
+                        rt::literal(b")\0"),
+                    ));
                 V8::fatal_process_out_of_memory(
-                    ptr::null_mut(),
-                    c"Grow wasm code space".as_ptr(),
-                    &OOMDetails {
+                    Ptr::null(),
+                    c"Grow wasm code space".p(),
+                    Ptr::to(&mut OOMDetails {
                         is_heap_oom: false,
-                        detail: array::data_mut(&mut FormattedString::<
-                            TupleI8ArrayUsizeFormattedStringPartI8FormattedStringPart_2,
-                        >::print_to_array(&raw const oom_detail)),
-                    },
+                        detail: Ptr::to(&mut oom_detail.print_to_array()).data_mut(),
+                    }),
                 );
             }
-            rt::object!(VirtualMemory, new_mem = WasmCodeManager::try_allocate(code_manager, reserve_size));
-            if !VirtualMemory::is_reserved(new_mem) {
-                let oom_detail = FormattedString::<TupleI8ArrayUsizeFormattedStringPartI8Array_5>::shl(
-                    &FormattedString::<TupleI8ArrayI8Usize_7>::shl(
-                        &FormattedString::<TupleI8ArrayUsize_25>::shl(
-                            &FormattedString::<TupleI8ArrayI8<FormattedStringPartI8<[i8; 34]>>>::shl(
-                                &FormattedString::shl_i8(
-                                    &FormattedString::<tuple_0>::new(),
-                                    rt::literal(b"cannot allocate more code space (\0"),
-                                ),
-                                reserve_size,
-                            ),
-                            rt::literal(b" bytes, currently \0"),
-                        ),
-                        total_reserved,
-                    ),
-                    rt::literal(b")\0"),
-                );
+            rt::object!(VirtualMemory, new_mem = code_manager.try_allocate(reserve_size));
+            if !new_mem.is_reserved() {
+                let oom_detail = FormattedString::<tuple_0>::new()
+                    .shl_i8_2::<34>(Ptr::new(rt::literal(b"cannot allocate more code space (\0")))
+                    .shl::<_, TupleI8ArrayUsize_20, ()>(reserve_size)
+                    .shl_i8::<19, TupleI8ArrayI8Usize_7, __integer_sequence_2>(Ptr::new(rt::literal(
+                        b" bytes, currently \0",
+                    )))
+                    .shl::<_, TupleI8ArrayUsizeFormattedStringPartI8Array_5, ()>(total_reserved)
+                    .shl_i8::<2, TupleI8ArrayUsizeFormattedStringPartI8FormattedStringPart_4, ()>(Ptr::new(
+                        rt::literal(b")\0"),
+                    ));
                 V8::fatal_process_out_of_memory(
-                    ptr::null_mut(),
-                    c"Grow wasm code space".as_ptr(),
-                    &OOMDetails {
+                    Ptr::null(),
+                    c"Grow wasm code space".p(),
+                    Ptr::to(&mut OOMDetails {
                         is_heap_oom: false,
-                        detail: array::data_mut(&mut FormattedString::<
-                            TupleI8ArrayUsizeFormattedStringPartI8FormattedStringPart_4,
-                        >::print_to_array(&raw const oom_detail)),
-                    },
+                        detail: Ptr::to(&mut oom_detail.print_to_array()).data_mut(),
+                    }),
                 );
             }
-            let new_region = *VirtualMemory::region(new_mem);
-            DisjointAllocationPool::merge(&raw mut (*this).free_code_space, new_region);
-            vector::emplace_back_6(&raw mut (*this).owned_code_space, new_mem);
-            Self::initialize_code_range(this, native_module, new_region);
+            let new_region = *new_mem.region();
+            self.free_code_space.merge(new_region);
+            self.owned_code_space.emplace_back_with_arg_2::<VirtualMemory, VirtualMemory>(new_mem);
+            self.initialize_code_range(native_module, new_region);
             if !native_module.is_null() {
-                WasmCodeManager::assign_range(code_manager, new_region, native_module);
-                NativeModule::add_code_space_locked(native_module, new_region);
-                DelayedCounterUpdates::add_sample(
-                    (*this).counter_updates,
+                code_manager.assign_range(new_region, native_module);
+                native_module.add_code_space_locked(new_region);
+                self.counter_updates.add_sample(
                     rt::MemberFn::new(
-                        Counters::wasm_module_num_code_spaces as unsafe fn(*mut Counters) -> *mut Histogram,
+                        Counters::wasm_module_num_code_spaces_plain as unsafe fn(*mut Counters) -> *mut Histogram,
                     ),
-                    vector::size(&raw const (*this).owned_code_space) as i32,
+                    self.owned_code_space.size() as i32,
                 );
             }
-            code_space = DisjointAllocationPool::allocate(&raw mut (*this).free_code_space, size);
+            code_space = self.free_code_space.allocate(size);
             check!(!code_space.is_empty(), c"!code_space.is_empty()");
         }
         let commit_page_size = allocation::commit_page_size();
@@ -2129,57 +1901,47 @@ impl WasmCodeAllocator {
         // The end needs to be committed all through the end of the page.
         if commit_start < commit_end {
             {
-                rt::object!(SmallVector<AddressRegion, 1>, range = split_range_by_reservations_if_needed(AddressRegion::with_address(commit_start, commit_end.wrapping_sub(commit_start)), &raw const (*this).owned_code_space));
-                for split_range in rt::values(SmallVector::begin_mut(range), SmallVector::end_mut(range)) {
-                    WasmCodeManager::commit(code_manager, split_range);
+                rt::object!(SmallVector<AddressRegion, 1>, range = split_range_by_reservations_if_needed(AddressRegion::with_address(commit_start, commit_end.wrapping_sub(commit_start)), self.owned_code_space.p()));
+                for split_range in rt::values(range.begin_mut(), range.end_mut()) {
+                    code_manager.commit(split_range);
                 }
             }
-            AtomicBaseTrue::fetch_add(
-                &raw mut (*this).committed_code_space.base,
-                commit_end.wrapping_sub(commit_start),
-                MEMORY_ORDER_SEQ_CST,
-            );
+            self.committed_code_space.fetch_add(commit_end.wrapping_sub(commit_start), MEMORY_ORDER_SEQ_CST);
             // Committed code cannot grow bigger than maximum code space size.
             // DCHECK_LE(committed_code_space.load(), v8_flags.wasm_max_committed_code_mb * MB);
         }
         rt::dcheck!(is_aligned_usize_isize(code_space.begin(), CODE_ALIGNMENT));
-        AtomicBaseTrue::fetch_add(&raw mut (*this).generated_code_size.base, code_space.size(), MEMORY_ORDER_RELAXED);
+        self.generated_code_size.fetch_add(code_space.size(), MEMORY_ORDER_RELAXED);
         if FlagValues::TRACE_WASM_NATIVE_HEAP.to_value() {
-            printf(c"Code alloc for %p: 0x%lx,+%zu\n".as_ptr(), rt::va!(this, code_space.begin(), size));
+            printf(c"Code alloc for %p: 0x%lx,+%zu\n".p(), rt::va!(self.p(), code_space.begin(), size));
         }
-        Vector::with_data(code_space.begin() as *mut u8, code_space.size())
+        Vector::with_data(Ptr::new(code_space.begin() as *mut u8), code_space.size())
     }
 
     /// Free memory pages of all given code objects. Used for wasm code GC.
     /// Hold the {NativeModule}'s {allocation_mutex} when calling this method.
-    pub unsafe fn free_code(this: *mut Self, codes: ConstVector<*mut WasmCode>) {
+    pub unsafe fn free_code(&self, codes: Vector<Ptr<WasmCode>>) {
         // Zap code area and collect freed code regions.
         rt::object!(freed_regions = DisjointAllocationPool::construct());
         let mut code_size: usize = 0;
         for code in rt::values(codes.begin(), codes.end()) {
-            code_size = code_size.wrapping_add(WasmCode::instructions(code).size());
-            DisjointAllocationPool::merge(
-                freed_regions,
-                AddressRegion::with_address(WasmCode::instruction_start(code), WasmCode::instructions(code).size()),
-            );
-            ThreadIsolation::unregister_wasm_allocation(
-                WasmCode::instruction_start(code),
-                WasmCode::instructions(code).size(),
-            );
+            code_size = code_size.wrapping_add(code.instructions().size());
+            freed_regions.merge(AddressRegion::with_address(code.instruction_start(), code.instructions().size()));
+            ThreadIsolation::unregister_wasm_allocation(code.instruction_start(), code.instructions().size());
         }
-        AtomicBaseTrue::fetch_add(&raw mut (*this).freed_code_size.base, code_size, MEMORY_ORDER_SEQ_CST);
+        self.freed_code_size.fetch_add(code_size, MEMORY_ORDER_SEQ_CST);
         // Merge {freed_regions} into {freed_code_space} and put all ranges of full
         // pages to decommit into {regions_to_decommit} (decommitting is expensive,
         // so try to merge regions before decommitting).
         rt::object!(regions_to_decommit = DisjointAllocationPool::construct());
         let commit_page_size = allocation::commit_page_size();
-        let range = DisjointAllocationPool::regions(freed_regions);
-        let mut begin = SetAddressRegion::begin(range);
-        let end = SetAddressRegion::end(range);
+        let range = freed_regions.regions();
+        let begin = range.begin();
+        let end = range.end();
         while ne_tree_const_iterator(begin, end) {
             'next: {
-                let region = *__tree_const_iterator::deref::<AddressRegion>(&raw const begin);
-                let merged_region = DisjointAllocationPool::merge(&raw mut (*this).freed_code_space, region);
+                let region = *begin.deref();
+                let merged_region = self.freed_code_space.merge(region);
                 let discard_start = round_up_usize(merged_region.begin(), commit_page_size as isize)
                     .max(round_down_usize(region.begin(), commit_page_size as isize));
                 let discard_end = round_down_usize(merged_region.end(), commit_page_size as isize)
@@ -2187,70 +1949,73 @@ impl WasmCodeAllocator {
                 if discard_start >= discard_end {
                     break 'next;
                 }
-                DisjointAllocationPool::merge(
-                    regions_to_decommit,
-                    AddressRegion::with_address(discard_start, discard_end.wrapping_sub(discard_start)),
-                );
+                regions_to_decommit
+                    .merge(AddressRegion::with_address(discard_start, discard_end.wrapping_sub(discard_start)));
             }
-            __tree_const_iterator::inc(&raw mut begin);
+            begin.inc();
         }
         let code_manager = get_wasm_code_manager();
-        let range_2 = DisjointAllocationPool::regions(regions_to_decommit);
-        let mut begin_2 = SetAddressRegion::begin(range_2);
-        let end_2 = SetAddressRegion::end(range_2);
+        let range_2 = regions_to_decommit.regions();
+        let begin_2 = range_2.begin();
+        let end_2 = range_2.end();
         while ne_tree_const_iterator(begin_2, end_2) {
-            let region = *__tree_const_iterator::deref::<AddressRegion>(&raw const begin_2);
-            AtomicBaseTrue::fetch_sub(&raw mut (*this).committed_code_space.base, region.size(), MEMORY_ORDER_SEQ_CST);
-            // DCHECK_GE(old_committed, region.size());
             {
-                rt::object!(SmallVector<AddressRegion, 1>, range_3 = split_range_by_reservations_if_needed(region, &raw const (*this).owned_code_space));
-                for split_range in rt::values(SmallVector::begin_mut(range_3), SmallVector::end_mut(range_3)) {
-                    WasmCodeManager::decommit(code_manager, split_range);
+                let region = *begin_2.deref();
+                self.committed_code_space.fetch_sub(region.size(), MEMORY_ORDER_SEQ_CST);
+                // DCHECK_GE(old_committed, region.size());
+                rt::object!(SmallVector<AddressRegion, 1>, range_3 = split_range_by_reservations_if_needed(region, self.owned_code_space.p()));
+                for split_range in rt::values(range_3.begin_mut(), range_3.end_mut()) {
+                    code_manager.decommit(split_range);
                 }
             }
-            __tree_const_iterator::inc(&raw mut begin_2);
+            begin_2.inc();
         }
     }
 
     /// Retrieve the number of separately reserved code spaces.
     /// Hold the {NativeModule}'s {allocation_mutex} when calling this method.
-    pub unsafe fn get_num_code_spaces(this: *const Self) -> usize { vector::size(&raw const (*this).owned_code_space) }
+    pub unsafe fn get_num_code_spaces(&self) -> usize { self.owned_code_space.size() }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CoverageFileWriter {
     pub base: DisassemblyCollector,
-    pub out: *mut ostream,
-    pub offsets_map: *mut MapU32U32,
+    pub out: Ptr<ostream>,
+    pub offsets_map: Ptr<MapU32U32>,
     pub current_line: u32,
 }
 
+rt::derives!(CoverageFileWriter, base: DisassemblyCollector);
+
 impl CoverageFileWriter {
     #[inline]
-    pub unsafe fn new(out: *mut ostream, bytecode_disasm_offsets: *mut MapU32U32) -> Self {
+    pub unsafe fn new(out: Ptr<ostream>, bytecode_disasm_offsets: Ptr<MapU32U32>) -> Self {
         let mut this =
             Self { base: DisassemblyCollector::new(), out, offsets_map: bytecode_disasm_offsets, current_line: 0 };
-        this.base.vptr = rt::table!(COVERAGE_FILE_WRITER_VTABLE);
+        this.vptr = Ptr::new(rt::table!(COVERAGE_FILE_WRITER_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn reserve_line_count(this: *mut Self, count: usize) {}
+    pub unsafe fn reserve_line_count(&self, count: usize) {}
 
     #[inline]
-    pub unsafe fn add_line(this: *mut Self, src: *const i8, length: usize, mut bytecode_offset: u32) {
-        MapU32U32::emplace_ref::<u32, u32, TreeNodeU32U32>((*this).offsets_map, &raw mut bytecode_offset, &mut {
-            let v = (*this).current_line;
-            (*this).current_line = v.wrapping_add(1);
-            v
-        });
-        ostream::write((*this).out, src, length as isize);
-        ostream::shl((*this).out, Some(endl));
+    pub unsafe fn add_line(&self, src: Ptr<i8>, length: usize, mut bytecode_offset: u32) {
+        self.offsets_map.emplace::<Ptr<u32>, u32, u32, TreeNodeU32U32, ()>(
+            bytecode_offset.p(),
+            Ptr::to(&mut {
+                let v = self.current_line;
+                self.m().current_line = v.wrapping_add(1);
+                v
+            }),
+        );
+        self.out.write(src, length as isize);
+        self.out.shl(Some(endl_plain));
     }
 
     #[inline]
-    pub unsafe fn get_line_count(this: *const Self) -> u32 { (*this).current_line }
+    pub unsafe fn get_line_count(&self) -> u32 { self.current_line }
 }
 
 #[repr(C)]
@@ -2265,8 +2030,8 @@ pub static COVERAGE_FILE_WRITER_VTABLE: rt::Const<(rt::VTable<CoverageFileWriter
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: CoverageFileWriterVtable {
-            reserve_line_count: CoverageFileWriter::reserve_line_count,
-            add_line: CoverageFileWriter::add_line,
+            reserve_line_count: |p0, p1| unsafe { (*p0).reserve_line_count(p1) },
+            add_line: |p0, p1, p2, p3| unsafe { (*p0).add_line(Ptr::new(p1), p2, p3) },
         },
     },));
 
@@ -2276,106 +2041,101 @@ impl NativeModule {
     /// {bytecode_disasm_offsets} maps the bytecode offset of a Wasm instruction
     /// into the corresponding line in the disassembler text output.
     pub unsafe fn disassemble_for_lcov(
-        this: *mut Self,
-        out: *mut ostream,
-        function_body_offsets: *mut vector<i32, allocator<i32>>,
-        bytecode_disasm_offsets: *mut MapU32U32,
+        &self,
+        out: Ptr<ostream>,
+        function_body_offsets: Ptr<vector<i32, allocator<i32>>>,
+        bytecode_disasm_offsets: Ptr<MapU32U32>,
     ) -> u32 {
         let mut coverage_file_writer = CoverageFileWriter::new(out, bytecode_disasm_offsets);
-        disassemble(
-            Self::wire_bytes(this),
-            &raw mut coverage_file_writer as *mut DisassemblyCollector,
-            function_body_offsets,
-        );
-        CoverageFileWriter::get_line_count(&raw const coverage_file_writer)
+        disassemble(self.wire_bytes(), coverage_file_writer.p().cast(), function_body_offsets);
+        coverage_file_writer.get_line_count()
     }
 
     /// Private constructor, called via {WasmCodeManager::new_native_module()}.
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         enabled_features: WasmEnabledFeatures,
         detected_features: WasmDetectedFeatures,
-        compile_imports: *mut CompileTimeImports,
-        code_space: *mut VirtualMemory,
-        mut module: shared_ptr<WasmModule, *const WasmModule>,
-        shared_this: *mut shared_ptr<Self>,
+        compile_imports: Ptr<CompileTimeImports>,
+        code_space: Ptr<VirtualMemory>,
+        mut module: shared_ptr<WasmModule>,
+        shared_this: Ptr<shared_ptr<Self>>,
     ) {
-        let _module = rt::guard(&raw mut module);
-        OperationsBarrier::try_lock(
-            &raw mut (*this).engine_scope,
-            rt::scoped(WasmEngine::get_barrier_for_background_compile(get_wasm_engine())).0.arrow(),
-        );
-        (*this).enabled_features = enabled_features;
-        CompileTimeImports::construct_move(&raw mut (*this).compile_imports, compile_imports);
-        (*this).module = shared_ptr::<WasmModule, *const WasmModule>::new_move(&raw mut module);
-        (*this).wire_bytes = <shared_ptr<UniqueArray<u8, *const u8>>>::new();
-        (*this).main_jump_table = ptr::null_mut();
-        (*this).main_far_jump_table = ptr::null_mut();
-        (*this).lazy_compile_table = ptr::null_mut();
-        (*this).compilation_state = unique_ptr::new();
-        (*this).tiering_budgets = UniquePtrArrayU32::new();
-        RecursiveMutex::construct(&raw mut (*this).allocation_mutex);
-        MapWasmCodeUniquePtr::construct(&raw mut (*this).owned_code);
-        (*this).new_owned_code = VectorWasmCode::new();
-        (*this).code_table = UniquePtrArray_2::<[*mut WasmCode; 0], *mut *mut WasmCode>::new();
-        (*this).code_pointer_handles = UniquePtrArray_2::<[WasmCodePointer; 0], *mut WasmCodePointer>::new();
-        (*this).code_pointer_handles_size = 0;
-        (*this).code_space_data = vector::new();
-        (*this).debug_info = unique_ptr::new();
-        (*this).source_map = unique_ptr::new();
-        (*this).names_provider = unique_ptr::new();
-        WasmCodeAllocator::construct(&raw mut (*this).code_allocator, &raw mut (*this).counter_updates);
-        (*this).debug_state = DebugState::NotDebugging;
-        (*this).lazy_compile_frozen = false;
-        (*this).liftoff_bailout_count = atomic::from_value(0);
-        (*this).should_pgo_data_be_written = AtomicBool::from_value(true);
-        (*this).log_code = AtomicBool::from_value(false);
-        let n = (*(*this).module.arrow()).num_imported_functions as usize;
-        let p = rt::operator_new_array(rt::array_size::<FastApiData>(n, 0)) as *mut FastApiData;
-        rt::construct_array(p, n, |e_3| *e_3 = FastApiData::new());
-        (*this).fast_api_data = shared_ptr::with_ptr::<
-            FastApiData,
-            unique_ptr<FastApiData, default_delete<FastApiData>>,
-            SharedPtrSharedPtrDefaultDeleteArray,
-        >(p);
-        (*this).coverage_data = <shared_ptr<WasmModuleCoverageData>>::new();
-        DelayedCounterUpdates::construct(&raw mut (*this).counter_updates);
-        Mutex::construct(&raw mut (*this).stack_wrapper_mutex);
-        (*this).stack_entry_wrappers = UnorderedSetWasmWrapperHandle::new();
-        rt::dcheck!(OperationsBarrierToken::to_bool(&raw const (*this).engine_scope));
+        let _module = rt::guard(module.p());
+        rt::scoped(get_wasm_engine().get_barrier_for_background_compile()).0.try_lock(self.engine_scope.p());
+        self.m().enabled_features = enabled_features;
+        self.compile_imports.construct_move(compile_imports);
+        self.m().module = shared_ptr::new_move(module.p());
+        self.m().wire_bytes = <shared_ptr<UniqueArray<u8>>>::new();
+        self.m().main_jump_table = Ptr::null();
+        self.m().main_far_jump_table = Ptr::null();
+        self.m().lazy_compile_table = Ptr::null();
+        self.m().compilation_state = unique_ptr::<CompilationState, default_delete<CompilationState>>::new();
+        self.m().tiering_budgets = UniquePtrArrayU32::new();
+        self.allocation_mutex.construct();
+        self.owned_code.construct();
+        self.m().new_owned_code = VectorWasmCode::new();
+        self.m().code_table = UniquePtrArray::<DefaultDeleteArray<[Ptr<WasmCode>; 0]>, Ptr<WasmCode>>::new();
+        self.m().code_pointer_handles =
+            UniquePtrArray::<DefaultDeleteArray<[WasmCodePointer; 0]>, WasmCodePointer>::new();
+        self.m().code_pointer_handles_size = 0;
+        self.m().code_space_data = vector::<CodeSpaceData, allocator<CodeSpaceData>>::new();
+        self.m().debug_info = unique_ptr::<DebugInfo, default_delete<DebugInfo>>::new();
+        self.m().source_map = unique_ptr::<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>::new();
+        self.m().names_provider = unique_ptr::<NamesProvider, default_delete<NamesProvider>>::new();
+        self.code_allocator.construct(self.counter_updates.p());
+        self.m().debug_state = DebugState::NotDebugging;
+        self.m().lazy_compile_frozen = false;
+        self.m().liftoff_bailout_count = atomic::<usize, __atomic_base<usize>>::from_value(0);
+        self.m().should_pgo_data_be_written = AtomicBool::from_value(true);
+        self.m().log_code = AtomicBool::from_value(false);
+        let n = self.module.num_imported_functions as usize;
+        let p = rt::operator_new_array(rt::array_size::<FastApiData>(n, 0)).cast::<FastApiData>();
+        rt::construct_array(p, n, |e_3| *e_3.m() = FastApiData::new());
+        self.m().fast_api_data =
+            shared_ptr::<[FastApiData; 0], FastApiData>::with_ptr::<SharedPtrSharedPtrDefaultDeleteArray>(p);
+        self.m().coverage_data = <shared_ptr<WasmModuleCoverageData>>::new();
+        self.counter_updates.construct();
+        self.stack_wrapper_mutex.construct();
+        self.m().stack_entry_wrappers = UnorderedSetWasmWrapperHandle::new();
+        rt::dcheck!(self.engine_scope.to_bool());
         // We receive a pointer to an empty {std::shared_ptr}, and install ourselve
         // there.
         rt::dcheck!(!shared_this.is_null());
         // DCHECK_NULL(*shared_this);
-        shared_ptr::reset_with_ptr(shared_this, this);
-        unique_ptr::assign_move_unique_ptr_4::<CompilationState>(
-            &raw mut (*this).compilation_state,
+        shared_this.reset_with_ptr(self.p());
+        self.compilation_state.assign_move::<(), (), ()>(Ptr::to(
             &mut rt::scoped(CompilationState::make(shared_this, detected_features)).0,
-        );
-        CompilationState::init_compile_job((*this).compilation_state.arrow());
+        ));
+        self.compilation_state.init_compile_job();
         // DCHECK_NOT_NULL(module);
-        if (*(*this).module.arrow()).num_declared_functions > 0 {
-            UniquePtrArray_2::assign_move(
-                &raw mut (*this).code_table,
-                &mut rt::scoped(make_unique_with_n::<*mut WasmCode>(
-                    (*(*this).module.arrow()).num_declared_functions as usize,
+        if self.module.num_declared_functions > 0 {
+            self.code_table.assign_move(Ptr::to(
+                &mut rt::scoped(make_unique_with_n::<Ptr<WasmCode>>(self.module.num_declared_functions as usize)).0,
+            ));
+            self.initialize_code_pointer_table_handles(self.module.num_declared_functions);
+            self.tiering_budgets.assign_move(Ptr::to(
+                &mut rt::scoped(make_unique_with_n_2::<atomic<u32, __atomic_base<u32>>>(
+                    self.module.num_declared_functions as usize,
                 ))
                 .0,
-            );
-            Self::initialize_code_pointer_table_handles(this, (*(*this).module.arrow()).num_declared_functions);
-            UniquePtrArrayU32::assign_move(
-                &raw mut (*this).tiering_budgets,
-                &mut rt::scoped(make_unique_with_n_2::<atomic<u32, AtomicBaseTrue<u32>>>(
-                    (*(*this).module.arrow()).num_declared_functions as usize,
-                ))
-                .0,
-            );
+            ));
             // The tiering budget is accessed directly from generated code.
             fill_n(
-                (*this).tiering_budgets.get(),
-                (*(*this).module.arrow()).num_declared_functions,
-                &raw const (*V8_FLAGS.p()).wasm_tiering_budget,
+                self.tiering_budgets.get(),
+                self.module.num_declared_functions,
+                V8_FLAGS.p().wasm_tiering_budget.p(),
             );
+            // Streaming compilation does not know the functions' sizes yet, and stores
+            // the budgets later.
+            let mut declared_index: usize = 0;
+            let range = self.module.declared_functions();
+            for function in rt::each(range.begin(), range.end()) {
+                self.tiering_budgets
+                    .index(declared_index)
+                    .store(initial_tiering_budget(function), MEMORY_ORDER_RELAXED);
+                declared_index = declared_index.wrapping_add(1);
+            }
         }
         if FlagValues::WASM_JITLESS.to_value() {
             return;
@@ -2384,87 +2144,90 @@ impl NativeModule {
         // are just constructing it), we need to hold the mutex to fulfill the
         // precondition of {WasmCodeAllocator::Init}, which calls
         // {NativeModule::add_code_space_locked}.
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).allocation_mutex));
-        let initial_region = *VirtualMemory::region(code_space);
+        let _guard = rt::scoped(RecursiveMutexGuard::new(self.allocation_mutex.p()));
+        let initial_region = *code_space.region();
         {
-            rt::temp!(t, VirtualMemory);
-            VirtualMemory::construct_move(t.p(), code_space);
-            WasmCodeAllocator::init(&raw mut (*this).code_allocator, t.live());
+            rt::object!(t = VirtualMemory::construct_move(code_space));
+            self.code_allocator.init(t);
         }
         let has_code_space = initial_region.size() > 0;
         // DCHECK_EQ(has_code_space, module->num_declared_functions != 0);
         if has_code_space {
-            WasmCodeAllocator::initialize_code_range(&raw mut (*this).code_allocator, this, initial_region);
-            Self::add_code_space_locked(this, initial_region);
+            self.code_allocator.initialize_code_range(self.p(), initial_region);
+            self.add_code_space_locked(initial_region);
         }
-        if V8_FLAGS.wasm_code_coverage.to_value() && (*this).module.to_bool() {
-            shared_ptr::assign_move(
-                &raw mut (*this).coverage_data,
+        if V8_FLAGS.wasm_code_coverage.to_value() && self.module.to_bool() {
+            self.coverage_data.assign_move(Ptr::to(
                 &mut rt::scoped(make_shared_with_arg::<WasmModuleCoverageData, _, _>(
-                    (*(*this).module.arrow()).num_declared_functions,
+                    self.module.num_declared_functions,
                 ))
                 .0,
-            );
+            ));
         }
     }
 
     #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn try_load_source_map(this: *mut Self, isolate: *mut Isolate) {
-        let load_wasm_source_map = Isolate::wasm_load_source_map_callback(isolate);
+    pub unsafe fn try_load_source_map(&self, isolate: Ptr<Isolate>) {
+        let load_wasm_source_map = isolate.wasm_load_source_map_callback();
         if load_wasm_source_map.is_none() {
             return;
         }
-        if !Self::get_wasm_source_map(this).is_null() {
+        if !self.get_wasm_source_map().is_null() {
             return;
         }
-        let symbol =
-            array::index(&raw const (*(*this).module.arrow()).debug_symbols, WasmDebugSymbolsType::SourceMap as usize);
-        if !matches!((*symbol).type_, WasmDebugSymbolsType::SourceMap) {
+        let symbol = self.module.debug_symbols.index(WasmDebugSymbolsType::SourceMap as usize);
+        if !matches!(symbol.type_, WasmDebugSymbolsType::SourceMap) {
             return;
         }
-        if (*symbol).external_url.is_empty() {
+        if symbol.external_url.is_empty() {
             return;
         }
-        let wire_bytes = ModuleWireBytes::new(Self::wire_bytes(this));
-        let external_url = ModuleWireBytes::get_name_or_null(&raw const wire_bytes, (*symbol).external_url);
+        let wire_bytes = ModuleWireBytes::new(self.wire_bytes());
+        let external_url = wire_bytes.get_name_or_null(symbol.external_url);
         rt::scoped!(
             string,
             external_url_string =
                 string::with_value_and_n(external_url.data(), external_url.size(), rt::zeroed!(allocator<i8>))
         );
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let v8_isolate = isolate as *mut v8_isolate::Isolate;
+        let v8_isolate = isolate.cast::<v8_isolate::Isolate>();
         let source_map_str: Local<String> =
-            rt::known(load_wasm_source_map)(v8_isolate, string::c_str_i8(&raw const external_url_string));
-        if source_map_str.base.base.is_empty() {
+            rt::known(load_wasm_source_map)(v8_isolate.raw(), external_url_string.c_str().raw());
+        if source_map_str.base.is_empty() {
             return;
         }
-        Self::set_wasm_source_map_if_unset(this, make_unique_wasm_module_source_map(v8_isolate, source_map_str));
+        self.set_wasm_source_map_if_unset(make_unique_wasm_module_source_map(v8_isolate, source_map_str));
     }
 
     /// Log all owned code in the given isolate, using the given script as the
     /// containing script. Use this after transferring the module to a new isolate
     /// or when enabling a component that needs all code to be logged (profiler).
-    pub unsafe fn log_wasm_codes(this: *mut Self, isolate: *mut Isolate, script: DirectHandle<Script>) {
+    pub unsafe fn log_wasm_codes(&self, isolate: Ptr<Isolate>, script: DirectHandle<Script>) {
         if !WasmCode::should_be_logged(isolate) {
             return;
         }
-        Self::try_load_source_map(this, isolate);
-        let url_obj = Script::name(script.arrow().arrow().arrow());
+        self.try_load_source_map(isolate);
+        let url_obj = script.name();
         rt::dcheck!(is_string(url_obj) || is_undefined_object(url_obj));
-        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, source_url = if is_string(url_obj) { crate::src::objects::string::String::to_c_string(cast::<crate::src::objects::string::String, Object, _, Tagged<crate::src::objects::string::String>>(url_obj).arrow(), ptr::null_mut()) } else {
-            let p = rt::operator_new_array(size_of::<[i8; 1]>()) as *mut i8;
-            *p = 0;
-            UniquePtrArray_2::<[i8; 0], *mut i8>::with_ptr(p)
-        });
+        rt::scoped!(
+            UniquePtrArray<DefaultDeleteArray<[i8; 0]>, i8>,
+            source_url = if is_string(url_obj) {
+                cast::<crate::src::objects::string::String, Object, _, Tagged<crate::src::objects::string::String>>(
+                    url_obj,
+                )
+                .to_c_string(Ptr::null())
+            } else {
+                let p = rt::operator_new_array(size_of::<[i8; 1]>()).cast::<i8>();
+                *p.m() = 0;
+                UniquePtrArray::<DefaultDeleteArray<[i8; 0]>, i8>::with_ptr(p)
+            }
+        );
         // Log all owned code, not just the current entries in the code table. This
         // will also include import wrappers.
         rt::object!(code_ref_scope = WasmCodeRefScope::construct());
-        {
-            rt::object!(vector<*mut WasmCode, allocator<*mut WasmCode>>, range = Self::snapshot_all_owned_code(this));
-            for code in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
-                WasmCode::log_code(*code, isolate, source_url.get(), Script::id(script.arrow().arrow().arrow()));
-            }
+        rt::object!(vector<Ptr<WasmCode>, allocator<Ptr<WasmCode>>>, range = self.snapshot_all_owned_code());
+        for code in rt::each(range.begin_mut().__i, range.end_mut().__i) {
+            (*code).log_code(isolate, source_url.get(), script.id());
         }
     }
 
@@ -2473,220 +2236,177 @@ impl NativeModule {
     /// needed for self-referential WASM_CODE_POINTER relocations. Does not require
     /// {allocation_mutex}.
     pub unsafe fn apply_relocations(
-        this: *const Self,
-        jit_allocation: *mut WritableJitAllocation,
+        &self,
+        jit_allocation: Ptr<WritableJitAllocation>,
         dst_code_bytes: Vector<u8>,
-        reloc_info: ConstVector<u8>,
-        desc: *const CodeDesc,
-        jump_tables: *const JumpTablesRef,
-        reserved_code: *mut WasmCode,
+        reloc_info: Vector<u8>,
+        desc: Ptr<CodeDesc>,
+        jump_tables: Ptr<JumpTablesRef>,
+        reserved_code: Ptr<WasmCode>,
     ) {
-        let delta: isize = rt::ptr_diff(dst_code_bytes.begin(), (*desc).buffer);
+        let delta: isize = rt::ptr_diff(dst_code_bytes.begin(), desc.buffer);
         let mode_mask = *APPLY_MASK.p()
             | RelocInfo::mode_mask(RelocInfoMode::WASM_CALL)
             | RelocInfo::mode_mask(RelocInfoMode::WASM_STUB_CALL)
             | RelocInfo::mode_mask(RelocInfoMode::WASM_CODE_POINTER_TABLE_ENTRY)
             | RelocInfo::mode_mask(RelocInfoMode::WASM_CODE_POINTER);
-        let code_start = dst_code_bytes.begin() as usize;
-        let constant_pool_start = code_start.wrapping_add((*desc).constant_pool_offset as usize);
-        {
-            rt::local!(
-                it = WritableRelocIterator::construct_with_instructions(
-                    jit_allocation,
-                    dst_code_bytes,
-                    reloc_info,
-                    constant_pool_start,
-                    mode_mask
-                )
-            );
-            while !RelocIteratorBase::done(it as *const RelocIteratorBase<WritableRelocInfo>) {
-                let mode = RelocInfo::rmode(
-                    RelocIteratorBase::rinfo(it as *mut RelocIteratorBase<WritableRelocInfo>) as *const RelocInfo
-                );
-                if RelocInfo::is_wasm_call(mode) {
-                    let call_tag = RelocInfo::wasm_call_tag(RelocIteratorBase::rinfo(
-                        it as *mut RelocIteratorBase<WritableRelocInfo>,
-                    ) as *const RelocInfo);
-                    let target = Self::get_near_call_target_for_function(this, call_tag, jump_tables);
-                    WritableRelocInfo::set_wasm_call_address(
-                        RelocIteratorBase::rinfo(it as *mut RelocIteratorBase<WritableRelocInfo>),
-                        target,
-                    );
-                } else if RelocInfo::is_wasm_stub_call(mode) {
-                    let stub_call_tag = RelocInfo::wasm_call_tag(RelocIteratorBase::rinfo(
-                        it as *mut RelocIteratorBase<WritableRelocInfo>,
-                    ) as *const RelocInfo);
-                    rt::dcheck!(stub_call_tag < builtin::FirstBytecodeHandler as u32);
-                    let builtin = stub_call_tag as Builtin;
-                    let entry = Self::get_jump_table_entry_for_builtin(this, builtin, jump_tables);
-                    WritableRelocInfo::set_wasm_stub_call_address(
-                        RelocIteratorBase::rinfo(it as *mut RelocIteratorBase<WritableRelocInfo>),
-                        entry,
-                    );
-                } else if RelocInfo::is_wasm_code_pointer_table_entry(mode) {
-                    let function_index = RelocInfo::wasm_code_pointer_table_entry(RelocIteratorBase::rinfo(
-                        it as *mut RelocIteratorBase<WritableRelocInfo>,
-                    )
-                        as *const RelocInfo)
-                    .value();
-                    let target = Self::get_code_pointer_handle(this, function_index as i32);
-                    WritableRelocInfo::set_wasm_code_pointer_table_entry(
-                        RelocIteratorBase::rinfo(it as *mut RelocIteratorBase<WritableRelocInfo>),
-                        target,
-                        ICacheFlushMode::SKIP_ICACHE_FLUSH,
-                    );
-                } else if RelocInfo::is_wasm_code_pointer(mode) {
-                    WritableRelocInfo::set_wasm_code_pointer(
-                        RelocIteratorBase::rinfo(it as *mut RelocIteratorBase<WritableRelocInfo>),
-                        reserved_code as usize,
-                    );
-                } else {
-                    WritableRelocInfo::apply(
-                        RelocIteratorBase::rinfo(it as *mut RelocIteratorBase<WritableRelocInfo>),
-                        delta,
-                    );
-                }
-                RelocIteratorBase::next(it as *mut RelocIteratorBase<WritableRelocInfo>);
+        let code_start = dst_code_bytes.begin().raw() as usize;
+        let constant_pool_start = code_start.wrapping_add(desc.constant_pool_offset as usize);
+        rt::local!(
+            it = WritableRelocIterator::construct_with_instructions(
+                jit_allocation,
+                dst_code_bytes,
+                reloc_info,
+                constant_pool_start,
+                mode_mask
+            )
+        );
+        while !it.done() {
+            let mode = it.rinfo().rmode();
+            if RelocInfo::is_wasm_call(mode) {
+                let call_tag = it.rinfo().wasm_call_tag();
+                let target = self.get_near_call_target_for_function(call_tag, jump_tables);
+                it.rinfo().set_wasm_call_address(target);
+            } else if RelocInfo::is_wasm_stub_call(mode) {
+                let stub_call_tag = it.rinfo().wasm_call_tag();
+                rt::dcheck!(stub_call_tag < builtin::FirstBytecodeHandler as u32);
+                let builtin = stub_call_tag as Builtin;
+                let entry = self.get_jump_table_entry_for_builtin(builtin, jump_tables);
+                it.rinfo().set_wasm_stub_call_address(entry);
+            } else if RelocInfo::is_wasm_code_pointer_table_entry(mode) {
+                let function_index = it.rinfo().wasm_code_pointer_table_entry().value();
+                let target = self.get_code_pointer_handle(function_index as i32);
+                it.rinfo().set_wasm_code_pointer_table_entry(target, ICacheFlushMode::SKIP_ICACHE_FLUSH);
+            } else if RelocInfo::is_wasm_code_pointer(mode) {
+                it.rinfo().set_wasm_code_pointer(reserved_code.raw() as usize);
+            } else {
+                it.rinfo().apply(delta);
             }
+            it.next();
         }
     }
 
     /// Adds anonymous code for testing purposes. Requires an active
     /// {WasmCodeRefScope} and a successful {result} without assumptions.
     pub unsafe fn add_code_for_testing(
-        this: *mut Self,
-        result: *const WasmCompilationResult,
+        &self,
+        result: Ptr<WasmCompilationResult>,
         signature_hash: usize,
-    ) -> *mut WasmCode {
-        rt::dcheck!(WasmCompilationResult::succeeded(result));
-        let desc = &raw const (*result).code_desc;
-        let reloc_info = ConstVector::with_data(
-            (*desc).buffer.offset((*desc).buffer_size as isize).offset(((*desc).reloc_size as isize).wrapping_neg()),
-            (*desc).reloc_size as usize,
+    ) -> Ptr<WasmCode> {
+        rt::dcheck!(result.succeeded());
+        let desc = result.code_desc.p();
+        let reloc_info = Vector::with_data(
+            desc.buffer.offset(desc.buffer_size as isize).offset((desc.reloc_size as isize).wrapping_neg()),
+            desc.reloc_size as usize,
         );
-        let safepoint_table_offset: i32 =
-            if (*desc).safepoint_table_size == 0 { 0 } else { (*desc).safepoint_table_offset };
-        let handler_table_offset = (*desc).handler_table_offset;
-        let constant_pool_offset = (*desc).constant_pool_offset;
-        let code_comments_offset = (*desc).code_comments_offset;
-        let jump_table_info_offset = (*desc).jump_table_info_offset;
-        let instr_size = (*desc).instr_size;
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).allocation_mutex));
-        let dst_code_bytes =
-            WasmCodeAllocator::allocate_for_code(&raw mut (*this).code_allocator, this, (*desc).instr_size as usize);
+        let safepoint_table_offset: i32 = if desc.safepoint_table_size == 0 { 0 } else { desc.safepoint_table_offset };
+        let handler_table_offset = desc.handler_table_offset;
+        let constant_pool_offset = desc.constant_pool_offset;
+        let code_comments_offset = desc.code_comments_offset;
+        let jump_table_info_offset = desc.jump_table_info_offset;
+        let instr_size = desc.instr_size;
+        let _guard = rt::scoped(RecursiveMutexGuard::new(self.allocation_mutex.p()));
+        let dst_code_bytes = self.code_allocator.allocate_for_code(self.p(), desc.instr_size as usize);
         // Reserve memory for WasmCode. We need the pointer for the reloc info.
-        let reserved_code = rt::operator_new(size_of::<WasmCode>()) as *mut WasmCode;
-        let jump_tables = Self::find_jump_tables_for_region_locked(this, address_region_of(dst_code_bytes));
+        let reserved_code = rt::operator_new(size_of::<WasmCode>()).cast::<WasmCode>();
+        let jump_tables = self.find_jump_tables_for_region_locked(address_region_of(dst_code_bytes));
         {
             rt::object!(
                 WritableJitAllocation,
                 jit_allocation = ThreadIsolation::register_jit_allocation(
-                    dst_code_bytes.begin() as usize,
+                    dst_code_bytes.begin().raw() as usize,
                     dst_code_bytes.size(),
                     JitAllocationType::WasmCode,
                     true
                 )
             );
-            WritableJitAllocation::copy_code(jit_allocation, 0, (*desc).buffer, (*desc).instr_size as usize);
-            Self::apply_relocations(
-                this,
-                jit_allocation,
-                dst_code_bytes,
-                reloc_info,
-                desc,
-                &raw const jump_tables,
-                reserved_code,
-            );
+            jit_allocation.copy_code(0, desc.buffer, desc.instr_size as usize);
+            self.apply_relocations(jit_allocation, dst_code_bytes, reloc_info, desc, jump_tables.p(), reserved_code);
         }
         // Flush the i-cache after relocation.
-        flush_instruction_cache_void(dst_code_bytes.begin() as *mut rt::c_void, dst_code_bytes.size());
-        WasmCode::construct(
-            reserved_code,
-            this,
+        flush_instruction_cache_void(dst_code_bytes.begin().cast(), dst_code_bytes.size());
+        reserved_code.construct(
+            self.p(),
             ANONYMOUS_FUNC_INDEX,
             dst_code_bytes,
-            (*result).frame_slot_count as i32,
-            (*result).ool_spill_count as i32,
-            (*result).tagged_parameter_slots,
+            result.frame_slot_count as i32,
+            result.ool_spill_count as i32,
+            result.tagged_parameter_slots,
             safepoint_table_offset,
             handler_table_offset,
             constant_pool_offset,
             code_comments_offset,
             jump_table_info_offset,
             instr_size,
-            ConstVector::from_span_2(<UniqueArray<u8>>::as_span_u8(&raw const (*result).trapping_instructions_data)),
+            Vector::from_span_2(result.trapping_instructions_data.as_span()),
             reloc_info,
-            ConstVector::from_span_2(<UniqueArray<u8>>::as_span_u8(&raw const (*result).source_positions)),
-            ConstVector::from_span_2(<UniqueArray<u8>>::as_span_u8(&raw const (*result).inlining_positions)),
-            ConstVector::from_span_2(<UniqueArray<u8>>::as_span_u8(&raw const (*result).deopt_data)),
+            Vector::from_span_2(result.source_positions.as_span()),
+            Vector::from_span_2(result.inlining_positions.as_span()),
+            Vector::from_span_2(result.deopt_data.as_span()),
             get_code_kind(result),
-            (*result).result_tier,
-            (*result).for_debugging,
+            result.result_tier,
+            result.for_debugging,
             signature_hash,
-            ConstVector::from_span_2(<UniqueArray<u8>>::as_span_u8(&raw const (*result).effect_handlers)),
-            (*result).frame_has_feedback_slot,
+            Vector::from_span_2(result.effect_handlers.as_span()),
+            result.frame_has_feedback_slot,
         );
         rt::scoped!(unique_ptr<WasmCode, default_delete<WasmCode>>, unique_code = unique_ptr::<WasmCode, default_delete<WasmCode>>::with_ptr(reserved_code));
-        WasmCode::maybe_print(unique_code.arrow());
-        WasmCode::validate(unique_code.arrow());
+        unique_code.maybe_print();
+        unique_code.validate();
         // Test code is anonymous and does not participate in assumption tracking.
         // DCHECK_NULL(result.assumptions);
-        Self::publish_code_locked(this, unique_ptr::new_move(&raw mut unique_code), *NO_ASSUMPTIONS.p(), false)
+        self.publish_code_locked(unique_ptr::new_move(unique_code.p()), *NO_ASSUMPTIONS.p(), false)
     }
 
     /// Allocates and initializes the {lazy_compile_table} and initializes the
     /// first jump table with jumps to the {lazy_compile_table}.
-    pub unsafe fn initialize_jump_table_for_lazy_compilation(this: *mut Self, num_wasm_functions: u32) {
+    pub unsafe fn initialize_jump_table_for_lazy_compilation(&self, num_wasm_functions: u32) {
         if num_wasm_functions == 0 {
             return;
         }
-        rt::dcheck!((*this).lazy_compile_table.is_null());
-        (*this).lazy_compile_table = Self::create_empty_jump_table_locked(
-            this,
+        rt::dcheck!(self.lazy_compile_table.is_null());
+        self.m().lazy_compile_table = self.create_empty_jump_table_locked(
             JumpTableAssembler::size_for_number_of_lazy_functions(num_wasm_functions) as i32,
             JumpTableType::LazyCompileTable,
         );
-        let _cmp = cmp_eq_impl_i32_usize(1, vector::size(&raw const (*this).code_space_data));
-        rt::check!(_cmp, v8_fatal, c"1 == code_space_data_.size()");
-        let code_space_data = vector::index_mut(&raw mut (*this).code_space_data, 0) as *const CodeSpaceData;
-        rt::dcheck!(!(*code_space_data).jump_table.is_null());
-        rt::dcheck!(!(*code_space_data).far_jump_table.is_null());
-        let compile_lazy_address = WasmCode::instruction_start((*code_space_data).far_jump_table).wrapping_add(
+        check_eq_2!(1, self.code_space_data.size(), c"1 == code_space_data_.size()");
+        let code_space_data = self.code_space_data.index_mut(0);
+        rt::dcheck!(!code_space_data.jump_table.is_null());
+        rt::dcheck!(!code_space_data.far_jump_table.is_null());
+        let compile_lazy_address = code_space_data.far_jump_table.instruction_start().wrapping_add(
             JumpTableAssembler::far_jump_slot_index_to_offset(BuiltinLookup::jumptable_index_for_builtin(
                 builtin::WasmCompileLazy,
             ) as u32) as usize,
         );
         JumpTableAssembler::generate_lazy_compile_table(
-            WasmCode::instruction_start((*this).lazy_compile_table),
+            self.lazy_compile_table.instruction_start(),
             num_wasm_functions,
-            (*(*this).module.arrow()).num_imported_functions,
+            self.module.num_imported_functions,
             compile_lazy_address,
         );
         JumpTableAssembler::initialize_jumps_to_lazy_compile_table(
-            WasmCode::instruction_start((*code_space_data).jump_table),
+            code_space_data.jump_table.instruction_start(),
             num_wasm_functions,
-            WasmCode::instruction_start((*this).lazy_compile_table),
+            self.lazy_compile_table.instruction_start(),
         );
         let code_pointer_table = get_process_wide_wasm_code_pointer_table();
         rt::scoped!(
             RwxMemoryWriteScope,
-            write_scope = RwxMemoryWriteScope::new(c"Initialize WasmCodePointerTable".as_ptr())
+            write_scope = RwxMemoryWriteScope::new(c"Initialize WasmCodePointerTable".p())
         );
-        rt::dcheck!(num_wasm_functions as usize <= (*this).code_pointer_handles_size);
+        rt::dcheck!(num_wasm_functions as usize <= self.code_pointer_handles_size);
         let type_canonicalizer = get_type_canonicalizer();
         for i in 0..num_wasm_functions {
-            let signature_hash = WasmModule::signature_hash(
-                (*this).module.arrow(),
-                type_canonicalizer,
-                (*(*this).module.arrow()).num_imported_functions.wrapping_add(i),
-            );
-            WasmCodePointerTable::set_entrypoint_with_write_scope(
-                code_pointer_table,
-                *(*this).code_pointer_handles.index(i as usize),
-                WasmCode::instruction_start((*code_space_data).jump_table)
+            let signature_hash =
+                self.module.signature_hash(type_canonicalizer, self.module.num_imported_functions.wrapping_add(i));
+            code_pointer_table.set_entrypoint_with_write_scope(
+                *self.code_pointer_handles.index(i as usize),
+                code_space_data
+                    .jump_table
+                    .instruction_start()
                     .wrapping_add(JumpTableAssembler::jump_slot_index_to_offset(i) as usize),
                 signature_hash,
-                &raw mut write_scope,
+                write_scope.p(),
             );
         }
     }
@@ -2694,112 +2414,112 @@ impl NativeModule {
     /// Use {use_lazy_stub_locked} to setup lazy compilation per function. It will use
     /// the existing {WasmCode::WasmCompileLazy} runtime stub and populate the
     /// jump table with trampolines accordingly.
-    pub unsafe fn use_lazy_stub_locked(this: *mut Self, func_index: u32) {
+    pub unsafe fn use_lazy_stub_locked(&self, func_index: u32) {
         // DCHECK_LE(module->num_imported_functions, func_index);
         // DCHECK_LT(func_index, module->num_imported_functions + module->num_declared_functions);
         // Avoid opening a new write scope per function. The caller should hold the
         // scope instead.
 
-        rt::dcheck!(!(*this).lazy_compile_table.is_null());
+        rt::dcheck!(!self.lazy_compile_table.is_null());
         // Add jump table entry for jump to the lazy compile stub.
-        let slot_index = declared_function_index(Self::module(this), func_index as i32) as u32;
+        let slot_index = declared_function_index(self.module(), func_index as i32) as u32;
         // DCHECK_NULL(code_table[slot_index]);
-        let jump_table_target = WasmCode::instruction_start((*this).main_jump_table)
+        let jump_table_target = self
+            .main_jump_table
+            .instruction_start()
             .wrapping_add(JumpTableAssembler::jump_slot_index_to_offset(slot_index) as usize);
-        let lazy_compile_target = WasmCode::instruction_start((*this).lazy_compile_table)
+        let lazy_compile_target = self
+            .lazy_compile_table
+            .instruction_start()
             .wrapping_add(JumpTableAssembler::lazy_compile_slot_index_to_offset(slot_index) as usize);
-        let signature_hash = WasmModule::signature_hash((*this).module.arrow(), get_type_canonicalizer(), func_index);
-        Self::patch_jump_tables_locked(this, slot_index, lazy_compile_target, jump_table_target, signature_hash);
+        let signature_hash = self.module.signature_hash(get_type_canonicalizer(), func_index);
+        self.patch_jump_tables_locked(slot_index, lazy_compile_target, jump_table_target, signature_hash);
     }
 
-    pub unsafe fn free_code_pointer_table_handles(this: *mut Self) {
+    pub unsafe fn free_code_pointer_table_handles(&self) {
         let code_pointer_table = get_process_wide_wasm_code_pointer_table();
         let mut i: u32 = 0;
-        while (i as usize) < (*this).code_pointer_handles_size {
-            WasmCodePointerTable::free_entry(code_pointer_table, *(*this).code_pointer_handles.index(i as usize));
+        while (i as usize) < self.code_pointer_handles_size {
+            code_pointer_table.free_entry(*self.code_pointer_handles.index(i as usize));
             i = i.wrapping_add(1);
         }
-        UniquePtrArray_2::<[WasmCodePointer; 0], *mut WasmCodePointer>::reset(&raw mut (*this).code_pointer_handles);
-        (*this).code_pointer_handles_size = 0;
+        self.code_pointer_handles.reset();
+        self.m().code_pointer_handles_size = 0;
     }
 
     /// Initialize/Free the code pointer table handles for declared functions.
-    pub unsafe fn initialize_code_pointer_table_handles(this: *mut Self, num_wasm_functions: u32) {
-        if (*this).code_pointer_handles_size != 0 {
+    pub unsafe fn initialize_code_pointer_table_handles(&self, num_wasm_functions: u32) {
+        if self.code_pointer_handles_size != 0 {
             // During testing, we might already have code pointer handles allocated.
-            Self::free_code_pointer_table_handles(this);
+            self.free_code_pointer_table_handles();
         }
-        UniquePtrArray_2::assign_move(
-            &raw mut (*this).code_pointer_handles,
+        self.code_pointer_handles.assign_move(Ptr::to(
             &mut rt::scoped(make_unique_with_n_2::<WasmCodePointer>(num_wasm_functions as usize)).0,
-        );
-        (*this).code_pointer_handles_size = num_wasm_functions as usize;
+        ));
+        self.m().code_pointer_handles_size = num_wasm_functions as usize;
         let code_pointer_table = get_process_wide_wasm_code_pointer_table();
         for i in 0..num_wasm_functions {
-            *(*this).code_pointer_handles.index(i as usize) =
-                WasmCodePointerTable::allocate_uninitialized_entry(code_pointer_table);
+            *self.code_pointer_handles.index(i as usize).m() = code_pointer_table.allocate_uninitialized_entry();
         }
     }
 
     pub unsafe fn add_code_with_code_space(
-        this: *mut Self,
+        &self,
         index: i32,
-        desc: *const CodeDesc,
+        desc: Ptr<CodeDesc>,
         stack_slots: i32,
         ool_spill_count: i32,
         tagged_parameter_slots: u32,
-        trapping_instructions_data: ConstVector<u8>,
-        source_position_table: ConstVector<u8>,
-        inlining_positions: ConstVector<u8>,
-        deopt_data: ConstVector<u8>,
+        trapping_instructions_data: Vector<u8>,
+        source_position_table: Vector<u8>,
+        inlining_positions: Vector<u8>,
+        deopt_data: Vector<u8>,
         kind: WasmCodeKind,
         tier: ExecutionTier,
         for_debugging: ForDebugging,
-        effect_handlers: ConstVector<u8>,
+        effect_handlers: Vector<u8>,
         frame_has_feedback_slot: bool,
         dst_code_bytes: Vector<u8>,
-        jump_tables: *const JumpTablesRef,
+        jump_tables: Ptr<JumpTablesRef>,
     ) -> unique_ptr<WasmCode, default_delete<WasmCode>> {
-        let mut reloc_info = ConstVector::with_data(
-            (*desc).buffer.offset((*desc).buffer_size as isize).offset(((*desc).reloc_size as isize).wrapping_neg()),
-            (*desc).reloc_size as usize,
+        let mut reloc_info = Vector::with_data(
+            desc.buffer.offset(desc.buffer_size as isize).offset((desc.reloc_size as isize).wrapping_neg()),
+            desc.reloc_size as usize,
         );
         // TODO(jgruber,v8:8758): Remove this translation. It exists only because
         // CodeDesc contains real offsets but WasmCode expects an offset of 0 to mean
         // 'empty'.
-        let safepoint_table_offset: i32 =
-            if (*desc).safepoint_table_size == 0 { 0 } else { (*desc).safepoint_table_offset };
-        let handler_table_offset = (*desc).handler_table_offset;
-        let constant_pool_offset = (*desc).constant_pool_offset;
-        let code_comments_offset = (*desc).code_comments_offset;
-        let jump_table_info_offset = (*desc).jump_table_info_offset;
-        let instr_size = (*desc).instr_size;
+        let safepoint_table_offset: i32 = if desc.safepoint_table_size == 0 { 0 } else { desc.safepoint_table_offset };
+        let handler_table_offset = desc.handler_table_offset;
+        let constant_pool_offset = desc.constant_pool_offset;
+        let code_comments_offset = desc.code_comments_offset;
+        let jump_table_info_offset = desc.jump_table_info_offset;
+        let instr_size = desc.instr_size;
         // Reserve memory for WasmCode. We need the pointer for the reloc info.
-        let reserved_code = rt::operator_new(size_of::<WasmCode>()) as *mut WasmCode;
+        let reserved_code = rt::operator_new(size_of::<WasmCode>()).cast::<WasmCode>();
         {
             rt::object!(
                 WritableJitAllocation,
                 jit_allocation = ThreadIsolation::lookup_jit_allocation(
-                    dst_code_bytes.begin() as usize,
+                    dst_code_bytes.begin().raw() as usize,
                     dst_code_bytes.size(),
                     JitAllocationType::WasmCode,
                     true
                 )
             );
-            WritableJitAllocation::copy_code(jit_allocation, 0, (*desc).buffer, (*desc).instr_size as usize);
-            Self::apply_relocations(this, jit_allocation, dst_code_bytes, reloc_info, desc, jump_tables, reserved_code);
+            jit_allocation.copy_code(0, desc.buffer, desc.instr_size as usize);
+            self.apply_relocations(jit_allocation, dst_code_bytes, reloc_info, desc, jump_tables, reserved_code);
         }
         // Flush the i-cache after relocation.
-        flush_instruction_cache_void(dst_code_bytes.begin() as *mut rt::c_void, dst_code_bytes.size());
+        flush_instruction_cache_void(dst_code_bytes.begin().cast(), dst_code_bytes.size());
         // Liftoff code will not be relocated or serialized, thus do not store any
         // relocation information.
         if matches!(tier, ExecutionTier::Liftoff) {
-            reloc_info = ConstVector::<u8>::new();
+            reloc_info = Vector::<u8>::new();
         }
-        let signature_hash = WasmModule::signature_hash((*this).module.arrow(), get_type_canonicalizer(), index as u32);
-        WasmCode::construct(
-            reserved_code,
-            this,
+        let signature_hash = self.module.signature_hash(get_type_canonicalizer(), index as u32);
+        reserved_code.construct(
+            self.p(),
             index,
             dst_code_bytes,
             stack_slots,
@@ -2824,9 +2544,9 @@ impl NativeModule {
             frame_has_feedback_slot,
         );
         let mut unique_code = unique_ptr::<WasmCode, default_delete<WasmCode>>::with_ptr(reserved_code);
-        let _unique_code = rt::guard(&raw mut unique_code);
-        WasmCode::maybe_print(unique_code.arrow());
-        WasmCode::validate(unique_code.arrow());
+        let _unique_code = rt::guard(unique_code.p());
+        unique_code.maybe_print();
+        unique_code.validate();
         core::mem::forget(_unique_code);
         unique_code
     }
@@ -2836,63 +2556,58 @@ impl NativeModule {
     /// {WasmCode} object in the argument. Ownership is transferred to the
     /// {NativeModule}. Returns {nullptr} if the {AssumptionsJournal} in the
     /// argument is non-nullptr and contains invalid assumptions.
-    pub unsafe fn publish_code(this: *mut Self, mut unpublished_code: UnpublishedWasmCode) -> *mut WasmCode {
-        let _unpublished_code = rt::guard(&raw mut unpublished_code);
-        let _lock = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).allocation_mutex));
-        Self::publish_code_locked(
-            this,
-            unique_ptr::new_move(&raw mut unpublished_code.code),
+    pub unsafe fn publish_code(&self, mut unpublished_code: UnpublishedWasmCode) -> Ptr<WasmCode> {
+        let _unpublished_code = rt::guard(unpublished_code.p());
+        let _lock = rt::scoped(RecursiveMutexGuard::new(self.allocation_mutex.p()));
+        self.publish_code_locked(
+            unique_ptr::new_move(unpublished_code.code.p()),
             unpublished_code.assumptions.get(),
             unpublished_code.for_deopt,
         )
     }
 
     pub unsafe fn publish_code_vector(
-        ret: *mut vector<*mut WasmCode, allocator<*mut WasmCode>>,
-        this: *mut Self,
+        &self,
+        ret: Ptr<vector<Ptr<WasmCode>, allocator<Ptr<WasmCode>>>>,
         unpublished_codes: Vector<UnpublishedWasmCode>,
     ) {
-        *ret = vector::new();
+        *ret.m() = vector::new();
         let _published_code = rt::guard(ret);
-        vector::<*mut WasmCode, allocator<*mut WasmCode>>::reserve_wasm_code(ret, unpublished_codes.size());
-        let _lock = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).allocation_mutex));
+        ret.reserve(unpublished_codes.size());
+        let _lock = rt::scoped(RecursiveMutexGuard::new(self.allocation_mutex.p()));
         // The published code is put into the top-most surrounding {WasmCodeRefScope}.
         for unpublished_code in rt::each(unpublished_codes.begin(), unpublished_codes.end()) {
-            let code = Self::publish_code_locked(
-                this,
-                unique_ptr::new_move(&raw mut (*unpublished_code).code),
-                (*unpublished_code).assumptions.get(),
-                (*unpublished_code).for_deopt,
+            let code = self.publish_code_locked(
+                unique_ptr::new_move(unpublished_code.code.p()),
+                unpublished_code.assumptions.get(),
+                unpublished_code.for_deopt,
             );
             if code.is_null() {
                 // There were invalid assumptions in the code.
                 // DCHECK_NOT_NULL(unpublished_code.assumptions);
                 continue;
             }
-            vector::<*mut WasmCode, allocator<*mut WasmCode>>::push_back_copy_wasm_code(ret, code);
+            ret.push_back_copy(code);
         }
         core::mem::forget(_published_code);
     }
 
     /// Clears outdated code as necessary when a new instantiation's imports
     /// conflict with previously seen well-known imports.
-    pub unsafe fn update_well_known_imports(this: *mut Self, entries: Vector<WellKnownImport>) {
+    pub unsafe fn update_well_known_imports(&self, entries: Vector<WellKnownImport>) {
         // The {~WasmCodeRefScope} destructor must run after releasing the {lock},
         // to avoid lock order inversion.
         rt::object!(ref_scope = WasmCodeRefScope::construct());
-        let _lock = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).allocation_mutex));
-        let result = WellKnownImportsList::update(
-            &raw mut (*((*this).module.arrow() as *mut WasmModule)).type_feedback.well_known_imports,
-            entries,
-        );
+        let _lock = rt::scoped(RecursiveMutexGuard::new(self.allocation_mutex.p()));
+        let result = self.module.type_feedback.well_known_imports.update(entries);
         if eq(result, WellKnownImportsList::FOUND_INCOMPATIBILITY) {
-            Self::remove_compiled_code(this, RemoveFilter::RemoveTurbofanCode);
+            self.remove_compiled_code(RemoveFilter::RemoveTurbofanCode);
         }
     }
 }
 
-pub unsafe fn get_code_kind(result: *const WasmCompilationResult) -> WasmCodeKind {
-    match (*result).kind {
+pub unsafe fn get_code_kind(result: Ptr<WasmCompilationResult>) -> WasmCodeKind {
+    match result.kind {
         WasmCompilationResultKind::WasmToJsWrapper => WasmCodeKind::WasmToJsWrapper,
         WasmCompilationResultKind::Function => WasmCodeKind::WasmFunction,
         WasmCompilationResultKind::StackEntryWrapper => WasmCodeKind::WasmStackEntryWrapper,
@@ -2906,12 +2621,12 @@ impl NativeModule {
     /// before publishing the code, but should only be deallocated by the caller
     /// after releasing the lock, to keep the critical section small.
     pub unsafe fn publish_code_locked(
-        this: *mut Self,
+        &self,
         mut owned_code: unique_ptr<WasmCode, default_delete<WasmCode>>,
-        assumptions: *mut AssumptionsJournal,
+        assumptions: Ptr<AssumptionsJournal>,
         for_deopt: bool,
-    ) -> *mut WasmCode {
-        let _owned_code = rt::guard(&raw mut owned_code);
+    ) -> Ptr<WasmCode> {
+        let _owned_code = rt::guard(owned_code.p());
         // DCHECK_LT(owned_code->index(), num_functions());
         if !assumptions.is_null() {
             // We should not allocate an empty set to avoid unnecessary overhead.
@@ -2920,20 +2635,17 @@ impl NativeModule {
             // DCHECK_EQ(ExecutionTier::Turbofan, owned_code->tier());
             // Assumptions are not used for imports.
             // DCHECK_GE(owned_code->index(), static_cast<int>(module->num_imported_functions));
-            let current = &raw mut (*((*this).module.arrow() as *mut WasmModule)).type_feedback.well_known_imports;
-            let range = AssumptionsJournal::import_statuses(assumptions);
-            let mut begin = VectorU32PairWellKnownImport::begin(range);
-            let end = VectorU32PairWellKnownImport::end(range);
-            while !eq_wrap_iter_wrap_iter(begin, end) {
+            let current = self.module.type_feedback.well_known_imports.p();
+            let range = assumptions.import_statuses();
+            let begin = range.begin();
+            let end = range.end();
+            while !eq_wrap_iter(begin, end) {
                 let pair { first: import_index, second: status } = *begin.deref();
-                if (*current).get(import_index as i32) != status {
-                    CompilationState::allow_another_top_tier_job(
-                        (*this).compilation_state.arrow(),
-                        WasmCode::index(owned_code.arrow()) as u32,
-                    );
-                    return ptr::null_mut();
+                if current.get(import_index as i32) != status {
+                    self.compilation_state.allow_another_top_tier_job(owned_code.index() as u32);
+                    return Ptr::null();
                 }
-                __wrap_iter::<*const pair<u32, WellKnownImport>>::inc(&raw mut begin);
+                begin.inc();
             }
         }
         let code = owned_code.get();
@@ -2942,15 +2654,15 @@ impl NativeModule {
         // instruction cache flushing barriers (or x64 TSO) when publishing JIT code,
         // C++ compilers and TSan do not understand this JIT-to-C++ data flow and
         // report a false positive data race.
-        VectorWasmCode::emplace_back_with_arg(&raw mut (*this).new_owned_code, &raw mut owned_code);
+        self.new_owned_code.emplace_back_with_arg::<unique_ptr<WasmCode, default_delete<WasmCode>>, _>(owned_code.p());
         // DCHECK_NULL(owned_code);
         // Add the code to the surrounding code ref scope, so the returned pointer is
         // guaranteed to stay valid.
         WasmCodeRefScope::add_ref(code);
-        if WasmCode::index(code) < (*(*this).module.arrow()).num_imported_functions as i32 {
+        if code.index() < self.module.num_imported_functions as i32 {
             return code;
         }
-        WasmCode::register_trap_handler_data(code);
+        code.register_trap_handler_data();
         // Assume an order of execution tiers that represents the quality of their
         // generated code.
         const {
@@ -2960,8 +2672,8 @@ impl NativeModule {
                 "Assume an order on execution tiers"
             )
         };
-        let slot_idx = declared_function_index(Self::module(this), WasmCode::index(code)) as u32;
-        let prior_code = *(*this).code_table.index(slot_idx as usize);
+        let slot_idx = declared_function_index(self.module(), code.index()) as u32;
+        let prior_code = *self.code_table.index(slot_idx as usize);
         // If we are tiered down, install all debugging code (except for stepping
         // code, which is only used for a single frame and never installed in the
         // code table of jump table). Otherwise, install code if it was compiled
@@ -2973,51 +2685,48 @@ impl NativeModule {
                 "for_debugging is ordered"
             )
         };
-        if Self::should_update_code_table(this, code, prior_code, for_deopt) {
-            *(*this).code_table.index(slot_idx as usize) = code;
+        if self.should_update_code_table(code, prior_code, for_deopt) {
+            *self.code_table.index(slot_idx as usize).m() = code;
             if !prior_code.is_null() {
                 // Code in the code table is always live, so `add_ref` can be used instead
                 // of `add_ref_if_not_dying`.
                 WasmCodeRefScope::add_ref(prior_code);
                 // The code is added to the current {WasmCodeRefScope}, hence the ref
                 // count cannot drop to zero here.
-                WasmCode::dec_ref_on_live_code(prior_code);
+                prior_code.dec_ref_on_live_code();
             }
-            Self::patch_jump_tables_locked(
-                this,
+            self.patch_jump_tables_locked(
                 slot_idx,
-                WasmCode::instruction_start(code),
-                WasmCode::instruction_start(code),
-                WasmCode::signature_hash(code),
+                code.instruction_start(),
+                code.instruction_start(),
+                code.signature_hash(),
             );
         } else {
             // The code tables does not hold a reference to the code, hence decrement
             // the initial ref count of 1. The code was added to the
             // {WasmCodeRefScope} though, so it cannot die here.
-            WasmCode::dec_ref_on_live_code(code);
+            code.dec_ref_on_live_code();
         }
         code
     }
 
     pub unsafe fn should_update_code_table(
-        this: *const Self,
-        new_code: *mut WasmCode,
-        prior_code: *mut WasmCode,
+        &self,
+        new_code: Ptr<WasmCode>,
+        prior_code: Ptr<WasmCode>,
         for_deopt: bool,
     ) -> bool {
         // DCHECK_IMPLIES(for_deopt, v8_flags.wasm_deopt && new_code->is_liftoff());
-        if matches!(WasmCode::for_debugging(new_code), ForDebugging::ForStepping) {
+        if matches!(new_code.for_debugging(), ForDebugging::ForStepping) {
             // Never install stepping code.
             return false;
         }
-        if matches!((*this).debug_state, DebugState::Debugging) {
-            if matches!(WasmCode::for_debugging(new_code), ForDebugging::NotForDebugging) {
+        if matches!(self.debug_state, DebugState::Debugging) {
+            if matches!(new_code.for_debugging(), ForDebugging::NotForDebugging) {
                 // In debug state, only install debug code.
                 return false;
             }
-            if !prior_code.is_null()
-                && WasmCode::for_debugging(prior_code) as i32 > WasmCode::for_debugging(new_code) as i32
-            {
+            if !prior_code.is_null() && prior_code.for_debugging() as i32 > new_code.for_debugging() as i32 {
                 // In debug state, install breakpoints over normal debug code.
                 return false;
             }
@@ -3027,8 +2736,8 @@ impl NativeModule {
         // non-debugging code. Also allow installing a lower tier if we are
         // deopting.
         if !prior_code.is_null()
-            && matches!(WasmCode::for_debugging(prior_code), ForDebugging::NotForDebugging)
-            && WasmCode::tier(prior_code) as i8 > WasmCode::tier(new_code) as i8
+            && matches!(prior_code.for_debugging(), ForDebugging::NotForDebugging)
+            && prior_code.tier() as i8 > new_code.tier() as i8
             && !for_deopt
         {
             return false;
@@ -3041,48 +2750,44 @@ impl NativeModule {
     /// code (with breakpoints) and must be owned by this {NativeModule} already.
     /// This method is used to re-instantiate code that was removed from the code
     /// table and jump table via another {publish_code}.
-    pub unsafe fn reinstall_debug_code(this: *mut Self, code: *mut WasmCode) {
-        let _lock = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).allocation_mutex));
-        rt::dcheck!(this == WasmCode::native_module(code));
-        rt::dcheck!(matches!(WasmCode::for_debugging(code), ForDebugging::WithBreakpoints));
-        rt::dcheck!(!WasmCode::is_anonymous(code));
+    pub unsafe fn reinstall_debug_code(&self, code: Ptr<WasmCode>) {
+        let _lock = rt::scoped(RecursiveMutexGuard::new(self.allocation_mutex.p()));
+        rt::dcheck!(self.p() == code.native_module());
+        rt::dcheck!(matches!(code.for_debugging(), ForDebugging::WithBreakpoints));
+        rt::dcheck!(!code.is_anonymous());
         // DCHECK_LE(module->num_imported_functions, code->index());
-        rt::dcheck!((WasmCode::index(code) as i128) < Self::num_functions(this) as i128);
+        rt::dcheck!((code.index() as i128) < self.num_functions() as i128);
         // If the module is tiered up by now, do not reinstall debug code.
-        if !matches!((*this).debug_state, DebugState::Debugging) {
+        if !matches!(self.debug_state, DebugState::Debugging) {
             return;
         }
-        let slot_idx = declared_function_index(Self::module(this), WasmCode::index(code)) as u32;
-        let prior_code = *(*this).code_table.index(slot_idx as usize);
+        let slot_idx = declared_function_index(self.module(), code.index()) as u32;
+        let prior_code = *self.code_table.index(slot_idx as usize);
         if !prior_code.is_null() {
             // The code is added to the current {WasmCodeRefScope}, hence the ref
             // count cannot drop to zero here.
             WasmCodeRefScope::add_ref(prior_code);
-            WasmCode::dec_ref_on_live_code(prior_code);
+            prior_code.dec_ref_on_live_code();
         }
-        *(*this).code_table.index(slot_idx as usize) = code;
-        WasmCode::inc_ref(code);
-        Self::patch_jump_tables_locked(
-            this,
+        *self.code_table.index(slot_idx as usize).m() = code;
+        code.inc_ref();
+        self.patch_jump_tables_locked(
             slot_idx,
-            WasmCode::instruction_start(code),
-            WasmCode::instruction_start(code),
-            WasmCode::signature_hash(code),
+            code.instruction_start(),
+            code.instruction_start(),
+            code.signature_hash(),
         );
     }
 
-    pub unsafe fn allocate_for_deserialized_code(
-        this: *mut Self,
-        total_code_size: usize,
-    ) -> pair<Vector<u8>, JumpTablesRef> {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).allocation_mutex));
-        let code_space = WasmCodeAllocator::allocate_for_code(&raw mut (*this).code_allocator, this, total_code_size);
-        let jump_tables = Self::find_jump_tables_for_region_locked(this, address_region_of(code_space));
+    pub unsafe fn allocate_for_deserialized_code(&self, total_code_size: usize) -> pair<Vector<u8>, JumpTablesRef> {
+        let _guard = rt::scoped(RecursiveMutexGuard::new(self.allocation_mutex.p()));
+        let code_space = self.code_allocator.allocate_for_code(self.p(), total_code_size);
+        let jump_tables = self.find_jump_tables_for_region_locked(address_region_of(code_space));
         pair::with_u1(code_space, jump_tables)
     }
 
     pub unsafe fn add_deserialized_code(
-        this: *mut Self,
+        &self,
         index: i32,
         instructions: Vector<u8>,
         stack_slots: i32,
@@ -3094,20 +2799,19 @@ impl NativeModule {
         code_comments_offset: i32,
         jump_table_info_offset: i32,
         unpadded_binary_size: i32,
-        trapping_instructions_data: ConstVector<u8>,
-        reloc_info: ConstVector<u8>,
-        source_position_table: ConstVector<u8>,
-        inlining_positions: ConstVector<u8>,
-        deopt_data: ConstVector<u8>,
+        trapping_instructions_data: Vector<u8>,
+        reloc_info: Vector<u8>,
+        source_position_table: Vector<u8>,
+        inlining_positions: Vector<u8>,
+        deopt_data: Vector<u8>,
         kind: WasmCodeKind,
         tier: ExecutionTier,
-        effect_handlers: ConstVector<u8>,
+        effect_handlers: Vector<u8>,
     ) -> unique_ptr<WasmCode, default_delete<WasmCode>> {
-        let signature_hash = WasmModule::signature_hash((*this).module.arrow(), get_type_canonicalizer(), index as u32);
-        let p = rt::operator_new(size_of::<WasmCode>()) as *mut WasmCode;
-        WasmCode::construct(
-            p,
-            this,
+        let signature_hash = self.module.signature_hash(get_type_canonicalizer(), index as u32);
+        let p = rt::operator_new(size_of::<WasmCode>()).cast::<WasmCode>();
+        p.construct(
+            self.p(),
             index,
             instructions,
             stack_slots,
@@ -3137,11 +2841,11 @@ impl NativeModule {
     /// Creates a snapshot of the current state of the code table, along with the
     /// current import statuses that these code objects depend on. This is useful
     /// to get a consistent view of the table (e.g. used by the serializer).
-    pub unsafe fn snapshot_code_table(ret: *mut PairWasmCodeVector, this: *const Self) {
-        let _lock = rt::scoped(RecursiveMutexGuard::new(&raw mut (*(this as *mut Self)).allocation_mutex));
-        let start = (*this).code_table.get();
-        let end = start.offset((*(*this).module.arrow()).num_declared_functions as isize);
-        let range = vector_of_with_size::<_, Vector<*mut WasmCode>>(start, rt::ptr_diff(end, start) as usize);
+    pub unsafe fn snapshot_code_table(&self, ret: Ptr<PairWasmCodeVector>) {
+        let _lock = rt::scoped(RecursiveMutexGuard::new(self.allocation_mutex.p()));
+        let start = self.code_table.get();
+        let end = start.offset(self.module.num_declared_functions as isize);
+        let range = vector_of_with_size(start, rt::ptr_diff(end, start) as usize);
         for code in rt::values(range.begin(), range.end()) {
             // Code in the code table is always live, so `add_ref` can be used instead
             // of `add_ref_if_not_dying`.
@@ -3149,56 +2853,49 @@ impl NativeModule {
                 WasmCodeRefScope::add_ref(code);
             }
         }
-        rt::scoped!(vector<WellKnownImport, allocator<WellKnownImport>>, import_statuses = vector::<WellKnownImport, allocator<WellKnownImport>>::with_n((*(*this).module.arrow()).num_imported_functions as usize));
+        rt::scoped!(vector<WellKnownImport, allocator<WellKnownImport>>, import_statuses = vector::<WellKnownImport, allocator<WellKnownImport>>::with_n(self.module.num_imported_functions as usize));
         let mut i: u32 = 0;
-        while i < (*(*this).module.arrow()).num_imported_functions {
-            *vector::index_mut(&raw mut import_statuses, i as usize) =
-                (*((*this).module.arrow() as *mut WasmModule)).type_feedback.well_known_imports.get(i as i32);
+        while i < self.module.num_imported_functions {
+            *import_statuses.index_mut(i as usize).m() = self.module.type_feedback.well_known_imports.get(i as i32);
             i += 1;
         }
-        *ret = {
-            PairWasmCodeVector::with_u1_move_3::<*mut vector<*mut WasmCode, allocator<*mut WasmCode>>>(
-                &mut rt::scoped(vector::<*mut WasmCode, allocator<*mut WasmCode>>::with_first_first(start, end)).0,
-                &raw mut import_statuses,
+        *ret.m() = {
+            PairWasmCodeVector::with_u1_6::<Ptr<vector<Ptr<WasmCode>, allocator<Ptr<WasmCode>>>>>(
+                Ptr::to(&mut rt::scoped(vector::with_first_first(start, end)).0),
+                import_statuses.p(),
             )
         };
     }
 
     /// Creates a snapshot of all {owned_code}, will transfer new code (if any) to
     /// {owned_code}.
-    pub unsafe fn snapshot_all_owned_code(
-        ret: *mut vector<*mut WasmCode, allocator<*mut WasmCode>>,
-        this: *const Self,
-    ) {
-        let _lock = rt::scoped(RecursiveMutexGuard::new(&raw mut (*(this as *mut Self)).allocation_mutex));
-        if !VectorWasmCode::empty(&raw const (*(this as *mut Self)).new_owned_code) {
-            Self::transfer_new_owned_code_locked(this);
+    pub unsafe fn snapshot_all_owned_code(&self, ret: Ptr<vector<Ptr<WasmCode>, allocator<Ptr<WasmCode>>>>) {
+        let _lock = rt::scoped(RecursiveMutexGuard::new(self.allocation_mutex.p()));
+        if !self.new_owned_code.empty() {
+            self.transfer_new_owned_code_locked();
         }
-        *ret = vector::new();
+        *ret.m() = vector::new();
         let _all_code = rt::guard(ret);
-        vector::<*mut WasmCode, allocator<*mut WasmCode>>::reserve_wasm_code(
-            ret,
-            MapWasmCodeUniquePtr::size(&raw const (*(this as *mut Self)).owned_code),
-        );
-        let mut begin = MapWasmCodeUniquePtr::begin_mut(&raw mut (*(this as *mut Self)).owned_code);
-        let end = MapWasmCodeUniquePtr::end_mut(&raw mut (*(this as *mut Self)).owned_code);
+        ret.reserve(self.owned_code.size());
+        let begin = self.owned_code.begin_mut();
+        let end = self.owned_code.end_mut();
         while ne(begin, end) {
             'next: {
-                let parts = MapIteratorWasmCodeUniquePtr::deref(&raw const begin);
-                let unique_code_ptr = &raw mut (*parts).second;
-                if WasmCodeRefScope::add_ref_if_not_dying((*unique_code_ptr).get()).is_null() {
+                let parts = begin.deref();
+                let unique_code_ptr = parts.second.p();
+                if WasmCodeRefScope::add_ref_if_not_dying(unique_code_ptr.get()).is_null() {
                     break 'next;
                 }
-                vector::<*mut WasmCode, allocator<*mut WasmCode>>::push_back_wasm_code(ret, (*unique_code_ptr).get());
+                ret.push_back_move(unique_code_ptr.get());
             }
-            MapIteratorWasmCodeUniquePtr::inc(&raw mut begin);
+            begin.inc();
         }
         core::mem::forget(_all_code);
     }
 
-    pub unsafe fn get_code(this: *const Self, index: u32) -> *mut WasmCode {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*(this as *mut Self)).allocation_mutex));
-        let code = *(*this).code_table.index(declared_function_index(Self::module(this), index as i32) as usize);
+    pub unsafe fn get_code(&self, index: u32) -> Ptr<WasmCode> {
+        let _guard = rt::scoped(RecursiveMutexGuard::new(self.allocation_mutex.p()));
+        let code = *self.code_table.index(declared_function_index(self.module(), index as i32) as usize);
         // Code in the code table is always live, so `add_ref` can be used instead of
         // `add_ref_if_not_dying`.
         if !code.is_null() {
@@ -3207,44 +2904,38 @@ impl NativeModule {
         code
     }
 
-    pub unsafe fn has_code(this: *const Self, index: u32) -> bool {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*(this as *mut Self)).allocation_mutex));
-        !(*(*this).code_table.index(declared_function_index(Self::module(this), index as i32) as usize)).is_null()
+    pub unsafe fn has_code(&self, index: u32) -> bool {
+        let _guard = rt::scoped(RecursiveMutexGuard::new(self.allocation_mutex.p()));
+        !(*self.code_table.index(declared_function_index(self.module(), index as i32) as usize)).is_null()
     }
 
-    pub unsafe fn has_code_with_tier(this: *const Self, index: u32, tier: ExecutionTier) -> bool {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*(this as *mut Self)).allocation_mutex));
-        !(*(*this).code_table.index(declared_function_index(Self::module(this), index as i32) as usize)).is_null()
-            && WasmCode::tier(
-                *(*this).code_table.index(declared_function_index(Self::module(this), index as i32) as usize),
-            ) == tier
+    pub unsafe fn has_code_with_tier(&self, index: u32, tier: ExecutionTier) -> bool {
+        let _guard = rt::scoped(RecursiveMutexGuard::new(self.allocation_mutex.p()));
+        !(*self.code_table.index(declared_function_index(self.module(), index as i32) as usize)).is_null()
+            && (*self.code_table.index(declared_function_index(self.module(), index as i32) as usize)).tier() == tier
     }
 
     /// Protected by {allocation_mutex}.
     /// Does nothing if {source_map} is already populated.
     pub unsafe fn set_wasm_source_map_if_unset(
-        this: *mut Self,
+        &self,
         mut source_map: unique_ptr<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>,
     ) {
-        let _source_map = rt::guard(&raw mut source_map);
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).allocation_mutex));
-        if (*this).source_map.to_bool() {
+        let _source_map = rt::guard(source_map.p());
+        let _guard = rt::scoped(RecursiveMutexGuard::new(self.allocation_mutex.p()));
+        if self.source_map.to_bool() {
             return;
         }
-        unique_ptr::assign_move_unique_ptr(&raw mut (*this).source_map, &raw mut source_map);
+        self.source_map.assign_move::<(), (), ()>(source_map.p());
     }
 
-    pub unsafe fn get_wasm_source_map(this: *const Self) -> *mut WasmModuleSourceMap {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*(this as *mut Self)).allocation_mutex));
-        (*this).source_map.get()
+    pub unsafe fn get_wasm_source_map(&self) -> Ptr<WasmModuleSourceMap> {
+        let _guard = rt::scoped(RecursiveMutexGuard::new(self.allocation_mutex.p()));
+        self.source_map.get()
     }
 
-    pub unsafe fn create_empty_jump_table_locked(
-        this: *mut Self,
-        jump_table_size: i32,
-        type_: JumpTableType,
-    ) -> *mut WasmCode {
-        Self::create_empty_jump_table_in_region_locked(this, jump_table_size, UNRESTRICTED_REGION, type_)
+    pub unsafe fn create_empty_jump_table_locked(&self, jump_table_size: i32, type_: JumpTableType) -> Ptr<WasmCode> {
+        self.create_empty_jump_table_in_region_locked(jump_table_size, UNRESTRICTED_REGION, type_)
     }
 }
 
@@ -3258,36 +2949,30 @@ pub unsafe fn to_allocation_type(type_: JumpTableType) -> JitAllocationType {
 
 impl NativeModule {
     pub unsafe fn create_empty_jump_table_in_region_locked(
-        this: *mut Self,
+        &self,
         jump_table_size: i32,
         region: AddressRegion,
         type_: JumpTableType,
-    ) -> *mut WasmCode {
+    ) -> Ptr<WasmCode> {
         // Only call this if we really need a jump table.
         rt::dcheck!(0 < jump_table_size);
-        let code_space = WasmCodeAllocator::allocate_for_code_in_region(
-            &raw mut (*this).code_allocator,
-            this,
-            jump_table_size as usize,
-            region,
-        );
+        let code_space = self.code_allocator.allocate_for_code_in_region(self.p(), jump_table_size as usize, region);
         // DCHECK(!code_space.empty());
         {
             rt::object!(
                 WritableJitAllocation,
                 jit_allocation = ThreadIsolation::register_jit_allocation(
-                    code_space.begin() as usize,
+                    code_space.begin().raw() as usize,
                     code_space.size(),
                     to_allocation_type(type_),
                     false
                 )
             );
-            WritableJitAllocation::clear_bytes(jit_allocation, 0, code_space.size());
+            jit_allocation.clear_bytes(0, code_space.size());
         }
-        let p = rt::operator_new(size_of::<WasmCode>()) as *mut WasmCode;
-        WasmCode::construct(
-            p,
-            /* native_module */ this,
+        let p = rt::operator_new(size_of::<WasmCode>()).cast::<WasmCode>();
+        p.construct(
+            /* native_module */ self.p(),
             /* index */ ANONYMOUS_FUNC_INDEX,
             /* instructions */ code_space,
             /* stack_slots */ 0,
@@ -3299,20 +2984,20 @@ impl NativeModule {
             /* code_comments_offset */ jump_table_size,
             /* jump_table_info_offset */ jump_table_size,
             /* unpadded_binary_size */ jump_table_size,
-            /* trapping_instructions */ ConstVector::<u8>::new(),
-            /* reloc_info */ ConstVector::<u8>::new(),
-            /* source_pos */ ConstVector::<u8>::new(),
-            /* inlining pos */ ConstVector::<u8>::new(),
-            /* deopt data */ ConstVector::<u8>::new(),
+            /* trapping_instructions */ Vector::<u8>::new(),
+            /* reloc_info */ Vector::<u8>::new(),
+            /* source_pos */ Vector::<u8>::new(),
+            /* inlining pos */ Vector::<u8>::new(),
+            /* deopt data */ Vector::<u8>::new(),
             /* kind */ WasmCodeKind::JumpTable,
             /* tier */ ExecutionTier::None,
             /* for_debugging */ ForDebugging::NotForDebugging,
             /* signature_hash */ 0,
-            ConstVector::new(),
+            Vector::new(),
             false,
         );
         rt::scoped!(unique_ptr<WasmCode, default_delete<WasmCode>>, code = unique_ptr::<WasmCode, default_delete<WasmCode>>::with_ptr(p)); // effect handlers
-        Self::publish_code_locked(this, unique_ptr::new_move(&raw mut code), *NO_ASSUMPTIONS.p(), false)
+        self.publish_code_locked(unique_ptr::new_move(code.p()), *NO_ASSUMPTIONS.p(), false)
     }
 
     /// Hold the {allocation_mutex} when calling one of these methods.
@@ -3323,86 +3008,83 @@ impl NativeModule {
     /// compile table which doesn't have the bti instruction on ARM and is thus not
     /// a valid target for indirect branches.
     pub unsafe fn patch_jump_tables_locked(
-        this: *mut Self,
+        &self,
         slot_index: u32,
         target: usize,
         code_pointer_table_target: usize,
         signature_hash: usize,
     ) {
-        WasmCodePointerTable::set_entrypoint_and_signature(
-            get_process_wide_wasm_code_pointer_table(),
-            *(*this).code_pointer_handles.index(slot_index as usize),
+        get_process_wide_wasm_code_pointer_table().set_entrypoint_and_signature(
+            *self.code_pointer_handles.index(slot_index as usize),
             code_pointer_table_target,
             signature_hash,
         );
-        for code_space_data in rt::each(
-            vector::begin_mut(&raw mut (*this).code_space_data).__i,
-            vector::end_mut(&raw mut (*this).code_space_data).__i,
-        ) {
+        for code_space_data in rt::each(self.code_space_data.begin_mut().__i, self.code_space_data.end_mut().__i) {
             // TODO(sroettger): need to unlock both jump tables together
-            rt::dcheck!((*code_space_data).jump_table.is_null() || !(*code_space_data).far_jump_table.is_null());
-            if (*code_space_data).jump_table.is_null() {
+            rt::dcheck!(code_space_data.jump_table.is_null() || !code_space_data.far_jump_table.is_null());
+            if code_space_data.jump_table.is_null() {
                 continue;
             }
             rt::object!(
                 WritableJumpTablePair,
                 writable_jump_tables = ThreadIsolation::lookup_jump_table_allocations(
-                    WasmCode::instruction_start((*code_space_data).jump_table),
-                    (*(*code_space_data).jump_table).instructions_size as usize,
-                    WasmCode::instruction_start((*code_space_data).far_jump_table),
-                    (*(*code_space_data).far_jump_table).instructions_size as usize
+                    code_space_data.jump_table.instruction_start(),
+                    code_space_data.jump_table.instructions_size as usize,
+                    code_space_data.far_jump_table.instruction_start(),
+                    code_space_data.far_jump_table.instructions_size as usize
                 )
             );
-            Self::patch_jump_table_locked(this, writable_jump_tables, code_space_data, slot_index, target);
+            self.patch_jump_table_locked(writable_jump_tables, code_space_data, slot_index, target);
         }
     }
 
     pub unsafe fn patch_jump_table_locked(
-        this: *mut Self,
-        jump_table_pair: *mut WritableJumpTablePair,
-        code_space_data: *const CodeSpaceData,
+        &self,
+        jump_table_pair: Ptr<WritableJumpTablePair>,
+        code_space_data: Ptr<CodeSpaceData>,
         slot_index: u32,
         target: usize,
     ) {
-        rt::dcheck!(!(*code_space_data).jump_table.is_null());
-        rt::dcheck!(!(*code_space_data).far_jump_table.is_null());
+        rt::dcheck!(!code_space_data.jump_table.is_null());
+        rt::dcheck!(!code_space_data.far_jump_table.is_null());
         // DCHECK_LT(slot_index, module->num_declared_functions);
-        let jump_table_slot = WasmCode::instruction_start((*code_space_data).jump_table)
+        let jump_table_slot = code_space_data
+            .jump_table
+            .instruction_start()
             .wrapping_add(JumpTableAssembler::jump_slot_index_to_offset(slot_index) as usize);
         let far_jump_table_offset = JumpTableAssembler::far_jump_slot_index_to_offset(
             (BuiltinLookup::builtin_count() as u32).wrapping_add(slot_index),
         );
         // Only pass the far jump table start if the far jump table actually has a
         // slot for this function index (i.e. does not only contain runtime stubs).
-        let has_far_jump_slot =
-            (far_jump_table_offset as usize) < WasmCode::instructions((*code_space_data).far_jump_table).size();
-        let far_jump_table_start = WasmCode::instruction_start((*code_space_data).far_jump_table);
+        let has_far_jump_slot = (far_jump_table_offset as usize) < code_space_data.far_jump_table.instructions().size();
+        let far_jump_table_start = code_space_data.far_jump_table.instruction_start();
         let far_jump_table_slot: usize = if has_far_jump_slot {
             far_jump_table_start.wrapping_add(far_jump_table_offset as usize)
         } else {
             NULL_ADDRESS
         };
         JumpTableAssembler::patch_jump_table_slot(jump_table_pair, jump_table_slot, far_jump_table_slot, target);
-        rt::dcheck!((slot_index as usize) < (*this).code_pointer_handles_size);
+        rt::dcheck!((slot_index as usize) < self.code_pointer_handles_size);
     }
 
     /// Called by the {WasmCodeAllocator} to register a new code space.
-    pub unsafe fn add_code_space_locked(this: *mut Self, region: AddressRegion) {
+    pub unsafe fn add_code_space_locked(&self, region: AddressRegion) {
         // We do not need a code space if the NativeModule does not hold any
         // functions (wrappers live in the wrapper cache).
         // DCHECK_LT(0, module->num_declared_functions);
         // Each code space must be at least twice as large as the overhead per code
         // space. Otherwise, we are wasting too much memory.
         rt::dcheck!(
-            region.size() >= 2usize.wrapping_mul(overhead_per_code_space((*Self::module(this)).num_declared_functions))
+            region.size() >= 2usize.wrapping_mul(overhead_per_code_space(self.module().num_declared_functions))
         );
         rt::object!(code_ref_scope = WasmCodeRefScope::construct());
-        let mut jump_table: *mut WasmCode = ptr::null_mut();
-        let mut far_jump_table: *mut WasmCode = ptr::null_mut();
-        let num_wasm_functions = (*(*this).module.arrow()).num_declared_functions;
-        let is_first_code_space = vector::empty(&raw const (*this).code_space_data);
+        let mut jump_table: Ptr<WasmCode> = Ptr::null();
+        let mut far_jump_table: Ptr<WasmCode> = Ptr::null();
+        let num_wasm_functions = self.module.num_declared_functions;
+        let is_first_code_space = self.code_space_data.empty();
         // We always need a far jump table, because it contains the runtime stubs.
-        let needs_far_jump_table = !Self::find_jump_tables_for_region_locked(this, region).is_valid();
+        let needs_far_jump_table = !self.find_jump_tables_for_region_locked(region).is_valid();
         let needs_jump_table = num_wasm_functions > 0 && needs_far_jump_table;
         if needs_jump_table {
             // Allocate additional jump tables just as big as the first one.
@@ -3412,12 +3094,12 @@ impl NativeModule {
             let jump_table_size = if is_first_code_space {
                 JumpTableAssembler::size_for_number_of_slots(num_wasm_functions)
             } else {
-                (*(*this).main_jump_table).instructions_size
+                self.main_jump_table.instructions_size
             } as i32;
             jump_table =
-                Self::create_empty_jump_table_in_region_locked(this, jump_table_size, region, JumpTableType::JumpTable);
+                self.create_empty_jump_table_in_region_locked(jump_table_size, region, JumpTableType::JumpTable);
             check!(
-                region.contains(WasmCode::instruction_start(jump_table)),
+                region.contains(jump_table.instruction_start()),
                 c"region.contains(jump_table->instruction_start())"
             );
         }
@@ -3430,40 +3112,34 @@ impl NativeModule {
                     num_function_slots,
                 )
             } else {
-                (*(*this).main_far_jump_table).instructions_size
+                self.main_far_jump_table.instructions_size
             } as i32;
-            far_jump_table = Self::create_empty_jump_table_in_region_locked(
-                this,
-                far_jump_table_size,
-                region,
-                JumpTableType::FarJumpTable,
-            );
+            far_jump_table =
+                self.create_empty_jump_table_in_region_locked(far_jump_table_size, region, JumpTableType::FarJumpTable);
             check!(
-                region.contains(WasmCode::instruction_start(far_jump_table)),
+                region.contains(far_jump_table.instruction_start()),
                 c"region.contains(far_jump_table->instruction_start())"
             );
             let embedded_data = EmbeddedData::from_blob();
             const { assert!(Builtins::kAllBuiltinsAreIsolateIndependent) };
             rt::local!(builtin_addresses, [usize; BuiltinLookup::BUILTIN_COUNT as usize]);
             for i in 0..BuiltinLookup::builtin_count() {
-                *(builtin_addresses as *mut usize).offset(i as isize) = EmbeddedData::instruction_start_of(
-                    &raw const embedded_data,
-                    BuiltinLookup::builtin_for_jumptable_index(i),
-                );
+                *builtin_addresses.cast::<usize>().offset(i as isize).m() =
+                    embedded_data.instruction_start_of(BuiltinLookup::builtin_for_jumptable_index(i));
             }
             rt::object!(
                 WritableJitAllocation,
                 jit_allocation = ThreadIsolation::lookup_jit_allocation(
-                    WasmCode::instruction_start(far_jump_table),
-                    (*far_jump_table).instructions_size as usize,
+                    far_jump_table.instruction_start(),
+                    far_jump_table.instructions_size as usize,
                     JitAllocationType::WasmFarJumpTable,
                     false
                 )
             );
             JumpTableAssembler::generate_far_jump_table(
                 jit_allocation,
-                WasmCode::instruction_start(far_jump_table),
-                builtin_addresses as *mut usize,
+                far_jump_table.instruction_start(),
+                builtin_addresses.cast(),
                 BuiltinLookup::builtin_count(),
                 num_function_slots,
             );
@@ -3472,47 +3148,44 @@ impl NativeModule {
             // This can be updated and accessed without locks, since the addition of the
             // first code space happens during initialization of the {NativeModule},
             // where no concurrent accesses are possible.
-            (*this).main_jump_table = jump_table;
-            (*this).main_far_jump_table = far_jump_table;
+            self.m().main_jump_table = jump_table;
+            self.m().main_far_jump_table = far_jump_table;
         }
-        vector::push_back_move_3(
-            &raw mut (*this).code_space_data,
-            &mut CodeSpaceData { region, jump_table, far_jump_table },
-        );
+        self.code_space_data.push_back(Ptr::to(&mut CodeSpaceData { region, jump_table, far_jump_table }));
         if is_first_code_space {
-            Self::initialize_jump_table_for_lazy_compilation(this, num_wasm_functions);
+            self.initialize_jump_table_for_lazy_compilation(num_wasm_functions);
         }
         if !jump_table.is_null() && !is_first_code_space {
             // Patch the new jump table(s) with existing functions. If this is the first
             // code space, there cannot be any functions that have been compiled yet.
-            let new_code_space_data = vector::back_mut(&raw mut (*this).code_space_data) as *const CodeSpaceData;
+            let new_code_space_data = self.code_space_data.back_mut();
             // TODO(sroettger): need to create two write scopes? Or have a write scope
             // for multiple allocations.
             rt::object!(
                 WritableJumpTablePair,
                 writable_jump_tables = ThreadIsolation::lookup_jump_table_allocations(
-                    WasmCode::instruction_start((*new_code_space_data).jump_table),
-                    (*(*new_code_space_data).jump_table).instructions_size as usize,
-                    WasmCode::instruction_start((*new_code_space_data).far_jump_table),
-                    (*(*new_code_space_data).far_jump_table).instructions_size as usize
+                    new_code_space_data.jump_table.instruction_start(),
+                    new_code_space_data.jump_table.instructions_size as usize,
+                    new_code_space_data.far_jump_table.instruction_start(),
+                    new_code_space_data.far_jump_table.instructions_size as usize
                 )
             );
             for slot_index in 0..num_wasm_functions {
-                if !(*(*this).code_table.index(slot_index as usize)).is_null() {
-                    Self::patch_jump_table_locked(
-                        this,
+                if !(*self.code_table.index(slot_index as usize)).is_null() {
+                    self.patch_jump_table_locked(
                         writable_jump_tables,
                         new_code_space_data,
                         slot_index,
-                        WasmCode::instruction_start(*(*this).code_table.index(slot_index as usize)),
+                        (*self.code_table.index(slot_index as usize)).instruction_start(),
                     );
-                } else if !(*this).lazy_compile_table.is_null() {
+                } else if !self.lazy_compile_table.is_null() {
                     // Use the main jump table as the target so that we don't have to add a
                     // landing pad instruction to the lazy compile table entries.
-                    let main_jump_table_target = WasmCode::instruction_start((*this).main_jump_table)
+                    let main_jump_table_target = self
+                        .main_jump_table
+                        .instruction_start()
                         .wrapping_add(JumpTableAssembler::jump_slot_index_to_offset(slot_index) as usize);
-                    Self::patch_jump_table_locked(
-                        this,
+                    self.patch_jump_table_locked(
                         writable_jump_tables,
                         new_code_space_data,
                         slot_index,
@@ -3528,45 +3201,36 @@ impl NativeModule {
 #[derive(Clone, Copy)]
 pub struct NativeModuleWireBytesStorage {
     pub base: WireBytesStorage,
-    pub wire_bytes: shared_ptr<UniqueArray<u8, *const u8>>,
+    pub wire_bytes: shared_ptr<UniqueArray<u8>>,
 }
+
+rt::derives!(NativeModuleWireBytesStorage, base: WireBytesStorage);
 
 impl NativeModuleWireBytesStorage {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        shared_ptr::destroy(&raw mut (*this).wire_bytes);
-        WireBytesStorage::destroy(this as *mut WireBytesStorage);
+    pub unsafe fn destroy(&self) {
+        self.wire_bytes.destroy();
+        WireBytesStorage::destroy(self);
     }
-}
 
-rt::forward!(NativeModuleWireBytesStorage as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl NativeModuleWireBytesStorage {
     #[inline]
-    pub unsafe fn new(mut wire_bytes: shared_ptr<UniqueArray<u8, *const u8>>) -> Self {
-        let _wire_bytes = rt::guard(&raw mut wire_bytes);
-        let mut this = Self {
-            base: WireBytesStorage::new(),
-            wire_bytes: <shared_ptr<UniqueArray<u8, *const u8>>>::new_move(&raw mut wire_bytes),
-        };
-        this.base.vptr = rt::table!(NATIVE_MODULE_WIRE_BYTES_STORAGE_VTABLE);
+    pub unsafe fn new(mut wire_bytes: shared_ptr<UniqueArray<u8>>) -> Self {
+        let _wire_bytes = rt::guard(wire_bytes.p());
+        let mut this = Self { base: WireBytesStorage::new(), wire_bytes: shared_ptr::new_move(wire_bytes.p()) };
+        this.vptr = Ptr::new(rt::table!(NATIVE_MODULE_WIRE_BYTES_STORAGE_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn get_code(this: *const Self, ref_: WireBytesRef) -> ConstVector<u8> {
-        ConstVector::from_span(UniqueArray::subspan(
-            rt::scoped(atomic_load(&raw const (*this).wire_bytes)).0.arrow(),
-            ref_.offset() as usize,
-            ref_.length() as usize,
-        ))
+    pub unsafe fn get_code(&self, ref_: WireBytesRef) -> Vector<u8> {
+        Vector::from_span(
+            rt::scoped(atomic_load(self.wire_bytes.p())).0.subspan(ref_.offset() as usize, ref_.length() as usize),
+        )
     }
 
     #[inline]
-    pub unsafe fn get_module_bytes(this: *const Self) -> optional<ModuleWireBytes> {
-        optional::<ModuleWireBytes>::with_u8(UniqueArray::as_span(
-            rt::scoped(atomic_load(&raw const (*this).wire_bytes)).0.arrow(),
-        ))
+    pub unsafe fn get_module_bytes(&self) -> optional_3<ModuleWireBytes> {
+        optional_3::<ModuleWireBytes>::with_u8(rt::scoped(atomic_load(self.wire_bytes.p())).0.as_span())
     }
 }
 
@@ -3575,8 +3239,8 @@ impl NativeModuleWireBytesStorage {
 pub struct NativeModuleWireBytesStorageVtable {
     pub destroy: unsafe fn(*mut NativeModuleWireBytesStorage),
     pub delete: unsafe fn(*mut NativeModuleWireBytesStorage),
-    pub get_code: unsafe fn(*const NativeModuleWireBytesStorage, usize) -> ConstVector<u8>,
-    pub get_module_bytes: unsafe fn(*const NativeModuleWireBytesStorage) -> optional<ModuleWireBytes>,
+    pub get_code: unsafe fn(*const NativeModuleWireBytesStorage, usize) -> Vector<u8>,
+    pub get_module_bytes: unsafe fn(*const NativeModuleWireBytesStorage) -> optional_3<ModuleWireBytes>,
 }
 
 pub static NATIVE_MODULE_WIRE_BYTES_STORAGE_VTABLE: rt::Const<(rt::VTable<NativeModuleWireBytesStorageVtable>,)> =
@@ -3584,40 +3248,35 @@ pub static NATIVE_MODULE_WIRE_BYTES_STORAGE_VTABLE: rt::Const<(rt::VTable<Native
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: NativeModuleWireBytesStorageVtable {
-            destroy: NativeModuleWireBytesStorage::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                NativeModuleWireBytesStorage::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            get_code: |p0, p1| unsafe { NativeModuleWireBytesStorage::get_code(p0, rt::same_bytes(p1)) },
-            get_module_bytes: NativeModuleWireBytesStorage::get_module_bytes,
+            get_code: |p0, p1| unsafe { (*p0).get_code(rt::same_bytes(p1)) },
+            get_module_bytes: |p0| unsafe { (*p0).get_module_bytes() },
         },
     },));
 
 impl NativeModule {
-    pub unsafe fn set_wire_bytes(this: *mut Self, wire_bytes: *mut UniqueArray<u8, *const u8>) {
+    pub unsafe fn set_wire_bytes(&self, wire_bytes: Ptr<UniqueArray<u8>>) {
         rt::scoped!(
-            shared_ptr<UniqueArray<u8, *const u8>>,
-            shared_wire_bytes = make_shared_with_arg::<UniqueArray<u8, *const u8>, _, _>(wire_bytes)
+            shared_ptr<UniqueArray<u8>>,
+            shared_wire_bytes = make_shared_with_arg::<UniqueArray<u8>, _, _>(wire_bytes)
         );
-        atomic_store(&raw mut (*this).wire_bytes, shared_ptr::new_copy(shared_wire_bytes));
-        if !UniqueArray::empty(shared_wire_bytes.arrow()) {
-            CompilationState::set_wire_bytes_storage(
-                (*this).compilation_state.arrow(),
-                <shared_ptr<WireBytesStorage>>::from_shared_ptr(
-                    &mut rt::scoped(make_shared_with_arg::<
-                        NativeModuleWireBytesStorage,
-                        shared_ptr<UniqueArray<u8, *const u8>>,
-                        _,
-                    >(&raw mut shared_wire_bytes))
-                    .0,
-                ),
-            );
+        atomic_store(self.wire_bytes.p(), shared_ptr::new_copy(shared_wire_bytes));
+        if !shared_wire_bytes.empty() {
+            self.compilation_state.set_wire_bytes_storage(shared_ptr::from_shared_ptr(Ptr::to(
+                &mut rt::scoped(make_shared_with_arg::<NativeModuleWireBytesStorage, shared_ptr<UniqueArray<u8>>, _>(
+                    shared_wire_bytes.p(),
+                ))
+                .0,
+            )));
         }
     }
 
     /// Transfer owned code from {new_owned_code} to {owned_code}.
-    pub unsafe fn transfer_new_owned_code_locked(this: *const Self) {
+    pub unsafe fn transfer_new_owned_code_locked(&self) {
         // DCHECK(!new_owned_code.empty());
         // Sort the {new_owned_code} vector reversed, such that the position of the
         // previously inserted element can be used as a hint for the next element. If
@@ -3626,53 +3285,39 @@ impl NativeModule {
         sort_with_comp_2::<
             _,
             unique_ptr<WasmCode, default_delete<WasmCode>>,
-            *mut unique_ptr<WasmCode, default_delete<WasmCode>>,
+            Ptr<unique_ptr<WasmCode, default_delete<WasmCode>>>,
             UnwrapIterImplWasmCode,
         >(
-            VectorWasmCode::begin_mut(&raw mut (*(this as *mut Self)).new_owned_code),
-            VectorWasmCode::end_mut(&raw mut (*(this as *mut Self)).new_owned_code),
+            self.new_owned_code.begin_mut(),
+            self.new_owned_code.end_mut(),
             |a: unique_ptr<WasmCode, default_delete<WasmCode>>, b: unique_ptr<WasmCode, default_delete<WasmCode>>| {
-                WasmCode::instruction_start(a.arrow()) > WasmCode::instruction_start(b.arrow())
+                a.instruction_start() > b.instruction_start()
             },
         );
-        let mut insertion_hint = MapWasmCodeUniquePtr::end_mut(&raw mut (*(this as *mut Self)).owned_code);
-        for code in rt::each(
-            VectorWasmCode::begin_mut(&raw mut (*(this as *mut Self)).new_owned_code).__i,
-            VectorWasmCode::end_mut(&raw mut (*(this as *mut Self)).new_owned_code).__i,
-        ) {
+        let mut insertion_hint = self.owned_code.end_mut();
+        for code in rt::each(self.new_owned_code.begin_mut().__i, self.new_owned_code.end_mut().__i) {
             // DCHECK_EQ(0, owned_code.count(code->instruction_start()));
             // Check plausibility of the insertion hint.
             // DCHECK(insertion_hint == owned_code.end() || insertion_hint->first > code->instruction_start());
-            insertion_hint = MapWasmCodeUniquePtr::emplace_hint::<
-                usize,
-                unique_ptr<WasmCode, default_delete<WasmCode>>,
-                *mut usize,
-                allocator<__tree_node<ValueTypeWasmCode, PairUsizeConstWasmCode>>,
-            >(
-                &raw mut (*(this as *mut Self)).owned_code,
-                MapConstIteratorWasmCodeUniquePtr::from___value_type_tree_iterator(insertion_hint),
-                &mut WasmCode::instruction_start((*code).arrow()),
-                code,
-            );
+            insertion_hint = self.owned_code.emplace_hint::<usize, unique_ptr<WasmCode, default_delete<WasmCode>>, allocator<__tree_node<ValueTypeWasmCode, PairUsizeConstWasmCode>>>(MapConstIteratorWasmCodeUniquePtr::from___value_type_tree_iterator(insertion_hint), Ptr::to(&mut code.instruction_start()), code);
         }
-        VectorWasmCode::clear_3(&raw mut (*(this as *mut Self)).new_owned_code);
+        self.new_owned_code.clear_2();
     }
 
-    pub unsafe fn lookup(this: *const Self, pc: usize) -> *mut WasmCode {
-        let _lock = rt::scoped(RecursiveMutexGuard::new(&raw mut (*(this as *mut Self)).allocation_mutex));
-        if !VectorWasmCode::empty(&raw const (*(this as *mut Self)).new_owned_code) {
-            Self::transfer_new_owned_code_locked(this);
+    pub unsafe fn lookup(&self, pc: usize) -> Ptr<WasmCode> {
+        let _lock = rt::scoped(RecursiveMutexGuard::new(self.allocation_mutex.p()));
+        if !self.new_owned_code.empty() {
+            self.transfer_new_owned_code_locked();
         }
-        let mut iter =
-            MapWasmCodeUniquePtr::upper_bound_mut_usize_2(&raw mut (*(this as *mut Self)).owned_code, &raw const pc);
-        if map::eq(iter, MapWasmCodeUniquePtr::begin_mut(&raw mut (*(this as *mut Self)).owned_code)) {
-            return ptr::null_mut();
+        let iter = self.owned_code.upper_bound_mut::<__tree_node<ValueTypeWasmCode, PairUsizeConstWasmCode>>(pc.p());
+        if map::eq(iter, self.owned_code.begin_mut()) {
+            return Ptr::null();
         }
-        MapIteratorWasmCodeUniquePtr::dec(&raw mut iter);
-        let candidate = (*MapIteratorWasmCodeUniquePtr::arrow(&raw const iter)).second.get();
+        iter.dec();
+        let candidate = iter.arrow().second.get();
         // DCHECK_EQ(candidate->instruction_start(), iter->first);
-        if !WasmCode::contains(candidate, pc) {
-            return ptr::null_mut();
+        if !candidate.contains(pc) {
+            return Ptr::null();
         }
         // Code we lookup by address is expected to be live, so use `add_ref` instead
         // of `add_ref_if_not_dying`.
@@ -3684,12 +3329,12 @@ impl NativeModule {
     /// information is then passed to {get_near_call_target_for_function} and
     /// {GetNearRuntimeStubEntry} to avoid the overhead of looking this information
     /// up there. Return an empty struct if no suitable jump tables exist.
-    pub unsafe fn find_jump_tables_for_region_locked(this: *const Self, code_region: AddressRegion) -> JumpTablesRef {
-        let jump_table_usable = move |jump_table: *const WasmCode| -> bool {
+    pub unsafe fn find_jump_tables_for_region_locked(&self, code_region: AddressRegion) -> JumpTablesRef {
+        let jump_table_usable = move |jump_table: Ptr<WasmCode>| -> bool {
             // We only ever need to check for suitable jump tables if
             // {NEEDS_FAR_JUMPS_BETWEEN_CODE_SPACES} is true.
-            let table_start = WasmCode::instruction_start(jump_table);
-            let table_end = table_start.wrapping_add(WasmCode::instructions(jump_table).size());
+            let table_start = jump_table.instruction_start();
+            let table_end = table_start.wrapping_add(jump_table.instructions().size());
             // Compute the maximum distance from anywhere in the code region to anywhere
             // in the jump table, avoiding any underflow.
             let max_distance: usize =
@@ -3703,29 +3348,26 @@ impl NativeModule {
             // all occuring offsets are actually smaller than max_distance.
             max_distance <= (DEFAULT_MAX_WASM_CODE_SPACE_SIZE_MB * MB as u32) as usize
         };
-        for code_space_data in rt::each(
-            vector::begin(&raw const (*this).code_space_data).__i,
-            vector::end(&raw const (*this).code_space_data).__i,
-        ) {
-            rt::dcheck!((*code_space_data).jump_table.is_null() || !(*code_space_data).far_jump_table.is_null());
-            if (*code_space_data).far_jump_table.is_null() {
+        for code_space_data in rt::each(self.code_space_data.begin().__i, self.code_space_data.end().__i) {
+            rt::dcheck!(code_space_data.jump_table.is_null() || !code_space_data.far_jump_table.is_null());
+            if code_space_data.far_jump_table.is_null() {
                 continue;
             }
             // Only return these jump tables if they are reachable from the whole
             // {code_region}.
             if Self::NEEDS_FAR_JUMPS_BETWEEN_CODE_SPACES
-                && (!jump_table_usable((*code_space_data).far_jump_table)
-                    || (!(*code_space_data).jump_table.is_null() && !jump_table_usable((*code_space_data).jump_table)))
+                && (!jump_table_usable(code_space_data.far_jump_table)
+                    || (!code_space_data.jump_table.is_null() && !jump_table_usable(code_space_data.jump_table)))
             {
                 continue;
             }
             return JumpTablesRef {
-                jump_table_start: if !(*code_space_data).jump_table.is_null() {
-                    WasmCode::instruction_start((*code_space_data).jump_table)
+                jump_table_start: if !code_space_data.jump_table.is_null() {
+                    code_space_data.jump_table.instruction_start()
                 } else {
                     NULL_ADDRESS
                 },
-                far_jump_table_start: WasmCode::instruction_start((*code_space_data).far_jump_table),
+                far_jump_table_start: code_space_data.far_jump_table.instruction_start(),
             };
         }
         JumpTablesRef { jump_table_start: NULL_ADDRESS, far_jump_table_start: NULL_ADDRESS }
@@ -3733,65 +3375,50 @@ impl NativeModule {
 
     /// Get the call target in the jump table previously looked up via
     /// {find_jump_tables_for_region_locked}.
-    pub unsafe fn get_near_call_target_for_function(
-        this: *const Self,
-        func_index: u32,
-        jump_tables: *const JumpTablesRef,
-    ) -> usize {
-        rt::dcheck!((*jump_tables).is_valid());
-        let slot_offset = jump_table_offset(Self::module(this), func_index as i32) as u32;
-        (*jump_tables).jump_table_start.wrapping_add(slot_offset as usize)
+    pub unsafe fn get_near_call_target_for_function(&self, func_index: u32, jump_tables: Ptr<JumpTablesRef>) -> usize {
+        rt::dcheck!(jump_tables.is_valid());
+        let slot_offset = jump_table_offset(self.module(), func_index as i32) as u32;
+        jump_tables.jump_table_start.wrapping_add(slot_offset as usize)
     }
 
     /// Get the slot offset in the far jump table that jumps to the given builtin.
-    pub unsafe fn get_jump_table_entry_for_builtin(
-        this: *const Self,
-        builtin: Builtin,
-        jump_tables: *const JumpTablesRef,
-    ) -> usize {
-        rt::dcheck!((*jump_tables).is_valid());
+    pub unsafe fn get_jump_table_entry_for_builtin(&self, builtin: Builtin, jump_tables: Ptr<JumpTablesRef>) -> usize {
+        rt::dcheck!(jump_tables.is_valid());
         let index = BuiltinLookup::jumptable_index_for_builtin(builtin);
         let offset = JumpTableAssembler::far_jump_slot_index_to_offset(index as u32);
-        (*jump_tables).far_jump_table_start.wrapping_add(offset as usize)
+        jump_tables.far_jump_table_start.wrapping_add(offset as usize)
     }
 
     /// Reverse lookup from a given call target (which must be a jump table slot)
     /// to a function index.
-    pub unsafe fn get_function_index_from_jump_table_slot(this: *const Self, slot_address: usize) -> u32 {
+    pub unsafe fn get_function_index_from_jump_table_slot(&self, slot_address: usize) -> u32 {
         rt::object!(code_refs = WasmCodeRefScope::construct());
-        let code = Self::lookup(this, slot_address);
+        let code = self.lookup(slot_address);
         rt::dcheck!(!code.is_null());
-        rt::dcheck!(matches!(WasmCode::kind(code), WasmCodeKind::JumpTable));
-        let slot_offset = slot_address.wrapping_sub(WasmCode::instruction_start(code)) as u32;
+        rt::dcheck!(matches!(code.kind(), WasmCodeKind::JumpTable));
+        let slot_offset = slot_address.wrapping_sub(code.instruction_start()) as u32;
         let slot_idx = JumpTableAssembler::slot_offset_to_index(slot_offset);
         // DCHECK_LT(slot_idx, module->num_declared_functions);
         rt::dcheck!(
             slot_address
-                == WasmCode::instruction_start(code)
+                == code
+                    .instruction_start()
                     .wrapping_add(JumpTableAssembler::jump_slot_index_to_offset(slot_idx) as usize)
         );
-        (*(*this).module.arrow()).num_imported_functions.wrapping_add(slot_idx)
+        self.module.num_imported_functions.wrapping_add(slot_idx)
     }
 
-    pub unsafe fn create_indirect_call_target_to_function_index_map(
-        ret: *mut FlatHashMapU32WasmCodePointer,
-        this: *const Self,
-    ) {
-        *ret = FlatHashMapU32WasmCodePointer::new_2();
+    pub unsafe fn create_indirect_call_target_to_function_index_map(&self, ret: Ptr<FlatHashMapU32WasmCodePointer>) {
+        *ret.m() = FlatHashMapU32WasmCodePointer::new_2();
         let _lookup_map = rt::guard(ret);
-        let mut func_index = Self::num_imported_functions(this);
-        while func_index < Self::num_functions(this) {
+        let mut func_index = self.num_imported_functions();
+        while func_index < self.num_functions() {
             raw_hash_set_2::<FlatHashMapPolicy<WasmCodePointer, u32>>::emplace::<
                 WasmCodePointer,
-                *mut u32,
-                *mut WasmCodePointer,
+                Ptr<u32>,
                 u32,
-                u32,
-            >(
-                &raw mut (*ret).base.base,
-                &mut Self::get_code_pointer_handle(this, func_index as i32),
-                &raw mut func_index,
-            );
+                Hash<WasmCodePointer>,
+            >(&*ret, Ptr::to(&mut self.get_code_pointer_handle(func_index as i32)), func_index.p());
             func_index = func_index.wrapping_add(1);
         }
         core::mem::forget(_lookup_map);
@@ -3799,16 +3426,11 @@ impl NativeModule {
 
     /// Returns the builtin that corresponds to the given address (which
     /// must be a far jump table slot). Returns {kNoBuiltinId} on failure.
-    pub unsafe fn get_builtin_in_jumptable_slot(this: *const Self, target: usize) -> Builtin {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*(this as *mut Self)).allocation_mutex));
-        for code_space_data in rt::each(
-            vector::begin(&raw const (*this).code_space_data).__i,
-            vector::end(&raw const (*this).code_space_data).__i,
-        ) {
-            if !(*code_space_data).far_jump_table.is_null()
-                && WasmCode::contains((*code_space_data).far_jump_table, target)
-            {
-                let offset = target.wrapping_sub(WasmCode::instruction_start((*code_space_data).far_jump_table)) as u32;
+    pub unsafe fn get_builtin_in_jumptable_slot(&self, target: usize) -> Builtin {
+        let _guard = rt::scoped(RecursiveMutexGuard::new(self.allocation_mutex.p()));
+        for code_space_data in rt::each(self.code_space_data.begin().__i, self.code_space_data.end().__i) {
+            if !code_space_data.far_jump_table.is_null() && code_space_data.far_jump_table.contains(target) {
+                let offset = target.wrapping_sub(code_space_data.far_jump_table.instruction_start()) as u32;
                 let index = JumpTableAssembler::far_jump_slot_offset_to_index(offset);
                 if index >= BuiltinLookup::builtin_count() as u32 {
                     continue;
@@ -3823,18 +3445,18 @@ impl NativeModule {
         builtin::NoBuiltinId
     }
 
-    pub unsafe fn get_code_pointer_handle(this: *const Self, index: i32) -> WasmCodePointer {
+    pub unsafe fn get_code_pointer_handle(&self, index: i32) -> WasmCodePointer {
         rt::dcheck!(!(index != ANONYMOUS_FUNC_INDEX) || index >= 0);
-        if index == ANONYMOUS_FUNC_INDEX || (index as u32) < (*(*this).module.arrow()).num_imported_functions {
+        if index == ANONYMOUS_FUNC_INDEX || (index as u32) < self.module.num_imported_functions {
             // TODO(sroettger): do ImportWrappers need a code pointer handle?
             return INVALID_WASM_CODE_POINTER;
         }
-        *(*this).code_pointer_handles.index(declared_function_index((*this).module.get(), index) as usize)
+        *self.code_pointer_handles.index(declared_function_index(self.module.get(), index) as usize)
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy(&self) {
         if FlagValues::TRACE_WASM_NATIVE_HEAP.to_value() {
-            printf(c"Deleting native module: %p\n".as_ptr(), rt::va!(this));
+            printf(c"Deleting native module: %p\n".p(), rt::va!(self.p()));
         }
         // Ensure that {code_allocator} is declared after {owned_code} so that C++
         // destroys {code_allocator} (and removes the memory ranges from
@@ -3847,126 +3469,105 @@ impl NativeModule {
         };
         // Cancel all background compilation before resetting any field of the
         // NativeModule or freeing anything.
-        CompilationState::cancel_compilation((*this).compilation_state.arrow());
+        self.compilation_state.cancel_compilation();
         if V8_FLAGS.print_wasm_offheap_memory_size.to_value() {
             // Print the current memory consumption of both this Module *and* the whole
             // engine before freeing this module. In a benchmark with a single module
             // this will probably be the high watermark of memory usage for the whole
             // engine.
-            Self::print_current_memory_consumption_estimate(this);
-            WasmEngine::print_current_memory_consumption_estimate(get_wasm_engine());
+            self.print_current_memory_consumption_estimate();
+            get_wasm_engine().print_current_memory_consumption_estimate();
         }
-        WasmEngine::free_native_module(get_wasm_engine(), this);
+        get_wasm_engine().free_native_module(self.p());
         // If experimental PGO support is enabled, serialize the PGO data now.
         if V8_FLAGS.wasm_pgo_to_file.to_value() {
-            dump_profile_to_file((*this).module.get(), Self::wire_bytes(this), (*this).tiering_budgets.get());
+            dump_profile_to_file(self.module.get(), self.wire_bytes(), self.tiering_budgets.get());
         }
-        Self::free_code_pointer_table_handles(this);
-        UnorderedSetWasmWrapperHandle::destroy_2(&raw mut (*this).stack_entry_wrappers);
-        Mutex::destroy(&raw mut (*this).stack_wrapper_mutex);
-        DelayedCounterUpdates::destroy(&raw mut (*this).counter_updates);
-        shared_ptr::destroy(&raw mut (*this).coverage_data);
-        shared_ptr::destroy(&raw mut (*this).fast_api_data);
-        WasmCodeAllocator::destroy(&raw mut (*this).code_allocator);
-        unique_ptr::<NamesProvider, default_delete<NamesProvider>>::destroy_2::<()>(&raw mut (*this).names_provider);
-        unique_ptr::<WasmModuleSourceMap, default_delete<WasmModuleSourceMap>>::destroy_2::<()>(
-            &raw mut (*this).source_map,
-        );
-        unique_ptr::<DebugInfo, default_delete<DebugInfo>>::destroy_2::<()>(&raw mut (*this).debug_info);
-        vector::destroy(&raw mut (*this).code_space_data);
-        UniquePtrArray_2::destroy(&raw mut (*this).code_pointer_handles);
-        UniquePtrArray_2::destroy(&raw mut (*this).code_table);
-        VectorWasmCode::destroy_5(&raw mut (*this).new_owned_code);
-        MapWasmCodeUniquePtr::destroy_8(&raw mut (*this).owned_code);
-        RecursiveMutex::destroy(&raw mut (*this).allocation_mutex);
-        UniquePtrArrayU32::destroy(&raw mut (*this).tiering_budgets);
-        unique_ptr::destroy_6::<CompilationState>(&raw mut (*this).compilation_state);
-        shared_ptr::destroy(&raw mut (*this).wire_bytes);
-        shared_ptr::destroy(&raw mut (*this).module);
-        CompileTimeImports::destroy(&raw mut (*this).compile_imports);
-        OperationsBarrierToken::destroy(&raw mut (*this).engine_scope);
+        self.free_code_pointer_table_handles();
+        self.stack_entry_wrappers.destroy_2();
+        self.stack_wrapper_mutex.destroy();
+        self.counter_updates.destroy();
+        self.coverage_data.destroy();
+        self.fast_api_data.destroy();
+        self.code_allocator.destroy();
+        self.names_provider.destroy::<(), (), (), ()>();
+        self.source_map.destroy::<(), (), (), ()>();
+        self.debug_info.destroy::<(), (), (), ()>();
+        self.code_space_data.destroy();
+        self.code_pointer_handles.destroy();
+        self.code_table.destroy();
+        self.new_owned_code.destroy_2();
+        self.owned_code.destroy();
+        self.allocation_mutex.destroy();
+        self.tiering_budgets.destroy();
+        self.compilation_state.destroy::<(), (), (), ()>();
+        self.wire_bytes.destroy();
+        self.module.destroy();
+        self.compile_imports.destroy();
+        self.engine_scope.destroy();
     }
 }
 
-rt::forward!(NativeModule as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-pub unsafe fn get_page_allocator() -> *mut PageAllocator { get_platform_page_allocator() }
+pub unsafe fn get_page_allocator() -> Ptr<PageAllocator> { get_platform_page_allocator() }
 
 impl WasmCodeManager {
     #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).max_committed_code_space =
+    pub unsafe fn construct(&self) {
+        self.m().max_committed_code_space =
             V8_FLAGS.wasm_max_committed_code_mb.to_value().wrapping_mul(MB as u32) as usize;
-        (*this).total_committed_code_space = atomic::from_value(0);
-        (*this).critical_committed_code_space = atomic::from_value((*this).max_committed_code_space / 2);
-        Mutex::construct(&raw mut (*this).native_modules_mutex);
-        MapUsizePairUsize::construct(&raw mut (*this).lookup_map);
-        (*this).next_code_space_hint =
-            atomic::from_value(PageAllocator::get_random_mmap_addr(get_platform_page_allocator()) as usize);
+        self.m().total_committed_code_space = atomic::<usize, __atomic_base<usize>>::from_value(0);
+        self.m().critical_committed_code_space =
+            atomic::<usize, __atomic_base<usize>>::from_value(self.max_committed_code_space / 2);
+        self.native_modules_mutex.construct();
+        self.lookup_map.construct();
+        self.m().next_code_space_hint = atomic::<usize, __atomic_base<usize>>::from_value(
+            get_platform_page_allocator().get_random_mmap_addr().raw() as usize,
+        );
         // Check that --wasm-max-code-space-size-mb is not set bigger than the default
         // value. Otherwise we run into DCHECKs or other crashes later.
         if !(DEFAULT_MAX_WASM_CODE_SPACE_SIZE_MB >= V8_FLAGS.wasm_max_code_space_size_mb.to_value()) {
             fatal_no_security_impact(
-                c"kDefaultMaxWasmCodeSpaceSizeMb >= v8_flags.wasm_max_code_space_size_mb".as_ptr(),
+                c"kDefaultMaxWasmCodeSpaceSizeMb >= v8_flags.wasm_max_code_space_size_mb".p(),
                 rt::va!(),
             );
         }
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy(&self) {
         // No more committed code space.
-        rt::dcheck!(
-            0 == __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-                &raw const (*this).total_committed_code_space.base.base,
-                MEMORY_ORDER_SEQ_CST
-            )
-        );
-        MapUsizePairUsize::destroy_2::<allocator<TreeNodeUsizePairUsize>>(&raw mut (*this).lookup_map);
-        Mutex::destroy(&raw mut (*this).native_modules_mutex);
+        // DCHECK_EQ(0, total_committed_code_space.load());
+        self.lookup_map.destroy_3::<allocator<TreeNodeUsizePairUsize>>();
+        self.native_modules_mutex.destroy();
     }
 
     #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn commit(this: *mut Self, region: AddressRegion) {
+    pub unsafe fn commit(&self, region: AddressRegion) {
         rt::dcheck!(is_aligned(region.begin(), commit_page_size()));
         rt::dcheck!(is_aligned(region.size(), commit_page_size()));
         // Reserve the size. Use CAS loop to avoid overflow on
         // {total_committed_code_space}.
-        let mut old_value = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-            &raw const (*this).total_committed_code_space.base.base,
-            MEMORY_ORDER_SEQ_CST,
-        );
+        let mut old_value = self.total_committed_code_space.load(MEMORY_ORDER_SEQ_CST);
         loop {
-            rt::dcheck!((*this).max_committed_code_space >= old_value);
-            if region.size() > (*this).max_committed_code_space.wrapping_sub(old_value) {
-                let oom_detail = FormattedString::<TupleI8ArrayI8Usize_4>::shl(
-                    &FormattedString::<TupleI8ArrayUsize_22>::shl(
-                        &FormattedString::<TupleI8ArrayI8<FormattedStringPartI8<[i8; 18]>>>::shl(
-                            &FormattedString::shl_i8(
-                                &FormattedString::<tuple_0>::new(),
-                                rt::literal(b"trying to commit \0"),
-                            ),
-                            region.size(),
-                        ),
-                        rt::literal(b", already committed \0"),
-                    ),
-                    old_value,
-                );
+            rt::dcheck!(self.max_committed_code_space >= old_value);
+            if region.size() > self.max_committed_code_space.wrapping_sub(old_value) {
+                let oom_detail = FormattedString::<tuple_0>::new()
+                    .shl_i8_2::<18>(Ptr::new(rt::literal(b"trying to commit \0")))
+                    .shl::<_, TupleI8ArrayUsize_17, ()>(region.size())
+                    .shl_i8::<21, TupleI8ArrayI8Usize_4, __integer_sequence_2>(Ptr::new(rt::literal(
+                        b", already committed \0",
+                    )))
+                    .shl::<_, TupleI8ArrayUsizeFormattedStringPartI8Array_2, ()>(old_value);
                 V8::fatal_process_out_of_memory(
-                    ptr::null_mut(),
-                    c"Exceeding maximum wasm committed code space".as_ptr(),
-                    &OOMDetails {
+                    Ptr::null(),
+                    c"Exceeding maximum wasm committed code space".p(),
+                    Ptr::to(&mut OOMDetails {
                         is_heap_oom: false,
-                        detail: array::data_mut(
-                            &mut FormattedString::<TupleI8ArrayUsizeFormattedStringPartI8Array_2>::print_to_array(
-                                &raw const oom_detail,
-                            ),
-                        ),
-                    },
+                        detail: Ptr::to(&mut oom_detail.print_to_array()).data_mut(),
+                    }),
                 );
             }
-            if __atomic_base::compare_exchange_weak(
-                &raw mut (*this).total_committed_code_space.base.base,
-                &raw mut old_value,
+            if self.total_committed_code_space.compare_exchange_weak(
+                old_value.p(),
                 old_value.wrapping_add(region.size()),
                 MEMORY_ORDER_SEQ_CST,
             ) {
@@ -3974,80 +3575,76 @@ impl WasmCodeManager {
             }
         }
         if FlagValues::TRACE_WASM_NATIVE_HEAP.to_value() {
-            printf(c"Setting rwx permissions for 0x%lx:0x%lx\n".as_ptr(), rt::va!(region.begin(), region.end()));
+            printf(c"Setting rwx permissions for 0x%lx:0x%lx\n".p(), rt::va!(region.begin(), region.end()));
         }
-        let success = PageAllocator::dyn_recommit_pages(
-            get_page_allocator(),
-            region.begin() as *mut rt::c_void,
+        let success = get_page_allocator().dyn_recommit_pages(
+            Ptr::new(region.begin() as *mut rt::c_void),
             region.size(),
             PageAllocatorPermission::ReadWriteExecute,
         );
         if !success {
-            let oom_detail = FormattedString::<TupleI8ArrayI8<FormattedStringPartI8<[i8; 14]>>>::shl(
-                &FormattedString::shl_i8(&FormattedString::<tuple_0>::new(), rt::literal(b"region size: \0")),
-                region.size(),
-            );
+            let oom_detail = FormattedString::<tuple_0>::new()
+                .shl_i8_2::<14>(Ptr::new(rt::literal(b"region size: \0")))
+                .shl::<_, TupleI8ArrayUsize_16, ()>(region.size());
             V8::fatal_process_out_of_memory(
-                ptr::null_mut(),
-                c"Commit wasm code space".as_ptr(),
-                &OOMDetails {
+                Ptr::null(),
+                c"Commit wasm code space".p(),
+                Ptr::to(&mut OOMDetails {
                     is_heap_oom: false,
-                    detail: array::data_mut(&mut FormattedString::<TupleI8ArrayUsize_21>::print_to_array(
-                        &raw const oom_detail,
-                    )),
-                },
+                    detail: Ptr::to(&mut oom_detail.print_to_array()).data_mut(),
+                }),
             );
         }
     }
 
     #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn decommit(this: *mut Self, region: AddressRegion) {
+    pub unsafe fn decommit(&self, region: AddressRegion) {
         let allocator = get_page_allocator();
-        rt::dcheck!(is_aligned(region.begin(), PageAllocator::commit_page_size(allocator)));
-        rt::dcheck!(is_aligned(region.size(), PageAllocator::commit_page_size(allocator)));
-        AtomicBaseTrue::fetch_sub(
-            &raw mut (*this).total_committed_code_space.base,
-            region.size(),
-            MEMORY_ORDER_SEQ_CST,
-        );
+        rt::dcheck!(is_aligned(region.begin(), allocator.commit_page_size()));
+        rt::dcheck!(is_aligned(region.size(), allocator.commit_page_size()));
+        self.total_committed_code_space.fetch_sub(region.size(), MEMORY_ORDER_SEQ_CST);
         // DCHECK_LE(region.size(), old_committed);
         if FlagValues::TRACE_WASM_NATIVE_HEAP.to_value() {
-            printf(c"Decommitting system pages 0x%lx:0x%lx\n".as_ptr(), rt::va!(region.begin(), region.end()));
+            printf(c"Decommitting system pages 0x%lx:0x%lx\n".p(), rt::va!(region.begin(), region.end()));
         }
-        if !PageAllocator::decommit_pages(allocator, region.begin() as *mut rt::c_void, region.size()) {
+        if !allocator.decommit_pages(Ptr::new(region.begin() as *mut rt::c_void), region.size()) {
             // Decommit can fail in near-OOM situations.
-            let oom_detail = FormattedString::<TupleI8ArrayI8<FormattedStringPartI8<[i8; 14]>>>::shl(
-                &FormattedString::shl_i8(&FormattedString::<tuple_0>::new(), rt::literal(b"region size: \0")),
-                region.size(),
-            );
+            let oom_detail = FormattedString::<tuple_0>::new()
+                .shl_i8_2::<14>(Ptr::new(rt::literal(b"region size: \0")))
+                .shl::<_, TupleI8ArrayUsize_16, ()>(region.size());
             V8::fatal_process_out_of_memory(
-                ptr::null_mut(),
-                c"Decommit Wasm code space".as_ptr(),
-                &OOMDetails {
+                Ptr::null(),
+                c"Decommit Wasm code space".p(),
+                Ptr::to(&mut OOMDetails {
                     is_heap_oom: false,
-                    detail: array::data_mut(&mut FormattedString::<TupleI8ArrayUsize_21>::print_to_array(
-                        &raw const oom_detail,
-                    )),
-                },
+                    detail: Ptr::to(&mut oom_detail.print_to_array()).data_mut(),
+                }),
             );
         }
     }
 
-    pub unsafe fn assign_range(this: *mut Self, region: AddressRegion, native_module: *mut NativeModule) {
-        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).native_modules_mutex));
-        MapUsizePairUsize::insert_pair::<(), (), ()>(
-            &raw mut (*this).lookup_map,
-            &mut make_pair(region.begin(), make_pair(region.end(), native_module)),
-        );
+    pub unsafe fn assign_range(&self, region: AddressRegion, native_module: Ptr<NativeModule>) {
+        let _lock = rt::scoped(MutexGuard::new(self.native_modules_mutex.p()));
+        self.lookup_map.insert_pair(Ptr::to(&mut make_pair::<
+            usize,
+            pair<usize, Ptr<NativeModule>>,
+            _,
+            _,
+            usize,
+            pair<usize, Ptr<NativeModule>>,
+        >(
+            region.begin(),
+            make_pair::<usize, Ptr<Ptr<NativeModule>>, _, _, usize, Ptr<NativeModule>>(region.end(), native_module),
+        )));
     }
 
     #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn try_allocate(ret: *mut VirtualMemory, this: *mut Self, mut size: usize) {
+    pub unsafe fn try_allocate(&self, ret: Ptr<VirtualMemory>, mut size: usize) {
         let page_allocator = get_page_allocator();
         rt::dcheck!(size > 0);
-        let allocate_page_size = PageAllocator::allocate_page_size(page_allocator);
+        let allocate_page_size = page_allocator.allocate_page_size();
         size = round_up_usize(size, allocate_page_size as isize);
-        let hint = AtomicBaseTrue::fetch_add(&raw mut (*this).next_code_space_hint.base, size, MEMORY_ORDER_RELAXED);
+        let hint = self.next_code_space_hint.fetch_add(size, MEMORY_ORDER_RELAXED);
         // When we start exposing Wasm in jitless mode, then the jitless flag
         // will have to determine whether we set MapAsJittable or not.
         // DCHECK(!v8_flags.jitless);
@@ -4055,39 +3652,27 @@ impl WasmCodeManager {
             mem = VirtualMemory::construct_with_page_allocator(
                 page_allocator,
                 size,
-                PageAllocatorAllocationHint::new().with_address(hint as *mut rt::c_void),
+                PageAllocatorAllocationHint::new().with_address(Ptr::new(hint as *mut rt::c_void)),
                 allocate_page_size,
                 PageAllocatorPermission::NoAccessWillJitLater
             )
         );
-        if !VirtualMemory::is_reserved(mem) {
+        if !mem.is_reserved() {
             // Try resetting {next_code_space_hint}, which might fail if another thread
             // bumped it in the meantime.
             let mut bumped_hint = hint.wrapping_add(size);
-            __atomic_base::compare_exchange_weak(
-                &raw mut (*this).next_code_space_hint.base.base,
-                &raw mut bumped_hint,
-                hint,
-                MEMORY_ORDER_RELAXED,
-            );
-            VirtualMemory::construct(ret);
+            self.next_code_space_hint.compare_exchange_weak(bumped_hint.p(), hint, MEMORY_ORDER_RELAXED);
+            ret.construct();
             return;
         }
         if FlagValues::TRACE_WASM_NATIVE_HEAP.to_value() {
-            printf(
-                c"VMem alloc: 0x%lx:0x%lx (%zu)\n".as_ptr(),
-                rt::va!(VirtualMemory::address(mem), VirtualMemory::end(mem), VirtualMemory::size(mem)),
-            );
+            printf(c"VMem alloc: 0x%lx:0x%lx (%zu)\n".p(), rt::va!(mem.address(), mem.end(), mem.size()));
         }
-        if VirtualMemory::address(mem) != hint {
+        if mem.address() != hint {
             // If the hint was ignored, just store the end of the new vmem area
             // unconditionally, potentially racing with other concurrent allocations (it
             // does not really matter which end pointer we keep in that case).
-            __atomic_base::store(
-                &raw mut (*this).next_code_space_hint.base.base,
-                VirtualMemory::end(mem),
-                MEMORY_ORDER_RELAXED,
-            );
+            self.next_code_space_hint.store(mem.end(), MEMORY_ORDER_RELAXED);
         }
         // Don't pre-commit the code cage on Windows since it uses memory and it's not
         // required for recommit.
@@ -4096,45 +3681,33 @@ impl WasmCodeManager {
 
         let success: bool = if Self::memory_protection_keys_enabled() {
             if ThreadIsolation::enabled() {
-                ThreadIsolation::make_executable(VirtualMemory::address(mem), VirtualMemory::size(mem))
+                ThreadIsolation::make_executable(mem.address(), mem.size())
             } else {
                 MemoryProtectionKey::set_permissions_and_key(
-                    *VirtualMemory::region(mem),
+                    *mem.region(),
                     PagePermissions::ReadWriteExecute,
                     RwxMemoryWriteScope::memory_protection_key(),
                 )
             }
         } else {
-            set_permissions(
-                get_page_allocator(),
-                VirtualMemory::address(mem),
-                VirtualMemory::size(mem),
-                PageAllocatorPermission::ReadWriteExecute,
-            )
+            set_permissions(get_page_allocator(), mem.address(), mem.size(), PageAllocatorPermission::ReadWriteExecute)
         };
         if !success {
-            let oom_detail = FormattedString::<TupleI8ArrayI8<FormattedStringPartI8<[i8; 14]>>>::shl(
-                &FormattedString::shl_i8(&FormattedString::<tuple_0>::new(), rt::literal(b"region size: \0")),
-                VirtualMemory::size(mem),
-            );
+            let oom_detail = FormattedString::<tuple_0>::new()
+                .shl_i8_2::<14>(Ptr::new(rt::literal(b"region size: \0")))
+                .shl::<_, TupleI8ArrayUsize_16, ()>(mem.size());
             V8::fatal_process_out_of_memory(
-                ptr::null_mut(),
-                c"Make wasm code space executable".as_ptr(),
-                &OOMDetails {
+                Ptr::null(),
+                c"Make wasm code space executable".p(),
+                Ptr::to(&mut OOMDetails {
                     is_heap_oom: false,
-                    detail: array::data_mut(&mut FormattedString::<TupleI8ArrayUsize_21>::print_to_array(
-                        &raw const oom_detail,
-                    )),
-                },
+                    detail: Ptr::to(&mut oom_detail.print_to_array()).data_mut(),
+                }),
             );
         }
-        PageAllocator::dyn_discard_system_pages(
-            page_allocator,
-            VirtualMemory::address(mem) as *mut rt::c_void,
-            VirtualMemory::size(mem),
-        );
-        ThreadIsolation::register_jit_page(VirtualMemory::address(mem), VirtualMemory::size(mem));
-        VirtualMemory::construct_move(ret, mem);
+        page_allocator.dyn_discard_system_pages(Ptr::new(mem.address() as *mut rt::c_void), mem.size());
+        ThreadIsolation::register_jit_page(mem.address(), mem.size());
+        ret.construct_move(mem);
     }
 }
 
@@ -4173,18 +3746,15 @@ impl WasmCodeManager {
     }
 
     /// Estimate the needed code space from a completely decoded module.
-    pub unsafe fn estimate_native_module_code_size(module: *const WasmModule) -> usize {
+    pub unsafe fn estimate_native_module_code_size(module: Ptr<WasmModule>) -> usize {
         let mut code_section_length: i32 = 0;
-        if (*module).num_declared_functions > 0 {
+        if module.num_declared_functions > 0 {
             // DCHECK_EQ(module->functions.size(), module->num_imported_functions + module->num_declared_functions);
-            let first_fn = vector::index(&raw const (*module).functions, (*module).num_imported_functions as usize);
-            let last_fn = vector::back(&raw const (*module).functions);
-            code_section_length = (*last_fn).code.end_offset().wrapping_sub((*first_fn).code.offset()) as i32;
+            let first_fn = module.functions.index(module.num_imported_functions as usize);
+            let last_fn = module.functions.back();
+            code_section_length = last_fn.code.end_offset().wrapping_sub(first_fn.code.offset()) as i32;
         }
-        Self::estimate_native_module_code_size_i32(
-            (*module).num_declared_functions as i32,
-            code_section_length as usize,
-        )
+        Self::estimate_native_module_code_size_i32(module.num_declared_functions as i32, code_section_length as usize)
     }
 
     /// Estimate the needed code space from the number of functions and total code
@@ -4230,14 +3800,14 @@ impl WasmCodeManager {
 
     /// Estimate the size of metadata needed for the NativeModule, excluding
     /// generated code. This data is stored on the C++ heap.
-    pub unsafe fn estimate_native_module_meta_data_size(module: *const WasmModule) -> usize {
-        let wasm_module_estimate = WasmModule::estimate_stored_size(module);
-        let num_wasm_functions = (*module).num_declared_functions;
+    pub unsafe fn estimate_native_module_meta_data_size(module: Ptr<WasmModule>) -> usize {
+        let wasm_module_estimate = module.estimate_stored_size();
+        let num_wasm_functions = module.num_declared_functions;
         // TODO(wasm): Include wire bytes size.
         // NativeModule struct
         // code table size
         let native_module_estimate: usize = size_of::<NativeModule>()
-            + size_of::<*mut WasmCode>() * num_wasm_functions as usize
+            + size_of::<Ptr<WasmCode>>() * num_wasm_functions as usize
             + size_of::<WasmCode>() * num_wasm_functions as usize; // code object size
         let jump_table_size = round_up(JumpTableAssembler::size_for_number_of_slots(num_wasm_functions)) as usize;
         let far_jump_table_size = round_up(JumpTableAssembler::size_for_number_of_far_jump_slots(
@@ -4266,52 +3836,44 @@ impl WasmCodeManager {
 
 /// Get a pointer to the current isolate, to be used for running a GC.
 /// TODO(clemensb): Introduce wasm-engine-wide GCs.
-pub unsafe fn get_current_isolate_for_gc() -> *mut Isolate {
+pub unsafe fn get_current_isolate_for_gc() -> Ptr<Isolate> {
     // If we have entered an isolate, run GC in that isolate.
     let isolate = Isolate::try_get_current();
     if !isolate.is_null() {
         // Note: instead of failing, this CHECK could also crash if `isolate` was
         // deallocated in the meantime (and hence is *not* the current isolate).
-        let _cmp = cmp_eq_impl_12(Isolate::thread_id(isolate), ThreadId::current());
+        let _cmp = cmp_eq_impl_lhs_thread_id(isolate.thread_id(), ThreadId::current());
         rt::check!(_cmp, v8_fatal, c"isolate->thread_id() == base::ThreadId::Current()");
         return isolate;
     }
-    ptr::null_mut()
+    Ptr::null()
 }
 
 impl WasmCodeManager {
     pub unsafe fn new_native_module(
-        this: *mut Self,
+        &self,
         enabled_features: WasmEnabledFeatures,
         detected_features: WasmDetectedFeatures,
-        compile_imports: *mut CompileTimeImports,
+        compile_imports: Ptr<CompileTimeImports>,
         code_size_estimate: usize,
-        mut module: shared_ptr<WasmModule, *const WasmModule>,
+        mut module: shared_ptr<WasmModule>,
     ) -> shared_ptr<NativeModule> {
-        let _module = rt::guard(&raw mut module);
-        if __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-            &raw const (*this).total_committed_code_space.base.base,
-            MEMORY_ORDER_SEQ_CST,
-        ) > __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-            &raw const (*this).critical_committed_code_space.base.base,
-            MEMORY_ORDER_SEQ_CST,
-        ) {
+        let _module = rt::guard(module.p());
+        if self.total_committed_code_space.load(MEMORY_ORDER_SEQ_CST)
+            > self.critical_committed_code_space.load(MEMORY_ORDER_SEQ_CST)
+        {
             // Flush Liftoff code and record the flushed code size.
             if V8_FLAGS.flush_liftoff_code.to_value() {
-                WasmEngine::flush_liftoff_code(get_wasm_engine());
+                get_wasm_engine().flush_liftoff_code();
             }
             let isolate = get_current_isolate_for_gc();
             if !isolate.is_null() {
-                Heap::memory_pressure_notification(Isolate::heap_mut(isolate), MemoryPressureLevel::Critical, true);
+                isolate.heap_mut().memory_pressure_notification(MemoryPressureLevel::Critical, true);
             }
-            let committed = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-                &raw const (*this).total_committed_code_space.base.base,
-                MEMORY_ORDER_SEQ_CST,
-            );
-            rt::dcheck!((*this).max_committed_code_space >= committed);
-            __atomic_base::store(
-                &raw mut (*this).critical_committed_code_space.base.base,
-                committed.wrapping_add((*this).max_committed_code_space.wrapping_sub(committed) / 2),
+            let committed = self.total_committed_code_space.load(MEMORY_ORDER_SEQ_CST);
+            rt::dcheck!(self.max_committed_code_space >= committed);
+            self.critical_committed_code_space.store(
+                committed.wrapping_add(self.max_committed_code_space.wrapping_sub(committed) / 2),
                 MEMORY_ORDER_SEQ_CST,
             );
         }
@@ -4328,7 +3890,7 @@ impl WasmCodeManager {
             )
         };
         let mut code_vmem_size =
-            reservation_size_for_wasm_code(code_size_estimate, (*module.arrow()).num_declared_functions as i32, 0);
+            reservation_size_for_wasm_code(code_size_estimate, module.num_declared_functions as i32, 0);
         // DCHECK_EQ(code_vmem_size == 0, module->num_declared_functions == 0);
         // The '--wasm-max-initial-code-space-reservation' testing flag can be used to
         // reduce the maximum size of the initial code space reservation (in MB).
@@ -4337,129 +3899,94 @@ impl WasmCodeManager {
         {
             let flag_max_bytes =
                 (V8_FLAGS.wasm_max_initial_code_space_reservation.to_value() as usize).wrapping_mul(MB as usize);
-            let min_bytes: usize =
-                2usize.wrapping_mul(overhead_per_code_space((*module.arrow()).num_declared_functions));
+            let min_bytes: usize = 2usize.wrapping_mul(overhead_per_code_space(module.num_declared_functions));
             code_vmem_size = flag_max_bytes.max(min_bytes);
         }
         rt::object!(code_space = VirtualMemory::construct());
         let mut code_space_region = AddressRegion::new();
         if code_vmem_size != 0 {
             {
-                rt::temp!(t, VirtualMemory);
-                Self::try_allocate(t.p(), this, code_vmem_size);
-                VirtualMemory::assign_move(code_space, t.live());
+                rt::object!(VirtualMemory, t = self.try_allocate(code_vmem_size));
+                code_space.assign_move(t);
             }
-            if !VirtualMemory::is_reserved(code_space) && !get_current_isolate_for_gc().is_null() {
+            if !code_space.is_reserved() && !get_current_isolate_for_gc().is_null() {
                 let isolate_for_gc = get_current_isolate_for_gc();
-                HeapAllocator::retry_custom_allocate(
-                    Heap::allocator(Isolate::heap_mut(isolate_for_gc)),
-                    FunctionRef::new(&NewNativeModuleClosure {
-                        code_space,
-                        this_: this,
-                        code_vmem_size: &raw mut code_vmem_size,
+                isolate_for_gc.heap_mut().allocator().retry_custom_allocate(
+                    rt::function_ref!({
+                        let code_vmem_size = code_vmem_size.p();
+                        move || -> bool {
+                            {
+                                rt::object!(VirtualMemory, t = self.try_allocate(*code_vmem_size));
+                                code_space.assign_move(t);
+                            }
+                            code_space.is_reserved()
+                        }
                     }),
                     AllocationType::Old,
                     GarbageCollectionReason::AllocationFailure,
                 );
             }
-            if !VirtualMemory::is_reserved(code_space) {
-                let oom_detail = FormattedString::<TupleI8ArrayUsize_26>::shl(
-                    &FormattedString::<TupleI8ArrayI8<FormattedStringPartI8<[i8; 47]>>>::shl(
-                        &FormattedString::shl_i8(
-                            &FormattedString::<tuple_0>::new(),
-                            rt::literal(b"NewNativeModule cannot allocate code space of \0"),
-                        ),
-                        code_vmem_size,
-                    ),
-                    rt::literal(b" bytes\0"),
-                );
+            if !code_space.is_reserved() {
+                let oom_detail = FormattedString::<tuple_0>::new()
+                    .shl_i8_2::<47>(Ptr::new(rt::literal(b"NewNativeModule cannot allocate code space of \0")))
+                    .shl::<_, TupleI8ArrayUsize_21, ()>(code_vmem_size)
+                    .shl_i8::<7, TupleI8ArrayI8Usize_8, __integer_sequence_2>(Ptr::new(rt::literal(b" bytes\0")));
                 V8::fatal_process_out_of_memory(
-                    ptr::null_mut(),
-                    c"Allocate initial wasm code space".as_ptr(),
-                    &OOMDetails {
+                    Ptr::null(),
+                    c"Allocate initial wasm code space".p(),
+                    Ptr::to(&mut OOMDetails {
                         is_heap_oom: false,
-                        detail: array::data_mut(&mut FormattedString::<TupleI8ArrayI8Usize_8>::print_to_array(
-                            &raw const oom_detail,
-                        )),
-                    },
+                        detail: Ptr::to(&mut oom_detail.print_to_array()).data_mut(),
+                    }),
                 );
             }
-            code_space_region = *VirtualMemory::region(code_space);
-            rt::dcheck!(code_vmem_size <= VirtualMemory::size(code_space));
+            code_space_region = *code_space.region();
+            rt::dcheck!(code_vmem_size <= code_space.size());
         }
         let mut ret_ = <shared_ptr<NativeModule>>::new();
-        let _ret = rt::guard(&raw mut ret_);
+        let _ret = rt::guard(ret_.p());
         {
-            rt::temp!(t, CompileTimeImports);
-            rt::temp!(t_2, VirtualMemory);
-            let p = rt::operator_new(size_of::<NativeModule>()) as *mut NativeModule;
-            CompileTimeImports::construct_move(t.p(), compile_imports);
-            NativeModule::construct(
-                p,
-                enabled_features,
-                detected_features,
-                t.live(),
-                {
-                    VirtualMemory::construct_move(t_2.p(), code_space);
-                    t_2.live()
-                },
-                shared_ptr::<WasmModule, *const WasmModule>::new_move(&raw mut module),
-                &raw mut ret_,
-            );
+            let p = rt::operator_new(size_of::<NativeModule>()).cast::<NativeModule>();
+            rt::object!(t = CompileTimeImports::construct_move(compile_imports));
+            rt::object!(t_2 = VirtualMemory::construct_move(code_space));
+            p.construct(enabled_features, detected_features, t, t_2, shared_ptr::new_move(module.p()), ret_.p());
         }
         // The constructor initialized the shared_ptr.
         // DCHECK_NOT_NULL(ret);
         if FlagValues::TRACE_WASM_NATIVE_HEAP.to_value() {
             printf(
-                c"New NativeModule %p: Mem: 0x%lx,+%zu\n".as_ptr(),
+                c"New NativeModule %p: Mem: 0x%lx,+%zu\n".p(),
                 rt::va!(ret_.get(), code_space_region.begin(), code_space_region.size()),
             );
         }
-        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).native_modules_mutex));
-        MapUsizePairUsize::insert_pair::<(), (), ()>(
-            &raw mut (*this).lookup_map,
-            &mut make_pair(code_space_region.begin(), make_pair(code_space_region.end(), ret_.get())),
-        );
+        let _lock = rt::scoped(MutexGuard::new(self.native_modules_mutex.p()));
+        self.lookup_map.insert_pair(Ptr::to(&mut make_pair::<
+            usize,
+            pair<usize, Ptr<NativeModule>>,
+            _,
+            _,
+            usize,
+            pair<usize, Ptr<NativeModule>>,
+        >(
+            code_space_region.begin(),
+            make_pair::<usize, Ptr<NativeModule>, _, _, usize, Ptr<NativeModule>>(code_space_region.end(), ret_.get()),
+        )));
         core::mem::forget(_ret);
         ret_
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NewNativeModuleClosure {
-    pub code_space: *mut VirtualMemory,
-    pub this_: *mut WasmCodeManager,
-    pub code_vmem_size: *mut usize,
-}
-
-impl NewNativeModuleClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> bool {
-        {
-            rt::temp!(t, VirtualMemory);
-            VirtualMemory::assign_move((*this).code_space, {
-                WasmCodeManager::try_allocate(t.p(), (*this).this_, *(*this).code_vmem_size);
-                t.live()
-            });
-        }
-        VirtualMemory::is_reserved((*this).code_space)
-    }
-}
-
-rt::forward!(NewNativeModuleClosure as Call<*const NewNativeModuleClosure, bool>: call(this: *const Self) -> bool = Self::call);
-
 impl NativeModule {
     /// Sample the current code size of this modules to the given counters.
-    pub unsafe fn sample_code_size(this: *const Self, counters: *mut Counters) {
-        let code_size = WasmCodeAllocator::committed_code_space(&raw const (*this).code_allocator);
+    pub unsafe fn sample_code_size(&self, counters: Ptr<Counters>) {
+        let code_size = self.code_allocator.committed_code_space();
         let code_size_mb = (code_size / MB as usize) as i32;
-        Histogram::add_sample(Counters::wasm_module_code_size_mb(counters), code_size_mb);
+        counters.wasm_module_code_size_mb().add_sample(code_size_mb);
         let code_size_kb = (code_size / KB as usize) as i32;
-        Histogram::add_sample(Counters::wasm_module_code_size_kb(counters), code_size_kb);
+        counters.wasm_module_code_size_kb().add_sample(code_size_kb);
         // Record the size of metadata.
-        let metadata_histogram = Counters::wasm_module_metadata_size_kb(counters);
-        if Histogram::enabled(metadata_histogram) {
+        let metadata_histogram = counters.wasm_module_metadata_size_kb();
+        if metadata_histogram.enabled() {
             // TODO(349610478): estimate_current_memory_consumption() acquires a large
             // amount of locks per NativeModule. This estimation is run on every
             // mark-compact GC. Reconsider whether this should be run less frequently.
@@ -4475,34 +4002,34 @@ impl NativeModule {
             // - LazilyGeneratedNames::mutex
             // - DebugInfoImpl::debug_side_tables_mutex
             // - DebugInfoImpl::mutex
-            let metadata_size_kb = (Self::estimate_current_memory_consumption(this) / KB as usize) as i32;
-            Histogram::add_sample(metadata_histogram, metadata_size_kb);
+            let metadata_size_kb = (self.estimate_current_memory_consumption() / KB as usize) as i32;
+            metadata_histogram.add_sample(metadata_size_kb);
         }
         // If this is a wasm module of >= 2MB, also sample the freed code size,
         // absolute and relative. Small modules are unlikely to trigger GC anyway.
-        let generated_size = WasmCodeAllocator::generated_code_size(&raw const (*this).code_allocator);
+        let generated_size = self.code_allocator.generated_code_size();
         if generated_size >= (2 * MB) as usize {
-            let freed_size = WasmCodeAllocator::freed_code_size(&raw const (*this).code_allocator);
+            let freed_size = self.code_allocator.freed_code_size();
             rt::dcheck!(freed_size <= generated_size);
             let freed_percent = (100usize.wrapping_mul(freed_size) / generated_size) as i32;
-            Histogram::add_sample(Counters::wasm_module_freed_code_size_percent(counters), freed_percent);
+            counters.wasm_module_freed_code_size_percent().add_sample(freed_percent);
         }
     }
 
-    pub unsafe fn add_compiled_code(this: *mut Self, result: *mut WasmCompilationResult) -> UnpublishedWasmCode {
-        rt::object!(vector<UnpublishedWasmCode, allocator<UnpublishedWasmCode>>, code = Self::add_compiled_code_vector(this, Vector::with_data(result, 1)));
-        UnpublishedWasmCode::new_move(vector::index_mut(code, 0))
+    pub unsafe fn add_compiled_code(&self, result: Ptr<WasmCompilationResult>) -> UnpublishedWasmCode {
+        rt::object!(vector<UnpublishedWasmCode, allocator<UnpublishedWasmCode>>, code = self.add_compiled_code_vector(Vector::with_data(result, 1)));
+        UnpublishedWasmCode::new_move(code.index_mut(0))
     }
 
     pub unsafe fn add_compiled_code_vector(
-        ret: *mut vector<UnpublishedWasmCode, allocator<UnpublishedWasmCode>>,
-        this: *mut Self,
-        mut results: Vector<WasmCompilationResult>,
+        &self,
+        ret: Ptr<vector<UnpublishedWasmCode, allocator<UnpublishedWasmCode>>>,
+        results: Vector<WasmCompilationResult>,
     ) {
         // DCHECK(!results.empty());
-        *ret = vector::new();
+        *ret.m() = vector::new();
         let _generated_code = rt::guard(ret);
-        vector::reserve_2(ret, results.size());
+        ret.reserve_2(results.size());
         // First, allocate code space for all the results.
         // Never add more than half of a code space at once. This leaves some space
         // for jump tables and other overhead. We could use {overhead_per_code_space},
@@ -4512,8 +4039,8 @@ impl NativeModule {
             (V8_FLAGS.wasm_max_code_space_size_mb.to_value().wrapping_mul(MB as u32) / 2) as usize;
         let mut total_code_space: usize = 0;
         for result in rt::each(results.begin(), results.end()) {
-            rt::dcheck!(WasmCompilationResult::succeeded(result));
-            let new_code_space = round_up_i32::<64, { -64 }>((*result).code_desc.instr_size) as usize;
+            rt::dcheck!(result.succeeded());
+            let new_code_space = round_up_i32::<64, { -64 }>(result.code_desc.instr_size) as usize;
             if total_code_space.wrapping_add(new_code_space) > max_code_batch_size {
                 // Split off the first part of the {results} vector and process it
                 // separately. This method then continues with the rest.
@@ -4523,22 +4050,16 @@ impl NativeModule {
                     // to an unreasonably small value. Make this an OOM to avoid getting a
                     // CHECK failure in this case.
                     if V8_FLAGS.wasm_max_code_space_size_mb.to_value() < DEFAULT_MAX_WASM_CODE_SPACE_SIZE_MB / 10 {
-                        let oom_detail = FormattedString::<TupleI8ArrayI8<FormattedStringPartI8<[i8; 28]>>>::shl(
-                            &FormattedString::shl_i8(
-                                &FormattedString::<tuple_0>::new(),
-                                rt::literal(b"--wasm-max-code-space-size=\0"),
-                            ),
-                            V8_FLAGS.wasm_max_code_space_size_mb.value(),
-                        );
+                        let oom_detail = FormattedString::<tuple_0>::new()
+                            .shl_i8_2::<28>(Ptr::new(rt::literal(b"--wasm-max-code-space-size=\0")))
+                            .shl::<_, TupleI8ArrayU32_2, ()>(V8_FLAGS.wasm_max_code_space_size_mb.value());
                         V8::fatal_process_out_of_memory(
-                            ptr::null_mut(),
-                            c"A single code object needs more than half of the codespace size".as_ptr(),
-                            &OOMDetails {
+                            Ptr::null(),
+                            c"A single code object needs more than half of the codespace size".p(),
+                            Ptr::to(&mut OOMDetails {
                                 is_heap_oom: false,
-                                detail: array::data_mut(&mut FormattedString::<TupleI8ArrayU32_2>::print_to_array(
-                                    &raw const oom_detail,
-                                )),
-                            },
+                                detail: Ptr::to(&mut oom_detail.print_to_array()).data_mut(),
+                            }),
                         );
                     } else {
                         // Otherwise make this a CHECK failure so we see if this is happening
@@ -4546,28 +4067,27 @@ impl NativeModule {
                         fatal!(c"A single code object needs more than half of the code space size");
                     }
                 }
-                rt::object!(vector<UnpublishedWasmCode, allocator<UnpublishedWasmCode>>, first_results = Self::add_compiled_code_vector(this, results.sub_vector(0, split_point)));
-                vector::insert_copy_with_last_wrap_iter_3(
-                    ret,
-                    __wrap_iter::from_ptr(vector::end_mut(ret)),
-                    make_move_iterator(vector::begin_mut(first_results)),
-                    make_move_iterator(vector::end_mut(first_results)),
+                rt::object!(vector<UnpublishedWasmCode, allocator<UnpublishedWasmCode>>, first_results = self.add_compiled_code_vector(results.sub_vector(0, split_point)));
+                ret.insert_copy_with_last_move_iterator(
+                    __wrap_iter::from_ptr(ret.end_mut()),
+                    make_move_iterator(first_results.begin_mut()),
+                    make_move_iterator(first_results.end_mut()),
                 );
                 // Continue processing the rest of the vector. This change to the
                 // {results} vector does not invalidate iterators (which are just
                 // pointers). In particular, the end pointer stays the same.
-                Vector::add_assign(&raw mut results, split_point);
+                results.add_assign(split_point);
                 total_code_space = 0;
             }
             total_code_space = total_code_space.wrapping_add(new_code_space);
         }
-        let mut code_space: Vector<u8>;
+        let code_space: Vector<u8>;
         let jump_tables: JumpTablesRef;
         {
-            let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).allocation_mutex));
-            code_space = WasmCodeAllocator::allocate_for_code(&raw mut (*this).code_allocator, this, total_code_space);
+            let _guard = rt::scoped(RecursiveMutexGuard::new(self.allocation_mutex.p()));
+            code_space = self.code_allocator.allocate_for_code(self.p(), total_code_space);
             // Lookup the jump tables to use once, then use for all code objects.
-            jump_tables = Self::find_jump_tables_for_region_locked(this, address_region_of(code_space));
+            jump_tables = self.find_jump_tables_for_region_locked(address_region_of(code_space));
         }
         // If we happen to have a {total_code_space} which is bigger than
         // {kMaxCodeSpaceSize}, we would not find valid jump tables for the whole
@@ -4576,47 +4096,42 @@ impl NativeModule {
         check!(jump_tables.is_valid(), c"jump_tables.is_valid()");
         rt::scoped!(vector<usize, allocator<usize>>, sizes = vector::<usize, allocator<usize>>::new());
         for result in rt::each(results.begin(), results.end()) {
-            vector::<usize, allocator<usize>>::emplace_back_i32(
-                &raw mut sizes,
-                round_up_i32::<64, { -64 }>((*result).code_desc.instr_size),
-            );
+            sizes.emplace_back_with_arg_6::<i32, _>(round_up_i32::<64, { -64 }>(result.code_desc.instr_size));
         }
         ThreadIsolation::register_jit_allocations(
-            code_space.begin() as usize,
-            &raw const sizes,
+            code_space.begin().raw() as usize,
+            sizes.p(),
             JitAllocationType::WasmCode,
         );
         // Now copy the generated code into the code space and relocate it.
         for result in rt::each(results.begin(), results.end()) {
             // DCHECK_EQ(result.code_desc.buffer, result.instr_buffer->start());
-            let code_size = round_up_i32::<64, { -64 }>((*result).code_desc.instr_size) as usize;
+            let code_size = round_up_i32::<64, { -64 }>(result.code_desc.instr_size) as usize;
             let this_code_space = code_space.sub_vector(0, code_size);
-            Vector::add_assign(&raw mut code_space, code_size);
-            vector::<UnpublishedWasmCode, allocator<UnpublishedWasmCode>>::emplace_back_wasm_code(
-                ret,
-                &mut rt::scoped(Self::add_code_with_code_space(
-                    this,
-                    (*result).func_index,
-                    &raw const (*result).code_desc,
-                    (*result).frame_slot_count as i32,
-                    (*result).ool_spill_count as i32,
-                    (*result).tagged_parameter_slots,
-                    ConstVector::from_span_2(<UniqueArray<u8>>::as_span_u8(
-                        &raw const (*result).trapping_instructions_data,
-                    )),
-                    ConstVector::from_span_2(<UniqueArray<u8>>::as_span_u8(&raw const (*result).source_positions)),
-                    ConstVector::from_span_2(<UniqueArray<u8>>::as_span_u8(&raw const (*result).inlining_positions)),
-                    ConstVector::from_span_2(<UniqueArray<u8>>::as_span_u8(&raw const (*result).deopt_data)),
-                    get_code_kind(result),
-                    (*result).result_tier,
-                    (*result).for_debugging,
-                    ConstVector::from_span_2(<UniqueArray<u8>>::as_span_u8(&raw const (*result).effect_handlers)),
-                    (*result).frame_has_feedback_slot,
-                    this_code_space,
-                    &raw const jump_tables,
-                ))
-                .0,
-                &raw mut (*result).assumptions,
+            code_space.add_assign(code_size);
+            ret.emplace_back_unpublished_wasm_code(
+                Ptr::to(
+                    &mut rt::scoped(self.add_code_with_code_space(
+                        result.func_index,
+                        result.code_desc.p(),
+                        result.frame_slot_count as i32,
+                        result.ool_spill_count as i32,
+                        result.tagged_parameter_slots,
+                        Vector::from_span_2(result.trapping_instructions_data.as_span()),
+                        Vector::from_span_2(result.source_positions.as_span()),
+                        Vector::from_span_2(result.inlining_positions.as_span()),
+                        Vector::from_span_2(result.deopt_data.as_span()),
+                        get_code_kind(result),
+                        result.result_tier,
+                        result.for_debugging,
+                        Vector::from_span_2(result.effect_handlers.as_span()),
+                        result.frame_has_feedback_slot,
+                        this_code_space,
+                        jump_tables.p(),
+                    ))
+                    .0,
+                ),
+                result.assumptions.p(),
             );
         }
         // DCHECK_EQ(0, code_space.size());
@@ -4628,27 +4143,26 @@ impl NativeModule {
 
     /// Set a new debugging state, but don't trigger any recompilation;
     /// recompilation happens lazily.
-    pub unsafe fn set_debug_state(this: *mut Self, new_debug_state: DebugState) {
-        let _lock = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).allocation_mutex));
-        (*this).debug_state = new_debug_state;
+    pub unsafe fn set_debug_state(&self, new_debug_state: DebugState) {
+        let _lock = rt::scoped(RecursiveMutexGuard::new(self.allocation_mutex.p()));
+        self.m().debug_state = new_debug_state;
     }
 }
 
-pub unsafe fn should_remove_code(code: *mut WasmCode, filter: RemoveFilter) -> bool {
-    if matches!(filter, RemoveFilter::RemoveDebugCode)
-        && matches!(WasmCode::for_debugging(code), ForDebugging::NotForDebugging)
+pub unsafe fn should_remove_code(code: Ptr<WasmCode>, filter: RemoveFilter) -> bool {
+    if matches!(filter, RemoveFilter::RemoveDebugCode) && matches!(code.for_debugging(), ForDebugging::NotForDebugging)
     {
         return false;
     }
     if matches!(filter, RemoveFilter::RemoveNonDebugCode)
-        && !matches!(WasmCode::for_debugging(code), ForDebugging::NotForDebugging)
+        && !matches!(code.for_debugging(), ForDebugging::NotForDebugging)
     {
         return false;
     }
-    if matches!(filter, RemoveFilter::RemoveLiftoffCode) && !WasmCode::is_liftoff(code) {
+    if matches!(filter, RemoveFilter::RemoveLiftoffCode) && !code.is_liftoff() {
         return false;
     }
-    if matches!(filter, RemoveFilter::RemoveTurbofanCode) && !WasmCode::is_turbofan(code) {
+    if matches!(filter, RemoveFilter::RemoveTurbofanCode) && !code.is_turbofan() {
         return false;
     }
     true
@@ -4657,21 +4171,21 @@ pub unsafe fn should_remove_code(code: *mut WasmCode, filter: RemoveFilter) -> b
 impl NativeModule {
     /// Remove all compiled code based on the `filter` from the {NativeModule} and
     /// replace it with {compile_lazy} builtins.
-    pub unsafe fn remove_compiled_code(this: *mut Self, filter: RemoveFilter) {
-        let num_imports = (*(*this).module.arrow()).num_imported_functions;
-        let num_functions = (*(*this).module.arrow()).num_declared_functions;
+    pub unsafe fn remove_compiled_code(&self, filter: RemoveFilter) {
+        let num_imports = self.module.num_imported_functions;
+        let num_functions = self.module.num_declared_functions;
         {
-            let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).allocation_mutex));
+            let _guard = rt::scoped(RecursiveMutexGuard::new(self.allocation_mutex.p()));
             for i in 0..num_functions {
-                let code = *(*this).code_table.index(i as usize);
+                let code = *self.code_table.index(i as usize);
                 if !code.is_null() && should_remove_code(code, filter) {
-                    *(*this).code_table.index(i as usize) = ptr::null_mut();
+                    *self.code_table.index(i as usize).m() = Ptr::null();
                     // Add the code to the {WasmCodeRefScope}, so the ref count cannot drop
                     // to zero here. It might in the {WasmCodeRefScope} destructor, though.
                     WasmCodeRefScope::add_ref(code);
-                    WasmCode::dec_ref_on_live_code(code);
+                    code.dec_ref_on_live_code();
                     let func_index = i.wrapping_add(num_imports);
-                    Self::use_lazy_stub_locked(this, func_index);
+                    self.use_lazy_stub_locked(func_index);
                 }
             }
             // To avoid lock order inversion, release the {allocation_mutex} before
@@ -4681,19 +4195,19 @@ impl NativeModule {
         // discarding optimized code that made outdated assumptions, allow another
         // tier-up task to get scheduled.
         if matches!(filter, RemoveFilter::RemoveDebugCode | RemoveFilter::RemoveTurbofanCode) {
-            CompilationState::allow_another_top_tier_job_for_all_functions((*this).compilation_state.arrow());
+            self.compilation_state.allow_another_top_tier_job_for_all_functions();
         }
     }
 
     /// Returns the code size of all Liftoff compiled functions.
-    pub unsafe fn sum_liftoff_code_size_for_testing(this: *const Self) -> usize {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*(this as *mut Self)).allocation_mutex));
-        let num_functions = (*(*this).module.arrow()).num_declared_functions;
+    pub unsafe fn sum_liftoff_code_size_for_testing(&self) -> usize {
+        let _guard = rt::scoped(RecursiveMutexGuard::new(self.allocation_mutex.p()));
+        let num_functions = self.module.num_declared_functions;
         let mut codesize_liftoff: usize = 0;
         for i in 0..num_functions {
-            let code = *(*this).code_table.index(i as usize);
-            if !code.is_null() && WasmCode::is_liftoff(code) {
-                codesize_liftoff = codesize_liftoff.wrapping_add(WasmCode::instructions_size(code));
+            let code = *self.code_table.index(i as usize);
+            if !code.is_null() && code.is_liftoff() {
+                codesize_liftoff = codesize_liftoff.wrapping_add(code.instructions_size());
             }
         }
         codesize_liftoff
@@ -4704,81 +4218,74 @@ impl NativeModule {
     /// {WasmCode} objects must not be used any more.
     /// Should only be called via {WasmEngine::free_dead_code}, so the engine can do
     /// its accounting.
-    pub unsafe fn free_code(this: *mut Self, codes: ConstVector<*mut WasmCode>) {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).allocation_mutex));
+    pub unsafe fn free_code(&self, codes: Vector<Ptr<WasmCode>>) {
+        let _guard = rt::scoped(RecursiveMutexGuard::new(self.allocation_mutex.p()));
         // Free the code space.
-        WasmCodeAllocator::free_code(&raw mut (*this).code_allocator, codes);
-        if !VectorWasmCode::empty(&raw const (*this).new_owned_code) {
-            Self::transfer_new_owned_code_locked(this);
+        self.code_allocator.free_code(codes);
+        if !self.new_owned_code.empty() {
+            self.transfer_new_owned_code_locked();
         }
-        let debug_info = (*this).debug_info.get();
+        let debug_info = self.debug_info.get();
         // Free the {WasmCode} objects. This will also unregister trap handler data.
         for code in rt::values(codes.begin(), codes.end()) {
             // DCHECK_EQ(1, owned_code.count(code->instruction_start()));
-            MapWasmCodeUniquePtr::erase_value_4(&raw mut (*this).owned_code, &WasmCode::instruction_start(code));
+            self.owned_code.erase_value_2(Ptr::to(&mut code.instruction_start()));
         }
         // Remove debug side tables for all removed code objects, after releasing our
         // lock. This is to avoid lock order inversion.
         if !debug_info.is_null() {
-            DebugInfo::remove_debug_side_tables(debug_info, codes);
+            debug_info.remove_debug_side_tables(codes);
         }
     }
 
     /// Retrieve the number of separately reserved code spaces for this module.
-    pub unsafe fn get_number_of_code_spaces_for_testing(this: *const Self) -> usize {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*(this as *mut Self)).allocation_mutex));
-        WasmCodeAllocator::get_num_code_spaces(&raw const (*this).code_allocator)
+    pub unsafe fn get_number_of_code_spaces_for_testing(&self) -> usize {
+        let _guard = rt::scoped(RecursiveMutexGuard::new(self.allocation_mutex.p()));
+        self.code_allocator.get_num_code_spaces()
     }
 
     /// Check whether there is DebugInfo for this NativeModule.
-    pub unsafe fn has_debug_info(this: *const Self) -> bool {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*(this as *mut Self)).allocation_mutex));
-        !eq_unique_ptr((*this).debug_info, ptr::null_mut())
+    pub unsafe fn has_debug_info(&self) -> bool {
+        let _guard = rt::scoped(RecursiveMutexGuard::new(self.allocation_mutex.p()));
+        !eq_unique_ptr(self.debug_info, Ptr::null())
     }
 
     /// Get or create the debug info for this NativeModule.
-    pub unsafe fn get_debug_info(this: *mut Self) -> *mut DebugInfo {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).allocation_mutex));
-        if !(*this).debug_info.to_bool() {
-            unique_ptr::assign_move_unique_ptr(
-                &raw mut (*this).debug_info,
-                &mut rt::scoped(make_unique_4::<DebugInfo, _>(this)).0,
-            );
+    pub unsafe fn get_debug_info(&self) -> Ptr<DebugInfo> {
+        let _guard = rt::scoped(RecursiveMutexGuard::new(self.allocation_mutex.p()));
+        if !self.debug_info.to_bool() {
+            self.debug_info.assign_move::<(), (), ()>(Ptr::to(&mut rt::scoped(make_unique_debug_info(self.p())).0));
         }
-        (*this).debug_info.get()
+        self.debug_info.get()
     }
 
     /// Get or create the NamesProvider. Requires {has_wire_bytes()}.
-    pub unsafe fn get_names_provider(this: *mut Self) -> *mut NamesProvider {
-        rt::dcheck!(Self::has_wire_bytes(this));
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).allocation_mutex));
-        if !(*this).names_provider.to_bool() {
-            unique_ptr::assign_move_unique_ptr(
-                &raw mut (*this).names_provider,
-                &mut rt::scoped(make_unique_names_provider((*this).module.get(), Self::wire_bytes(this))).0,
-            );
+    pub unsafe fn get_names_provider(&self) -> Ptr<NamesProvider> {
+        rt::dcheck!(self.has_wire_bytes());
+        let _guard = rt::scoped(RecursiveMutexGuard::new(self.allocation_mutex.p()));
+        if !self.names_provider.to_bool() {
+            self.names_provider.assign_move::<(), (), ()>(Ptr::to(
+                &mut rt::scoped(make_unique_names_provider(self.module.get(), self.wire_bytes())).0,
+            ));
         }
-        (*this).names_provider.get()
+        self.names_provider.get()
     }
 
     /// Returns an approximation of current off-heap memory used by this module.
-    pub unsafe fn estimate_current_memory_consumption(this: *const Self) -> usize {
+    pub unsafe fn estimate_current_memory_consumption(&self) -> usize {
         let mut result: usize = size_of::<Self>();
-        rt::scoped!(shared_ptr<UniqueArray<u8, *const u8>>, wire_bytes = atomic_load(&raw const (*this).wire_bytes));
-        let wire_bytes_size: usize = if wire_bytes.to_bool() { UniqueArray::size(wire_bytes.arrow()) } else { 0 };
+        rt::scoped!(shared_ptr<UniqueArray<u8>>, wire_bytes = atomic_load(self.wire_bytes.p()));
+        let wire_bytes_size: usize = if wire_bytes.to_bool() { wire_bytes.size() } else { 0 };
         // If wire bytes have not been set yet, a streaming decoder may still be
         // mutating {module}; wait until decoding finishes before reading it.
         if wire_bytes_size > 0 {
-            result = result.wrapping_add(WasmModule::estimate_current_memory_consumption((*this).module.arrow()));
+            result = result.wrapping_add(self.module.estimate_current_memory_consumption());
             result = result.wrapping_add(wire_bytes_size);
         }
-        result = result
-            .wrapping_add(CompilationState::estimate_current_memory_consumption((*this).compilation_state.arrow()));
+        result = result.wrapping_add(self.compilation_state.estimate_current_memory_consumption());
         // For {tiering_budgets}.
-        result = result.wrapping_add((*(*this).module.arrow()).num_declared_functions as usize * size_of::<u32>());
-        let external_storage = string::capacity::<{ string::MIN_CAP }>(CompileTimeImports::constants_module(
-            &raw const (*this).compile_imports,
-        ));
+        result = result.wrapping_add(self.module.num_declared_functions as usize * size_of::<u32>());
+        let external_storage = self.compile_imports.constants_module().capacity::<{ string::MIN_CAP }>();
         // This is an approximation: the actual number of inline-stored characters
         // is a little less than the result of `sizeof`.
         if external_storage > size_of::<string>() {
@@ -4786,57 +4293,48 @@ impl NativeModule {
         }
         // For fast api call targets.
         result = result.wrapping_add(
-            ((*(*this).module.arrow()).num_imported_functions as usize)
-                .wrapping_mul(size_of::<atomic<usize, AtomicBaseTrue<usize>>>() + size_of::<*mut CFunctionInfo>()),
+            (self.module.num_imported_functions as usize)
+                .wrapping_mul(size_of::<atomic<usize, __atomic_base<usize>>>() + size_of::<Ptr<CFunctionInfo>>()),
         );
-        let debug_info: *mut DebugInfo;
+        let debug_info: Ptr<DebugInfo>;
         {
-            let _lock = rt::scoped(RecursiveMutexGuard::new(&raw mut (*(this as *mut Self)).allocation_mutex));
-            result = result.wrapping_add(content_size_map(&raw const (*(this as *mut Self)).owned_code));
-            let mut begin = MapWasmCodeUniquePtr::begin_mut(&raw mut (*(this as *mut Self)).owned_code);
-            let end = MapWasmCodeUniquePtr::end_mut(&raw mut (*(this as *mut Self)).owned_code);
+            let _lock = rt::scoped(RecursiveMutexGuard::new(self.allocation_mutex.p()));
+            result = result.wrapping_add(content_size_map(self.owned_code.p()));
+            let begin = self.owned_code.begin_mut();
+            let end = self.owned_code.end_mut();
             while ne(begin, end) {
-                let parts = MapIteratorWasmCodeUniquePtr::deref(&raw const begin);
-                let unique_code_ptr = &raw mut (*parts).second;
-                result = result.wrapping_add(WasmCode::estimate_current_memory_consumption((*unique_code_ptr).arrow()));
-                MapIteratorWasmCodeUniquePtr::inc(&raw mut begin);
+                let parts = begin.deref();
+                let unique_code_ptr = parts.second.p();
+                result = result.wrapping_add(unique_code_ptr.estimate_current_memory_consumption());
+                begin.inc();
             }
-            result = result.wrapping_add(content_size(&raw const (*(this as *mut Self)).new_owned_code));
-            for code in rt::each(
-                VectorWasmCode::begin_mut(&raw mut (*(this as *mut Self)).new_owned_code).__i,
-                VectorWasmCode::end_mut(&raw mut (*(this as *mut Self)).new_owned_code).__i,
-            ) {
-                result = result.wrapping_add(WasmCode::estimate_current_memory_consumption((*code).arrow()));
+            result = result.wrapping_add(content_size(self.new_owned_code.p()));
+            for code in rt::each(self.new_owned_code.begin_mut().__i, self.new_owned_code.end_mut().__i) {
+                result = result.wrapping_add(code.estimate_current_memory_consumption());
             }
             // For {code_table}.
-            result = result
-                .wrapping_add((*(*this).module.arrow()).num_declared_functions as usize * size_of::<*mut rt::c_void>());
-            result = result.wrapping_add(content_size(&raw const (*this).code_space_data));
-            debug_info = (*this).debug_info.get();
-            if (*this).source_map.to_bool() {
-                result = result
-                    .wrapping_add(WasmModuleSourceMap::estimate_current_memory_consumption((*this).source_map.arrow()));
+            result = result.wrapping_add(self.module.num_declared_functions as usize * size_of::<Ptr<rt::c_void>>());
+            result = result.wrapping_add(content_size(self.code_space_data.p()));
+            debug_info = self.debug_info.get();
+            if self.source_map.to_bool() {
+                result = result.wrapping_add(self.source_map.estimate_current_memory_consumption());
             }
-            if (*this).names_provider.to_bool() {
-                result = result
-                    .wrapping_add(NamesProvider::estimate_current_memory_consumption((*this).names_provider.arrow()));
+            if self.names_provider.to_bool() {
+                result = result.wrapping_add(self.names_provider.estimate_current_memory_consumption());
             }
         }
         result = result.wrapping_add(
-            DelayedCounterUpdates::estimate_current_memory_consumption(&raw const (*this).counter_updates)
-                .wrapping_sub(size_of::<DelayedCounterUpdates>()),
+            self.counter_updates.estimate_current_memory_consumption().wrapping_sub(size_of::<DelayedCounterUpdates>()),
         );
         {
-            let _lock = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).stack_wrapper_mutex));
-            result = result.wrapping_add(content_size_unordered_set(&raw const (*this).stack_entry_wrappers));
-            let mut begin = UnorderedSetWasmWrapperHandle::begin(&raw const (*this).stack_entry_wrappers);
-            let end = UnorderedSetWasmWrapperHandle::end(&raw const (*this).stack_entry_wrappers);
+            let _lock = rt::scoped(MutexGuard::new(self.stack_wrapper_mutex.p()));
+            result = result.wrapping_add(content_size_unordered_set(self.stack_entry_wrappers.p()));
+            let begin = self.stack_entry_wrappers.begin();
+            let end = self.stack_entry_wrappers.end();
             while ne_hash_const_iterator(begin, end) {
                 let wrapper = begin.deref();
-                result = result.wrapping_add(WasmCode::estimate_current_memory_consumption(WasmWrapperHandle::code(
-                    (*wrapper).arrow(),
-                )));
-                HashConstIteratorWasmWrapperHandle::inc(&raw mut begin);
+                result = result.wrapping_add(wrapper.code().estimate_current_memory_consumption());
+                begin.inc();
             }
         }
         // We cannot hold the `allocation_mutex` while calling
@@ -4844,54 +4342,42 @@ impl NativeModule {
         // lock-order-inversion when acquiring the `mutex`. The reverse order happens
         // when calling `WasmScript::set_break_point_for_function`.
         if !debug_info.is_null() {
-            result = result.wrapping_add(DebugInfo::estimate_current_memory_consumption(debug_info));
+            result = result.wrapping_add(debug_info.estimate_current_memory_consumption());
         }
         if V8_FLAGS.trace_wasm_offheap_memory.to_value() {
-            printf(c"NativeModule wire bytes: %zu\n".as_ptr(), rt::va!(wire_bytes_size));
-            printf(c"NativeModule: %zu\n".as_ptr(), rt::va!(result));
+            printf(c"NativeModule wire bytes: %zu\n".p(), rt::va!(wire_bytes_size));
+            printf(c"NativeModule: %zu\n".p(), rt::va!(result));
         }
         result
     }
 
     /// Print the current memory consumption estimate to standard output.
-    pub unsafe fn print_current_memory_consumption_estimate(this: *const Self) {
+    pub unsafe fn print_current_memory_consumption_estimate(&self) {
         // DCHECK(v8_flags.print_wasm_offheap_memory_size);
-        printf(
-            c"Off-heap memory size of NativeModule: %zu\n".as_ptr(),
-            rt::va!(Self::estimate_current_memory_consumption(this)),
-        );
+        printf(c"Off-heap memory size of NativeModule: %zu\n".p(), rt::va!(self.estimate_current_memory_consumption()));
     }
 }
 
 impl WasmCodeManager {
-    pub unsafe fn free_native_module(this: *mut Self, owned_code_space: Vector<VirtualMemory>, committed_size: usize) {
-        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).native_modules_mutex));
+    pub unsafe fn free_native_module(&self, owned_code_space: Vector<VirtualMemory>, committed_size: usize) {
+        let _lock = rt::scoped(MutexGuard::new(self.native_modules_mutex.p()));
         for code_space in rt::each(owned_code_space.begin(), owned_code_space.end()) {
-            rt::dcheck!(VirtualMemory::is_reserved(code_space));
+            rt::dcheck!(code_space.is_reserved());
             if FlagValues::TRACE_WASM_NATIVE_HEAP.to_value() {
                 printf(
-                    c"VMem Release: 0x%lx:0x%lx (%zu)\n".as_ptr(),
-                    rt::va!(
-                        VirtualMemory::address(code_space),
-                        VirtualMemory::end(code_space),
-                        VirtualMemory::size(code_space)
-                    ),
+                    c"VMem Release: 0x%lx:0x%lx (%zu)\n".p(),
+                    rt::va!(code_space.address(), code_space.end(), code_space.size()),
                 );
             }
-            MapUsizePairUsize::erase_value::<TreeNodeUsizePairUsize, allocator<TreeNodeUsizePairUsize>>(
-                &raw mut (*this).lookup_map,
-                &VirtualMemory::address(code_space),
-            );
-            ThreadIsolation::unregister_jit_page(VirtualMemory::address(code_space), VirtualMemory::size(code_space));
-            VirtualMemory::free(code_space);
-            rt::dcheck!(!VirtualMemory::is_reserved(code_space));
+            self.lookup_map.erase_value::<TreeNodeUsizePairUsize, allocator<TreeNodeUsizePairUsize>>(Ptr::to(
+                &mut code_space.address(),
+            ));
+            ThreadIsolation::unregister_jit_page(code_space.address(), code_space.size());
+            code_space.free();
+            rt::dcheck!(!code_space.is_reserved());
         }
         rt::dcheck!(is_aligned(committed_size, commit_page_size()));
-        AtomicBaseTrue::fetch_sub(
-            &raw mut (*this).total_committed_code_space.base,
-            committed_size,
-            MEMORY_ORDER_SEQ_CST,
-        );
+        self.total_committed_code_space.fetch_sub(committed_size, MEMORY_ORDER_SEQ_CST);
         // DCHECK_LE(committed_size, old_committed);
     }
 
@@ -4899,67 +4385,66 @@ impl WasmCodeManager {
     /// returned pointer is borrowed and not reference-counted. Callers MUST ensure
     /// that the target NativeModule is kept alive (e.g. by an active call stack,
     /// owning pointer, or WasmCodeRefScope).
-    pub unsafe fn lookup_native_module(this: *const Self, pc: usize) -> *mut NativeModule {
-        let _lock = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).native_modules_mutex));
-        if MapUsizePairUsize::empty(&raw const (*this).lookup_map) {
-            return ptr::null_mut();
+    pub unsafe fn lookup_native_module(&self, pc: usize) -> Ptr<NativeModule> {
+        let _lock = rt::scoped(MutexGuard::new(self.native_modules_mutex.p()));
+        if self.lookup_map.empty() {
+            return Ptr::null();
         }
-        let mut iter = MapUsizePairUsize::upper_bound_usize(&raw const (*this).lookup_map, &raw const pc);
-        if map::eq_tree_const_iterator(iter, MapUsizePairUsize::begin(&raw const (*this).lookup_map)) {
-            return ptr::null_mut();
+        let iter = self.lookup_map.upper_bound::<TreeNodeUsizePairUsize>(pc.p());
+        if map::eq_tree_const_iterator(iter, self.lookup_map.begin()) {
+            return Ptr::null();
         }
-        __map_const_iterator::dec(&raw mut iter);
-        let region_start = (*__map_const_iterator::arrow(&raw const iter)).first;
-        let region_end = (*__map_const_iterator::arrow(&raw const iter)).second.first;
-        let candidate = (*__map_const_iterator::arrow(&raw const iter)).second.second;
+        iter.dec();
+        let region_start = iter.first;
+        let region_end = iter.second.first;
+        let candidate = iter.second.second;
         rt::dcheck!(!candidate.is_null());
-        if region_start <= pc && pc < region_end { candidate } else { ptr::null_mut() }
+        if region_start <= pc && pc < region_end { candidate } else { Ptr::null() }
     }
 
     /// Non-cached version of lookup_code for contexts where no Isolate is available
     /// (e.g., in the disassembler). The caller must have an active
     /// WasmCodeRefScope. Returns a borrowed pointer.
-    pub unsafe fn lookup_code(this: *const Self, pc: usize) -> *mut WasmCode {
-        let candidate = Self::lookup_native_module(this, pc);
+    pub unsafe fn lookup_code(&self, pc: usize) -> Ptr<WasmCode> {
+        let candidate = self.lookup_native_module(pc);
         if !candidate.is_null() {
-            return NativeModule::lookup(candidate, pc);
+            return candidate.lookup(pc);
         }
-        let import_wrapper = WasmWrapperCache::lookup(
-            get_wasm_import_wrapper_cache() as *const WasmWrapperCache<ImportWrapperCacheKey>,
-            pc,
-        );
+        let import_wrapper = get_wasm_import_wrapper_cache().lookup(pc);
         if !import_wrapper.is_null() {
             return import_wrapper;
         }
-        WasmWrapperCache::lookup(
-            get_wasm_stack_entry_wrapper_cache()
-                as *const WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash>,
-            pc,
-        )
+        get_wasm_stack_entry_wrapper_cache().lookup(pc)
     }
 
     /// Returns the Wasm code that contains the given address. The result is cached
     /// in the given isolate's lookup cache. Note that the returned pointer is
     /// borrowed and not reference-counted. The {isolate} must not be nullptr.
-    pub unsafe fn lookup_code_isolate(this: *const Self, isolate: *mut Isolate, pc: usize) -> *mut WasmCode {
+    pub unsafe fn lookup_code_isolate(&self, isolate: Ptr<Isolate>, pc: usize) -> Ptr<WasmCode> {
         rt::dcheck!(!isolate.is_null());
         // Since NULL_ADDRESS is used as a sentinel value, we should not try
         // to look it up in the cache.
         if pc == NULL_ADDRESS {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        (*WasmCodeLookupCache::get_cache_entry(Isolate::wasm_code_look_up_cache(isolate), pc)).code
+        // Stack walks ask for each frame, but most frames belong to builtins or to
+        // JavaScript, and neither is ever in memory of WebAssembly modules. Without
+        // this test they would fill the cache, and each miss takes three locks.
+        if isolate.heap_mut().code_region().contains(pc) || OffHeapInstructionStream::pc_is_off_heap(isolate, pc) {
+            return Ptr::null();
+        }
+        isolate.wasm_code_look_up_cache().get_cache_entry(pc).code
     }
 
     /// The referenced {SafepointEntry} is owned by the cache. The next call
     /// to this function must be assumed to invalidate the reference.
     pub unsafe fn lookup_code_and_safepoint(
-        this: *mut Self,
-        isolate: *mut Isolate,
+        &self,
+        isolate: Ptr<Isolate>,
         pc: usize,
-    ) -> pair<*mut WasmCode, *mut SafepointEntry> {
-        let entry = WasmCodeLookupCache::get_cache_entry(Isolate::wasm_code_look_up_cache(isolate), pc);
-        let code = (*entry).code;
+    ) -> pair<Ptr<WasmCode>, Ptr<SafepointEntry>> {
+        let entry = isolate.wasm_code_look_up_cache().get_cache_entry(pc);
+        let code = entry.code;
         rt::dcheck!(!code.is_null());
         // For trapping instructions we usually do not emit a safepoint because the
         // frame will be unwound anyway. The exception is debugging code, where the
@@ -4970,79 +4455,73 @@ impl WasmCodeManager {
         // point.
         // Evaluate this condition only on demand (the fast path does not need it).
         let expect_safepoint = move || -> bool {
-            let is_trapping_instruction = WasmCode::is_trapping_instruction(
-                code,
+            let is_trapping_instruction = code.is_trapping_instruction(
                 pc.wrapping_sub(WasmFrameConstants::TRAPPING_INSTRUCTION_RETURN_ADDRESS_OFFSET as usize),
             );
-            !is_trapping_instruction || !matches!(WasmCode::for_debugging(code), ForDebugging::NotForDebugging)
+            !is_trapping_instruction || !matches!(code.for_debugging(), ForDebugging::NotForDebugging)
         };
-        if !(*entry).safepoint_entry.base.is_initialized() && expect_safepoint() {
+        if !entry.safepoint_entry.is_initialized() && expect_safepoint() {
             rt::object!(table = SafepointTable::construct(code));
-            SafepointEntry::copy_from(&raw mut (*entry).safepoint_entry, SafepointTable::find_entry(table, pc));
+            entry.safepoint_entry.copy_from(table.find_entry(pc));
         }
-        pair::with_u1(code, &raw mut (*entry).safepoint_entry)
+        pair::with_u1(code, entry.safepoint_entry.p())
     }
 
-    pub unsafe fn flush_code_lookup_cache(this: *mut Self, isolate: *mut Isolate) {
-        WasmCodeLookupCache::flush(Isolate::wasm_code_look_up_cache(isolate));
-    }
+    pub unsafe fn flush_code_lookup_cache(&self, isolate: Ptr<Isolate>) { isolate.wasm_code_look_up_cache().flush(); }
 }
 
-rt::thread_local! { pub static CURRENT_CODE_REFS_SCOPE: *mut WasmCodeRefScope; }
+rt::thread_local! { pub static CURRENT_CODE_REFS_SCOPE: Ptr<WasmCodeRefScope>; }
 
 impl WasmCodeRefScope {
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).previous_scope = *CURRENT_CODE_REFS_SCOPE.p();
-        (*this).code_ptrs = vector::new();
-        *CURRENT_CODE_REFS_SCOPE.p() = this;
+    pub unsafe fn construct(&self) {
+        self.m().previous_scope = *CURRENT_CODE_REFS_SCOPE.p();
+        self.m().code_ptrs = vector::<Ptr<WasmCode>, allocator<Ptr<WasmCode>>>::new();
+        *CURRENT_CODE_REFS_SCOPE.p().m() = self.p();
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        rt::dcheck!(this == *CURRENT_CODE_REFS_SCOPE.p());
-        *CURRENT_CODE_REFS_SCOPE.p() = (*this).previous_scope;
-        WasmCode::decrement_ref_count(vector_of_wasm_code_ref(&raw mut (*this).code_ptrs).to_vector());
-        vector::destroy(&raw mut (*this).code_ptrs);
+    pub unsafe fn destroy(&self) {
+        rt::dcheck!(self.p() == *CURRENT_CODE_REFS_SCOPE.p());
+        *CURRENT_CODE_REFS_SCOPE.p().m() = self.previous_scope;
+        WasmCode::decrement_ref_count(vector_of(self.code_ptrs.p()).to_vector());
+        self.code_ptrs.destroy();
     }
 
     /// Register a {WasmCode} reference in the current {WasmCodeRefScope}. Fails if
     /// there is no current scope.
-    pub unsafe fn add_ref(code: *mut WasmCode) {
+    pub unsafe fn add_ref(code: Ptr<WasmCode>) {
         rt::dcheck!(!code.is_null());
         let current_scope = *CURRENT_CODE_REFS_SCOPE.p();
         rt::dcheck!(!current_scope.is_null());
-        vector::<*mut WasmCode, allocator<*mut WasmCode>>::push_back_copy_wasm_code(
-            &raw mut (*current_scope).code_ptrs,
-            code,
-        );
-        WasmCode::inc_ref(code);
+        current_scope.code_ptrs.push_back_copy(code);
+        code.inc_ref();
     }
 
     /// Same, but conditional:
     /// - if the {code} is marked as dying, do nothing, return nullptr.
     /// - otherwise add a ref and return {code}.
-    pub unsafe fn add_ref_if_not_dying(code: *mut WasmCode) -> *mut WasmCode {
+    pub unsafe fn add_ref_if_not_dying(code: Ptr<WasmCode>) -> Ptr<WasmCode> {
         rt::dcheck!(!code.is_null());
         let current_scope = *CURRENT_CODE_REFS_SCOPE.p();
         rt::dcheck!(!current_scope.is_null());
-        if !WasmCode::inc_ref_if_not_dying(code) {
-            return ptr::null_mut();
+        if !code.inc_ref_if_not_dying() {
+            return Ptr::null();
         }
-        vector::<*mut WasmCode, allocator<*mut WasmCode>>::push_back_copy_wasm_code(
-            &raw mut (*current_scope).code_ptrs,
-            code,
-        );
+        current_scope.code_ptrs.push_back_copy(code);
         code
     }
 }
 
 impl WasmCodeLookupCache {
-    pub unsafe fn flush(this: *mut Self) {
-        for entry in rt::each_in(&raw mut (*this).cache) {
-            __atomic_base::store(&raw mut (*entry).pc.base.base, NULL_ADDRESS, MEMORY_ORDER_RELEASE);
+    pub unsafe fn flush(&self) {
+        if !AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::load(&self.was_used, MEMORY_ORDER_RELAXED) {
+            return;
+        }
+        for entry in rt::each_in(self.cache.p()) {
+            entry.pc.store(NULL_ADDRESS, MEMORY_ORDER_RELEASE);
         }
     }
 
-    pub unsafe fn get_cache_entry(this: *mut Self, pc: usize) -> *mut CacheEntry {
+    pub unsafe fn get_cache_entry(&self, pc: usize) -> Ptr<CacheEntry> {
         const {
             assert!(
                 Self::WASM_CODE_LOOKUP_CACHE_SIZE > 0
@@ -5052,20 +4531,17 @@ impl WasmCodeLookupCache {
         rt::dcheck!(pc != NULL_ADDRESS);
         let hash = compute_address_hash(pc);
         let index = hash & (Self::WASM_CODE_LOOKUP_CACHE_SIZE - 1) as u32;
-        let entry = (&raw mut (*this).cache as *mut CacheEntry).offset(index as isize);
-        if __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-            &raw const (*entry).pc.base.base,
-            MEMORY_ORDER_ACQUIRE,
-        ) != pc
-        {
+        let entry = self.cache.p().cast::<CacheEntry>().offset(index as isize);
+        if entry.pc.load(MEMORY_ORDER_ACQUIRE) != pc {
             // For WebAssembly frames we perform a lookup in the handler table.
             // This code ref scope is here to avoid a check failure when looking up
             // the code. It's not actually necessary to keep the code alive as it's
             // currently being executed.
             rt::object!(code_ref_scope = WasmCodeRefScope::construct());
-            __atomic_base::store(&raw mut (*entry).pc.base.base, pc, MEMORY_ORDER_RELEASE);
-            (*entry).code = WasmCodeManager::lookup_code(get_wasm_code_manager(), pc);
-            SafepointEntryBase::reset(&raw mut (*entry).safepoint_entry.base);
+            AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::store(&self.was_used, true, MEMORY_ORDER_RELAXED);
+            entry.pc.store(pc, MEMORY_ORDER_RELEASE);
+            entry.m().code = get_wasm_code_manager().lookup_code(pc);
+            entry.safepoint_entry.reset();
         }
         entry
     }

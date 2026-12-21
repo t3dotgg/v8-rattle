@@ -16,27 +16,19 @@ use crate::lib::memory::{
     UniquePtrDisjointAllocationPoolTestMergingSkipTest, UniquePtrDisjointAllocationPoolTestMergingTest,
     UniquePtrDisjointAllocationPoolTestSimpleExtractTest, allocator, make_unique,
 };
-use crate::lib::set::SetAddressRegion;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::lib::tree::{__tree_const_iterator, ne_tree_const_iterator};
+use crate::lib::tree::ne_tree_const_iterator;
 use crate::src::base::address_region::AddressRegion;
 use crate::src::wasm::wasm_code_manager::DisjointAllocationPool;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_disjoint_allocation_pool_test;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq, expect_eq_2, expect_false, expect_true, expect_true_2,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -44,15 +36,17 @@ pub struct DisjointAllocationPoolTest {
     pub base: Test,
 }
 
+rt::derives!(DisjointAllocationPoolTest, base: Test);
+
 impl DisjointAllocationPoolTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(DISJOINT_ALLOCATION_POOL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(DISJOINT_ALLOCATION_POOL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -71,123 +65,77 @@ pub static DISJOINT_ALLOCATION_POOL_TEST_VTABLE: rt::Const<(rt::VTable<DisjointA
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: DisjointAllocationPoolTestVtable {
-            destroy: DisjointAllocationPoolTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                DisjointAllocationPoolTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
 impl DisjointAllocationPoolTest {
     pub unsafe fn check_pool(
-        this: *mut Self,
-        mem: *const DisjointAllocationPool,
+        &self,
+        mem: Ptr<DisjointAllocationPool>,
         expected_regions: initializer_list<AddressRegion>,
     ) {
-        let regions = DisjointAllocationPool::regions(mem);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"regions.size()".as_ptr(),
-                c"expected_regions.size()".as_ptr(),
-                &SetAddressRegion::size(regions),
-                &expected_regions.size(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(),
-                        31,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        let regions = mem.regions();
+        expect_eq!(
+            Ptr::to(&mut regions.size()),
+            Ptr::to(&mut expected_regions.size()),
+            usize,
+            usize,
+            c"regions.size()",
+            c"expected_regions.size()",
+            c"../../test/unittests/wasm/wasm-code-manager-unittest.cc",
+            31
+        );
         let mut iter = expected_regions.begin();
-        let mut it = SetAddressRegion::begin(regions);
-        let e = SetAddressRegion::end(regions);
+        let it = regions.begin();
+        let e = regions.end();
         while ne_tree_const_iterator(it, e) {
             {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare_2(
-                    &raw mut gtest_ar,
-                    c"*it".as_ptr(),
-                    c"*iter".as_ptr(),
-                    __tree_const_iterator::deref::<AddressRegion>(&raw const it),
+                expect_eq_2!(
+                    it.deref(),
                     iter,
+                    AddressRegion,
+                    AddressRegion,
+                    c"*it",
+                    c"*iter",
+                    c"../../test/unittests/wasm/wasm-code-manager-unittest.cc",
+                    34
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(),
-                            34,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
             }
-            __tree_const_iterator::inc(&raw mut it);
+            it.inc();
             iter = iter.add(1);
         }
     }
 
-    pub unsafe fn check_range(this: *mut Self, region1: AddressRegion, region2: AddressRegion) {
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_2(
-                &raw mut gtest_ar,
-                c"region1".as_ptr(),
-                c"region2".as_ptr(),
-                &raw const region1,
-                &raw const region2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(),
-                        40,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn check_range(&self, region1: AddressRegion, region2: AddressRegion) {
+        expect_eq_2!(
+            region1.p(),
+            region2.p(),
+            AddressRegion,
+            AddressRegion,
+            c"region1",
+            c"region2",
+            c"../../test/unittests/wasm/wasm-code-manager-unittest.cc",
+            40
+        );
     }
 
-    pub unsafe fn make(ret: *mut DisjointAllocationPool, this: *mut Self, regions: initializer_list<AddressRegion>) {
-        DisjointAllocationPool::construct(ret);
+    pub unsafe fn make(&self, ret: Ptr<DisjointAllocationPool>, regions: initializer_list<AddressRegion>) {
+        ret.construct();
         let _ret = rt::guard(ret);
         for region in rt::each(regions.begin(), regions.end()) {
-            DisjointAllocationPool::merge(ret, *region);
+            ret.merge(*region);
         }
         core::mem::forget(_ret);
     }
@@ -199,73 +147,35 @@ pub struct DisjointAllocationPoolTestConstructEmptyTest {
     pub base: DisjointAllocationPoolTest,
 }
 
+rt::derives!(DisjointAllocationPoolTestConstructEmptyTest, base: DisjointAllocationPoolTest);
+
 impl DisjointAllocationPoolTestConstructEmptyTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(a = DisjointAllocationPool::construct());
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DisjointAllocationPool::is_empty(a)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc"),
-                        54,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.IsEmpty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        DisjointAllocationPoolTest::check_pool(this as *mut DisjointAllocationPoolTest, a, initializer_list::new());
-        DisjointAllocationPool::merge(a, AddressRegion::with_address(1, 4));
-        DisjointAllocationPoolTest::check_pool(
-            this as *mut DisjointAllocationPoolTest,
-            a,
-            initializer_list::of(&[AddressRegion::with_address(1, 4)]),
-        );
+        expect_true!(a.is_empty(), c"../../test/unittests/wasm/wasm-code-manager-unittest.cc", c"a.IsEmpty()", 54);
+        self.check_pool(a, initializer_list::new());
+        a.merge(AddressRegion::with_address(1, 4));
+        self.check_pool(a, initializer_list::of(&[AddressRegion::with_address(1, 4)]));
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConstructEmpty".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 52)).0, get_type_id_disjoint_allocation_pool_test(), SuiteApiResolver::<DisjointAllocationPoolTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), 52), SuiteApiResolver::<DisjointAllocationPoolTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), 52), UniquePtrDisjointAllocationPoolTestConstructEmptyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDisjointAllocationPoolTestConstructEmptyTest>(TestFactoryImpl::<DisjointAllocationPoolTestConstructEmptyTest>::new_disjoint_allocation_pool_test_construct_empty_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"DisjointAllocationPoolTest".p(), rt::zeroed!(allocator<i8>))).0), c"ConstructEmpty".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 52)).0), get_type_id_disjoint_allocation_pool_test(), SuiteApiResolver::<DisjointAllocationPoolTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), 52), SuiteApiResolver::<DisjointAllocationPoolTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), 52), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrDisjointAllocationPoolTestConstructEmptyTest>(TestFactoryImpl::<DisjointAllocationPoolTestConstructEmptyTest>::new_disjoint_allocation_pool_test_construct_empty_test())).0).release().cast())
     };
 }
 
 impl DisjointAllocationPoolTestConstructEmptyTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        DisjointAllocationPoolTest::construct(this as *mut DisjointAllocationPoolTest);
-        (*this).base.base.vptr = rt::table!(DISJOINT_ALLOCATION_POOL_TEST_CONSTRUCT_EMPTY_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        DisjointAllocationPoolTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(DISJOINT_ALLOCATION_POOL_TEST_CONSTRUCT_EMPTY_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        DisjointAllocationPoolTest::destroy(this as *mut DisjointAllocationPoolTest);
-    }
+    pub unsafe fn destroy(&self) { DisjointAllocationPoolTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -285,15 +195,18 @@ pub static DISJOINT_ALLOCATION_POOL_TEST_CONSTRUCT_EMPTY_TEST_VTABLE: rt::Const<
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DisjointAllocationPoolTestConstructEmptyTestVtable {
-        destroy: DisjointAllocationPoolTestConstructEmptyTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DisjointAllocationPoolTestConstructEmptyTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: DisjointAllocationPoolTestConstructEmptyTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -303,72 +216,34 @@ pub struct DisjointAllocationPoolTestConstructWithRangeTest {
     pub base: DisjointAllocationPoolTest,
 }
 
+rt::derives!(DisjointAllocationPoolTestConstructWithRangeTest, base: DisjointAllocationPoolTest);
+
 impl DisjointAllocationPoolTestConstructWithRangeTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(a = DisjointAllocationPool::construct_with_region(AddressRegion::with_address(1, 4)));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DisjointAllocationPool::is_empty(a)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc"),
-                        62,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        DisjointAllocationPoolTest::check_pool(
-            this as *mut DisjointAllocationPoolTest,
-            a,
-            initializer_list::of(&[AddressRegion::with_address(1, 4)]),
-        );
+        expect_false!(a.is_empty(), c"../../test/unittests/wasm/wasm-code-manager-unittest.cc", c"a.IsEmpty()", 62);
+        self.check_pool(a, initializer_list::of(&[AddressRegion::with_address(1, 4)]));
     }
 }
 
-pub static DISJOINT_ALLOCATION_POOL_TEST_CONSTRUCT_WITH_RANGE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static DISJOINT_ALLOCATION_POOL_TEST_CONSTRUCT_WITH_RANGE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_disjoint_allocation_pool_test_construct_with_range_test_test_info() {
-    *DISJOINT_ALLOCATION_POOL_TEST_CONSTRUCT_WITH_RANGE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConstructWithRange".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 60)).0, get_type_id_disjoint_allocation_pool_test(), SuiteApiResolver::<DisjointAllocationPoolTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), 60), SuiteApiResolver::<DisjointAllocationPoolTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), 60), UniquePtrDisjointAllocationPoolTestConstructWithRangeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDisjointAllocationPoolTestConstructWithRangeTest>(TestFactoryImpl::<DisjointAllocationPoolTestConstructWithRangeTest>::new_disjoint_allocation_pool_test_construct_with_range_test())).0) as *mut TestFactoryBase)
+    *DISJOINT_ALLOCATION_POOL_TEST_CONSTRUCT_WITH_RANGE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"DisjointAllocationPoolTest".p(), rt::zeroed!(allocator<i8>))).0), c"ConstructWithRange".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 60)).0), get_type_id_disjoint_allocation_pool_test(), SuiteApiResolver::<DisjointAllocationPoolTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), 60), SuiteApiResolver::<DisjointAllocationPoolTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), 60), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrDisjointAllocationPoolTestConstructWithRangeTest>(TestFactoryImpl::<DisjointAllocationPoolTestConstructWithRangeTest>::new_disjoint_allocation_pool_test_construct_with_range_test())).0).release().cast())
     };
 }
 
 impl DisjointAllocationPoolTestConstructWithRangeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        DisjointAllocationPoolTest::construct(this as *mut DisjointAllocationPoolTest);
-        (*this).base.base.vptr = rt::table!(DISJOINT_ALLOCATION_POOL_TEST_CONSTRUCT_WITH_RANGE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        DisjointAllocationPoolTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(DISJOINT_ALLOCATION_POOL_TEST_CONSTRUCT_WITH_RANGE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        DisjointAllocationPoolTest::destroy(this as *mut DisjointAllocationPoolTest);
-    }
+    pub unsafe fn destroy(&self) { DisjointAllocationPoolTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -388,15 +263,18 @@ pub static DISJOINT_ALLOCATION_POOL_TEST_CONSTRUCT_WITH_RANGE_TEST_VTABLE: rt::C
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DisjointAllocationPoolTestConstructWithRangeTestVtable {
-        destroy: DisjointAllocationPoolTestConstructWithRangeTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DisjointAllocationPoolTestConstructWithRangeTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: DisjointAllocationPoolTestConstructWithRangeTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -406,135 +284,66 @@ pub struct DisjointAllocationPoolTestSimpleExtractTest {
     pub base: DisjointAllocationPoolTest,
 }
 
+rt::derives!(DisjointAllocationPoolTestSimpleExtractTest, base: DisjointAllocationPoolTest);
+
 impl DisjointAllocationPoolTestSimpleExtractTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            DisjointAllocationPool,
-            a = DisjointAllocationPoolTest::make(
-                this as *mut DisjointAllocationPoolTest,
-                initializer_list::of(&[AddressRegion::with_address(1, 4)])
-            )
+    pub unsafe fn test_body(&self) {
+        rt::object!(DisjointAllocationPool, a = self.make(initializer_list::of(&[AddressRegion::with_address(1, 4)])));
+        let b = a.allocate(2);
+        self.check_pool(a, initializer_list::of(&[AddressRegion::with_address(3, 2)]));
+        self.check_range(b, AddressRegion::with_address(1, 2));
+        a.merge(b);
+        self.check_pool(a, initializer_list::of(&[AddressRegion::with_address(1, 4)]));
+        expect_eq!(
+            Ptr::to(&mut a.regions().size()),
+            Ptr::to(&mut 1),
+            usize,
+            u32,
+            c"a.regions().size()",
+            c"uint32_t{1}",
+            c"../../test/unittests/wasm/wasm-code-manager-unittest.cc",
+            73
         );
-        let b = DisjointAllocationPool::allocate(a, 2);
-        DisjointAllocationPoolTest::check_pool(
-            this as *mut DisjointAllocationPoolTest,
-            a,
-            initializer_list::of(&[AddressRegion::with_address(3, 2)]),
+        expect_eq!(
+            Ptr::to(&mut a.regions().begin().begin()),
+            Ptr::to(&mut 1),
+            usize,
+            u32,
+            c"a.regions().begin()->begin()",
+            c"uint32_t{1}",
+            c"../../test/unittests/wasm/wasm-code-manager-unittest.cc",
+            74
         );
-        DisjointAllocationPoolTest::check_range(
-            this as *mut DisjointAllocationPoolTest,
-            b,
-            AddressRegion::with_address(1, 2),
+        expect_eq_2!(
+            Ptr::to(&mut a.regions().begin().end()),
+            Ptr::to(&mut 5),
+            usize,
+            u32,
+            c"a.regions().begin()->end()",
+            c"uint32_t{5}",
+            c"../../test/unittests/wasm/wasm-code-manager-unittest.cc",
+            75
         );
-        DisjointAllocationPool::merge(a, b);
-        DisjointAllocationPoolTest::check_pool(
-            this as *mut DisjointAllocationPoolTest,
-            a,
-            initializer_list::of(&[AddressRegion::with_address(1, 4)]),
-        );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"a.regions().size()".as_ptr(),
-                c"uint32_t{1}".as_ptr(),
-                &SetAddressRegion::size(DisjointAllocationPool::regions(a)),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(),
-                        73,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a_2);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"a.regions().begin()->begin()".as_ptr(),
-                c"uint32_t{1}".as_ptr(),
-                &(*__tree_const_iterator::arrow(&SetAddressRegion::begin(DisjointAllocationPool::regions(a)))).begin(),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(),
-                        74,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a_2);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"a.regions().begin()->end()".as_ptr(),
-                c"uint32_t{5}".as_ptr(),
-                &(*__tree_const_iterator::arrow(&SetAddressRegion::begin(DisjointAllocationPool::regions(a)))).end(),
-                &5,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(),
-                        75,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a_2);
-                }
-            }
-        }
     }
 }
 
-pub static DISJOINT_ALLOCATION_POOL_TEST_SIMPLE_EXTRACT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DISJOINT_ALLOCATION_POOL_TEST_SIMPLE_EXTRACT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_disjoint_allocation_pool_test_simple_extract_test_test_info() {
-    *DISJOINT_ALLOCATION_POOL_TEST_SIMPLE_EXTRACT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimpleExtract".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 66)).0, get_type_id_disjoint_allocation_pool_test(), SuiteApiResolver::<DisjointAllocationPoolTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), 66), SuiteApiResolver::<DisjointAllocationPoolTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), 66), UniquePtrDisjointAllocationPoolTestSimpleExtractTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDisjointAllocationPoolTestSimpleExtractTest>(TestFactoryImpl::<DisjointAllocationPoolTestSimpleExtractTest>::new_disjoint_allocation_pool_test_simple_extract_test())).0) as *mut TestFactoryBase)
+    *DISJOINT_ALLOCATION_POOL_TEST_SIMPLE_EXTRACT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"DisjointAllocationPoolTest".p(), rt::zeroed!(allocator<i8>))).0), c"SimpleExtract".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 66)).0), get_type_id_disjoint_allocation_pool_test(), SuiteApiResolver::<DisjointAllocationPoolTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), 66), SuiteApiResolver::<DisjointAllocationPoolTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), 66), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrDisjointAllocationPoolTestSimpleExtractTest>(TestFactoryImpl::<DisjointAllocationPoolTestSimpleExtractTest>::new_disjoint_allocation_pool_test_simple_extract_test())).0).release().cast())
     };
 }
 
 impl DisjointAllocationPoolTestSimpleExtractTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        DisjointAllocationPoolTest::construct(this as *mut DisjointAllocationPoolTest);
-        (*this).base.base.vptr = rt::table!(DISJOINT_ALLOCATION_POOL_TEST_SIMPLE_EXTRACT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        DisjointAllocationPoolTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(DISJOINT_ALLOCATION_POOL_TEST_SIMPLE_EXTRACT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        DisjointAllocationPoolTest::destroy(this as *mut DisjointAllocationPoolTest);
-    }
+    pub unsafe fn destroy(&self) { DisjointAllocationPoolTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -554,15 +363,18 @@ pub static DISJOINT_ALLOCATION_POOL_TEST_SIMPLE_EXTRACT_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DisjointAllocationPoolTestSimpleExtractTestVtable {
-        destroy: DisjointAllocationPoolTestSimpleExtractTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DisjointAllocationPoolTestSimpleExtractTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: DisjointAllocationPoolTestSimpleExtractTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -572,78 +384,36 @@ pub struct DisjointAllocationPoolTestExtractAllTest {
     pub base: DisjointAllocationPoolTest,
 }
 
+rt::derives!(DisjointAllocationPoolTestExtractAllTest, base: DisjointAllocationPoolTest);
+
 impl DisjointAllocationPoolTestExtractAllTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(a = DisjointAllocationPool::construct_with_region(AddressRegion::with_address(1, 4)));
-        let b = DisjointAllocationPool::allocate(a, 4);
-        DisjointAllocationPoolTest::check_range(
-            this as *mut DisjointAllocationPoolTest,
-            b,
-            AddressRegion::with_address(1, 4),
-        );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DisjointAllocationPool::is_empty(a)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc"),
-                        82,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.IsEmpty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        DisjointAllocationPool::merge(a, b);
-        DisjointAllocationPoolTest::check_pool(
-            this as *mut DisjointAllocationPoolTest,
-            a,
-            initializer_list::of(&[AddressRegion::with_address(1, 4)]),
-        );
+        let b = a.allocate(4);
+        self.check_range(b, AddressRegion::with_address(1, 4));
+        expect_true!(a.is_empty(), c"../../test/unittests/wasm/wasm-code-manager-unittest.cc", c"a.IsEmpty()", 82);
+        a.merge(b);
+        self.check_pool(a, initializer_list::of(&[AddressRegion::with_address(1, 4)]));
     }
 }
 
-pub static DISJOINT_ALLOCATION_POOL_TEST_EXTRACT_ALL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DISJOINT_ALLOCATION_POOL_TEST_EXTRACT_ALL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_disjoint_allocation_pool_test_extract_all_test_test_info() {
-    *DISJOINT_ALLOCATION_POOL_TEST_EXTRACT_ALL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ExtractAll".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 78)).0, get_type_id_disjoint_allocation_pool_test(), SuiteApiResolver::<DisjointAllocationPoolTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), 78), SuiteApiResolver::<DisjointAllocationPoolTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), 78), UniquePtrDisjointAllocationPoolTestExtractAllTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDisjointAllocationPoolTestExtractAllTest>(TestFactoryImpl::<DisjointAllocationPoolTestExtractAllTest>::new_disjoint_allocation_pool_test_extract_all_test())).0) as *mut TestFactoryBase)
+    *DISJOINT_ALLOCATION_POOL_TEST_EXTRACT_ALL_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"DisjointAllocationPoolTest".p(), rt::zeroed!(allocator<i8>))).0), c"ExtractAll".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 78)).0), get_type_id_disjoint_allocation_pool_test(), SuiteApiResolver::<DisjointAllocationPoolTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), 78), SuiteApiResolver::<DisjointAllocationPoolTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), 78), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrDisjointAllocationPoolTestExtractAllTest>(TestFactoryImpl::<DisjointAllocationPoolTestExtractAllTest>::new_disjoint_allocation_pool_test_extract_all_test())).0).release().cast())
     };
 }
 
 impl DisjointAllocationPoolTestExtractAllTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        DisjointAllocationPoolTest::construct(this as *mut DisjointAllocationPoolTest);
-        (*this).base.base.vptr = rt::table!(DISJOINT_ALLOCATION_POOL_TEST_EXTRACT_ALL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        DisjointAllocationPoolTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(DISJOINT_ALLOCATION_POOL_TEST_EXTRACT_ALL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        DisjointAllocationPoolTest::destroy(this as *mut DisjointAllocationPoolTest);
-    }
+    pub unsafe fn destroy(&self) { DisjointAllocationPoolTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -663,15 +433,18 @@ pub static DISJOINT_ALLOCATION_POOL_TEST_EXTRACT_ALL_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DisjointAllocationPoolTestExtractAllTestVtable {
-        destroy: DisjointAllocationPoolTestExtractAllTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DisjointAllocationPoolTestExtractAllTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: DisjointAllocationPoolTestExtractAllTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -681,78 +454,34 @@ pub struct DisjointAllocationPoolTestFailToExtractTest {
     pub base: DisjointAllocationPoolTest,
 }
 
+rt::derives!(DisjointAllocationPoolTestFailToExtractTest, base: DisjointAllocationPoolTest);
+
 impl DisjointAllocationPoolTestFailToExtractTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            DisjointAllocationPool,
-            a = DisjointAllocationPoolTest::make(
-                this as *mut DisjointAllocationPoolTest,
-                initializer_list::of(&[AddressRegion::with_address(1, 4)])
-            )
-        );
-        let b = DisjointAllocationPool::allocate(a, 5);
-        DisjointAllocationPoolTest::check_pool(
-            this as *mut DisjointAllocationPoolTest,
-            a,
-            initializer_list::of(&[AddressRegion::with_address(1, 4)]),
-        );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(b.is_empty()),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc"),
-                        91,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"b.is_empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        rt::object!(DisjointAllocationPool, a = self.make(initializer_list::of(&[AddressRegion::with_address(1, 4)])));
+        let b = a.allocate(5);
+        self.check_pool(a, initializer_list::of(&[AddressRegion::with_address(1, 4)]));
+        expect_true_2!(b.is_empty(), c"../../test/unittests/wasm/wasm-code-manager-unittest.cc", c"b.is_empty()", 91);
     }
 }
 
-pub static DISJOINT_ALLOCATION_POOL_TEST_FAIL_TO_EXTRACT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DISJOINT_ALLOCATION_POOL_TEST_FAIL_TO_EXTRACT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_disjoint_allocation_pool_test_fail_to_extract_test_test_info() {
-    *DISJOINT_ALLOCATION_POOL_TEST_FAIL_TO_EXTRACT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FailToExtract".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 87)).0, get_type_id_disjoint_allocation_pool_test(), SuiteApiResolver::<DisjointAllocationPoolTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), 87), SuiteApiResolver::<DisjointAllocationPoolTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), 87), UniquePtrDisjointAllocationPoolTestFailToExtractTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDisjointAllocationPoolTestFailToExtractTest>(TestFactoryImpl::<DisjointAllocationPoolTestFailToExtractTest>::new_disjoint_allocation_pool_test_fail_to_extract_test())).0) as *mut TestFactoryBase)
+    *DISJOINT_ALLOCATION_POOL_TEST_FAIL_TO_EXTRACT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"DisjointAllocationPoolTest".p(), rt::zeroed!(allocator<i8>))).0), c"FailToExtract".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 87)).0), get_type_id_disjoint_allocation_pool_test(), SuiteApiResolver::<DisjointAllocationPoolTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), 87), SuiteApiResolver::<DisjointAllocationPoolTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), 87), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrDisjointAllocationPoolTestFailToExtractTest>(TestFactoryImpl::<DisjointAllocationPoolTestFailToExtractTest>::new_disjoint_allocation_pool_test_fail_to_extract_test())).0).release().cast())
     };
 }
 
 impl DisjointAllocationPoolTestFailToExtractTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        DisjointAllocationPoolTest::construct(this as *mut DisjointAllocationPoolTest);
-        (*this).base.base.vptr = rt::table!(DISJOINT_ALLOCATION_POOL_TEST_FAIL_TO_EXTRACT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        DisjointAllocationPoolTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(DISJOINT_ALLOCATION_POOL_TEST_FAIL_TO_EXTRACT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        DisjointAllocationPoolTest::destroy(this as *mut DisjointAllocationPoolTest);
-    }
+    pub unsafe fn destroy(&self) { DisjointAllocationPoolTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -772,15 +501,18 @@ pub static DISJOINT_ALLOCATION_POOL_TEST_FAIL_TO_EXTRACT_TEST_VTABLE: rt::Const<
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DisjointAllocationPoolTestFailToExtractTestVtable {
-        destroy: DisjointAllocationPoolTestFailToExtractTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DisjointAllocationPoolTestFailToExtractTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: DisjointAllocationPoolTestFailToExtractTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -790,79 +522,42 @@ pub struct DisjointAllocationPoolTestFailToExtractExactTest {
     pub base: DisjointAllocationPoolTest,
 }
 
+rt::derives!(DisjointAllocationPoolTestFailToExtractExactTest, base: DisjointAllocationPoolTest);
+
 impl DisjointAllocationPoolTestFailToExtractExactTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(
             DisjointAllocationPool,
-            a = DisjointAllocationPoolTest::make(
-                this as *mut DisjointAllocationPoolTest,
-                initializer_list::of(&[AddressRegion::with_address(1, 4), AddressRegion::with_address(10, 4)])
-            )
+            a = self
+                .make(initializer_list::of(&[AddressRegion::with_address(1, 4), AddressRegion::with_address(10, 4)]))
         );
-        let b = DisjointAllocationPool::allocate(a, 5);
-        DisjointAllocationPoolTest::check_pool(
-            this as *mut DisjointAllocationPoolTest,
+        let b = a.allocate(5);
+        self.check_pool(
             a,
             initializer_list::of(&[AddressRegion::with_address(1, 4), AddressRegion::with_address(10, 4)]),
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(b.is_empty()),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc"),
-                        98,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"b.is_empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
+        expect_true_2!(b.is_empty(), c"../../test/unittests/wasm/wasm-code-manager-unittest.cc", c"b.is_empty()", 98);
     }
 }
 
-pub static DISJOINT_ALLOCATION_POOL_TEST_FAIL_TO_EXTRACT_EXACT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static DISJOINT_ALLOCATION_POOL_TEST_FAIL_TO_EXTRACT_EXACT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_disjoint_allocation_pool_test_fail_to_extract_exact_test_test_info() {
-    *DISJOINT_ALLOCATION_POOL_TEST_FAIL_TO_EXTRACT_EXACT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FailToExtractExact".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 94)).0, get_type_id_disjoint_allocation_pool_test(), SuiteApiResolver::<DisjointAllocationPoolTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), 94), SuiteApiResolver::<DisjointAllocationPoolTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), 94), UniquePtrDisjointAllocationPoolTestFailToExtractExactTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDisjointAllocationPoolTestFailToExtractExactTest>(TestFactoryImpl::<DisjointAllocationPoolTestFailToExtractExactTest>::new_disjoint_allocation_pool_test_fail_to_extract_exact_test())).0) as *mut TestFactoryBase)
+    *DISJOINT_ALLOCATION_POOL_TEST_FAIL_TO_EXTRACT_EXACT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"DisjointAllocationPoolTest".p(), rt::zeroed!(allocator<i8>))).0), c"FailToExtractExact".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 94)).0), get_type_id_disjoint_allocation_pool_test(), SuiteApiResolver::<DisjointAllocationPoolTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), 94), SuiteApiResolver::<DisjointAllocationPoolTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), 94), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrDisjointAllocationPoolTestFailToExtractExactTest>(TestFactoryImpl::<DisjointAllocationPoolTestFailToExtractExactTest>::new_disjoint_allocation_pool_test_fail_to_extract_exact_test())).0).release().cast())
     };
 }
 
 impl DisjointAllocationPoolTestFailToExtractExactTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        DisjointAllocationPoolTest::construct(this as *mut DisjointAllocationPoolTest);
-        (*this).base.base.vptr = rt::table!(DISJOINT_ALLOCATION_POOL_TEST_FAIL_TO_EXTRACT_EXACT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        DisjointAllocationPoolTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(DISJOINT_ALLOCATION_POOL_TEST_FAIL_TO_EXTRACT_EXACT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        DisjointAllocationPoolTest::destroy(this as *mut DisjointAllocationPoolTest);
-    }
+    pub unsafe fn destroy(&self) { DisjointAllocationPoolTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -882,15 +577,18 @@ pub static DISJOINT_ALLOCATION_POOL_TEST_FAIL_TO_EXTRACT_EXACT_TEST_VTABLE: rt::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DisjointAllocationPoolTestFailToExtractExactTestVtable {
-        destroy: DisjointAllocationPoolTestFailToExtractExactTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DisjointAllocationPoolTestFailToExtractExactTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: DisjointAllocationPoolTestFailToExtractExactTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -900,48 +598,38 @@ pub struct DisjointAllocationPoolTestExtractExactTest {
     pub base: DisjointAllocationPoolTest,
 }
 
+rt::derives!(DisjointAllocationPoolTestExtractExactTest, base: DisjointAllocationPoolTest);
+
 impl DisjointAllocationPoolTestExtractExactTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(
             DisjointAllocationPool,
-            a = DisjointAllocationPoolTest::make(
-                this as *mut DisjointAllocationPoolTest,
-                initializer_list::of(&[AddressRegion::with_address(1, 4), AddressRegion::with_address(10, 5)])
-            )
+            a = self
+                .make(initializer_list::of(&[AddressRegion::with_address(1, 4), AddressRegion::with_address(10, 5)]))
         );
-        let b = DisjointAllocationPool::allocate(a, 5);
-        DisjointAllocationPoolTest::check_pool(
-            this as *mut DisjointAllocationPoolTest,
-            a,
-            initializer_list::of(&[AddressRegion::with_address(1, 4)]),
-        );
-        DisjointAllocationPoolTest::check_range(
-            this as *mut DisjointAllocationPoolTest,
-            b,
-            AddressRegion::with_address(10, 5),
-        );
+        let b = a.allocate(5);
+        self.check_pool(a, initializer_list::of(&[AddressRegion::with_address(1, 4)]));
+        self.check_range(b, AddressRegion::with_address(10, 5));
     }
 }
 
-pub static DISJOINT_ALLOCATION_POOL_TEST_EXTRACT_EXACT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DISJOINT_ALLOCATION_POOL_TEST_EXTRACT_EXACT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_disjoint_allocation_pool_test_extract_exact_test_test_info() {
-    *DISJOINT_ALLOCATION_POOL_TEST_EXTRACT_EXACT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ExtractExact".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 101)).0, get_type_id_disjoint_allocation_pool_test(), SuiteApiResolver::<DisjointAllocationPoolTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), 101), SuiteApiResolver::<DisjointAllocationPoolTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), 101), UniquePtrDisjointAllocationPoolTestExtractExactTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDisjointAllocationPoolTestExtractExactTest>(TestFactoryImpl::<DisjointAllocationPoolTestExtractExactTest>::new_disjoint_allocation_pool_test_extract_exact_test())).0) as *mut TestFactoryBase)
+    *DISJOINT_ALLOCATION_POOL_TEST_EXTRACT_EXACT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"DisjointAllocationPoolTest".p(), rt::zeroed!(allocator<i8>))).0), c"ExtractExact".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 101)).0), get_type_id_disjoint_allocation_pool_test(), SuiteApiResolver::<DisjointAllocationPoolTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), 101), SuiteApiResolver::<DisjointAllocationPoolTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), 101), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrDisjointAllocationPoolTestExtractExactTest>(TestFactoryImpl::<DisjointAllocationPoolTestExtractExactTest>::new_disjoint_allocation_pool_test_extract_exact_test())).0).release().cast())
     };
 }
 
 impl DisjointAllocationPoolTestExtractExactTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        DisjointAllocationPoolTest::construct(this as *mut DisjointAllocationPoolTest);
-        (*this).base.base.vptr = rt::table!(DISJOINT_ALLOCATION_POOL_TEST_EXTRACT_EXACT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        DisjointAllocationPoolTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(DISJOINT_ALLOCATION_POOL_TEST_EXTRACT_EXACT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        DisjointAllocationPoolTest::destroy(this as *mut DisjointAllocationPoolTest);
-    }
+    pub unsafe fn destroy(&self) { DisjointAllocationPoolTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -961,15 +649,18 @@ pub static DISJOINT_ALLOCATION_POOL_TEST_EXTRACT_EXACT_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DisjointAllocationPoolTestExtractExactTestVtable {
-        destroy: DisjointAllocationPoolTestExtractExactTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DisjointAllocationPoolTestExtractExactTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: DisjointAllocationPoolTestExtractExactTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -979,43 +670,37 @@ pub struct DisjointAllocationPoolTestMergingTest {
     pub base: DisjointAllocationPoolTest,
 }
 
+rt::derives!(DisjointAllocationPoolTestMergingTest, base: DisjointAllocationPoolTest);
+
 impl DisjointAllocationPoolTestMergingTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(
             DisjointAllocationPool,
-            a = DisjointAllocationPoolTest::make(
-                this as *mut DisjointAllocationPoolTest,
-                initializer_list::of(&[AddressRegion::with_address(10, 5), AddressRegion::with_address(20, 5)])
-            )
+            a = self
+                .make(initializer_list::of(&[AddressRegion::with_address(10, 5), AddressRegion::with_address(20, 5)]))
         );
-        DisjointAllocationPool::merge(a, AddressRegion::with_address(15, 5));
-        DisjointAllocationPoolTest::check_pool(
-            this as *mut DisjointAllocationPoolTest,
-            a,
-            initializer_list::of(&[AddressRegion::with_address(10, 15)]),
-        );
+        a.merge(AddressRegion::with_address(15, 5));
+        self.check_pool(a, initializer_list::of(&[AddressRegion::with_address(10, 15)]));
     }
 }
 
-pub static DISJOINT_ALLOCATION_POOL_TEST_MERGING_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DISJOINT_ALLOCATION_POOL_TEST_MERGING_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_disjoint_allocation_pool_test_merging_test_test_info() {
-    *DISJOINT_ALLOCATION_POOL_TEST_MERGING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Merging".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 108)).0, get_type_id_disjoint_allocation_pool_test(), SuiteApiResolver::<DisjointAllocationPoolTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), 108), SuiteApiResolver::<DisjointAllocationPoolTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), 108), UniquePtrDisjointAllocationPoolTestMergingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDisjointAllocationPoolTestMergingTest>(TestFactoryImpl::<DisjointAllocationPoolTestMergingTest>::new_disjoint_allocation_pool_test_merging_test())).0) as *mut TestFactoryBase)
+    *DISJOINT_ALLOCATION_POOL_TEST_MERGING_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"DisjointAllocationPoolTest".p(), rt::zeroed!(allocator<i8>))).0), c"Merging".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 108)).0), get_type_id_disjoint_allocation_pool_test(), SuiteApiResolver::<DisjointAllocationPoolTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), 108), SuiteApiResolver::<DisjointAllocationPoolTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), 108), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrDisjointAllocationPoolTestMergingTest>(TestFactoryImpl::<DisjointAllocationPoolTestMergingTest>::new_disjoint_allocation_pool_test_merging_test())).0).release().cast())
     };
 }
 
 impl DisjointAllocationPoolTestMergingTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        DisjointAllocationPoolTest::construct(this as *mut DisjointAllocationPoolTest);
-        (*this).base.base.vptr = rt::table!(DISJOINT_ALLOCATION_POOL_TEST_MERGING_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        DisjointAllocationPoolTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(DISJOINT_ALLOCATION_POOL_TEST_MERGING_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        DisjointAllocationPoolTest::destroy(this as *mut DisjointAllocationPoolTest);
-    }
+    pub unsafe fn destroy(&self) { DisjointAllocationPoolTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1035,15 +720,18 @@ pub static DISJOINT_ALLOCATION_POOL_TEST_MERGING_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DisjointAllocationPoolTestMergingTestVtable {
-        destroy: DisjointAllocationPoolTestMergingTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DisjointAllocationPoolTestMergingTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: DisjointAllocationPoolTestMergingTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1053,43 +741,40 @@ pub struct DisjointAllocationPoolTestMergingFirstTest {
     pub base: DisjointAllocationPoolTest,
 }
 
+rt::derives!(DisjointAllocationPoolTestMergingFirstTest, base: DisjointAllocationPoolTest);
+
 impl DisjointAllocationPoolTestMergingFirstTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(
             DisjointAllocationPool,
-            a = DisjointAllocationPoolTest::make(
-                this as *mut DisjointAllocationPoolTest,
-                initializer_list::of(&[AddressRegion::with_address(10, 5), AddressRegion::with_address(20, 5)])
-            )
+            a = self
+                .make(initializer_list::of(&[AddressRegion::with_address(10, 5), AddressRegion::with_address(20, 5)]))
         );
-        DisjointAllocationPool::merge(a, AddressRegion::with_address(5, 5));
-        DisjointAllocationPoolTest::check_pool(
-            this as *mut DisjointAllocationPoolTest,
+        a.merge(AddressRegion::with_address(5, 5));
+        self.check_pool(
             a,
             initializer_list::of(&[AddressRegion::with_address(5, 10), AddressRegion::with_address(20, 5)]),
         );
     }
 }
 
-pub static DISJOINT_ALLOCATION_POOL_TEST_MERGING_FIRST_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DISJOINT_ALLOCATION_POOL_TEST_MERGING_FIRST_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_disjoint_allocation_pool_test_merging_first_test_test_info() {
-    *DISJOINT_ALLOCATION_POOL_TEST_MERGING_FIRST_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MergingFirst".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 114)).0, get_type_id_disjoint_allocation_pool_test(), SuiteApiResolver::<DisjointAllocationPoolTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), 114), SuiteApiResolver::<DisjointAllocationPoolTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), 114), UniquePtrDisjointAllocationPoolTestMergingFirstTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDisjointAllocationPoolTestMergingFirstTest>(TestFactoryImpl::<DisjointAllocationPoolTestMergingFirstTest>::new_disjoint_allocation_pool_test_merging_first_test())).0) as *mut TestFactoryBase)
+    *DISJOINT_ALLOCATION_POOL_TEST_MERGING_FIRST_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"DisjointAllocationPoolTest".p(), rt::zeroed!(allocator<i8>))).0), c"MergingFirst".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 114)).0), get_type_id_disjoint_allocation_pool_test(), SuiteApiResolver::<DisjointAllocationPoolTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), 114), SuiteApiResolver::<DisjointAllocationPoolTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), 114), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrDisjointAllocationPoolTestMergingFirstTest>(TestFactoryImpl::<DisjointAllocationPoolTestMergingFirstTest>::new_disjoint_allocation_pool_test_merging_first_test())).0).release().cast())
     };
 }
 
 impl DisjointAllocationPoolTestMergingFirstTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        DisjointAllocationPoolTest::construct(this as *mut DisjointAllocationPoolTest);
-        (*this).base.base.vptr = rt::table!(DISJOINT_ALLOCATION_POOL_TEST_MERGING_FIRST_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        DisjointAllocationPoolTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(DISJOINT_ALLOCATION_POOL_TEST_MERGING_FIRST_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        DisjointAllocationPoolTest::destroy(this as *mut DisjointAllocationPoolTest);
-    }
+    pub unsafe fn destroy(&self) { DisjointAllocationPoolTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1109,15 +794,18 @@ pub static DISJOINT_ALLOCATION_POOL_TEST_MERGING_FIRST_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DisjointAllocationPoolTestMergingFirstTestVtable {
-        destroy: DisjointAllocationPoolTestMergingFirstTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DisjointAllocationPoolTestMergingFirstTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: DisjointAllocationPoolTestMergingFirstTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1127,43 +815,40 @@ pub struct DisjointAllocationPoolTestMergingAboveTest {
     pub base: DisjointAllocationPoolTest,
 }
 
+rt::derives!(DisjointAllocationPoolTestMergingAboveTest, base: DisjointAllocationPoolTest);
+
 impl DisjointAllocationPoolTestMergingAboveTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(
             DisjointAllocationPool,
-            a = DisjointAllocationPoolTest::make(
-                this as *mut DisjointAllocationPoolTest,
-                initializer_list::of(&[AddressRegion::with_address(10, 5), AddressRegion::with_address(25, 5)])
-            )
+            a = self
+                .make(initializer_list::of(&[AddressRegion::with_address(10, 5), AddressRegion::with_address(25, 5)]))
         );
-        DisjointAllocationPool::merge(a, AddressRegion::with_address(20, 5));
-        DisjointAllocationPoolTest::check_pool(
-            this as *mut DisjointAllocationPoolTest,
+        a.merge(AddressRegion::with_address(20, 5));
+        self.check_pool(
             a,
             initializer_list::of(&[AddressRegion::with_address(10, 5), AddressRegion::with_address(20, 10)]),
         );
     }
 }
 
-pub static DISJOINT_ALLOCATION_POOL_TEST_MERGING_ABOVE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DISJOINT_ALLOCATION_POOL_TEST_MERGING_ABOVE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_disjoint_allocation_pool_test_merging_above_test_test_info() {
-    *DISJOINT_ALLOCATION_POOL_TEST_MERGING_ABOVE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MergingAbove".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 120)).0, get_type_id_disjoint_allocation_pool_test(), SuiteApiResolver::<DisjointAllocationPoolTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), 120), SuiteApiResolver::<DisjointAllocationPoolTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), 120), UniquePtrDisjointAllocationPoolTestMergingAboveTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDisjointAllocationPoolTestMergingAboveTest>(TestFactoryImpl::<DisjointAllocationPoolTestMergingAboveTest>::new_disjoint_allocation_pool_test_merging_above_test())).0) as *mut TestFactoryBase)
+    *DISJOINT_ALLOCATION_POOL_TEST_MERGING_ABOVE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"DisjointAllocationPoolTest".p(), rt::zeroed!(allocator<i8>))).0), c"MergingAbove".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 120)).0), get_type_id_disjoint_allocation_pool_test(), SuiteApiResolver::<DisjointAllocationPoolTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), 120), SuiteApiResolver::<DisjointAllocationPoolTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), 120), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrDisjointAllocationPoolTestMergingAboveTest>(TestFactoryImpl::<DisjointAllocationPoolTestMergingAboveTest>::new_disjoint_allocation_pool_test_merging_above_test())).0).release().cast())
     };
 }
 
 impl DisjointAllocationPoolTestMergingAboveTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        DisjointAllocationPoolTest::construct(this as *mut DisjointAllocationPoolTest);
-        (*this).base.base.vptr = rt::table!(DISJOINT_ALLOCATION_POOL_TEST_MERGING_ABOVE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        DisjointAllocationPoolTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(DISJOINT_ALLOCATION_POOL_TEST_MERGING_ABOVE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        DisjointAllocationPoolTest::destroy(this as *mut DisjointAllocationPoolTest);
-    }
+    pub unsafe fn destroy(&self) { DisjointAllocationPoolTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1183,15 +868,18 @@ pub static DISJOINT_ALLOCATION_POOL_TEST_MERGING_ABOVE_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DisjointAllocationPoolTestMergingAboveTestVtable {
-        destroy: DisjointAllocationPoolTestMergingAboveTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DisjointAllocationPoolTestMergingAboveTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: DisjointAllocationPoolTestMergingAboveTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1201,48 +889,41 @@ pub struct DisjointAllocationPoolTestMergingMoreTest {
     pub base: DisjointAllocationPoolTest,
 }
 
+rt::derives!(DisjointAllocationPoolTestMergingMoreTest, base: DisjointAllocationPoolTest);
+
 impl DisjointAllocationPoolTestMergingMoreTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(
             DisjointAllocationPool,
-            a = DisjointAllocationPoolTest::make(
-                this as *mut DisjointAllocationPoolTest,
-                initializer_list::of(&[
-                    AddressRegion::with_address(10, 5),
-                    AddressRegion::with_address(20, 5),
-                    AddressRegion::with_address(30, 5)
-                ])
-            )
+            a = self.make(initializer_list::of(&[
+                AddressRegion::with_address(10, 5),
+                AddressRegion::with_address(20, 5),
+                AddressRegion::with_address(30, 5)
+            ]))
         );
-        DisjointAllocationPool::merge(a, AddressRegion::with_address(15, 5));
-        DisjointAllocationPool::merge(a, AddressRegion::with_address(25, 5));
-        DisjointAllocationPoolTest::check_pool(
-            this as *mut DisjointAllocationPoolTest,
-            a,
-            initializer_list::of(&[AddressRegion::with_address(10, 25)]),
-        );
+        a.merge(AddressRegion::with_address(15, 5));
+        a.merge(AddressRegion::with_address(25, 5));
+        self.check_pool(a, initializer_list::of(&[AddressRegion::with_address(10, 25)]));
     }
 }
 
-pub static DISJOINT_ALLOCATION_POOL_TEST_MERGING_MORE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DISJOINT_ALLOCATION_POOL_TEST_MERGING_MORE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_disjoint_allocation_pool_test_merging_more_test_test_info() {
-    *DISJOINT_ALLOCATION_POOL_TEST_MERGING_MORE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MergingMore".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 126)).0, get_type_id_disjoint_allocation_pool_test(), SuiteApiResolver::<DisjointAllocationPoolTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), 126), SuiteApiResolver::<DisjointAllocationPoolTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), 126), UniquePtrDisjointAllocationPoolTestMergingMoreTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDisjointAllocationPoolTestMergingMoreTest>(TestFactoryImpl::<DisjointAllocationPoolTestMergingMoreTest>::new_disjoint_allocation_pool_test_merging_more_test())).0) as *mut TestFactoryBase)
+    *DISJOINT_ALLOCATION_POOL_TEST_MERGING_MORE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"DisjointAllocationPoolTest".p(), rt::zeroed!(allocator<i8>))).0), c"MergingMore".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 126)).0), get_type_id_disjoint_allocation_pool_test(), SuiteApiResolver::<DisjointAllocationPoolTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), 126), SuiteApiResolver::<DisjointAllocationPoolTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), 126), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrDisjointAllocationPoolTestMergingMoreTest>(TestFactoryImpl::<DisjointAllocationPoolTestMergingMoreTest>::new_disjoint_allocation_pool_test_merging_more_test())).0).release().cast())
     };
 }
 
 impl DisjointAllocationPoolTestMergingMoreTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        DisjointAllocationPoolTest::construct(this as *mut DisjointAllocationPoolTest);
-        (*this).base.base.vptr = rt::table!(DISJOINT_ALLOCATION_POOL_TEST_MERGING_MORE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        DisjointAllocationPoolTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(DISJOINT_ALLOCATION_POOL_TEST_MERGING_MORE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        DisjointAllocationPoolTest::destroy(this as *mut DisjointAllocationPoolTest);
-    }
+    pub unsafe fn destroy(&self) { DisjointAllocationPoolTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1262,15 +943,18 @@ pub static DISJOINT_ALLOCATION_POOL_TEST_MERGING_MORE_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DisjointAllocationPoolTestMergingMoreTestVtable {
-        destroy: DisjointAllocationPoolTestMergingMoreTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DisjointAllocationPoolTestMergingMoreTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: DisjointAllocationPoolTestMergingMoreTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1280,47 +964,43 @@ pub struct DisjointAllocationPoolTestMergingSkipTest {
     pub base: DisjointAllocationPoolTest,
 }
 
+rt::derives!(DisjointAllocationPoolTestMergingSkipTest, base: DisjointAllocationPoolTest);
+
 impl DisjointAllocationPoolTestMergingSkipTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(
             DisjointAllocationPool,
-            a = DisjointAllocationPoolTest::make(
-                this as *mut DisjointAllocationPoolTest,
-                initializer_list::of(&[
-                    AddressRegion::with_address(10, 5),
-                    AddressRegion::with_address(20, 5),
-                    AddressRegion::with_address(30, 5)
-                ])
-            )
+            a = self.make(initializer_list::of(&[
+                AddressRegion::with_address(10, 5),
+                AddressRegion::with_address(20, 5),
+                AddressRegion::with_address(30, 5)
+            ]))
         );
-        DisjointAllocationPool::merge(a, AddressRegion::with_address(25, 5));
-        DisjointAllocationPoolTest::check_pool(
-            this as *mut DisjointAllocationPoolTest,
+        a.merge(AddressRegion::with_address(25, 5));
+        self.check_pool(
             a,
             initializer_list::of(&[AddressRegion::with_address(10, 5), AddressRegion::with_address(20, 15)]),
         );
     }
 }
 
-pub static DISJOINT_ALLOCATION_POOL_TEST_MERGING_SKIP_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DISJOINT_ALLOCATION_POOL_TEST_MERGING_SKIP_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_disjoint_allocation_pool_test_merging_skip_test_test_info() {
-    *DISJOINT_ALLOCATION_POOL_TEST_MERGING_SKIP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MergingSkip".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 133)).0, get_type_id_disjoint_allocation_pool_test(), SuiteApiResolver::<DisjointAllocationPoolTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), 133), SuiteApiResolver::<DisjointAllocationPoolTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), 133), UniquePtrDisjointAllocationPoolTestMergingSkipTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDisjointAllocationPoolTestMergingSkipTest>(TestFactoryImpl::<DisjointAllocationPoolTestMergingSkipTest>::new_disjoint_allocation_pool_test_merging_skip_test())).0) as *mut TestFactoryBase)
+    *DISJOINT_ALLOCATION_POOL_TEST_MERGING_SKIP_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"DisjointAllocationPoolTest".p(), rt::zeroed!(allocator<i8>))).0), c"MergingSkip".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 133)).0), get_type_id_disjoint_allocation_pool_test(), SuiteApiResolver::<DisjointAllocationPoolTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), 133), SuiteApiResolver::<DisjointAllocationPoolTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), 133), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrDisjointAllocationPoolTestMergingSkipTest>(TestFactoryImpl::<DisjointAllocationPoolTestMergingSkipTest>::new_disjoint_allocation_pool_test_merging_skip_test())).0).release().cast())
     };
 }
 
 impl DisjointAllocationPoolTestMergingSkipTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        DisjointAllocationPoolTest::construct(this as *mut DisjointAllocationPoolTest);
-        (*this).base.base.vptr = rt::table!(DISJOINT_ALLOCATION_POOL_TEST_MERGING_SKIP_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        DisjointAllocationPoolTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(DISJOINT_ALLOCATION_POOL_TEST_MERGING_SKIP_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        DisjointAllocationPoolTest::destroy(this as *mut DisjointAllocationPoolTest);
-    }
+    pub unsafe fn destroy(&self) { DisjointAllocationPoolTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1340,15 +1020,18 @@ pub static DISJOINT_ALLOCATION_POOL_TEST_MERGING_SKIP_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DisjointAllocationPoolTestMergingSkipTestVtable {
-        destroy: DisjointAllocationPoolTestMergingSkipTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DisjointAllocationPoolTestMergingSkipTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: DisjointAllocationPoolTestMergingSkipTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1358,49 +1041,45 @@ pub struct DisjointAllocationPoolTestMergingSkipLargerSrcTest {
     pub base: DisjointAllocationPoolTest,
 }
 
+rt::derives!(DisjointAllocationPoolTestMergingSkipLargerSrcTest, base: DisjointAllocationPoolTest);
+
 impl DisjointAllocationPoolTestMergingSkipLargerSrcTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(
             DisjointAllocationPool,
-            a = DisjointAllocationPoolTest::make(
-                this as *mut DisjointAllocationPoolTest,
-                initializer_list::of(&[
-                    AddressRegion::with_address(10, 5),
-                    AddressRegion::with_address(20, 5),
-                    AddressRegion::with_address(30, 5)
-                ])
-            )
+            a = self.make(initializer_list::of(&[
+                AddressRegion::with_address(10, 5),
+                AddressRegion::with_address(20, 5),
+                AddressRegion::with_address(30, 5)
+            ]))
         );
-        DisjointAllocationPool::merge(a, AddressRegion::with_address(25, 5));
-        DisjointAllocationPool::merge(a, AddressRegion::with_address(35, 5));
-        DisjointAllocationPoolTest::check_pool(
-            this as *mut DisjointAllocationPoolTest,
+        a.merge(AddressRegion::with_address(25, 5));
+        a.merge(AddressRegion::with_address(35, 5));
+        self.check_pool(
             a,
             initializer_list::of(&[AddressRegion::with_address(10, 5), AddressRegion::with_address(20, 20)]),
         );
     }
 }
 
-pub static DISJOINT_ALLOCATION_POOL_TEST_MERGING_SKIP_LARGER_SRC_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static DISJOINT_ALLOCATION_POOL_TEST_MERGING_SKIP_LARGER_SRC_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_disjoint_allocation_pool_test_merging_skip_larger_src_test_test_info() {
-    *DISJOINT_ALLOCATION_POOL_TEST_MERGING_SKIP_LARGER_SRC_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MergingSkipLargerSrc".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 139)).0, get_type_id_disjoint_allocation_pool_test(), SuiteApiResolver::<DisjointAllocationPoolTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), 139), SuiteApiResolver::<DisjointAllocationPoolTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), 139), UniquePtrDisjointAllocationPoolTestMergingSkipLargerSrcTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDisjointAllocationPoolTestMergingSkipLargerSrcTest>(TestFactoryImpl::<DisjointAllocationPoolTestMergingSkipLargerSrcTest>::new_disjoint_allocation_pool_test_merging_skip_larger_src_test())).0) as *mut TestFactoryBase)
+    *DISJOINT_ALLOCATION_POOL_TEST_MERGING_SKIP_LARGER_SRC_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"DisjointAllocationPoolTest".p(), rt::zeroed!(allocator<i8>))).0), c"MergingSkipLargerSrc".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 139)).0), get_type_id_disjoint_allocation_pool_test(), SuiteApiResolver::<DisjointAllocationPoolTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), 139), SuiteApiResolver::<DisjointAllocationPoolTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), 139), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrDisjointAllocationPoolTestMergingSkipLargerSrcTest>(TestFactoryImpl::<DisjointAllocationPoolTestMergingSkipLargerSrcTest>::new_disjoint_allocation_pool_test_merging_skip_larger_src_test())).0).release().cast())
     };
 }
 
 impl DisjointAllocationPoolTestMergingSkipLargerSrcTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        DisjointAllocationPoolTest::construct(this as *mut DisjointAllocationPoolTest);
-        (*this).base.base.vptr = rt::table!(DISJOINT_ALLOCATION_POOL_TEST_MERGING_SKIP_LARGER_SRC_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        DisjointAllocationPoolTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(DISJOINT_ALLOCATION_POOL_TEST_MERGING_SKIP_LARGER_SRC_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        DisjointAllocationPoolTest::destroy(this as *mut DisjointAllocationPoolTest);
-    }
+    pub unsafe fn destroy(&self) { DisjointAllocationPoolTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1420,15 +1099,18 @@ pub static DISJOINT_ALLOCATION_POOL_TEST_MERGING_SKIP_LARGER_SRC_TEST_VTABLE: rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DisjointAllocationPoolTestMergingSkipLargerSrcTestVtable {
-        destroy: DisjointAllocationPoolTestMergingSkipLargerSrcTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DisjointAllocationPoolTestMergingSkipLargerSrcTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: DisjointAllocationPoolTestMergingSkipLargerSrcTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1438,23 +1120,21 @@ pub struct DisjointAllocationPoolTestMergingSkipLargerSrcWithGapTest {
     pub base: DisjointAllocationPoolTest,
 }
 
+rt::derives!(DisjointAllocationPoolTestMergingSkipLargerSrcWithGapTest, base: DisjointAllocationPoolTest);
+
 impl DisjointAllocationPoolTestMergingSkipLargerSrcWithGapTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(
             DisjointAllocationPool,
-            a = DisjointAllocationPoolTest::make(
-                this as *mut DisjointAllocationPoolTest,
-                initializer_list::of(&[
-                    AddressRegion::with_address(10, 5),
-                    AddressRegion::with_address(20, 5),
-                    AddressRegion::with_address(30, 5)
-                ])
-            )
+            a = self.make(initializer_list::of(&[
+                AddressRegion::with_address(10, 5),
+                AddressRegion::with_address(20, 5),
+                AddressRegion::with_address(30, 5)
+            ]))
         );
-        DisjointAllocationPool::merge(a, AddressRegion::with_address(25, 5));
-        DisjointAllocationPool::merge(a, AddressRegion::with_address(36, 4));
-        DisjointAllocationPoolTest::check_pool(
-            this as *mut DisjointAllocationPoolTest,
+        a.merge(AddressRegion::with_address(25, 5));
+        a.merge(AddressRegion::with_address(36, 4));
+        self.check_pool(
             a,
             initializer_list::of(&[
                 AddressRegion::with_address(10, 5),
@@ -1465,26 +1145,25 @@ impl DisjointAllocationPoolTestMergingSkipLargerSrcWithGapTest {
     }
 }
 
-pub static DISJOINT_ALLOCATION_POOL_TEST_MERGING_SKIP_LARGER_SRC_WITH_GAP_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static DISJOINT_ALLOCATION_POOL_TEST_MERGING_SKIP_LARGER_SRC_WITH_GAP_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_disjoint_allocation_pool_test_merging_skip_larger_src_with_gap_test_test_info() {
-    *DISJOINT_ALLOCATION_POOL_TEST_MERGING_SKIP_LARGER_SRC_WITH_GAP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MergingSkipLargerSrcWithGap".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 146)).0, get_type_id_disjoint_allocation_pool_test(), SuiteApiResolver::<DisjointAllocationPoolTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), 146), SuiteApiResolver::<DisjointAllocationPoolTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(), 146), UniquePtrDisjointAllocationPoolTestMergingSkipLargerSrcWithGapTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDisjointAllocationPoolTestMergingSkipLargerSrcWithGapTest>(TestFactoryImpl::<DisjointAllocationPoolTestMergingSkipLargerSrcWithGapTest>::new_disjoint_allocation_pool_test_merging_skip_larger_src_with_gap_test())).0) as *mut TestFactoryBase)
+    *DISJOINT_ALLOCATION_POOL_TEST_MERGING_SKIP_LARGER_SRC_WITH_GAP_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"DisjointAllocationPoolTest".p(), rt::zeroed!(allocator<i8>))).0), c"MergingSkipLargerSrcWithGap".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 146)).0), get_type_id_disjoint_allocation_pool_test(), SuiteApiResolver::<DisjointAllocationPoolTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), 146), SuiteApiResolver::<DisjointAllocationPoolTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".p(), 146), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrDisjointAllocationPoolTestMergingSkipLargerSrcWithGapTest>(TestFactoryImpl::<DisjointAllocationPoolTestMergingSkipLargerSrcWithGapTest>::new_disjoint_allocation_pool_test_merging_skip_larger_src_with_gap_test())).0).release().cast())
     };
 }
 
 impl DisjointAllocationPoolTestMergingSkipLargerSrcWithGapTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        DisjointAllocationPoolTest::construct(this as *mut DisjointAllocationPoolTest);
-        (*this).base.base.vptr = rt::table!(DISJOINT_ALLOCATION_POOL_TEST_MERGING_SKIP_LARGER_SRC_WITH_GAP_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        DisjointAllocationPoolTest::construct(self);
+        self.m().vptr =
+            Ptr::new(rt::table!(DISJOINT_ALLOCATION_POOL_TEST_MERGING_SKIP_LARGER_SRC_WITH_GAP_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        DisjointAllocationPoolTest::destroy(this as *mut DisjointAllocationPoolTest);
-    }
+    pub unsafe fn destroy(&self) { DisjointAllocationPoolTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1505,14 +1184,17 @@ pub static DISJOINT_ALLOCATION_POOL_TEST_MERGING_SKIP_LARGER_SRC_WITH_GAP_TEST_V
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DisjointAllocationPoolTestMergingSkipLargerSrcWithGapTestVtable {
-        destroy: DisjointAllocationPoolTestMergingSkipLargerSrcWithGapTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DisjointAllocationPoolTestMergingSkipLargerSrcWithGapTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: DisjointAllocationPoolTestMergingSkipLargerSrcWithGapTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

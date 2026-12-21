@@ -21,9 +21,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -31,71 +32,75 @@ pub struct TracedValueTestFlatDictionaryTest {
     pub base: TestWithIsolate,
 }
 
+rt::derives!(TracedValueTestFlatDictionaryTest, base: TestWithIsolate);
+
 impl TracedValueTestFlatDictionaryTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::scoped!(unique_ptr<TracedValue, default_delete<TracedValue>>, value = TracedValue::create());
-        TracedValue::set_integer(value.arrow(), c"int".as_ptr(), 2014);
-        TracedValue::set_double(value.arrow(), c"double".as_ptr(), 0.0);
-        TracedValue::set_boolean(value.arrow(), c"bool".as_ptr(), true);
-        TracedValue::set_string_str(value.arrow(), c"string".as_ptr(), c"string".as_ptr());
-        rt::scoped!(string, json = string::with_value(c"PREFIX".as_ptr(), rt::zeroed!(allocator<i8>)));
-        TracedValue::append_as_trace_format(value.arrow(), &raw mut json);
-        let _cmp = cmp_eq_impl_str(
-            c"PREFIX{\"int\":2014,\"double\":0,\"bool\":true,\"string\":\"string\"}".as_ptr(),
-            &raw const json,
-        );
+        value.set_integer(c"int".p(), 2014);
+        value.set_double(c"double".p(), 0.0);
+        value.set_boolean(c"bool".p(), true);
+        value.set_string_str(c"string".p(), c"string".p());
+        rt::scoped!(string, json = string::with_value(c"PREFIX".p(), rt::zeroed!(allocator<i8>)));
+        value.append_as_trace_format(json.p());
+        let _cmp =
+            cmp_eq_impl_str(c"PREFIX{\"int\":2014,\"double\":0,\"bool\":true,\"string\":\"string\"}".p(), json.p());
         rt::check!(_cmp, v8_fatal, c"\"PREFIX{\\\"int\\\":2014,\\\"double\\\":0,\\\"bool\\\":true,\\\"string\\\":\" \"\\\"string\\\"}\" == json");
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"FlatDictionary".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"TracedValueTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"FlatDictionary".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/tracing/traced-value-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    13,
                 ))
                 .0,
-                13,
-            ))
-            .0,
+            ),
             get_type_id_test_with_isolate_with_isolate_scope_mixin(),
             SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                c"../../test/unittests/tracing/traced-value-unittest.cc".p(),
                 13,
             ),
             SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                c"../../test/unittests/tracing/traced-value-unittest.cc".p(),
                 13,
             ),
-            UniquePtrTracedValueTestFlatDictionaryTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrTracedValueTestFlatDictionaryTest>(
                     TestFactoryImpl::<TracedValueTestFlatDictionaryTest>::new_traced_value_test_flat_dictionary_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl TracedValueTestFlatDictionaryTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
-        *(this as *mut *const rt::Table) = rt::table!(TRACED_VALUE_TEST_FLAT_DICTIONARY_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(TRACED_VALUE_TEST_FLAT_DICTIONARY_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
-    }
+    pub unsafe fn destroy(&self) { TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(self); }
 }
 
 #[repr(C)]
@@ -115,15 +120,18 @@ pub static TRACED_VALUE_TEST_FLAT_DICTIONARY_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TracedValueTestFlatDictionaryTestVtable {
-        destroy: TracedValueTestFlatDictionaryTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TracedValueTestFlatDictionaryTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: TracedValueTestFlatDictionaryTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -133,42 +141,41 @@ pub struct TracedValueTestNoDotPathExpansionTest {
     pub base: TestWithIsolate,
 }
 
+rt::derives!(TracedValueTestNoDotPathExpansionTest, base: TestWithIsolate);
+
 impl TracedValueTestNoDotPathExpansionTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::scoped!(unique_ptr<TracedValue, default_delete<TracedValue>>, value = TracedValue::create());
-        TracedValue::set_integer(value.arrow(), c"in.t".as_ptr(), 2014);
-        TracedValue::set_double(value.arrow(), c"doub.le".as_ptr(), -20.25);
-        TracedValue::set_boolean(value.arrow(), c"bo.ol".as_ptr(), true);
-        TracedValue::set_string_str(value.arrow(), c"str.ing".as_ptr(), c"str.ing".as_ptr());
+        value.set_integer(c"in.t".p(), 2014);
+        value.set_double(c"doub.le".p(), -20.25);
+        value.set_boolean(c"bo.ol".p(), true);
+        value.set_string_str(c"str.ing".p(), c"str.ing".p());
         rt::scoped!(string, json = string::new());
-        TracedValue::append_as_trace_format(value.arrow(), &raw mut json);
-        let _cmp = cmp_eq_impl_str(
-            c"{\"in.t\":2014,\"doub.le\":-20.25,\"bo.ol\":true,\"str.ing\":\"str.ing\"}".as_ptr(),
-            &raw const json,
-        );
+        value.append_as_trace_format(json.p());
+        let _cmp =
+            cmp_eq_impl_str(c"{\"in.t\":2014,\"doub.le\":-20.25,\"bo.ol\":true,\"str.ing\":\"str.ing\"}".p(), json.p());
         rt::check!(_cmp, v8_fatal, c"\"{\\\"in.t\\\":2014,\\\"doub.le\\\":-20.25,\\\"bo.ol\\\":true,\\\"str.ing\\\":\\\"str.\" \"ing\\\"}\" == json");
     }
 }
 
-pub static TRACED_VALUE_TEST_NO_DOT_PATH_EXPANSION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TRACED_VALUE_TEST_NO_DOT_PATH_EXPANSION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_traced_value_test_no_dot_path_expansion_test_test_info() {
-    *TRACED_VALUE_TEST_NO_DOT_PATH_EXPANSION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoDotPathExpansion".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 27)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(), 27), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(), 27), UniquePtrTracedValueTestNoDotPathExpansionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTracedValueTestNoDotPathExpansionTest>(TestFactoryImpl::<TracedValueTestNoDotPathExpansionTest>::new_traced_value_test_no_dot_path_expansion_test())).0) as *mut TestFactoryBase)
+    *TRACED_VALUE_TEST_NO_DOT_PATH_EXPANSION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"TracedValueTest".p(), rt::zeroed!(allocator<i8>))).0), c"NoDotPathExpansion".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/tracing/traced-value-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 27)).0), get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/tracing/traced-value-unittest.cc".p(), 27), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/tracing/traced-value-unittest.cc".p(), 27), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrTracedValueTestNoDotPathExpansionTest>(TestFactoryImpl::<TracedValueTestNoDotPathExpansionTest>::new_traced_value_test_no_dot_path_expansion_test())).0).release().cast())
     };
 }
 
 impl TracedValueTestNoDotPathExpansionTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
-        *(this as *mut *const rt::Table) = rt::table!(TRACED_VALUE_TEST_NO_DOT_PATH_EXPANSION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(TRACED_VALUE_TEST_NO_DOT_PATH_EXPANSION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
-    }
+    pub unsafe fn destroy(&self) { TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(self); }
 }
 
 #[repr(C)]
@@ -188,15 +195,18 @@ pub static TRACED_VALUE_TEST_NO_DOT_PATH_EXPANSION_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TracedValueTestNoDotPathExpansionTestVtable {
-        destroy: TracedValueTestNoDotPathExpansionTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TracedValueTestNoDotPathExpansionTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: TracedValueTestNoDotPathExpansionTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -206,91 +216,97 @@ pub struct TracedValueTestHierarchyTest {
     pub base: TestWithIsolate,
 }
 
+rt::derives!(TracedValueTestHierarchyTest, base: TestWithIsolate);
+
 impl TracedValueTestHierarchyTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::scoped!(unique_ptr<TracedValue, default_delete<TracedValue>>, value = TracedValue::create());
-        TracedValue::set_integer(value.arrow(), c"i0".as_ptr(), 2014);
-        TracedValue::begin_dictionary_with_name(value.arrow(), c"dict1".as_ptr());
-        TracedValue::set_integer(value.arrow(), c"i1".as_ptr(), 2014);
-        TracedValue::begin_dictionary_with_name(value.arrow(), c"dict2".as_ptr());
-        TracedValue::set_boolean(value.arrow(), c"b2".as_ptr(), false);
-        TracedValue::end_dictionary(value.arrow());
-        TracedValue::set_string_str(value.arrow(), c"s1".as_ptr(), c"foo".as_ptr());
-        TracedValue::end_dictionary(value.arrow());
-        TracedValue::set_double(value.arrow(), c"d0".as_ptr(), 0.0);
-        TracedValue::set_double(value.arrow(), c"d1".as_ptr(), 10.5);
-        TracedValue::set_boolean(value.arrow(), c"b0".as_ptr(), true);
-        TracedValue::begin_array_with_name(value.arrow(), c"a1".as_ptr());
-        TracedValue::append_integer(value.arrow(), 1);
-        TracedValue::append_boolean(value.arrow(), true);
-        TracedValue::begin_dictionary(value.arrow());
-        TracedValue::set_integer(value.arrow(), c"i2".as_ptr(), 3);
-        TracedValue::end_dictionary(value.arrow());
-        TracedValue::end_array(value.arrow());
-        TracedValue::set_string_str(value.arrow(), c"s0".as_ptr(), c"foo".as_ptr());
-        TracedValue::begin_array_with_name(value.arrow(), c"arr1".as_ptr());
-        TracedValue::begin_dictionary(value.arrow());
-        TracedValue::end_dictionary(value.arrow());
-        TracedValue::begin_array(value.arrow());
-        TracedValue::end_array(value.arrow());
-        TracedValue::begin_dictionary(value.arrow());
-        TracedValue::end_dictionary(value.arrow());
-        TracedValue::end_array(value.arrow());
+        value.set_integer(c"i0".p(), 2014);
+        value.begin_dictionary_with_name(c"dict1".p());
+        value.set_integer(c"i1".p(), 2014);
+        value.begin_dictionary_with_name(c"dict2".p());
+        value.set_boolean(c"b2".p(), false);
+        value.end_dictionary();
+        value.set_string_str(c"s1".p(), c"foo".p());
+        value.end_dictionary();
+        value.set_double(c"d0".p(), 0.0);
+        value.set_double(c"d1".p(), 10.5);
+        value.set_boolean(c"b0".p(), true);
+        value.begin_array_with_name(c"a1".p());
+        value.append_integer(1);
+        value.append_boolean(true);
+        value.begin_dictionary();
+        value.set_integer(c"i2".p(), 3);
+        value.end_dictionary();
+        value.end_array();
+        value.set_string_str(c"s0".p(), c"foo".p());
+        value.begin_array_with_name(c"arr1".p());
+        value.begin_dictionary();
+        value.end_dictionary();
+        value.begin_array();
+        value.end_array();
+        value.begin_dictionary();
+        value.end_dictionary();
+        value.end_array();
         rt::scoped!(string, json = string::new());
-        TracedValue::append_as_trace_format(value.arrow(), &raw mut json);
-        let _cmp = cmp_eq_impl_str(c"{\"i0\":2014,\"dict1\":{\"i1\":2014,\"dict2\":{\"b2\":false},\"s1\":\"foo\"},\"d0\":0,\"d1\":10.5,\"b0\":true,\"a1\":[1,true,{\"i2\":3}],\"s0\":\"foo\",\"arr1\":[{},[],{}]}".as_ptr(), &raw const json);
+        value.append_as_trace_format(json.p());
+        let _cmp = cmp_eq_impl_str(c"{\"i0\":2014,\"dict1\":{\"i1\":2014,\"dict2\":{\"b2\":false},\"s1\":\"foo\"},\"d0\":0,\"d1\":10.5,\"b0\":true,\"a1\":[1,true,{\"i2\":3}],\"s0\":\"foo\",\"arr1\":[{},[],{}]}".p(), json.p());
         rt::check!(_cmp, v8_fatal, c"\"{\\\"i0\\\":2014,\\\"dict1\\\":{\\\"i1\\\":2014,\\\"dict2\\\":{\\\"b2\\\":false},\" \"\\\"s1\\\":\\\"foo\\\"},\\\"d0\\\":0,\\\"d1\\\":10.5,\\\"b0\\\":true,\\\"a1\\\":[1,true,{\\\"i2\\\":\" \"3}],\\\"s0\\\":\\\"foo\\\",\\\"arr1\\\":[{},[],{}]}\" == json");
     }
 }
 
-pub static TRACED_VALUE_TEST_HIERARCHY_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TRACED_VALUE_TEST_HIERARCHY_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_traced_value_test_hierarchy_test_test_info() {
-    *TRACED_VALUE_TEST_HIERARCHY_TEST_TEST_INFO.start() = {
+    *TRACED_VALUE_TEST_HIERARCHY_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Hierarchy".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"TracedValueTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Hierarchy".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/tracing/traced-value-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    41,
                 ))
                 .0,
-                41,
-            ))
-            .0,
+            ),
             get_type_id_test_with_isolate_with_isolate_scope_mixin(),
             SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                c"../../test/unittests/tracing/traced-value-unittest.cc".p(),
                 41,
             ),
             SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                c"../../test/unittests/tracing/traced-value-unittest.cc".p(),
                 41,
             ),
-            UniquePtrTracedValueTestHierarchyTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrTracedValueTestHierarchyTest>(
                     TestFactoryImpl::<TracedValueTestHierarchyTest>::new_traced_value_test_hierarchy_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl TracedValueTestHierarchyTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
-        *(this as *mut *const rt::Table) = rt::table!(TRACED_VALUE_TEST_HIERARCHY_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(TRACED_VALUE_TEST_HIERARCHY_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
-    }
+    pub unsafe fn destroy(&self) { TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(self); }
 }
 
 #[repr(C)]
@@ -309,15 +325,18 @@ pub static TRACED_VALUE_TEST_HIERARCHY_TEST_VTABLE: rt::Const<(rt::VTable<Traced
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: TracedValueTestHierarchyTestVtable {
-            destroy: TracedValueTestHierarchyTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TracedValueTestHierarchyTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: TracedValueTestHierarchyTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -327,73 +346,78 @@ pub struct TracedValueTestNestingTest {
     pub base: TestWithIsolate,
 }
 
+rt::derives!(TracedValueTestNestingTest, base: TestWithIsolate);
+
 impl TracedValueTestNestingTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::scoped!(unique_ptr<TracedValue, default_delete<TracedValue>>, value = TracedValue::create());
         rt::scoped!(unique_ptr<TracedValue, default_delete<TracedValue>>, v0 = TracedValue::create());
         rt::scoped!(unique_ptr<TracedValue, default_delete<TracedValue>>, v2 = TracedValue::create());
-        TracedValue::set_string(
-            v0.arrow(),
-            c"s1".as_ptr(),
-            &rt::scoped(string::with_value(c"Hello World!".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        v0.set_string(
+            c"s1".p(),
+            Ptr::to(&mut rt::scoped(string::with_value(c"Hello World!".p(), rt::zeroed!(allocator<i8>))).0),
         );
-        TracedValue::set_value(v2.arrow(), c"v0".as_ptr(), v0.get());
-        TracedValue::set_value(value.arrow(), c"v2".as_ptr(), v2.get());
+        v2.set_value(c"v0".p(), v0.get());
+        value.set_value(c"v2".p(), v2.get());
         rt::scoped!(string, json = string::new());
-        TracedValue::append_as_trace_format(value.arrow(), &raw mut json);
-        let _cmp = cmp_eq_impl_str(c"{\"v2\":{\"v0\":{\"s1\":\"Hello World!\"}}}".as_ptr(), &raw const json);
+        value.append_as_trace_format(json.p());
+        let _cmp = cmp_eq_impl_str(c"{\"v2\":{\"v0\":{\"s1\":\"Hello World!\"}}}".p(), json.p());
         rt::check!(_cmp, v8_fatal, c"\"{\\\"v2\\\":{\\\"v0\\\":{\\\"s1\\\":\\\"Hello World!\\\"}}}\" == json");
     }
 }
 
-pub static TRACED_VALUE_TEST_NESTING_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TRACED_VALUE_TEST_NESTING_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_traced_value_test_nesting_test_test_info() {
-    *TRACED_VALUE_TEST_NESTING_TEST_TEST_INFO.start() = {
+    *TRACED_VALUE_TEST_NESTING_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Nesting".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"TracedValueTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Nesting".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/tracing/traced-value-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    81,
                 ))
                 .0,
-                81,
-            ))
-            .0,
+            ),
             get_type_id_test_with_isolate_with_isolate_scope_mixin(),
             SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                c"../../test/unittests/tracing/traced-value-unittest.cc".p(),
                 81,
             ),
             SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                c"../../test/unittests/tracing/traced-value-unittest.cc".p(),
                 81,
             ),
-            UniquePtrTracedValueTestNestingTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrTracedValueTestNestingTest>(
                     TestFactoryImpl::<TracedValueTestNestingTest>::new_traced_value_test_nesting_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl TracedValueTestNestingTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
-        *(this as *mut *const rt::Table) = rt::table!(TRACED_VALUE_TEST_NESTING_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(TRACED_VALUE_TEST_NESTING_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
-    }
+    pub unsafe fn destroy(&self) { TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(self); }
 }
 
 #[repr(C)]
@@ -412,15 +436,18 @@ pub static TRACED_VALUE_TEST_NESTING_TEST_VTABLE: rt::Const<(rt::VTable<TracedVa
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: TracedValueTestNestingTestVtable {
-            destroy: TracedValueTestNestingTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TracedValueTestNestingTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: TracedValueTestNestingTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -430,136 +457,101 @@ pub struct TracedValueTestLongStringsTest {
     pub base: TestWithIsolate,
 }
 
+rt::derives!(TracedValueTestLongStringsTest, base: TestWithIsolate);
+
 impl TracedValueTestLongStringsTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::scoped!(
             string,
-            long_string =
-                string::with_value(c"supercalifragilisticexpialidocious".as_ptr(), rt::zeroed!(allocator<i8>))
+            long_string = string::with_value(c"supercalifragilisticexpialidocious".p(), rt::zeroed!(allocator<i8>))
         );
         rt::scoped!(
             string,
             long_string2 =
-                string::with_value(c"0123456789012345678901234567890123456789".as_ptr(), rt::zeroed!(allocator<i8>))
+                string::with_value(c"0123456789012345678901234567890123456789".p(), rt::zeroed!(allocator<i8>))
         );
         rt::local!(long_string3, [i8; 4096]);
         for i in 0..rt::len(long_string3) {
-            *(long_string3 as *mut i8).add(i) = (b'a' as usize + i % 26) as i8;
+            *long_string3.cast::<i8>().add(i).m() = (b'a' as usize + i % 26) as i8;
         }
-        (*long_string3)[rt::len(long_string3) - 1] = 0;
+        long_string3.m()[rt::len(long_string3) - 1] = 0;
         rt::scoped!(unique_ptr<TracedValue, default_delete<TracedValue>>, value = TracedValue::create());
-        TracedValue::set_string_str(value.arrow(), c"a".as_ptr(), c"short".as_ptr());
-        TracedValue::set_string(value.arrow(), c"b".as_ptr(), &raw const long_string);
-        TracedValue::begin_array_with_name(value.arrow(), c"c".as_ptr());
-        TracedValue::append_string(value.arrow(), &raw const long_string2);
-        TracedValue::append_string_str(value.arrow(), rt::EMPTY.as_ptr());
-        TracedValue::begin_dictionary(value.arrow());
-        TracedValue::set_string_str(value.arrow(), c"a".as_ptr(), long_string3 as *const i8);
-        TracedValue::end_dictionary(value.arrow());
-        TracedValue::end_array(value.arrow());
+        value.set_string_str(c"a".p(), c"short".p());
+        value.set_string(c"b".p(), long_string.p());
+        value.begin_array_with_name(c"c".p());
+        value.append_string(long_string2.p());
+        value.append_string_str(Ptr::new(rt::EMPTY.as_ptr()));
+        value.begin_dictionary();
+        value.set_string_str(c"a".p(), long_string3.cast());
+        value.end_dictionary();
+        value.end_array();
         rt::scoped!(string, json = string::new());
-        TracedValue::append_as_trace_format(value.arrow(), &raw mut json);
+        value.append_as_trace_format(json.p());
         let _cmp: bool = {
-            rt::temp!(t, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_6, string);
-            add_string(
-                t_6.p(),
-                {
-                    add_string(
-                        t_2.p(),
-                        {
-                            add_string(
-                                t_3.p(),
-                                {
-                                    add_string_string_copy(
-                                        t_4.p(),
-                                        {
-                                            add_string(
-                                                t_5.p(),
-                                                {
-                                                    add_str_copy(
-                                                        t.p(),
-                                                        c"{\"a\":\"short\",\"b\":\"".as_ptr(),
-                                                        &raw const long_string,
-                                                    );
-                                                    t.live()
-                                                },
-                                                c"\",\"c\":[\"".as_ptr(),
-                                            );
-                                            t_5.live()
-                                        },
-                                        &raw const long_string2,
-                                    );
-                                    t_4.live()
-                                },
-                                c"\",\"\",{\"a\":\"".as_ptr(),
-                            );
-                            t_3.live()
-                        },
-                        long_string3 as *const i8,
-                    );
-                    t_2.live()
-                },
-                c"\"}]}".as_ptr(),
-            );
-            cmp_eq_impl_string_2(t_6.live(), &raw const json)
+            rt::object!(string, t = add_str_copy(c"{\"a\":\"short\",\"b\":\"".p(), long_string.p()));
+            rt::object!(string, t_5 = add_string(t, c"\",\"c\":[\"".p()));
+            rt::object!(string, t_4 = add_string_string_copy(t_5, long_string2.p()));
+            rt::object!(string, t_3 = add_string(t_4, c"\",\"\",{\"a\":\"".p()));
+            rt::object!(string, t_2 = add_string(t_3, long_string3.cast()));
+            rt::object!(string, t_6 = add_string(t_2, c"\"}]}".p()));
+            cmp_eq_impl_string_2(t_6, json.p())
         };
         rt::check!(_cmp, v8_fatal, c"\"{\\\"a\\\":\\\"short\\\",\\\"b\\\":\\\"\" + long_string + \"\\\",\\\"c\\\":[\\\"\" + long_string2 + \"\\\",\\\"\\\",{\\\"a\\\":\\\"\" + long_string3 + \"\\\"}]}\" == json");
     }
 }
 
-pub static TRACED_VALUE_TEST_LONG_STRINGS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TRACED_VALUE_TEST_LONG_STRINGS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_traced_value_test_long_strings_test_test_info() {
-    *TRACED_VALUE_TEST_LONG_STRINGS_TEST_TEST_INFO.start() = {
+    *TRACED_VALUE_TEST_LONG_STRINGS_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"LongStrings".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"TracedValueTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"LongStrings".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/tracing/traced-value-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    94,
                 ))
                 .0,
-                94,
-            ))
-            .0,
+            ),
             get_type_id_test_with_isolate_with_isolate_scope_mixin(),
             SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                c"../../test/unittests/tracing/traced-value-unittest.cc".p(),
                 94,
             ),
             SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                c"../../test/unittests/tracing/traced-value-unittest.cc".p(),
                 94,
             ),
-            UniquePtrTracedValueTestLongStringsTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrTracedValueTestLongStringsTest>(
                     TestFactoryImpl::<TracedValueTestLongStringsTest>::new_traced_value_test_long_strings_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl TracedValueTestLongStringsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
-        *(this as *mut *const rt::Table) = rt::table!(TRACED_VALUE_TEST_LONG_STRINGS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(TRACED_VALUE_TEST_LONG_STRINGS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
-    }
+    pub unsafe fn destroy(&self) { TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(self); }
 }
 
 #[repr(C)]
@@ -578,15 +570,18 @@ pub static TRACED_VALUE_TEST_LONG_STRINGS_TEST_VTABLE: rt::Const<(rt::VTable<Tra
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: TracedValueTestLongStringsTestVtable {
-            destroy: TracedValueTestLongStringsTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TracedValueTestLongStringsTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: TracedValueTestLongStringsTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -596,76 +591,82 @@ pub struct TracedValueTestEscapingTest {
     pub base: TestWithIsolate,
 }
 
+rt::derives!(TracedValueTestEscapingTest, base: TestWithIsolate);
+
 impl TracedValueTestEscapingTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let string1: *const i8 = c"abc\"'\\\\x\"y'z\n\t\x17".as_ptr();
+    pub unsafe fn test_body(&self) {
+        let string1 = c"abc\"'\\\\x\"y'z\n\t\x17".p();
         rt::scoped!(string, chars127 = string::new());
         let mut i: i32 = 1;
         while i <= 127 {
-            string::add_assign_i8(&raw mut chars127, i as i8);
+            chars127.add_assign_i8(i as i8);
             i += 1;
         }
         rt::scoped!(unique_ptr<TracedValue, default_delete<TracedValue>>, value = TracedValue::create());
-        TracedValue::set_string_str(value.arrow(), c"a".as_ptr(), string1);
-        TracedValue::set_string(value.arrow(), c"b".as_ptr(), &raw const chars127);
+        value.set_string_str(c"a".p(), string1);
+        value.set_string(c"b".p(), chars127.p());
         rt::scoped!(string, json = string::new());
-        TracedValue::append_as_trace_format(value.arrow(), &raw mut json);
+        value.append_as_trace_format(json.p());
         // Cannot use the expected value literal directly in CHECK_EQ
         // as it fails to process the # character on Windows.
-        let expected: *const i8 = c"{\"a\":\"abc\\\"'\\\\\\\\x\\\"y'z\\n\\t\\u0017\",\"b\":\"\\u0001\\u0002\\u0003\\u0004\\u0005\\u0006\\u0007\\b\\t\\n\\u000B\\f\\r\\u000E\\u000F\\u0010\\u0011\\u0012\\u0013\\u0014\\u0015\\u0016\\u0017\\u0018\\u0019\\u001A\\u001B\\u001C\\u001D\\u001E\\u001F !\\\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\\u007F\"}".as_ptr();
-        let _cmp = cmp_eq_impl_str(expected, &raw const json);
+        let expected = c"{\"a\":\"abc\\\"'\\\\\\\\x\\\"y'z\\n\\t\\u0017\",\"b\":\"\\u0001\\u0002\\u0003\\u0004\\u0005\\u0006\\u0007\\b\\t\\n\\u000B\\f\\r\\u000E\\u000F\\u0010\\u0011\\u0012\\u0013\\u0014\\u0015\\u0016\\u0017\\u0018\\u0019\\u001A\\u001B\\u001C\\u001D\\u001E\\u001F !\\\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\\u007F\"}".p();
+        let _cmp = cmp_eq_impl_str(expected, json.p());
         rt::check!(_cmp, v8_fatal, c"expected == json");
     }
 }
 
-pub static TRACED_VALUE_TEST_ESCAPING_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TRACED_VALUE_TEST_ESCAPING_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_traced_value_test_escaping_test_test_info() {
-    *TRACED_VALUE_TEST_ESCAPING_TEST_TEST_INFO.start() = {
+    *TRACED_VALUE_TEST_ESCAPING_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Escaping".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"TracedValueTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Escaping".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/tracing/traced-value-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    121,
                 ))
                 .0,
-                121,
-            ))
-            .0,
+            ),
             get_type_id_test_with_isolate_with_isolate_scope_mixin(),
             SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                c"../../test/unittests/tracing/traced-value-unittest.cc".p(),
                 121,
             ),
             SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                c"../../test/unittests/tracing/traced-value-unittest.cc".p(),
                 121,
             ),
-            UniquePtrTracedValueTestEscapingTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrTracedValueTestEscapingTest>(
                     TestFactoryImpl::<TracedValueTestEscapingTest>::new_traced_value_test_escaping_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl TracedValueTestEscapingTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
-        *(this as *mut *const rt::Table) = rt::table!(TRACED_VALUE_TEST_ESCAPING_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(TRACED_VALUE_TEST_ESCAPING_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
-    }
+    pub unsafe fn destroy(&self) { TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(self); }
 }
 
 #[repr(C)]
@@ -684,15 +685,18 @@ pub static TRACED_VALUE_TEST_ESCAPING_TEST_VTABLE: rt::Const<(rt::VTable<TracedV
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: TracedValueTestEscapingTestVtable {
-            destroy: TracedValueTestEscapingTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TracedValueTestEscapingTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: TracedValueTestEscapingTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -702,72 +706,78 @@ pub struct TracedValueTestUtf8Test {
     pub base: TestWithIsolate,
 }
 
+rt::derives!(TracedValueTestUtf8Test, base: TestWithIsolate);
+
 impl TracedValueTestUtf8Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        let string1: *const i8 = c"Люблю тебя, Петра творенье".as_ptr();
-        let string2: *const i8 = c"☀☀⛿".as_ptr();
+    pub unsafe fn test_body(&self) {
+        let string1 = c"Люблю тебя, Петра творенье".p();
+        let string2 = c"☀☀⛿".p();
         rt::scoped!(unique_ptr<TracedValue, default_delete<TracedValue>>, value = TracedValue::create());
-        TracedValue::set_string_str(value.arrow(), c"a".as_ptr(), string1);
-        TracedValue::set_string_str(value.arrow(), c"b".as_ptr(), string2);
+        value.set_string_str(c"a".p(), string1);
+        value.set_string_str(c"b".p(), string2);
         // Surrogate pair test. Smile emoji === U+1F601 === \xf0\x9f\x98\x81
-        TracedValue::set_string_str(value.arrow(), c"c".as_ptr(), c"😁".as_ptr());
+        value.set_string_str(c"c".p(), c"😁".p());
         rt::scoped!(string, json = string::new());
-        TracedValue::append_as_trace_format(value.arrow(), &raw mut json);
-        let expected: *const i8 = c"{\"a\":\"Люблю тебя, Петра творенье\",\"b\":\"☀☀⛿\",\"c\":\"😁\"}".as_ptr();
-        let _cmp = cmp_eq_impl_str(expected, &raw const json);
+        value.append_as_trace_format(json.p());
+        let expected = c"{\"a\":\"Люблю тебя, Петра творенье\",\"b\":\"☀☀⛿\",\"c\":\"😁\"}".p();
+        let _cmp = cmp_eq_impl_str(expected, json.p());
         rt::check!(_cmp, v8_fatal, c"expected == json");
     }
 }
 
-pub static TRACED_VALUE_TEST_UTF8_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TRACED_VALUE_TEST_UTF8_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_traced_value_test_utf8_test_test_info() {
-    *TRACED_VALUE_TEST_UTF8_TEST_TEST_INFO.start() = {
+    *TRACED_VALUE_TEST_UTF8_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Utf8".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"TracedValueTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Utf8".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/tracing/traced-value-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    144,
                 ))
                 .0,
-                144,
-            ))
-            .0,
+            ),
             get_type_id_test_with_isolate_with_isolate_scope_mixin(),
             SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                c"../../test/unittests/tracing/traced-value-unittest.cc".p(),
                 144,
             ),
             SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                c"../../test/unittests/tracing/traced-value-unittest.cc".p(),
                 144,
             ),
-            UniquePtrTracedValueTestUtf8Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrTracedValueTestUtf8Test>(TestFactoryImpl::<
                     TracedValueTestUtf8Test,
                 >::new_traced_value_test_utf8_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl TracedValueTestUtf8Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
-        *(this as *mut *const rt::Table) = rt::table!(TRACED_VALUE_TEST_UTF8_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(TRACED_VALUE_TEST_UTF8_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
-    }
+    pub unsafe fn destroy(&self) { TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(self); }
 }
 
 #[repr(C)]
@@ -786,14 +796,17 @@ pub static TRACED_VALUE_TEST_UTF8_TEST_VTABLE: rt::Const<(rt::VTable<TracedValue
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: TracedValueTestUtf8TestVtable {
-            destroy: TracedValueTestUtf8Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TracedValueTestUtf8Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: TracedValueTestUtf8Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));

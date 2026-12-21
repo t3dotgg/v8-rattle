@@ -42,6 +42,7 @@ use crate::third_party::abseil_cpp::absl::container::inlined_vector::InlinedVect
 use crate::third_party::abseil_cpp::absl::container::internal::inlined_vector::{
     IteratorValueAdapter, StorageFormatArgImpl,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 impl InlinedVectorFormatArgImpl {
     /// Creates an inlined vector with elements constructed from the provided
@@ -52,16 +53,16 @@ impl InlinedVectorFormatArgImpl {
     /// `InlinedVector(size_type, const_reference)` constructor.
     #[inline]
     pub unsafe fn construct_with_first(
-        this: *mut Self,
-        first: *const FormatArgImpl,
-        last: *const FormatArgImpl,
+        &self,
+        first: Ptr<FormatArgImpl>,
+        last: Ptr<FormatArgImpl>,
         allocator: allocator<FormatArgImpl>,
     ) {
-        (*this).storage = StorageFormatArgImpl::with_allocator(allocator);
+        self.m().storage = StorageFormatArgImpl::with_allocator(allocator);
         let s = distance(first, last) as usize;
-        if s > Self::max_size(this) {
+        if s > self.max_size() {
             throw_std_length_error(c"InlinedVector::InlinedVector failed length check".as_ptr());
         }
-        StorageFormatArgImpl::initialize(&raw mut (*this).storage, IteratorValueAdapter::new(first), s);
+        self.storage.initialize(IteratorValueAdapter::new(first), s);
     }
 }

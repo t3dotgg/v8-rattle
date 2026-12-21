@@ -3,6 +3,10 @@
 //
 // From third_party/icu/source/i18n/unicode/unumberoptions.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 pub type UNumberFormatRoundingMode = u32;
 pub const UNUM_ROUND_CEILING: UNumberFormatRoundingMode = 0;
 pub const UNUM_ROUND_FLOOR: UNumberFormatRoundingMode = 1;

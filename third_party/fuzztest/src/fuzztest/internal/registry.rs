@@ -15,14 +15,13 @@
 // From third_party/fuzztest/src/fuzztest/internal/registry.cc, third_party/fuzztest/src/fuzztest/internal/registry.h
 
 use std::marker::PhantomData;
-use std::ptr;
 use crate::experimental::fuzztests::modules_fuzztest::{ModuleGraphFuzzTest, ModuleGraphTest};
 use crate::lib::absl::functional::any_invocable::AnyInvocable;
 use crate::lib::absl::functional::function_ref::FunctionRef;
 use crate::lib::absl::functional::internal::any_invocable::{CoreImplFuzzTestFuzzer, Impl_3, InitializeStorage};
-use crate::lib::deque::{__deque_iterator, deque, eq};
+use crate::lib::deque::{deque, eq};
 use crate::lib::memory::{
-    ConstructWithFn, ConstructWithMember, allocator, default_delete, make_unique_with_args_0_copyable_any_fn,
+    ConstructFn, ConstructMember, allocator, default_delete, make_unique_with_args_0_copyable_any_fn,
     make_unique_with_args_0_copyable_any_member, make_unique_with_args_tuple, make_unique_with_args_tuple_2,
     unique_ptr,
 };
@@ -31,12 +30,11 @@ use crate::lib::string_view::string_view;
 use crate::lib::tuple::{
     TupleI32I32U8, TupleI32I32U8Allocator, TupleSimd128ArraySimd128, TupleStringBasicStringFlagsU16,
     TupleStringBasicStringFlagsU8, TupleWasmOpcodeBoolSimd128, TupleWasmOpcodeFuzzBinopOpFuzzBinopOp,
-    TupleWasmOpcodeSimd128Simd128, TupleWasmOpcodeWasmOpcodeSimd128, tuple, tuple_1_3,
+    TupleWasmOpcodeSimd128Simd128, TupleWasmOpcodeWasmOpcodeSimd128, tuple, tuple_1_2,
 };
 use crate::lib::type_traits::CallWithTest;
 use crate::lib::utility::pair;
 use crate::lib::vector::vector;
-use crate::src::heap::memory_pool::Ctor;
 use crate::src::utils::boxed_float::Float32;
 use crate::src::wasm::wasm_opcodes::WasmOpcode;
 use crate::test_::unittests::codegen::safepoint_table_unittest::SafepointTableFuzzTest;
@@ -55,18 +53,18 @@ use crate::test_::unittests::wasm::type_canonicalization_fuzztest::TypeCanonical
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapFnPair;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    RawHashSetI8, RawHashSetIteratorStringFlatHashMapPolicyFn, ne,
-};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{RawHashSetI8, ne_2};
 use crate::third_party::fuzztest::src::fuzztest::googletest_fixture_adapter::GoogleTestFixtureAdapter;
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::Domain;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::Destroy;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::{Assign, Domain};
 use crate::third_party::fuzztest::src::fuzztest::internal::fixture_driver::{FixtureDriverImpl, FixtureDriverImplMember};
 use crate::third_party::fuzztest::src::fuzztest::internal::registration::{
     BasicTestInfo, DefaultRegistrationBase1, NoFixture, Registration, RegistrationDefaultRegistrationBase,
     RegistrationWithDomainsBase, RegistrationWithSeedsBase, RegistrationWithSeedsBaseWasmOpcode,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::{FuzzTest, FuzzTestFuzzer};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -77,24 +75,22 @@ pub struct RegistrationToken {
 impl RegistrationToken {
     #[inline]
     pub unsafe fn assign_string(
-        this: *mut Self,
-        reg: *mut RegistrationDefaultRegistrationBase<
-            NoFixture,
-            Option<unsafe fn(*mut string)>,
-            DefaultRegistrationBase1<string>,
+        &self,
+        reg: Ptr<
+            RegistrationDefaultRegistrationBase<
+                NoFixture,
+                Option<unsafe fn(*mut string)>,
+                DefaultRegistrationBase1<string>,
+            >,
         >,
-    ) -> *mut Self {
-        rt::scoped!(BasicTestInfo, test_info = BasicTestInfo::new_copy(&raw const (*reg).test_info));
+    ) -> Ptr<Self> {
+        rt::scoped!(BasicTestInfo, test_info = BasicTestInfo::new_copy(reg.test_info.p()));
         {
-            rt::temp!(t, BasicTestInfo);
-            rt::temp!(t_2, AnyInvocable<Impl_3>);
-            *t.p() = BasicTestInfo::new_move(&raw mut test_info);
-            register_impl(t.live(), {
-                Self::get_fuzz_test_fuzzer_factory_string(t_2.p(), reg);
-                t_2.live()
-            });
+            rt::scoped!(BasicTestInfo, t = BasicTestInfo::new_move(test_info.p()));
+            rt::object!(AnyInvocable<Impl_3>, t_2 = Self::get_fuzz_test_fuzzer_factory_string(reg));
+            register_impl(t.p(), t_2);
         }
-        this
+        self.p()
     }
 
     #[inline]
@@ -112,34 +108,35 @@ impl RegistrationToken {
         T2_2: Copy,
         T2_3: Copy,
         T2_4: Copy,
+        T2_5: Copy,
+        T2_6: Copy,
     >(
-        this: *mut Self,
-        reg: *mut Registration<Fixture, rt::MemberFn, RegBase>,
-    ) -> *mut Self
+        &self,
+        reg: Ptr<Registration<Fixture, rt::MemberFn, RegBase>>,
+    ) -> Ptr<Self>
     where
         GetFuzzTestFuzzerFactoryClosure<RegBase, Fixture, rt::MemberFn, T>: rt::Destroy,
-        Domain<T>: Ctor<*const Domain<T>, 0, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>,
+        Domain<T>: Assign<U, V, W, X, Y, Z, T2_3, T2_4, T2_5, T2_6>,
         Registration<Fixture, rt::MemberFn, RegBase>: Seeds,
         CoreImplFuzzTestFuzzer: InitializeStorage<
                 RegBase,
                 Fixture,
                 rt::MemberFn,
                 T,
-                *const GetFuzzTestFuzzerFactoryClosure<RegBase, Fixture, rt::MemberFn, T>,
+                Ptr<GetFuzzTestFuzzerFactoryClosure<RegBase, Fixture, rt::MemberFn, T>>,
             >,
     {
         register_set_up_tear_down_test_suite_functions(
-            string::to_basic_string_view(&raw const (*reg).test_info.suite_name),
+            reg.test_info.suite_name.to_basic_string_view(),
             Some(GoogleTestFixtureAdapter::<TestWithContext>::set_up_test_suite),
             Some(GoogleTestFixtureAdapter::<TestWithContext>::tear_down_test_suite),
         );
-        rt::scoped!(BasicTestInfo, test_info = BasicTestInfo::new_copy(&raw const (*reg).test_info));
+        rt::scoped!(BasicTestInfo, test_info = BasicTestInfo::new_copy(reg.test_info.p()));
         {
-            rt::temp!(t, BasicTestInfo);
-            rt::temp!(t_2, AnyInvocable<Impl_3>);
-            *t.p() = BasicTestInfo::new_move(&raw mut test_info);
-            register_impl(t.live(), {
-                Self::get_fuzz_test_fuzzer_factory::<
+            rt::scoped!(BasicTestInfo, t = BasicTestInfo::new_move(test_info.p()));
+            rt::object!(
+                AnyInvocable<Impl_3>,
+                t_2 = Self::get_fuzz_test_fuzzer_factory::<
                     RegBase,
                     Fixture,
                     rt::MemberFn,
@@ -154,11 +151,13 @@ impl RegistrationToken {
                     T2_2,
                     T2_3,
                     T2_4,
-                >(t_2.p(), reg);
-                t_2.live()
-            });
+                    T2_5,
+                    T2_6,
+                >(reg)
+            );
+            register_impl(t.p(), t_2);
         }
-        this
+        self.p()
     }
 
     #[inline]
@@ -176,34 +175,35 @@ impl RegistrationToken {
         T2_2: Copy,
         T2_3: Copy,
         T2_4: Copy,
+        T2_5: Copy,
+        T2_6: Copy,
     >(
-        this: *mut Self,
-        reg: *mut Registration<Fixture, rt::MemberFn, RegBase>,
-    ) -> *mut Self
+        &self,
+        reg: Ptr<Registration<Fixture, rt::MemberFn, RegBase>>,
+    ) -> Ptr<Self>
     where
         GetFuzzTestFuzzerFactoryClosure<RegBase, Fixture, rt::MemberFn, T>: rt::Destroy,
-        Domain<T>: Ctor<*const Domain<T>, 0, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>,
+        Domain<T>: Assign<U, V, W, X, Y, Z, T2_3, T2_4, T2_5, T2_6>,
         Registration<Fixture, rt::MemberFn, RegBase>: Seeds,
         CoreImplFuzzTestFuzzer: InitializeStorage<
                 RegBase,
                 Fixture,
                 rt::MemberFn,
                 T,
-                *const GetFuzzTestFuzzerFactoryClosure<RegBase, Fixture, rt::MemberFn, T>,
+                Ptr<GetFuzzTestFuzzerFactoryClosure<RegBase, Fixture, rt::MemberFn, T>>,
             >,
     {
         register_set_up_tear_down_test_suite_functions(
-            string::to_basic_string_view(&raw const (*reg).test_info.suite_name),
+            reg.test_info.suite_name.to_basic_string_view(),
             Some(GoogleTestFixtureAdapter::<TestWithNativeContext>::set_up_test_suite),
             Some(GoogleTestFixtureAdapter::<TestWithNativeContext>::tear_down_test_suite),
         );
-        rt::scoped!(BasicTestInfo, test_info = BasicTestInfo::new_copy(&raw const (*reg).test_info));
+        rt::scoped!(BasicTestInfo, test_info = BasicTestInfo::new_copy(reg.test_info.p()));
         {
-            rt::temp!(t, BasicTestInfo);
-            rt::temp!(t_2, AnyInvocable<Impl_3>);
-            *t.p() = BasicTestInfo::new_move(&raw mut test_info);
-            register_impl(t.live(), {
-                Self::get_fuzz_test_fuzzer_factory::<
+            rt::scoped!(BasicTestInfo, t = BasicTestInfo::new_move(test_info.p()));
+            rt::object!(
+                AnyInvocable<Impl_3>,
+                t_2 = Self::get_fuzz_test_fuzzer_factory::<
                     RegBase,
                     Fixture,
                     rt::MemberFn,
@@ -218,42 +218,45 @@ impl RegistrationToken {
                     T2_2,
                     T2_3,
                     T2_4,
-                >(t_2.p(), reg);
-                t_2.live()
-            });
+                    T2_5,
+                    T2_6,
+                >(reg)
+            );
+            register_impl(t.p(), t_2);
         }
-        this
+        self.p()
     }
 
     #[inline]
     pub unsafe fn assign_registration_with_domains_base<T: Copy, U: Copy, V: Copy>(
-        this: *mut Self,
-        reg: *mut Registration<NoFixture, Option<unsafe fn(T, U)>, RegistrationWithDomainsBase<V>>,
-    ) -> *mut Self
+        &self,
+        reg: Ptr<Registration<NoFixture, Option<unsafe fn(T, U)>, RegistrationWithDomainsBase<V>>>,
+    ) -> Ptr<Self>
     where
         GetFuzzTestFuzzerFactoryClosure<RegistrationWithDomainsBase<V>, NoFixture, Option<unsafe fn(T, U)>, V>:
             rt::Destroy,
-        Domain<V>: Ctor<*const Domain<V>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        Domain<V>: Assign<(), (), (), (), (), (), (), (), (), ()>,
         CoreImplFuzzTestFuzzer: InitializeStorage<
                 RegistrationWithDomainsBase<V>,
                 NoFixture,
                 Option<unsafe fn(T, U)>,
                 V,
-                *const GetFuzzTestFuzzerFactoryClosure<
-                    RegistrationWithDomainsBase<V>,
-                    NoFixture,
-                    Option<unsafe fn(T, U)>,
-                    V,
+                Ptr<
+                    GetFuzzTestFuzzerFactoryClosure<
+                        RegistrationWithDomainsBase<V>,
+                        NoFixture,
+                        Option<unsafe fn(T, U)>,
+                        V,
+                    >,
                 >,
             >,
     {
-        rt::scoped!(BasicTestInfo, test_info = BasicTestInfo::new_copy(&raw const (*reg).test_info));
+        rt::scoped!(BasicTestInfo, test_info = BasicTestInfo::new_copy(reg.test_info.p()));
         {
-            rt::temp!(t, BasicTestInfo);
-            rt::temp!(t_2, AnyInvocable<Impl_3>);
-            *t.p() = BasicTestInfo::new_move(&raw mut test_info);
-            register_impl(t.live(), {
-                Self::get_fuzz_test_fuzzer_factory::<
+            rt::scoped!(BasicTestInfo, t = BasicTestInfo::new_move(test_info.p()));
+            rt::object!(
+                AnyInvocable<Impl_3>,
+                t_2 = Self::get_fuzz_test_fuzzer_factory::<
                     RegistrationWithDomainsBase<V>,
                     NoFixture,
                     Option<unsafe fn(T, U)>,
@@ -268,11 +271,13 @@ impl RegistrationToken {
                     (),
                     (),
                     (),
-                >(t_2.p(), reg);
-                t_2.live()
-            });
+                    (),
+                    (),
+                >(reg)
+            );
+            register_impl(t.p(), t_2);
         }
-        this
+        self.p()
     }
 
     #[inline]
@@ -291,31 +296,32 @@ impl RegistrationToken {
         T2_2: Copy,
         T2_3: Copy,
         T2_4: Copy,
+        T2_5: Copy,
+        T2_6: Copy,
     >(
-        ret: *mut AnyInvocable<Impl_3>,
-        reg: *mut Registration<Fixture, TargetFunction, RegBase>,
+        ret: Ptr<AnyInvocable<Impl_3>>,
+        reg: Ptr<Registration<Fixture, TargetFunction, RegBase>>,
     ) where
         GetFuzzTestFuzzerFactoryClosure<RegBase, Fixture, TargetFunction, T>: rt::Destroy,
-        Domain<T>: Ctor<*const Domain<T>, 0, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>,
+        Domain<T>: Assign<U, V, W, X, Y, Z, T2_3, T2_4, T2_5, T2_6>,
         Registration<Fixture, TargetFunction, RegBase>: Seeds,
         CoreImplFuzzTestFuzzer: InitializeStorage<
                 RegBase,
                 Fixture,
                 TargetFunction,
                 T,
-                *const GetFuzzTestFuzzerFactoryClosure<RegBase, Fixture, TargetFunction, T>,
+                Ptr<GetFuzzTestFuzzerFactoryClosure<RegBase, Fixture, TargetFunction, T>>,
             >,
     {
-        *ret = {
+        *ret.m() = {
             rt::temp!(t, GetFuzzTestFuzzerFactoryClosure<RegBase, Fixture, TargetFunction, T>);
             let v = t.p();
-            (*v).target_function = (*reg).target_function;
-            <Domain<T> as Ctor<*const Domain<T>, 0, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>>::ctor(
-                &raw mut (*v).domain,
-                RegistrationWithDomainsBase::get_domains(reg as *const RegistrationWithDomainsBase<T>),
+            v.m().target_function = reg.target_function;
+            v.domain.construct_copy::<U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4, T2_5, T2_6>(
+                reg.cast::<RegistrationWithDomainsBase<T>>().get_domains(),
             );
-            <Registration<Fixture, TargetFunction, RegBase> as Seeds>::seeds(&raw mut (*v).seeds, reg);
-            (*v).seed_provider = Registration::seed_provider(reg);
+            <Registration<Fixture, TargetFunction, RegBase> as Seeds>::seeds(&reg, v.seeds.p());
+            v.m().seed_provider = reg.seed_provider();
             AnyInvocable::<Impl_3>::new::<GetFuzzTestFuzzerFactoryClosure<RegBase, Fixture, TargetFunction, T>>(
                 t.live(),
             )
@@ -324,25 +330,24 @@ impl RegistrationToken {
 
     #[inline]
     pub unsafe fn assign_i32_registration_with_domains_base(
-        this: *mut Self,
-        reg: *mut Registration<SimplifiedLoweringFuzzTest, rt::MemberFn, RegistrationWithDomainsBase<tuple_1_3>>,
-    ) -> *mut Self {
+        &self,
+        reg: Ptr<Registration<SimplifiedLoweringFuzzTest, rt::MemberFn, RegistrationWithDomainsBase<tuple_1_2>>>,
+    ) -> Ptr<Self> {
         register_set_up_tear_down_test_suite_functions(
-            string::to_basic_string_view(&raw const (*reg).test_info.suite_name),
+            reg.test_info.suite_name.to_basic_string_view(),
             Some(GoogleTestFixtureAdapter::<SimplifiedLoweringTest>::set_up_test_suite),
             Some(GoogleTestFixtureAdapter::<SimplifiedLoweringTest>::tear_down_test_suite),
         );
-        rt::scoped!(BasicTestInfo, test_info = BasicTestInfo::new_copy(&raw const (*reg).test_info));
+        rt::scoped!(BasicTestInfo, test_info = BasicTestInfo::new_copy(reg.test_info.p()));
         {
-            rt::temp!(t, BasicTestInfo);
-            rt::temp!(t_2, AnyInvocable<Impl_3>);
-            *t.p() = BasicTestInfo::new_move(&raw mut test_info);
-            register_impl(t.live(), {
-                Self::get_fuzz_test_fuzzer_factory::<
-                    RegistrationWithDomainsBase<tuple_1_3>,
+            rt::scoped!(BasicTestInfo, t = BasicTestInfo::new_move(test_info.p()));
+            rt::object!(
+                AnyInvocable<Impl_3>,
+                t_2 = Self::get_fuzz_test_fuzzer_factory::<
+                    RegistrationWithDomainsBase<tuple_1_2>,
                     SimplifiedLoweringFuzzTest,
                     rt::MemberFn,
-                    tuple_1_3,
+                    tuple_1_2,
                     (),
                     (),
                     (),
@@ -353,30 +358,31 @@ impl RegistrationToken {
                     (),
                     (),
                     (),
-                >(t_2.p(), reg);
-                t_2.live()
-            });
+                    (),
+                    (),
+                >(reg)
+            );
+            register_impl(t.p(), t_2);
         }
-        this
+        self.p()
     }
 
     #[inline]
     pub unsafe fn assign_i32_set(
-        this: *mut Self,
-        reg: *mut Registration<SafepointTableFuzzTest, rt::MemberFn, RegistrationWithDomainsBase<TupleI32Set>>,
-    ) -> *mut Self {
+        &self,
+        reg: Ptr<Registration<SafepointTableFuzzTest, rt::MemberFn, RegistrationWithDomainsBase<TupleI32Set>>>,
+    ) -> Ptr<Self> {
         register_set_up_tear_down_test_suite_functions(
-            string::to_basic_string_view(&raw const (*reg).test_info.suite_name),
+            reg.test_info.suite_name.to_basic_string_view(),
             Some(GoogleTestFixtureAdapter::<TestWithZone>::set_up_test_suite),
             Some(GoogleTestFixtureAdapter::<TestWithZone>::tear_down_test_suite),
         );
-        rt::scoped!(BasicTestInfo, test_info = BasicTestInfo::new_copy(&raw const (*reg).test_info));
+        rt::scoped!(BasicTestInfo, test_info = BasicTestInfo::new_copy(reg.test_info.p()));
         {
-            rt::temp!(t, BasicTestInfo);
-            rt::temp!(t_2, AnyInvocable<Impl_3>);
-            *t.p() = BasicTestInfo::new_move(&raw mut test_info);
-            register_impl(t.live(), {
-                Self::get_fuzz_test_fuzzer_factory::<
+            rt::scoped!(BasicTestInfo, t = BasicTestInfo::new_move(test_info.p()));
+            rt::object!(
+                AnyInvocable<Impl_3>,
+                t_2 = Self::get_fuzz_test_fuzzer_factory::<
                     RegistrationWithDomainsBase<TupleI32Set>,
                     SafepointTableFuzzTest,
                     rt::MemberFn,
@@ -391,30 +397,31 @@ impl RegistrationToken {
                     (),
                     (),
                     (),
-                >(t_2.p(), reg);
-                t_2.live()
-            });
+                    (),
+                    (),
+                >(reg)
+            );
+            register_impl(t.p(), t_2);
         }
-        this
+        self.p()
     }
 
     #[inline]
     pub unsafe fn assign_module(
-        this: *mut Self,
-        reg: *mut Registration<TypeCanonicalizerTest, rt::MemberFn, RegistrationWithDomainsBase<TupleModule>>,
-    ) -> *mut Self {
+        &self,
+        reg: Ptr<Registration<TypeCanonicalizerTest, rt::MemberFn, RegistrationWithDomainsBase<TupleModule>>>,
+    ) -> Ptr<Self> {
         register_set_up_tear_down_test_suite_functions(
-            string::to_basic_string_view(&raw const (*reg).test_info.suite_name),
+            reg.test_info.suite_name.to_basic_string_view(),
             Some(GoogleTestFixtureAdapter::<TestWithPlatform>::set_up_test_suite),
             Some(GoogleTestFixtureAdapter::<TestWithPlatform>::tear_down_test_suite),
         );
-        rt::scoped!(BasicTestInfo, test_info = BasicTestInfo::new_copy(&raw const (*reg).test_info));
+        rt::scoped!(BasicTestInfo, test_info = BasicTestInfo::new_copy(reg.test_info.p()));
         {
-            rt::temp!(t, BasicTestInfo);
-            rt::temp!(t_2, AnyInvocable<Impl_3>);
-            *t.p() = BasicTestInfo::new_move(&raw mut test_info);
-            register_impl(t.live(), {
-                Self::get_fuzz_test_fuzzer_factory::<
+            rt::scoped!(BasicTestInfo, t = BasicTestInfo::new_move(test_info.p()));
+            rt::object!(
+                AnyInvocable<Impl_3>,
+                t_2 = Self::get_fuzz_test_fuzzer_factory::<
                     RegistrationWithDomainsBase<TupleModule>,
                     TypeCanonicalizerTest,
                     rt::MemberFn,
@@ -429,30 +436,31 @@ impl RegistrationToken {
                     (),
                     (),
                     (),
-                >(t_2.p(), reg);
-                t_2.live()
-            });
+                    (),
+                    (),
+                >(reg)
+            );
+            register_impl(t.p(), t_2);
         }
-        this
+        self.p()
     }
 
     #[inline]
     pub unsafe fn assign_module_graph_spec(
-        this: *mut Self,
-        reg: *mut Registration<ModuleGraphFuzzTest, rt::MemberFn, RegistrationWithDomainsBase<TupleModuleGraphSpec>>,
-    ) -> *mut Self {
+        &self,
+        reg: Ptr<Registration<ModuleGraphFuzzTest, rt::MemberFn, RegistrationWithDomainsBase<TupleModuleGraphSpec>>>,
+    ) -> Ptr<Self> {
         register_set_up_tear_down_test_suite_functions(
-            string::to_basic_string_view(&raw const (*reg).test_info.suite_name),
+            reg.test_info.suite_name.to_basic_string_view(),
             Some(GoogleTestFixtureAdapter::<ModuleGraphTest>::set_up_test_suite),
             Some(GoogleTestFixtureAdapter::<ModuleGraphTest>::tear_down_test_suite),
         );
-        rt::scoped!(BasicTestInfo, test_info = BasicTestInfo::new_copy(&raw const (*reg).test_info));
+        rt::scoped!(BasicTestInfo, test_info = BasicTestInfo::new_copy(reg.test_info.p()));
         {
-            rt::temp!(t, BasicTestInfo);
-            rt::temp!(t_2, AnyInvocable<Impl_3>);
-            *t.p() = BasicTestInfo::new_move(&raw mut test_info);
-            register_impl(t.live(), {
-                Self::get_fuzz_test_fuzzer_factory::<
+            rt::scoped!(BasicTestInfo, t = BasicTestInfo::new_move(test_info.p()));
+            rt::object!(
+                AnyInvocable<Impl_3>,
+                t_2 = Self::get_fuzz_test_fuzzer_factory::<
                     RegistrationWithDomainsBase<TupleModuleGraphSpec>,
                     ModuleGraphFuzzTest,
                     rt::MemberFn,
@@ -467,40 +475,33 @@ impl RegistrationToken {
                     (),
                     (),
                     (),
-                >(t_2.p(), reg);
-                t_2.live()
-            });
+                    (),
+                    (),
+                >(reg)
+            );
+            register_impl(t.p(), t_2);
         }
-        this
+        self.p()
     }
 
     #[inline]
     pub unsafe fn get_fuzz_test_fuzzer_factory_string(
-        ret: *mut AnyInvocable<Impl_3>,
-        reg: *mut RegistrationDefaultRegistrationBase<
-            NoFixture,
-            Option<unsafe fn(*mut string)>,
-            DefaultRegistrationBase1<string>,
+        ret: Ptr<AnyInvocable<Impl_3>>,
+        reg: Ptr<
+            RegistrationDefaultRegistrationBase<
+                NoFixture,
+                Option<unsafe fn(*mut string)>,
+                DefaultRegistrationBase1<string>,
+            >,
         >,
     ) {
-        *ret = {
+        *ret.m() = {
             rt::temp!(t, GetFuzzTestFuzzerFactoryClosureI8AllocatorDefaultRegistrationBase);
             let v = t.p();
-            (*v).target_function = (*reg).target_function;
-            DefaultRegistrationBase1::<string>::get_domains(
-                &raw mut (*v).domain,
-                DefaultRegistrationBase1::<string> { _empty: 0, _of: PhantomData },
-            );
-            RegistrationDefaultRegistrationBase::<
-                NoFixture,
-                Option<unsafe fn(*mut string)>,
-                DefaultRegistrationBase1<string>,
-            >::seeds(&raw mut (*v).seeds, reg);
-            (*v).seed_provider = RegistrationDefaultRegistrationBase::<
-                NoFixture,
-                Option<unsafe fn(*mut string)>,
-                DefaultRegistrationBase1<string>,
-            >::seed_provider(reg);
+            v.m().target_function = reg.target_function;
+            DefaultRegistrationBase1::<string> { _empty: 0, _of: PhantomData }.get_domains(v.domain.p());
+            reg.seeds(v.seeds.p());
+            v.m().seed_provider = reg.seed_provider();
             AnyInvocable::<Impl_3>::new::<GetFuzzTestFuzzerFactoryClosureI8AllocatorDefaultRegistrationBase>(t.live())
         };
     }
@@ -512,7 +513,7 @@ pub struct GetFuzzTestFuzzerFactoryClosure<RegBase, Fixture, TargetFunction, T> 
     pub target_function: TargetFunction,
     pub domain: Domain<T>,
     pub seeds: vector<CopyableAny, allocator<CopyableAny>>,
-    pub seed_provider: *mut rt::c_void,
+    pub seed_provider: Ptr<rt::c_void>,
     pub _of: PhantomData<(RegBase, Fixture, T)>,
 }
 
@@ -531,52 +532,53 @@ impl<RegBase: Copy, Fixture: Copy, TargetFunction: Copy, T: Copy>
         T2_2: Copy,
         T2_3: Copy,
         T2_4: Copy,
+        T2_5: Copy,
+        T2_6: Copy,
     >(
-        this: *mut Self,
-        other: *mut Self,
+        &self,
+        other: Ptr<Self>,
     ) where
-        Domain<T>: Ctor<*const Domain<T>, 0, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>,
+        Domain<T>: Assign<U, V, W, X, Y, Z, T2_3, T2_4, T2_5, T2_6>,
     {
-        (*this).target_function = (*other).target_function;
-        <Domain<T> as Ctor<*const Domain<T>, 0, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>>::ctor(
-            &raw mut (*this).domain,
-            &raw const (*other).domain,
-        );
-        (*this).seeds = vector::new_move(&raw mut (*other).seeds);
-        (*this).seed_provider = (*other).seed_provider;
+        self.m().target_function = other.target_function;
+        self.domain.construct_copy::<U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4, T2_5, T2_6>(other.domain.p());
+        self.m().seeds = vector::new_move(other.seeds.p());
+        self.m().seed_provider = other.seed_provider;
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::destroy_2(&raw mut (*this).seeds);
-        Domain::destroy(&raw mut (*this).domain);
+    pub unsafe fn destroy(&self)
+    where
+        Domain<T>: Destroy,
+    {
+        self.seeds.destroy_2();
+        <Domain<T> as Destroy>::destroy(&self.domain);
     }
 }
 
 impl<RegBase: Copy, T: Copy, U: Copy> GetFuzzTestFuzzerFactoryClosure<RegBase, NoFixture, Option<T>, U> {
     #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        test: *const FuzzTest,
-    ) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>>
+    pub unsafe fn call(&self, test: Ptr<FuzzTest>) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>>
     where
-        Domain<U>: rt::Destroy + Ctor<*const Domain<U>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        Domain<U>: rt::Destroy + Assign<(), (), (), (), (), (), (), (), (), ()>,
         unique_ptr<FixtureDriverImpl<Option<T>, U>, default_delete<FixtureDriverImpl<Option<T>, U>>>: rt::Destroy,
-        FixtureDriverImpl<Option<T>, U>: ConstructWithFn<T, U>,
+        FixtureDriverImpl<Option<T>, U>: ConstructFn<T, U>,
     {
-        unique_ptr::<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>>::from_unique_ptr(
+        unique_ptr::<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>>::from_unique_ptr(Ptr::to(
             &mut rt::scoped(make_unique_with_args_tuple_2(
                 test,
-                &mut rt::scoped(make_unique_with_args_0_copyable_any_fn::<T, U>(
-                    (*this).target_function,
-                    &raw const (*this).domain,
-                    &raw const (*this).seeds,
-                    &raw const (*this).seed_provider,
-                ))
-                .0,
+                Ptr::to(
+                    &mut rt::scoped(make_unique_with_args_0_copyable_any_fn::<T, _>(
+                        self.target_function,
+                        self.domain.p(),
+                        self.seeds.p(),
+                        self.seed_provider.p(),
+                    ))
+                    .0,
+                ),
             ))
             .0,
-        )
+        ))
     }
 }
 
@@ -593,184 +595,64 @@ impl<RegBase: Copy, Fixture: Copy, T: Copy> GetFuzzTestFuzzerFactoryClosure<RegB
         T2_2: Copy,
         T2_3: Copy,
         T2_4: Copy,
+        T2_5: Copy,
+        T2_6: Copy,
     >(
-        this: *const Self,
-        test: *const FuzzTest,
+        &self,
+        test: Ptr<FuzzTest>,
     ) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>>
     where
-        Domain<T>: rt::Destroy + Ctor<*const Domain<T>, 0, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>,
+        Domain<T>: rt::Destroy + Assign<U, V, W, X, Y, Z, T2_3, T2_4, T2_5, T2_6>,
         unique_ptr<FixtureDriverImplMember<Fixture, T>, default_delete<FixtureDriverImplMember<Fixture, T>>>:
             rt::Destroy,
-        FixtureDriverImplMember<Fixture, T>: ConstructWithMember<T>,
+        FixtureDriverImplMember<Fixture, T>: ConstructMember<T>,
     {
-        unique_ptr::<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>>::from_unique_ptr(
+        unique_ptr::<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>>::from_unique_ptr(Ptr::to(
             &mut rt::scoped(make_unique_with_args_tuple(
                 test,
-                &mut rt::scoped(make_unique_with_args_0_copyable_any_member::<
-                    T,
-                    Fixture,
-                    U,
-                    V,
-                    W,
-                    X,
-                    Y,
-                    Z,
-                    T2,
-                    T2_2,
-                    T2_3,
-                    T2_4,
-                >(
-                    &raw const (*this).target_function,
-                    &raw const (*this).domain,
-                    &raw const (*this).seeds,
-                    &raw const (*this).seed_provider,
-                ))
-                .0,
+                Ptr::to(
+                    &mut rt::scoped(make_unique_with_args_0_copyable_any_member::<
+                        _,
+                        Fixture,
+                        U,
+                        V,
+                        W,
+                        X,
+                        Y,
+                        Z,
+                        T2,
+                        T2_2,
+                        T2_3,
+                        T2_4,
+                        T2_5,
+                        T2_6,
+                    >(
+                        self.target_function.p(),
+                        self.domain.p(),
+                        self.seeds.p(),
+                        self.seed_provider.p(),
+                    ))
+                    .0,
+                ),
             ))
             .0,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn destroy_2(this: *mut Self) {
-        vector::destroy_2(&raw mut (*this).seeds);
-        Domain::destroy_2(&raw mut (*this).domain);
+        ))
     }
 }
 
-impl rt::Destroy for GetFuzzTestFuzzerFactoryClosureI32 {
+impl<RegBase: Copy, Fixture: Copy, TargetFunction: Copy, T: Copy> rt::Destroy
+    for GetFuzzTestFuzzerFactoryClosure<RegBase, Fixture, TargetFunction, T>
+where
+    Domain<T>: Destroy,
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut GetFuzzTestFuzzerFactoryClosureI32) {
-        GetFuzzTestFuzzerFactoryClosureI32::destroy_2(this)
-    }
-}
-
-impl rt::Destroy for GetFuzzTestFuzzerFactoryClosureU8 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut GetFuzzTestFuzzerFactoryClosureU8) { GetFuzzTestFuzzerFactoryClosureU8::destroy(this) }
-}
-
-impl rt::Destroy for GetFuzzTestFuzzerFactoryClosureWasmOpcode {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut GetFuzzTestFuzzerFactoryClosureWasmOpcode) {
-        GetFuzzTestFuzzerFactoryClosureWasmOpcode::destroy_2(this)
-    }
-}
-
-impl rt::Destroy for GetFuzzTestFuzzerFactoryClosureModule {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut GetFuzzTestFuzzerFactoryClosureModule) {
-        GetFuzzTestFuzzerFactoryClosureModule::destroy(this)
-    }
-}
-
-impl rt::Destroy for GetFuzzTestFuzzerFactoryClosureI32_2 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut GetFuzzTestFuzzerFactoryClosureI32_2) {
-        GetFuzzTestFuzzerFactoryClosureI32_2::destroy_2(this)
-    }
-}
-
-impl rt::Destroy for GetFuzzTestFuzzerFactoryClosureI8RegExpOneByteTest {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut GetFuzzTestFuzzerFactoryClosureI8RegExpOneByteTest) {
-        GetFuzzTestFuzzerFactoryClosureI8RegExpOneByteTest::destroy(this)
-    }
-}
-
-impl rt::Destroy for GetFuzzTestFuzzerFactoryClosureFloat32 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut GetFuzzTestFuzzerFactoryClosureFloat32) {
-        GetFuzzTestFuzzerFactoryClosureFloat32::destroy_2(this)
-    }
-}
-
-impl rt::Destroy for GetFuzzTestFuzzerFactoryClosureWasmOpcode_2 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut GetFuzzTestFuzzerFactoryClosureWasmOpcode_2) {
-        GetFuzzTestFuzzerFactoryClosureWasmOpcode_2::destroy_2(this)
-    }
-}
-
-impl rt::Destroy for GetFuzzTestFuzzerFactoryClosureI8RegExpTwoByteTest {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut GetFuzzTestFuzzerFactoryClosureI8RegExpTwoByteTest) {
-        GetFuzzTestFuzzerFactoryClosureI8RegExpTwoByteTest::destroy(this)
-    }
-}
-
-impl rt::Destroy for GetFuzzTestFuzzerFactoryClosureI8CharTraits {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut GetFuzzTestFuzzerFactoryClosureI8CharTraits) {
-        GetFuzzTestFuzzerFactoryClosureI8CharTraits::destroy(this)
-    }
-}
-
-impl rt::Destroy for GetFuzzTestFuzzerFactoryClosureBool {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut GetFuzzTestFuzzerFactoryClosureBool) {
-        GetFuzzTestFuzzerFactoryClosureBool::destroy_2(this)
-    }
-}
-
-impl rt::Destroy for GetFuzzTestFuzzerFactoryClosureI32Less {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut GetFuzzTestFuzzerFactoryClosureI32Less) {
-        GetFuzzTestFuzzerFactoryClosureI32Less::destroy(this)
-    }
-}
-
-impl rt::Destroy for GetFuzzTestFuzzerFactoryClosureFuzzBinopOp {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut GetFuzzTestFuzzerFactoryClosureFuzzBinopOp) {
-        GetFuzzTestFuzzerFactoryClosureFuzzBinopOp::destroy(this)
-    }
-}
-
-impl rt::Destroy for GetFuzzTestFuzzerFactoryClosureSimd128 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut GetFuzzTestFuzzerFactoryClosureSimd128) {
-        GetFuzzTestFuzzerFactoryClosureSimd128::destroy_2(this)
-    }
-}
-
-impl rt::Destroy for GetFuzzTestFuzzerFactoryClosureModuleGraphSpec {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut GetFuzzTestFuzzerFactoryClosureModuleGraphSpec) {
-        GetFuzzTestFuzzerFactoryClosureModuleGraphSpec::destroy(this)
-    }
-}
-
-impl rt::Destroy for GetFuzzTestFuzzerFactoryClosureI32Allocator {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut GetFuzzTestFuzzerFactoryClosureI32Allocator) {
-        GetFuzzTestFuzzerFactoryClosureI32Allocator::destroy(this)
-    }
-}
-
-impl rt::Destroy for GetFuzzTestFuzzerFactoryClosureU8Vector {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut GetFuzzTestFuzzerFactoryClosureU8Vector) {
-        GetFuzzTestFuzzerFactoryClosureU8Vector::destroy(this)
-    }
-}
-
-impl rt::Destroy for GetFuzzTestFuzzerFactoryClosureI8AllocatorDefaultRegistrationBase {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut GetFuzzTestFuzzerFactoryClosureI8AllocatorDefaultRegistrationBase) {
-        GetFuzzTestFuzzerFactoryClosureI8AllocatorDefaultRegistrationBase::destroy(this)
-    }
-}
-
-impl rt::Destroy for GetFuzzTestFuzzerFactoryClosureI8AllocatorRegistrationWithDomainsBase {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut GetFuzzTestFuzzerFactoryClosureI8AllocatorRegistrationWithDomainsBase) {
-        GetFuzzTestFuzzerFactoryClosureI8AllocatorRegistrationWithDomainsBase::destroy(this)
+    unsafe fn destroy(this: *mut GetFuzzTestFuzzerFactoryClosure<RegBase, Fixture, TargetFunction, T>) {
+        GetFuzzTestFuzzerFactoryClosure::<RegBase, Fixture, TargetFunction, T>::destroy(&*this)
     }
 }
 
 pub trait Seeds: Sized {
-    unsafe fn seeds(ret: *mut vector<CopyableAny, allocator<CopyableAny>>, this: *const Self);
+    unsafe fn seeds(&self, ret: Ptr<vector<CopyableAny, allocator<CopyableAny>>>);
 }
 
 pub type GetFuzzTestFuzzerFactoryClosureI8CharTraits = GetFuzzTestFuzzerFactoryClosure<
@@ -858,10 +740,10 @@ pub type GetFuzzTestFuzzerFactoryClosureModuleGraphSpec = GetFuzzTestFuzzerFacto
 >;
 
 pub type GetFuzzTestFuzzerFactoryClosureI32 = GetFuzzTestFuzzerFactoryClosure<
-    RegistrationWithDomainsBase<tuple_1_3>,
+    RegistrationWithDomainsBase<tuple_1_2>,
     SimplifiedLoweringFuzzTest,
     rt::MemberFn,
-    tuple_1_3,
+    tuple_1_2,
 >;
 
 pub type GetFuzzTestFuzzerFactoryClosureI8RegExpOneByteTest = GetFuzzTestFuzzerFactoryClosure<
@@ -906,33 +788,16 @@ pub type GetFuzzTestFuzzerFactoryClosureI8RegExpTwoByteTest = GetFuzzTestFuzzerF
     TupleStringBasicStringFlagsU16,
 >;
 
-impl<RegBase: Copy, T: Copy, U: Copy>
-    CallWithTest<
-        *const GetFuzzTestFuzzerFactoryClosure<RegBase, NoFixture, Option<T>, U>,
-        *const FuzzTest,
-        unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>>,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-    > for GetFuzzTestFuzzerFactoryClosure<RegBase, NoFixture, Option<T>, U>
+impl<RegBase: Copy, T: Copy, U: Copy> CallWithTest<(), (), (), (), (), (), (), (), (), (), (), ()>
+    for GetFuzzTestFuzzerFactoryClosure<RegBase, NoFixture, Option<T>, U>
 where
-    Domain<U>: rt::Destroy + Ctor<*const Domain<U>, 0, (), (), (), (), (), (), (), (), (), ()>,
+    Domain<U>: rt::Destroy + Assign<(), (), (), (), (), (), (), (), (), ()>,
     unique_ptr<FixtureDriverImpl<Option<T>, U>, default_delete<FixtureDriverImpl<Option<T>, U>>>: rt::Destroy,
-    FixtureDriverImpl<Option<T>, U>: ConstructWithFn<T, U>,
+    FixtureDriverImpl<Option<T>, U>: ConstructFn<T, U>,
 {
     #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        test: *const FuzzTest,
-    ) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
-        GetFuzzTestFuzzerFactoryClosure::<RegBase, NoFixture, Option<T>, U>::call(this, test)
+    unsafe fn call(&self, test: Ptr<FuzzTest>) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
+        GetFuzzTestFuzzerFactoryClosure::<RegBase, NoFixture, Option<T>, U>::call(self, test)
     }
 }
 
@@ -950,32 +815,17 @@ impl<
     T2_2: Copy,
     T2_3: Copy,
     T2_4: Copy,
->
-    CallWithTest<
-        *const GetFuzzTestFuzzerFactoryClosure<RegBase, Fixture, rt::MemberFn, T>,
-        *const FuzzTest,
-        unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>>,
-        U,
-        V,
-        W,
-        X,
-        Y,
-        Z,
-        T2,
-        T2_2,
-        T2_3,
-        T2_4,
-    > for GetFuzzTestFuzzerFactoryClosure<RegBase, Fixture, rt::MemberFn, T>
+    T2_5: Copy,
+    T2_6: Copy,
+> CallWithTest<U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4, T2_5, T2_6>
+    for GetFuzzTestFuzzerFactoryClosure<RegBase, Fixture, rt::MemberFn, T>
 where
-    Domain<T>: rt::Destroy + Ctor<*const Domain<T>, 0, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>,
+    Domain<T>: rt::Destroy + Assign<U, V, W, X, Y, Z, T2_3, T2_4, T2_5, T2_6>,
     unique_ptr<FixtureDriverImplMember<Fixture, T>, default_delete<FixtureDriverImplMember<Fixture, T>>>: rt::Destroy,
-    FixtureDriverImplMember<Fixture, T>: ConstructWithMember<T>,
+    FixtureDriverImplMember<Fixture, T>: ConstructMember<T>,
 {
     #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        test: *const FuzzTest,
-    ) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
+    unsafe fn call(&self, test: Ptr<FuzzTest>) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
         GetFuzzTestFuzzerFactoryClosure::<RegBase, Fixture, rt::MemberFn, T>::call::<
             U,
             V,
@@ -987,15 +837,17 @@ where
             T2_2,
             T2_3,
             T2_4,
-        >(this, test)
+            T2_5,
+            T2_6,
+        >(self, test)
     }
 }
 
-pub unsafe fn regs() -> *mut deque<FuzzTest> {
+pub unsafe fn regs() -> Ptr<deque<FuzzTest>> {
     // We use a deque because FuzzTest is not copyable/movable.
     if REGS_REG_GUARD.begin() {
-        *REGS_REG.p() = rt::new_at(
-            rt::operator_new(size_of::<deque<FuzzTest>>()) as *mut deque<FuzzTest>,
+        *REGS_REG.p().m() = rt::new_at(
+            rt::operator_new(size_of::<deque<FuzzTest>>()).cast::<deque<FuzzTest>>(),
             deque::<FuzzTest>::new(),
         );
         REGS_REG_GUARD.end();
@@ -1004,14 +856,14 @@ pub unsafe fn regs() -> *mut deque<FuzzTest> {
 }
 
 /// We use a deque because FuzzTest is not copyable/movable.
-pub static REGS_REG: rt::Global<*mut deque<FuzzTest>> = rt::Global::zeroed();
+pub static REGS_REG: rt::Global<Ptr<deque<FuzzTest>>> = rt::Global::zeroed();
 
 pub static REGS_REG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub unsafe fn set_up_tear_down_test_suite_registry() -> *mut FlatHashMapFnPair {
+pub unsafe fn set_up_tear_down_test_suite_registry() -> Ptr<FlatHashMapFnPair> {
     if SET_UP_TEAR_DOWN_TEST_SUITE_REGISTRY_REGISTRY_GUARD.begin() {
-        *SET_UP_TEAR_DOWN_TEST_SUITE_REGISTRY_REGISTRY.start() = rt::new_at(
-            rt::operator_new(size_of::<FlatHashMapFnPair>()) as *mut FlatHashMapFnPair,
+        *SET_UP_TEAR_DOWN_TEST_SUITE_REGISTRY_REGISTRY.start().m() = rt::new_at(
+            rt::operator_new(size_of::<FlatHashMapFnPair>()).cast::<FlatHashMapFnPair>(),
             FlatHashMapFnPair::new(),
         );
         SET_UP_TEAR_DOWN_TEST_SUITE_REGISTRY_REGISTRY_GUARD.end();
@@ -1019,7 +871,7 @@ pub unsafe fn set_up_tear_down_test_suite_registry() -> *mut FlatHashMapFnPair {
     *SET_UP_TEAR_DOWN_TEST_SUITE_REGISTRY_REGISTRY.p()
 }
 
-pub static SET_UP_TEAR_DOWN_TEST_SUITE_REGISTRY_REGISTRY: rt::Late<*mut FlatHashMapFnPair> = rt::Late::zeroed();
+pub static SET_UP_TEAR_DOWN_TEST_SUITE_REGISTRY_REGISTRY: rt::Late<Ptr<FlatHashMapFnPair>> = rt::Late::zeroed();
 
 pub static SET_UP_TEAR_DOWN_TEST_SUITE_REGISTRY_REGISTRY_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
@@ -1027,36 +879,33 @@ pub unsafe fn get_set_up_tear_down_test_suite_functions(
     suite_name: string_view,
 ) -> pair<Option<unsafe fn()>, Option<unsafe fn()>> {
     let it = RawHashSetI8::find_mut_string::<map_slot_type<string, pair<Option<unsafe fn()>, Option<unsafe fn()>>>>(
-        &raw mut (*set_up_tear_down_test_suite_registry()).base.base,
-        &rt::scoped(string::with_string_view(suite_name, rt::zeroed!(allocator<i8>))).0,
+        &*set_up_tear_down_test_suite_registry(),
+        Ptr::to(&mut rt::scoped(string::with_string_view(suite_name, rt::zeroed!(allocator<i8>))).0),
     );
-    if ne(
-        &raw const it,
-        &RawHashSetI8::end_mut::<map_slot_type<string, pair<Option<unsafe fn()>, Option<unsafe fn()>>>>(
-            &raw mut (*set_up_tear_down_test_suite_registry()).base.base,
-        ),
+    if ne_2(
+        it.p(),
+        Ptr::to(&mut RawHashSetI8::end_mut::<map_slot_type<string, pair<Option<unsafe fn()>, Option<unsafe fn()>>>>(
+            &*set_up_tear_down_test_suite_registry(),
+        )),
     ) {
-        return (*RawHashSetIteratorStringFlatHashMapPolicyFn::arrow(&raw const it)).second;
+        return it.arrow().second;
     }
-    pair::<Option<unsafe fn()>, Option<unsafe fn()>>::with_u1_2_mutrtcvoids(
-        &mut ptr::null_mut::<rt::c_void>(),
-        &mut ptr::null_mut::<rt::c_void>(),
-    )
+    pair::<Option<unsafe fn()>, Option<unsafe fn()>>::with_u1_fn(Ptr::to(&mut Ptr::null()), Ptr::to(&mut Ptr::null()))
 }
 
 pub unsafe fn for_each_test(func: FunctionRef<unsafe fn(usize, *mut FuzzTest)>) {
     let range = regs();
-    let mut begin = deque::begin_mut::<4>(range);
-    let end = deque::end_mut::<4>(range);
+    let begin = range.begin_mut::<4>();
+    let end = range.end_mut::<4>();
     while !eq(begin, end) {
         let t = begin.deref();
-        func.call_3(t);
-        __deque_iterator::<FuzzTest, *mut FuzzTest, *mut *mut FuzzTest>::inc::<4>(&raw mut begin);
+        func.call_fuzz_test(t);
+        begin.inc::<4>();
     }
 }
 
-pub unsafe fn register_impl(test_info: *mut BasicTestInfo, factory: *mut AnyInvocable<Impl_3>) {
-    deque::<FuzzTest>::emplace_back_basic_test_info(regs(), test_info, factory);
+pub unsafe fn register_impl(test_info: Ptr<BasicTestInfo>, factory: Ptr<AnyInvocable<Impl_3>>) {
+    regs().emplace_back_fn(test_info, factory);
 }
 
 pub unsafe fn register_set_up_tear_down_test_suite_functions(
@@ -1064,11 +913,11 @@ pub unsafe fn register_set_up_tear_down_test_suite_functions(
     mut set_up_test_suite: Option<unsafe fn()>,
     mut tear_down_test_suite: Option<unsafe fn()>,
 ) {
-    raw_hash_map::<RawHashSetI8>::try_emplace(
-        set_up_tear_down_test_suite_registry() as *mut raw_hash_map<RawHashSetI8>,
-        &mut rt::scoped(string::with_string_view(suite_name, rt::zeroed!(allocator<i8>))).0,
-        &raw mut set_up_test_suite,
-        &raw mut tear_down_test_suite,
+    raw_hash_map::<RawHashSetI8>::try_emplace_fn(
+        &*set_up_tear_down_test_suite_registry(),
+        Ptr::to(&mut rt::scoped(string::with_string_view(suite_name, rt::zeroed!(allocator<i8>))).0),
+        set_up_test_suite.p(),
+        tear_down_test_suite.p(),
     );
 }
 

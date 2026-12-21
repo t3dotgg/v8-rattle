@@ -4,9 +4,9 @@
 //
 // From src/codegen/macro-assembler.h
 
-use crate::src::codegen::macro_assembler_base::MacroAssemblerBase;
 use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
 use crate::src::execution::frames::{StackFrame, StackFrameType};
+use rt::{Place as _, Ptr, Text as _};
 
 /// Helper types to make boolean flag easier to read at call-site.
 #[repr(i32)]
@@ -71,35 +71,34 @@ pub enum ArgumentAdaptionMode {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FrameScope {
-    pub masm: *mut MacroAssembler,
+    pub masm: Ptr<MacroAssembler>,
     pub type_: StackFrameType,
     pub old_has_frame: bool,
 }
 
 impl FrameScope {
     #[inline]
-    pub unsafe fn new(masm: *mut MacroAssembler, type_: StackFrameType) -> Self {
-        let this =
-            Self { masm, type_, old_has_frame: MacroAssemblerBase::has_frame(masm as *const MacroAssemblerBase) };
-        MacroAssemblerBase::set_has_frame(masm as *mut MacroAssemblerBase, true);
+    pub unsafe fn new(masm: Ptr<MacroAssembler>, type_: StackFrameType) -> Self {
+        let this = Self { masm, type_, old_has_frame: masm.has_frame() };
+        masm.set_has_frame(true);
         if type_ != StackFrame::MANUAL && this.type_ != StackFrame::NO_FRAME_TYPE {
-            MacroAssembler::enter_frame(masm, type_);
+            masm.enter_frame(type_);
         }
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        if (*this).type_ != StackFrame::MANUAL && (*this).type_ != StackFrame::NO_FRAME_TYPE {
-            MacroAssembler::leave_frame((*this).masm, (*this).type_);
+    pub unsafe fn destroy(&self) {
+        if self.type_ != StackFrame::MANUAL && self.type_ != StackFrame::NO_FRAME_TYPE {
+            self.masm.leave_frame(self.type_);
         }
-        MacroAssemblerBase::set_has_frame((*this).masm as *mut MacroAssemblerBase, (*this).old_has_frame);
+        self.masm.set_has_frame(self.old_has_frame);
     }
 }
 
 impl rt::Destroy for FrameScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FrameScope) { FrameScope::destroy(this) }
+    unsafe fn destroy(this: *mut FrameScope) { FrameScope::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -108,19 +107,21 @@ pub struct AllowExternalCallThatCantCauseGC {
     pub base: FrameScope,
 }
 
+rt::derives!(AllowExternalCallThatCantCauseGC, base: FrameScope);
+
 impl AllowExternalCallThatCantCauseGC {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { FrameScope::destroy(this as *mut FrameScope); }
+    pub unsafe fn destroy(&self) { FrameScope::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(masm: *mut MacroAssembler) -> Self {
+    pub unsafe fn new(masm: Ptr<MacroAssembler>) -> Self {
         Self { base: FrameScope::new(masm, StackFrame::NO_FRAME_TYPE) }
     }
 }
 
 impl rt::Destroy for AllowExternalCallThatCantCauseGC {
     #[inline(always)]
-    unsafe fn destroy(this: *mut AllowExternalCallThatCantCauseGC) { AllowExternalCallThatCantCauseGC::destroy(this) }
+    unsafe fn destroy(this: *mut AllowExternalCallThatCantCauseGC) { AllowExternalCallThatCantCauseGC::destroy(&*this) }
 }
 
 /// Prevent the use of the RootArray during the lifetime of this
@@ -128,26 +129,23 @@ impl rt::Destroy for AllowExternalCallThatCantCauseGC {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NoRootArrayScope {
-    pub masm: *mut MacroAssembler,
+    pub masm: Ptr<MacroAssembler>,
     pub old_value: bool,
 }
 
 impl NoRootArrayScope {
     #[inline]
-    pub unsafe fn new(masm: *mut MacroAssembler) -> Self {
-        let this =
-            Self { masm, old_value: MacroAssemblerBase::root_array_available(masm as *const MacroAssemblerBase) };
-        MacroAssemblerBase::set_root_array_available(masm as *mut MacroAssemblerBase, false);
+    pub unsafe fn new(masm: Ptr<MacroAssembler>) -> Self {
+        let this = Self { masm, old_value: masm.root_array_available() };
+        masm.set_root_array_available(false);
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        MacroAssemblerBase::set_root_array_available((*this).masm as *mut MacroAssemblerBase, (*this).old_value);
-    }
+    pub unsafe fn destroy(&self) { self.masm.set_root_array_available(self.old_value); }
 }
 
 impl rt::Destroy for NoRootArrayScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut NoRootArrayScope) { NoRootArrayScope::destroy(this) }
+    unsafe fn destroy(this: *mut NoRootArrayScope) { NoRootArrayScope::destroy(&*this) }
 }

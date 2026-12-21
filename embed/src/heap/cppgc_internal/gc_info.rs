@@ -2,13 +2,13 @@
 
 use crate::include::cppgc::internal::gc_info::{EnsureGCInfoIndexTrait, GCInfo, get_hidden_name_c};
 
-use crate::include::cppgc::internal::name_trait::HeapObjectName;
-
 use crate::include::cppgc::visitor::Visitor;
 
-use crate::lib::atomic::{AtomicBaseTrue, atomic};
+use crate::lib::atomic::{__atomic_base, atomic};
 
-use crate::src::heap::cppgc_internal::gc_info_table::{GCInfoTable, GlobalGCInfoTable};
+use crate::src::heap::cppgc_internal::gc_info_table::GlobalGCInfoTable;
+
+use rt::{Place as _, Ptr, Text as _};
 
 pub unsafe fn ensure_gc_info_index_trait_ensure_gc_info_index_for_cxx_with_finalization_callback_and_name_callback(
     i0: usize,
@@ -17,10 +17,10 @@ pub unsafe fn ensure_gc_info_index_trait_ensure_gc_info_index_for_cxx_with_final
     i3: usize,
 ) -> usize {
     let r = EnsureGCInfoIndexTrait::ensure_gc_info_index_with_finalization_callback_and_name_callback(
-        i0 as *mut atomic<u16, AtomicBaseTrue<u16>>,
+        Ptr::new(i0 as *mut atomic<u16, __atomic_base<u16>>),
         rt::fn_from_word::<Option<unsafe extern "C" fn(*mut Visitor, *const rt::c_void)>>(i1),
         rt::fn_from_word::<Option<unsafe extern "C" fn(*mut rt::c_void)>>(i2),
-        rt::fn_from_word::<Option<unsafe extern "C" fn(*const rt::c_void, u8) -> HeapObjectName>>(i3),
+        rt::fn_from_word::<Option<unsafe extern "C" fn(*const rt::c_void, u8) -> rt::Words<u64, u64>>>(i3),
     );
     r as usize
 }
@@ -31,15 +31,14 @@ impl EnsureGCInfoIndexTrait {
     // found in the LICENSE file.
 
     pub unsafe fn ensure_gc_info_index_with_finalization_callback_and_name_callback(
-        registered_index: *mut atomic<u16, AtomicBaseTrue<u16>>,
+        registered_index: Ptr<atomic<u16, __atomic_base<u16>>>,
         trace_callback: Option<unsafe extern "C" fn(*mut Visitor, *const rt::c_void)>,
         finalization_callback: Option<unsafe extern "C" fn(*mut rt::c_void)>,
-        name_callback: Option<unsafe extern "C" fn(*const rt::c_void, u8) -> HeapObjectName>,
+        name_callback: Option<unsafe extern "C" fn(*const rt::c_void, u8) -> rt::Words<u64, u64>>,
     ) -> u16 {
-        GCInfoTable::register_new_gc_info(
-            GlobalGCInfoTable::get_mutable(),
+        GlobalGCInfoTable::get_mutable().register_new_gc_info(
             registered_index,
-            &GCInfo::new(finalization_callback, trace_callback, name_callback),
+            Ptr::to(&mut GCInfo::new(finalization_callback, trace_callback, name_callback)),
         )
     }
 }
@@ -50,7 +49,7 @@ pub unsafe fn ensure_gc_info_index_trait_ensure_gc_info_index_for_cxx_with_final
     i2: usize,
 ) -> usize {
     let r = EnsureGCInfoIndexTrait::ensure_gc_info_index_with_finalization_callback(
-        i0 as *mut atomic<u16, AtomicBaseTrue<u16>>,
+        Ptr::new(i0 as *mut atomic<u16, __atomic_base<u16>>),
         rt::fn_from_word::<Option<unsafe extern "C" fn(*mut Visitor, *const rt::c_void)>>(i1),
         rt::fn_from_word::<Option<unsafe extern "C" fn(*mut rt::c_void)>>(i2),
     );
@@ -59,14 +58,13 @@ pub unsafe fn ensure_gc_info_index_trait_ensure_gc_info_index_for_cxx_with_final
 
 impl EnsureGCInfoIndexTrait {
     pub unsafe fn ensure_gc_info_index_with_finalization_callback(
-        registered_index: *mut atomic<u16, AtomicBaseTrue<u16>>,
+        registered_index: Ptr<atomic<u16, __atomic_base<u16>>>,
         trace_callback: Option<unsafe extern "C" fn(*mut Visitor, *const rt::c_void)>,
         finalization_callback: Option<unsafe extern "C" fn(*mut rt::c_void)>,
     ) -> u16 {
-        GCInfoTable::register_new_gc_info(
-            GlobalGCInfoTable::get_mutable(),
+        GlobalGCInfoTable::get_mutable().register_new_gc_info(
             registered_index,
-            &GCInfo::new(finalization_callback, trace_callback, Some(get_hidden_name_c)),
+            Ptr::to(&mut GCInfo::new(finalization_callback, trace_callback, Some(get_hidden_name_c))),
         )
     }
 }
@@ -77,30 +75,27 @@ pub unsafe fn ensure_gc_info_index_trait_ensure_gc_info_index_for_cxx_with_name_
     i2: usize,
 ) -> usize {
     let r = EnsureGCInfoIndexTrait::ensure_gc_info_index_with_name_callback(
-        i0 as *mut atomic<u16, AtomicBaseTrue<u16>>,
+        Ptr::new(i0 as *mut atomic<u16, __atomic_base<u16>>),
         rt::fn_from_word::<Option<unsafe extern "C" fn(*mut Visitor, *const rt::c_void)>>(i1),
-        rt::fn_from_word::<Option<unsafe extern "C" fn(*const rt::c_void, u8) -> HeapObjectName>>(i2),
+        rt::fn_from_word::<Option<unsafe extern "C" fn(*const rt::c_void, u8) -> rt::Words<u64, u64>>>(i2),
     );
     r as usize
 }
 
 impl EnsureGCInfoIndexTrait {
     pub unsafe fn ensure_gc_info_index_with_name_callback(
-        registered_index: *mut atomic<u16, AtomicBaseTrue<u16>>,
+        registered_index: Ptr<atomic<u16, __atomic_base<u16>>>,
         trace_callback: Option<unsafe extern "C" fn(*mut Visitor, *const rt::c_void)>,
-        name_callback: Option<unsafe extern "C" fn(*const rt::c_void, u8) -> HeapObjectName>,
+        name_callback: Option<unsafe extern "C" fn(*const rt::c_void, u8) -> rt::Words<u64, u64>>,
     ) -> u16 {
-        GCInfoTable::register_new_gc_info(
-            GlobalGCInfoTable::get_mutable(),
-            registered_index,
-            &GCInfo::new(None, trace_callback, name_callback),
-        )
+        GlobalGCInfoTable::get_mutable()
+            .register_new_gc_info(registered_index, Ptr::to(&mut GCInfo::new(None, trace_callback, name_callback)))
     }
 }
 
 pub unsafe fn ensure_gc_info_index_trait_ensure_gc_info_index_for_cxx(i0: usize, i1: usize) -> usize {
     let r = EnsureGCInfoIndexTrait::ensure_gc_info_index(
-        i0 as *mut atomic<u16, AtomicBaseTrue<u16>>,
+        Ptr::new(i0 as *mut atomic<u16, __atomic_base<u16>>),
         rt::fn_from_word::<Option<unsafe extern "C" fn(*mut Visitor, *const rt::c_void)>>(i1),
     );
     r as usize
@@ -108,13 +103,12 @@ pub unsafe fn ensure_gc_info_index_trait_ensure_gc_info_index_for_cxx(i0: usize,
 
 impl EnsureGCInfoIndexTrait {
     pub unsafe fn ensure_gc_info_index(
-        registered_index: *mut atomic<u16, AtomicBaseTrue<u16>>,
+        registered_index: Ptr<atomic<u16, __atomic_base<u16>>>,
         trace_callback: Option<unsafe extern "C" fn(*mut Visitor, *const rt::c_void)>,
     ) -> u16 {
-        GCInfoTable::register_new_gc_info(
-            GlobalGCInfoTable::get_mutable(),
+        GlobalGCInfoTable::get_mutable().register_new_gc_info(
             registered_index,
-            &GCInfo::new(None, trace_callback, Some(get_hidden_name_c)),
+            Ptr::to(&mut GCInfo::new(None, trace_callback, Some(get_hidden_name_c))),
         )
     }
 }

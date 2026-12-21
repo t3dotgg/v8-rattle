@@ -13,6 +13,9 @@ use crate::include::v8_maybe::Maybe;
 use crate::include::v8_object::Object;
 use crate::include::v8_primitive::Name;
 use crate::include::v8_value::Value;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 pub unsafe fn create_data_property(
     context: Local<Context>,
@@ -23,7 +26,7 @@ pub unsafe fn create_data_property(
     let isolate = Isolate::get_current();
     rt::object!(try_catch = TryCatch::construct(isolate));
     rt::object!(throw_js = DisallowJavascriptExecutionScope::construct(isolate, OnFailure::THROW_ON_FAILURE));
-    Object::create_data_property(Local::arrow(&raw const object), context, key, value)
+    object.create_data_property(context, key, value)
 }
 
 pub unsafe fn create_data_property_array(
@@ -35,5 +38,5 @@ pub unsafe fn create_data_property_array(
     let isolate = Isolate::get_current();
     rt::object!(try_catch = TryCatch::construct(isolate));
     rt::object!(throw_js = DisallowJavascriptExecutionScope::construct(isolate, OnFailure::THROW_ON_FAILURE));
-    Object::create_data_property_u32(Local::arrow(&raw const array) as *mut Object, context, index as u32, value)
+    array.create_data_property_u32(context, index as u32, value)
 }

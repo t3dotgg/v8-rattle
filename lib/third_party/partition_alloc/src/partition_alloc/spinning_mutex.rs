@@ -4,7 +4,8 @@
 //
 // From third_party/partition_alloc/src/partition_alloc/spinning_mutex.h
 
-use crate::lib::atomic::{AtomicBaseTrue, atomic};
+use crate::lib::atomic::{__atomic_base, atomic};
+use rt::{Place as _, Ptr, Text as _};
 
 /// The behavior of this class depends on platform support:
 /// 1. When platform supports is available:
@@ -40,5 +41,5 @@ use crate::lib::atomic::{AtomicBaseTrue, atomic};
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpinningMutex {
-    pub state: atomic<i32, AtomicBaseTrue<i32>>,
+    pub state: atomic<i32, __atomic_base<i32>>,
 }

@@ -4,12 +4,11 @@
 //
 // From include/cppgc/heap-statistics.h
 
-use crate::include::v8_maybe::{Dtor, New, NewWithZone};
+use crate::include::v8_maybe::{New, NewWithZone};
 use crate::lib::memory::allocator;
 use crate::lib::string::string;
 use crate::lib::vector::vector;
-use crate::src::base::lazy_instance::Construct;
-use crate::src::heap::memory_pool::Ctor;
+use rt::{Place as _, Ptr, Text as _};
 
 /// `HeapStatistics` contains memory consumption and utilization statistics for a
 /// cppgc heap.
@@ -49,21 +48,21 @@ impl HeapStatistics {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        (*this).committed_size_bytes = (*other).committed_size_bytes;
-        (*this).resident_size_bytes = (*other).resident_size_bytes;
-        (*this).used_size_bytes = (*other).used_size_bytes;
-        (*this).pooled_memory_size_bytes = (*other).pooled_memory_size_bytes;
-        (*this).detail_level = (*other).detail_level;
-        vector::assign_move_move(&raw mut (*this).space_stats, &raw mut (*other).space_stats);
-        vector::assign_move_move(&raw mut (*this).type_names, &raw mut (*other).type_names);
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().committed_size_bytes = other.committed_size_bytes;
+        self.m().resident_size_bytes = other.resident_size_bytes;
+        self.m().used_size_bytes = other.used_size_bytes;
+        self.m().pooled_memory_size_bytes = other.pooled_memory_size_bytes;
+        self.m().detail_level = other.detail_level;
+        self.space_stats.assign_move_move(other.space_stats.p());
+        self.type_names.assign_move_move(other.type_names.p());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::destroy_2(&raw mut (*this).type_names);
-        vector::destroy_2(&raw mut (*this).space_stats);
+    pub unsafe fn destroy(&self) {
+        self.type_names.destroy_2();
+        self.space_stats.destroy_2();
     }
 }
 
@@ -151,17 +150,17 @@ impl PageStatistics {
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            committed_size_bytes: (*other).committed_size_bytes,
-            resident_size_bytes: (*other).resident_size_bytes,
-            used_size_bytes: (*other).used_size_bytes,
-            object_statistics: vector::new_move(&raw mut (*other).object_statistics),
+            committed_size_bytes: other.committed_size_bytes,
+            resident_size_bytes: other.resident_size_bytes,
+            used_size_bytes: other.used_size_bytes,
+            object_statistics: vector::new_move(other.object_statistics.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).object_statistics); }
+    pub unsafe fn destroy(&self) { self.object_statistics.destroy(); }
 }
 
 impl FreeListStatistics {
@@ -171,62 +170,58 @@ impl FreeListStatistics {
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            bucket_size: vector::new_move(&raw mut (*other).bucket_size),
-            free_count: vector::new_move(&raw mut (*other).free_count),
-            free_size: vector::new_move(&raw mut (*other).free_size),
+            bucket_size: vector::new_move(other.bucket_size.p()),
+            free_count: vector::new_move(other.free_count.p()),
+            free_size: vector::new_move(other.free_size.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::destroy(&raw mut (*this).free_size);
-        vector::destroy(&raw mut (*this).free_count);
-        vector::destroy(&raw mut (*this).bucket_size);
+    pub unsafe fn destroy(&self) {
+        self.free_size.destroy();
+        self.free_count.destroy();
+        self.bucket_size.destroy();
     }
 }
 
 impl SpaceStatistics {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).name = string::new();
-        (*this).committed_size_bytes = 0;
-        (*this).resident_size_bytes = 0;
-        (*this).used_size_bytes = 0;
-        (*this).page_stats = vector::new();
-        (*this).free_list_stats = FreeListStatistics::new();
+    pub unsafe fn construct(&self) {
+        self.m().name = string::new();
+        self.m().committed_size_bytes = 0;
+        self.m().resident_size_bytes = 0;
+        self.m().used_size_bytes = 0;
+        self.m().page_stats = vector::<PageStatistics, allocator<PageStatistics>>::new();
+        self.m().free_list_stats = FreeListStatistics::new();
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        (*this).name = string::new_move(&raw mut (*other).name);
-        (*this).committed_size_bytes = (*other).committed_size_bytes;
-        (*this).resident_size_bytes = (*other).resident_size_bytes;
-        (*this).used_size_bytes = (*other).used_size_bytes;
-        (*this).page_stats = vector::new_move(&raw mut (*other).page_stats);
-        (*this).free_list_stats = FreeListStatistics::new_move(&raw mut (*other).free_list_stats);
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        self.m().name = string::new_move(other.name.p());
+        self.m().committed_size_bytes = other.committed_size_bytes;
+        self.m().resident_size_bytes = other.resident_size_bytes;
+        self.m().used_size_bytes = other.used_size_bytes;
+        self.m().page_stats = vector::new_move(other.page_stats.p());
+        self.m().free_list_stats = FreeListStatistics::new_move(other.free_list_stats.p());
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        FreeListStatistics::destroy(&raw mut (*this).free_list_stats);
-        vector::destroy_2(&raw mut (*this).page_stats);
-        string::destroy(&raw mut (*this).name);
+    pub unsafe fn destroy(&self) {
+        self.free_list_stats.destroy();
+        self.page_stats.destroy_2();
+        self.name.destroy();
     }
 }
 
 impl rt::Destroy for HeapStatistics {
     #[inline(always)]
-    unsafe fn destroy(this: *mut HeapStatistics) { HeapStatistics::destroy(this) }
+    unsafe fn destroy(this: *mut HeapStatistics) { HeapStatistics::destroy(&*this) }
 }
 
 rt::forward!(PageStatistics as New: new() -> Self = Self::new);
-rt::forward!(PageStatistics as NewWithZone<*mut PageStatistics, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(PageStatistics as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-rt::forward!(SpaceStatistics as Construct: construct(this: *mut Self) = Self::construct);
-rt::forward!(SpaceStatistics as Ctor<*mut SpaceStatistics, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
-rt::forward!(SpaceStatistics as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(PageStatistics as NewWithZone<Ptr<PageStatistics>, false, (), (), (), false>: new(other: Ptr<PageStatistics>) -> Self = Self::new_move);
 
 #[cfg(feature = "libv8.so")]
 #[path = "../../embed/include/cppgc/heap_statistics.rs"]

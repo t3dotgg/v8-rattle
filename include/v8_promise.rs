@@ -5,7 +5,11 @@
 // From include/v8-promise.h
 
 use crate::include::v8_local_handle::Local;
+use crate::include::v8_object::Object;
 use crate::include::v8_value::Value;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 // Defined using gn arg `v8_promise_internal_field_count`.
 
@@ -45,6 +49,8 @@ impl PromiseState {
 impl Promise {
     pub const EMBEDDER_FIELD_COUNT: i32 = 0;
 }
+
+rt::derives!(Promise as Object);
 
 impl PromiseHookType {
     // The one with this number. There has to be one.
@@ -91,11 +97,11 @@ impl PromiseRejectMessage {
     }
 
     #[inline(always)]
-    pub unsafe fn get_promise(this: *const Self) -> Local<Promise> { (*this).promise }
+    pub unsafe fn get_promise(&self) -> Local<Promise> { self.promise }
 
     #[inline(always)]
-    pub unsafe fn get_event(this: *const Self) -> PromiseRejectEvent { (*this).event }
+    pub unsafe fn get_event(&self) -> PromiseRejectEvent { self.event }
 
     #[inline(always)]
-    pub unsafe fn get_value(this: *const Self) -> Local<Value> { (*this).value }
+    pub unsafe fn get_value(&self) -> Local<Value> { self.value }
 }

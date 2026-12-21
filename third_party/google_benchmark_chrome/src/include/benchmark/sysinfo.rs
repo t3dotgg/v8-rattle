@@ -14,10 +14,11 @@
 //
 // From third_party/google_benchmark_chrome/src/include/benchmark/sysinfo.h
 
-use crate::include::v8_maybe::{Dtor, NewWithZone};
+use crate::include::v8_maybe::NewWithZone;
 use crate::lib::memory::allocator;
 use crate::lib::string::string;
 use crate::lib::vector::vector;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -40,7 +41,7 @@ pub struct CacheInfo {
 
 impl rt::Destroy for CacheInfo {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CacheInfo) { CacheInfo::destroy(this) }
+    unsafe fn destroy(this: *mut CacheInfo) { CacheInfo::destroy(&*this) }
 }
 
 #[repr(u32)]
@@ -56,32 +57,30 @@ impl CacheInfo {
     pub unsafe fn new() -> Self { Self { type_: string::new(), level_: 0, size: 0, num_sharing: 0 } }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
         Self {
-            type_: string::new_copy(&raw const (*other).type_),
-            level_: (*other).level_,
-            size: (*other).size,
-            num_sharing: (*other).num_sharing,
+            type_: string::new_copy(other.type_.p()),
+            level_: other.level_,
+            size: other.size,
+            num_sharing: other.num_sharing,
         }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            type_: string::new_move(&raw mut (*other).type_),
-            level_: (*other).level_,
-            size: (*other).size,
-            num_sharing: (*other).num_sharing,
+            type_: string::new_move(other.type_.p()),
+            level_: other.level_,
+            size: other.size,
+            num_sharing: other.num_sharing,
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).type_); }
+    pub unsafe fn destroy(&self) { self.type_.destroy(); }
 }
 
-rt::forward!(CacheInfo as NewWithZone<*const CacheInfo, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
-rt::forward!(CacheInfo as NewWithZone<*mut CacheInfo, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(CacheInfo as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(CacheInfo as NewWithZone<Ptr<CacheInfo>, false, (), (), (), false>: new(other: Ptr<CacheInfo>) -> Self = Self::new_copy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]

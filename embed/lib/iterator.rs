@@ -11,85 +11,72 @@
 // What libv8.so has in another form than lib/iterator.rs, or alone.
 
 use super::*;
-use crate::lib::utility::PairFn_3;
-use crate::src::base::growing_circular_queue::Allocate;
+use crate::lib::memory::Allocate;
+use crate::lib::utility::PairFn;
 
 impl<T: Copy> back_insert_iterator<vector<T, allocator<T>>> {
     #[inline]
-    pub unsafe fn assign_copy_2(this: *mut Self, __value: T) -> *mut Self
+    pub unsafe fn assign_copy(&self, __value: T) -> Ptr<Self>
     where
         __split_buffer<T>: rt::Destroy,
+        Ptr<T>: ConstructAtChunkSourceChunk<T, Ptr<T>, 0, 0, false>,
         allocator<T>: Allocate<T>,
     {
-        vector::<T, allocator<T>>::push_back_copy((*this).container, __value);
-        this
+        self.container.push_back_copy(__value);
+        self.p()
     }
 }
 
-pub type WrapIterFn = __wrap_iter<
-    *const PairFn_3<Option<unsafe extern "C" fn(*mut Isolate, *mut EmbedderGraph, *mut rt::c_void)>, *mut rt::c_void>,
->;
+impl<T: Copy> AssignWithValue<T> for back_insert_iterator<vector<T, allocator<T>>>
+where
+    __split_buffer<T>: rt::Destroy,
+    Ptr<T>: ConstructAtChunkSourceChunk<T, Ptr<T>, 0, 0, false>,
+    allocator<T>: Allocate<T>,
+{
+    #[inline(always)]
+    unsafe fn assign(&self, __value: T) -> Ptr<back_insert_iterator<vector<T, allocator<T>>>> {
+        back_insert_iterator::<vector<T, allocator<T>>>::assign_copy(self, __value)
+    }
+}
 
-pub type WrapIterFn_2 = __wrap_iter<
-    *mut PairFn_3<Option<unsafe extern "C" fn(*mut Isolate, *mut EmbedderGraph, *mut rt::c_void)>, *mut rt::c_void>,
->;
+pub type WrapIterFnPair =
+    __wrap_iter<Ptr<PairFn<Option<unsafe extern "C" fn(*mut rt::c_void, usize, usize) -> usize>>>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WrapIterFnPtr<_Iter> {
-    pub __i: _Iter,
+pub struct WrapIterFnPtr {
+    pub __i: Ptr<Option<unsafe extern "C" fn(*mut Isolate)>>,
 }
 
-impl WrapIterFnPtr<*const Option<unsafe extern "C" fn(*mut Isolate)>> {
+impl WrapIterFnPtr {
     #[inline]
-    pub unsafe fn from_ptr(__u: WrapIterFnPtr<*mut Option<unsafe extern "C" fn(*mut Isolate)>>) -> Self {
-        Self { __i: __u.__i }
-    }
-}
+    pub unsafe fn from_ptr(__u: WrapIterFnPtr) -> Self { Self { __i: __u.__i } }
 
-impl WrapIterFnPtr<*mut Option<unsafe extern "C" fn(*mut Isolate)>> {
     #[inline]
-    pub unsafe fn arrow(self) -> *mut Option<unsafe extern "C" fn(*mut Isolate)> { self.__i }
+    pub unsafe fn arrow(self) -> Ptr<Option<unsafe extern "C" fn(*mut Isolate)>> { self.__i }
 
     #[inline]
     pub unsafe fn add(self, __n: isize) -> Self {
-        let mut w = self;
-        Self::add_assign(&raw mut w, __n);
+        let w = self;
+        w.add_assign(__n);
         w
     }
 
     #[inline]
-    pub unsafe fn add_assign(this: *mut Self, __n: isize) -> *mut Self {
-        (*this).__i = (*this).__i.offset(__n);
-        this
+    pub unsafe fn add_assign(&self, __n: isize) -> Ptr<Self> {
+        self.m().__i = self.__i.offset(__n);
+        self.p()
     }
-}
 
-impl<_Iter: Copy> WrapIterFnPtr<_Iter> {
     #[inline]
-    pub unsafe fn with_value(__x: _Iter) -> Self { Self { __i: __x } }
+    pub unsafe fn with_value(__x: Ptr<Option<unsafe extern "C" fn(*mut Isolate)>>) -> Self { Self { __i: __x } }
 }
 
 #[inline]
-pub unsafe fn eq_wrap_iter_fn(
-    p1: WrapIterFnPtr<*mut Option<unsafe extern "C" fn(*mut Isolate)>>,
-    p2: WrapIterFnPtr<*mut Option<unsafe extern "C" fn(*mut Isolate)>>,
-) -> bool {
-    p1.__i == p2.__i
-}
+pub unsafe fn eq_wrap_iter_fn(p1: WrapIterFnPtr, p2: WrapIterFnPtr) -> bool { p1.__i == p2.__i }
 
 #[inline]
-pub unsafe fn eq_wrap_iter_ptr_fn(
-    __x: WrapIterFnPtr<*const Option<unsafe extern "C" fn(*mut Isolate)>>,
-    __y: WrapIterFnPtr<*mut Option<unsafe extern "C" fn(*mut Isolate)>>,
-) -> bool {
-    __x.__i == __y.__i as *const Option<unsafe extern "C" fn(*mut Isolate)>
-}
+pub unsafe fn eq_wrap_iter_ptr_fn(__x: WrapIterFnPtr, __y: WrapIterFnPtr) -> bool { __x.__i == __y.__i }
 
 #[inline]
-pub unsafe fn sub_wrap_iter_fn(
-    __x: WrapIterFnPtr<*const Option<unsafe extern "C" fn(*mut Isolate)>>,
-    __y: WrapIterFnPtr<*const Option<unsafe extern "C" fn(*mut Isolate)>>,
-) -> isize {
-    rt::ptr_diff(__x.__i, __y.__i)
-}
+pub unsafe fn sub_wrap_iter_fn(__x: WrapIterFnPtr, __y: WrapIterFnPtr) -> isize { rt::ptr_diff(__x.__i, __y.__i) }

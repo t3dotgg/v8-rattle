@@ -12,17 +12,17 @@
 use crate::imports::__libcpp_verbose_abort;
 use crate::include::v8_maybe;
 use crate::include::v8_local_handle::Local;
-use crate::include::v8_maybe::{Dtor, NewWithZone, OpAssign};
+use crate::include::v8_maybe::NewWithZone;
 use crate::include::v8_value::Value;
 use crate::include::v8_wasm::WasmModuleObject;
-use crate::lib::algorithm::{CallWithLhs, CallWithOps};
+use crate::lib::{memory, type_traits};
 use crate::lib::functional::{EqualToVoid, not_equal_to};
 use crate::lib::fwd::VARIANT_NPOS;
-use crate::lib::list::list;
+use crate::lib::list::{CreateNode, DeleteNode, __list_imp, list};
 use crate::lib::memory::{
-    ConstructAt, ConstructWithInPlaceIndexT, ConstructWithInPlaceIndexTList, NewWithArg, NewWithInPlaceIndexT,
-    NewWithInPlaceIndexTAndArgs, NewWithInPlaceIndexTAndArgsI8, NewWithIsolate, __construct_at_in_place_index_t_union,
-    __construct_at_in_place_index_t_union_2, __construct_at_in_place_index_t_union_3, __construct_at_with_2_args_3,
+    ConstructAtChunkSourceChunk, ConstructAtCopyAssignable, ConstructInPlaceIndexTCopyableAny, DestroyAt, NewWithArg,
+    NewWithInPlaceIndexT, NewWithInPlaceIndexTAndArgs, NewWithInPlaceIndexTAndArgsI8, NewWithIsolate,
+    __construct_at_in_place_index_t, __construct_at_union, __construct_at_with_2_args, __construct_at_with_2_args_3,
     allocator, default_delete, unique_ptr,
 };
 use crate::lib::string::string;
@@ -44,10 +44,9 @@ use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{Err,
 Ok};
-use crate::lib::tuple::tuple_13;
+use crate::lib::tuple::{TupleList, tuple_13};
 use crate::lib::type_traits::{
-    CallWithAlt, CallWithArgsAndArgs, __invoke_destroy_closure_2, __invoke_with_2_args, __invoke_with_2_args_2,
-    __invoke_with_3_args, __invoke_with_3_args_2,
+    CallWith2Alts, CallWithRhsAlt, CallWithT1, __invoke_convert_to_bool, __invoke_convert_to_bool_value_visitor,
 };
 use crate::lib::utility::{IN_PLACE, in_place_index_t, in_place_t, pair};
 use crate::lib::vector::{VectorConstructTransaction, vector};
@@ -56,12 +55,11 @@ use crate::src::common::message_template::MessageTemplate;
 use crate::src::compiler::js_operator::PrintEmbeddedHintParameterClosure;
 use crate::src::compiler::turboshaft::index::{Float32, OpIndex, V, Word, Word32, Word64};
 use crate::src::compiler::turboshaft::operation_matcher::{OptionMatchWildcard, ValueMatchWildcard, ValueMatchWildcardWord};
-use crate::src::compiler::turboshaft::operations::{ChangeOpAssumption, ChangeOpKind, WordBinopOpKind};
+use crate::src::compiler::turboshaft::operations::{ChangeOpAssumption, ChangeOpKind, EqWithLhs, WordBinopOpKind};
 use crate::src::compiler::turboshaft::representations::{RegisterRepresentation, WordRepresentation};
 use crate::src::copies::lib::type_traits::__invoke_print_embedded_hint_parameter_closure;
 use crate::src::copies::lib::utility::{IN_PLACE_INDEX_0, IN_PLACE_INDEX_1, IN_PLACE_INDEX_2, IN_PLACE_INDEX_3};
-use crate::src::heap::memory_pool::Ctor;
-use crate::src::heap::spaces::{LargePageIterator, PageIterator};
+use crate::src::heap::spaces::{ConstLargePageIterator, ConstPageIterator};
 use crate::src::logging::counters::{HistogramUpdate, StatsCounterUpdate, TimedHistogramUpdate};
 use crate::src::objects::type_hints::{BinaryOperationHint, CompareOperationHint};
 use crate::src::regexp::regexp_flags::Flag;
@@ -71,14 +69,19 @@ use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplCorpusType;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::Index;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers;
-use rt::offset_of;
-use std::ptr;
+use rt::{Place as _, Ptr, Text as _, offset_of};
 use std::marker::PhantomData;
 #[cfg(feature = "testing")]
 use crate::test_::common::wasm::fuzzer_common::PrintSymbol;
 #[cfg(feature = "unittests")]
 use crate::lib::tuple::TupleI8Variant;
+#[cfg(feature = "unittests")]
+use crate::lib::type_traits::{
+    __invoke_generic_assign_closure, __invoke_generic_construct_closure, __invoke_generic_construct_closure_2,
+    __invoke_generic_construct_closure_3, __invoke_generic_construct_closure_4,
+};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::lib::tuple::{
     TupleElementOfImplCorpusTypeTuple, TupleElementOfImplCorpusTypeVariant, TupleElementOfImplCorpusTypeVariantVariant,
@@ -88,8 +91,8 @@ use crate::test_::unittests::copies::lib::tuple::{
 use crate::test_::unittests::copies::lib::utility::IN_PLACE_INDEX;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::lib::variant::{
-    TraitsF64, UnionCopyableAny0, UnionFunctionType, UnionMonostateAvailable, UnionUsize,
-    __generic_get_if_generic_kind, visit_binary_output_visitor, visit_output_visitor,
+    TraitsF64, UnionCopyableAny0, UnionFunctionType, UnionMonostateAvailable, UnionUsize, visit_binary_output_visitor,
+    visit_output_visitor,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{
@@ -104,8 +107,6 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::serializatio
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::ASTNode;
 #[cfg(feature = "unittests")]
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::EmplaceElementOfImplCorpusType;
-#[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::regexp_dfa::RegexpDFAEdge;
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::serialization::{
@@ -116,9 +117,11 @@ use crate::third_party::fuzztest::src::fuzztest::internal::subprocess::{ExitCode
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::tuple;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::tuple::{TupleList, TupleListList, TupleTuple, tuple_1_4};
+use crate::lib::initializer_list::initializer_list;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::type_traits::CallWith2Ops_2;
+use crate::lib::tuple::{TupleListList, TupleTuple, tuple_1_3};
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::EmplaceElementOfImplCorpusType;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -128,6 +131,8 @@ pub struct monostate {
 
 #[inline]
 pub unsafe fn eq(p1: monostate, p2: monostate) -> bool { true }
+
+rt::forward!(monostate as EqWithLhs: eq(p1: Self, p2: Self) -> bool = eq);
 
 /// Light N-dimensional array of function pointers. Used in place of std::array to avoid
 /// adding a dependency.
@@ -187,7 +192,7 @@ pub type __farray_4_2 =
     __farray<Option<unsafe fn(*mut DestroyClosure<TraitsI8U16>, *mut __base<UnionAvailable<UnionI8VariantU16, 0>>)>, 4>;
 
 pub type __farray_2_3 =
-    __farray<Option<unsafe fn(*mut DestroyClosure<__traits<i32, string>>, *mut __base<UnionI32Available>)>, 2>;
+    __farray<Option<unsafe fn(*mut DestroyClosure<__traits_2<i32, string>>, *mut __base<UnionI32Available>)>, 2>;
 
 #[cfg(feature = "unittests")]
 pub type __farray_3_3 = __farray<
@@ -214,7 +219,7 @@ pub type __farray_3_4 = __farray<
 
 #[cfg(feature = "unittests")]
 pub type __farray_2_4 = __farray<
-    Option<unsafe fn(*mut DestroyClosure<__traits<TupleVariant, TupleVariant>>, *mut __base<UnionTupleList>)>,
+    Option<unsafe fn(*mut DestroyClosure<__traits_2<TupleVariant, TupleVariant>>, *mut __base<UnionTupleList>)>,
     2,
 >;
 
@@ -364,14 +369,12 @@ pub type __farray_3_12 = __farray<
 
 impl<T: Copy, const SIZE: usize> __farray<Option<T>, SIZE> {
     #[inline]
-    pub unsafe fn index(this: *const Self, __n: usize) -> *const Option<T> {
-        (&raw const (*this).__buf as *const Option<T>).add(__n)
-    }
+    pub unsafe fn index(&self, __n: usize) -> Ptr<Option<T>> { self.__buf.p().cast::<Option<T>>().add(__n) }
 }
 
 #[inline]
-pub unsafe fn __throw_bad_variant_access(__msg: *const i8) -> ! {
-    __libcpp_verbose_abort(c"bad_variant_access was thrown in -fno-exceptions mode: %s".as_ptr(), __msg)
+pub unsafe fn __throw_bad_variant_access(__msg: Ptr<i8>) -> ! {
+    __libcpp_verbose_abort(c"bad_variant_access was thrown in -fno-exceptions mode: %s".as_ptr(), __msg.raw())
 }
 
 #[repr(C)]
@@ -389,14 +392,14 @@ pub mod trait_ {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __traits<_Types0, _Types1> {
+pub struct __traits_2<_Types0, _Types1> {
     pub _empty: u8,
     pub _of: PhantomData<(_Types0, _Types1)>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __traits_4<_Types0, _Types1, _Types2, _Types3> {
+pub struct __traits<_Types0, _Types1, _Types2, _Types3> {
     pub _empty: u8,
     pub _of: PhantomData<(_Types0, _Types1, _Types2, _Types3)>,
 }
@@ -419,7 +422,7 @@ pub type TraitsElementOfImplCorpusType =
     __traits_3<ElementOfImplCorpusType, ElementOfImplCorpusType, tuple_13<ElementOfImplCorpusType, u8, bool>>;
 
 #[cfg(feature = "unittests")]
-pub type TraitsI8U8 = __traits_4<
+pub type TraitsI8U8 = __traits<
     ElementOfImplCorpusType,
     list<TupleI8Variant, allocator<TupleI8Variant>>,
     list<TupleI8, allocator<TupleI8>>,
@@ -427,7 +430,7 @@ pub type TraitsI8U8 = __traits_4<
 >;
 
 #[cfg(feature = "unittests")]
-pub type TraitsI8U16 = __traits_4<
+pub type TraitsI8U16 = __traits<
     ElementOfImplCorpusType,
     list<TupleI8Variant, allocator<TupleI8Variant>>,
     list<TupleI8, allocator<TupleI8>>,
@@ -445,41 +448,41 @@ pub type TraitsElementOfImplCorpusTypeVariant = __traits_3<
     TupleElementOfImplCorpusTypeTuple,
 >;
 
-pub type TraitsDuration = __traits<Ok<unique_ptr<Duration, default_delete<Duration>>>, Err<TemporalError>>;
+pub type TraitsDuration = __traits_2<Ok<unique_ptr<Duration, default_delete<Duration>>>, Err<TemporalError>>;
 
-pub type TraitsInstant = __traits<Ok<unique_ptr<Instant, default_delete<Instant>>>, Err<TemporalError>>;
+pub type TraitsInstant = __traits_2<Ok<unique_ptr<Instant, default_delete<Instant>>>, Err<TemporalError>>;
 
-pub type TraitsParsedDate = __traits<Ok<unique_ptr<ParsedDate, default_delete<ParsedDate>>>, Err<TemporalError>>;
+pub type TraitsParsedDate = __traits_2<Ok<unique_ptr<ParsedDate, default_delete<ParsedDate>>>, Err<TemporalError>>;
 
 pub type TraitsParsedDateTime =
-    __traits<Ok<unique_ptr<ParsedDateTime, default_delete<ParsedDateTime>>>, Err<TemporalError>>;
+    __traits_2<Ok<unique_ptr<ParsedDateTime, default_delete<ParsedDateTime>>>, Err<TemporalError>>;
 
 pub type TraitsParsedZonedDateTime =
-    __traits<Ok<unique_ptr<ParsedZonedDateTime, default_delete<ParsedZonedDateTime>>>, Err<TemporalError>>;
+    __traits_2<Ok<unique_ptr<ParsedZonedDateTime, default_delete<ParsedZonedDateTime>>>, Err<TemporalError>>;
 
-pub type TraitsPlainDate = __traits<Ok<unique_ptr<PlainDate, default_delete<PlainDate>>>, Err<TemporalError>>;
+pub type TraitsPlainDate = __traits_2<Ok<unique_ptr<PlainDate, default_delete<PlainDate>>>, Err<TemporalError>>;
 
 pub type TraitsPlainDateTime =
-    __traits<Ok<unique_ptr<PlainDateTime, default_delete<PlainDateTime>>>, Err<TemporalError>>;
+    __traits_2<Ok<unique_ptr<PlainDateTime, default_delete<PlainDateTime>>>, Err<TemporalError>>;
 
 pub type TraitsPlainMonthDay =
-    __traits<Ok<unique_ptr<PlainMonthDay, default_delete<PlainMonthDay>>>, Err<TemporalError>>;
+    __traits_2<Ok<unique_ptr<PlainMonthDay, default_delete<PlainMonthDay>>>, Err<TemporalError>>;
 
-pub type TraitsPlainTime = __traits<Ok<unique_ptr<PlainTime, default_delete<PlainTime>>>, Err<TemporalError>>;
+pub type TraitsPlainTime = __traits_2<Ok<unique_ptr<PlainTime, default_delete<PlainTime>>>, Err<TemporalError>>;
 
 pub type TraitsPlainYearMonth =
-    __traits<Ok<unique_ptr<PlainYearMonth, default_delete<PlainYearMonth>>>, Err<TemporalError>>;
+    __traits_2<Ok<unique_ptr<PlainYearMonth, default_delete<PlainYearMonth>>>, Err<TemporalError>>;
 
-pub type TraitsProvider = __traits<Ok<unique_ptr<Provider, default_delete<Provider>>>, Err<monostate>>;
+pub type TraitsProvider = __traits_2<Ok<unique_ptr<Provider, default_delete<Provider>>>, Err<monostate>>;
 
 pub type TraitsZonedDateTime =
-    __traits<Ok<unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>>, Err<TemporalError>>;
+    __traits_2<Ok<unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>>, Err<TemporalError>>;
 
-pub type TraitsOpIndexF32 = __traits_4<ValueMatchWildcard<Float32>, OpIndex, *mut OpIndex, f32>;
+pub type TraitsOpIndexF32 = __traits<ValueMatchWildcard<Float32>, OpIndex, Ptr<OpIndex>, f32>;
 
-pub type TraitsOpIndexU32 = __traits_4<ValueMatchWildcard<Word32>, OpIndex, *mut OpIndex, u32>;
+pub type TraitsOpIndexU32 = __traits<ValueMatchWildcard<Word32>, OpIndex, Ptr<OpIndex>, u32>;
 
-pub type TraitsOpIndexUsize = __traits_4<ValueMatchWildcard<Word64>, OpIndex, *mut OpIndex, usize>;
+pub type TraitsOpIndexUsize = __traits<ValueMatchWildcard<Word64>, OpIndex, Ptr<OpIndex>, usize>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -488,361 +491,220 @@ pub struct AccessUnion {
 }
 
 impl AccessUnion {
-    #[inline]
-    pub unsafe fn __get_alt_union_3<T: Copy, const N: usize, U: Copy>(
-        __v: *const UnionAvailable<T, N, U>,
-        p2: in_place_index_t<0>,
-    ) -> *const __alt<N, U> {
-        (*__v).__head()
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_union_7<const N: usize, const M: usize, T: Copy, U: Copy>(
-        __v: *const UnionAvailable_2<N, M, T, U>,
-        p2: in_place_index_t<0>,
-    ) -> *const __alt<M, T> {
-        (*__v).__head()
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_union_4<const N: usize, T: Copy, U: Copy, const M: usize, const K: usize>(
-        __v: *const __union<N, T, U, M, K>,
-        p2: in_place_index_t<0>,
-    ) -> *const __alt<N, T> {
-        &raw const (*__v).__head
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_union_6<T: Copy, U: Copy, V: Copy>(
-        __v: *const __union_1<T, U, V>,
-        p2: in_place_index_t<0>,
-    ) -> *const __alt<1, T> {
-        &raw const (*__v).__head
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_union<const N: usize, T: Copy, const M: usize>(
-        __v: *const UnionAvailable_3<N, T, M>,
-        p2: in_place_index_t<0>,
-    ) -> *const __alt<N, T> {
-        &raw const (*__v).__head
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_union_5<T: Copy, const N: usize, U: Copy>(
-        __v: *const UnionTriviallyAvailable_2<T, N, U>,
-        p2: in_place_index_t<0>,
-    ) -> *const __alt<N, U> {
-        (*__v).__head()
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_union_8<const N: usize, T: Copy, U: Copy, const M: usize, const K: usize>(
-        __v: *const UnionTriviallyAvailable<N, T, U, M, K>,
-        p2: in_place_index_t<0>,
-    ) -> *const __alt<N, T> {
-        &raw const (*__v).__head
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_union_2<const N: usize, T: Copy, const M: usize>(
-        __v: *const UnionTriviallyAvailable_3<N, T, M>,
-        p2: in_place_index_t<0>,
-    ) -> *const __alt<N, T> {
-        &raw const (*__v).__head
-    }
-
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn __get_alt_8(__v: *mut UnionCopyableAny0, p2: in_place_index_t<0>) -> *mut __alt<0, CopyableAny> {
-        &raw mut (*__v).__head
+    pub unsafe fn __get_alt_10(__v: Ptr<UnionCopyableAny0>, p2: in_place_index_t<0>) -> Ptr<__alt<0, CopyableAny>> {
+        __v.__head.p()
     }
 
     #[inline]
     pub unsafe fn __get_alt_6<T: Copy, const N: usize, U: Copy>(
-        __v: *mut UnionAvailable<T, N, U>,
+        __v: Ptr<UnionAvailable<T, N, U>>,
         p2: in_place_index_t<0>,
-    ) -> *mut __alt<N, U> {
-        (*__v).__head()
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_2<const N: usize, const M: usize, T: Copy, U: Copy>(
-        __v: *mut UnionAvailable_2<N, M, T, U>,
-        p2: in_place_index_t<0>,
-    ) -> *mut __alt<M, T> {
-        (*__v).__head()
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_5<const N: usize, T: Copy, U: Copy, const M: usize, const K: usize>(
-        __v: *mut __union<N, T, U, M, K>,
-        p2: in_place_index_t<0>,
-    ) -> *mut __alt<N, T> {
-        &raw mut (*__v).__head
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_9(__v: *mut UnionProvider, p2: in_place_index_t<0>) -> *mut AltProvider {
-        &raw mut (*__v).__head
+    ) -> Ptr<__alt<N, U>> {
+        __v.__head()
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn __get_alt_10(__v: *mut UnionFunctionType, p2: in_place_index_t<0>) -> *mut __alt<0, FunctionType> {
-        &raw mut (*__v).__head
+    pub unsafe fn __get_alt_union(
+        __v: Ptr<UnionMonostateAvailable>,
+        p2: in_place_index_t<0>,
+    ) -> Ptr<__alt<0, monostate>> {
+        __v.__head()
+    }
+
+    #[inline]
+    pub unsafe fn __get_alt<const N: usize, const M: usize, T: Copy, U: Copy>(
+        __v: Ptr<UnionAvailable_2<N, M, T, U>>,
+        p2: in_place_index_t<0>,
+    ) -> Ptr<__alt<M, T>> {
+        __v.__head()
+    }
+
+    #[inline]
+    pub unsafe fn __get_alt_4<const N: usize, T: Copy, U: Copy, const M: usize, const K: usize>(
+        __v: Ptr<__union<N, T, U, M, K>>,
+        p2: in_place_index_t<0>,
+    ) -> Ptr<__alt<N, T>> {
+        __v.__head.p()
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn __get_alt_11(__v: Ptr<UnionFunctionType>, p2: in_place_index_t<0>) -> Ptr<__alt<0, FunctionType>> {
+        __v.__head.p()
     }
 
     #[inline]
     pub unsafe fn __get_alt_7<T: Copy, U: Copy, V: Copy>(
-        __v: *mut __union_1<T, U, V>,
+        __v: Ptr<__union_1<T, U, V>>,
         p2: in_place_index_t<0>,
-    ) -> *mut __alt<1, T> {
-        &raw mut (*__v).__head
+    ) -> Ptr<__alt<1, T>> {
+        __v.__head.p()
     }
 
     #[inline]
     pub unsafe fn __get_alt_3<const N: usize, T: Copy, const M: usize>(
-        __v: *mut UnionAvailable_3<N, T, M>,
+        __v: Ptr<UnionAvailable_3<N, T, M>>,
         p2: in_place_index_t<0>,
-    ) -> *mut __alt<N, T> {
-        &raw mut (*__v).__head
+    ) -> Ptr<__alt<N, T>> {
+        __v.__head.p()
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn __get_alt_11(__v: *mut UnionUsize, p2: in_place_index_t<0>) -> *mut __alt<1, usize> {
-        (*__v).__head()
+    pub unsafe fn __get_alt_12(__v: Ptr<UnionUsize>, p2: in_place_index_t<0>) -> Ptr<__alt<1, usize>> { __v.__head() }
+
+    #[inline]
+    pub unsafe fn __get_alt_5<T: Copy, const N: usize, U: Copy>(
+        __v: Ptr<UnionTriviallyAvailable_2<T, N, U>>,
+        p2: in_place_index_t<0>,
+    ) -> Ptr<__alt<N, U>> {
+        __v.__head()
     }
 
     #[inline]
-    pub unsafe fn __get_alt_4<T: Copy, const N: usize, U: Copy>(
-        __v: *mut UnionTriviallyAvailable_2<T, N, U>,
+    pub unsafe fn __get_alt_8(
+        __v: Ptr<__union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>>,
         p2: in_place_index_t<0>,
-    ) -> *mut __alt<N, U> {
-        (*__v).__head()
+    ) -> Ptr<__alt<0, ElementOfImplCorpusType>> {
+        __v.__head()
     }
 
     #[inline]
-    pub unsafe fn __get_alt_union_ref<const N: usize, T: Copy, U: Copy, const M: usize, const K: usize>(
-        __v: *mut UnionTriviallyAvailable<N, T, U, M, K>,
+    pub unsafe fn __get_alt_9<const N: usize, T: Copy, U: Copy, const M: usize, const K: usize>(
+        __v: Ptr<UnionTriviallyAvailable<N, T, U, M, K>>,
         p2: in_place_index_t<0>,
-    ) -> *mut __alt<N, T> {
-        &raw mut (*__v).__head
+    ) -> Ptr<__alt<N, T>> {
+        __v.__head.p()
     }
+
+    #[inline]
+    pub unsafe fn __get_alt_2<const N: usize, T: Copy, const M: usize>(
+        __v: Ptr<UnionTriviallyAvailable_3<N, T, M>>,
+        p2: in_place_index_t<0>,
+    ) -> Ptr<__alt<N, T>> {
+        __v.__head.p()
+    }
+
+    #[inline]
+    pub unsafe fn __get_alt_13(__v: Ptr<UnionProvider>, p2: in_place_index_t<0>) -> Ptr<AltProvider> { __v.__head.p() }
 
     #[inline]
     pub unsafe fn __get_alt_union_move<T: Copy>(
-        __v: *mut UnionOk<Ok<T>>,
+        __v: Ptr<UnionOk<Ok<T>>>,
         p2: in_place_index_t<0>,
-    ) -> *mut __alt<0, Ok<T>> {
-        (*__v).__head()
+    ) -> Ptr<__alt<0, Ok<T>>> {
+        __v.__head()
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn __get_alt_1_7(__v: Ptr<UnionCopyableAny0>, p2: in_place_index_t<1>) -> Ptr<__alt<1, CopyableAny>> {
+        Self::__get_alt_7::<CopyableAny, CopyableAny, CopyableAny>(__v.__tail(), IN_PLACE_INDEX_0)
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn __get_alt_2_7(__v: Ptr<UnionCopyableAny0>, p2: in_place_index_t<2>) -> Ptr<__alt<2, CopyableAny>> {
+        Self::__get_alt_1_6::<CopyableAny, CopyableAny, CopyableAny>(__v.__tail(), IN_PLACE_INDEX_1)
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn __get_alt_3_3(__v: Ptr<UnionCopyableAny0>, p2: in_place_index_t<3>) -> Ptr<__alt<3, CopyableAny>> {
+        Self::__get_alt_2_4::<CopyableAny, CopyableAny, CopyableAny>(__v.__tail(), IN_PLACE_INDEX_2)
     }
 
     #[inline]
-    pub unsafe fn __get_alt<const N: usize, T: Copy, const M: usize>(
-        __v: *mut UnionTriviallyAvailable_3<N, T, M>,
-        p2: in_place_index_t<0>,
-    ) -> *mut __alt<N, T> {
-        &raw mut (*__v).__head
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_1_union<T: Copy, const N: usize, U: Copy, const M: usize, V: Copy>(
-        __v: *const UnionAvailable<T, N, U>,
+    pub unsafe fn __get_alt_1<T: Copy, const N: usize, U: Copy, const M: usize, V: Copy, W: Copy>(
+        __v: Ptr<UnionAvailable<T, N, U>>,
         p2: in_place_index_t<1>,
-    ) -> *const __alt<M, V>
+    ) -> Ptr<__alt<M, V>>
     where
-        Self: GetAltUnion<T, M, V, *const T>,
+        Self: GetAltUnion<T, M, V, W>,
     {
-        <Self as GetAltUnion<T, M, V, *const T>>::__get_alt(&raw const (*__v).__tail, IN_PLACE_INDEX_0)
+        <Self as GetAltUnion<T, M, V, W>>::__get_alt(__v.__tail.p(), IN_PLACE_INDEX_0)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_2_union<T: Copy, const N: usize, U: Copy, const M: usize, V: Copy>(
-        __v: *const UnionAvailable<T, N, U>,
+    pub unsafe fn __get_alt_2_3<T: Copy, const N: usize, U: Copy, const M: usize, V: Copy, W: Copy>(
+        __v: Ptr<UnionAvailable<T, N, U>>,
         p2: in_place_index_t<2>,
-    ) -> *const __alt<M, V>
+    ) -> Ptr<__alt<M, V>>
     where
-        Self: GetAltUnion_2<T, M, V, *const T>,
+        Self: GetAltUnion_2<T, M, V, W, ()>,
     {
-        <Self as GetAltUnion_2<T, M, V, *const T>>::__get_alt(&raw const (*__v).__tail, IN_PLACE_INDEX_1)
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn __get_alt_3_union<T: Copy>(
-        __v: *const UnionAvailable<
-            __union_1<
-                list<TupleI8Variant, allocator<TupleI8Variant>>,
-                list<TupleI8, allocator<TupleI8>>,
-                vector<T, allocator<T>>,
-            >,
-            0,
-        >,
-        p2: in_place_index_t<3>,
-    ) -> *const __alt<3, vector<T, allocator<T>>> {
-        Self::__get_alt_2_union_2(&raw const (*__v).__tail, IN_PLACE_INDEX_2)
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_1_union_6<const N: usize, const M: usize, T: Copy, U: Copy, const K: usize, V: Copy>(
-        __v: *const UnionAvailable_2<N, M, T, U>,
-        p2: in_place_index_t<1>,
-    ) -> *const __alt<K, V>
-    where
-        Self: GetAltUnion<U, K, V, *const U>,
-    {
-        <Self as GetAltUnion<U, K, V, *const U>>::__get_alt((*__v).__tail(), IN_PLACE_INDEX_0)
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_1_union_2<const N: usize, T: Copy, U: Copy, const M: usize, const K: usize>(
-        __v: *const __union<N, T, U, M, K>,
-        p2: in_place_index_t<1>,
-    ) -> *const __alt<M, U> {
-        Self::__get_alt_union::<M, U, K>((*__v).__tail(), IN_PLACE_INDEX_0)
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_1_union_5<T: Copy, U: Copy, V: Copy>(
-        __v: *const __union_1<T, U, V>,
-        p2: in_place_index_t<1>,
-    ) -> *const __alt<2, U> {
-        Self::__get_alt_union_4::<2, U, V, 3, 4>((*__v).__tail(), IN_PLACE_INDEX_0)
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_2_union_2<T: Copy, U: Copy, V: Copy>(
-        __v: *const __union_1<T, U, V>,
-        p2: in_place_index_t<2>,
-    ) -> *const __alt<3, V> {
-        Self::__get_alt_1_union_2::<2, U, V, 3, 4>((*__v).__tail(), IN_PLACE_INDEX_1)
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_1_union_4<T: Copy, const N: usize, U: Copy, const M: usize, V: Copy>(
-        __v: *const UnionTriviallyAvailable_2<T, N, U>,
-        p2: in_place_index_t<1>,
-    ) -> *const __alt<M, V>
-    where
-        Self: GetAltUnion<T, M, V, *const T>,
-    {
-        <Self as GetAltUnion<T, M, V, *const T>>::__get_alt(&raw const (*__v).__tail, IN_PLACE_INDEX_0)
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_1_union_3<const N: usize, T: Copy, U: Copy, const M: usize, const K: usize>(
-        __v: *const UnionTriviallyAvailable<N, T, U, M, K>,
-        p2: in_place_index_t<1>,
-    ) -> *const __alt<M, U> {
-        Self::__get_alt_union_2::<M, U, K>((*__v).__tail(), IN_PLACE_INDEX_0)
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn __get_alt_1_5(__v: *mut UnionCopyableAny0, p2: in_place_index_t<1>) -> *mut __alt<1, CopyableAny> {
-        Self::__get_alt_7::<CopyableAny, CopyableAny, CopyableAny>((*__v).__tail(), IN_PLACE_INDEX_0)
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn __get_alt_2_4(__v: *mut UnionCopyableAny0, p2: in_place_index_t<2>) -> *mut __alt<2, CopyableAny> {
-        Self::__get_alt_1_4::<CopyableAny, CopyableAny, CopyableAny>((*__v).__tail(), IN_PLACE_INDEX_1)
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn __get_alt_3_3(__v: *mut UnionCopyableAny0, p2: in_place_index_t<3>) -> *mut __alt<3, CopyableAny> {
-        Self::__get_alt_2_3::<CopyableAny, CopyableAny, CopyableAny>((*__v).__tail(), IN_PLACE_INDEX_2)
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_12<T: Copy, const N: usize, U: Copy, const M: usize, V: Copy, W: Copy>(
-        __v: *mut UnionAvailable<T, N, U>,
-        p2: in_place_index_t<1>,
-    ) -> *mut __alt<M, V>
-    where
-        Self: GetAltUnionMut<T, M, V, W>,
-    {
-        <Self as GetAltUnionMut<T, M, V, W>>::__get_alt(&raw mut (*__v).__tail, IN_PLACE_INDEX_0)
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_2_2<T: Copy, const N: usize, U: Copy, const M: usize, V: Copy, W: Copy>(
-        __v: *mut UnionAvailable<T, N, U>,
-        p2: in_place_index_t<2>,
-    ) -> *mut __alt<M, V>
-    where
-        Self: GetAltUnionMut_2<T, M, V, W, ()>,
-    {
-        <Self as GetAltUnionMut_2<T, M, V, W, ()>>::__get_alt(&raw mut (*__v).__tail, IN_PLACE_INDEX_1)
+        <Self as GetAltUnion_2<T, M, V, W, ()>>::__get_alt(__v.__tail.p(), IN_PLACE_INDEX_1)
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn __get_alt_3_2<T: Copy>(
-        __v: *mut UnionAvailable<
-            __union_1<
-                list<TupleI8Variant, allocator<TupleI8Variant>>,
-                list<TupleI8, allocator<TupleI8>>,
-                vector<T, allocator<T>>,
+        __v: Ptr<
+            UnionAvailable<
+                __union_1<
+                    list<TupleI8Variant, allocator<TupleI8Variant>>,
+                    list<TupleI8, allocator<TupleI8>>,
+                    vector<T, allocator<T>>,
+                >,
+                0,
             >,
-            0,
         >,
         p2: in_place_index_t<3>,
-    ) -> *mut __alt<3, vector<T, allocator<T>>> {
-        Self::__get_alt_2_3(&raw mut (*__v).__tail, IN_PLACE_INDEX_2)
+    ) -> Ptr<__alt<3, vector<T, allocator<T>>>> {
+        Self::__get_alt_2_4(__v.__tail.p(), IN_PLACE_INDEX_2)
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn __get_alt_1_6(__v: *mut UnionMonostateAvailable, p2: in_place_index_t<1>) -> *mut __alt<1, usize> {
-        Self::__get_alt_11(&raw mut (*__v).__tail, IN_PLACE_INDEX_0)
+    pub unsafe fn __get_alt_1_8(__v: Ptr<UnionMonostateAvailable>, p2: in_place_index_t<1>) -> Ptr<__alt<1, usize>> {
+        Self::__get_alt_12(__v.__tail.p(), IN_PLACE_INDEX_0)
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn __get_alt_2_5(__v: *mut UnionMonostateAvailable, p2: in_place_index_t<2>) -> *mut __alt<2, f64> {
-        Self::__get_alt_1_8(&raw mut (*__v).__tail, IN_PLACE_INDEX_1)
+    pub unsafe fn __get_alt_2_8(__v: Ptr<UnionMonostateAvailable>, p2: in_place_index_t<2>) -> Ptr<__alt<2, f64>> {
+        Self::__get_alt_1_10(__v.__tail.p(), IN_PLACE_INDEX_1)
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn __get_alt_3_4<T: Copy>(
-        __v: *mut UnionMonostateAvailable,
+        __v: Ptr<UnionMonostateAvailable>,
         p2: in_place_index_t<3>,
-    ) -> *mut __alt<3, string> {
-        Self::__get_alt_2_8::<T>(&raw mut (*__v).__tail, IN_PLACE_INDEX_2)
+    ) -> Ptr<__alt<3, string>> {
+        Self::__get_alt_2_10::<T>(__v.__tail.p(), IN_PLACE_INDEX_2)
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn __get_alt_4_2<T: Copy>(
-        __v: *mut UnionMonostateAvailable,
+        __v: Ptr<UnionMonostateAvailable>,
         p2: in_place_index_t<4>,
-    ) -> *mut AltIRObject {
-        Self::__get_alt_3_5::<T>(&raw mut (*__v).__tail, IN_PLACE_INDEX_3)
+    ) -> Ptr<AltIRObject> {
+        Self::__get_alt_3_5::<T>(__v.__tail.p(), IN_PLACE_INDEX_3)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_1<const N: usize, const M: usize, T: Copy, U: Copy, const K: usize, V: Copy, W: Copy>(
-        __v: *mut UnionAvailable_2<N, M, T, U>,
+    pub unsafe fn __get_alt_14<const N: usize, const M: usize, T: Copy, U: Copy, const K: usize, V: Copy, W: Copy>(
+        __v: Ptr<UnionAvailable_2<N, M, T, U>>,
         p2: in_place_index_t<1>,
-    ) -> *mut __alt<K, V>
+    ) -> Ptr<__alt<K, V>>
     where
-        Self: GetAltUnionMut<U, K, V, W>,
+        Self: GetAltUnion<U, K, V, W>,
     {
-        <Self as GetAltUnionMut<U, K, V, W>>::__get_alt((*__v).__tail(), IN_PLACE_INDEX_0)
+        <Self as GetAltUnion<U, K, V, W>>::__get_alt(__v.__tail(), IN_PLACE_INDEX_0)
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn __get_alt_2_6<T: Copy>(
-        __v: *mut UnionElementOfImplCorpusTypeList,
+        __v: Ptr<UnionElementOfImplCorpusTypeList>,
         p2: in_place_index_t<2>,
-    ) -> *mut __alt<2, TupleElementOfImplCorpusTypeTuple> {
-        Self::__get_alt_12::<
+    ) -> Ptr<__alt<2, TupleElementOfImplCorpusTypeTuple>> {
+        Self::__get_alt_1::<
             UnionAvailable_3<2, TupleElementOfImplCorpusTypeTuple, 3>,
             1,
             TupleList<
@@ -851,591 +713,352 @@ impl AccessUnion {
             2,
             TupleElementOfImplCorpusTypeTuple,
             T,
-        >((*__v).__tail(), IN_PLACE_INDEX_1)
+        >(__v.__tail(), IN_PLACE_INDEX_1)
     }
 
     #[inline]
     pub unsafe fn __get_alt_1_3<const N: usize, T: Copy, U: Copy, const M: usize, const K: usize>(
-        __v: *mut __union<N, T, U, M, K>,
+        __v: Ptr<__union<N, T, U, M, K>>,
         p2: in_place_index_t<1>,
-    ) -> *mut __alt<M, U> {
-        Self::__get_alt_3::<M, U, K>((*__v).__tail(), IN_PLACE_INDEX_0)
+    ) -> Ptr<__alt<M, U>> {
+        Self::__get_alt_3::<M, U, K>(__v.__tail(), IN_PLACE_INDEX_0)
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn __get_alt_1_7(__v: *mut UnionFunctionType, p2: in_place_index_t<1>) -> *mut __alt<1, StructType> {
-        Self::__get_alt_2::<4, 1, StructType, UnionAvailable_3<2, ArrayType, 3>>((*__v).__tail(), IN_PLACE_INDEX_0)
+    pub unsafe fn __get_alt_1_9(__v: Ptr<UnionFunctionType>, p2: in_place_index_t<1>) -> Ptr<__alt<1, StructType>> {
+        Self::__get_alt::<4, 1, StructType, UnionAvailable_3<2, ArrayType, 3>>(__v.__tail(), IN_PLACE_INDEX_0)
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn __get_alt_2_7<T: Copy>(
-        __v: *mut UnionFunctionType,
+    pub unsafe fn __get_alt_2_9<T: Copy>(
+        __v: Ptr<UnionFunctionType>,
         p2: in_place_index_t<2>,
-    ) -> *mut __alt<2, ArrayType> {
-        Self::__get_alt_1::<4, 1, StructType, UnionAvailable_3<2, ArrayType, 3>, 2, ArrayType, T>(
-            (*__v).__tail(),
+    ) -> Ptr<__alt<2, ArrayType>> {
+        Self::__get_alt_14::<4, 1, StructType, UnionAvailable_3<2, ArrayType, 3>, 2, ArrayType, T>(
+            __v.__tail(),
             IN_PLACE_INDEX_1,
         )
     }
 
     #[inline]
-    pub unsafe fn __get_alt_1_4<T: Copy, U: Copy, V: Copy>(
-        __v: *mut __union_1<T, U, V>,
+    pub unsafe fn __get_alt_1_6<T: Copy, U: Copy, V: Copy>(
+        __v: Ptr<__union_1<T, U, V>>,
         p2: in_place_index_t<1>,
-    ) -> *mut __alt<2, U> {
-        Self::__get_alt_5::<2, U, V, 3, 4>((*__v).__tail(), IN_PLACE_INDEX_0)
+    ) -> Ptr<__alt<2, U>> {
+        Self::__get_alt_4::<2, U, V, 3, 4>(__v.__tail(), IN_PLACE_INDEX_0)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_2_3<T: Copy, U: Copy, V: Copy>(
-        __v: *mut __union_1<T, U, V>,
+    pub unsafe fn __get_alt_2_4<T: Copy, U: Copy, V: Copy>(
+        __v: Ptr<__union_1<T, U, V>>,
         p2: in_place_index_t<2>,
-    ) -> *mut __alt<3, V> {
-        Self::__get_alt_1_3::<2, U, V, 3, 4>((*__v).__tail(), IN_PLACE_INDEX_1)
+    ) -> Ptr<__alt<3, V>> {
+        Self::__get_alt_1_3::<2, U, V, 3, 4>(__v.__tail(), IN_PLACE_INDEX_1)
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn __get_alt_1_8(__v: *mut UnionUsize, p2: in_place_index_t<1>) -> *mut __alt<2, f64> {
-        Self::__get_alt_6(&raw mut (*__v).__tail, IN_PLACE_INDEX_0)
+    pub unsafe fn __get_alt_1_10(__v: Ptr<UnionUsize>, p2: in_place_index_t<1>) -> Ptr<__alt<2, f64>> {
+        Self::__get_alt_6(__v.__tail.p(), IN_PLACE_INDEX_0)
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn __get_alt_2_8<T: Copy>(__v: *mut UnionUsize, p2: in_place_index_t<2>) -> *mut __alt<3, string> {
-        Self::__get_alt_12::<_, _, _, 3, string, T>(&raw mut (*__v).__tail, IN_PLACE_INDEX_1)
+    pub unsafe fn __get_alt_2_10<T: Copy>(__v: Ptr<UnionUsize>, p2: in_place_index_t<2>) -> Ptr<__alt<3, string>> {
+        Self::__get_alt_1::<_, _, _, 3, string, T>(__v.__tail.p(), IN_PLACE_INDEX_1)
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn __get_alt_3_5<T: Copy>(__v: *mut UnionUsize, p2: in_place_index_t<3>) -> *mut AltIRObject {
-        Self::__get_alt_2_2::<_, _, _, 4, vector<IRObject, allocator<IRObject>>, T>(
-            &raw mut (*__v).__tail,
-            IN_PLACE_INDEX_2,
-        )
+    pub unsafe fn __get_alt_3_5<T: Copy>(__v: Ptr<UnionUsize>, p2: in_place_index_t<3>) -> Ptr<AltIRObject> {
+        Self::__get_alt_2_3::<_, _, _, 4, vector<IRObject, allocator<IRObject>>, T>(__v.__tail.p(), IN_PLACE_INDEX_2)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_1_2<T: Copy, const N: usize, U: Copy, const M: usize, V: Copy, W: Copy>(
-        __v: *mut UnionTriviallyAvailable_2<T, N, U>,
+    pub unsafe fn __get_alt_1_4<T: Copy, const N: usize, U: Copy, const M: usize, V: Copy, W: Copy>(
+        __v: Ptr<UnionTriviallyAvailable_2<T, N, U>>,
         p2: in_place_index_t<1>,
-    ) -> *mut __alt<M, V>
+    ) -> Ptr<__alt<M, V>>
     where
-        Self: GetAltUnionMut<T, M, V, W>,
+        Self: GetAltUnion<T, M, V, W>,
     {
-        <Self as GetAltUnionMut<T, M, V, W>>::__get_alt(&raw mut (*__v).__tail, IN_PLACE_INDEX_0)
+        <Self as GetAltUnion<T, M, V, W>>::__get_alt(__v.__tail.p(), IN_PLACE_INDEX_0)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_1_union_ref_2<T: Copy, U: Copy, V: Copy>(
-        __v: *mut __union_0<T, U, V>,
+    pub unsafe fn __get_alt_1_2<T: Copy, U: Copy, V: Copy>(
+        __v: Ptr<__union_0<T, U, V>>,
         p2: in_place_index_t<1>,
-    ) -> *mut __alt<1, U> {
-        Self::__get_alt_4(&raw mut (*__v).__tail, IN_PLACE_INDEX_0)
+    ) -> Ptr<__alt<1, U>> {
+        Self::__get_alt_5(__v.__tail.p(), IN_PLACE_INDEX_0)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_2_union_ref<T: Copy, U: Copy, V: Copy, W: Copy>(
-        __v: *mut __union_0<T, U, V>,
+    pub unsafe fn __get_alt_2_2<T: Copy, U: Copy, V: Copy, W: Copy>(
+        __v: Ptr<__union_0<T, U, V>>,
         p2: in_place_index_t<2>,
-    ) -> *mut __alt<2, W>
+    ) -> Ptr<__alt<2, W>>
     where
-        Self: GetAltUnionMut<T, 2, W, *mut T>,
+        Self: GetAltUnion<T, 2, W, Ptr<T>>,
     {
-        Self::__get_alt_1_2::<_, _, _, 2, W, *mut T>(&raw mut (*__v).__tail, IN_PLACE_INDEX_1)
+        Self::__get_alt_1_4::<_, _, _, 2, W, Ptr<T>>(__v.__tail.p(), IN_PLACE_INDEX_1)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_1_union_ref<const N: usize, T: Copy, U: Copy, const M: usize, const K: usize>(
-        __v: *mut UnionTriviallyAvailable<N, T, U, M, K>,
+    pub unsafe fn __get_alt_1_5<const N: usize, T: Copy, U: Copy, const M: usize, const K: usize>(
+        __v: Ptr<UnionTriviallyAvailable<N, T, U, M, K>>,
         p2: in_place_index_t<1>,
-    ) -> *mut __alt<M, U> {
-        Self::__get_alt::<M, U, K>((*__v).__tail(), IN_PLACE_INDEX_0)
+    ) -> Ptr<__alt<M, U>> {
+        Self::__get_alt_2::<M, U, K>(__v.__tail(), IN_PLACE_INDEX_0)
+    }
+
+    #[inline]
+    pub unsafe fn __get_alt_2_5<
+        const N: usize,
+        T: Copy,
+        U: Copy,
+        const M: usize,
+        const K: usize,
+        const L: usize,
+        V: Copy,
+    >(
+        __v: Ptr<UnionTriviallyAvailable_2<UnionTriviallyAvailable<N, T, U, M, K>, L, V>>,
+        p2: in_place_index_t<2>,
+    ) -> Ptr<__alt<M, U>> {
+        Self::__get_alt_1_5(__v.__tail.p(), IN_PLACE_INDEX_1)
     }
 
     #[inline]
     pub unsafe fn __get_alt_1_union_move<T: Copy>(
-        __v: *mut UnionOk<Ok<T>>,
+        __v: Ptr<UnionOk<Ok<T>>>,
         p2: in_place_index_t<1>,
-    ) -> *mut __alt<1, Err<TemporalError>> {
-        Self::__get_alt::<1, Err<TemporalError>, 2>((*__v).__tail(), IN_PLACE_INDEX_0)
+    ) -> Ptr<__alt<1, Err<TemporalError>>> {
+        Self::__get_alt_2::<1, Err<TemporalError>, 2>(__v.__tail(), IN_PLACE_INDEX_0)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_3_union_ref<T: Copy, U: Copy>(
-        __v: *mut __union_0<UnionTriviallyAvailable<2, *mut OpIndex, T, 3, 4>, OpIndex, ValueMatchWildcard<U>>,
+    pub unsafe fn __get_alt_3_union<T: Copy, U: Copy>(
+        __v: Ptr<__union_0<UnionTriviallyAvailable<2, Ptr<OpIndex>, T, 3, 4>, OpIndex, ValueMatchWildcard<U>>>,
         p2: in_place_index_t<3>,
-    ) -> *mut __alt<3, T> {
-        Self::__get_alt_2_union_ref_2(&raw mut (*__v).__tail, IN_PLACE_INDEX_2)
+    ) -> Ptr<__alt<3, T>> {
+        Self::__get_alt_2_5(__v.__tail.p(), IN_PLACE_INDEX_2)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_2_union_ref_2<T: Copy>(
-        __v: *mut UnionTriviallyAvailable_2<UnionTriviallyAvailable<2, *mut OpIndex, T, 3, 4>, 1, OpIndex>,
-        p2: in_place_index_t<2>,
-    ) -> *mut __alt<3, T> {
-        Self::__get_alt_1_union_ref(&raw mut (*__v).__tail, IN_PLACE_INDEX_1)
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_union_14(
-        __v: *const UnionMonostateTriviallyAvailable,
+    pub unsafe fn __get_alt_union_2(
+        __v: Ptr<UnionMonostateTriviallyAvailable>,
         p2: in_place_index_t<0>,
-    ) -> *const __alt<0, monostate> {
-        (*__v).__head()
+    ) -> Ptr<__alt<0, monostate>> {
+        __v.__head()
     }
 
     #[inline]
-    pub unsafe fn __get_alt_union_15(
-        __v: *const UnionCompareOperationHint,
+    pub unsafe fn __get_alt_union_3(
+        __v: Ptr<UnionCompareOperationHint>,
         p2: in_place_index_t<0>,
-    ) -> *const __alt<1, CompareOperationHint> {
-        (*__v).__head()
+    ) -> Ptr<__alt<1, CompareOperationHint>> {
+        __v.__head()
     }
 
     #[inline]
-    pub unsafe fn __get_alt_union_16(
-        __v: *const UnionBinaryOperationHint,
+    pub unsafe fn __get_alt_union_4(
+        __v: Ptr<UnionBinaryOperationHint>,
         p2: in_place_index_t<0>,
-    ) -> *const __alt<2, BinaryOperationHint> {
-        (*__v).__head()
+    ) -> Ptr<__alt<2, BinaryOperationHint>> {
+        __v.__head()
     }
 
     #[inline]
-    pub unsafe fn __get_alt_1_union_12(
-        __v: *const UnionMonostateTriviallyAvailable,
+    pub unsafe fn __get_alt_1_union(
+        __v: Ptr<UnionMonostateTriviallyAvailable>,
         p2: in_place_index_t<1>,
-    ) -> *const __alt<1, CompareOperationHint> {
-        Self::__get_alt_union_15((*__v).__tail(), IN_PLACE_INDEX_0)
+    ) -> Ptr<__alt<1, CompareOperationHint>> {
+        Self::__get_alt_union_3(__v.__tail(), IN_PLACE_INDEX_0)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_2_union_9(
-        __v: *const UnionMonostateTriviallyAvailable,
+    pub unsafe fn __get_alt_2_union(
+        __v: Ptr<UnionMonostateTriviallyAvailable>,
         p2: in_place_index_t<2>,
-    ) -> *const __alt<2, BinaryOperationHint> {
-        Self::__get_alt_1_union_13((*__v).__tail(), IN_PLACE_INDEX_1)
+    ) -> Ptr<__alt<2, BinaryOperationHint>> {
+        Self::__get_alt_1_union_2(__v.__tail(), IN_PLACE_INDEX_1)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_2_union_10(
-        __v: *const UnionTriviallyAvailable_2<UnionTimedHistogramUpdate, 0, HistogramUpdate>,
-        p2: in_place_index_t<2>,
-    ) -> *const __alt<2, StatsCounterUpdate> {
-        Self::__get_alt_1_union_3(&raw const (*__v).__tail, IN_PLACE_INDEX_1)
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_1_union_13(
-        __v: *const UnionCompareOperationHint,
+    pub unsafe fn __get_alt_1_union_2(
+        __v: Ptr<UnionCompareOperationHint>,
         p2: in_place_index_t<1>,
-    ) -> *const __alt<2, BinaryOperationHint> {
-        Self::__get_alt_union_16((*__v).__tail(), IN_PLACE_INDEX_0)
+    ) -> Ptr<__alt<2, BinaryOperationHint>> {
+        Self::__get_alt_union_4(__v.__tail(), IN_PLACE_INDEX_0)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(AccessUnion as GetAltUnion<UnionCopyableAny0, 0, CopyableAny, *const UnionCopyableAny0>: __get_alt(__v: *const UnionCopyableAny0, p2: in_place_index_t<0>) -> *const __alt<0, CopyableAny> = Self::__get_alt_union_9);
-
-impl<T: Copy, const N: usize, U: Copy> GetAltUnion<UnionAvailable<T, N, U>, N, U, *const UnionAvailable<T, N, U>>
-    for AccessUnion
-{
+impl<T: Copy> GetAltUnion<UnionCopyableAny0, 0, CopyableAny, T> for AccessUnion {
     #[inline(always)]
-    unsafe fn __get_alt(__v: *const UnionAvailable<T, N, U>, p2: in_place_index_t<0>) -> *const __alt<N, U> {
-        AccessUnion::__get_alt_union_3::<T, N, U>(__v, p2)
+    unsafe fn __get_alt(__v: Ptr<UnionCopyableAny0>, p2: in_place_index_t<0>) -> Ptr<__alt<0, CopyableAny>> {
+        AccessUnion::__get_alt_10(__v, p2)
     }
 }
 
-#[cfg(feature = "unittests")]
-rt::forward!(AccessUnion as GetAltUnion<UnionMonostateAvailable, 0, monostate, *const UnionMonostateAvailable>: __get_alt(__v: *const UnionMonostateAvailable, p2: in_place_index_t<0>) -> *const __alt<0, monostate> = Self::__get_alt_union_10);
-
-impl<const N: usize, const M: usize, T: Copy, U: Copy>
-    GetAltUnion<UnionAvailable_2<N, M, T, U>, M, T, *const UnionAvailable_2<N, M, T, U>> for AccessUnion
-{
+impl<T: Copy, const N: usize, U: Copy, V: Copy> GetAltUnion<UnionAvailable<T, N, U>, N, U, V> for AccessUnion {
     #[inline(always)]
-    unsafe fn __get_alt(__v: *const UnionAvailable_2<N, M, T, U>, p2: in_place_index_t<0>) -> *const __alt<M, T> {
-        AccessUnion::__get_alt_union_7::<N, M, T, U>(__v, p2)
-    }
-}
-
-impl<const N: usize, T: Copy, U: Copy, const M: usize, const K: usize>
-    GetAltUnion<__union<N, T, U, M, K>, N, T, *const __union<N, T, U, M, K>> for AccessUnion
-{
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *const __union<N, T, U, M, K>, p2: in_place_index_t<0>) -> *const __alt<N, T> {
-        AccessUnion::__get_alt_union_4::<N, T, U, M, K>(__v, p2)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(AccessUnion as GetAltUnion<UnionFunctionType, 0, FunctionType, *const UnionFunctionType>: __get_alt(__v: *const UnionFunctionType, p2: in_place_index_t<0>) -> *const __alt<0, FunctionType> = Self::__get_alt_union_11);
-
-impl<T: Copy, U: Copy, V: Copy> GetAltUnion<__union_1<T, U, V>, 1, T, *const __union_1<T, U, V>> for AccessUnion {
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *const __union_1<T, U, V>, p2: in_place_index_t<0>) -> *const __alt<1, T> {
-        AccessUnion::__get_alt_union_6::<T, U, V>(__v, p2)
-    }
-}
-
-impl<const N: usize, T: Copy, const M: usize>
-    GetAltUnion<UnionAvailable_3<N, T, M>, N, T, *const UnionAvailable_3<N, T, M>> for AccessUnion
-{
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *const UnionAvailable_3<N, T, M>, p2: in_place_index_t<0>) -> *const __alt<N, T> {
-        AccessUnion::__get_alt_union::<N, T, M>(__v, p2)
-    }
-}
-
-impl<T: Copy, const N: usize, U: Copy>
-    GetAltUnion<UnionTriviallyAvailable_2<T, N, U>, N, U, *const UnionTriviallyAvailable_2<T, N, U>> for AccessUnion
-{
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *const UnionTriviallyAvailable_2<T, N, U>, p2: in_place_index_t<0>) -> *const __alt<N, U> {
-        AccessUnion::__get_alt_union_5::<T, N, U>(__v, p2)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(AccessUnion as GetAltUnion<__union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>, 0, ElementOfImplCorpusType, *const __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>>: __get_alt(__v: *const __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>, p2: in_place_index_t<0>) -> *const __alt<0, ElementOfImplCorpusType> = Self::__get_alt_union_13);
-
-impl<const N: usize, T: Copy, U: Copy, const M: usize, const K: usize>
-    GetAltUnion<UnionTriviallyAvailable<N, T, U, M, K>, N, T, *const UnionTriviallyAvailable<N, T, U, M, K>>
-    for AccessUnion
-{
-    #[inline(always)]
-    unsafe fn __get_alt(
-        __v: *const UnionTriviallyAvailable<N, T, U, M, K>,
-        p2: in_place_index_t<0>,
-    ) -> *const __alt<N, T> {
-        AccessUnion::__get_alt_union_8::<N, T, U, M, K>(__v, p2)
-    }
-}
-
-rt::forward!(AccessUnion as GetAltUnion<UnionMonostateTriviallyAvailable, 0, monostate, *const UnionMonostateTriviallyAvailable>: __get_alt(__v: *const UnionMonostateTriviallyAvailable, p2: in_place_index_t<0>) -> *const __alt<0, monostate> = Self::__get_alt_union_14);
-
-impl<const N: usize, T: Copy, const M: usize>
-    GetAltUnion<UnionTriviallyAvailable_3<N, T, M>, N, T, *const UnionTriviallyAvailable_3<N, T, M>> for AccessUnion
-{
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *const UnionTriviallyAvailable_3<N, T, M>, p2: in_place_index_t<0>) -> *const __alt<N, T> {
-        AccessUnion::__get_alt_union_2::<N, T, M>(__v, p2)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<T: Copy> GetAltUnionMut<UnionCopyableAny0, 0, CopyableAny, T> for AccessUnion {
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *mut UnionCopyableAny0, p2: in_place_index_t<0>) -> *mut __alt<0, CopyableAny> {
-        AccessUnion::__get_alt_8(__v, p2)
-    }
-}
-
-impl<T: Copy, const N: usize, U: Copy, V: Copy> GetAltUnionMut<UnionAvailable<T, N, U>, N, U, V> for AccessUnion {
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *mut UnionAvailable<T, N, U>, p2: in_place_index_t<0>) -> *mut __alt<N, U> {
+    unsafe fn __get_alt(__v: Ptr<UnionAvailable<T, N, U>>, p2: in_place_index_t<0>) -> Ptr<__alt<N, U>> {
         AccessUnion::__get_alt_6::<T, N, U>(__v, p2)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(AccessUnion as GetAltUnionMut<UnionMonostateAvailable, 0, monostate, UnionMonostateAvailable>: __get_alt(__v: *mut UnionMonostateAvailable, p2: in_place_index_t<0>) -> *mut __alt<0, monostate> = Self::__get_alt_union_move_2);
+impl<T: Copy> GetAltUnion<UnionMonostateAvailable, 0, monostate, T> for AccessUnion {
+    #[inline(always)]
+    unsafe fn __get_alt(__v: Ptr<UnionMonostateAvailable>, p2: in_place_index_t<0>) -> Ptr<__alt<0, monostate>> {
+        AccessUnion::__get_alt_union(__v, p2)
+    }
+}
 
-impl<const N: usize, const M: usize, T: Copy, U: Copy, V: Copy> GetAltUnionMut<UnionAvailable_2<N, M, T, U>, M, T, V>
+impl<const N: usize, const M: usize, T: Copy, U: Copy, V: Copy> GetAltUnion<UnionAvailable_2<N, M, T, U>, M, T, V>
     for AccessUnion
 {
     #[inline(always)]
-    unsafe fn __get_alt(__v: *mut UnionAvailable_2<N, M, T, U>, p2: in_place_index_t<0>) -> *mut __alt<M, T> {
-        AccessUnion::__get_alt_2::<N, M, T, U>(__v, p2)
+    unsafe fn __get_alt(__v: Ptr<UnionAvailable_2<N, M, T, U>>, p2: in_place_index_t<0>) -> Ptr<__alt<M, T>> {
+        AccessUnion::__get_alt::<N, M, T, U>(__v, p2)
     }
 }
 
 impl<const N: usize, T: Copy, U: Copy, const M: usize, const K: usize, V: Copy>
-    GetAltUnionMut<__union<N, T, U, M, K>, N, T, V> for AccessUnion
+    GetAltUnion<__union<N, T, U, M, K>, N, T, V> for AccessUnion
 {
     #[inline(always)]
-    unsafe fn __get_alt(__v: *mut __union<N, T, U, M, K>, p2: in_place_index_t<0>) -> *mut __alt<N, T> {
-        AccessUnion::__get_alt_5::<N, T, U, M, K>(__v, p2)
-    }
-}
-
-impl<T: Copy> GetAltUnionMut<UnionProvider, 0, Ok<unique_ptr<Provider, default_delete<Provider>>>, T> for AccessUnion {
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *mut UnionProvider, p2: in_place_index_t<0>) -> *mut AltProvider {
-        AccessUnion::__get_alt_9(__v, p2)
+    unsafe fn __get_alt(__v: Ptr<__union<N, T, U, M, K>>, p2: in_place_index_t<0>) -> Ptr<__alt<N, T>> {
+        AccessUnion::__get_alt_4::<N, T, U, M, K>(__v, p2)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy> GetAltUnionMut<UnionFunctionType, 0, FunctionType, T> for AccessUnion {
+impl<T: Copy> GetAltUnion<UnionFunctionType, 0, FunctionType, T> for AccessUnion {
     #[inline(always)]
-    unsafe fn __get_alt(__v: *mut UnionFunctionType, p2: in_place_index_t<0>) -> *mut __alt<0, FunctionType> {
-        AccessUnion::__get_alt_10(__v, p2)
+    unsafe fn __get_alt(__v: Ptr<UnionFunctionType>, p2: in_place_index_t<0>) -> Ptr<__alt<0, FunctionType>> {
+        AccessUnion::__get_alt_11(__v, p2)
     }
 }
 
-impl<T: Copy, U: Copy, V: Copy, W: Copy> GetAltUnionMut<__union_1<T, U, V>, 1, T, W> for AccessUnion {
+impl<T: Copy, U: Copy, V: Copy, W: Copy> GetAltUnion<__union_1<T, U, V>, 1, T, W> for AccessUnion {
     #[inline(always)]
-    unsafe fn __get_alt(__v: *mut __union_1<T, U, V>, p2: in_place_index_t<0>) -> *mut __alt<1, T> {
+    unsafe fn __get_alt(__v: Ptr<__union_1<T, U, V>>, p2: in_place_index_t<0>) -> Ptr<__alt<1, T>> {
         AccessUnion::__get_alt_7::<T, U, V>(__v, p2)
     }
 }
 
-impl<const N: usize, T: Copy, const M: usize, U: Copy> GetAltUnionMut<UnionAvailable_3<N, T, M>, N, T, U>
-    for AccessUnion
-{
+impl<const N: usize, T: Copy, const M: usize, U: Copy> GetAltUnion<UnionAvailable_3<N, T, M>, N, T, U> for AccessUnion {
     #[inline(always)]
-    unsafe fn __get_alt(__v: *mut UnionAvailable_3<N, T, M>, p2: in_place_index_t<0>) -> *mut __alt<N, T> {
+    unsafe fn __get_alt(__v: Ptr<UnionAvailable_3<N, T, M>>, p2: in_place_index_t<0>) -> Ptr<__alt<N, T>> {
         AccessUnion::__get_alt_3::<N, T, M>(__v, p2)
     }
 }
 
-impl<T: Copy, const N: usize, U: Copy, V: Copy> GetAltUnionMut<UnionTriviallyAvailable_2<T, N, U>, N, U, V>
+impl<T: Copy, const N: usize, U: Copy, V: Copy> GetAltUnion<UnionTriviallyAvailable_2<T, N, U>, N, U, V>
     for AccessUnion
 {
     #[inline(always)]
-    unsafe fn __get_alt(__v: *mut UnionTriviallyAvailable_2<T, N, U>, p2: in_place_index_t<0>) -> *mut __alt<N, U> {
-        AccessUnion::__get_alt_4::<T, N, U>(__v, p2)
+    unsafe fn __get_alt(__v: Ptr<UnionTriviallyAvailable_2<T, N, U>>, p2: in_place_index_t<0>) -> Ptr<__alt<N, U>> {
+        AccessUnion::__get_alt_5::<T, N, U>(__v, p2)
     }
 }
-
-#[cfg(feature = "unittests")]
-rt::forward!(AccessUnion as GetAltUnionMut<__union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>, 0, ElementOfImplCorpusType, *mut __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>>: __get_alt(__v: *mut __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>, p2: in_place_index_t<0>) -> *mut __alt<0, ElementOfImplCorpusType> = Self::__get_alt_union_ref_2);
 
 impl<const N: usize, T: Copy, U: Copy, const M: usize, const K: usize>
-    GetAltUnionMut<UnionTriviallyAvailable<N, T, U, M, K>, N, T, *mut UnionTriviallyAvailable<N, T, U, M, K>>
+    GetAltUnion<UnionTriviallyAvailable<N, T, U, M, K>, N, T, Ptr<UnionTriviallyAvailable<N, T, U, M, K>>>
     for AccessUnion
 {
     #[inline(always)]
-    unsafe fn __get_alt(__v: *mut UnionTriviallyAvailable<N, T, U, M, K>, p2: in_place_index_t<0>) -> *mut __alt<N, T> {
-        AccessUnion::__get_alt_union_ref::<N, T, U, M, K>(__v, p2)
+    unsafe fn __get_alt(__v: Ptr<UnionTriviallyAvailable<N, T, U, M, K>>, p2: in_place_index_t<0>) -> Ptr<__alt<N, T>> {
+        AccessUnion::__get_alt_9::<N, T, U, M, K>(__v, p2)
     }
 }
 
-impl<T: Copy> GetAltUnionMut<UnionOk<Ok<T>>, 0, Ok<T>, UnionOk<Ok<T>>> for AccessUnion {
+rt::forward!(AccessUnion as GetAltUnion<UnionMonostateTriviallyAvailable, 0, monostate, Ptr<UnionMonostateTriviallyAvailable>>: __get_alt(__v: Ptr<UnionMonostateTriviallyAvailable>, p2: in_place_index_t<0>) -> Ptr<__alt<0, monostate>> = Self::__get_alt_union_2);
+
+impl<const N: usize, T: Copy, const M: usize, U: Copy> GetAltUnion<UnionTriviallyAvailable_3<N, T, M>, N, T, U>
+    for AccessUnion
+{
     #[inline(always)]
-    unsafe fn __get_alt(__v: *mut UnionOk<Ok<T>>, p2: in_place_index_t<0>) -> *mut __alt<0, Ok<T>> {
+    unsafe fn __get_alt(__v: Ptr<UnionTriviallyAvailable_3<N, T, M>>, p2: in_place_index_t<0>) -> Ptr<__alt<N, T>> {
+        AccessUnion::__get_alt_2::<N, T, M>(__v, p2)
+    }
+}
+
+impl<T: Copy> GetAltUnion<UnionProvider, 0, Ok<unique_ptr<Provider, default_delete<Provider>>>, T> for AccessUnion {
+    #[inline(always)]
+    unsafe fn __get_alt(__v: Ptr<UnionProvider>, p2: in_place_index_t<0>) -> Ptr<AltProvider> {
+        AccessUnion::__get_alt_13(__v, p2)
+    }
+}
+
+impl<T: Copy> GetAltUnion<UnionOk<Ok<T>>, 0, Ok<T>, UnionOk<Ok<T>>> for AccessUnion {
+    #[inline(always)]
+    unsafe fn __get_alt(__v: Ptr<UnionOk<Ok<T>>>, p2: in_place_index_t<0>) -> Ptr<__alt<0, Ok<T>>> {
         AccessUnion::__get_alt_union_move::<T>(__v, p2)
     }
 }
 
-impl<const N: usize, T: Copy, const M: usize, U: Copy> GetAltUnionMut<UnionTriviallyAvailable_3<N, T, M>, N, T, U>
-    for AccessUnion
-{
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *mut UnionTriviallyAvailable_3<N, T, M>, p2: in_place_index_t<0>) -> *mut __alt<N, T> {
-        AccessUnion::__get_alt::<N, T, M>(__v, p2)
-    }
-}
-
 pub trait GetAltUnion<T, const N: usize, U, _Vp>: Sized {
-    unsafe fn __get_alt(__v: _Vp, p2: in_place_index_t<0>) -> *const __alt<N, U>;
+    unsafe fn __get_alt(__v: Ptr<T>, p2: in_place_index_t<0>) -> Ptr<__alt<N, U>>;
 }
 
-pub trait GetAltUnionMut<T, const N: usize, U, _Vp>: Sized {
-    unsafe fn __get_alt(__v: *mut T, p2: in_place_index_t<0>) -> *mut __alt<N, U>;
-}
-
-pub trait GetAltUnion_2<T, const N: usize, U, _Vp>: Sized {
-    unsafe fn __get_alt(__v: _Vp, p2: in_place_index_t<1>) -> *const __alt<N, U>;
-}
-
-pub trait GetAltUnionMut_2<T, const N: usize, U, _Vp, V>: Sized {
-    unsafe fn __get_alt(__v: *mut T, p2: in_place_index_t<1>) -> *mut __alt<N, U>;
+pub trait GetAltUnion_2<T, const N: usize, U, _Vp, V>: Sized {
+    unsafe fn __get_alt(__v: Ptr<T>, p2: in_place_index_t<1>) -> Ptr<__alt<N, U>>;
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(AccessUnion as GetAltUnion_2<UnionCopyableAny0, 1, CopyableAny, *const UnionCopyableAny0>: __get_alt(__v: *const UnionCopyableAny0, p2: in_place_index_t<1>) -> *const __alt<1, CopyableAny> = Self::__get_alt_1_union_7);
-#[cfg(feature = "unittests")]
-rt::forward!(AccessUnion as GetAltUnion_3<UnionCopyableAny0, 2, CopyableAny, *const UnionCopyableAny0>: __get_alt(__v: *const UnionCopyableAny0, p2: in_place_index_t<2>) -> *const __alt<2, CopyableAny> = Self::__get_alt_2_union_3);
-#[cfg(feature = "unittests")]
-rt::forward!(AccessUnion as GetAltUnion_4<UnionCopyableAny0, CopyableAny, *const UnionCopyableAny0>: __get_alt(__v: *const UnionCopyableAny0, p2: in_place_index_t<3>) -> *const __alt<3, CopyableAny> = Self::__get_alt_3_union_2);
-
-impl<T: Copy, const N: usize, U: Copy, const M: usize, V: Copy>
-    GetAltUnion_2<UnionAvailable<T, N, U>, M, V, *const UnionAvailable<T, N, U>> for AccessUnion
-where
-    Self: GetAltUnion<T, M, V, *const T>,
-{
+impl<T: Copy> GetAltUnion_2<UnionCopyableAny0, 1, CopyableAny, T, ()> for AccessUnion {
     #[inline(always)]
-    unsafe fn __get_alt(__v: *const UnionAvailable<T, N, U>, p2: in_place_index_t<1>) -> *const __alt<M, V> {
-        AccessUnion::__get_alt_1_union::<T, N, U, M, V>(__v, p2)
-    }
-}
-
-impl<T: Copy, const N: usize, U: Copy, const M: usize, V: Copy>
-    GetAltUnion_3<UnionAvailable<T, N, U>, M, V, *const UnionAvailable<T, N, U>> for AccessUnion
-where
-    Self: GetAltUnion_2<T, M, V, *const T>,
-{
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *const UnionAvailable<T, N, U>, p2: in_place_index_t<2>) -> *const __alt<M, V> {
-        AccessUnion::__get_alt_2_union::<T, N, U, M, V>(__v, p2)
+    unsafe fn __get_alt(__v: Ptr<UnionCopyableAny0>, p2: in_place_index_t<1>) -> Ptr<__alt<1, CopyableAny>> {
+        AccessUnion::__get_alt_1_7(__v, p2)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy>
-    GetAltUnion_4<
-        UnionAvailable<
-            __union_1<
-                list<TupleI8Variant, allocator<TupleI8Variant>>,
-                list<TupleI8, allocator<TupleI8>>,
-                vector<T, allocator<T>>,
-            >,
-            0,
-        >,
-        vector<T, allocator<T>>,
-        *const UnionAvailable<
-            __union_1<
-                list<TupleI8Variant, allocator<TupleI8Variant>>,
-                list<TupleI8, allocator<TupleI8>>,
-                vector<T, allocator<T>>,
-            >,
-            0,
-        >,
-    > for AccessUnion
-{
+impl<T: Copy> GetAltUnion_3<UnionCopyableAny0, 2, CopyableAny, T, ()> for AccessUnion {
     #[inline(always)]
-    unsafe fn __get_alt(
-        __v: *const UnionAvailable<
-            __union_1<
-                list<TupleI8Variant, allocator<TupleI8Variant>>,
-                list<TupleI8, allocator<TupleI8>>,
-                vector<T, allocator<T>>,
-            >,
-            0,
-        >,
-        p2: in_place_index_t<3>,
-    ) -> *const __alt<3, vector<T, allocator<T>>> {
-        AccessUnion::__get_alt_3_union::<T>(__v, p2)
+    unsafe fn __get_alt(__v: Ptr<UnionCopyableAny0>, p2: in_place_index_t<2>) -> Ptr<__alt<2, CopyableAny>> {
+        AccessUnion::__get_alt_2_7(__v, p2)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(AccessUnion as GetAltUnion_2<UnionMonostateAvailable, 1, usize, *const UnionMonostateAvailable>: __get_alt(__v: *const UnionMonostateAvailable, p2: in_place_index_t<1>) -> *const __alt<1, usize> = Self::__get_alt_1_union_8);
-#[cfg(feature = "unittests")]
-rt::forward!(AccessUnion as GetAltUnion_3<UnionMonostateAvailable, 2, f64, *const UnionMonostateAvailable>: __get_alt(__v: *const UnionMonostateAvailable, p2: in_place_index_t<2>) -> *const __alt<2, f64> = Self::__get_alt_2_union_4);
-#[cfg(feature = "unittests")]
-rt::forward!(AccessUnion as GetAltUnion_4<UnionMonostateAvailable, string, *const UnionMonostateAvailable>: __get_alt(__v: *const UnionMonostateAvailable, p2: in_place_index_t<3>) -> *const __alt<3, string> = Self::__get_alt_3_union_3);
-
-impl<const N: usize, const M: usize, T: Copy, U: Copy, const K: usize, V: Copy>
-    GetAltUnion_2<UnionAvailable_2<N, M, T, U>, K, V, *const UnionAvailable_2<N, M, T, U>> for AccessUnion
-where
-    Self: GetAltUnion<U, K, V, *const U>,
-{
+impl<T: Copy> GetAltUnion_4<UnionCopyableAny0, CopyableAny, T, ()> for AccessUnion {
     #[inline(always)]
-    unsafe fn __get_alt(__v: *const UnionAvailable_2<N, M, T, U>, p2: in_place_index_t<1>) -> *const __alt<K, V> {
-        AccessUnion::__get_alt_1_union_6::<N, M, T, U, K, V>(__v, p2)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(AccessUnion as GetAltUnion_3<UnionElementOfImplCorpusTypeList, 2, TupleElementOfImplCorpusTypeTuple, *const UnionElementOfImplCorpusTypeList>: __get_alt(__v: *const UnionElementOfImplCorpusTypeList, p2: in_place_index_t<2>) -> *const __alt<2, TupleElementOfImplCorpusTypeTuple> = Self::__get_alt_2_union_5);
-
-impl<const N: usize, T: Copy, U: Copy, const M: usize, const K: usize>
-    GetAltUnion_2<__union<N, T, U, M, K>, M, U, *const __union<N, T, U, M, K>> for AccessUnion
-{
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *const __union<N, T, U, M, K>, p2: in_place_index_t<1>) -> *const __alt<M, U> {
-        AccessUnion::__get_alt_1_union_2::<N, T, U, M, K>(__v, p2)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(AccessUnion as GetAltUnion_2<UnionFunctionType, 1, StructType, *const UnionFunctionType>: __get_alt(__v: *const UnionFunctionType, p2: in_place_index_t<1>) -> *const __alt<1, StructType> = Self::__get_alt_1_union_9);
-#[cfg(feature = "unittests")]
-rt::forward!(AccessUnion as GetAltUnion_3<UnionFunctionType, 2, ArrayType, *const UnionFunctionType>: __get_alt(__v: *const UnionFunctionType, p2: in_place_index_t<2>) -> *const __alt<2, ArrayType> = Self::__get_alt_2_union_6);
-
-impl<T: Copy, U: Copy, V: Copy> GetAltUnion_2<__union_1<T, U, V>, 2, U, *const __union_1<T, U, V>> for AccessUnion {
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *const __union_1<T, U, V>, p2: in_place_index_t<1>) -> *const __alt<2, U> {
-        AccessUnion::__get_alt_1_union_5::<T, U, V>(__v, p2)
-    }
-}
-
-impl<T: Copy, const N: usize, U: Copy, const M: usize, V: Copy>
-    GetAltUnion_2<UnionTriviallyAvailable_2<T, N, U>, M, V, *const UnionTriviallyAvailable_2<T, N, U>> for AccessUnion
-where
-    Self: GetAltUnion<T, M, V, *const T>,
-{
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *const UnionTriviallyAvailable_2<T, N, U>, p2: in_place_index_t<1>) -> *const __alt<M, V> {
-        AccessUnion::__get_alt_1_union_4::<T, N, U, M, V>(__v, p2)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(AccessUnion as GetAltUnion_2<__union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>, 1, ElementOfImplCorpusType, *const __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>>: __get_alt(__v: *const __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>, p2: in_place_index_t<1>) -> *const __alt<1, usize> = Self::__get_alt_1_union_11);
-#[cfg(feature = "unittests")]
-rt::forward!(AccessUnion as GetAltUnion_3<__union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>, 2, tuple_13<ElementOfImplCorpusType, u8, bool>, *const __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>>: __get_alt(__v: *const __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>, p2: in_place_index_t<2>) -> *const AltElementOfImplCorpusType = Self::__get_alt_2_union_8);
-
-impl<const N: usize, T: Copy, U: Copy, const M: usize, const K: usize>
-    GetAltUnion_2<UnionTriviallyAvailable<N, T, U, M, K>, M, U, *const UnionTriviallyAvailable<N, T, U, M, K>>
-    for AccessUnion
-{
-    #[inline(always)]
-    unsafe fn __get_alt(
-        __v: *const UnionTriviallyAvailable<N, T, U, M, K>,
-        p2: in_place_index_t<1>,
-    ) -> *const __alt<M, U> {
-        AccessUnion::__get_alt_1_union_3::<N, T, U, M, K>(__v, p2)
-    }
-}
-
-rt::forward!(AccessUnion as GetAltUnion_2<UnionMonostateTriviallyAvailable, 1, CompareOperationHint, *const UnionMonostateTriviallyAvailable>: __get_alt(__v: *const UnionMonostateTriviallyAvailable, p2: in_place_index_t<1>) -> *const __alt<1, CompareOperationHint> = Self::__get_alt_1_union_12);
-rt::forward!(AccessUnion as GetAltUnion_3<UnionMonostateTriviallyAvailable, 2, BinaryOperationHint, *const UnionMonostateTriviallyAvailable>: __get_alt(__v: *const UnionMonostateTriviallyAvailable, p2: in_place_index_t<2>) -> *const __alt<2, BinaryOperationHint> = Self::__get_alt_2_union_9);
-rt::forward!(AccessUnion as GetAltUnion_3<UnionTriviallyAvailable_2<UnionTimedHistogramUpdate, 0, HistogramUpdate>, 2, StatsCounterUpdate, *const UnionTriviallyAvailable_2<UnionTimedHistogramUpdate, 0, HistogramUpdate>>: __get_alt(__v: *const UnionTriviallyAvailable_2<UnionTimedHistogramUpdate, 0, HistogramUpdate>, p2: in_place_index_t<2>) -> *const __alt<2, StatsCounterUpdate> = Self::__get_alt_2_union_10);
-
-#[cfg(feature = "unittests")]
-impl<T: Copy> GetAltUnionMut_2<UnionCopyableAny0, 1, CopyableAny, T, ()> for AccessUnion {
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *mut UnionCopyableAny0, p2: in_place_index_t<1>) -> *mut __alt<1, CopyableAny> {
-        AccessUnion::__get_alt_1_5(__v, p2)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<T: Copy> GetAltUnionMut_3<UnionCopyableAny0, 2, CopyableAny, T, ()> for AccessUnion {
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *mut UnionCopyableAny0, p2: in_place_index_t<2>) -> *mut __alt<2, CopyableAny> {
-        AccessUnion::__get_alt_2_4(__v, p2)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<T: Copy> GetAltUnionMut_4<UnionCopyableAny0, CopyableAny, T, ()> for AccessUnion {
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *mut UnionCopyableAny0, p2: in_place_index_t<3>) -> *mut __alt<3, CopyableAny> {
+    unsafe fn __get_alt(__v: Ptr<UnionCopyableAny0>, p2: in_place_index_t<3>) -> Ptr<__alt<3, CopyableAny>> {
         AccessUnion::__get_alt_3_3(__v, p2)
     }
 }
 
 impl<T: Copy, const N: usize, U: Copy, const M: usize, V: Copy, W: Copy, W_2: Copy>
-    GetAltUnionMut_2<UnionAvailable<T, N, U>, M, V, W, W_2> for AccessUnion
+    GetAltUnion_2<UnionAvailable<T, N, U>, M, V, W, W_2> for AccessUnion
 where
-    Self: GetAltUnionMut<T, M, V, W_2>,
+    Self: GetAltUnion<T, M, V, W_2>,
 {
     #[inline(always)]
-    unsafe fn __get_alt(__v: *mut UnionAvailable<T, N, U>, p2: in_place_index_t<1>) -> *mut __alt<M, V> {
-        AccessUnion::__get_alt_12::<T, N, U, M, V, W_2>(__v, p2)
+    unsafe fn __get_alt(__v: Ptr<UnionAvailable<T, N, U>>, p2: in_place_index_t<1>) -> Ptr<__alt<M, V>> {
+        AccessUnion::__get_alt_1::<T, N, U, M, V, W_2>(__v, p2)
     }
 }
 
 impl<T: Copy, const N: usize, U: Copy, const M: usize, V: Copy, W: Copy, W_2: Copy>
-    GetAltUnionMut_3<UnionAvailable<T, N, U>, M, V, W, W_2> for AccessUnion
+    GetAltUnion_3<UnionAvailable<T, N, U>, M, V, W, W_2> for AccessUnion
 where
-    Self: GetAltUnionMut_2<T, M, V, W_2, ()>,
+    Self: GetAltUnion_2<T, M, V, W_2, ()>,
 {
     #[inline(always)]
-    unsafe fn __get_alt(__v: *mut UnionAvailable<T, N, U>, p2: in_place_index_t<2>) -> *mut __alt<M, V> {
-        AccessUnion::__get_alt_2_2::<T, N, U, M, V, W_2>(__v, p2)
+    unsafe fn __get_alt(__v: Ptr<UnionAvailable<T, N, U>>, p2: in_place_index_t<2>) -> Ptr<__alt<M, V>> {
+        AccessUnion::__get_alt_2_3::<T, N, U, M, V, W_2>(__v, p2)
     }
 }
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy>
-    GetAltUnionMut_4<
+    GetAltUnion_4<
         UnionAvailable<
             __union_1<
                 list<TupleI8Variant, allocator<TupleI8Variant>>,
@@ -1451,144 +1074,165 @@ impl<T: Copy, U: Copy>
 {
     #[inline(always)]
     unsafe fn __get_alt(
-        __v: *mut UnionAvailable<
-            __union_1<
-                list<TupleI8Variant, allocator<TupleI8Variant>>,
-                list<TupleI8, allocator<TupleI8>>,
-                vector<T, allocator<T>>,
+        __v: Ptr<
+            UnionAvailable<
+                __union_1<
+                    list<TupleI8Variant, allocator<TupleI8Variant>>,
+                    list<TupleI8, allocator<TupleI8>>,
+                    vector<T, allocator<T>>,
+                >,
+                0,
             >,
-            0,
         >,
         p2: in_place_index_t<3>,
-    ) -> *mut __alt<3, vector<T, allocator<T>>> {
+    ) -> Ptr<__alt<3, vector<T, allocator<T>>>> {
         AccessUnion::__get_alt_3_2::<T>(__v, p2)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy> GetAltUnionMut_2<UnionMonostateAvailable, 1, usize, T, ()> for AccessUnion {
+impl<T: Copy> GetAltUnion_2<UnionMonostateAvailable, 1, usize, T, ()> for AccessUnion {
     #[inline(always)]
-    unsafe fn __get_alt(__v: *mut UnionMonostateAvailable, p2: in_place_index_t<1>) -> *mut __alt<1, usize> {
-        AccessUnion::__get_alt_1_6(__v, p2)
+    unsafe fn __get_alt(__v: Ptr<UnionMonostateAvailable>, p2: in_place_index_t<1>) -> Ptr<__alt<1, usize>> {
+        AccessUnion::__get_alt_1_8(__v, p2)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy> GetAltUnionMut_3<UnionMonostateAvailable, 2, f64, T, ()> for AccessUnion {
+impl<T: Copy> GetAltUnion_3<UnionMonostateAvailable, 2, f64, T, ()> for AccessUnion {
     #[inline(always)]
-    unsafe fn __get_alt(__v: *mut UnionMonostateAvailable, p2: in_place_index_t<2>) -> *mut __alt<2, f64> {
-        AccessUnion::__get_alt_2_5(__v, p2)
+    unsafe fn __get_alt(__v: Ptr<UnionMonostateAvailable>, p2: in_place_index_t<2>) -> Ptr<__alt<2, f64>> {
+        AccessUnion::__get_alt_2_8(__v, p2)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, T_2: Copy> GetAltUnionMut_4<UnionMonostateAvailable, string, T, T_2> for AccessUnion {
+impl<T: Copy, T_2: Copy> GetAltUnion_4<UnionMonostateAvailable, string, T, T_2> for AccessUnion {
     #[inline(always)]
-    unsafe fn __get_alt(__v: *mut UnionMonostateAvailable, p2: in_place_index_t<3>) -> *mut __alt<3, string> {
+    unsafe fn __get_alt(__v: Ptr<UnionMonostateAvailable>, p2: in_place_index_t<3>) -> Ptr<__alt<3, string>> {
         AccessUnion::__get_alt_3_4::<T_2>(__v, p2)
     }
 }
 
 impl<const N: usize, const M: usize, T: Copy, U: Copy, const K: usize, V: Copy, W: Copy, W_2: Copy>
-    GetAltUnionMut_2<UnionAvailable_2<N, M, T, U>, K, V, W, W_2> for AccessUnion
+    GetAltUnion_2<UnionAvailable_2<N, M, T, U>, K, V, W, W_2> for AccessUnion
 where
-    Self: GetAltUnionMut<U, K, V, W_2>,
+    Self: GetAltUnion<U, K, V, W_2>,
 {
     #[inline(always)]
-    unsafe fn __get_alt(__v: *mut UnionAvailable_2<N, M, T, U>, p2: in_place_index_t<1>) -> *mut __alt<K, V> {
-        AccessUnion::__get_alt_1::<N, M, T, U, K, V, W_2>(__v, p2)
+    unsafe fn __get_alt(__v: Ptr<UnionAvailable_2<N, M, T, U>>, p2: in_place_index_t<1>) -> Ptr<__alt<K, V>> {
+        AccessUnion::__get_alt_14::<N, M, T, U, K, V, W_2>(__v, p2)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, T_2: Copy>
-    GetAltUnionMut_3<UnionElementOfImplCorpusTypeList, 2, TupleElementOfImplCorpusTypeTuple, T, T_2> for AccessUnion
+impl<T: Copy, T_2: Copy> GetAltUnion_3<UnionElementOfImplCorpusTypeList, 2, TupleElementOfImplCorpusTypeTuple, T, T_2>
+    for AccessUnion
 {
     #[inline(always)]
     unsafe fn __get_alt(
-        __v: *mut UnionElementOfImplCorpusTypeList,
+        __v: Ptr<UnionElementOfImplCorpusTypeList>,
         p2: in_place_index_t<2>,
-    ) -> *mut __alt<2, TupleElementOfImplCorpusTypeTuple> {
+    ) -> Ptr<__alt<2, TupleElementOfImplCorpusTypeTuple>> {
         AccessUnion::__get_alt_2_6::<T_2>(__v, p2)
     }
 }
 
 impl<const N: usize, T: Copy, U: Copy, const M: usize, const K: usize, V: Copy>
-    GetAltUnionMut_2<__union<N, T, U, M, K>, M, U, V, ()> for AccessUnion
+    GetAltUnion_2<__union<N, T, U, M, K>, M, U, V, ()> for AccessUnion
 {
     #[inline(always)]
-    unsafe fn __get_alt(__v: *mut __union<N, T, U, M, K>, p2: in_place_index_t<1>) -> *mut __alt<M, U> {
+    unsafe fn __get_alt(__v: Ptr<__union<N, T, U, M, K>>, p2: in_place_index_t<1>) -> Ptr<__alt<M, U>> {
         AccessUnion::__get_alt_1_3::<N, T, U, M, K>(__v, p2)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy> GetAltUnionMut_2<UnionFunctionType, 1, StructType, T, ()> for AccessUnion {
+impl<T: Copy> GetAltUnion_2<UnionFunctionType, 1, StructType, T, ()> for AccessUnion {
     #[inline(always)]
-    unsafe fn __get_alt(__v: *mut UnionFunctionType, p2: in_place_index_t<1>) -> *mut __alt<1, StructType> {
-        AccessUnion::__get_alt_1_7(__v, p2)
+    unsafe fn __get_alt(__v: Ptr<UnionFunctionType>, p2: in_place_index_t<1>) -> Ptr<__alt<1, StructType>> {
+        AccessUnion::__get_alt_1_9(__v, p2)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, T_2: Copy> GetAltUnionMut_3<UnionFunctionType, 2, ArrayType, T, T_2> for AccessUnion {
+impl<T: Copy, T_2: Copy> GetAltUnion_3<UnionFunctionType, 2, ArrayType, T, T_2> for AccessUnion {
     #[inline(always)]
-    unsafe fn __get_alt(__v: *mut UnionFunctionType, p2: in_place_index_t<2>) -> *mut __alt<2, ArrayType> {
-        AccessUnion::__get_alt_2_7::<T_2>(__v, p2)
+    unsafe fn __get_alt(__v: Ptr<UnionFunctionType>, p2: in_place_index_t<2>) -> Ptr<__alt<2, ArrayType>> {
+        AccessUnion::__get_alt_2_9::<T_2>(__v, p2)
     }
 }
 
-impl<T: Copy, U: Copy, V: Copy, W: Copy> GetAltUnionMut_2<__union_1<T, U, V>, 2, U, W, ()> for AccessUnion {
+impl<T: Copy, U: Copy, V: Copy, W: Copy> GetAltUnion_2<__union_1<T, U, V>, 2, U, W, ()> for AccessUnion {
     #[inline(always)]
-    unsafe fn __get_alt(__v: *mut __union_1<T, U, V>, p2: in_place_index_t<1>) -> *mut __alt<2, U> {
-        AccessUnion::__get_alt_1_4::<T, U, V>(__v, p2)
+    unsafe fn __get_alt(__v: Ptr<__union_1<T, U, V>>, p2: in_place_index_t<1>) -> Ptr<__alt<2, U>> {
+        AccessUnion::__get_alt_1_6::<T, U, V>(__v, p2)
     }
 }
 
 impl<T: Copy, const N: usize, U: Copy, const M: usize, V: Copy, W: Copy, W_2: Copy>
-    GetAltUnionMut_2<UnionTriviallyAvailable_2<T, N, U>, M, V, W, W_2> for AccessUnion
+    GetAltUnion_2<UnionTriviallyAvailable_2<T, N, U>, M, V, W, W_2> for AccessUnion
 where
-    Self: GetAltUnionMut<T, M, V, W_2>,
+    Self: GetAltUnion<T, M, V, W_2>,
 {
     #[inline(always)]
-    unsafe fn __get_alt(__v: *mut UnionTriviallyAvailable_2<T, N, U>, p2: in_place_index_t<1>) -> *mut __alt<M, V> {
-        AccessUnion::__get_alt_1_2::<T, N, U, M, V, W_2>(__v, p2)
+    unsafe fn __get_alt(__v: Ptr<UnionTriviallyAvailable_2<T, N, U>>, p2: in_place_index_t<1>) -> Ptr<__alt<M, V>> {
+        AccessUnion::__get_alt_1_4::<T, N, U, M, V, W_2>(__v, p2)
     }
 }
 
-impl<T: Copy, U: Copy, V: Copy> GetAltUnionMut_2<__union_0<T, U, V>, 1, U, *mut __union_0<T, U, V>, ()>
-    for AccessUnion
-{
+impl<T: Copy, U: Copy, V: Copy> GetAltUnion_2<__union_0<T, U, V>, 1, U, Ptr<__union_0<T, U, V>>, ()> for AccessUnion {
     #[inline(always)]
-    unsafe fn __get_alt(__v: *mut __union_0<T, U, V>, p2: in_place_index_t<1>) -> *mut __alt<1, U> {
-        AccessUnion::__get_alt_1_union_ref_2::<T, U, V>(__v, p2)
+    unsafe fn __get_alt(__v: Ptr<__union_0<T, U, V>>, p2: in_place_index_t<1>) -> Ptr<__alt<1, U>> {
+        AccessUnion::__get_alt_1_2::<T, U, V>(__v, p2)
     }
 }
 
-impl<T: Copy, U: Copy, V: Copy, W: Copy> GetAltUnionMut_3<__union_0<T, U, V>, 2, W, *mut __union_0<T, U, V>, ()>
+impl<T: Copy, U: Copy, V: Copy, W: Copy> GetAltUnion_3<__union_0<T, U, V>, 2, W, Ptr<__union_0<T, U, V>>, ()>
     for AccessUnion
 where
-    Self: GetAltUnionMut<T, 2, W, *mut T>,
+    Self: GetAltUnion<T, 2, W, Ptr<T>>,
 {
     #[inline(always)]
-    unsafe fn __get_alt(__v: *mut __union_0<T, U, V>, p2: in_place_index_t<2>) -> *mut __alt<2, W> {
-        AccessUnion::__get_alt_2_union_ref::<T, U, V, W>(__v, p2)
+    unsafe fn __get_alt(__v: Ptr<__union_0<T, U, V>>, p2: in_place_index_t<2>) -> Ptr<__alt<2, W>> {
+        AccessUnion::__get_alt_2_2::<T, U, V, W>(__v, p2)
     }
 }
 
 impl<const N: usize, T: Copy, U: Copy, const M: usize, const K: usize>
-    GetAltUnionMut_2<UnionTriviallyAvailable<N, T, U, M, K>, M, U, *mut UnionTriviallyAvailable<N, T, U, M, K>, ()>
+    GetAltUnion_2<UnionTriviallyAvailable<N, T, U, M, K>, M, U, Ptr<UnionTriviallyAvailable<N, T, U, M, K>>, ()>
     for AccessUnion
 {
     #[inline(always)]
-    unsafe fn __get_alt(__v: *mut UnionTriviallyAvailable<N, T, U, M, K>, p2: in_place_index_t<1>) -> *mut __alt<M, U> {
-        AccessUnion::__get_alt_1_union_ref::<N, T, U, M, K>(__v, p2)
+    unsafe fn __get_alt(__v: Ptr<UnionTriviallyAvailable<N, T, U, M, K>>, p2: in_place_index_t<1>) -> Ptr<__alt<M, U>> {
+        AccessUnion::__get_alt_1_5::<N, T, U, M, K>(__v, p2)
     }
 }
 
-impl<T: Copy> GetAltUnionMut_2<UnionOk<Ok<T>>, 1, Err<TemporalError>, UnionOk<Ok<T>>, ()> for AccessUnion {
+rt::forward!(AccessUnion as GetAltUnion_2<UnionMonostateTriviallyAvailable, 1, CompareOperationHint, Ptr<UnionMonostateTriviallyAvailable>, ()>: __get_alt(__v: Ptr<UnionMonostateTriviallyAvailable>, p2: in_place_index_t<1>) -> Ptr<__alt<1, CompareOperationHint>> = Self::__get_alt_1_union);
+rt::forward!(AccessUnion as GetAltUnion_3<UnionMonostateTriviallyAvailable, 2, BinaryOperationHint, Ptr<UnionMonostateTriviallyAvailable>, ()>: __get_alt(__v: Ptr<UnionMonostateTriviallyAvailable>, p2: in_place_index_t<2>) -> Ptr<__alt<2, BinaryOperationHint>> = Self::__get_alt_2_union);
+
+impl<const N: usize, T: Copy, U: Copy, const M: usize, const K: usize, const L: usize, V: Copy>
+    GetAltUnion_3<
+        UnionTriviallyAvailable_2<UnionTriviallyAvailable<N, T, U, M, K>, L, V>,
+        M,
+        U,
+        Ptr<UnionTriviallyAvailable_2<UnionTriviallyAvailable<N, T, U, M, K>, L, V>>,
+        (),
+    > for AccessUnion
+{
     #[inline(always)]
-    unsafe fn __get_alt(__v: *mut UnionOk<Ok<T>>, p2: in_place_index_t<1>) -> *mut __alt<1, Err<TemporalError>> {
+    unsafe fn __get_alt(
+        __v: Ptr<UnionTriviallyAvailable_2<UnionTriviallyAvailable<N, T, U, M, K>, L, V>>,
+        p2: in_place_index_t<2>,
+    ) -> Ptr<__alt<M, U>> {
+        AccessUnion::__get_alt_2_5::<N, T, U, M, K, L, V>(__v, p2)
+    }
+}
+
+impl<T: Copy> GetAltUnion_2<UnionOk<Ok<T>>, 1, Err<TemporalError>, UnionOk<Ok<T>>, ()> for AccessUnion {
+    #[inline(always)]
+    unsafe fn __get_alt(__v: Ptr<UnionOk<Ok<T>>>, p2: in_place_index_t<1>) -> Ptr<__alt<1, Err<TemporalError>>> {
         AccessUnion::__get_alt_1_union_move::<T>(__v, p2)
     }
 }
@@ -1601,499 +1245,328 @@ pub struct AccessBase {
 
 impl AccessBase {
     #[inline]
-    pub unsafe fn __get_alt_base_0<T: Copy, U: Copy>(__v: *const __base<T>) -> *const __alt<0, U>
+    pub unsafe fn __get_alt_0<T: Copy, U: Copy, V: Copy>(__v: Ptr<__base<T>>) -> Ptr<__alt<0, U>>
     where
-        AccessUnion: GetAltUnion<T, 0, U, *const T>,
+        AccessUnion: GetAltUnion<T, 0, U, V>,
     {
-        <AccessUnion as GetAltUnion<T, 0, U, *const T>>::__get_alt(&raw const (*__v).__data, IN_PLACE_INDEX_0)
+        <AccessUnion as GetAltUnion<T, 0, U, V>>::__get_alt(__v.__data.p(), IN_PLACE_INDEX_0)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_impl_0_3<T: Copy, U: Copy, V: Copy>(
-        __v: *const __impl<__copy_assignment_2<T, U>>,
-    ) -> *const __alt<0, V>
+    pub unsafe fn __get_alt_0_3<T: Copy, U: Copy, V: Copy>(
+        __v: Ptr<__impl<__copy_assignment_2<T, U>>>,
+    ) -> Ptr<__alt<0, V>>
     where
-        AccessUnion: GetAltUnion<U, 0, V, *const U>,
+        AccessUnion: GetAltUnion<U, 0, V, Ptr<U>>,
     {
-        <AccessUnion as GetAltUnion<U, 0, V, *const U>>::__get_alt(
-            &raw const (*__v).base.base.base.base.base.base.base.base.__data,
-            IN_PLACE_INDEX_0,
-        )
+        <AccessUnion as GetAltUnion<U, 0, V, Ptr<U>>>::__get_alt(__v.__data.p(), IN_PLACE_INDEX_0)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_impl_0_2<T: Copy, U: Copy, V: Copy>(
-        __v: *const __impl<__copy_assignment<T, __copy_constructor<T, U>>>,
-    ) -> *const __alt<0, V>
+    pub unsafe fn __get_alt_0_4<T: Copy, U: Copy, V: Copy>(
+        __v: Ptr<__impl<__copy_assignment<T, __copy_constructor<T, U>>>>,
+    ) -> Ptr<__alt<0, V>>
     where
-        AccessUnion: GetAltUnion<U, 0, V, *const U>,
+        AccessUnion: GetAltUnion<U, 0, V, Ptr<U>>,
     {
-        <AccessUnion as GetAltUnion<U, 0, V, *const U>>::__get_alt(
-            &raw const (*__v).base.base.base.base.base.base.base.base.__data,
-            IN_PLACE_INDEX_0,
-        )
+        <AccessUnion as GetAltUnion<U, 0, V, Ptr<U>>>::__get_alt(__v.__data.p(), IN_PLACE_INDEX_0)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_impl_0<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
-        __v: *const __impl<__copy_assignment<__traits_3<T, U, V>, W>>,
-    ) -> *const __alt<0, T>
-    where
-        AccessUnion: GetAltUnion<X, 0, T, *const X>,
-    {
-        <AccessUnion as GetAltUnion<X, 0, T, *const X>>::__get_alt(
-            &raw const (*(__v as *const __base<X>)).__data,
-            IN_PLACE_INDEX_0,
-        )
+    pub unsafe fn __get_alt_0_6(
+        __v: Ptr<__impl<__copy_assignment<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>>>,
+    ) -> Ptr<__alt<0, ElementOfImplCorpusType>> {
+        AccessUnion::__get_alt_8(__v.__data.p(), IN_PLACE_INDEX_0)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_tuple_0<T: Copy, U: Copy, V: Copy>(
-        __v: *const __impl<__copy_assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>>,
-    ) -> *const __alt<0, T>
+    pub unsafe fn __get_alt_0_5<T: Copy, U: Copy, V: Copy>(
+        __v: Ptr<__impl<__copy_assignment<__traits_2<T, U>, __copy_constructor_2<__traits_2<T, U>, V>>>>,
+    ) -> Ptr<__alt<0, T>>
     where
-        AccessUnion: GetAltUnion<V, 0, T, *const V>,
+        AccessUnion: GetAltUnion<V, 0, T, Ptr<V>>,
     {
-        <AccessUnion as GetAltUnion<V, 0, T, *const V>>::__get_alt(
-            &raw const (*__v).base.base.base.base.base.base.base.base.__data,
-            IN_PLACE_INDEX_0,
-        )
+        <AccessUnion as GetAltUnion<V, 0, T, Ptr<V>>>::__get_alt(__v.__data.p(), IN_PLACE_INDEX_0)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_traits_0_2<T: Copy, U: Copy, V: Copy>(
-        __v: *mut __assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>,
-    ) -> *mut __alt<0, T>
-    where
-        AccessUnion: GetAltUnionMut<V, 0, T, *mut V>,
-    {
-        <AccessUnion as GetAltUnionMut<V, 0, T, *mut V>>::__get_alt(
-            &raw mut (*__v).base.base.base.base.base.__data,
-            IN_PLACE_INDEX_0,
-        )
+    pub unsafe fn __get_alt_0_2<T: Copy, const N: usize, U: Copy, V: Copy>(
+        __v: Ptr<__impl<__copy_assignment<T, __copy_constructor<T, UnionAvailable_2<N, 0, U, V>>>>>,
+    ) -> Ptr<__alt<0, U>> {
+        AccessUnion::__get_alt(__v.__data.p(), IN_PLACE_INDEX_0)
     }
 
     #[inline]
     pub unsafe fn __get_alt_traits_0<T: Copy, U: Copy, V: Copy>(
-        __v: *mut __assignment<T, __copy_constructor<T, U>>,
-    ) -> *mut __alt<0, V>
+        __v: Ptr<__assignment<__traits_2<T, U>, __copy_constructor_2<__traits_2<T, U>, V>>>,
+    ) -> Ptr<__alt<0, T>>
     where
-        AccessUnion: GetAltUnionMut<U, 0, V, *mut U>,
+        AccessUnion: GetAltUnion<V, 0, T, Ptr<V>>,
     {
-        <AccessUnion as GetAltUnionMut<U, 0, V, *mut U>>::__get_alt(
-            &raw mut (*__v).base.base.base.base.base.__data,
-            IN_PLACE_INDEX_0,
-        )
+        <AccessUnion as GetAltUnion<V, 0, T, Ptr<V>>>::__get_alt(__v.__data.p(), IN_PLACE_INDEX_0)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_0<T: Copy, U: Copy, V: Copy, W: Copy>(__v: *mut T) -> *mut __alt<0, U>
+    pub unsafe fn __get_alt<T: Copy, U: Copy, V: Copy>(
+        __v: Ptr<__assignment<T, __copy_constructor<T, U>>>,
+    ) -> Ptr<__alt<0, V>>
     where
-        AccessUnion: GetAltUnionMut<V, 0, U, W>,
+        AccessUnion: GetAltUnion<U, 0, V, Ptr<U>>,
     {
-        <AccessUnion as GetAltUnionMut<V, 0, U, W>>::__get_alt(
-            &raw mut (*(__v as *mut __base<V>)).__data,
-            IN_PLACE_INDEX_0,
-        )
+        <AccessUnion as GetAltUnion<U, 0, V, Ptr<U>>>::__get_alt(__v.__data.p(), IN_PLACE_INDEX_0)
     }
 
     #[inline]
-    pub unsafe fn __get_alt<T: Copy, U: Copy, V: Copy>(__v: *mut __base<T>) -> *mut __alt<0, U>
+    pub unsafe fn __get_alt_ok_0_2<T: Copy, U: Copy>(
+        __v: Ptr<__impl<__copy_assignment_2<__traits_2<Ok<T>, Err<TemporalError>>, U>>>,
+    ) -> Ptr<__alt<0, Ok<T>>>
     where
-        AccessUnion: GetAltUnionMut<T, 0, U, V>,
+        AccessUnion: GetAltUnion<U, 0, Ok<T>, U>,
     {
-        <AccessUnion as GetAltUnionMut<T, 0, U, V>>::__get_alt(&raw mut (*__v).__data, IN_PLACE_INDEX_0)
+        <AccessUnion as GetAltUnion<U, 0, Ok<T>, U>>::__get_alt(__v.__data.p(), IN_PLACE_INDEX_0)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_impl_ref_0<T: Copy, U: Copy, V: Copy>(
-        __v: *mut __impl<__copy_assignment_2<__traits<T, U>, V>>,
-    ) -> *mut __alt<0, T>
+    pub unsafe fn __get_alt_ok_0<T: Copy, U: Copy, V: Copy>(
+        __v: Ptr<__impl<CopyAssignmentOkTraits<__traits_2<Ok<T>, Err<U>>, V>>>,
+    ) -> Ptr<__alt<0, Ok<T>>>
     where
-        AccessUnion: GetAltUnionMut<V, 0, T, *mut V>,
+        AccessUnion: GetAltUnion<V, 0, Ok<T>, V>,
     {
-        <AccessUnion as GetAltUnionMut<V, 0, T, *mut V>>::__get_alt(
-            &raw mut (*__v).base.base.base.base.base.base.base.base.__data,
-            IN_PLACE_INDEX_0,
-        )
+        <AccessUnion as GetAltUnion<V, 0, Ok<T>, V>>::__get_alt(__v.__data.p(), IN_PLACE_INDEX_0)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_impl_ref_0_2<T: Copy, U: Copy, V: Copy>(
-        __v: *mut __impl<__copy_assignment<T, __copy_constructor<T, U>>>,
-    ) -> *mut __alt<0, V>
+    pub unsafe fn __get_alt_1<T: Copy, U: Copy, V: Copy, W: Copy>(__v: Ptr<__base<T>>) -> Ptr<__alt<1, U>>
     where
-        AccessUnion: GetAltUnionMut<U, 0, V, *mut U>,
+        AccessUnion: GetAltUnion_2<T, 1, U, V, W>,
     {
-        <AccessUnion as GetAltUnionMut<U, 0, V, *mut U>>::__get_alt(
-            &raw mut (*__v).base.base.base.base.base.base.base.base.__data,
-            IN_PLACE_INDEX_0,
-        )
+        <AccessUnion as GetAltUnion_2<T, 1, U, V, W>>::__get_alt(__v.__data.p(), IN_PLACE_INDEX_1)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_impl_ref_0_3<T: Copy, U: Copy, V: Copy>(
-        __v: *mut __impl<__copy_assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>>,
-    ) -> *mut __alt<0, T>
+    pub unsafe fn __get_alt_1_3<T: Copy, U: Copy, V: Copy, W: Copy>(
+        __v: Ptr<__impl<__copy_assignment_2<T, U>>>,
+    ) -> Ptr<__alt<1, V>>
     where
-        AccessUnion: GetAltUnionMut<V, 0, T, *mut V>,
+        AccessUnion: GetAltUnion_2<U, 1, V, Ptr<U>, W>,
     {
-        <AccessUnion as GetAltUnionMut<V, 0, T, *mut V>>::__get_alt(
-            &raw mut (*__v).base.base.base.base.base.base.base.base.__data,
-            IN_PLACE_INDEX_0,
-        )
+        <AccessUnion as GetAltUnion_2<U, 1, V, Ptr<U>, W>>::__get_alt(__v.__data.p(), IN_PLACE_INDEX_1)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_base_1<T: Copy, U: Copy>(__v: *const __base<T>) -> *const __alt<1, U>
+    pub unsafe fn __get_alt_1_4<T: Copy, U: Copy, V: Copy, W: Copy>(
+        __v: Ptr<__impl<__copy_assignment<T, __copy_constructor<T, U>>>>,
+    ) -> Ptr<__alt<1, V>>
     where
-        AccessUnion: GetAltUnion_2<T, 1, U, *const T>,
+        AccessUnion: GetAltUnion_2<U, 1, V, Ptr<U>, W>,
     {
-        <AccessUnion as GetAltUnion_2<T, 1, U, *const T>>::__get_alt(&raw const (*__v).__data, IN_PLACE_INDEX_1)
+        <AccessUnion as GetAltUnion_2<U, 1, V, Ptr<U>, W>>::__get_alt(__v.__data.p(), IN_PLACE_INDEX_1)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_impl_1_3<T: Copy, U: Copy, V: Copy>(
-        __v: *const __impl<__copy_assignment_2<T, U>>,
-    ) -> *const __alt<1, V>
-    where
-        AccessUnion: GetAltUnion_2<U, 1, V, *const U>,
-    {
-        <AccessUnion as GetAltUnion_2<U, 1, V, *const U>>::__get_alt(
-            &raw const (*__v).base.base.base.base.base.base.base.base.__data,
-            IN_PLACE_INDEX_1,
-        )
+    pub unsafe fn __get_alt_1_6(
+        __v: Ptr<__impl<__copy_assignment<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>>>,
+    ) -> Ptr<__alt<1, usize>> {
+        AccessUnion::__get_alt_1_2(__v.__data.p(), IN_PLACE_INDEX_1)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_impl_1_2<T: Copy, U: Copy, V: Copy>(
-        __v: *const __impl<__copy_assignment<T, __copy_constructor<T, U>>>,
-    ) -> *const __alt<1, V>
+    pub unsafe fn __get_alt_1_5<T: Copy, U: Copy, V: Copy, W: Copy>(
+        __v: Ptr<__impl<__copy_assignment<__traits_2<T, U>, __copy_constructor_2<__traits_2<T, U>, V>>>>,
+    ) -> Ptr<__alt<1, U>>
     where
-        AccessUnion: GetAltUnion_2<U, 1, V, *const U>,
+        AccessUnion: GetAltUnion_2<V, 1, U, Ptr<V>, W>,
     {
-        <AccessUnion as GetAltUnion_2<U, 1, V, *const U>>::__get_alt(
-            &raw const (*__v).base.base.base.base.base.base.base.base.__data,
-            IN_PLACE_INDEX_1,
-        )
+        <AccessUnion as GetAltUnion_2<V, 1, U, Ptr<V>, W>>::__get_alt(__v.__data.p(), IN_PLACE_INDEX_1)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_impl_1<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
-        __v: *const __impl<__copy_assignment<__traits_3<T, U, V>, W>>,
-    ) -> *const __alt<1, U>
+    pub unsafe fn __get_alt_1_2<T: Copy, const N: usize, U: Copy, V: Copy, W: Copy, X: Copy>(
+        __v: Ptr<__impl<__copy_assignment<T, __copy_constructor<T, UnionAvailable_2<N, 0, U, V>>>>>,
+    ) -> Ptr<__alt<1, W>>
     where
-        AccessUnion: GetAltUnion_2<X, 1, U, *const X>,
+        AccessUnion: GetAltUnion<V, 1, W, X>,
     {
-        <AccessUnion as GetAltUnion_2<X, 1, U, *const X>>::__get_alt(
-            &raw const (*(__v as *const __base<X>)).__data,
-            IN_PLACE_INDEX_1,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_tuple_1<T: Copy, U: Copy, V: Copy>(
-        __v: *const __impl<__copy_assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>>,
-    ) -> *const __alt<1, U>
-    where
-        AccessUnion: GetAltUnion_2<V, 1, U, *const V>,
-    {
-        <AccessUnion as GetAltUnion_2<V, 1, U, *const V>>::__get_alt(
-            &raw const (*__v).base.base.base.base.base.base.base.base.__data,
-            IN_PLACE_INDEX_1,
-        )
+        AccessUnion::__get_alt_14::<N, 0, U, V, 1, W, X>(__v.__data.p(), IN_PLACE_INDEX_1)
     }
 
     #[inline]
     pub unsafe fn __get_alt_traits_1_2<T: Copy, U: Copy, V: Copy, W: Copy>(
-        __v: *mut __assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>,
-    ) -> *mut __alt<1, U>
+        __v: Ptr<__assignment<__traits_2<T, U>, __copy_constructor_2<__traits_2<T, U>, V>>>,
+    ) -> Ptr<__alt<1, U>>
     where
-        AccessUnion: GetAltUnionMut_2<V, 1, U, *mut V, W>,
+        AccessUnion: GetAltUnion_2<V, 1, U, Ptr<V>, W>,
     {
-        <AccessUnion as GetAltUnionMut_2<V, 1, U, *mut V, W>>::__get_alt(
-            &raw mut (*__v).base.base.base.base.base.__data,
-            IN_PLACE_INDEX_1,
-        )
+        <AccessUnion as GetAltUnion_2<V, 1, U, Ptr<V>, W>>::__get_alt(__v.__data.p(), IN_PLACE_INDEX_1)
     }
 
     #[inline]
     pub unsafe fn __get_alt_traits_1<T: Copy, U: Copy, V: Copy, W: Copy>(
-        __v: *mut __assignment<T, __copy_constructor<T, U>>,
-    ) -> *mut __alt<1, V>
+        __v: Ptr<__assignment<T, __copy_constructor<T, U>>>,
+    ) -> Ptr<__alt<1, V>>
     where
-        AccessUnion: GetAltUnionMut_2<U, 1, V, *mut U, W>,
+        AccessUnion: GetAltUnion_2<U, 1, V, Ptr<U>, W>,
     {
-        <AccessUnion as GetAltUnionMut_2<U, 1, V, *mut U, W>>::__get_alt(
-            &raw mut (*__v).base.base.base.base.base.__data,
+        <AccessUnion as GetAltUnion_2<U, 1, V, Ptr<U>, W>>::__get_alt(__v.__data.p(), IN_PLACE_INDEX_1)
+    }
+
+    #[inline]
+    pub unsafe fn __get_alt_ok_1_2<T: Copy, U: Copy, V: Copy>(
+        __v: Ptr<__impl<__copy_assignment_2<__traits_2<Ok<T>, Err<TemporalError>>, U>>>,
+    ) -> Ptr<__alt<1, Err<TemporalError>>>
+    where
+        AccessUnion: GetAltUnion_2<U, 1, Err<TemporalError>, U, V>,
+    {
+        <AccessUnion as GetAltUnion_2<U, 1, Err<TemporalError>, U, V>>::__get_alt(__v.__data.p(), IN_PLACE_INDEX_1)
+    }
+
+    #[inline]
+    pub unsafe fn __get_alt_ok_1<T: Copy>(
+        __v: Ptr<__impl<CopyAssignmentOkTraits<__traits_2<Ok<T>, Err<TemporalError>>, UnionAvailable_2<4, 0, Ok<T>>>>>,
+    ) -> Ptr<__alt<1, Err<TemporalError>>> {
+        AccessUnion::__get_alt_14::<_, _, _, _, 1, Err<TemporalError>, UnionAvailable_3<1, Err<TemporalError>, 2>>(
+            __v.__data.p(),
             IN_PLACE_INDEX_1,
         )
     }
 
     #[inline]
-    pub unsafe fn __get_alt_1_2<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(__v: *mut T) -> *mut __alt<1, U>
+    pub unsafe fn __get_alt_2<T: Copy, U: Copy, V: Copy, W: Copy>(__v: Ptr<__base<T>>) -> Ptr<__alt<2, U>>
     where
-        AccessUnion: GetAltUnionMut_2<V, 1, U, W, X>,
+        AccessUnion: GetAltUnion_3<T, 2, U, V, W>,
     {
-        <AccessUnion as GetAltUnionMut_2<V, 1, U, W, X>>::__get_alt(
-            &raw mut (*(__v as *mut __base<V>)).__data,
-            IN_PLACE_INDEX_1,
-        )
+        <AccessUnion as GetAltUnion_3<T, 2, U, V, W>>::__get_alt(__v.__data.p(), IN_PLACE_INDEX_2)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_1<T: Copy, U: Copy, V: Copy, W: Copy>(__v: *mut __base<T>) -> *mut __alt<1, U>
+    pub unsafe fn __get_alt_2_2<T: Copy, U: Copy, V: Copy, W: Copy>(
+        __v: Ptr<__impl<__copy_assignment<T, __copy_constructor<T, U>>>>,
+    ) -> Ptr<__alt<2, V>>
     where
-        AccessUnion: GetAltUnionMut_2<T, 1, U, V, W>,
+        AccessUnion: GetAltUnion_3<U, 2, V, Ptr<U>, W>,
     {
-        <AccessUnion as GetAltUnionMut_2<T, 1, U, V, W>>::__get_alt(&raw mut (*__v).__data, IN_PLACE_INDEX_1)
+        <AccessUnion as GetAltUnion_3<U, 2, V, Ptr<U>, W>>::__get_alt(__v.__data.p(), IN_PLACE_INDEX_2)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_impl_ref_1<T: Copy, U: Copy, V: Copy, W: Copy>(
-        __v: *mut __impl<__copy_assignment_2<T, U>>,
-    ) -> *mut __alt<1, V>
-    where
-        AccessUnion: GetAltUnionMut_2<U, 1, V, *mut U, W>,
-    {
-        <AccessUnion as GetAltUnionMut_2<U, 1, V, *mut U, W>>::__get_alt(
-            &raw mut (*__v).base.base.base.base.base.base.base.base.__data,
-            IN_PLACE_INDEX_1,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_impl_ref_1_2<T: Copy, U: Copy, V: Copy, W: Copy>(
-        __v: *mut __impl<__copy_assignment<T, __copy_constructor<T, U>>>,
-    ) -> *mut __alt<1, V>
-    where
-        AccessUnion: GetAltUnionMut_2<U, 1, V, *mut U, W>,
-    {
-        <AccessUnion as GetAltUnionMut_2<U, 1, V, *mut U, W>>::__get_alt(
-            &raw mut (*__v).base.base.base.base.base.base.base.base.__data,
-            IN_PLACE_INDEX_1,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_impl_ref_1_3<T: Copy, U: Copy, V: Copy, W: Copy>(
-        __v: *mut __impl<__copy_assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>>,
-    ) -> *mut __alt<1, U>
-    where
-        AccessUnion: GetAltUnionMut_2<V, 1, U, *mut V, W>,
-    {
-        <AccessUnion as GetAltUnionMut_2<V, 1, U, *mut V, W>>::__get_alt(
-            &raw mut (*__v).base.base.base.base.base.base.base.base.__data,
-            IN_PLACE_INDEX_1,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_base_2<T: Copy, U: Copy>(__v: *const __base<T>) -> *const __alt<2, U>
-    where
-        AccessUnion: GetAltUnion_3<T, 2, U, *const T>,
-    {
-        <AccessUnion as GetAltUnion_3<T, 2, U, *const T>>::__get_alt(&raw const (*__v).__data, IN_PLACE_INDEX_2)
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_impl_2_2<T: Copy, U: Copy, V: Copy>(
-        __v: *const __impl<__copy_assignment<T, __copy_constructor<T, U>>>,
-    ) -> *const __alt<2, V>
-    where
-        AccessUnion: GetAltUnion_3<U, 2, V, *const U>,
-    {
-        <AccessUnion as GetAltUnion_3<U, 2, V, *const U>>::__get_alt(
-            &raw const (*__v).base.base.base.base.base.base.base.base.__data,
+    pub unsafe fn __get_alt_2_4(
+        __v: Ptr<__impl<__copy_assignment<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>>>,
+    ) -> Ptr<AltElementOfImplCorpusType> {
+        AccessUnion::__get_alt_2_2::<_, _, _, tuple_13<ElementOfImplCorpusType, u8, bool>>(
+            __v.__data.p(),
             IN_PLACE_INDEX_2,
         )
     }
 
     #[inline]
-    pub unsafe fn __get_alt_impl_2<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
-        __v: *const __impl<__copy_assignment<__traits_3<T, U, V>, W>>,
-    ) -> *const __alt<2, V>
+    pub unsafe fn __get_alt_2_3<T: Copy, U: Copy, V: Copy>(
+        __v: Ptr<__impl<__copy_assignment_2<T, U>>>,
+    ) -> Ptr<__alt<2, V>>
     where
-        AccessUnion: GetAltUnion_3<X, 2, V, *const X>,
+        AccessUnion: GetAltUnion_3<U, 2, V, Ptr<U>, ()>,
     {
-        <AccessUnion as GetAltUnion_3<X, 2, V, *const X>>::__get_alt(
-            &raw const (*(__v as *const __base<X>)).__data,
-            IN_PLACE_INDEX_2,
-        )
+        <AccessUnion as GetAltUnion_3<U, 2, V, Ptr<U>, ()>>::__get_alt(__v.__data.p(), IN_PLACE_INDEX_2)
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn __get_alt_impl_2_3<T: Copy, U: Copy, V: Copy, W: Copy>(
-        __v: *const __impl<__copy_assignment_2<__traits_3<T, U, V>, W>>,
-    ) -> *const __alt<2, V>
-    where
-        AccessUnion: GetAltUnion_3<W, 2, V, *const W>,
-    {
-        <AccessUnion as GetAltUnion_3<W, 2, V, *const W>>::__get_alt(
-            &raw const (*__v).base.base.base.base.base.base.base.base.__data,
+    pub unsafe fn __get_alt_2_5(__v: Ptr<ImplTuple>) -> Ptr<__alt<2, TupleElementOfImplCorpusTypeTuple>> {
+        AccessUnion::__get_alt_2_6::<Ptr<UnionAvailable_3<2, TupleElementOfImplCorpusTypeTuple, 3>>>(
+            __v.__data.p(),
             IN_PLACE_INDEX_2,
         )
     }
 
     #[inline]
     pub unsafe fn __get_alt_traits_2<T: Copy, U: Copy, V: Copy, W: Copy>(
-        __v: *mut __assignment<T, __copy_constructor<T, U>>,
-    ) -> *mut __alt<2, V>
+        __v: Ptr<__assignment<T, __copy_constructor<T, U>>>,
+    ) -> Ptr<__alt<2, V>>
     where
-        AccessUnion: GetAltUnionMut_3<U, 2, V, *mut U, W>,
+        AccessUnion: GetAltUnion_3<U, 2, V, Ptr<U>, W>,
     {
-        <AccessUnion as GetAltUnionMut_3<U, 2, V, *mut U, W>>::__get_alt(
-            &raw mut (*__v).base.base.base.base.base.__data,
-            IN_PLACE_INDEX_2,
-        )
+        <AccessUnion as GetAltUnion_3<U, 2, V, Ptr<U>, W>>::__get_alt(__v.__data.p(), IN_PLACE_INDEX_2)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_ref<T: Copy, U: Copy, V: Copy, W: Copy>(__v: *mut T) -> *mut __alt<2, U>
+    pub unsafe fn __get_alt_3<T: Copy, U: Copy, V: Copy, W: Copy>(__v: Ptr<__base<T>>) -> Ptr<__alt<3, U>>
     where
-        AccessUnion: GetAltUnionMut_3<V, 2, U, *mut V, W>,
+        AccessUnion: GetAltUnion_4<T, U, V, W>,
     {
-        <AccessUnion as GetAltUnionMut_3<V, 2, U, *mut V, W>>::__get_alt(
-            &raw mut (*(__v as *mut __base<V>)).__data,
-            IN_PLACE_INDEX_2,
-        )
+        <AccessUnion as GetAltUnion_4<T, U, V, W>>::__get_alt(__v.__data.p(), IN_PLACE_INDEX_3)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_2<T: Copy, U: Copy, V: Copy, W: Copy>(__v: *mut __base<T>) -> *mut __alt<2, U>
+    pub unsafe fn __get_alt_3_2<T: Copy, U: Copy, V: Copy, W: Copy>(
+        __v: Ptr<__impl<__copy_assignment<T, __copy_constructor<T, U>>>>,
+    ) -> Ptr<__alt<3, V>>
     where
-        AccessUnion: GetAltUnionMut_3<T, 2, U, V, W>,
+        AccessUnion: GetAltUnion_4<U, V, Ptr<U>, W>,
     {
-        <AccessUnion as GetAltUnionMut_3<T, 2, U, V, W>>::__get_alt(&raw mut (*__v).__data, IN_PLACE_INDEX_2)
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_impl_ref_2_2<T: Copy, U: Copy, V: Copy, W: Copy>(
-        __v: *mut __impl<__copy_assignment<T, __copy_constructor<T, U>>>,
-    ) -> *mut __alt<2, V>
-    where
-        AccessUnion: GetAltUnionMut_3<U, 2, V, *mut U, W>,
-    {
-        <AccessUnion as GetAltUnionMut_3<U, 2, V, *mut U, W>>::__get_alt(
-            &raw mut (*__v).base.base.base.base.base.base.base.base.__data,
-            IN_PLACE_INDEX_2,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_impl_ref_2<T: Copy, U: Copy, V: Copy, W: Copy>(
-        __v: *mut __impl<__copy_assignment_2<T, __union_0<U, V, W>>>,
-    ) -> *mut __alt<2, *mut V>
-    where
-        AccessUnion: GetAltUnionMut<U, 2, *mut V, *mut U>,
-    {
-        AccessUnion::__get_alt_2_union_ref::<U, V, W, *mut V>(
-            &raw mut (*__v).base.base.base.base.base.base.base.base.__data,
-            IN_PLACE_INDEX_2,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_base_3<T: Copy, U: Copy>(__v: *const __base<T>) -> *const __alt<3, U>
-    where
-        AccessUnion: GetAltUnion_4<T, U, *const T>,
-    {
-        <AccessUnion as GetAltUnion_4<T, U, *const T>>::__get_alt(&raw const (*__v).__data, IN_PLACE_INDEX_3)
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_impl_3<T: Copy, U: Copy, V: Copy>(
-        __v: *const __impl<__copy_assignment<T, __copy_constructor<T, U>>>,
-    ) -> *const __alt<3, V>
-    where
-        AccessUnion: GetAltUnion_4<U, V, *const U>,
-    {
-        <AccessUnion as GetAltUnion_4<U, V, *const U>>::__get_alt(
-            &raw const (*__v).base.base.base.base.base.base.base.base.__data,
-            IN_PLACE_INDEX_3,
-        )
+        <AccessUnion as GetAltUnion_4<U, V, Ptr<U>, W>>::__get_alt(__v.__data.p(), IN_PLACE_INDEX_3)
     }
 
     #[inline]
     pub unsafe fn __get_alt_traits_3<T: Copy, U: Copy, V: Copy, W: Copy>(
-        __v: *mut __assignment<T, __copy_constructor<T, U>>,
-    ) -> *mut __alt<3, V>
+        __v: Ptr<__assignment<T, __copy_constructor<T, U>>>,
+    ) -> Ptr<__alt<3, V>>
     where
-        AccessUnion: GetAltUnionMut_4<U, V, *mut U, W>,
+        AccessUnion: GetAltUnion_4<U, V, Ptr<U>, W>,
     {
-        <AccessUnion as GetAltUnionMut_4<U, V, *mut U, W>>::__get_alt(
-            &raw mut (*__v).base.base.base.base.base.__data,
-            IN_PLACE_INDEX_3,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_3<T: Copy, U: Copy, V: Copy, W: Copy>(__v: *mut __base<T>) -> *mut __alt<3, U>
-    where
-        AccessUnion: GetAltUnionMut_4<T, U, V, W>,
-    {
-        <AccessUnion as GetAltUnionMut_4<T, U, V, W>>::__get_alt(&raw mut (*__v).__data, IN_PLACE_INDEX_3)
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_impl_ref_3<T: Copy, U: Copy, V: Copy, W: Copy>(
-        __v: *mut __impl<__copy_assignment<T, __copy_constructor<T, U>>>,
-    ) -> *mut __alt<3, V>
-    where
-        AccessUnion: GetAltUnionMut_4<U, V, *mut U, W>,
-    {
-        <AccessUnion as GetAltUnionMut_4<U, V, *mut U, W>>::__get_alt(
-            &raw mut (*__v).base.base.base.base.base.base.base.base.__data,
-            IN_PLACE_INDEX_3,
-        )
+        <AccessUnion as GetAltUnion_4<U, V, Ptr<U>, W>>::__get_alt(__v.__data.p(), IN_PLACE_INDEX_3)
     }
 
     #[inline]
     pub unsafe fn __get_alt_value_match_wildcard<T: Copy, U: Copy>(
-        __v: *mut __impl<
-            __copy_assignment_2<
-                __traits_4<ValueMatchWildcard<T>, OpIndex, *mut OpIndex, U>,
-                __union_0<UnionTriviallyAvailable<2, *mut OpIndex, U, 3, 4>, OpIndex, ValueMatchWildcard<T>>,
+        __v: Ptr<
+            __impl<
+                __copy_assignment_2<
+                    __traits<ValueMatchWildcard<T>, OpIndex, Ptr<OpIndex>, U>,
+                    __union_0<UnionTriviallyAvailable<2, Ptr<OpIndex>, U, 3, 4>, OpIndex, ValueMatchWildcard<T>>,
+                >,
             >,
         >,
-    ) -> *mut __alt<3, U> {
-        AccessUnion::__get_alt_3_union_ref(
-            &raw mut (*__v).base.base.base.base.base.base.base.base.__data,
-            IN_PLACE_INDEX_3,
-        )
+    ) -> Ptr<__alt<3, U>> {
+        AccessUnion::__get_alt_3_union(__v.__data.p(), IN_PLACE_INDEX_3)
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn __get_alt_4<T: Copy>(__v: *mut __base<UnionMonostateAvailable>) -> *mut AltIRObject {
-        AccessUnion::__get_alt_4_2::<T>(&raw mut (*__v).__data, IN_PLACE_INDEX)
+    pub unsafe fn __get_alt_4<T: Copy>(__v: Ptr<__base<UnionMonostateAvailable>>) -> Ptr<AltIRObject> {
+        AccessUnion::__get_alt_4_2::<T>(__v.__data.p(), IN_PLACE_INDEX)
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn __get_alt_4_2(__v: Ptr<ImplUsize>) -> Ptr<AltIRObject> {
+        AccessUnion::__get_alt_4_2::<Ptr<UnionStringBasicString>>(__v.__data.p(), IN_PLACE_INDEX)
     }
 }
 
-pub trait GetAltUnion_3<T, const N: usize, U, _Vp>: Sized {
-    unsafe fn __get_alt(__v: _Vp, p2: in_place_index_t<2>) -> *const __alt<N, U>;
+pub trait GetAltUnion_3<T, const N: usize, U, _Vp, V>: Sized {
+    unsafe fn __get_alt(__v: Ptr<T>, p2: in_place_index_t<2>) -> Ptr<__alt<N, U>>;
 }
 
-pub trait GetAltUnion_4<T, U, _Vp>: Sized {
-    unsafe fn __get_alt(__v: _Vp, p2: in_place_index_t<3>) -> *const __alt<3, U>;
+pub trait GetAltUnion_4<T, U, _Vp, V>: Sized {
+    unsafe fn __get_alt(__v: Ptr<T>, p2: in_place_index_t<3>) -> Ptr<__alt<3, U>>;
 }
 
-pub trait GetAltUnionMut_3<T, const N: usize, U, _Vp, V>: Sized {
-    unsafe fn __get_alt(__v: *mut T, p2: in_place_index_t<2>) -> *mut __alt<N, U>;
-}
-
-pub trait GetAltUnionMut_4<T, U, _Vp, V>: Sized {
-    unsafe fn __get_alt(__v: *mut T, p2: in_place_index_t<3>) -> *mut __alt<3, U>;
-}
-
-impl<T: Copy, U: Copy, V: Copy> GetAlt<__copy_assignment_2<T, U>, 0, V, *const __impl<__copy_assignment_2<T, U>>>
-    for AccessBase
+impl<T: Copy, U: Copy, V: Copy, V_2: Copy> GetAltBase<T, 0, U, V, V_2, ()> for AccessBase
 where
-    AccessUnion: GetAltUnion<U, 0, V, *const U>,
+    AccessUnion: GetAltUnion<T, 0, U, V_2>,
 {
     #[inline(always)]
-    unsafe fn __get_alt(__v: *const __impl<__copy_assignment_2<T, U>>) -> *const __alt<0, V> {
-        AccessBase::__get_alt_impl_0_3::<T, U, V>(__v)
+    unsafe fn __get_alt(__v: Ptr<__base<T>>) -> Ptr<__alt<0, U>> { AccessBase::__get_alt_0::<T, U, V_2>(__v) }
+}
+
+impl<T: Copy, U: Copy, V: Copy> GetAlt<__copy_assignment_2<T, U>, 0, V, Ptr<__impl<__copy_assignment_2<T, U>>>, ()>
+    for AccessBase
+where
+    AccessUnion: GetAltUnion<U, 0, V, Ptr<U>>,
+{
+    #[inline(always)]
+    unsafe fn __get_alt(__v: Ptr<__impl<__copy_assignment_2<T, U>>>) -> Ptr<__alt<0, V>> {
+        AccessBase::__get_alt_0_3::<T, U, V>(__v)
     }
 }
 
@@ -2102,240 +1575,330 @@ impl<T: Copy, U: Copy, V: Copy>
         __copy_assignment<T, __copy_constructor<T, U>>,
         0,
         V,
-        *const __impl<__copy_assignment<T, __copy_constructor<T, U>>>,
+        Ptr<__impl<__copy_assignment<T, __copy_constructor<T, U>>>>,
+        (),
     > for AccessBase
 where
-    AccessUnion: GetAltUnion<U, 0, V, *const U>,
+    AccessUnion: GetAltUnion<U, 0, V, Ptr<U>>,
 {
     #[inline(always)]
-    unsafe fn __get_alt(__v: *const __impl<__copy_assignment<T, __copy_constructor<T, U>>>) -> *const __alt<0, V> {
-        AccessBase::__get_alt_impl_0_2::<T, U, V>(__v)
+    unsafe fn __get_alt(__v: Ptr<__impl<__copy_assignment<T, __copy_constructor<T, U>>>>) -> Ptr<__alt<0, V>> {
+        AccessBase::__get_alt_0_4::<T, U, V>(__v)
+    }
+}
+
+impl
+    GetAlt<
+        __copy_assignment<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>,
+        0,
+        ElementOfImplCorpusType,
+        Ptr<__impl<__copy_assignment<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>>>,
+        (),
+    > for AccessBase
+{
+    #[inline(always)]
+    unsafe fn __get_alt(
+        __v: Ptr<__impl<__copy_assignment<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>>>,
+    ) -> Ptr<__alt<0, ElementOfImplCorpusType>> {
+        AccessBase::__get_alt_0_6(__v)
     }
 }
 
 impl<T: Copy, U: Copy, V: Copy>
     GetAlt<
-        __copy_assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>,
+        __copy_assignment<__traits_2<T, U>, __copy_constructor_2<__traits_2<T, U>, V>>,
         0,
         T,
-        *const __impl<__copy_assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>>,
+        Ptr<__impl<__copy_assignment<__traits_2<T, U>, __copy_constructor_2<__traits_2<T, U>, V>>>>,
+        (),
     > for AccessBase
 where
-    AccessUnion: GetAltUnion<V, 0, T, *const V>,
+    AccessUnion: GetAltUnion<V, 0, T, Ptr<V>>,
 {
     #[inline(always)]
     unsafe fn __get_alt(
-        __v: *const __impl<__copy_assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>>,
-    ) -> *const __alt<0, T> {
-        AccessBase::__get_alt_tuple_0::<T, U, V>(__v)
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy, V_2: Copy, W: Copy> GetAltElementOfImplCorpusType<T, 0, U, V, V_2, W, ()> for AccessBase
-where
-    AccessUnion: GetAltUnionMut<V_2, 0, U, W>,
-{
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *mut T) -> *mut __alt<0, U> { AccessBase::__get_alt_0::<T, U, V_2, W>(__v) }
-}
-
-impl<T: Copy, U: Copy, V: Copy> GetAlt<__copy_assignment_2<T, U>, 1, V, *const __impl<__copy_assignment_2<T, U>>>
-    for AccessBase
-where
-    AccessUnion: GetAltUnion_2<U, 1, V, *const U>,
-{
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *const __impl<__copy_assignment_2<T, U>>) -> *const __alt<1, V> {
-        AccessBase::__get_alt_impl_1_3::<T, U, V>(__v)
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy>
-    GetAlt<
-        __copy_assignment<T, __copy_constructor<T, U>>,
-        1,
-        V,
-        *const __impl<__copy_assignment<T, __copy_constructor<T, U>>>,
-    > for AccessBase
-where
-    AccessUnion: GetAltUnion_2<U, 1, V, *const U>,
-{
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *const __impl<__copy_assignment<T, __copy_constructor<T, U>>>) -> *const __alt<1, V> {
-        AccessBase::__get_alt_impl_1_2::<T, U, V>(__v)
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy>
-    GetAlt<
-        __copy_assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>,
-        1,
-        U,
-        *const __impl<__copy_assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>>,
-    > for AccessBase
-where
-    AccessUnion: GetAltUnion_2<V, 1, U, *const V>,
-{
-    #[inline(always)]
-    unsafe fn __get_alt(
-        __v: *const __impl<__copy_assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>>,
-    ) -> *const __alt<1, U> {
-        AccessBase::__get_alt_tuple_1::<T, U, V>(__v)
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy, V_2: Copy, W: Copy, X: Copy> GetAltElementOfImplCorpusType<T, 1, U, V, V_2, W, X>
-    for AccessBase
-where
-    AccessUnion: GetAltUnionMut_2<V_2, 1, U, W, X>,
-{
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *mut T) -> *mut __alt<1, U> { AccessBase::__get_alt_1_2::<T, U, V_2, W, X>(__v) }
-}
-
-impl<T: Copy, U: Copy, V: Copy>
-    GetAlt<
-        __copy_assignment<T, __copy_constructor<T, U>>,
-        2,
-        V,
-        *const __impl<__copy_assignment<T, __copy_constructor<T, U>>>,
-    > for AccessBase
-where
-    AccessUnion: GetAltUnion_3<U, 2, V, *const U>,
-{
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *const __impl<__copy_assignment<T, __copy_constructor<T, U>>>) -> *const __alt<2, V> {
-        AccessBase::__get_alt_impl_2_2::<T, U, V>(__v)
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy, W: Copy>
-    GetAlt<
-        __copy_assignment_2<__traits_3<T, U, V>, W>,
-        2,
-        V,
-        *const __impl<__copy_assignment_2<__traits_3<T, U, V>, W>>,
-    > for AccessBase
-where
-    AccessUnion: GetAltUnion_3<W, 2, V, *const W>,
-{
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *const __impl<__copy_assignment_2<__traits_3<T, U, V>, W>>) -> *const __alt<2, V> {
-        AccessBase::__get_alt_impl_2_3::<T, U, V, W>(__v)
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy, W: Copy>
-    GetAltElementOfImplCorpusType<
-        __impl<__copy_assignment<T, __copy_constructor<T, U>>>,
-        2,
-        V,
-        *mut __impl<__copy_assignment<T, __copy_constructor<T, U>>>,
-        W,
-        (),
-        (),
-    > for AccessBase
-where
-    AccessUnion: GetAltUnionMut_3<U, 2, V, *mut U, W>,
-{
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *mut __impl<__copy_assignment<T, __copy_constructor<T, U>>>) -> *mut __alt<2, V> {
-        AccessBase::__get_alt_impl_ref_2_2::<T, U, V, W>(__v)
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy, W: Copy>
-    GetAltElementOfImplCorpusType<
-        __impl<__copy_assignment_2<T, __union_0<U, V, W>>>,
-        2,
-        *mut V,
-        *mut __impl<__copy_assignment_2<T, __union_0<U, V, W>>>,
-        (),
-        (),
-        (),
-    > for AccessBase
-where
-    AccessUnion: GetAltUnionMut<U, 2, *mut V, *mut U>,
-{
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *mut __impl<__copy_assignment_2<T, __union_0<U, V, W>>>) -> *mut __alt<2, *mut V> {
-        AccessBase::__get_alt_impl_ref_2::<T, U, V, W>(__v)
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy>
-    GetAlt<
-        __copy_assignment<T, __copy_constructor<T, U>>,
-        3,
-        V,
-        *const __impl<__copy_assignment<T, __copy_constructor<T, U>>>,
-    > for AccessBase
-where
-    AccessUnion: GetAltUnion_4<U, V, *const U>,
-{
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *const __impl<__copy_assignment<T, __copy_constructor<T, U>>>) -> *const __alt<3, V> {
-        AccessBase::__get_alt_impl_3::<T, U, V>(__v)
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy, W: Copy>
-    GetAltElementOfImplCorpusType<
-        __impl<__copy_assignment<T, __copy_constructor<T, U>>>,
-        3,
-        V,
-        *mut __impl<__copy_assignment<T, __copy_constructor<T, U>>>,
-        W,
-        (),
-        (),
-    > for AccessBase
-where
-    AccessUnion: GetAltUnionMut_4<U, V, *mut U, W>,
-{
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *mut __impl<__copy_assignment<T, __copy_constructor<T, U>>>) -> *mut __alt<3, V> {
-        AccessBase::__get_alt_impl_ref_3::<T, U, V, W>(__v)
+        __v: Ptr<__impl<__copy_assignment<__traits_2<T, U>, __copy_constructor_2<__traits_2<T, U>, V>>>>,
+    ) -> Ptr<__alt<0, T>> {
+        AccessBase::__get_alt_0_5::<T, U, V>(__v)
     }
 }
 
 impl<T: Copy, U: Copy>
-    GetAltElementOfImplCorpusType<
-        __impl<
-            __copy_assignment_2<
-                __traits_4<ValueMatchWildcard<T>, OpIndex, *mut OpIndex, U>,
-                __union_0<UnionTriviallyAvailable<2, *mut OpIndex, U, 3, 4>, OpIndex, ValueMatchWildcard<T>>,
-            >,
-        >,
-        3,
-        U,
-        *mut __impl<
-            __copy_assignment_2<
-                __traits_4<ValueMatchWildcard<T>, OpIndex, *mut OpIndex, U>,
-                __union_0<UnionTriviallyAvailable<2, *mut OpIndex, U, 3, 4>, OpIndex, ValueMatchWildcard<T>>,
-            >,
-        >,
+    GetAlt<
+        __copy_assignment_2<__traits_2<Ok<T>, Err<TemporalError>>, U>,
+        0,
+        Ok<T>,
+        __impl<__copy_assignment_2<__traits_2<Ok<T>, Err<TemporalError>>, U>>,
         (),
-        (),
+    > for AccessBase
+where
+    AccessUnion: GetAltUnion<U, 0, Ok<T>, U>,
+{
+    #[inline(always)]
+    unsafe fn __get_alt(
+        __v: Ptr<__impl<__copy_assignment_2<__traits_2<Ok<T>, Err<TemporalError>>, U>>>,
+    ) -> Ptr<__alt<0, Ok<T>>> {
+        AccessBase::__get_alt_ok_0_2::<T, U>(__v)
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy>
+    GetAltDuration<T, U, V, 0, Ok<T>, __impl<CopyAssignmentOkTraits<__traits_2<Ok<T>, Err<U>>, V>>> for AccessBase
+where
+    AccessUnion: GetAltUnion<V, 0, Ok<T>, V>,
+{
+    #[inline(always)]
+    unsafe fn __get_alt(
+        __v: Ptr<__impl<CopyAssignmentOkTraits<__traits_2<Ok<T>, Err<U>>, V>>>,
+    ) -> Ptr<__alt<0, Ok<T>>> {
+        AccessBase::__get_alt_ok_0::<T, U, V>(__v)
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy, V_2: Copy, W: Copy> GetAltBase<T, 1, U, V, V_2, W> for AccessBase
+where
+    AccessUnion: GetAltUnion_2<T, 1, U, V_2, W>,
+{
+    #[inline(always)]
+    unsafe fn __get_alt(__v: Ptr<__base<T>>) -> Ptr<__alt<1, U>> { AccessBase::__get_alt_1::<T, U, V_2, W>(__v) }
+}
+
+impl<T: Copy, U: Copy, V: Copy, W: Copy>
+    GetAlt<__copy_assignment_2<T, U>, 1, V, Ptr<__impl<__copy_assignment_2<T, U>>>, W> for AccessBase
+where
+    AccessUnion: GetAltUnion_2<U, 1, V, Ptr<U>, W>,
+{
+    #[inline(always)]
+    unsafe fn __get_alt(__v: Ptr<__impl<__copy_assignment_2<T, U>>>) -> Ptr<__alt<1, V>> {
+        AccessBase::__get_alt_1_3::<T, U, V, W>(__v)
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy, W: Copy>
+    GetAlt<
+        __copy_assignment<T, __copy_constructor<T, U>>,
+        1,
+        V,
+        Ptr<__impl<__copy_assignment<T, __copy_constructor<T, U>>>>,
+        W,
+    > for AccessBase
+where
+    AccessUnion: GetAltUnion_2<U, 1, V, Ptr<U>, W>,
+{
+    #[inline(always)]
+    unsafe fn __get_alt(__v: Ptr<__impl<__copy_assignment<T, __copy_constructor<T, U>>>>) -> Ptr<__alt<1, V>> {
+        AccessBase::__get_alt_1_4::<T, U, V, W>(__v)
+    }
+}
+
+impl
+    GetAlt<
+        __copy_assignment<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>,
+        1,
+        ElementOfImplCorpusType,
+        Ptr<__impl<__copy_assignment<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>>>,
         (),
     > for AccessBase
 {
     #[inline(always)]
     unsafe fn __get_alt(
-        __v: *mut __impl<
-            __copy_assignment_2<
-                __traits_4<ValueMatchWildcard<T>, OpIndex, *mut OpIndex, U>,
-                __union_0<UnionTriviallyAvailable<2, *mut OpIndex, U, 3, 4>, OpIndex, ValueMatchWildcard<T>>,
+        __v: Ptr<__impl<__copy_assignment<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>>>,
+    ) -> Ptr<__alt<1, usize>> {
+        AccessBase::__get_alt_1_6(__v)
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy, W: Copy>
+    GetAlt<
+        __copy_assignment<__traits_2<T, U>, __copy_constructor_2<__traits_2<T, U>, V>>,
+        1,
+        U,
+        Ptr<__impl<__copy_assignment<__traits_2<T, U>, __copy_constructor_2<__traits_2<T, U>, V>>>>,
+        W,
+    > for AccessBase
+where
+    AccessUnion: GetAltUnion_2<V, 1, U, Ptr<V>, W>,
+{
+    #[inline(always)]
+    unsafe fn __get_alt(
+        __v: Ptr<__impl<__copy_assignment<__traits_2<T, U>, __copy_constructor_2<__traits_2<T, U>, V>>>>,
+    ) -> Ptr<__alt<1, U>> {
+        AccessBase::__get_alt_1_5::<T, U, V, W>(__v)
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy>
+    GetAlt<
+        __copy_assignment_2<__traits_2<Ok<T>, Err<TemporalError>>, U>,
+        1,
+        Err<TemporalError>,
+        __impl<__copy_assignment_2<__traits_2<Ok<T>, Err<TemporalError>>, U>>,
+        V,
+    > for AccessBase
+where
+    AccessUnion: GetAltUnion_2<U, 1, Err<TemporalError>, U, V>,
+{
+    #[inline(always)]
+    unsafe fn __get_alt(
+        __v: Ptr<__impl<__copy_assignment_2<__traits_2<Ok<T>, Err<TemporalError>>, U>>>,
+    ) -> Ptr<__alt<1, Err<TemporalError>>> {
+        AccessBase::__get_alt_ok_1_2::<T, U, V>(__v)
+    }
+}
+
+impl<T: Copy>
+    GetAltDuration<
+        T,
+        TemporalError,
+        UnionAvailable_2<4, 0, Ok<T>>,
+        1,
+        Err<TemporalError>,
+        __impl<CopyAssignmentOkTraits<__traits_2<Ok<T>, Err<TemporalError>>, UnionAvailable_2<4, 0, Ok<T>>>>,
+    > for AccessBase
+{
+    #[inline(always)]
+    unsafe fn __get_alt(
+        __v: Ptr<__impl<CopyAssignmentOkTraits<__traits_2<Ok<T>, Err<TemporalError>>, UnionAvailable_2<4, 0, Ok<T>>>>>,
+    ) -> Ptr<__alt<1, Err<TemporalError>>> {
+        AccessBase::__get_alt_ok_1::<T>(__v)
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy, V_2: Copy, W: Copy> GetAltBase<T, 2, U, V, V_2, W> for AccessBase
+where
+    AccessUnion: GetAltUnion_3<T, 2, U, V_2, W>,
+{
+    #[inline(always)]
+    unsafe fn __get_alt(__v: Ptr<__base<T>>) -> Ptr<__alt<2, U>> { AccessBase::__get_alt_2::<T, U, V_2, W>(__v) }
+}
+
+impl<T: Copy, U: Copy, V: Copy, W: Copy>
+    GetAlt<
+        __copy_assignment<T, __copy_constructor<T, U>>,
+        2,
+        V,
+        Ptr<__impl<__copy_assignment<T, __copy_constructor<T, U>>>>,
+        W,
+    > for AccessBase
+where
+    AccessUnion: GetAltUnion_3<U, 2, V, Ptr<U>, W>,
+{
+    #[inline(always)]
+    unsafe fn __get_alt(__v: Ptr<__impl<__copy_assignment<T, __copy_constructor<T, U>>>>) -> Ptr<__alt<2, V>> {
+        AccessBase::__get_alt_2_2::<T, U, V, W>(__v)
+    }
+}
+
+impl
+    GetAlt<
+        __copy_assignment<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>,
+        2,
+        tuple_13<ElementOfImplCorpusType, u8, bool>,
+        Ptr<__impl<__copy_assignment<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>>>,
+        (),
+    > for AccessBase
+{
+    #[inline(always)]
+    unsafe fn __get_alt(
+        __v: Ptr<__impl<__copy_assignment<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>>>,
+    ) -> Ptr<AltElementOfImplCorpusType> {
+        AccessBase::__get_alt_2_4(__v)
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy> GetAlt<__copy_assignment_2<T, U>, 2, V, Ptr<__impl<__copy_assignment_2<T, U>>>, ()>
+    for AccessBase
+where
+    AccessUnion: GetAltUnion_3<U, 2, V, Ptr<U>, ()>,
+{
+    #[inline(always)]
+    unsafe fn __get_alt(__v: Ptr<__impl<__copy_assignment_2<T, U>>>) -> Ptr<__alt<2, V>> {
+        AccessBase::__get_alt_2_3::<T, U, V>(__v)
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy, V_2: Copy, W: Copy> GetAltBase<T, 3, U, V, V_2, W> for AccessBase
+where
+    AccessUnion: GetAltUnion_4<T, U, V_2, W>,
+{
+    #[inline(always)]
+    unsafe fn __get_alt(__v: Ptr<__base<T>>) -> Ptr<__alt<3, U>> { AccessBase::__get_alt_3::<T, U, V_2, W>(__v) }
+}
+
+impl<T: Copy, U: Copy, V: Copy, W: Copy>
+    GetAlt<
+        __copy_assignment<T, __copy_constructor<T, U>>,
+        3,
+        V,
+        Ptr<__impl<__copy_assignment<T, __copy_constructor<T, U>>>>,
+        W,
+    > for AccessBase
+where
+    AccessUnion: GetAltUnion_4<U, V, Ptr<U>, W>,
+{
+    #[inline(always)]
+    unsafe fn __get_alt(__v: Ptr<__impl<__copy_assignment<T, __copy_constructor<T, U>>>>) -> Ptr<__alt<3, V>> {
+        AccessBase::__get_alt_3_2::<T, U, V, W>(__v)
+    }
+}
+
+impl<T: Copy, U: Copy>
+    GetAlt<
+        __copy_assignment_2<
+            __traits<ValueMatchWildcard<T>, OpIndex, Ptr<OpIndex>, U>,
+            __union_0<UnionTriviallyAvailable<2, Ptr<OpIndex>, U, 3, 4>, OpIndex, ValueMatchWildcard<T>>,
+        >,
+        3,
+        U,
+        Ptr<
+            __impl<
+                __copy_assignment_2<
+                    __traits<ValueMatchWildcard<T>, OpIndex, Ptr<OpIndex>, U>,
+                    __union_0<UnionTriviallyAvailable<2, Ptr<OpIndex>, U, 3, 4>, OpIndex, ValueMatchWildcard<T>>,
+                >,
             >,
         >,
-    ) -> *mut __alt<3, U> {
+        (),
+    > for AccessBase
+{
+    #[inline(always)]
+    unsafe fn __get_alt(
+        __v: Ptr<
+            __impl<
+                __copy_assignment_2<
+                    __traits<ValueMatchWildcard<T>, OpIndex, Ptr<OpIndex>, U>,
+                    __union_0<UnionTriviallyAvailable<2, Ptr<OpIndex>, U, 3, 4>, OpIndex, ValueMatchWildcard<T>>,
+                >,
+            >,
+        >,
+    ) -> Ptr<__alt<3, U>> {
         AccessBase::__get_alt_value_match_wildcard::<T, U>(__v)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(AccessBase as GetAlt<__copy_assignment<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>>, 4, vector<IRObject, allocator<IRObject>>, *const ImplUsize>: __get_alt(__v: *const ImplUsize) -> *const AltIRObject = Self::__get_alt_monostate);
+impl<T: Copy, T_2: Copy> GetAltBase<UnionMonostateAvailable, 4, vector<IRObject, allocator<IRObject>>, T, T_2, ()>
+    for AccessBase
+{
+    #[inline(always)]
+    unsafe fn __get_alt(__v: Ptr<__base<UnionMonostateAvailable>>) -> Ptr<AltIRObject> {
+        AccessBase::__get_alt_4::<T_2>(__v)
+    }
+}
+
 #[cfg(feature = "unittests")]
-rt::forward!(AccessBase as GetAltElementOfImplCorpusType<ImplUsize, 4, vector<IRObject, allocator<IRObject>>, *mut ImplUsize, (), (), ()>: __get_alt(__v: *mut ImplUsize) -> *mut AltIRObject = Self::__get_alt_monostate_ref);
+impl
+    GetAlt<
+        __copy_assignment<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>>,
+        4,
+        vector<IRObject, allocator<IRObject>>,
+        Ptr<ImplUsize>,
+        (),
+    > for AccessBase
+{
+    #[inline(always)]
+    unsafe fn __get_alt(__v: Ptr<ImplUsize>) -> Ptr<AltIRObject> { AccessBase::__get_alt_4_2(__v) }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2345,438 +1908,336 @@ pub struct __variant {
 
 impl __variant {
     #[inline]
-    pub unsafe fn __get_alt_variant_2<const IP: usize, T: Copy, U: Copy, V: Copy>(
-        __v: *const variant_2<T, U>,
-    ) -> *const __alt<IP, V>
+    pub unsafe fn __get_alt_3<const IP: usize, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
+        __v: Ptr<variant_3<T, U>>,
+    ) -> Ptr<__alt<IP, V>>
     where
-        AccessBase: GetAlt<__copy_assignment_2<T, U>, IP, V, *const __impl<__copy_assignment_2<T, U>>>,
+        AccessBase: GetAlt<__copy_assignment_2<T, U>, IP, V, W, X>,
     {
-        <AccessBase as GetAlt<__copy_assignment_2<T, U>, IP, V, *const __impl<__copy_assignment_2<T, U>>>>::__get_alt(
-            &raw const (*__v).__impl,
+        <AccessBase as GetAlt<__copy_assignment_2<T, U>, IP, V, W, X>>::__get_alt(__v.__impl.p())
+    }
+
+    #[inline]
+    pub unsafe fn __get_alt<const IP: usize, T: Copy, U: Copy, V: Copy, W: Copy>(
+        __v: Ptr<variant<T, U>>,
+    ) -> Ptr<__alt<IP, V>>
+    where
+        AccessBase: GetAlt<__copy_assignment<T, U>, IP, V, Ptr<__impl<__copy_assignment<T, U>>>, W>,
+    {
+        <AccessBase as GetAlt<__copy_assignment<T, U>, IP, V, Ptr<__impl<__copy_assignment<T, U>>>, W>>::__get_alt(
+            __v.__impl.p(),
         )
     }
 
     #[inline]
-    pub unsafe fn __get_alt_variant<const IP: usize, T: Copy, U: Copy, V: Copy>(
-        __v: *const variant<T, __copy_constructor<T, U>>,
-    ) -> *const __alt<IP, V>
+    pub unsafe fn __get_alt_2<const IP: usize, const N: usize, T: Copy, U: Copy, V: Copy>(
+        __v: Ptr<variant_2<N, T>>,
+    ) -> Ptr<__alt<IP, U>>
     where
-        AccessBase: GetAlt<
-                __copy_assignment<T, __copy_constructor<T, U>>,
-                IP,
-                V,
-                *const __impl<__copy_assignment<T, __copy_constructor<T, U>>>,
-            >,
+        AccessBase: GetAlt<T, IP, U, Ptr<__impl<T>>, V>,
     {
-        <AccessBase as GetAlt<
-            __copy_assignment<T, __copy_constructor<T, U>>,
-            IP,
-            V,
-            *const __impl<__copy_assignment<T, __copy_constructor<T, U>>>,
-        >>::__get_alt(&raw const (*__v).__impl)
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_variant_3<const IP: usize, const N: usize, T: Copy, U: Copy>(
-        __v: *const variant_3<N, T>,
-    ) -> *const __alt<IP, U>
-    where
-        AccessBase: GetAlt<T, IP, U, *const __impl<T>>,
-    {
-        <AccessBase as GetAlt<T, IP, U, *const __impl<T>>>::__get_alt(&raw const (*__v).__impl)
+        <AccessBase as GetAlt<T, IP, U, Ptr<__impl<T>>, V>>::__get_alt(__v.__impl.p())
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn __get_alt_val_type<const IP: usize, T: Copy>(__v: *const ValType) -> *const __alt<IP, T>
+    pub unsafe fn __get_alt_0(__v: Ptr<VariantElementOfImplCorpusType>) -> Ptr<AltElementOfImplCorpusTypeVariant> {
+        AccessBase::__get_alt_0_2(__v.__impl.p())
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn __get_alt_val_type<const IP: usize, T: Copy, U: Copy>(__v: Ptr<ValType>) -> Ptr<__alt<IP, T>>
     where
-        AccessBase: GetAlt<__copy_assignment_2<__traits<NumType, RefType>, UnionNumType>, IP, T, *const ImplRefType>,
+        AccessBase: GetAlt<__copy_assignment_2<__traits_2<NumType, RefType>, UnionNumType>, IP, T, Ptr<ImplRefType>, U>,
     {
         <AccessBase as GetAlt<
-            __copy_assignment_2<__traits<NumType, RefType>, UnionNumType>,
+            __copy_assignment_2<__traits_2<NumType, RefType>, UnionNumType>,
             IP,
             T,
-            *const ImplRefType,
-        >>::__get_alt(&raw const (*__v).base.__impl)
+            Ptr<ImplRefType>,
+            U,
+        >>::__get_alt(__v.__impl.p())
     }
 
     #[inline]
-    pub unsafe fn __get_alt_variant_ref_0<T: Copy, U: Copy, V: Copy>(
-        __v: *mut variant_2<__traits<T, U>, V>,
-    ) -> *mut __alt<0, T>
+    pub unsafe fn __get_alt_ok_variant<const IP: usize, T: Copy, U: Copy, V: Copy, W: Copy>(
+        __v: Ptr<VariantOk<Ok<T>, Err<U>, V>>,
+    ) -> Ptr<__alt<IP, W>>
     where
-        AccessUnion: GetAltUnionMut<V, 0, T, *mut V>,
+        AccessBase: GetAltDuration<T, U, V, IP, W, __impl<CopyAssignmentOkTraits<__traits_2<Ok<T>, Err<U>>, V>>>,
     {
-        AccessBase::__get_alt_impl_ref_0(&raw mut (*__v).__impl)
+        <AccessBase as GetAltDuration<T, U, V, IP, W, __impl<CopyAssignmentOkTraits<__traits_2<Ok<T>, Err<U>>, V>>>>::__get_alt(__v.__impl.p())
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn __get_alt_1(__v: Ptr<VariantElementOfImplCorpusType>) -> Ptr<AltTuple> {
+        AccessBase::__get_alt_1_2::<_, _, _, _, _, Ptr<UnionTupleVariant>>(__v.__impl.p())
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn __get_alt_2_2(
+        __v: Ptr<VariantElementOfImplCorpusType>,
+    ) -> Ptr<__alt<2, TupleElementOfImplCorpusTypeTuple>> {
+        AccessBase::__get_alt_2_5(__v.__impl.p())
     }
 
     #[inline]
-    pub unsafe fn __get_alt_variant_ref_0_2<T: Copy, U: Copy, V: Copy>(
-        __v: *mut variant<T, __copy_constructor<T, U>>,
-    ) -> *mut __alt<0, V>
-    where
-        AccessUnion: GetAltUnionMut<U, 0, V, *mut U>,
-    {
-        AccessBase::__get_alt_impl_ref_0_2::<_, _, V>(&raw mut (*__v).__impl)
+    pub unsafe fn __get_alt_0_string(__v: Ptr<VariantString>) -> Ptr<__alt<0, Ok<string>>> {
+        AccessBase::__get_alt_0_2(__v.__impl.p())
     }
 
     #[inline]
-    pub unsafe fn __get_alt_2<const IP: usize, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy>(
-        __v: *mut variant<T, U>,
-    ) -> *mut __alt<IP, V>
-    where
-        AccessBase: GetAltElementOfImplCorpusType<__impl<__copy_assignment<T, U>>, IP, V, W, X, Y, Z>,
-    {
-        <AccessBase as GetAltElementOfImplCorpusType<__impl<__copy_assignment<T, U>>, IP, V, W, X, Y, Z>>::__get_alt(
-            &raw mut (*__v).__impl,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_tuple_0<T: Copy, U: Copy, V: Copy>(
-        __v: *mut variant_3<8, __copy_assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>>,
-    ) -> *mut __alt<0, T>
-    where
-        AccessUnion: GetAltUnionMut<V, 0, T, *mut V>,
-    {
-        AccessBase::__get_alt_impl_ref_0_3(&raw mut (*__v).__impl)
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_variant_ref<
-        const IP: usize,
-        T: Copy,
-        U: Copy,
-        V: Copy,
-        W: Copy,
-        X: Copy,
-        Y: Copy,
-        Z: Copy,
-        T2: Copy,
-    >(
-        __v: *mut variant_3<8, __copy_assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>>,
-    ) -> *mut __alt<IP, X>
-    where
-        AccessBase: GetAltElementOfImplCorpusType<
-                __impl<__copy_assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>>,
-                IP,
-                X,
-                *mut __impl<__copy_assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>>,
-                Y,
-                Z,
-                T2,
-            >,
-    {
-        <AccessBase as GetAltElementOfImplCorpusType<
-            __impl<__copy_assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>>,
-            IP,
-            X,
-            *mut __impl<__copy_assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>>,
-            Y,
-            Z,
-            T2,
-        >>::__get_alt(&raw mut (*__v).__impl)
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt<const IP: usize, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
-        __v: *mut variant_2<T, U>,
-    ) -> *mut __alt<IP, V>
-    where
-        AccessBase: GetAltElementOfImplCorpusType<__impl<__copy_assignment_2<T, U>>, IP, V, W, X, X, Y>,
-    {
-        <AccessBase as GetAltElementOfImplCorpusType<__impl<__copy_assignment_2<T, U>>, IP, V, W, X, X, Y>>::__get_alt(
-            &raw mut (*__v).__impl,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_ok<const IP: usize, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
-        __v: *mut VariantOk<Ok<T>, Err<U>, V>,
-    ) -> *mut __alt<IP, W>
-    where
-        AccessBase: GetAltElementOfImplCorpusType<
-                __impl<CopyAssignmentOkTraits<__traits<Ok<T>, Err<U>>, V>>,
-                IP,
-                W,
-                __impl<CopyAssignmentOkTraits<__traits<Ok<T>, Err<U>>, V>>,
-                V,
-                V,
-                X,
-            >,
-    {
-        <AccessBase as GetAltElementOfImplCorpusType<
-            __impl<CopyAssignmentOkTraits<__traits<Ok<T>, Err<U>>, V>>,
-            IP,
-            W,
-            __impl<CopyAssignmentOkTraits<__traits<Ok<T>, Err<U>>, V>>,
-            V,
-            V,
-            X,
-        >>::__get_alt(&raw mut (*__v).__impl)
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_variant_ref_1<T: Copy, U: Copy, V: Copy, W: Copy>(
-        __v: *mut variant_2<T, U>,
-    ) -> *mut __alt<1, V>
-    where
-        AccessUnion: GetAltUnionMut_2<U, 1, V, *mut U, W>,
-    {
-        AccessBase::__get_alt_impl_ref_1::<_, _, V, W>(&raw mut (*__v).__impl)
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_variant_ref_1_2<T: Copy, U: Copy, V: Copy, W: Copy>(
-        __v: *mut variant<T, __copy_constructor<T, U>>,
-    ) -> *mut __alt<1, V>
-    where
-        AccessUnion: GetAltUnionMut_2<U, 1, V, *mut U, W>,
-    {
-        AccessBase::__get_alt_impl_ref_1_2::<_, _, V, W>(&raw mut (*__v).__impl)
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_tuple_1<T: Copy, U: Copy, V: Copy, W: Copy>(
-        __v: *mut variant_3<8, __copy_assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>>,
-    ) -> *mut __alt<1, U>
-    where
-        AccessUnion: GetAltUnionMut_2<V, 1, U, *mut V, W>,
-    {
-        AccessBase::__get_alt_impl_ref_1_3::<_, _, _, W>(&raw mut (*__v).__impl)
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_i32_0(__v: *mut VariantRegister) -> *mut __alt<0, i32> {
-        AccessBase::__get_alt_impl_ref_0_3(&raw mut (*__v).__impl)
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_i32_1(__v: *mut VariantRegister) -> *mut __alt<1, pair<Register, ValueKind>> {
-        AccessBase::__get_alt_impl_ref_1_3(&raw mut (*__v).__impl)
+    pub unsafe fn __get_alt_1_string(__v: Ptr<VariantString>) -> Ptr<__alt<1, Err<TemporalError>>> {
+        AccessBase::__get_alt_1_2::<_, _, _, _, _, UnionAvailable_3<1, Err<TemporalError>, 2>>(__v.__impl.p())
     }
 }
 
-pub trait GetAlt<T, const IP: usize, U, _Vp>: Sized {
-    unsafe fn __get_alt(__v: _Vp) -> *const __alt<IP, U>;
+pub trait GetAlt<T, const IP: usize, U, _Vp, V>: Sized {
+    unsafe fn __get_alt(__v: Ptr<__impl<T>>) -> Ptr<__alt<IP, U>>;
 }
 
-pub trait GetAltElementOfImplCorpusType<T, const IP: usize, U, _Vp, V, W, X>: Sized {
-    unsafe fn __get_alt(__v: *mut T) -> *mut __alt<IP, U>;
+pub trait GetAltDuration<T, U, V, const IP: usize, W, _Vp>: Sized {
+    unsafe fn __get_alt(__v: Ptr<_Vp>) -> Ptr<__alt<IP, W>>;
 }
 
-impl<T: Copy, U: Copy, const IP: usize, V: Copy> GetAltVariant<variant_2<T, U>, IP, V, *const variant_2<T, U>>
-    for __variant
+impl<T: Copy, U: Copy, const IP: usize, V: Copy, W: Copy, W_2: Copy, X: Copy>
+    GetAltVariant<variant_3<T, U>, IP, V, W, W_2, X> for __variant
 where
-    AccessBase: GetAlt<__copy_assignment_2<T, U>, IP, V, *const __impl<__copy_assignment_2<T, U>>>,
+    AccessBase: GetAlt<__copy_assignment_2<T, U>, IP, V, W_2, X>,
 {
     #[inline(always)]
-    unsafe fn __get_alt(__v: *const variant_2<T, U>) -> *const __alt<IP, V> {
-        __variant::__get_alt_variant_2::<IP, T, U, V>(__v)
+    unsafe fn __get_alt(__v: Ptr<variant_3<T, U>>) -> Ptr<__alt<IP, V>> {
+        __variant::__get_alt_3::<IP, T, U, V, W_2, X>(__v)
     }
 }
 
-impl<T: Copy, U: Copy, const IP: usize, V: Copy>
-    GetAltVariant<variant<T, __copy_constructor<T, U>>, IP, V, *const variant<T, __copy_constructor<T, U>>>
+impl<T: Copy, U: Copy, const IP: usize, V: Copy, W: Copy> GetAltVariant<variant<T, U>, IP, V, Ptr<variant<T, U>>, W, ()>
     for __variant
 where
-    AccessBase: GetAlt<
-            __copy_assignment<T, __copy_constructor<T, U>>,
-            IP,
-            V,
-            *const __impl<__copy_assignment<T, __copy_constructor<T, U>>>,
-        >,
+    AccessBase: GetAlt<__copy_assignment<T, U>, IP, V, Ptr<__impl<__copy_assignment<T, U>>>, W>,
 {
     #[inline(always)]
-    unsafe fn __get_alt(__v: *const variant<T, __copy_constructor<T, U>>) -> *const __alt<IP, V> {
-        __variant::__get_alt_variant::<IP, T, U, V>(__v)
+    unsafe fn __get_alt(__v: Ptr<variant<T, U>>) -> Ptr<__alt<IP, V>> { __variant::__get_alt::<IP, T, U, V, W>(__v) }
+}
+
+#[cfg(feature = "unittests")]
+impl
+    GetAltVariant<
+        variant_2<8, CopyAssignmentElementOfImplCorpusType>,
+        0,
+        tuple_1_3,
+        Ptr<variant_2<8, CopyAssignmentElementOfImplCorpusType>>,
+        (),
+        (),
+    > for __variant
+{
+    #[inline(always)]
+    unsafe fn __get_alt(__v: Ptr<variant_2<8, CopyAssignmentElementOfImplCorpusType>>) -> Ptr<__alt<0, tuple_1_3>> {
+        __variant::__get_alt_2::<0, 8, CopyAssignmentElementOfImplCorpusType, tuple_1_3, ()>(__v)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(__variant as GetAltVariant<variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>, 0, ElementOfImplCorpusType, *const variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>>: __get_alt(__v: *const variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>) -> *const __alt<0, ElementOfImplCorpusType> = Self::__get_alt_element_of_impl_corpus_type_0);
-
-impl<T: Copy, U: Copy, V: Copy, const N: usize, W: Copy>
+impl
     GetAltVariant<
-        variant_3<8, __copy_assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>>,
-        N,
-        W,
-        *const variant_3<8, __copy_assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>>,
+        variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
+        0,
+        TupleElementOfImplCorpusTypeVariant,
+        Ptr<variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>>,
+        (),
+        (),
     > for __variant
-where
-    AccessBase: GetAlt<
-            __copy_assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>,
-            N,
-            W,
-            *const __impl<__copy_assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>>,
-        >,
 {
     #[inline(always)]
     unsafe fn __get_alt(
-        __v: *const variant_3<8, __copy_assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>>,
-    ) -> *const __alt<N, W> {
-        __variant::__get_alt_variant_3::<
-            N,
+        __v: Ptr<variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>>,
+    ) -> Ptr<__alt<0, TupleElementOfImplCorpusTypeVariant>> {
+        __variant::__get_alt_2::<
+            0,
             8,
-            __copy_assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>,
-            W,
+            CopyAssignmentElementOfImplCorpusTypeTuple,
+            TupleElementOfImplCorpusTypeVariant,
+            (),
         >(__v)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<const N: usize, T: Copy>
-    GetAltVariant<variant_3<8, CopyAssignmentArrayType>, N, T, *const variant_3<8, CopyAssignmentArrayType>>
-    for __variant
-where
-    AccessBase: GetAlt<CopyAssignmentArrayType, N, T, *const __impl<CopyAssignmentArrayType>>,
-{
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *const variant_3<8, CopyAssignmentArrayType>) -> *const __alt<N, T> {
-        __variant::__get_alt_variant_3::<N, 8, CopyAssignmentArrayType, T>(__v)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<const N: usize, T: Copy> GetAltVariant<VariantNumType, N, T, *const VariantNumType> for __variant
-where
-    AccessBase: GetAlt<__copy_assignment_2<__traits<NumType, RefType>, UnionNumType>, N, T, *const ImplRefType>,
-{
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *const VariantNumType) -> *const __alt<N, T> {
-        __variant::__get_alt_variant_3::<N, 4, __copy_assignment_2<__traits<NumType, RefType>, UnionNumType>, T>(__v)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(__variant as GetAltVariant<VariantElementOfImplCorpusType, 0, TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>, *const VariantElementOfImplCorpusType>: __get_alt(__v: *const VariantElementOfImplCorpusType) -> *const AltElementOfImplCorpusTypeVariant = Self::__get_alt_tuple_0_2);
-
-impl<T: Copy, U: Copy, const IP: usize, V: Copy, W: Copy, W_2: Copy, X: Copy, Y: Copy, Z: Copy>
-    GetAltDuration<variant<T, U>, IP, V, W, W_2, X, Y, Z> for __variant
-where
-    AccessBase: GetAltElementOfImplCorpusType<__impl<__copy_assignment<T, U>>, IP, V, W_2, X, Y, Z>,
-{
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *mut variant<T, U>) -> *mut __alt<IP, V> {
-        __variant::__get_alt_2::<IP, T, U, V, W_2, X, Y, Z>(__v)
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy>
-    GetAltDuration<
-        variant_3<8, __copy_assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>>,
+impl
+    GetAltVariant<
+        variant_2<8, CopyAssignmentArrayType>,
         0,
-        T,
-        *mut variant_3<8, __copy_assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>>,
-        (),
-        (),
+        FunctionType,
+        Ptr<variant_2<8, CopyAssignmentArrayType>>,
         (),
         (),
     > for __variant
-where
-    AccessUnion: GetAltUnionMut<V, 0, T, *mut V>,
 {
     #[inline(always)]
-    unsafe fn __get_alt(
-        __v: *mut variant_3<8, __copy_assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>>,
-    ) -> *mut __alt<0, T> {
-        __variant::__get_alt_tuple_0::<T, U, V>(__v)
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy, W: Copy, const IP: usize, X: Copy, Y: Copy, Z: Copy, T2: Copy>
-    GetAltDuration<
-        variant_3<8, __copy_assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>>,
-        IP,
-        X,
-        *mut variant_3<8, __copy_assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>>,
-        Y,
-        Z,
-        T2,
-        (),
-    > for __variant
-where
-    AccessBase: GetAltElementOfImplCorpusType<
-            __impl<__copy_assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>>,
-            IP,
-            X,
-            *mut __impl<__copy_assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>>,
-            Y,
-            Z,
-            T2,
-        >,
-{
-    #[inline(always)]
-    unsafe fn __get_alt(
-        __v: *mut variant_3<8, __copy_assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>>,
-    ) -> *mut __alt<IP, X> {
-        __variant::__get_alt_variant_ref::<IP, T, U, V, W, X, Y, Z, T2>(__v)
-    }
-}
-
-impl<T: Copy, U: Copy, const IP: usize, V: Copy, W: Copy, W_2: Copy, X: Copy, Y: Copy>
-    GetAltDuration<variant_2<T, U>, IP, V, W, W_2, X, Y, ()> for __variant
-where
-    AccessBase: GetAltElementOfImplCorpusType<__impl<__copy_assignment_2<T, U>>, IP, V, W_2, X, X, Y>,
-{
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *mut variant_2<T, U>) -> *mut __alt<IP, V> {
-        __variant::__get_alt::<IP, T, U, V, W_2, X, Y>(__v)
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy, const IP: usize, W: Copy, X: Copy>
-    GetAltDuration<VariantOk<Ok<T>, Err<U>, V>, IP, W, VariantOk<Ok<T>, Err<U>, V>, X, (), (), ()> for __variant
-where
-    AccessBase: GetAltElementOfImplCorpusType<
-            __impl<CopyAssignmentOkTraits<__traits<Ok<T>, Err<U>>, V>>,
-            IP,
-            W,
-            __impl<CopyAssignmentOkTraits<__traits<Ok<T>, Err<U>>, V>>,
-            V,
-            V,
-            X,
-        >,
-{
-    #[inline(always)]
-    unsafe fn __get_alt(__v: *mut VariantOk<Ok<T>, Err<U>, V>) -> *mut __alt<IP, W> {
-        __variant::__get_alt_ok::<IP, T, U, V, W, X>(__v)
+    unsafe fn __get_alt(__v: Ptr<variant_2<8, CopyAssignmentArrayType>>) -> Ptr<__alt<0, FunctionType>> {
+        __variant::__get_alt_2::<0, 8, CopyAssignmentArrayType, FunctionType, ()>(__v)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(__variant as GetAltDuration<VariantNumType, 0, NumType, *mut VariantNumType, (), (), (), ()>: __get_alt(__v: *mut VariantNumType) -> *mut __alt<0, NumType> = Self::__get_alt_num_type_0);
-#[cfg(feature = "unittests")]
-rt::forward!(__variant as GetAltVariant<variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>, 1, ElementOfImplCorpusType, *const variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>>: __get_alt(__v: *const variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>) -> *const __alt<1, usize> = Self::__get_alt_element_of_impl_corpus_type_1);
-#[cfg(feature = "unittests")]
-rt::forward!(__variant as GetAltVariant<VariantElementOfImplCorpusType, 1, TupleList<list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>>, *const VariantElementOfImplCorpusType>: __get_alt(__v: *const VariantElementOfImplCorpusType) -> *const AltTuple = Self::__get_alt_tuple_1_2);
+impl GetAltVariant<VariantNumType, 0, NumType, Ptr<VariantNumType>, (), ()> for __variant {
+    #[inline(always)]
+    unsafe fn __get_alt(__v: Ptr<VariantNumType>) -> Ptr<__alt<0, NumType>> {
+        __variant::__get_alt_2::<0, 4, __copy_assignment_2<__traits_2<NumType, RefType>, UnionNumType>, NumType, ()>(
+            __v,
+        )
+    }
+}
 
-impl<T: Copy, U: Copy, V: Copy, W: Copy>
-    GetAltDuration<
-        variant_3<8, __copy_assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>>,
+#[cfg(feature = "unittests")]
+impl
+    GetAltVariant<
+        variant_2<8, CopyAssignmentElementOfImplCorpusType>,
         1,
-        U,
-        *mut variant_3<8, __copy_assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>>,
-        W,
-        (),
+        tuple::TupleElementOfImplCorpusTypeVariant,
+        Ptr<variant_2<8, CopyAssignmentElementOfImplCorpusType>>,
         (),
         (),
     > for __variant
-where
-    AccessUnion: GetAltUnionMut_2<V, 1, U, *mut V, W>,
 {
     #[inline(always)]
     unsafe fn __get_alt(
-        __v: *mut variant_3<8, __copy_assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>>,
-    ) -> *mut __alt<1, U> {
-        __variant::__get_alt_tuple_1::<T, U, V, W>(__v)
+        __v: Ptr<variant_2<8, CopyAssignmentElementOfImplCorpusType>>,
+    ) -> Ptr<__alt<1, tuple::TupleElementOfImplCorpusTypeVariant>> {
+        __variant::__get_alt_2::<
+            1,
+            8,
+            CopyAssignmentElementOfImplCorpusType,
+            tuple::TupleElementOfImplCorpusTypeVariant,
+            Ptr<UnionTriviallyAvailable_3<1, tuple::TupleElementOfImplCorpusTypeVariant, 2>>,
+        >(__v)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(__variant as GetAltVariant<variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>, 2, tuple_13<ElementOfImplCorpusType, u8, bool>, *const variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>>: __get_alt(__v: *const variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>) -> *const AltElementOfImplCorpusType = Self::__get_alt_element_of_impl_corpus_type_2);
+impl
+    GetAltVariant<
+        variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
+        1,
+        TupleTuple<tuple_1_3>,
+        Ptr<variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>>,
+        (),
+        (),
+    > for __variant
+{
+    #[inline(always)]
+    unsafe fn __get_alt(
+        __v: Ptr<variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>>,
+    ) -> Ptr<__alt<1, TupleTuple<tuple_1_3>>> {
+        __variant::__get_alt_2::<1, 8, CopyAssignmentElementOfImplCorpusTypeTuple, TupleTuple<tuple_1_3>, ()>(__v)
+    }
+}
+
 #[cfg(feature = "unittests")]
-rt::forward!(__variant as GetAltVariant<VariantElementOfImplCorpusType, 2, TupleElementOfImplCorpusTypeTuple, *const VariantElementOfImplCorpusType>: __get_alt(__v: *const VariantElementOfImplCorpusType) -> *const __alt<2, TupleElementOfImplCorpusTypeTuple> = Self::__get_alt_tuple_2);
+impl
+    GetAltVariant<
+        variant_2<8, CopyAssignmentArrayType>,
+        1,
+        StructType,
+        Ptr<variant_2<8, CopyAssignmentArrayType>>,
+        (),
+        (),
+    > for __variant
+{
+    #[inline(always)]
+    unsafe fn __get_alt(__v: Ptr<variant_2<8, CopyAssignmentArrayType>>) -> Ptr<__alt<1, StructType>> {
+        __variant::__get_alt_2::<1, 8, CopyAssignmentArrayType, StructType, ()>(__v)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl GetAltVariant<VariantNumType, 1, RefType, Ptr<VariantNumType>, (), ()> for __variant {
+    #[inline(always)]
+    unsafe fn __get_alt(__v: Ptr<VariantNumType>) -> Ptr<__alt<1, RefType>> {
+        __variant::__get_alt_2::<
+            1,
+            4,
+            __copy_assignment_2<__traits_2<NumType, RefType>, UnionNumType>,
+            RefType,
+            Ptr<UnionTriviallyAvailable_3<1, RefType, 2>>,
+        >(__v)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl
+    GetAltVariant<
+        variant_2<8, CopyAssignmentArrayType>,
+        2,
+        ArrayType,
+        Ptr<variant_2<8, CopyAssignmentArrayType>>,
+        (),
+        (),
+    > for __variant
+{
+    #[inline(always)]
+    unsafe fn __get_alt(__v: Ptr<variant_2<8, CopyAssignmentArrayType>>) -> Ptr<__alt<2, ArrayType>> {
+        __variant::__get_alt_2::<2, 8, CopyAssignmentArrayType, ArrayType, Ptr<UnionAvailable_3<2, ArrayType, 3>>>(__v)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl
+    GetAltVariant<
+        VariantElementOfImplCorpusType,
+        0,
+        TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>,
+        Ptr<VariantElementOfImplCorpusType>,
+        (),
+        (),
+    > for __variant
+{
+    #[inline(always)]
+    unsafe fn __get_alt(__v: Ptr<VariantElementOfImplCorpusType>) -> Ptr<AltElementOfImplCorpusTypeVariant> {
+        __variant::__get_alt_0(__v)
+    }
+}
+
+rt::forward!(__variant as GetAltVariant<VariantString, 0, Ok<string>, VariantString, (), ()>: __get_alt(__v: Ptr<VariantString>) -> Ptr<__alt<0, Ok<string>>> = Self::__get_alt_0_string);
+
+#[cfg(feature = "unittests")]
+impl
+    GetAltVariant<
+        VariantElementOfImplCorpusType,
+        1,
+        TupleList<
+            list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
+        >,
+        Ptr<VariantElementOfImplCorpusType>,
+        (),
+        (),
+    > for __variant
+{
+    #[inline(always)]
+    unsafe fn __get_alt(__v: Ptr<VariantElementOfImplCorpusType>) -> Ptr<AltTuple> { __variant::__get_alt_1(__v) }
+}
+
+rt::forward!(__variant as GetAltVariant<VariantString, 1, Err<TemporalError>, VariantString, (), ()>: __get_alt(__v: Ptr<VariantString>) -> Ptr<__alt<1, Err<TemporalError>>> = Self::__get_alt_1_string);
+
+#[cfg(feature = "unittests")]
+impl
+    GetAltVariant<
+        VariantElementOfImplCorpusType,
+        2,
+        TupleElementOfImplCorpusTypeTuple,
+        Ptr<VariantElementOfImplCorpusType>,
+        (),
+        (),
+    > for __variant
+{
+    #[inline(always)]
+    unsafe fn __get_alt(__v: Ptr<VariantElementOfImplCorpusType>) -> Ptr<__alt<2, TupleElementOfImplCorpusTypeTuple>> {
+        __variant::__get_alt_2_2(__v)
+    }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2796,274 +2257,504 @@ pub struct __base_dispatcher<const IS0: usize> {
     pub _empty: u8,
 }
 
-impl __base_dispatcher_2<0> {
+impl<const IS0: usize> __base_dispatcher_2<IS0> {
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn __dispatch_void_equal_to_0_2(
-        __f: *mut __value_visitor<__convert_to_bool<EqualToVoid>>,
-        __vs: *const __base<UnionMonostateTriviallyAvailable>,
-        __vs_2: *const __base<UnionMonostateTriviallyAvailable>,
-    ) -> bool {
-        __invoke_with_3_args_2::<_, __alt<0, monostate>, __alt<0, monostate>, _, _, _, _, _, _, _, _, _, _, _>(
+    pub unsafe fn __dispatch<
+        T: Copy,
+        U: Copy,
+        V: Copy,
+        W: Copy,
+        X: Copy,
+        Y: Copy,
+        Z: Copy,
+        T2: Copy,
+        T2_2: Copy,
+        T2_3: Copy,
+        T2_4: Copy,
+    >(
+        __f: Ptr<GenericAssignClosure<__traits_3<T, U, V>, W, X>>,
+        __vs: Ptr<__base<X>>,
+        __vs_2: Ptr<__base<X>>,
+    ) where
+        __assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, X>>: AssignAlt<IS0, Y, Y, Z>,
+        AccessBase: GetAltBase<X, IS0, Y, Ptr<__base<X>>, Ptr<X>, T2> + GetAltBase<X, IS0, Y, T2_2, T2_3, T2_4>,
+    {
+        __invoke_generic_assign_closure::<_, _, _, _, _, _, _, Z>(
             __f,
-            *AccessBase::__get_alt_base_0(__vs),
-            *AccessBase::__get_alt_base_0(__vs_2),
+            <AccessBase as GetAltBase<X, IS0, Y, Ptr<__base<X>>, Ptr<X>, T2>>::__get_alt(__vs),
+            <AccessBase as GetAltBase<X, IS0, Y, T2_2, T2_3, T2_4>>::__get_alt(__vs_2),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_convert_to_bool___value_visitor_move<T: Copy, U: Copy, V: Copy>(
+        __f: Ptr<__value_visitor<__convert_to_bool<T>>>,
+        __vs: Ptr<__base<U>>,
+        __vs_2: Ptr<__base<U>>,
+    ) -> bool
+    where
+        __convert_to_bool<T>: CallWithT1<V, Ptr<V>>,
+        AccessBase: GetAltBase<U, IS0, V, Ptr<__base<U>>, Ptr<U>, ()>,
+    {
+        __invoke_convert_to_bool_value_visitor(
+            __f,
+            *<AccessBase as GetAltBase<U, IS0, V, Ptr<__base<U>>, Ptr<U>, ()>>::__get_alt(__vs),
+            *<AccessBase as GetAltBase<U, IS0, V, Ptr<__base<U>>, Ptr<U>, ()>>::__get_alt(__vs_2),
         )
     }
 }
 
+impl __base_dispatcher_2<0> {
+    pub unsafe fn __dispatch_plain_void_equal_to_0_2(
+        p0: *mut __value_visitor<__convert_to_bool<EqualToVoid>>,
+        p1: *const __base<UnionMonostateTriviallyAvailable>,
+        p2: *const __base<UnionMonostateTriviallyAvailable>,
+    ) -> bool {
+        Self::__dispatch_convert_to_bool___value_visitor_move::<EqualToVoid, UnionMonostateTriviallyAvailable, monostate>(
+            Ptr::new(p0),
+            Ptr::new(p1),
+            Ptr::new(p2),
+        )
+    }
+}
+
+impl<const IS0: usize> __base_dispatcher<IS0> {
+    #[inline]
+    pub unsafe fn __dispatch<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy>(
+        __f: Ptr<T>,
+        __vs: Ptr<__base<U>>,
+    ) where
+        Ptr<T>: InvokeGenericConstructClosure<Ptr<__alt<IS0, V>>, W, X>,
+        AccessBase: GetAltBase<U, IS0, V, Y, Z, T2>,
+    {
+        <Ptr<T> as InvokeGenericConstructClosure<Ptr<__alt<IS0, V>>, W, X>>::__invoke(
+            __f,
+            <AccessBase as GetAltBase<U, IS0, V, Y, Z, T2>>::__get_alt(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_base_ref<T: Copy, U: Copy>(__f: Ptr<DestroyClosure<T>>, __vs: Ptr<__base<U>>) {}
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn __dispatch_generic_construct_closure<
+        T: Copy,
+        U: Copy,
+        V: Copy,
+        W: Copy,
+        X: Copy,
+        Y: Copy,
+        Z: Copy,
+        T2: Copy,
+    >(
+        __f: Ptr<GenericConstructClosure<T, U, V>>,
+        __vs: Ptr<__base<V>>,
+    ) where
+        GenericConstructClosure<T, U, V>: CallWithRhsAlt<__alt<IS0, W>, X, Y>,
+        AccessBase: GetAltBase<V, IS0, W, Z, T2, ()>,
+    {
+        __invoke_generic_construct_closure::<X, _, _, _, _, Y>(
+            __f,
+            *<AccessBase as GetAltBase<V, IS0, W, Z, T2, ()>>::__get_alt(__vs),
+        );
+    }
+}
+
 impl __base_dispatcher<0> {
-    #[inline]
-    pub unsafe fn __dispatch_0_ref_10(__f: *mut DestroyClosureString, __vs: *mut BaseTemporalErrorString) {
-        __invoke_destroy_closure_2(__f, AccessBase::__get_alt::<_, _, *mut UnionAvailable_2<4, 0, Ok<string>>>(__vs));
+    pub unsafe fn __dispatch_plain_0_ref_10(p0: *mut DestroyClosureString, p1: *mut BaseTemporalErrorString) {
+        Self::__dispatch::<
+            DestroyClosureString,
+            UnionAvailable_2<4, 0, Ok<string>>,
+            Ok<string>,
+            Ptr<__alt<0, Ok<string>>>,
+            (),
+            Ptr<BaseTemporalErrorString>,
+            Ptr<UnionAvailable_2<4, 0, Ok<string>>>,
+            (),
+        >(Ptr::new(p0), Ptr::new(p1))
     }
 
-    #[inline]
-    pub unsafe fn __dispatch_0_ref_11(__f: *mut DestroyClosure<TraitsDuration>, __vs: *mut __base<UnionDuration>) {
-        __invoke_with_2_args::<_, *mut AltDuration, _, _, _, _, 0, _>(
-            __f,
-            AccessBase::__get_alt::<_, _, *mut UnionDuration>(__vs),
-        );
+    pub unsafe fn __dispatch_plain_0_ref_11(p0: *mut DestroyClosure<TraitsDuration>, p1: *mut __base<UnionDuration>) {
+        Self::__dispatch::<
+            DestroyClosure<TraitsDuration>,
+            UnionDuration,
+            Ok<unique_ptr<Duration, default_delete<Duration>>>,
+            Ptr<AltDuration>,
+            (),
+            Ptr<__base<UnionDuration>>,
+            Ptr<UnionDuration>,
+            (),
+        >(Ptr::new(p0), Ptr::new(p1))
     }
 
-    #[inline]
-    pub unsafe fn __dispatch_0_ref_12(__f: *mut DestroyClosure<TraitsInstant>, __vs: *mut __base<UnionInstant>) {
-        __invoke_with_2_args::<_, *mut AltInstant, _, _, _, _, 0, _>(
-            __f,
-            AccessBase::__get_alt::<_, _, *mut UnionInstant>(__vs),
-        );
+    pub unsafe fn __dispatch_plain_0_ref_12(p0: *mut DestroyClosure<TraitsInstant>, p1: *mut __base<UnionInstant>) {
+        Self::__dispatch::<
+            DestroyClosure<TraitsInstant>,
+            UnionInstant,
+            Ok<unique_ptr<Instant, default_delete<Instant>>>,
+            Ptr<AltInstant>,
+            (),
+            Ptr<__base<UnionInstant>>,
+            Ptr<UnionInstant>,
+            (),
+        >(Ptr::new(p0), Ptr::new(p1))
     }
 
-    #[inline]
-    pub unsafe fn __dispatch_0_ref_13(__f: *mut DestroyClosure<TraitsParsedDate>, __vs: *mut __base<UnionParsedDate>) {
-        __invoke_with_2_args::<_, *mut AltParsedDate, _, _, _, _, 0, _>(
-            __f,
-            AccessBase::__get_alt::<_, _, *mut UnionParsedDate>(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_0_ref_14(
-        __f: *mut DestroyClosure<TraitsParsedDateTime>,
-        __vs: *mut __base<UnionParsedDateTime>,
+    pub unsafe fn __dispatch_plain_0_ref_13(
+        p0: *mut DestroyClosure<TraitsParsedDate>,
+        p1: *mut __base<UnionParsedDate>,
     ) {
-        __invoke_with_2_args::<_, *mut AltParsedDateTime, _, _, _, _, 0, _>(
-            __f,
-            AccessBase::__get_alt::<_, _, *mut UnionParsedDateTime>(__vs),
-        );
+        Self::__dispatch::<
+            DestroyClosure<TraitsParsedDate>,
+            UnionParsedDate,
+            Ok<unique_ptr<ParsedDate, default_delete<ParsedDate>>>,
+            Ptr<AltParsedDate>,
+            (),
+            Ptr<__base<UnionParsedDate>>,
+            Ptr<UnionParsedDate>,
+            (),
+        >(Ptr::new(p0), Ptr::new(p1))
     }
 
-    #[inline]
-    pub unsafe fn __dispatch_0_ref_15(
-        __f: *mut DestroyClosure<TraitsParsedZonedDateTime>,
-        __vs: *mut __base<UnionParsedZonedDateTime>,
+    pub unsafe fn __dispatch_plain_0_ref_14(
+        p0: *mut DestroyClosure<TraitsParsedDateTime>,
+        p1: *mut __base<UnionParsedDateTime>,
     ) {
-        __invoke_with_2_args::<_, *mut AltParsedZonedDateTime, _, _, _, _, 0, _>(
-            __f,
-            AccessBase::__get_alt::<_, _, *mut UnionParsedZonedDateTime>(__vs),
-        );
+        Self::__dispatch::<
+            DestroyClosure<TraitsParsedDateTime>,
+            UnionParsedDateTime,
+            Ok<unique_ptr<ParsedDateTime, default_delete<ParsedDateTime>>>,
+            Ptr<AltParsedDateTime>,
+            (),
+            Ptr<__base<UnionParsedDateTime>>,
+            Ptr<UnionParsedDateTime>,
+            (),
+        >(Ptr::new(p0), Ptr::new(p1))
     }
 
-    #[inline]
-    pub unsafe fn __dispatch_0_ref_16(__f: *mut DestroyClosure<TraitsPlainDate>, __vs: *mut __base<UnionPlainDate>) {
-        __invoke_with_2_args::<_, *mut AltPlainDate, _, _, _, _, 0, _>(
-            __f,
-            AccessBase::__get_alt::<_, _, *mut UnionPlainDate>(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_0_ref_17(
-        __f: *mut DestroyClosure<TraitsPlainDateTime>,
-        __vs: *mut __base<UnionPlainDateTime>,
+    pub unsafe fn __dispatch_plain_0_ref_15(
+        p0: *mut DestroyClosure<TraitsParsedZonedDateTime>,
+        p1: *mut __base<UnionParsedZonedDateTime>,
     ) {
-        __invoke_with_2_args::<_, *mut AltPlainDateTime, _, _, _, _, 0, _>(
-            __f,
-            AccessBase::__get_alt::<_, _, *mut UnionPlainDateTime>(__vs),
-        );
+        Self::__dispatch::<
+            DestroyClosure<TraitsParsedZonedDateTime>,
+            UnionParsedZonedDateTime,
+            Ok<unique_ptr<ParsedZonedDateTime, default_delete<ParsedZonedDateTime>>>,
+            Ptr<AltParsedZonedDateTime>,
+            (),
+            Ptr<__base<UnionParsedZonedDateTime>>,
+            Ptr<UnionParsedZonedDateTime>,
+            (),
+        >(Ptr::new(p0), Ptr::new(p1))
     }
 
-    #[inline]
-    pub unsafe fn __dispatch_0_ref_18(
-        __f: *mut DestroyClosure<TraitsPlainMonthDay>,
-        __vs: *mut __base<UnionPlainMonthDay>,
+    pub unsafe fn __dispatch_plain_0_ref_16(p0: *mut DestroyClosure<TraitsPlainDate>, p1: *mut __base<UnionPlainDate>) {
+        Self::__dispatch::<
+            DestroyClosure<TraitsPlainDate>,
+            UnionPlainDate,
+            Ok<unique_ptr<PlainDate, default_delete<PlainDate>>>,
+            Ptr<AltPlainDate>,
+            (),
+            Ptr<__base<UnionPlainDate>>,
+            Ptr<UnionPlainDate>,
+            (),
+        >(Ptr::new(p0), Ptr::new(p1))
+    }
+
+    pub unsafe fn __dispatch_plain_0_ref_17(
+        p0: *mut DestroyClosure<TraitsPlainDateTime>,
+        p1: *mut __base<UnionPlainDateTime>,
     ) {
-        __invoke_with_2_args::<_, *mut AltPlainMonthDay, _, _, _, _, 0, _>(
-            __f,
-            AccessBase::__get_alt::<_, _, *mut UnionPlainMonthDay>(__vs),
-        );
+        Self::__dispatch::<
+            DestroyClosure<TraitsPlainDateTime>,
+            UnionPlainDateTime,
+            Ok<unique_ptr<PlainDateTime, default_delete<PlainDateTime>>>,
+            Ptr<AltPlainDateTime>,
+            (),
+            Ptr<__base<UnionPlainDateTime>>,
+            Ptr<UnionPlainDateTime>,
+            (),
+        >(Ptr::new(p0), Ptr::new(p1))
     }
 
-    #[inline]
-    pub unsafe fn __dispatch_0_ref_19(__f: *mut DestroyClosure<TraitsPlainTime>, __vs: *mut __base<UnionPlainTime>) {
-        __invoke_with_2_args::<_, *mut AltPlainTime, _, _, _, _, 0, _>(
-            __f,
-            AccessBase::__get_alt::<_, _, *mut UnionPlainTime>(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_0_ref_20(
-        __f: *mut DestroyClosure<TraitsPlainYearMonth>,
-        __vs: *mut __base<UnionPlainYearMonth>,
+    pub unsafe fn __dispatch_plain_0_ref_18(
+        p0: *mut DestroyClosure<TraitsPlainMonthDay>,
+        p1: *mut __base<UnionPlainMonthDay>,
     ) {
-        __invoke_with_2_args::<_, *mut AltPlainYearMonth, _, _, _, _, 0, _>(
-            __f,
-            AccessBase::__get_alt::<_, _, *mut UnionPlainYearMonth>(__vs),
-        );
+        Self::__dispatch::<
+            DestroyClosure<TraitsPlainMonthDay>,
+            UnionPlainMonthDay,
+            Ok<unique_ptr<PlainMonthDay, default_delete<PlainMonthDay>>>,
+            Ptr<AltPlainMonthDay>,
+            (),
+            Ptr<__base<UnionPlainMonthDay>>,
+            Ptr<UnionPlainMonthDay>,
+            (),
+        >(Ptr::new(p0), Ptr::new(p1))
     }
 
-    #[inline]
-    pub unsafe fn __dispatch_0_ref_21(__f: *mut DestroyClosure<TraitsProvider>, __vs: *mut __base<UnionProvider>) {
-        __invoke_with_2_args::<_, *mut AltProvider, _, _, _, _, 0, _>(
-            __f,
-            AccessBase::__get_alt::<_, _, *mut UnionProvider>(__vs),
-        );
+    pub unsafe fn __dispatch_plain_0_ref_19(p0: *mut DestroyClosure<TraitsPlainTime>, p1: *mut __base<UnionPlainTime>) {
+        Self::__dispatch::<
+            DestroyClosure<TraitsPlainTime>,
+            UnionPlainTime,
+            Ok<unique_ptr<PlainTime, default_delete<PlainTime>>>,
+            Ptr<AltPlainTime>,
+            (),
+            Ptr<__base<UnionPlainTime>>,
+            Ptr<UnionPlainTime>,
+            (),
+        >(Ptr::new(p0), Ptr::new(p1))
     }
 
-    #[inline]
-    pub unsafe fn __dispatch_0_ref_22(
-        __f: *mut DestroyClosure<TraitsZonedDateTime>,
-        __vs: *mut __base<UnionZonedDateTime>,
+    pub unsafe fn __dispatch_plain_0_ref_20(
+        p0: *mut DestroyClosure<TraitsPlainYearMonth>,
+        p1: *mut __base<UnionPlainYearMonth>,
     ) {
-        __invoke_with_2_args::<_, *mut AltZonedDateTime, _, _, _, _, 0, _>(
-            __f,
-            AccessBase::__get_alt::<_, _, *mut UnionZonedDateTime>(__vs),
-        );
+        Self::__dispatch::<
+            DestroyClosure<TraitsPlainYearMonth>,
+            UnionPlainYearMonth,
+            Ok<unique_ptr<PlainYearMonth, default_delete<PlainYearMonth>>>,
+            Ptr<AltPlainYearMonth>,
+            (),
+            Ptr<__base<UnionPlainYearMonth>>,
+            Ptr<UnionPlainYearMonth>,
+            (),
+        >(Ptr::new(p0), Ptr::new(p1))
     }
 
-    #[inline]
-    pub unsafe fn __dispatch_0_ref_23(
-        __f: *mut DestroyClosureOwnedRelativeTo,
-        __vs: *mut BaseTemporalErrorOwnedRelativeTo,
+    pub unsafe fn __dispatch_plain_0_ref_21(p0: *mut DestroyClosure<TraitsProvider>, p1: *mut __base<UnionProvider>) {
+        Self::__dispatch::<
+            DestroyClosure<TraitsProvider>,
+            UnionProvider,
+            Ok<unique_ptr<Provider, default_delete<Provider>>>,
+            Ptr<AltProvider>,
+            (),
+            Ptr<__base<UnionProvider>>,
+            Ptr<UnionProvider>,
+            (),
+        >(Ptr::new(p0), Ptr::new(p1))
+    }
+
+    pub unsafe fn __dispatch_plain_0_ref_22(
+        p0: *mut DestroyClosure<TraitsZonedDateTime>,
+        p1: *mut __base<UnionZonedDateTime>,
     ) {
-        __invoke_destroy_closure_2(
-            __f,
-            AccessBase::__get_alt::<_, _, *mut UnionAvailable_2<4, 0, Ok<OwnedRelativeTo>>>(__vs),
-        );
+        Self::__dispatch::<
+            DestroyClosure<TraitsZonedDateTime>,
+            UnionZonedDateTime,
+            Ok<unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>>,
+            Ptr<AltZonedDateTime>,
+            (),
+            Ptr<__base<UnionZonedDateTime>>,
+            Ptr<UnionZonedDateTime>,
+            (),
+        >(Ptr::new(p0), Ptr::new(p1))
+    }
+
+    pub unsafe fn __dispatch_plain_0_ref_23(
+        p0: *mut DestroyClosureOwnedRelativeTo,
+        p1: *mut BaseTemporalErrorOwnedRelativeTo,
+    ) {
+        Self::__dispatch::<
+            DestroyClosureOwnedRelativeTo,
+            UnionAvailable_2<4, 0, Ok<OwnedRelativeTo>>,
+            Ok<OwnedRelativeTo>,
+            Ptr<__alt<0, Ok<OwnedRelativeTo>>>,
+            (),
+            Ptr<BaseTemporalErrorOwnedRelativeTo>,
+            Ptr<UnionAvailable_2<4, 0, Ok<OwnedRelativeTo>>>,
+            (),
+        >(Ptr::new(p0), Ptr::new(p1))
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn __dispatch_generic_construct_closure_2<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
+        __f: Ptr<GenericConstructClosure<T, U, V>>,
+        __vs: Ptr<__base<V>>,
+    ) where
+        Ptr<V>: ConstructAtCopyAssignable<in_place_index_t<0>, Ptr<W>, X, ()>,
+        AccessUnion: GetAltUnion<V, 0, W, Y>,
+    {
+        __invoke_generic_construct_closure_4::<_, _, _, _, X>(__f, AccessBase::__get_alt_0::<_, W, Y>(__vs));
     }
 }
 
 impl __base_dispatcher_2<1> {
     #[inline]
-    pub unsafe fn __dispatch_void_equal_to_1_2(
-        __f: *mut __value_visitor<__convert_to_bool<EqualToVoid>>,
-        __vs: *const __base<UnionMonostateTriviallyAvailable>,
-        __vs_2: *const __base<UnionMonostateTriviallyAvailable>,
+    pub unsafe fn __dispatch_convert_to_bool___value_visitor_move_2<T: Copy>(
+        __f: Ptr<__value_visitor<__convert_to_bool<T>>>,
+        __vs: Ptr<__base<UnionI32Available>>,
+        __vs_2: Ptr<__base<UnionI32Available>>,
+    ) -> bool
+    where
+        __convert_to_bool<T>: CallWithT1<Ptr<string>, Ptr<string>>,
+    {
+        __invoke_convert_to_bool_value_visitor::<_, _, 1, string>(
+            __f,
+            AccessBase::__get_alt_1::<_, string, Ptr<UnionI32Available>, Ptr<UnionAvailable_3<1, string, 2>>>(__vs),
+            AccessBase::__get_alt_1::<_, string, Ptr<UnionI32Available>, Ptr<UnionAvailable_3<1, string, 2>>>(__vs_2),
+        )
+    }
+
+    pub unsafe fn __dispatch_plain_void_equal_to_1_2(
+        p0: *mut __value_visitor<__convert_to_bool<EqualToVoid>>,
+        p1: *const __base<UnionMonostateTriviallyAvailable>,
+        p2: *const __base<UnionMonostateTriviallyAvailable>,
     ) -> bool {
-        __invoke_with_3_args_2::<
-            _,
-            __alt<1, CompareOperationHint>,
-            __alt<1, CompareOperationHint>,
-            _,
-            _,
-            _,
-            _,
-            _,
-            _,
-            _,
-            _,
-            _,
-            _,
-            _,
-        >(__f, *AccessBase::__get_alt_base_1(__vs), *AccessBase::__get_alt_base_1(__vs_2))
+        Self::__dispatch_convert_to_bool___value_visitor_move::<
+            EqualToVoid,
+            UnionMonostateTriviallyAvailable,
+            CompareOperationHint,
+        >(Ptr::new(p0), Ptr::new(p1), Ptr::new(p2))
     }
 }
 
 impl __base_dispatcher<1> {
-    #[inline]
-    pub unsafe fn __dispatch_1_ref_10(__f: *mut DestroyClosureString, __vs: *mut BaseTemporalErrorString) {}
-
-    #[inline]
-    pub unsafe fn __dispatch_1_ref_11(__f: *mut DestroyClosure<TraitsDuration>, __vs: *mut __base<UnionDuration>) {}
-
-    #[inline]
-    pub unsafe fn __dispatch_1_ref_12(__f: *mut DestroyClosure<TraitsInstant>, __vs: *mut __base<UnionInstant>) {}
-
-    #[inline]
-    pub unsafe fn __dispatch_1_ref_13(__f: *mut DestroyClosure<TraitsParsedDate>, __vs: *mut __base<UnionParsedDate>) {}
-
-    #[inline]
-    pub unsafe fn __dispatch_1_ref_14(
-        __f: *mut DestroyClosure<TraitsParsedDateTime>,
-        __vs: *mut __base<UnionParsedDateTime>,
-    ) {
+    pub unsafe fn __dispatch_plain_1_ref_10(p0: *mut DestroyClosureString, p1: *mut BaseTemporalErrorString) {
+        Self::__dispatch_base_ref::<__traits_2<Ok<string>, Err<TemporalError>>, UnionAvailable_2<4, 0, Ok<string>>>(
+            Ptr::new(p0),
+            Ptr::new(p1),
+        )
     }
 
-    #[inline]
-    pub unsafe fn __dispatch_1_ref_15(
-        __f: *mut DestroyClosure<TraitsParsedZonedDateTime>,
-        __vs: *mut __base<UnionParsedZonedDateTime>,
-    ) {
+    pub unsafe fn __dispatch_plain_1_ref_11(p0: *mut DestroyClosure<TraitsDuration>, p1: *mut __base<UnionDuration>) {
+        Self::__dispatch_base_ref::<TraitsDuration, UnionDuration>(Ptr::new(p0), Ptr::new(p1))
     }
 
-    #[inline]
-    pub unsafe fn __dispatch_1_ref_16(__f: *mut DestroyClosure<TraitsPlainDate>, __vs: *mut __base<UnionPlainDate>) {}
-
-    #[inline]
-    pub unsafe fn __dispatch_1_ref_17(
-        __f: *mut DestroyClosure<TraitsPlainDateTime>,
-        __vs: *mut __base<UnionPlainDateTime>,
-    ) {
+    pub unsafe fn __dispatch_plain_1_ref_12(p0: *mut DestroyClosure<TraitsInstant>, p1: *mut __base<UnionInstant>) {
+        Self::__dispatch_base_ref::<TraitsInstant, UnionInstant>(Ptr::new(p0), Ptr::new(p1))
     }
 
-    #[inline]
-    pub unsafe fn __dispatch_1_ref_18(
-        __f: *mut DestroyClosure<TraitsPlainMonthDay>,
-        __vs: *mut __base<UnionPlainMonthDay>,
+    pub unsafe fn __dispatch_plain_1_ref_13(
+        p0: *mut DestroyClosure<TraitsParsedDate>,
+        p1: *mut __base<UnionParsedDate>,
     ) {
+        Self::__dispatch_base_ref::<TraitsParsedDate, UnionParsedDate>(Ptr::new(p0), Ptr::new(p1))
     }
 
-    #[inline]
-    pub unsafe fn __dispatch_1_ref_19(__f: *mut DestroyClosure<TraitsPlainTime>, __vs: *mut __base<UnionPlainTime>) {}
-
-    #[inline]
-    pub unsafe fn __dispatch_1_ref_20(
-        __f: *mut DestroyClosure<TraitsPlainYearMonth>,
-        __vs: *mut __base<UnionPlainYearMonth>,
+    pub unsafe fn __dispatch_plain_1_ref_14(
+        p0: *mut DestroyClosure<TraitsParsedDateTime>,
+        p1: *mut __base<UnionParsedDateTime>,
     ) {
+        Self::__dispatch_base_ref::<TraitsParsedDateTime, UnionParsedDateTime>(Ptr::new(p0), Ptr::new(p1))
     }
 
-    #[inline]
-    pub unsafe fn __dispatch_1_ref_21(__f: *mut DestroyClosure<TraitsProvider>, __vs: *mut __base<UnionProvider>) {}
-
-    #[inline]
-    pub unsafe fn __dispatch_1_ref_22(
-        __f: *mut DestroyClosure<TraitsZonedDateTime>,
-        __vs: *mut __base<UnionZonedDateTime>,
+    pub unsafe fn __dispatch_plain_1_ref_15(
+        p0: *mut DestroyClosure<TraitsParsedZonedDateTime>,
+        p1: *mut __base<UnionParsedZonedDateTime>,
     ) {
+        Self::__dispatch_base_ref::<TraitsParsedZonedDateTime, UnionParsedZonedDateTime>(Ptr::new(p0), Ptr::new(p1))
     }
 
-    #[inline]
-    pub unsafe fn __dispatch_1_ref_23(
-        __f: *mut DestroyClosureOwnedRelativeTo,
-        __vs: *mut BaseTemporalErrorOwnedRelativeTo,
+    pub unsafe fn __dispatch_plain_1_ref_16(p0: *mut DestroyClosure<TraitsPlainDate>, p1: *mut __base<UnionPlainDate>) {
+        Self::__dispatch_base_ref::<TraitsPlainDate, UnionPlainDate>(Ptr::new(p0), Ptr::new(p1))
+    }
+
+    pub unsafe fn __dispatch_plain_1_ref_17(
+        p0: *mut DestroyClosure<TraitsPlainDateTime>,
+        p1: *mut __base<UnionPlainDateTime>,
     ) {
+        Self::__dispatch_base_ref::<TraitsPlainDateTime, UnionPlainDateTime>(Ptr::new(p0), Ptr::new(p1))
+    }
+
+    pub unsafe fn __dispatch_plain_1_ref_18(
+        p0: *mut DestroyClosure<TraitsPlainMonthDay>,
+        p1: *mut __base<UnionPlainMonthDay>,
+    ) {
+        Self::__dispatch_base_ref::<TraitsPlainMonthDay, UnionPlainMonthDay>(Ptr::new(p0), Ptr::new(p1))
+    }
+
+    pub unsafe fn __dispatch_plain_1_ref_19(p0: *mut DestroyClosure<TraitsPlainTime>, p1: *mut __base<UnionPlainTime>) {
+        Self::__dispatch_base_ref::<TraitsPlainTime, UnionPlainTime>(Ptr::new(p0), Ptr::new(p1))
+    }
+
+    pub unsafe fn __dispatch_plain_1_ref_20(
+        p0: *mut DestroyClosure<TraitsPlainYearMonth>,
+        p1: *mut __base<UnionPlainYearMonth>,
+    ) {
+        Self::__dispatch_base_ref::<TraitsPlainYearMonth, UnionPlainYearMonth>(Ptr::new(p0), Ptr::new(p1))
+    }
+
+    pub unsafe fn __dispatch_plain_1_ref_21(p0: *mut DestroyClosure<TraitsProvider>, p1: *mut __base<UnionProvider>) {
+        Self::__dispatch_base_ref::<TraitsProvider, UnionProvider>(Ptr::new(p0), Ptr::new(p1))
+    }
+
+    pub unsafe fn __dispatch_plain_1_ref_22(
+        p0: *mut DestroyClosure<TraitsZonedDateTime>,
+        p1: *mut __base<UnionZonedDateTime>,
+    ) {
+        Self::__dispatch_base_ref::<TraitsZonedDateTime, UnionZonedDateTime>(Ptr::new(p0), Ptr::new(p1))
+    }
+
+    pub unsafe fn __dispatch_plain_1_ref_23(
+        p0: *mut DestroyClosureOwnedRelativeTo,
+        p1: *mut BaseTemporalErrorOwnedRelativeTo,
+    ) {
+        Self::__dispatch_base_ref::<
+            __traits_2<Ok<OwnedRelativeTo>, Err<TemporalError>>,
+            UnionAvailable_2<4, 0, Ok<OwnedRelativeTo>>,
+        >(Ptr::new(p0), Ptr::new(p1))
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn __dispatch_generic_construct_closure_2<
+        T: Copy,
+        U: Copy,
+        V: Copy,
+        W: Copy,
+        X: Copy,
+        Y: Copy,
+        Z: Copy,
+    >(
+        __f: Ptr<GenericConstructClosure<T, U, V>>,
+        __vs: Ptr<__base<V>>,
+    ) where
+        V: NewWithInPlaceIndexTAndArgs<1, Ptr<W>, X>,
+        AccessUnion: GetAltUnion_2<V, 1, W, Y, Z>,
+    {
+        __invoke_generic_construct_closure_2::<_, _, _, _, X>(__f, AccessBase::__get_alt_1::<_, W, Y, Z>(__vs));
     }
 }
 
 impl __base_dispatcher_2<2> {
-    #[inline]
-    pub unsafe fn __dispatch_void_equal_to_2(
-        __f: *mut __value_visitor<__convert_to_bool<EqualToVoid>>,
-        __vs: *const __base<UnionMonostateTriviallyAvailable>,
-        __vs_2: *const __base<UnionMonostateTriviallyAvailable>,
+    pub unsafe fn __dispatch_plain_void_equal_to_2(
+        p0: *mut __value_visitor<__convert_to_bool<EqualToVoid>>,
+        p1: *const __base<UnionMonostateTriviallyAvailable>,
+        p2: *const __base<UnionMonostateTriviallyAvailable>,
     ) -> bool {
-        __invoke_with_3_args_2::<
-            _,
-            __alt<2, BinaryOperationHint>,
-            __alt<2, BinaryOperationHint>,
-            _,
-            _,
-            _,
-            _,
-            _,
-            _,
-            _,
-            _,
-            _,
-            _,
-            _,
-        >(__f, *AccessBase::__get_alt_base_2(__vs), *AccessBase::__get_alt_base_2(__vs_2))
+        Self::__dispatch_convert_to_bool___value_visitor_move::<
+            EqualToVoid,
+            UnionMonostateTriviallyAvailable,
+            BinaryOperationHint,
+        >(Ptr::new(p0), Ptr::new(p1), Ptr::new(p2))
+    }
+}
+
+#[cfg(not(feature = "libv8.so"))]
+impl __base_dispatcher<2> {
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn __dispatch_generic_construct_closure_2<
+        T: Copy,
+        U: Copy,
+        V: Copy,
+        W: Copy,
+        X: Copy,
+        Y: Copy,
+        Z: Copy,
+        T2: Copy,
+    >(
+        __f: Ptr<GenericConstructClosure<T, U, UnionAvailable<V, 0, W>>>,
+        __vs: Ptr<__base<UnionAvailable<V, 0, W>>>,
+    ) where
+        UnionAvailable<V, 0, W>: memory::ConstructInPlaceIndexT<2, X, Y>,
+        AccessUnion: GetAltUnion_2<V, 2, X, T2, ()>,
+    {
+        __invoke_generic_construct_closure_3::<_, _, _, _, _, Y>(__f, AccessBase::__get_alt_2::<_, X, Z, T2>(__vs));
     }
 }
 
@@ -3071,195 +2762,202 @@ impl VisitationBase {
     #[inline]
     pub unsafe fn __visit_alt_at_monostate(
         __index: usize,
-        __visitor: *mut __value_visitor<__convert_to_bool<EqualToVoid>>,
-        __vs: *const __impl<CopyAssignmentBinaryOperationHint>,
-        __vs_2: *const __impl<CopyAssignmentBinaryOperationHint>,
+        __visitor: Ptr<__value_visitor<__convert_to_bool<EqualToVoid>>>,
+        __vs: Ptr<__impl<CopyAssignmentBinaryOperationHint>>,
+        __vs_2: Ptr<__impl<CopyAssignmentBinaryOperationHint>>,
     ) -> bool {
-        rt::known(*__farray_3::index(VISIT_ALT_AT_FDIAGONAL.p(), __index))(
-            __visitor,
-            __base::__as_base(&raw const (*__vs).base.base.base.base.base.base.base.base),
-            __base::__as_base(&raw const (*__vs_2).base.base.base.base.base.base.base.base),
+        rt::known(*VISIT_ALT_AT_FDIAGONAL.p().index(__index))(
+            __visitor.raw(),
+            __base::<UnionMonostateTriviallyAvailable>::__as_base(&*__vs).raw(),
+            __base::<UnionMonostateTriviallyAvailable>::__as_base(&*__vs_2).raw(),
         )
     }
 }
 
 pub static VISIT_ALT_AT_FDIAGONAL: rt::Const<__farray_3> = rt::Const::new(__farray_3 {
     __buf: [
-        Some(__base_dispatcher_2::<0>::__dispatch_void_equal_to_0_2),
-        Some(__base_dispatcher_2::<1>::__dispatch_void_equal_to_1_2),
-        Some(__base_dispatcher_2::<2>::__dispatch_void_equal_to_2),
+        Some(__base_dispatcher_2::<0>::__dispatch_plain_void_equal_to_0_2),
+        Some(__base_dispatcher_2::<1>::__dispatch_plain_void_equal_to_1_2),
+        Some(__base_dispatcher_2::<2>::__dispatch_plain_void_equal_to_2),
     ],
 });
 
 impl VisitationBase {
     #[inline]
-    pub unsafe fn __visit_alt_string(__visitor: *mut DestroyClosureString, __vs: *mut DtorStringBasicString) {
-        rt::known(*Self::__at::<2, __traits<Ok<string>, Err<TemporalError>>, UnionAvailable_2<4, 0, Ok<string>>>(
+    pub unsafe fn __visit_alt_string(__visitor: Ptr<DestroyClosureString>, __vs: Ptr<DtorStringBasicString>) {
+        rt::known(*Self::__at::<2, __traits_2<Ok<string>, Err<TemporalError>>, UnionAvailable_2<4, 0, Ok<string>>>(
             VISIT_ALT_FMATRIX_STRING.p(),
-            BaseTemporalErrorString::index(__vs as *const BaseTemporalErrorString),
-        ))(__visitor, BaseTemporalErrorString::__as_base_mut(__vs as *mut BaseTemporalErrorString));
+            BaseTemporalErrorString::index(&*__vs),
+        ))(__visitor.raw(), BaseTemporalErrorString::__as_base_mut(&*__vs).raw());
     }
 
     #[inline]
     pub unsafe fn __visit_alt_duration(
-        __visitor: *mut DestroyClosure<TraitsDuration>,
-        __vs: *mut __dtor<TraitsDuration, UnionDuration>,
+        __visitor: Ptr<DestroyClosure<TraitsDuration>>,
+        __vs: Ptr<__dtor<TraitsDuration, UnionDuration>>,
     ) {
-        rt::known(*Self::__at::<2, TraitsDuration, UnionDuration>(
-            VISIT_ALT_FMATRIX_DURATION.p(),
-            __base::index(__vs as *const __base<UnionDuration>),
-        ))(__visitor, __base::__as_base_mut(__vs as *mut __base<UnionDuration>));
+        rt::known(*Self::__at::<2, TraitsDuration, UnionDuration>(VISIT_ALT_FMATRIX_DURATION.p(), __vs.index()))(
+            __visitor.raw(),
+            __vs.__as_base_mut().raw(),
+        );
     }
 
     #[inline]
     pub unsafe fn __visit_alt_instant(
-        __visitor: *mut DestroyClosure<TraitsInstant>,
-        __vs: *mut __dtor<TraitsInstant, UnionInstant>,
+        __visitor: Ptr<DestroyClosure<TraitsInstant>>,
+        __vs: Ptr<__dtor<TraitsInstant, UnionInstant>>,
     ) {
-        rt::known(*Self::__at::<2, TraitsInstant, UnionInstant>(
-            VISIT_ALT_FMATRIX_INSTANT.p(),
-            __base::index(__vs as *const __base<UnionInstant>),
-        ))(__visitor, __base::__as_base_mut(__vs as *mut __base<UnionInstant>));
+        rt::known(*Self::__at::<2, TraitsInstant, UnionInstant>(VISIT_ALT_FMATRIX_INSTANT.p(), __vs.index()))(
+            __visitor.raw(),
+            __vs.__as_base_mut().raw(),
+        );
     }
 
     #[inline]
     pub unsafe fn __visit_alt_parsed_date(
-        __visitor: *mut DestroyClosure<TraitsParsedDate>,
-        __vs: *mut __dtor<TraitsParsedDate, UnionParsedDate>,
+        __visitor: Ptr<DestroyClosure<TraitsParsedDate>>,
+        __vs: Ptr<__dtor<TraitsParsedDate, UnionParsedDate>>,
     ) {
-        rt::known(*Self::__at::<2, TraitsParsedDate, UnionParsedDate>(
-            VISIT_ALT_FMATRIX_PARSED_DATE.p(),
-            __base::index(__vs as *const __base<UnionParsedDate>),
-        ))(__visitor, __base::__as_base_mut(__vs as *mut __base<UnionParsedDate>));
+        rt::known(*Self::__at::<2, TraitsParsedDate, UnionParsedDate>(VISIT_ALT_FMATRIX_PARSED_DATE.p(), __vs.index()))(
+            __visitor.raw(),
+            __vs.__as_base_mut().raw(),
+        );
     }
 
     #[inline]
     pub unsafe fn __visit_alt_parsed_date_time(
-        __visitor: *mut DestroyClosure<TraitsParsedDateTime>,
-        __vs: *mut __dtor<TraitsParsedDateTime, UnionParsedDateTime>,
+        __visitor: Ptr<DestroyClosure<TraitsParsedDateTime>>,
+        __vs: Ptr<__dtor<TraitsParsedDateTime, UnionParsedDateTime>>,
     ) {
         rt::known(*Self::__at::<2, TraitsParsedDateTime, UnionParsedDateTime>(
             VISIT_ALT_FMATRIX_PARSED_DATE_TIME.p(),
-            __base::index(__vs as *const __base<UnionParsedDateTime>),
-        ))(__visitor, __base::__as_base_mut(__vs as *mut __base<UnionParsedDateTime>));
+            __vs.index(),
+        ))(__visitor.raw(), __vs.__as_base_mut().raw());
     }
 
     #[inline]
     pub unsafe fn __visit_alt_parsed_zoned_date_time(
-        __visitor: *mut DestroyClosure<TraitsParsedZonedDateTime>,
-        __vs: *mut __dtor<TraitsParsedZonedDateTime, UnionParsedZonedDateTime>,
+        __visitor: Ptr<DestroyClosure<TraitsParsedZonedDateTime>>,
+        __vs: Ptr<__dtor<TraitsParsedZonedDateTime, UnionParsedZonedDateTime>>,
     ) {
         rt::known(*Self::__at::<2, TraitsParsedZonedDateTime, UnionParsedZonedDateTime>(
             VISIT_ALT_FMATRIX_PARSED_ZONED_DATE_TIME.p(),
-            __base::index(__vs as *const __base<UnionParsedZonedDateTime>),
-        ))(__visitor, __base::__as_base_mut(__vs as *mut __base<UnionParsedZonedDateTime>));
+            __vs.index(),
+        ))(__visitor.raw(), __vs.__as_base_mut().raw());
     }
 
     #[inline]
     pub unsafe fn __visit_alt_plain_date(
-        __visitor: *mut DestroyClosure<TraitsPlainDate>,
-        __vs: *mut __dtor<TraitsPlainDate, UnionPlainDate>,
+        __visitor: Ptr<DestroyClosure<TraitsPlainDate>>,
+        __vs: Ptr<__dtor<TraitsPlainDate, UnionPlainDate>>,
     ) {
-        rt::known(*Self::__at::<2, TraitsPlainDate, UnionPlainDate>(
-            VISIT_ALT_FMATRIX_PLAIN_DATE.p(),
-            __base::index(__vs as *const __base<UnionPlainDate>),
-        ))(__visitor, __base::__as_base_mut(__vs as *mut __base<UnionPlainDate>));
+        rt::known(*Self::__at::<2, TraitsPlainDate, UnionPlainDate>(VISIT_ALT_FMATRIX_PLAIN_DATE.p(), __vs.index()))(
+            __visitor.raw(),
+            __vs.__as_base_mut().raw(),
+        );
     }
 
     #[inline]
     pub unsafe fn __visit_alt_plain_date_time(
-        __visitor: *mut DestroyClosure<TraitsPlainDateTime>,
-        __vs: *mut __dtor<TraitsPlainDateTime, UnionPlainDateTime>,
+        __visitor: Ptr<DestroyClosure<TraitsPlainDateTime>>,
+        __vs: Ptr<__dtor<TraitsPlainDateTime, UnionPlainDateTime>>,
     ) {
         rt::known(*Self::__at::<2, TraitsPlainDateTime, UnionPlainDateTime>(
             VISIT_ALT_FMATRIX_PLAIN_DATE_TIME.p(),
-            __base::index(__vs as *const __base<UnionPlainDateTime>),
-        ))(__visitor, __base::__as_base_mut(__vs as *mut __base<UnionPlainDateTime>));
+            __vs.index(),
+        ))(__visitor.raw(), __vs.__as_base_mut().raw());
     }
 
     #[inline]
     pub unsafe fn __visit_alt_plain_month_day(
-        __visitor: *mut DestroyClosure<TraitsPlainMonthDay>,
-        __vs: *mut __dtor<TraitsPlainMonthDay, UnionPlainMonthDay>,
+        __visitor: Ptr<DestroyClosure<TraitsPlainMonthDay>>,
+        __vs: Ptr<__dtor<TraitsPlainMonthDay, UnionPlainMonthDay>>,
     ) {
         rt::known(*Self::__at::<2, TraitsPlainMonthDay, UnionPlainMonthDay>(
             VISIT_ALT_FMATRIX_PLAIN_MONTH_DAY.p(),
-            __base::index(__vs as *const __base<UnionPlainMonthDay>),
-        ))(__visitor, __base::__as_base_mut(__vs as *mut __base<UnionPlainMonthDay>));
+            __vs.index(),
+        ))(__visitor.raw(), __vs.__as_base_mut().raw());
     }
 
     #[inline]
     pub unsafe fn __visit_alt_plain_time(
-        __visitor: *mut DestroyClosure<TraitsPlainTime>,
-        __vs: *mut __dtor<TraitsPlainTime, UnionPlainTime>,
+        __visitor: Ptr<DestroyClosure<TraitsPlainTime>>,
+        __vs: Ptr<__dtor<TraitsPlainTime, UnionPlainTime>>,
     ) {
-        rt::known(*Self::__at::<2, TraitsPlainTime, UnionPlainTime>(
-            VISIT_ALT_FMATRIX_PLAIN_TIME.p(),
-            __base::index(__vs as *const __base<UnionPlainTime>),
-        ))(__visitor, __base::__as_base_mut(__vs as *mut __base<UnionPlainTime>));
+        rt::known(*Self::__at::<2, TraitsPlainTime, UnionPlainTime>(VISIT_ALT_FMATRIX_PLAIN_TIME.p(), __vs.index()))(
+            __visitor.raw(),
+            __vs.__as_base_mut().raw(),
+        );
     }
 
     #[inline]
     pub unsafe fn __visit_alt_plain_year_month(
-        __visitor: *mut DestroyClosure<TraitsPlainYearMonth>,
-        __vs: *mut __dtor<TraitsPlainYearMonth, UnionPlainYearMonth>,
+        __visitor: Ptr<DestroyClosure<TraitsPlainYearMonth>>,
+        __vs: Ptr<__dtor<TraitsPlainYearMonth, UnionPlainYearMonth>>,
     ) {
         rt::known(*Self::__at::<2, TraitsPlainYearMonth, UnionPlainYearMonth>(
             VISIT_ALT_FMATRIX_PLAIN_YEAR_MONTH.p(),
-            __base::index(__vs as *const __base<UnionPlainYearMonth>),
-        ))(__visitor, __base::__as_base_mut(__vs as *mut __base<UnionPlainYearMonth>));
+            __vs.index(),
+        ))(__visitor.raw(), __vs.__as_base_mut().raw());
     }
 
     #[inline]
     pub unsafe fn __visit_alt_provider(
-        __visitor: *mut DestroyClosure<TraitsProvider>,
-        __vs: *mut __dtor<TraitsProvider, UnionProvider>,
+        __visitor: Ptr<DestroyClosure<TraitsProvider>>,
+        __vs: Ptr<__dtor<TraitsProvider, UnionProvider>>,
     ) {
-        rt::known(*Self::__at::<2, TraitsProvider, UnionProvider>(
-            VISIT_ALT_FMATRIX_PROVIDER.p(),
-            __base::index(__vs as *const __base<UnionProvider>),
-        ))(__visitor, __base::__as_base_mut(__vs as *mut __base<UnionProvider>));
+        rt::known(*Self::__at::<2, TraitsProvider, UnionProvider>(VISIT_ALT_FMATRIX_PROVIDER.p(), __vs.index()))(
+            __visitor.raw(),
+            __vs.__as_base_mut().raw(),
+        );
     }
 
     #[inline]
     pub unsafe fn __visit_alt_zoned_date_time(
-        __visitor: *mut DestroyClosure<TraitsZonedDateTime>,
-        __vs: *mut __dtor<TraitsZonedDateTime, UnionZonedDateTime>,
+        __visitor: Ptr<DestroyClosure<TraitsZonedDateTime>>,
+        __vs: Ptr<__dtor<TraitsZonedDateTime, UnionZonedDateTime>>,
     ) {
         rt::known(*Self::__at::<2, TraitsZonedDateTime, UnionZonedDateTime>(
             VISIT_ALT_FMATRIX_ZONED_DATE_TIME.p(),
-            __base::index(__vs as *const __base<UnionZonedDateTime>),
-        ))(__visitor, __base::__as_base_mut(__vs as *mut __base<UnionZonedDateTime>));
+            __vs.index(),
+        ))(__visitor.raw(), __vs.__as_base_mut().raw());
     }
 
     #[inline]
     pub unsafe fn __visit_alt_owned_relative_to(
-        __visitor: *mut DestroyClosureOwnedRelativeTo,
-        __vs: *mut DtorOwnedRelativeTo,
+        __visitor: Ptr<DestroyClosureOwnedRelativeTo>,
+        __vs: Ptr<DtorOwnedRelativeTo>,
     ) {
         rt::known(*Self::__at::<
             2,
-            __traits<Ok<OwnedRelativeTo>, Err<TemporalError>>,
+            __traits_2<Ok<OwnedRelativeTo>, Err<TemporalError>>,
             UnionAvailable_2<4, 0, Ok<OwnedRelativeTo>>,
-        >(
-            VISIT_ALT_FMATRIX_OWNED_RELATIVE_TO.p(),
-            BaseTemporalErrorOwnedRelativeTo::index(__vs as *const BaseTemporalErrorOwnedRelativeTo),
-        ))(
-            __visitor, BaseTemporalErrorOwnedRelativeTo::__as_base_mut(__vs as *mut BaseTemporalErrorOwnedRelativeTo)
+        >(VISIT_ALT_FMATRIX_OWNED_RELATIVE_TO.p(), BaseTemporalErrorOwnedRelativeTo::index(&*__vs)))(
+            __visitor.raw(),
+            BaseTemporalErrorOwnedRelativeTo::__as_base_mut(&*__vs).raw(),
         );
     }
 }
 
 pub static VISIT_ALT_FMATRIX_PARSED_DATE: rt::Const<__farray_2_7> = rt::Const::new(__farray_2_7 {
-    __buf: [Some(__base_dispatcher::<0>::__dispatch_0_ref_13), Some(__base_dispatcher::<1>::__dispatch_1_ref_13)],
+    __buf: [
+        Some(__base_dispatcher::<0>::__dispatch_plain_0_ref_13),
+        Some(__base_dispatcher::<1>::__dispatch_plain_1_ref_13),
+    ],
 });
 
 pub static VISIT_ALT_FMATRIX_PLAIN_TIME: rt::Const<__farray_2_13> = rt::Const::new(__farray_2_13 {
-    __buf: [Some(__base_dispatcher::<0>::__dispatch_0_ref_19), Some(__base_dispatcher::<1>::__dispatch_1_ref_19)],
+    __buf: [
+        Some(__base_dispatcher::<0>::__dispatch_plain_0_ref_19),
+        Some(__base_dispatcher::<1>::__dispatch_plain_1_ref_19),
+    ],
 });
 
 pub static VISIT_ALT_FMATRIX_PROVIDER: rt::Const<__farray_2_15> = rt::Const::new(__farray_2_15 {
-    __buf: [Some(__base_dispatcher::<0>::__dispatch_0_ref_21), Some(__base_dispatcher::<1>::__dispatch_1_ref_21)],
+    __buf: [
+        Some(__base_dispatcher::<0>::__dispatch_plain_0_ref_21),
+        Some(__base_dispatcher::<1>::__dispatch_plain_1_ref_21),
+    ],
 });
 
 pub static VISIT_ALT_FMATRIX_OWNED_RELATIVE_TO: rt::Const<
@@ -3268,137 +2966,180 @@ pub static VISIT_ALT_FMATRIX_OWNED_RELATIVE_TO: rt::Const<
     Option<unsafe fn(*mut DestroyClosureOwnedRelativeTo, *mut BaseTemporalErrorOwnedRelativeTo)>,
     2,
 > {
-    __buf: [Some(__base_dispatcher::<0>::__dispatch_0_ref_23), Some(__base_dispatcher::<1>::__dispatch_1_ref_23)],
+    __buf: [
+        Some(__base_dispatcher::<0>::__dispatch_plain_0_ref_23),
+        Some(__base_dispatcher::<1>::__dispatch_plain_1_ref_23),
+    ],
 });
 
 pub static VISIT_ALT_FMATRIX_INSTANT: rt::Const<__farray_2_6> = rt::Const::new(__farray_2_6 {
-    __buf: [Some(__base_dispatcher::<0>::__dispatch_0_ref_12), Some(__base_dispatcher::<1>::__dispatch_1_ref_12)],
+    __buf: [
+        Some(__base_dispatcher::<0>::__dispatch_plain_0_ref_12),
+        Some(__base_dispatcher::<1>::__dispatch_plain_1_ref_12),
+    ],
 });
 
 pub static VISIT_ALT_FMATRIX_PLAIN_MONTH_DAY: rt::Const<__farray_2_12> = rt::Const::new(__farray_2_12 {
-    __buf: [Some(__base_dispatcher::<0>::__dispatch_0_ref_18), Some(__base_dispatcher::<1>::__dispatch_1_ref_18)],
+    __buf: [
+        Some(__base_dispatcher::<0>::__dispatch_plain_0_ref_18),
+        Some(__base_dispatcher::<1>::__dispatch_plain_1_ref_18),
+    ],
 });
 
 pub static VISIT_ALT_FMATRIX_PLAIN_DATE: rt::Const<__farray_2_10> = rt::Const::new(__farray_2_10 {
-    __buf: [Some(__base_dispatcher::<0>::__dispatch_0_ref_16), Some(__base_dispatcher::<1>::__dispatch_1_ref_16)],
+    __buf: [
+        Some(__base_dispatcher::<0>::__dispatch_plain_0_ref_16),
+        Some(__base_dispatcher::<1>::__dispatch_plain_1_ref_16),
+    ],
 });
 
 pub static VISIT_ALT_FMATRIX_PARSED_ZONED_DATE_TIME: rt::Const<__farray_2_9> = rt::Const::new(__farray_2_9 {
-    __buf: [Some(__base_dispatcher::<0>::__dispatch_0_ref_15), Some(__base_dispatcher::<1>::__dispatch_1_ref_15)],
+    __buf: [
+        Some(__base_dispatcher::<0>::__dispatch_plain_0_ref_15),
+        Some(__base_dispatcher::<1>::__dispatch_plain_1_ref_15),
+    ],
 });
 
 pub static VISIT_ALT_FMATRIX_ZONED_DATE_TIME: rt::Const<__farray_2_16> = rt::Const::new(__farray_2_16 {
-    __buf: [Some(__base_dispatcher::<0>::__dispatch_0_ref_22), Some(__base_dispatcher::<1>::__dispatch_1_ref_22)],
+    __buf: [
+        Some(__base_dispatcher::<0>::__dispatch_plain_0_ref_22),
+        Some(__base_dispatcher::<1>::__dispatch_plain_1_ref_22),
+    ],
 });
 
 pub static VISIT_ALT_FMATRIX_PARSED_DATE_TIME: rt::Const<__farray_2_8> = rt::Const::new(__farray_2_8 {
-    __buf: [Some(__base_dispatcher::<0>::__dispatch_0_ref_14), Some(__base_dispatcher::<1>::__dispatch_1_ref_14)],
+    __buf: [
+        Some(__base_dispatcher::<0>::__dispatch_plain_0_ref_14),
+        Some(__base_dispatcher::<1>::__dispatch_plain_1_ref_14),
+    ],
 });
 
 pub static VISIT_ALT_FMATRIX_PLAIN_YEAR_MONTH: rt::Const<__farray_2_14> = rt::Const::new(__farray_2_14 {
-    __buf: [Some(__base_dispatcher::<0>::__dispatch_0_ref_20), Some(__base_dispatcher::<1>::__dispatch_1_ref_20)],
+    __buf: [
+        Some(__base_dispatcher::<0>::__dispatch_plain_0_ref_20),
+        Some(__base_dispatcher::<1>::__dispatch_plain_1_ref_20),
+    ],
 });
 
 pub static VISIT_ALT_FMATRIX_PLAIN_DATE_TIME: rt::Const<__farray_2_11> = rt::Const::new(__farray_2_11 {
-    __buf: [Some(__base_dispatcher::<0>::__dispatch_0_ref_17), Some(__base_dispatcher::<1>::__dispatch_1_ref_17)],
+    __buf: [
+        Some(__base_dispatcher::<0>::__dispatch_plain_0_ref_17),
+        Some(__base_dispatcher::<1>::__dispatch_plain_1_ref_17),
+    ],
 });
 
 pub static VISIT_ALT_FMATRIX_DURATION: rt::Const<__farray_2_5> = rt::Const::new(__farray_2_5 {
-    __buf: [Some(__base_dispatcher::<0>::__dispatch_0_ref_11), Some(__base_dispatcher::<1>::__dispatch_1_ref_11)],
+    __buf: [
+        Some(__base_dispatcher::<0>::__dispatch_plain_0_ref_11),
+        Some(__base_dispatcher::<1>::__dispatch_plain_1_ref_11),
+    ],
 });
 
 pub static VISIT_ALT_FMATRIX_STRING: rt::Const<
     __farray<Option<unsafe fn(*mut DestroyClosureString, *mut BaseTemporalErrorString)>, 2>,
 > = rt::Const::new(__farray::<Option<unsafe fn(*mut DestroyClosureString, *mut BaseTemporalErrorString)>, 2> {
-    __buf: [Some(__base_dispatcher::<0>::__dispatch_0_ref_10), Some(__base_dispatcher::<1>::__dispatch_1_ref_10)],
+    __buf: [
+        Some(__base_dispatcher::<0>::__dispatch_plain_0_ref_10),
+        Some(__base_dispatcher::<1>::__dispatch_plain_1_ref_10),
+    ],
 });
 
 impl VisitationBase {
     #[inline]
     pub unsafe fn __at<const NP: usize, T: Copy, U: Copy>(
-        __elems: *const __farray<Option<unsafe fn(*mut DestroyClosure<T>, *mut __base<U>)>, NP>,
+        __elems: Ptr<__farray<Option<unsafe fn(*mut DestroyClosure<T>, *mut __base<U>)>, NP>>,
         __index: usize,
-    ) -> *const Option<unsafe fn(*mut DestroyClosure<T>, *mut __base<U>)> {
-        __farray::index(__elems, __index)
+    ) -> Ptr<Option<unsafe fn(*mut DestroyClosure<T>, *mut __base<U>)>> {
+        __elems.index(__index)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(VisitationBase as VisitAltAtCopyConstructor<__traits_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, UnionCopyableAny0, GenericConstructClosureCopyableAnyCopyConstructor>: __visit_alt_at(__index: usize, __visitor: *mut GenericConstructClosureCopyableAnyCopyConstructor, __vs: *const CopyConstructorCopyableAny) = Self::__visit_alt_at_copyable_any_copy_constructor);
+rt::forward!(VisitationBase as VisitAltAtCopyableAny<__traits<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, UnionCopyableAny0, GenericConstructClosureCopyableAnyCopyConstructor>: __visit_alt_at(__index: usize, __visitor: Ptr<GenericConstructClosureCopyableAnyCopyConstructor>, __vs: Ptr<CopyConstructorCopyableAny>) = Self::__visit_alt_at_copyable_any_copy_constructor);
 #[cfg(feature = "unittests")]
-rt::forward!(VisitationBase as VisitAltAtCopyConstructor<TraitsString, UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>, GenericConstructClosureCopyableAnyList>: __visit_alt_at(__index: usize, __visitor: *mut GenericConstructClosureCopyableAnyList, __vs: *const CopyConstructorStringTuple) = Self::__visit_alt_at_copyable_any_copy_constructor_2);
+rt::forward!(VisitationBase as VisitAltAtCopyableAny<TraitsString, UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>, GenericConstructClosureCopyableAnyList>: __visit_alt_at(__index: usize, __visitor: Ptr<GenericConstructClosureCopyableAnyList>, __vs: Ptr<CopyConstructorStringTuple>) = Self::__visit_alt_at_copyable_any_copy_constructor_2);
 #[cfg(feature = "unittests")]
-rt::forward!(VisitationBase as VisitAltAtCopyConstructor<TraitsI8U8, UnionAvailable<UnionI8VariantU8, 0>, GenericConstructClosureU8>: __visit_alt_at(__index: usize, __visitor: *mut GenericConstructClosureU8, __vs: *const __copy_constructor<TraitsI8U8, UnionAvailable<UnionI8VariantU8, 0>>) = Self::__visit_alt_at_element_of_impl_corpus_type_copy_constructor);
+rt::forward!(VisitationBase as VisitAltAtCopyableAny<TraitsI8U8, UnionAvailable<UnionI8VariantU8, 0>, GenericConstructClosureU8>: __visit_alt_at(__index: usize, __visitor: Ptr<GenericConstructClosureU8>, __vs: Ptr<__copy_constructor<TraitsI8U8, UnionAvailable<UnionI8VariantU8, 0>>>) = Self::__visit_alt_at_element_of_impl_corpus_type_copy_constructor);
 #[cfg(feature = "unittests")]
-rt::forward!(VisitationBase as VisitAltAtCopyConstructor<TraitsI8U16, UnionAvailable<UnionI8VariantU16, 0>, GenericConstructClosureU16>: __visit_alt_at(__index: usize, __visitor: *mut GenericConstructClosureU16, __vs: *const __copy_constructor<TraitsI8U16, UnionAvailable<UnionI8VariantU16, 0>>) = Self::__visit_alt_at_element_of_impl_corpus_type_copy_constructor_2);
+rt::forward!(VisitationBase as VisitAltAtCopyableAny<TraitsI8U16, UnionAvailable<UnionI8VariantU16, 0>, GenericConstructClosureU16>: __visit_alt_at(__index: usize, __visitor: Ptr<GenericConstructClosureU16>, __vs: Ptr<__copy_constructor<TraitsI8U16, UnionAvailable<UnionI8VariantU16, 0>>>) = Self::__visit_alt_at_element_of_impl_corpus_type_copy_constructor_2);
 #[cfg(feature = "unittests")]
-rt::forward!(VisitationBase as VisitAltAtCopyConstructor<TraitsASTNode, UnionAvailable<UnionRegexpDFAEdge, 0, monostate>, GenericConstructClosureRegexpDFAEdge>: __visit_alt_at(__index: usize, __visitor: *mut GenericConstructClosureRegexpDFAEdge, __vs: *const CopyConstructorASTNode) = Self::__visit_alt_at_monostate_copy_constructor);
+rt::forward!(VisitationBase as VisitAltAtCopyableAny<TraitsASTNode, UnionAvailable<UnionRegexpDFAEdge, 0, monostate>, GenericConstructClosureRegexpDFAEdge>: __visit_alt_at(__index: usize, __visitor: Ptr<GenericConstructClosureRegexpDFAEdge>, __vs: Ptr<CopyConstructorASTNode>) = Self::__visit_alt_at_monostate_copy_constructor);
 #[cfg(feature = "unittests")]
-rt::forward!(VisitationBase as VisitAltAtCopyConstructor<TraitsF64, UnionMonostateAvailable, GenericConstructClosureString>: __visit_alt_at(__index: usize, __visitor: *mut GenericConstructClosureString, __vs: *const __copy_constructor<TraitsF64, UnionMonostateAvailable>) = Self::__visit_alt_at_monostate_copy_constructor_2);
+rt::forward!(VisitationBase as VisitAltAtCopyableAny<TraitsF64, UnionMonostateAvailable, GenericConstructClosureString>: __visit_alt_at(__index: usize, __visitor: Ptr<GenericConstructClosureString>, __vs: Ptr<__copy_constructor<TraitsF64, UnionMonostateAvailable>>) = Self::__visit_alt_at_monostate_copy_constructor_2);
 #[cfg(feature = "unittests")]
-rt::forward!(VisitationBase as VisitAltAtCopyConstructor<__traits<TupleVariant, TupleVariant>, UnionTupleList, GenericConstructClosureElementOfImplCorpusType>: __visit_alt_at(__index: usize, __visitor: *mut GenericConstructClosureElementOfImplCorpusType, __vs: *const __copy_constructor<__traits<TupleVariant, TupleVariant>, UnionTupleList>) = Self::__visit_alt_at_variant_2);
+rt::forward!(VisitationBase as VisitAltAt<TraitsElementOfImplCorpusTypeVariant, Ptr<__copy_constructor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>>, UnionElementOfImplCorpusTypeList, __copy_constructor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>, GenericConstructClosureElementOfImplCorpusTypeTuple>: __visit_alt_at(__index: usize, __visitor: Ptr<GenericConstructClosureElementOfImplCorpusTypeTuple>, __vs: Ptr<__copy_constructor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>>) = Self::__visit_alt_at_variant);
 #[cfg(feature = "unittests")]
-rt::forward!(VisitationBase as VisitAltAtCopyConstructor<__traits_3<FunctionType, StructType, ArrayType>, UnionFunctionType, GenericConstructClosureFunctionType>: __visit_alt_at(__index: usize, __visitor: *mut GenericConstructClosureFunctionType, __vs: *const CopyConstructorArrayType) = Self::__visit_alt_at_function_type_copy_constructor);
+rt::forward!(VisitationBase as VisitAltAtCopyableAny<__traits_2<TupleVariant, TupleVariant>, UnionTupleList, GenericConstructClosureElementOfImplCorpusType>: __visit_alt_at(__index: usize, __visitor: Ptr<GenericConstructClosureElementOfImplCorpusType>, __vs: Ptr<__copy_constructor<__traits_2<TupleVariant, TupleVariant>, UnionTupleList>>) = Self::__visit_alt_at_variant_2);
 #[cfg(feature = "unittests")]
-rt::forward!(VisitationBase as VisitAltAt<__traits_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, UnionCopyableAny0, GenericConstructClosureCopyableAnyMoveConstructor>: __visit_alt_at(__index: usize, __visitor: *mut GenericConstructClosureCopyableAnyMoveConstructor, __vs: *mut MoveConstructorCopyableAny) = Self::__visit_alt_at_copyable_any_move_constructor);
+rt::forward!(VisitationBase as VisitAltAtCopyableAny<__traits_3<FunctionType, StructType, ArrayType>, UnionFunctionType, GenericConstructClosureFunctionType>: __visit_alt_at(__index: usize, __visitor: Ptr<GenericConstructClosureFunctionType>, __vs: Ptr<CopyConstructorArrayType>) = Self::__visit_alt_at_function_type_copy_constructor);
 #[cfg(feature = "unittests")]
-rt::forward!(VisitationBase as VisitAltAt<TraitsString, UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>, GenericConstructClosureCopyableAnyTuple>: __visit_alt_at(__index: usize, __visitor: *mut GenericConstructClosureCopyableAnyTuple, __vs: *mut MoveConstructorStringTuple) = Self::__visit_alt_at_copyable_any_move_constructor_2);
+rt::forward!(VisitationBase as VisitAltAt<__traits<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, MoveConstructorCopyableAny, UnionCopyableAny0, MoveConstructorCopyableAny, GenericConstructClosureCopyableAnyMoveConstructor>: __visit_alt_at(__index: usize, __visitor: Ptr<GenericConstructClosureCopyableAnyMoveConstructor>, __vs: Ptr<MoveConstructorCopyableAny>) = Self::__visit_alt_at_copyable_any_move_constructor);
 #[cfg(feature = "unittests")]
-rt::forward!(VisitationBase as VisitAltAt<TraitsI8U8, UnionAvailable<UnionI8VariantU8, 0>, GenericConstructClosureI8U8>: __visit_alt_at(__index: usize, __visitor: *mut GenericConstructClosureI8U8, __vs: *mut __move_constructor<TraitsI8U8, UnionAvailable<UnionI8VariantU8, 0>>) = Self::__visit_alt_at_element_of_impl_corpus_type_move_constructor);
+rt::forward!(VisitationBase as VisitAltAt<TraitsString, MoveConstructorStringTuple, UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>, MoveConstructorStringTuple, GenericConstructClosureCopyableAnyTuple>: __visit_alt_at(__index: usize, __visitor: Ptr<GenericConstructClosureCopyableAnyTuple>, __vs: Ptr<MoveConstructorStringTuple>) = Self::__visit_alt_at_copyable_any_move_constructor_2);
 #[cfg(feature = "unittests")]
-rt::forward!(VisitationBase as VisitAltAt<TraitsI8U16, UnionAvailable<UnionI8VariantU16, 0>, GenericConstructClosureI8U16>: __visit_alt_at(__index: usize, __visitor: *mut GenericConstructClosureI8U16, __vs: *mut __move_constructor<TraitsI8U16, UnionAvailable<UnionI8VariantU16, 0>>) = Self::__visit_alt_at_element_of_impl_corpus_type_move_constructor_2);
+rt::forward!(VisitationBase as VisitAltAt<TraitsI8U8, __move_constructor<TraitsI8U8, UnionAvailable<UnionI8VariantU8, 0>>, UnionAvailable<UnionI8VariantU8, 0>, __move_constructor<TraitsI8U8, UnionAvailable<UnionI8VariantU8, 0>>, GenericConstructClosureI8U8>: __visit_alt_at(__index: usize, __visitor: Ptr<GenericConstructClosureI8U8>, __vs: Ptr<__move_constructor<TraitsI8U8, UnionAvailable<UnionI8VariantU8, 0>>>) = Self::__visit_alt_at_element_of_impl_corpus_type_move_constructor);
 #[cfg(feature = "unittests")]
-rt::forward!(VisitationBase as VisitAltAt<TraitsASTNode, UnionAvailable<UnionRegexpDFAEdge, 0, monostate>, GenericConstructClosureRegexpDFAEdgeVector>: __visit_alt_at(__index: usize, __visitor: *mut GenericConstructClosureRegexpDFAEdgeVector, __vs: *mut MoveConstructorASTNode) = Self::__visit_alt_at_monostate_move_constructor);
+rt::forward!(VisitationBase as VisitAltAt<TraitsI8U16, __move_constructor<TraitsI8U16, UnionAvailable<UnionI8VariantU16, 0>>, UnionAvailable<UnionI8VariantU16, 0>, __move_constructor<TraitsI8U16, UnionAvailable<UnionI8VariantU16, 0>>, GenericConstructClosureI8U16>: __visit_alt_at(__index: usize, __visitor: Ptr<GenericConstructClosureI8U16>, __vs: Ptr<__move_constructor<TraitsI8U16, UnionAvailable<UnionI8VariantU16, 0>>>) = Self::__visit_alt_at_element_of_impl_corpus_type_move_constructor_2);
 #[cfg(feature = "unittests")]
-rt::forward!(VisitationBase as VisitAltAt<TraitsF64, UnionMonostateAvailable, GenericConstructClosureUsize>: __visit_alt_at(__index: usize, __visitor: *mut GenericConstructClosureUsize, __vs: *mut __move_constructor<TraitsF64, UnionMonostateAvailable>) = Self::__visit_alt_at_monostate_move_constructor_2);
+rt::forward!(VisitationBase as VisitAltAt<TraitsASTNode, MoveConstructorASTNode, UnionAvailable<UnionRegexpDFAEdge, 0, monostate>, MoveConstructorASTNode, GenericConstructClosureRegexpDFAEdgeVector>: __visit_alt_at(__index: usize, __visitor: Ptr<GenericConstructClosureRegexpDFAEdgeVector>, __vs: Ptr<MoveConstructorASTNode>) = Self::__visit_alt_at_monostate_move_constructor);
 #[cfg(feature = "unittests")]
-rt::forward!(VisitationBase as VisitAltAt<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList, GenericConstructClosureTupleVariant>: __visit_alt_at(__index: usize, __visitor: *mut GenericConstructClosureTupleVariant, __vs: *mut __move_constructor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>) = Self::__visit_alt_at_tuple);
+rt::forward!(VisitationBase as VisitAltAt<TraitsF64, __move_constructor<TraitsF64, UnionMonostateAvailable>, UnionMonostateAvailable, __move_constructor<TraitsF64, UnionMonostateAvailable>, GenericConstructClosureUsize>: __visit_alt_at(__index: usize, __visitor: Ptr<GenericConstructClosureUsize>, __vs: Ptr<__move_constructor<TraitsF64, UnionMonostateAvailable>>) = Self::__visit_alt_at_monostate_move_constructor_2);
 #[cfg(feature = "unittests")]
-rt::forward!(VisitationBase as VisitAltAt<__traits<TupleVariant, TupleVariant>, UnionTupleList, GenericConstructClosureTupleList>: __visit_alt_at(__index: usize, __visitor: *mut GenericConstructClosureTupleList, __vs: *mut __move_constructor<__traits<TupleVariant, TupleVariant>, UnionTupleList>) = Self::__visit_alt_at_tuple_2);
+rt::forward!(VisitationBase as VisitAltAt<TraitsElementOfImplCorpusTypeVariant, __move_constructor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>, UnionElementOfImplCorpusTypeList, __move_constructor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>, GenericConstructClosureTupleVariant>: __visit_alt_at(__index: usize, __visitor: Ptr<GenericConstructClosureTupleVariant>, __vs: Ptr<__move_constructor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>>) = Self::__visit_alt_at_tuple);
 #[cfg(feature = "unittests")]
-rt::forward!(VisitationBase as VisitAltAt<__traits_3<FunctionType, StructType, ArrayType>, UnionFunctionType, GenericConstructClosureStructType>: __visit_alt_at(__index: usize, __visitor: *mut GenericConstructClosureStructType, __vs: *mut MoveConstructorArrayType) = Self::__visit_alt_at_function_type_move_constructor);
+rt::forward!(VisitationBase as VisitAltAt<__traits_2<TupleVariant, TupleVariant>, __move_constructor<__traits_2<TupleVariant, TupleVariant>, UnionTupleList>, UnionTupleList, __move_constructor<__traits_2<TupleVariant, TupleVariant>, UnionTupleList>, GenericConstructClosureTupleList>: __visit_alt_at(__index: usize, __visitor: Ptr<GenericConstructClosureTupleList>, __vs: Ptr<__move_constructor<__traits_2<TupleVariant, TupleVariant>, UnionTupleList>>) = Self::__visit_alt_at_tuple_2);
 #[cfg(feature = "unittests")]
-rt::forward!(VisitationBase as VisitAltAtGenericAssignClosure<monostate, vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>, vector<ASTNode, allocator<ASTNode>>, UnionAvailable<UnionRegexpDFAEdge, 0, monostate>, GenericAssignClosureMonostateMoveAssignment, *mut __assignment<TraitsASTNode, CopyConstructorASTNode>>: __visit_alt_at(__index: usize, __visitor: *mut GenericAssignClosureMonostateMoveAssignment, __vs: *mut __assignment<TraitsASTNode, CopyConstructorASTNode>, __vs_2: *mut __move_assignment<TraitsASTNode, CopyConstructorASTNode>) = Self::__visit_alt_at_monostate_assignment_move_assignment);
+rt::forward!(VisitationBase as VisitAltAt<__traits_3<FunctionType, StructType, ArrayType>, MoveConstructorArrayType, UnionFunctionType, MoveConstructorArrayType, GenericConstructClosureStructType>: __visit_alt_at(__index: usize, __visitor: Ptr<GenericConstructClosureStructType>, __vs: Ptr<MoveConstructorArrayType>) = Self::__visit_alt_at_function_type_move_constructor);
 #[cfg(feature = "unittests")]
-rt::forward!(VisitationBase as VisitAltAtGenericAssignClosure<FunctionType, StructType, ArrayType, UnionFunctionType, GenericAssignClosureFunctionType, *mut AssignmentStructType>: __visit_alt_at(__index: usize, __visitor: *mut GenericAssignClosureFunctionType, __vs: *mut AssignmentStructType, __vs_2: *mut MoveAssignmentArrayType) = Self::__visit_alt_at_function_type_assignment);
+rt::forward!(VisitationBase as VisitAltAtGenericAssignClosure<monostate, vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>, vector<ASTNode, allocator<ASTNode>>, UnionAvailable<UnionRegexpDFAEdge, 0, monostate>, GenericAssignClosureMonostateMoveAssignment, Ptr<__assignment<TraitsASTNode, CopyConstructorASTNode>>>: __visit_alt_at(__index: usize, __visitor: Ptr<GenericAssignClosureMonostateMoveAssignment>, __vs: Ptr<__assignment<TraitsASTNode, CopyConstructorASTNode>>, __vs_2: Ptr<__move_assignment<TraitsASTNode, CopyConstructorASTNode>>) = Self::__visit_alt_at_monostate_assignment_move_assignment);
+#[cfg(feature = "unittests")]
+rt::forward!(VisitationBase as VisitAltAtGenericAssignClosure<FunctionType, StructType, ArrayType, UnionFunctionType, GenericAssignClosureFunctionType, Ptr<AssignmentStructType>>: __visit_alt_at(__index: usize, __visitor: Ptr<GenericAssignClosureFunctionType>, __vs: Ptr<AssignmentStructType>, __vs_2: Ptr<MoveAssignmentArrayType>) = Self::__visit_alt_at_function_type_assignment);
 #[cfg(feature = "fuzzers")]
-rt::forward!(VisitationBase as VisitAltAtVoid<EqualToVoid, __value_visitor<__convert_to_bool<EqualToVoid>>>: __visit_alt_at(__index: usize, __visitor: *mut __value_visitor<__convert_to_bool<EqualToVoid>>, __vs: *const __impl<CopyAssignmentI8I32>, __vs_2: *const __impl<CopyAssignmentI8I32>) -> bool = Self::__visit_alt_at_i32_equal_to);
+rt::forward!(VisitationBase as VisitAltAtVoid<EqualToVoid, __value_visitor<__convert_to_bool<EqualToVoid>>>: __visit_alt_at(__index: usize, __visitor: Ptr<__value_visitor<__convert_to_bool<EqualToVoid>>>, __vs: Ptr<__impl<CopyAssignmentI8I32>>, __vs_2: Ptr<__impl<CopyAssignmentI8I32>>) -> bool = Self::__visit_alt_at_i32_equal_to);
 #[cfg(feature = "fuzzers")]
-rt::forward!(VisitationBase as VisitAltAtVoid<not_equal_to, __value_visitor<__convert_to_bool<not_equal_to>>>: __visit_alt_at(__index: usize, __visitor: *mut __value_visitor<__convert_to_bool<not_equal_to>>, __vs: *const __impl<CopyAssignmentI8I32>, __vs_2: *const __impl<CopyAssignmentI8I32>) -> bool = Self::__visit_alt_at_i32_not_equal_to);
+rt::forward!(VisitationBase as VisitAltAtVoid<not_equal_to, __value_visitor<__convert_to_bool<not_equal_to>>>: __visit_alt_at(__index: usize, __visitor: Ptr<__value_visitor<__convert_to_bool<not_equal_to>>>, __vs: Ptr<__impl<CopyAssignmentI8I32>>, __vs_2: Ptr<__impl<CopyAssignmentI8I32>>) -> bool = Self::__visit_alt_at_i32_not_equal_to);
 #[cfg(feature = "unittests")]
-rt::forward!(VisitationBase as VisitAlt<__traits_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, UnionCopyableAny0, DestroyClosureCopyableAny, *mut DtorCopyableAny>: __visit_alt(__visitor: *mut DestroyClosureCopyableAny, __vs: *mut DtorCopyableAny) = Self::__visit_alt_copyable_any);
+rt::forward!(VisitationBase as VisitAlt<__traits<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, UnionCopyableAny0, DestroyClosureCopyableAny, Ptr<DtorCopyableAny>>: __visit_alt(__visitor: Ptr<DestroyClosureCopyableAny>, __vs: Ptr<DtorCopyableAny>) = Self::__visit_alt_copyable_any);
 #[cfg(feature = "unittests")]
-rt::forward!(VisitationBase as VisitAlt<TraitsString, UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>, DestroyClosure<TraitsString>, *mut DtorStringTuple>: __visit_alt(__visitor: *mut DestroyClosure<TraitsString>, __vs: *mut DtorStringTuple) = Self::__visit_alt_copyable_any_2);
+rt::forward!(VisitationBase as VisitAlt<TraitsString, UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>, DestroyClosure<TraitsString>, Ptr<DtorStringTuple>>: __visit_alt(__visitor: Ptr<DestroyClosure<TraitsString>>, __vs: Ptr<DtorStringTuple>) = Self::__visit_alt_copyable_any_2);
 #[cfg(feature = "unittests")]
-rt::forward!(VisitationBase as VisitAlt<TraitsI8U8, UnionAvailable<UnionI8VariantU8, 0>, DestroyClosure<TraitsI8U8>, *mut __dtor<TraitsI8U8, UnionAvailable<UnionI8VariantU8, 0>>>: __visit_alt(__visitor: *mut DestroyClosure<TraitsI8U8>, __vs: *mut __dtor<TraitsI8U8, UnionAvailable<UnionI8VariantU8, 0>>) = Self::__visit_alt_element_of_impl_corpus_type);
+rt::forward!(VisitationBase as VisitAlt<TraitsI8U8, UnionAvailable<UnionI8VariantU8, 0>, DestroyClosure<TraitsI8U8>, Ptr<__dtor<TraitsI8U8, UnionAvailable<UnionI8VariantU8, 0>>>>: __visit_alt(__visitor: Ptr<DestroyClosure<TraitsI8U8>>, __vs: Ptr<__dtor<TraitsI8U8, UnionAvailable<UnionI8VariantU8, 0>>>) = Self::__visit_alt_element_of_impl_corpus_type);
 #[cfg(feature = "unittests")]
-rt::forward!(VisitationBase as VisitAlt<TraitsI8U16, UnionAvailable<UnionI8VariantU16, 0>, DestroyClosure<TraitsI8U16>, *mut __dtor<TraitsI8U16, UnionAvailable<UnionI8VariantU16, 0>>>: __visit_alt(__visitor: *mut DestroyClosure<TraitsI8U16>, __vs: *mut __dtor<TraitsI8U16, UnionAvailable<UnionI8VariantU16, 0>>) = Self::__visit_alt_element_of_impl_corpus_type_2);
+rt::forward!(VisitationBase as VisitAlt<TraitsI8U16, UnionAvailable<UnionI8VariantU16, 0>, DestroyClosure<TraitsI8U16>, Ptr<__dtor<TraitsI8U16, UnionAvailable<UnionI8VariantU16, 0>>>>: __visit_alt(__visitor: Ptr<DestroyClosure<TraitsI8U16>>, __vs: Ptr<__dtor<TraitsI8U16, UnionAvailable<UnionI8VariantU16, 0>>>) = Self::__visit_alt_element_of_impl_corpus_type_2);
 #[cfg(feature = "fuzzers")]
-rt::forward!(VisitationBase as VisitAlt<__traits<i32, string>, UnionI32Available, DestroyClosure<__traits<i32, string>>, *mut __dtor<__traits<i32, string>, UnionI32Available>>: __visit_alt(__visitor: *mut DestroyClosure<__traits<i32, string>>, __vs: *mut __dtor<__traits<i32, string>, UnionI32Available>) = Self::__visit_alt_i32);
+rt::forward!(VisitationBase as VisitAlt<__traits_2<i32, string>, UnionI32Available, DestroyClosure<__traits_2<i32, string>>, Ptr<__dtor<__traits_2<i32, string>, UnionI32Available>>>: __visit_alt(__visitor: Ptr<DestroyClosure<__traits_2<i32, string>>>, __vs: Ptr<__dtor<__traits_2<i32, string>, UnionI32Available>>) = Self::__visit_alt_i32);
 #[cfg(feature = "unittests")]
-rt::forward!(VisitationBase as VisitAlt<TraitsASTNode, UnionAvailable<UnionRegexpDFAEdge, 0, monostate>, DestroyClosure<TraitsASTNode>, *mut DtorASTNode>: __visit_alt(__visitor: *mut DestroyClosure<TraitsASTNode>, __vs: *mut DtorASTNode) = Self::__visit_alt_monostate);
+rt::forward!(VisitationBase as VisitAlt<TraitsASTNode, UnionAvailable<UnionRegexpDFAEdge, 0, monostate>, DestroyClosure<TraitsASTNode>, Ptr<DtorASTNode>>: __visit_alt(__visitor: Ptr<DestroyClosure<TraitsASTNode>>, __vs: Ptr<DtorASTNode>) = Self::__visit_alt_monostate);
 #[cfg(feature = "unittests")]
-rt::forward!(VisitationBase as VisitAlt<TraitsF64, UnionMonostateAvailable, DestroyClosure<TraitsF64>, *mut __dtor<TraitsF64, UnionMonostateAvailable>>: __visit_alt(__visitor: *mut DestroyClosure<TraitsF64>, __vs: *mut __dtor<TraitsF64, UnionMonostateAvailable>) = Self::__visit_alt_monostate_2);
+rt::forward!(VisitationBase as VisitAlt<TraitsF64, UnionMonostateAvailable, DestroyClosure<TraitsF64>, Ptr<__dtor<TraitsF64, UnionMonostateAvailable>>>: __visit_alt(__visitor: Ptr<DestroyClosure<TraitsF64>>, __vs: Ptr<__dtor<TraitsF64, UnionMonostateAvailable>>) = Self::__visit_alt_monostate_2);
 #[cfg(feature = "unittests")]
-rt::forward!(VisitationBase as VisitAlt<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList, DestroyClosure<TraitsElementOfImplCorpusTypeVariant>, *mut __dtor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>>: __visit_alt(__visitor: *mut DestroyClosure<TraitsElementOfImplCorpusTypeVariant>, __vs: *mut __dtor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>) = Self::__visit_alt_variant);
+rt::forward!(VisitationBase as VisitAlt<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList, DestroyClosure<TraitsElementOfImplCorpusTypeVariant>, Ptr<__dtor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>>>: __visit_alt(__visitor: Ptr<DestroyClosure<TraitsElementOfImplCorpusTypeVariant>>, __vs: Ptr<__dtor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>>) = Self::__visit_alt_variant);
 #[cfg(feature = "unittests")]
-rt::forward!(VisitationBase as VisitAlt<__traits<TupleVariant, TupleVariant>, UnionTupleList, DestroyClosure<__traits<TupleVariant, TupleVariant>>, *mut __dtor<__traits<TupleVariant, TupleVariant>, UnionTupleList>>: __visit_alt(__visitor: *mut DestroyClosure<__traits<TupleVariant, TupleVariant>>, __vs: *mut __dtor<__traits<TupleVariant, TupleVariant>, UnionTupleList>) = Self::__visit_alt_variant_2);
-rt::forward!(VisitationBase as VisitAlt<__traits<Ok<string>, Err<TemporalError>>, UnionAvailable_2<4, 0, Ok<string>>, DestroyClosureString, *mut DtorStringBasicString>: __visit_alt(__visitor: *mut DestroyClosureString, __vs: *mut DtorStringBasicString) = Self::__visit_alt_string);
-rt::forward!(VisitationBase as VisitAlt<TraitsDuration, UnionDuration, DestroyClosure<TraitsDuration>, *mut __dtor<TraitsDuration, UnionDuration>>: __visit_alt(__visitor: *mut DestroyClosure<TraitsDuration>, __vs: *mut __dtor<TraitsDuration, UnionDuration>) = Self::__visit_alt_duration);
-rt::forward!(VisitationBase as VisitAlt<TraitsInstant, UnionInstant, DestroyClosure<TraitsInstant>, *mut __dtor<TraitsInstant, UnionInstant>>: __visit_alt(__visitor: *mut DestroyClosure<TraitsInstant>, __vs: *mut __dtor<TraitsInstant, UnionInstant>) = Self::__visit_alt_instant);
-rt::forward!(VisitationBase as VisitAlt<TraitsParsedDate, UnionParsedDate, DestroyClosure<TraitsParsedDate>, *mut __dtor<TraitsParsedDate, UnionParsedDate>>: __visit_alt(__visitor: *mut DestroyClosure<TraitsParsedDate>, __vs: *mut __dtor<TraitsParsedDate, UnionParsedDate>) = Self::__visit_alt_parsed_date);
-rt::forward!(VisitationBase as VisitAlt<TraitsParsedDateTime, UnionParsedDateTime, DestroyClosure<TraitsParsedDateTime>, *mut __dtor<TraitsParsedDateTime, UnionParsedDateTime>>: __visit_alt(__visitor: *mut DestroyClosure<TraitsParsedDateTime>, __vs: *mut __dtor<TraitsParsedDateTime, UnionParsedDateTime>) = Self::__visit_alt_parsed_date_time);
-rt::forward!(VisitationBase as VisitAlt<TraitsParsedZonedDateTime, UnionParsedZonedDateTime, DestroyClosure<TraitsParsedZonedDateTime>, *mut __dtor<TraitsParsedZonedDateTime, UnionParsedZonedDateTime>>: __visit_alt(__visitor: *mut DestroyClosure<TraitsParsedZonedDateTime>, __vs: *mut __dtor<TraitsParsedZonedDateTime, UnionParsedZonedDateTime>) = Self::__visit_alt_parsed_zoned_date_time);
-rt::forward!(VisitationBase as VisitAlt<TraitsPlainDate, UnionPlainDate, DestroyClosure<TraitsPlainDate>, *mut __dtor<TraitsPlainDate, UnionPlainDate>>: __visit_alt(__visitor: *mut DestroyClosure<TraitsPlainDate>, __vs: *mut __dtor<TraitsPlainDate, UnionPlainDate>) = Self::__visit_alt_plain_date);
-rt::forward!(VisitationBase as VisitAlt<TraitsPlainDateTime, UnionPlainDateTime, DestroyClosure<TraitsPlainDateTime>, *mut __dtor<TraitsPlainDateTime, UnionPlainDateTime>>: __visit_alt(__visitor: *mut DestroyClosure<TraitsPlainDateTime>, __vs: *mut __dtor<TraitsPlainDateTime, UnionPlainDateTime>) = Self::__visit_alt_plain_date_time);
-rt::forward!(VisitationBase as VisitAlt<TraitsPlainMonthDay, UnionPlainMonthDay, DestroyClosure<TraitsPlainMonthDay>, *mut __dtor<TraitsPlainMonthDay, UnionPlainMonthDay>>: __visit_alt(__visitor: *mut DestroyClosure<TraitsPlainMonthDay>, __vs: *mut __dtor<TraitsPlainMonthDay, UnionPlainMonthDay>) = Self::__visit_alt_plain_month_day);
-rt::forward!(VisitationBase as VisitAlt<TraitsPlainTime, UnionPlainTime, DestroyClosure<TraitsPlainTime>, *mut __dtor<TraitsPlainTime, UnionPlainTime>>: __visit_alt(__visitor: *mut DestroyClosure<TraitsPlainTime>, __vs: *mut __dtor<TraitsPlainTime, UnionPlainTime>) = Self::__visit_alt_plain_time);
-rt::forward!(VisitationBase as VisitAlt<TraitsPlainYearMonth, UnionPlainYearMonth, DestroyClosure<TraitsPlainYearMonth>, *mut __dtor<TraitsPlainYearMonth, UnionPlainYearMonth>>: __visit_alt(__visitor: *mut DestroyClosure<TraitsPlainYearMonth>, __vs: *mut __dtor<TraitsPlainYearMonth, UnionPlainYearMonth>) = Self::__visit_alt_plain_year_month);
-rt::forward!(VisitationBase as VisitAlt<TraitsProvider, UnionProvider, DestroyClosure<TraitsProvider>, *mut __dtor<TraitsProvider, UnionProvider>>: __visit_alt(__visitor: *mut DestroyClosure<TraitsProvider>, __vs: *mut __dtor<TraitsProvider, UnionProvider>) = Self::__visit_alt_provider);
-rt::forward!(VisitationBase as VisitAlt<TraitsZonedDateTime, UnionZonedDateTime, DestroyClosure<TraitsZonedDateTime>, *mut __dtor<TraitsZonedDateTime, UnionZonedDateTime>>: __visit_alt(__visitor: *mut DestroyClosure<TraitsZonedDateTime>, __vs: *mut __dtor<TraitsZonedDateTime, UnionZonedDateTime>) = Self::__visit_alt_zoned_date_time);
-rt::forward!(VisitationBase as VisitAlt<__traits<Ok<OwnedRelativeTo>, Err<TemporalError>>, UnionAvailable_2<4, 0, Ok<OwnedRelativeTo>>, DestroyClosureOwnedRelativeTo, *mut DtorOwnedRelativeTo>: __visit_alt(__visitor: *mut DestroyClosureOwnedRelativeTo, __vs: *mut DtorOwnedRelativeTo) = Self::__visit_alt_owned_relative_to);
+rt::forward!(VisitationBase as VisitAlt<__traits_2<TupleVariant, TupleVariant>, UnionTupleList, DestroyClosure<__traits_2<TupleVariant, TupleVariant>>, Ptr<__dtor<__traits_2<TupleVariant, TupleVariant>, UnionTupleList>>>: __visit_alt(__visitor: Ptr<DestroyClosure<__traits_2<TupleVariant, TupleVariant>>>, __vs: Ptr<__dtor<__traits_2<TupleVariant, TupleVariant>, UnionTupleList>>) = Self::__visit_alt_variant_2);
+rt::forward!(VisitationBase as VisitAlt<__traits_2<Ok<string>, Err<TemporalError>>, UnionAvailable_2<4, 0, Ok<string>>, DestroyClosureString, Ptr<DtorStringBasicString>>: __visit_alt(__visitor: Ptr<DestroyClosureString>, __vs: Ptr<DtorStringBasicString>) = Self::__visit_alt_string);
+rt::forward!(VisitationBase as VisitAlt<TraitsDuration, UnionDuration, DestroyClosure<TraitsDuration>, Ptr<__dtor<TraitsDuration, UnionDuration>>>: __visit_alt(__visitor: Ptr<DestroyClosure<TraitsDuration>>, __vs: Ptr<__dtor<TraitsDuration, UnionDuration>>) = Self::__visit_alt_duration);
+rt::forward!(VisitationBase as VisitAlt<TraitsInstant, UnionInstant, DestroyClosure<TraitsInstant>, Ptr<__dtor<TraitsInstant, UnionInstant>>>: __visit_alt(__visitor: Ptr<DestroyClosure<TraitsInstant>>, __vs: Ptr<__dtor<TraitsInstant, UnionInstant>>) = Self::__visit_alt_instant);
+rt::forward!(VisitationBase as VisitAlt<TraitsParsedDate, UnionParsedDate, DestroyClosure<TraitsParsedDate>, Ptr<__dtor<TraitsParsedDate, UnionParsedDate>>>: __visit_alt(__visitor: Ptr<DestroyClosure<TraitsParsedDate>>, __vs: Ptr<__dtor<TraitsParsedDate, UnionParsedDate>>) = Self::__visit_alt_parsed_date);
+rt::forward!(VisitationBase as VisitAlt<TraitsParsedDateTime, UnionParsedDateTime, DestroyClosure<TraitsParsedDateTime>, Ptr<__dtor<TraitsParsedDateTime, UnionParsedDateTime>>>: __visit_alt(__visitor: Ptr<DestroyClosure<TraitsParsedDateTime>>, __vs: Ptr<__dtor<TraitsParsedDateTime, UnionParsedDateTime>>) = Self::__visit_alt_parsed_date_time);
+rt::forward!(VisitationBase as VisitAlt<TraitsParsedZonedDateTime, UnionParsedZonedDateTime, DestroyClosure<TraitsParsedZonedDateTime>, Ptr<__dtor<TraitsParsedZonedDateTime, UnionParsedZonedDateTime>>>: __visit_alt(__visitor: Ptr<DestroyClosure<TraitsParsedZonedDateTime>>, __vs: Ptr<__dtor<TraitsParsedZonedDateTime, UnionParsedZonedDateTime>>) = Self::__visit_alt_parsed_zoned_date_time);
+rt::forward!(VisitationBase as VisitAlt<TraitsPlainDate, UnionPlainDate, DestroyClosure<TraitsPlainDate>, Ptr<__dtor<TraitsPlainDate, UnionPlainDate>>>: __visit_alt(__visitor: Ptr<DestroyClosure<TraitsPlainDate>>, __vs: Ptr<__dtor<TraitsPlainDate, UnionPlainDate>>) = Self::__visit_alt_plain_date);
+rt::forward!(VisitationBase as VisitAlt<TraitsPlainDateTime, UnionPlainDateTime, DestroyClosure<TraitsPlainDateTime>, Ptr<__dtor<TraitsPlainDateTime, UnionPlainDateTime>>>: __visit_alt(__visitor: Ptr<DestroyClosure<TraitsPlainDateTime>>, __vs: Ptr<__dtor<TraitsPlainDateTime, UnionPlainDateTime>>) = Self::__visit_alt_plain_date_time);
+rt::forward!(VisitationBase as VisitAlt<TraitsPlainMonthDay, UnionPlainMonthDay, DestroyClosure<TraitsPlainMonthDay>, Ptr<__dtor<TraitsPlainMonthDay, UnionPlainMonthDay>>>: __visit_alt(__visitor: Ptr<DestroyClosure<TraitsPlainMonthDay>>, __vs: Ptr<__dtor<TraitsPlainMonthDay, UnionPlainMonthDay>>) = Self::__visit_alt_plain_month_day);
+rt::forward!(VisitationBase as VisitAlt<TraitsPlainTime, UnionPlainTime, DestroyClosure<TraitsPlainTime>, Ptr<__dtor<TraitsPlainTime, UnionPlainTime>>>: __visit_alt(__visitor: Ptr<DestroyClosure<TraitsPlainTime>>, __vs: Ptr<__dtor<TraitsPlainTime, UnionPlainTime>>) = Self::__visit_alt_plain_time);
+rt::forward!(VisitationBase as VisitAlt<TraitsPlainYearMonth, UnionPlainYearMonth, DestroyClosure<TraitsPlainYearMonth>, Ptr<__dtor<TraitsPlainYearMonth, UnionPlainYearMonth>>>: __visit_alt(__visitor: Ptr<DestroyClosure<TraitsPlainYearMonth>>, __vs: Ptr<__dtor<TraitsPlainYearMonth, UnionPlainYearMonth>>) = Self::__visit_alt_plain_year_month);
+rt::forward!(VisitationBase as VisitAlt<TraitsProvider, UnionProvider, DestroyClosure<TraitsProvider>, Ptr<__dtor<TraitsProvider, UnionProvider>>>: __visit_alt(__visitor: Ptr<DestroyClosure<TraitsProvider>>, __vs: Ptr<__dtor<TraitsProvider, UnionProvider>>) = Self::__visit_alt_provider);
+rt::forward!(VisitationBase as VisitAlt<TraitsZonedDateTime, UnionZonedDateTime, DestroyClosure<TraitsZonedDateTime>, Ptr<__dtor<TraitsZonedDateTime, UnionZonedDateTime>>>: __visit_alt(__visitor: Ptr<DestroyClosure<TraitsZonedDateTime>>, __vs: Ptr<__dtor<TraitsZonedDateTime, UnionZonedDateTime>>) = Self::__visit_alt_zoned_date_time);
+rt::forward!(VisitationBase as VisitAlt<__traits_2<Ok<OwnedRelativeTo>, Err<TemporalError>>, UnionAvailable_2<4, 0, Ok<OwnedRelativeTo>>, DestroyClosureOwnedRelativeTo, Ptr<DtorOwnedRelativeTo>>: __visit_alt(__visitor: Ptr<DestroyClosureOwnedRelativeTo>, __vs: Ptr<DtorOwnedRelativeTo>) = Self::__visit_alt_owned_relative_to);
 #[cfg(feature = "unittests")]
-rt::forward!(VisitationBase as VisitAlt<__traits_3<FunctionType, StructType, ArrayType>, UnionFunctionType, DestroyClosure<__traits_3<FunctionType, StructType, ArrayType>>, *mut DtorArrayType>: __visit_alt(__visitor: *mut DestroyClosure<__traits_3<FunctionType, StructType, ArrayType>>, __vs: *mut DtorArrayType) = Self::__visit_alt_function_type);
+rt::forward!(VisitationBase as VisitAlt<__traits_3<FunctionType, StructType, ArrayType>, UnionFunctionType, DestroyClosure<__traits_3<FunctionType, StructType, ArrayType>>, Ptr<DtorArrayType>>: __visit_alt(__visitor: Ptr<DestroyClosure<__traits_3<FunctionType, StructType, ArrayType>>>, __vs: Ptr<DtorArrayType>) = Self::__visit_alt_function_type);
+
+pub trait InvokeGenericConstructClosure<T, _Args1, U>: Sized {
+    unsafe fn __invoke(__args: Self, __args_2: T);
+}
+
+pub trait GetAltBase<T, const IP: usize, U, _Vp, V, W>: Sized {
+    unsafe fn __get_alt(__v: Ptr<__base<T>>) -> Ptr<__alt<IP, U>>;
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3409,28 +3150,24 @@ pub struct VisitationVariant {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __value_visitor<_Visitor> {
-    pub __visitor: *mut _Visitor,
+    pub __visitor: Ptr<_Visitor>,
 }
 
 impl<T: Copy> __value_visitor<__convert_to_bool<T>> {
     #[inline]
-    pub unsafe fn call<const N: usize, U: Copy>(this: *const Self, __alts: __alt<N, U>, __alts_2: __alt<N, U>) -> bool
+    pub unsafe fn call<const N: usize, U: Copy>(&self, __alts: __alt<N, U>, __alts_2: __alt<N, U>) -> bool
     where
-        __convert_to_bool<T>: CallWithLhs<U, U, bool, *const U, *const U>,
+        __convert_to_bool<T>: CallWithT1<U, Ptr<U>>,
     {
-        __invoke_with_3_args::<_, _, _, _, *const U, *const U>(*(*this).__visitor, __alts.__value, __alts_2.__value)
+        __invoke_convert_to_bool::<_, _, U>(*self.__visitor, __alts.__value, __alts_2.__value)
     }
 
     #[inline]
-    pub unsafe fn call_2(this: *const Self, __alts: *const __alt<1, string>, __alts_2: *const __alt<1, string>) -> bool
+    pub unsafe fn call_2(&self, __alts: Ptr<__alt<1, string>>, __alts_2: Ptr<__alt<1, string>>) -> bool
     where
-        __convert_to_bool<T>: CallWithLhs<*const string, *const string, bool, *const string, *const string>,
+        __convert_to_bool<T>: CallWithT1<Ptr<string>, Ptr<string>>,
     {
-        __invoke_with_3_args::<__convert_to_bool<T>, *const string, *const string, bool, *const string, *const string>(
-            *(*this).__visitor,
-            &raw const (*__alts).__value,
-            &raw const (*__alts_2).__value,
-        )
+        __invoke_convert_to_bool::<T, Ptr<string>, string>(*self.__visitor, __alts.__value.p(), __alts_2.__value.p())
     }
 }
 
@@ -3438,9 +3175,9 @@ impl VisitationVariant {
     #[inline]
     pub unsafe fn __visit_alt_at<T: Copy>(
         __index: usize,
-        __visitor: *mut __value_visitor<__convert_to_bool<T>>,
-        __vs: *const VariantI8I32,
-        __vs_2: *const VariantI8I32,
+        __visitor: Ptr<__value_visitor<__convert_to_bool<T>>>,
+        __vs: Ptr<VariantI8I32>,
+        __vs_2: Ptr<VariantI8I32>,
     ) -> bool
     where
         VisitationBase: VisitAltAtVoid<T, __value_visitor<__convert_to_bool<T>>>,
@@ -3448,24 +3185,24 @@ impl VisitationVariant {
         <VisitationBase as VisitAltAtVoid<T, __value_visitor<__convert_to_bool<T>>>>::__visit_alt_at(
             __index,
             __visitor,
-            &raw const (*__vs).__impl,
-            &raw const (*__vs_2).__impl,
+            __vs.__impl.p(),
+            __vs_2.__impl.p(),
         )
     }
 
     #[inline]
     pub unsafe fn __visit_value_at<T: Copy, U: Copy>(
         __index: usize,
-        __visitor: *mut __convert_to_bool<T>,
-        __vs: *const U,
-        __vs_2: *const U,
+        __visitor: Ptr<__convert_to_bool<T>>,
+        __vs: Ptr<U>,
+        __vs_2: Ptr<U>,
     ) -> bool
     where
-        Self: VisitAltAtVoidVariant<T, U, __value_visitor<__convert_to_bool<T>>, *const U>,
+        Self: VisitAltAtVoidVariant<T, U, __value_visitor<__convert_to_bool<T>>, Ptr<U>>,
     {
-        <Self as VisitAltAtVoidVariant<T, U, __value_visitor<__convert_to_bool<T>>, *const U>>::__visit_alt_at(
+        <Self as VisitAltAtVoidVariant<T, U, __value_visitor<__convert_to_bool<T>>, Ptr<U>>>::__visit_alt_at(
             __index,
-            &mut Self::__make_value_visitor(__visitor),
+            Ptr::to(&mut Self::__make_value_visitor(__visitor)),
             __vs,
             __vs_2,
         )
@@ -3473,7 +3210,7 @@ impl VisitationVariant {
 
     #[inline]
     pub unsafe fn __make_value_visitor<T: Copy>(
-        __visitor: *mut __convert_to_bool<T>,
+        __visitor: Ptr<__convert_to_bool<T>>,
     ) -> __value_visitor<__convert_to_bool<T>> {
         __value_visitor::<__convert_to_bool<T>> { __visitor }
     }
@@ -3481,29 +3218,24 @@ impl VisitationVariant {
     #[inline]
     pub unsafe fn __visit_alt_at_void(
         __index: usize,
-        __visitor: *mut __value_visitor<__convert_to_bool<EqualToVoid>>,
-        __vs: *const VariantBinaryOperationHint,
-        __vs_2: *const VariantBinaryOperationHint,
+        __visitor: Ptr<__value_visitor<__convert_to_bool<EqualToVoid>>>,
+        __vs: Ptr<VariantBinaryOperationHint>,
+        __vs_2: Ptr<VariantBinaryOperationHint>,
     ) -> bool {
-        VisitationBase::__visit_alt_at_monostate(
-            __index,
-            __visitor,
-            &raw const (*__vs).__impl,
-            &raw const (*__vs_2).__impl,
-        )
+        VisitationBase::__visit_alt_at_monostate(__index, __visitor, __vs.__impl.p(), __vs_2.__impl.p())
     }
 }
 
 pub trait VisitAltAtVoid<T, _Visitor>: Sized {
     unsafe fn __visit_alt_at(
         __index: usize,
-        __visitor: *mut _Visitor,
-        __vs: *const __impl<CopyAssignmentI8I32>,
-        __vs_2: *const __impl<CopyAssignmentI8I32>,
+        __visitor: Ptr<_Visitor>,
+        __vs: Ptr<__impl<CopyAssignmentI8I32>>,
+        __vs_2: Ptr<__impl<CopyAssignmentI8I32>>,
     ) -> bool;
 }
 
-impl<T: Copy> VisitAltAtVoidVariant<T, VariantI8I32, __value_visitor<__convert_to_bool<T>>, *const VariantI8I32>
+impl<T: Copy> VisitAltAtVoidVariant<T, VariantI8I32, __value_visitor<__convert_to_bool<T>>, Ptr<VariantI8I32>>
     for VisitationVariant
 where
     VisitationBase: VisitAltAtVoid<T, __value_visitor<__convert_to_bool<T>>>,
@@ -3511,54 +3243,38 @@ where
     #[inline(always)]
     unsafe fn __visit_alt_at(
         __index: usize,
-        __visitor: *mut __value_visitor<__convert_to_bool<T>>,
-        __vs: *const VariantI8I32,
-        __vs_2: *const VariantI8I32,
+        __visitor: Ptr<__value_visitor<__convert_to_bool<T>>>,
+        __vs: Ptr<VariantI8I32>,
+        __vs_2: Ptr<VariantI8I32>,
     ) -> bool {
         VisitationVariant::__visit_alt_at::<T>(__index, __visitor, __vs, __vs_2)
     }
 }
 
-rt::forward!(VisitationVariant as VisitAltAtVoidVariant<EqualToVoid, VariantBinaryOperationHint, __value_visitor<__convert_to_bool<EqualToVoid>>, *const VariantBinaryOperationHint>: __visit_alt_at(__index: usize, __visitor: *mut __value_visitor<__convert_to_bool<EqualToVoid>>, __vs: *const VariantBinaryOperationHint, __vs_2: *const VariantBinaryOperationHint) -> bool = Self::__visit_alt_at_void);
+rt::forward!(VisitationVariant as VisitAltAtVoidVariant<EqualToVoid, VariantBinaryOperationHint, __value_visitor<__convert_to_bool<EqualToVoid>>, Ptr<VariantBinaryOperationHint>>: __visit_alt_at(__index: usize, __visitor: Ptr<__value_visitor<__convert_to_bool<EqualToVoid>>>, __vs: Ptr<VariantBinaryOperationHint>, __vs_2: Ptr<VariantBinaryOperationHint>) -> bool = Self::__visit_alt_at_void);
 
 pub trait VisitAltAtVoidVariant<T, U, _Visitor, _Vs0>: Sized {
-    unsafe fn __visit_alt_at(__index: usize, __visitor: *mut _Visitor, __vs: _Vs0, __vs_2: _Vs0) -> bool;
+    unsafe fn __visit_alt_at(__index: usize, __visitor: Ptr<_Visitor>, __vs: _Vs0, __vs_2: _Vs0) -> bool;
 }
 
-impl<const N: usize, U: Copy, T: Copy>
-    CallWithOps<__alt<N, U>, __alt<N, U>, bool, *const __alt<N, U>, *const __alt<N, U>, (), 0, 0, 0, 0, 0, 0, ()>
+impl<const N: usize, U: Copy, T: Copy> CallWith2Alts<__alt<N, U>, Ptr<__alt<N, U>>>
     for __value_visitor<__convert_to_bool<T>>
 where
-    __convert_to_bool<T>: CallWithLhs<U, U, bool, *const U, *const U>,
+    __convert_to_bool<T>: CallWithT1<U, Ptr<U>>,
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self, __alts: __alt<N, U>, __alts_2: __alt<N, U>) -> bool {
-        __value_visitor::<__convert_to_bool<T>>::call::<N, U>(this, __alts, __alts_2)
+    unsafe fn call(&self, __alts: __alt<N, U>, __alts_2: __alt<N, U>) -> bool {
+        __value_visitor::<__convert_to_bool<T>>::call::<N, U>(self, __alts, __alts_2)
     }
 }
 
-impl<T: Copy>
-    CallWithOps<
-        *const __alt<1, string>,
-        *const __alt<1, string>,
-        bool,
-        *const __alt<1, string>,
-        *const __alt<1, string>,
-        (),
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        (),
-    > for __value_visitor<__convert_to_bool<T>>
+impl<T: Copy> CallWith2Alts<Ptr<__alt<1, string>>, Ptr<__alt<1, string>>> for __value_visitor<__convert_to_bool<T>>
 where
-    __convert_to_bool<T>: CallWithLhs<*const string, *const string, bool, *const string, *const string>,
+    __convert_to_bool<T>: CallWithT1<Ptr<string>, Ptr<string>>,
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self, __alts: *const __alt<1, string>, __alts_2: *const __alt<1, string>) -> bool {
-        __value_visitor::<__convert_to_bool<T>>::call_2(this, __alts, __alts_2)
+    unsafe fn call(&self, __alts: Ptr<__alt<1, string>>, __alts_2: Ptr<__alt<1, string>>) -> bool {
+        __value_visitor::<__convert_to_bool<T>>::call_2(self, __alts, __alts_2)
     }
 }
 
@@ -3571,46 +3287,14 @@ pub struct __alt<const INDEX: usize, _Tp> {
     pub __value: _Tp,
 }
 
-impl<const INDEX: usize, _Tp: Copy> __alt<INDEX, _Tp> {
+#[cfg(feature = "unittests")]
+impl<const INDEX: usize> __alt<INDEX, CopyableAny> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self)
-    where
-        _Tp: Dtor<(), (), (), 0, 0, 0>,
-    {
-        <_Tp as Dtor<(), (), (), 0, 0, 0>>::dtor(&raw mut (*this).__value);
-    }
+    pub unsafe fn destroy(&self) { self.__value.destroy(); }
 
     #[inline]
-    pub unsafe fn new(p1: in_place_t, __args: _Tp) -> Self { Self { __value: __args } }
-
-    #[inline]
-    pub unsafe fn new_2<T: Copy>(p1: in_place_t, __args: T) -> Self
-    where
-        _Tp: NewWithZone<T, (), false, (), (), false>,
-    {
-        Self { __value: <_Tp as NewWithZone<T, (), false, (), (), false>>::new(__args) }
-    }
-
-    #[inline]
-    pub unsafe fn construct<T: Copy>(this: *mut Self, p1: in_place_t, __args: T)
-    where
-        _Tp: Ctor<T, 0, (), (), (), (), (), (), (), (), (), ()>,
-    {
-        <_Tp as Ctor<T, 0, (), (), (), (), (), (), (), (), (), ()>>::ctor(&raw mut (*this).__value, __args);
-    }
-
-    #[inline]
-    pub unsafe fn new_move(p1: in_place_t, __args: *mut _Tp) -> Self { Self { __value: *__args } }
-
-    #[inline]
-    pub unsafe fn new_3(p1: in_place_t, __args: *const _Tp) -> Self { Self { __value: *__args } }
-
-    #[inline]
-    pub unsafe fn from_in_place_t(p1: in_place_t) -> Self
-    where
-        _Tp: v8_maybe::New,
-    {
-        Self { __value: <_Tp as v8_maybe::New>::new() }
+    pub unsafe fn new_copyable_any(p1: in_place_t, __args: Ptr<CopyableAny>) -> Self {
+        Self { __value: CopyableAny::new_copy(__args) }
     }
 }
 
@@ -3618,13 +3302,27 @@ impl<const INDEX: usize, _Tp: Copy> __alt<INDEX, _Tp> {
 pub type AltElementOfImplCorpusTypeVariant =
     __alt<0, TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>>;
 
+#[cfg(feature = "unittests")]
+impl<const INDEX: usize> __alt<INDEX, TupleVariant> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.__value.destroy(); }
+
+    #[inline]
+    pub unsafe fn construct(&self, p1: in_place_t, __args: Ptr<TupleVariant>) { self.__value.construct_copy(__args); }
+
+    #[inline]
+    pub unsafe fn construct_list(&self, p1: in_place_t, __args: Ptr<TupleVariant>) {
+        self.__value.construct_move(__args);
+    }
+}
+
 impl<T: Copy> __alt<0, Ok<T>> {
     #[inline]
-    pub unsafe fn destroy_2(this: *mut Self)
+    pub unsafe fn destroy(&self)
     where
-        T: Dtor<(), (), (), 0, 0, 0>,
+        Ok<T>: Destroy_3,
     {
-        Ok::<T>::destroy_2(&raw mut (*this).__value);
+        <Ok<T> as Destroy_3>::destroy(&self.__value);
     }
 }
 
@@ -3657,11 +3355,57 @@ pub type AltI8Variant = __alt<1, list<TupleI8Variant, allocator<TupleI8Variant>>
 
 impl<const INDEX: usize, T: Copy> __alt<INDEX, list<T, allocator<T>>> {
     #[inline]
-    pub unsafe fn destroy_2(this: *mut Self) { list::<T, allocator<T>>::destroy(&raw mut (*this).__value); }
+    pub unsafe fn destroy(&self)
+    where
+        __list_imp<T, allocator<T>>: DeleteNode<T, ()>,
+    {
+        self.__value.destroy::<()>();
+    }
+
+    #[inline]
+    pub unsafe fn construct(&self, p1: in_place_t, __args: Ptr<list<T, allocator<T>>>)
+    where
+        __list_imp<T, allocator<T>>: CreateNode<T, T, Ptr<T>>,
+    {
+        self.__value.construct_copy(__args);
+    }
+
+    #[inline]
+    pub unsafe fn construct_tuple(&self, p1: in_place_t, __args: Ptr<list<T, allocator<T>>>) {
+        self.__value.construct_move(__args);
+    }
+}
+
+impl<const INDEX: usize> __alt<INDEX, string> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.__value.destroy(); }
 }
 
 #[cfg(feature = "unittests")]
 pub type AltCopyableAny = __alt<1, TupleList<list<CopyableAny, allocator<CopyableAny>>>>;
+
+impl<const INDEX: usize, T: Copy> __alt<INDEX, TupleList<list<T, allocator<T>>>> {
+    #[inline]
+    pub unsafe fn destroy(&self)
+    where
+        __list_imp<T, allocator<T>>: DeleteNode<T, ()>,
+    {
+        self.__value.destroy();
+    }
+
+    #[inline]
+    pub unsafe fn construct(&self, p1: in_place_t, __args: Ptr<TupleList<list<T, allocator<T>>>>)
+    where
+        __list_imp<T, allocator<T>>: CreateNode<T, T, Ptr<T>>,
+    {
+        self.__value.construct_copy(__args);
+    }
+
+    #[inline]
+    pub unsafe fn construct_list(&self, p1: in_place_t, __args: Ptr<TupleList<list<T, allocator<T>>>>) {
+        self.__value.construct_move(__args);
+    }
+}
 
 #[cfg(feature = "unittests")]
 pub type AltTuple = __alt<
@@ -3671,6 +3415,38 @@ pub type AltTuple = __alt<
 
 #[cfg(feature = "unittests")]
 pub type AltRegexpDFAEdge = __alt<1, vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>;
+
+impl<const INDEX: usize, T: Copy> __alt<INDEX, vector<T, allocator<T>>> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.__value.destroy(); }
+
+    #[inline]
+    pub unsafe fn destroy_2(&self)
+    where
+        Ptr<T>: DestroyAt<()>,
+    {
+        self.__value.destroy_2();
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline]
+    pub unsafe fn new_4(p1: in_place_t, __args: Ptr<vector<T, allocator<T>>>) -> Self
+    where
+        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+    {
+        Self { __value: vector::new_copy(__args) }
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline]
+    pub unsafe fn new_5(p1: in_place_t, __args: Ptr<vector<T, allocator<T>>>) -> Self
+    where
+        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+        Ptr<T>: ConstructAtChunkSourceChunk<Ptr<T>, Ptr<T>, 0, 0, false>,
+    {
+        Self { __value: vector::<T, allocator<T>>::new_copy_vector(__args) }
+    }
+}
 
 #[cfg(feature = "unittests")]
 pub type AltI8Tuple = __alt<2, list<TupleI8, allocator<TupleI8>>>;
@@ -3684,35 +3460,6 @@ pub type AltString =
 #[cfg(feature = "unittests")]
 pub type AltASTNode = __alt<2, vector<ASTNode, allocator<ASTNode>>>;
 
-#[cfg(not(feature = "libv8.so"))]
-impl<const INDEX: usize, T: Copy> __alt<INDEX, vector<T, allocator<T>>> {
-    #[inline]
-    pub unsafe fn destroy_2(this: *mut Self)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        vector::<T, allocator<T>>::destroy_2(&raw mut (*this).__value);
-    }
-
-    #[inline]
-    pub unsafe fn new_vector(p1: in_place_t, __args: *const vector<T, allocator<T>>) -> Self
-    where
-        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
-    {
-        Self { __value: vector::new_copy(__args) }
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn new_vector_2(p1: in_place_t, __args: *const vector<T, allocator<T>>) -> Self
-    where
-        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
-        T: Ctor<*const T, 0, (), (), (), (), (), (), (), (), (), ()>,
-    {
-        Self { __value: vector::<T, allocator<T>>::new_copy_vector_4(__args) }
-    }
-}
-
 pub type AltU8 = __alt<3, vector<u8, allocator<u8>>>;
 
 pub type AltU16 = __alt<3, vector<u16, allocator<u16>>>;
@@ -3720,15 +3467,166 @@ pub type AltU16 = __alt<3, vector<u16, allocator<u16>>>;
 #[cfg(feature = "unittests")]
 pub type AltIRObject = __alt<4, vector<IRObject, allocator<IRObject>>>;
 
-impl __alt<2, *mut OpIndex> {
+pub trait Destroy_3: Sized {
+    unsafe fn destroy(&self);
+}
+
+#[cfg(feature = "unittests")]
+impl<const INDEX: usize> Destroy_2 for __alt<INDEX, CopyableAny> {
+    #[inline(always)]
+    unsafe fn destroy(&self) { __alt::<INDEX, CopyableAny>::destroy(self) }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(AltElementOfImplCorpusTypeVariant as Destroy_2: destroy(&self) = Self::destroy);
+
+#[cfg(feature = "unittests")]
+impl<const INDEX: usize> Destroy_2 for __alt<INDEX, TupleVariant> {
+    #[inline(always)]
+    unsafe fn destroy(&self) { __alt::<INDEX, TupleVariant>::destroy(self) }
+}
+
+impl<T: Copy> Destroy_2 for __alt<0, Ok<T>>
+where
+    Ok<T>: Destroy_3,
+{
+    #[inline(always)]
+    unsafe fn destroy(&self) { __alt::<0, Ok<T>>::destroy(self) }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(__alt<0, FunctionType> as Destroy_2: destroy(&self) = Self::destroy);
+
+impl<const INDEX: usize, T: Copy> Destroy_2 for __alt<INDEX, list<T, allocator<T>>>
+where
+    __list_imp<T, allocator<T>>: DeleteNode<T, ()>,
+{
+    #[inline(always)]
+    unsafe fn destroy(&self) { __alt::<INDEX, list<T, allocator<T>>>::destroy(self) }
+}
+
+impl<const INDEX: usize> Destroy_2 for __alt<INDEX, string> {
+    #[inline(always)]
+    unsafe fn destroy(&self) { __alt::<INDEX, string>::destroy(self) }
+}
+
+impl<const INDEX: usize, T: Copy> Destroy_2 for __alt<INDEX, TupleList<list<T, allocator<T>>>>
+where
+    __list_imp<T, allocator<T>>: DeleteNode<T, ()>,
+{
+    #[inline(always)]
+    unsafe fn destroy(&self) { __alt::<INDEX, TupleList<list<T, allocator<T>>>>::destroy(self) }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(AltRegexpDFAEdge as Destroy_2: destroy(&self) = Self::destroy);
+
+impl<T: Copy> Destroy_2 for __alt<3, vector<T, allocator<T>>> {
+    #[inline(always)]
+    unsafe fn destroy(&self) { __alt::<3, vector<T, allocator<T>>>::destroy(self) }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(__alt<1, StructType> as Destroy_2: destroy(&self) = Self::destroy);
+#[cfg(feature = "unittests")]
+rt::forward!(AltASTNode as Destroy_2: destroy(&self) = Self::destroy_2);
+#[cfg(feature = "unittests")]
+rt::forward!(AltIRObject as Destroy_2: destroy(&self) = Self::destroy_2);
+
+impl<const INDEX: usize, _Tp: Copy> __alt<INDEX, _Tp> {
     #[inline]
-    pub unsafe fn new_v<T: Copy>(p1: in_place_t, __args: *mut V<T>) -> Self { Self { __value: __args as *mut OpIndex } }
+    pub unsafe fn new(p1: in_place_t, __args: _Tp) -> Self { Self { __value: __args } }
+
+    #[inline]
+    pub unsafe fn new_2<T: Copy>(p1: in_place_t, __args: T) -> Self
+    where
+        _Tp: NewWithZone<T, false, (), (), (), false>,
+    {
+        Self { __value: <_Tp as NewWithZone<T, false, (), (), (), false>>::new(__args) }
+    }
+
+    #[inline]
+    pub unsafe fn new_3(p1: in_place_t, __args: Ptr<_Tp>) -> Self { Self { __value: *__args } }
+
+    #[inline]
+    pub unsafe fn from_in_place_t(p1: in_place_t) -> Self
+    where
+        _Tp: v8_maybe::New,
+    {
+        Self { __value: <_Tp as v8_maybe::New>::new() }
+    }
+}
+
+impl __alt<2, Ptr<OpIndex>> {
+    #[inline]
+    pub unsafe fn new_v_ptr_ref<T: Copy>(p1: in_place_t, __args: Ptr<V<T>>) -> Self { Self { __value: __args.cast() } }
 }
 
 #[cfg(feature = "fuzzers")]
 rt::forward!(__alt<0, i32> as NewInPlaceT: new(p1: in_place_t) -> Self = Self::from_0);
 #[cfg(feature = "unittests")]
 rt::forward!(__alt<0, monostate> as NewInPlaceT: new(p1: in_place_t) -> Self = Self::from_0);
+#[cfg(feature = "unittests")]
+rt::forward!(AltElementOfImplCorpusTypeVariant as ConstructElementOfImplCorpusType<Ptr<TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>>>: construct(&self, p1: in_place_t, __args: Ptr<TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>>) = Self::construct);
+#[cfg(feature = "unittests")]
+rt::forward!(AltElementOfImplCorpusTypeVariant as ConstructElementOfImplCorpusType<TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>>: construct(&self, p1: in_place_t, __args: Ptr<TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>>) = Self::construct_element_of_impl_corpus_type);
+
+#[cfg(feature = "unittests")]
+impl<const INDEX: usize> Construct<TupleVariant, Ptr<TupleVariant>> for __alt<INDEX, TupleVariant> {
+    #[inline(always)]
+    unsafe fn construct(&self, p1: in_place_t, __args: Ptr<TupleVariant>) {
+        __alt::<INDEX, TupleVariant>::construct(self, p1, __args)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<const INDEX: usize> Construct<TupleVariant, TupleVariant> for __alt<INDEX, TupleVariant> {
+    #[inline(always)]
+    unsafe fn construct(&self, p1: in_place_t, __args: Ptr<TupleVariant>) {
+        __alt::<INDEX, TupleVariant>::construct_list(self, p1, __args)
+    }
+}
+
+impl<T: Copy, const INDEX: usize> Construct<list<T, allocator<T>>, Ptr<list<T, allocator<T>>>>
+    for __alt<INDEX, list<T, allocator<T>>>
+where
+    __list_imp<T, allocator<T>>: CreateNode<T, T, Ptr<T>>,
+{
+    #[inline(always)]
+    unsafe fn construct(&self, p1: in_place_t, __args: Ptr<list<T, allocator<T>>>) {
+        __alt::<INDEX, list<T, allocator<T>>>::construct(self, p1, __args)
+    }
+}
+
+impl<T: Copy, const INDEX: usize> Construct<list<T, allocator<T>>, list<T, allocator<T>>>
+    for __alt<INDEX, list<T, allocator<T>>>
+{
+    #[inline(always)]
+    unsafe fn construct(&self, p1: in_place_t, __args: Ptr<list<T, allocator<T>>>) {
+        __alt::<INDEX, list<T, allocator<T>>>::construct_tuple(self, p1, __args)
+    }
+}
+
+impl<T: Copy, const INDEX: usize> Construct<TupleList<list<T, allocator<T>>>, Ptr<TupleList<list<T, allocator<T>>>>>
+    for __alt<INDEX, TupleList<list<T, allocator<T>>>>
+where
+    __list_imp<T, allocator<T>>: CreateNode<T, T, Ptr<T>>,
+{
+    #[inline(always)]
+    unsafe fn construct(&self, p1: in_place_t, __args: Ptr<TupleList<list<T, allocator<T>>>>) {
+        __alt::<INDEX, TupleList<list<T, allocator<T>>>>::construct(self, p1, __args)
+    }
+}
+
+impl<T: Copy, const INDEX: usize> Construct<TupleList<list<T, allocator<T>>>, TupleList<list<T, allocator<T>>>>
+    for __alt<INDEX, TupleList<list<T, allocator<T>>>>
+{
+    #[inline(always)]
+    unsafe fn construct(&self, p1: in_place_t, __args: Ptr<TupleList<list<T, allocator<T>>>>) {
+        __alt::<INDEX, TupleList<list<T, allocator<T>>>>::construct_list(self, p1, __args)
+    }
+}
+
 #[cfg(feature = "unittests")]
 rt::forward!(__alt<2, f64> as NewInPlaceT: new(p1: in_place_t) -> Self = Self::from_2);
 
@@ -3747,10 +3645,12 @@ pub struct UnionTriviallyAvailable_2<T, const INDEX: usize, _Types0> {
 
 impl<T: Copy, const INDEX: usize, _Types0: Copy> UnionTriviallyAvailable_2<T, INDEX, _Types0> {
     #[inline(always)]
-    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.__tail as *mut i8 }
+    pub unsafe fn __dummy(&self) -> Ptr<i8> { Ptr::new(&raw const self.__tail as *mut i8) }
 
     #[inline(always)]
-    pub unsafe fn __head(&self) -> *mut __alt<INDEX, _Types0> { &raw const self.__tail as *mut __alt<INDEX, _Types0> }
+    pub unsafe fn __head(&self) -> Ptr<__alt<INDEX, _Types0>> {
+        Ptr::new(&raw const self.__tail as *mut __alt<INDEX, _Types0>)
+    }
 }
 
 pub type UnionI8 = UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<1, ElementOfImplCorpusType, 2>, 0, i8>;
@@ -3764,10 +3664,10 @@ pub struct __union_0<T, _Types1, _Types0> {
 
 impl<T: Copy, _Types1: Copy, _Types0: Copy> __union_0<T, _Types1, _Types0> {
     #[inline(always)]
-    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.__tail as *mut i8 }
+    pub unsafe fn __dummy(&self) -> Ptr<i8> { Ptr::new(&raw const self.__tail as *mut i8) }
 
     #[inline(always)]
-    pub unsafe fn __head(&self) -> *mut __alt<0, _Types0> { &raw const self.__tail as *mut __alt<0, _Types0> }
+    pub unsafe fn __head(&self) -> Ptr<__alt<0, _Types0>> { Ptr::new(&raw const self.__tail as *mut __alt<0, _Types0>) }
 }
 
 #[repr(C)]
@@ -3781,11 +3681,11 @@ impl<const INDEX: usize, _Types0: Copy, _Types1: Copy, const N: usize, const M: 
     UnionTriviallyAvailable<INDEX, _Types0, _Types1, N, M>
 {
     #[inline(always)]
-    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.__head as *mut i8 }
+    pub unsafe fn __dummy(&self) -> Ptr<i8> { Ptr::new(&raw const self.__head as *mut i8) }
 
     #[inline(always)]
-    pub unsafe fn __tail(&self) -> *mut UnionTriviallyAvailable_3<N, _Types1, M> {
-        &raw const self.__head as *mut UnionTriviallyAvailable_3<N, _Types1, M>
+    pub unsafe fn __tail(&self) -> Ptr<UnionTriviallyAvailable_3<N, _Types1, M>> {
+        Ptr::new(&raw const self.__head as *mut UnionTriviallyAvailable_3<N, _Types1, M>)
     }
 }
 
@@ -3806,11 +3706,13 @@ pub struct UnionMonostateTriviallyAvailable {
 
 impl UnionMonostateTriviallyAvailable {
     #[inline(always)]
-    pub unsafe fn __head(&self) -> *mut __alt<0, monostate> { &raw const self.__dummy as *mut __alt<0, monostate> }
+    pub unsafe fn __head(&self) -> Ptr<__alt<0, monostate>> {
+        Ptr::new(&raw const self.__dummy as *mut __alt<0, monostate>)
+    }
 
     #[inline(always)]
-    pub unsafe fn __tail(&self) -> *mut UnionCompareOperationHint {
-        &raw const self.__dummy as *mut UnionCompareOperationHint
+    pub unsafe fn __tail(&self) -> Ptr<UnionCompareOperationHint> {
+        Ptr::new(&raw const self.__dummy as *mut UnionCompareOperationHint)
     }
 }
 
@@ -3818,12 +3720,12 @@ impl UnionMonostateTriviallyAvailable {
 pub type UnionElementOfImplCorpusTypeTuple0 = UnionTriviallyAvailable_2<
     UnionTriviallyAvailable_3<1, tuple::TupleElementOfImplCorpusTypeVariant, 2>,
     0,
-    tuple_1_4,
+    tuple_1_3,
 >;
 
 #[cfg(feature = "unittests")]
 pub type UnionElementOfImplCorpusTypeVariant =
-    UnionTriviallyAvailable<0, TupleElementOfImplCorpusTypeVariant, TupleTuple<tuple_1_4>, 1, 2>;
+    UnionTriviallyAvailable<0, TupleElementOfImplCorpusTypeVariant, TupleTuple<tuple_1_3>, 1, 2>;
 
 pub type UnionBool = UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<1, Err<TemporalError>, 2>, 0, Ok<bool>>;
 
@@ -3836,14 +3738,14 @@ pub struct UnionOk<_Types0> {
 
 impl<_Types0: Copy> UnionOk<_Types0> {
     #[inline(always)]
-    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.bytes as *mut i8 }
+    pub unsafe fn __dummy(&self) -> Ptr<i8> { Ptr::new(&raw const self.bytes as *mut i8) }
 
     #[inline(always)]
-    pub unsafe fn __head(&self) -> *mut __alt<0, _Types0> { &raw const self.bytes as *mut __alt<0, _Types0> }
+    pub unsafe fn __head(&self) -> Ptr<__alt<0, _Types0>> { Ptr::new(&raw const self.bytes as *mut __alt<0, _Types0>) }
 
     #[inline(always)]
-    pub unsafe fn __tail(&self) -> *mut UnionTriviallyAvailable_3<1, Err<TemporalError>, 2> {
-        &raw const self.bytes as *mut UnionTriviallyAvailable_3<1, Err<TemporalError>, 2>
+    pub unsafe fn __tail(&self) -> Ptr<UnionTriviallyAvailable_3<1, Err<TemporalError>, 2>> {
+        Ptr::new(&raw const self.bytes as *mut UnionTriviallyAvailable_3<1, Err<TemporalError>, 2>)
     }
 }
 
@@ -3854,39 +3756,39 @@ pub type UnionTimeZone =
 
 pub type UnionWasmModuleObject = UnionTriviallyAvailable<0, Local<WasmModuleObject>, Local<Value>, 1, 2>;
 
-pub type UnionPageIterator = UnionTriviallyAvailable<0, PageIterator, LargePageIterator, 1, 2>;
+pub type UnionPageIterator = UnionTriviallyAvailable<0, ConstPageIterator, ConstLargePageIterator, 1, 2>;
 
-pub type UnionZone = UnionTriviallyAvailable<0, *mut Zone, *mut AccountingAllocator, 1, 2>;
+pub type UnionZone = UnionTriviallyAvailable<0, Ptr<Zone>, Ptr<AccountingAllocator>, 1, 2>;
 
 pub type UnionOptionMatchWildcardChangeOpAssumption = __union_0<
-    UnionTriviallyAvailable_3<2, *mut ChangeOpAssumption, 3>,
+    UnionTriviallyAvailable_3<2, Ptr<ChangeOpAssumption>, 3>,
     ChangeOpAssumption,
     OptionMatchWildcard<ChangeOpAssumption>,
 >;
 
 pub type UnionOptionMatchWildcardChangeOpKind =
-    __union_0<UnionTriviallyAvailable_3<2, *mut ChangeOpKind, 3>, ChangeOpKind, OptionMatchWildcard<ChangeOpKind>>;
+    __union_0<UnionTriviallyAvailable_3<2, Ptr<ChangeOpKind>, 3>, ChangeOpKind, OptionMatchWildcard<ChangeOpKind>>;
 
 pub type UnionOptionMatchWildcardRegisterRepresentation = __union_0<
-    UnionTriviallyAvailable_3<2, *mut RegisterRepresentation, 3>,
+    UnionTriviallyAvailable_3<2, Ptr<RegisterRepresentation>, 3>,
     RegisterRepresentation,
     OptionMatchWildcard<RegisterRepresentation>,
 >;
 
 pub type UnionOptionMatchWildcardWordBinopOpKind = __union_0<
-    UnionTriviallyAvailable_3<2, *mut WordBinopOpKind, 3>,
+    UnionTriviallyAvailable_3<2, Ptr<WordBinopOpKind>, 3>,
     WordBinopOpKind,
     OptionMatchWildcard<WordBinopOpKind>,
 >;
 
 pub type UnionOptionMatchWildcardWordRepresentation = __union_0<
-    UnionTriviallyAvailable_3<2, *mut WordRepresentation, 3>,
+    UnionTriviallyAvailable_3<2, Ptr<WordRepresentation>, 3>,
     WordRepresentation,
     OptionMatchWildcard<WordRepresentation>,
 >;
 
 pub type UnionValueMatchWildcard =
-    __union_0<UnionTriviallyAvailable_3<2, *mut OpIndex, 3>, OpIndex, ValueMatchWildcardWord>;
+    __union_0<UnionTriviallyAvailable_3<2, Ptr<OpIndex>, 3>, OpIndex, ValueMatchWildcardWord>;
 
 pub type UnionFlag = UnionTriviallyAvailable<0, Flag, Flag, 1, 2>;
 
@@ -3908,11 +3810,11 @@ pub struct UnionTriviallyAvailable_3<const INDEX: usize, _Types0, const N: usize
 
 impl<const INDEX: usize, _Types0: Copy, const N: usize> UnionTriviallyAvailable_3<INDEX, _Types0, N> {
     #[inline(always)]
-    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.__head as *mut i8 }
+    pub unsafe fn __dummy(&self) -> Ptr<i8> { Ptr::new(&raw const self.__head as *mut i8) }
 
     #[inline(always)]
-    pub unsafe fn __tail(&self) -> *mut __union_0_2<{ trait_::TRIVIALLY_AVAILABLE }, N> {
-        &raw const self.__head as *mut __union_0_2<{ trait_::TRIVIALLY_AVAILABLE }, N>
+    pub unsafe fn __tail(&self) -> Ptr<__union_0_2<{ trait_::TRIVIALLY_AVAILABLE }, N>> {
+        Ptr::new(&raw const self.__head as *mut __union_0_2<{ trait_::TRIVIALLY_AVAILABLE }, N>)
     }
 }
 
@@ -3930,34 +3832,34 @@ pub struct UnionCompareOperationHint {
 
 impl UnionCompareOperationHint {
     #[inline(always)]
-    pub unsafe fn __head(&self) -> *mut __alt<1, CompareOperationHint> {
-        &raw const self.__dummy as *mut __alt<1, CompareOperationHint>
+    pub unsafe fn __head(&self) -> Ptr<__alt<1, CompareOperationHint>> {
+        Ptr::new(&raw const self.__dummy as *mut __alt<1, CompareOperationHint>)
     }
 
     #[inline(always)]
-    pub unsafe fn __tail(&self) -> *mut UnionBinaryOperationHint {
-        &raw const self.__dummy as *mut UnionBinaryOperationHint
+    pub unsafe fn __tail(&self) -> Ptr<UnionBinaryOperationHint> {
+        Ptr::new(&raw const self.__dummy as *mut UnionBinaryOperationHint)
     }
 }
 
 pub type UnionTimedHistogramUpdate = UnionTriviallyAvailable<1, TimedHistogramUpdate, StatsCounterUpdate, 2, 3>;
 
 pub type UnionChangeOpAssumption =
-    UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<2, *mut ChangeOpAssumption, 3>, 1, ChangeOpAssumption>;
+    UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<2, Ptr<ChangeOpAssumption>, 3>, 1, ChangeOpAssumption>;
 
 pub type UnionChangeOpKind =
-    UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<2, *mut ChangeOpKind, 3>, 1, ChangeOpKind>;
+    UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<2, Ptr<ChangeOpKind>, 3>, 1, ChangeOpKind>;
 
-pub type UnionOpIndex = UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<2, *mut OpIndex, 3>, 1, OpIndex>;
+pub type UnionOpIndex = UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<2, Ptr<OpIndex>, 3>, 1, OpIndex>;
 
 pub type UnionRegisterRepresentation =
-    UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<2, *mut RegisterRepresentation, 3>, 1, RegisterRepresentation>;
+    UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<2, Ptr<RegisterRepresentation>, 3>, 1, RegisterRepresentation>;
 
 pub type UnionWordBinopOpKind =
-    UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<2, *mut WordBinopOpKind, 3>, 1, WordBinopOpKind>;
+    UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<2, Ptr<WordBinopOpKind>, 3>, 1, WordBinopOpKind>;
 
 pub type UnionWordRepresentation =
-    UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<2, *mut WordRepresentation, 3>, 1, WordRepresentation>;
+    UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<2, Ptr<WordRepresentation>, 3>, 1, WordRepresentation>;
 
 pub type UnionElementOfImplCorpusTypeTuple2 =
     UnionTriviallyAvailable_3<2, tuple_13<ElementOfImplCorpusType, u8, bool>, 3>;
@@ -3970,21 +3872,21 @@ pub struct UnionBinaryOperationHint {
 
 impl UnionBinaryOperationHint {
     #[inline(always)]
-    pub unsafe fn __head(&self) -> *mut __alt<2, BinaryOperationHint> {
-        &raw const self.__dummy as *mut __alt<2, BinaryOperationHint>
+    pub unsafe fn __head(&self) -> Ptr<__alt<2, BinaryOperationHint>> {
+        Ptr::new(&raw const self.__dummy as *mut __alt<2, BinaryOperationHint>)
     }
 
     #[inline(always)]
-    pub unsafe fn __tail(&self) -> *mut __union_0_2<{ trait_::TRIVIALLY_AVAILABLE }, 3> {
-        &raw const self.__dummy as *mut __union_0_2<{ trait_::TRIVIALLY_AVAILABLE }, 3>
+    pub unsafe fn __tail(&self) -> Ptr<__union_0_2<{ trait_::TRIVIALLY_AVAILABLE }, 3>> {
+        Ptr::new(&raw const self.__dummy as *mut __union_0_2<{ trait_::TRIVIALLY_AVAILABLE }, 3>)
     }
 }
 
-pub type UnionOpIndexPtrF32 = UnionTriviallyAvailable<2, *mut OpIndex, f32, 3, 4>;
+pub type UnionOpIndexPtrF32 = UnionTriviallyAvailable<2, Ptr<OpIndex>, f32, 3, 4>;
 
-pub type UnionOpIndexPtrU32 = UnionTriviallyAvailable<2, *mut OpIndex, u32, 3, 4>;
+pub type UnionOpIndexPtrU32 = UnionTriviallyAvailable<2, Ptr<OpIndex>, u32, 3, 4>;
 
-pub type UnionOpIndexPtrUsize = UnionTriviallyAvailable<2, *mut OpIndex, usize, 3, 4>;
+pub type UnionOpIndexPtrUsize = UnionTriviallyAvailable<2, Ptr<OpIndex>, usize, 3, 4>;
 
 impl<U: Copy, V: Copy, T: Copy, const INDEX: usize, _Types0: Copy> NewWithInPlaceIndexTAndArgs<1, U, V>
     for UnionTriviallyAvailable_2<T, INDEX, _Types0>
@@ -4012,12 +3914,12 @@ impl<_Types1: Copy, T: Copy, _Types2: Copy, _Types0: Copy> NewWithInPlaceIndexTA
 {
     #[inline(always)]
     unsafe fn new(p1: in_place_index_t<1>, __args: _Types1) -> Self {
-        __union_0::<UnionTriviallyAvailable_3<2, _Types2, 3>, _Types1, _Types0>::new_copy(p1, __args)
+        __union_0::<UnionTriviallyAvailable_3<2, _Types2, 3>, _Types1, _Types0>::new_copy_2(p1, __args)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(__union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType> as NewWithInPlaceIndexTAndArgs<2, *mut tuple_13<ElementOfImplCorpusType, u8, bool>, tuple_13<ElementOfImplCorpusType, u8, bool>>: new(p1: in_place_index_t<2>, __args: *mut tuple_13<ElementOfImplCorpusType, u8, bool>) -> Self = Self::new_copy_element_of_impl_corpus_type);
+rt::forward!(__union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType> as NewWithInPlaceIndexTAndArgs<2, Ptr<tuple_13<ElementOfImplCorpusType, u8, bool>>, tuple_13<ElementOfImplCorpusType, u8, bool>>: new(p1: in_place_index_t<2>, __args: Ptr<tuple_13<ElementOfImplCorpusType, u8, bool>>) -> Self = Self::new_copy_element_of_impl_corpus_type);
 
 impl<_Types0: Copy, _Types2: Copy, _Types1: Copy> NewWithIsolate<in_place_index_t<0>, _Types0, _Types0>
     for __union_0<UnionTriviallyAvailable_3<2, _Types2, 3>, _Types1, _Types0>
@@ -4046,13 +3948,13 @@ impl<_Types0: Copy, T: Copy, _Types1: Copy> NewWithIsolate<in_place_index_t<0>, 
     }
 }
 
-rt::forward!(UnionMonostateTriviallyAvailable as NewWithInPlaceIndexTAndArgs<1, CompareOperationHint, *const CompareOperationHint>: new(p1: in_place_index_t<1>, __args: CompareOperationHint) -> Self = Self::new_1);
-rt::forward!(UnionMonostateTriviallyAvailable as NewWithInPlaceIndexTAndArgs<2, BinaryOperationHint, *const BinaryOperationHint>: new(p1: in_place_index_t<2>, __args: BinaryOperationHint) -> Self = Self::new_2);
+rt::forward!(UnionMonostateTriviallyAvailable as NewWithInPlaceIndexTAndArgs<1, CompareOperationHint, Ptr<CompareOperationHint>>: new(p1: in_place_index_t<1>, __args: CompareOperationHint) -> Self = Self::new_1);
+rt::forward!(UnionMonostateTriviallyAvailable as NewWithInPlaceIndexTAndArgs<2, BinaryOperationHint, Ptr<BinaryOperationHint>>: new(p1: in_place_index_t<2>, __args: BinaryOperationHint) -> Self = Self::new_2);
 rt::forward!(UnionMonostateTriviallyAvailable as NewWithIsolate<in_place_index_t<0>, monostate, monostate>: new(p1: in_place_index_t<0>, __args: monostate) -> Self = Self::new_monostate);
 
-impl<T: Copy> NewWithInPlaceIndexTAndArgs<1, *mut Err<TemporalError>, Err<TemporalError>> for UnionOk<Ok<T>> {
+impl<T: Copy> NewWithInPlaceIndexTAndArgs<1, Ptr<Err<TemporalError>>, Err<TemporalError>> for UnionOk<Ok<T>> {
     #[inline(always)]
-    unsafe fn new(p1: in_place_index_t<1>, __args: *mut Err<TemporalError>) -> Self {
+    unsafe fn new(p1: in_place_index_t<1>, __args: Ptr<Err<TemporalError>>) -> Self {
         UnionOk::<Ok<T>>::new(p1, __args)
     }
 }
@@ -4062,20 +3964,30 @@ impl<T: Copy> NewWithIsolate<in_place_index_t<0>, Ok<T>, Ok<T>> for UnionOk<Ok<T
     unsafe fn new(p1: in_place_index_t<0>, __args: Ok<T>) -> Self { UnionOk::<Ok<T>>::new_ok(p1, __args) }
 }
 
-rt::forward!(UnionTriviallyAvailable_2<UnionTimedHistogramUpdate, 0, HistogramUpdate> as NewWithInPlaceIndexTAndArgs<2, *mut StatsCounterUpdate, StatsCounterUpdate>: new(p1: in_place_index_t<2>, __args: *mut StatsCounterUpdate) -> Self = Self::new_stats_counter_update);
+rt::forward!(UnionTriviallyAvailable_2<UnionTimedHistogramUpdate, 0, HistogramUpdate> as NewWithInPlaceIndexTAndArgs<2, Ptr<StatsCounterUpdate>, StatsCounterUpdate>: new(p1: in_place_index_t<2>, __args: Ptr<StatsCounterUpdate>) -> Self = Self::new_stats_counter_update);
 
-impl<U: Copy, T: Copy, _Types1: Copy, _Types0: Copy> NewWithInPlaceIndexTAndArgs<2, *mut U, *mut *mut U>
-    for __union_0<T, _Types1, _Types0>
-where
-    T: NewInPlaceIndexTPrintSymbol<*mut U, *mut *mut U>,
+impl<T: Copy> NewWithInPlaceIndexTAndArgs<2, Ptr<T>, Ptr<Ptr<T>>>
+    for __union_0<UnionTriviallyAvailable_3<2, Ptr<T>, 3>, T, OptionMatchWildcard<T>>
 {
     #[inline(always)]
-    unsafe fn new(p1: in_place_index_t<2>, __args: *mut U) -> Self {
-        __union_0::<T, _Types1, _Types0>::new_copy_ptr_ref::<U>(p1, __args)
+    unsafe fn new(p1: in_place_index_t<2>, __args: Ptr<T>) -> Self {
+        __union_0::<UnionTriviallyAvailable_3<2, Ptr<T>, 3>, T, OptionMatchWildcard<T>>::new_copy::<T>(p1, __args)
     }
 }
 
-rt::forward!(__union_0<UnionOpIndexPtrU32, OpIndex, ValueMatchWildcard<Word32>> as NewWithInPlaceIndexTAndArgs<3, u32, *mut u32>: new(p1: in_place_index_t<3>, __args: u32) -> Self = Self::new_copy);
+impl<T: Copy, U: Copy> NewWithInPlaceIndexTAndArgs<2, Ptr<V<T>>, Ptr<Ptr<V<T>>>>
+    for __union_0<UnionTriviallyAvailable<2, Ptr<OpIndex>, U, 3, 4>, OpIndex, ValueMatchWildcard<T>>
+{
+    #[inline(always)]
+    unsafe fn new(p1: in_place_index_t<2>, __args: Ptr<V<T>>) -> Self {
+        __union_0::<UnionTriviallyAvailable<2, Ptr<OpIndex>, U, 3, 4>, OpIndex, ValueMatchWildcard<T>>::new_copy::<V<T>>(
+            p1, __args,
+        )
+    }
+}
+
+rt::forward!(UnionValueMatchWildcard as NewWithInPlaceIndexTAndArgs<2, Ptr<V<Word>>, Ptr<Ptr<V<Word>>>>: new(p1: in_place_index_t<2>, __args: Ptr<V<Word>>) -> Self = Self::new_copy_word);
+rt::forward!(__union_0<UnionOpIndexPtrU32, OpIndex, ValueMatchWildcard<Word32>> as NewWithInPlaceIndexTAndArgs<3, u32, Ptr<u32>>: new(p1: in_place_index_t<3>, __args: u32) -> Self = Self::new_copy_u32);
 
 impl<_Types0: Copy, T: Copy, const INDEX: usize, const N: usize> NewInPlaceIndexTPrintSymbol<_Types0, T>
     for UnionTriviallyAvailable_3<INDEX, _Types0, N>
@@ -4086,12 +3998,12 @@ impl<_Types0: Copy, T: Copy, const INDEX: usize, const N: usize> NewInPlaceIndex
     }
 }
 
-impl<T: Copy, _Types1: Copy> NewInPlaceIndexTPrintSymbol<*mut V<T>, *mut *mut V<T>>
-    for UnionTriviallyAvailable<2, *mut OpIndex, _Types1, 3, 4>
+impl<T: Copy, _Types1: Copy> NewInPlaceIndexTPrintSymbol<Ptr<V<T>>, Ptr<Ptr<V<T>>>>
+    for UnionTriviallyAvailable<2, Ptr<OpIndex>, _Types1, 3, 4>
 {
     #[inline(always)]
-    unsafe fn new(p1: in_place_index_t<0>, __args: *mut V<T>) -> Self {
-        UnionTriviallyAvailable::<2, *mut OpIndex, _Types1, 3, 4>::new_v::<T>(p1, __args)
+    unsafe fn new(p1: in_place_index_t<0>, __args: Ptr<V<T>>) -> Self {
+        UnionTriviallyAvailable::<2, Ptr<OpIndex>, _Types1, 3, 4>::new_v_ptr_ref::<T>(p1, __args)
     }
 }
 
@@ -4110,13 +4022,13 @@ impl<const N: usize, _Types1: Copy, const M: usize, const INDEX: usize, _Types0:
 {
     #[inline]
     pub unsafe fn new_2(p1: in_place_index_t<0>, __args: _Types0) -> Self {
-        let mut this = Self { __tail: rt::room::<UnionTriviallyAvailable_3<N, _Types1, M>>(), _of: PhantomData };
-        *this.__head() = __alt::new(IN_PLACE, __args);
+        let this = Self { __tail: rt::room::<UnionTriviallyAvailable_3<N, _Types1, M>>(), _of: PhantomData };
+        *this.__head().m() = __alt::new(IN_PLACE, __args);
         this
     }
 
     #[inline]
-    pub unsafe fn new_move(p1: in_place_index_t<1>, __args: *mut _Types1) -> Self {
+    pub unsafe fn new_move(p1: in_place_index_t<1>, __args: Ptr<_Types1>) -> Self {
         Self { __tail: UnionTriviallyAvailable_3::new(IN_PLACE_INDEX_0, __args), _of: PhantomData }
     }
 }
@@ -4125,17 +4037,17 @@ impl<_Types2: Copy, _Types1: Copy, _Types0: Copy>
     __union_0<UnionTriviallyAvailable_3<2, _Types2, 3>, _Types1, _Types0>
 {
     #[inline]
-    pub unsafe fn new_copy(p1: in_place_index_t<1>, __args: _Types1) -> Self {
+    pub unsafe fn new_copy_2(p1: in_place_index_t<1>, __args: _Types1) -> Self {
         Self { __tail: UnionTriviallyAvailable_2::new_2(IN_PLACE_INDEX_0, __args), _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn new(p1: in_place_index_t<0>, __args: _Types0) -> Self {
-        let mut this = Self {
+        let this = Self {
             __tail: rt::room::<UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<2, _Types2, 3>, 1, _Types1>>(),
             _of: PhantomData,
         };
-        *this.__head() = __alt::new(IN_PLACE, __args);
+        *this.__head().m() = __alt::new(IN_PLACE, __args);
         this
     }
 }
@@ -4145,14 +4057,14 @@ impl<const INDEX: usize, _Types0: Copy, _Types1: Copy, const N: usize, const M: 
 {
     #[inline]
     pub unsafe fn new(p1: in_place_index_t<1>, __args: _Types1) -> Self {
-        let mut this = Self { __head: rt::room::<__alt<INDEX, _Types0>>(), _of: PhantomData };
-        *this.__tail() = UnionTriviallyAvailable_3::new_3(IN_PLACE_INDEX_0, __args);
+        let this = Self { __head: rt::room::<__alt<INDEX, _Types0>>(), _of: PhantomData };
+        *this.__tail().m() = UnionTriviallyAvailable_3::new_3(IN_PLACE_INDEX_0, __args);
         this
     }
 
     #[inline]
-    pub unsafe fn new_2(p1: in_place_index_t<0>, __args: *mut _Types0) -> Self {
-        Self { __head: __alt::new_move(IN_PLACE, __args), _of: PhantomData }
+    pub unsafe fn new_2(p1: in_place_index_t<0>, __args: Ptr<_Types0>) -> Self {
+        Self { __head: __alt::new_3(IN_PLACE, __args), _of: PhantomData }
     }
 }
 
@@ -4166,71 +4078,71 @@ impl<_Types0: Copy, _Types1: Copy> UnionTriviallyAvailable<0, _Types0, _Types1, 
 impl UnionMonostateTriviallyAvailable {
     #[inline]
     pub unsafe fn new_1(p1: in_place_index_t<1>, __args: CompareOperationHint) -> Self {
-        let mut this = Self { __dummy: 0 };
-        *this.__tail() = UnionCompareOperationHint::new_compare_operation_hint(IN_PLACE_INDEX_0, __args);
+        let this = Self { __dummy: 0 };
+        *this.__tail().m() = UnionCompareOperationHint::new_compare_operation_hint(IN_PLACE_INDEX_0, __args);
         this
     }
 
     #[inline]
     pub unsafe fn new_2(p1: in_place_index_t<2>, __args: BinaryOperationHint) -> Self {
-        let mut this = Self { __dummy: 0 };
-        *this.__tail() = UnionCompareOperationHint::new(IN_PLACE_INDEX_1, __args);
+        let this = Self { __dummy: 0 };
+        *this.__tail().m() = UnionCompareOperationHint::new(IN_PLACE_INDEX_1, __args);
         this
     }
 
     #[inline]
     pub unsafe fn new_monostate(p1: in_place_index_t<0>, __args: monostate) -> Self {
-        let mut this = Self { __dummy: 0 };
-        *this.__head() = __alt::new(IN_PLACE, __args);
+        let this = Self { __dummy: 0 };
+        *this.__head().m() = __alt::new(IN_PLACE, __args);
         this
     }
 }
 
 impl<T: Copy> UnionOk<Ok<T>> {
     #[inline]
-    pub unsafe fn new(p1: in_place_index_t<1>, __args: *mut Err<TemporalError>) -> Self {
-        let mut this = Self { bytes: [0; 4], _of: PhantomData };
-        *this.__tail() = UnionTriviallyAvailable_3::new(IN_PLACE_INDEX_0, __args);
+    pub unsafe fn new(p1: in_place_index_t<1>, __args: Ptr<Err<TemporalError>>) -> Self {
+        let this = Self { bytes: [0; 4], _of: PhantomData };
+        *this.__tail().m() = UnionTriviallyAvailable_3::new(IN_PLACE_INDEX_0, __args);
         this
     }
 
     #[inline]
     pub unsafe fn new_ok(p1: in_place_index_t<0>, __args: Ok<T>) -> Self {
-        let mut this = Self { bytes: [0; 4], _of: PhantomData };
-        *this.__head() = __alt::new(IN_PLACE, __args);
+        let this = Self { bytes: [0; 4], _of: PhantomData };
+        *this.__head().m() = __alt::new(IN_PLACE, __args);
         this
     }
 }
 
 impl<T: Copy, _Types0: Copy> UnionTriviallyAvailable_2<T, 0, _Types0> {
     #[inline]
-    pub unsafe fn new_move_2(p1: in_place_index_t<0>, __args: *mut _Types0) -> Self {
-        let mut this = Self { __tail: rt::room::<T>(), _of: PhantomData };
-        *this.__head() = __alt::new_move(IN_PLACE, __args);
+    pub unsafe fn new_move_2(p1: in_place_index_t<0>, __args: Ptr<_Types0>) -> Self {
+        let this = Self { __tail: rt::room::<T>(), _of: PhantomData };
+        *this.__head().m() = __alt::new_3(IN_PLACE, __args);
         this
     }
 }
 
 impl UnionTriviallyAvailable_2<UnionTimedHistogramUpdate, 0, HistogramUpdate> {
     #[inline]
-    pub unsafe fn new_timed_histogram_update(p1: in_place_index_t<1>, __args: *mut TimedHistogramUpdate) -> Self {
+    pub unsafe fn new_timed_histogram_update(p1: in_place_index_t<1>, __args: Ptr<TimedHistogramUpdate>) -> Self {
         Self { __tail: UnionTimedHistogramUpdate::new_2(IN_PLACE_INDEX_0, __args), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn new_stats_counter_update(p1: in_place_index_t<2>, __args: *mut StatsCounterUpdate) -> Self {
+    pub unsafe fn new_stats_counter_update(p1: in_place_index_t<2>, __args: Ptr<StatsCounterUpdate>) -> Self {
         Self { __tail: UnionTimedHistogramUpdate::new_stats_counter_update(IN_PLACE_INDEX_1, __args), _of: PhantomData }
     }
 }
 
 impl<T: Copy, _Types1: Copy, _Types0: Copy> __union_0<T, _Types1, _Types0> {
     #[inline]
-    pub unsafe fn new_copy_ptr_ref<U: Copy>(p1: in_place_index_t<2>, __args: *mut U) -> Self
+    pub unsafe fn new_copy<U: Copy>(p1: in_place_index_t<2>, __args: Ptr<U>) -> Self
     where
-        T: NewInPlaceIndexTPrintSymbol<*mut U, *mut *mut U>,
+        T: NewInPlaceIndexTPrintSymbol<Ptr<U>, Ptr<Ptr<U>>>,
     {
         Self {
-            __tail: UnionTriviallyAvailable_2::<T, 1, _Types1>::new::<*mut U, *mut *mut U>(IN_PLACE_INDEX_1, __args),
+            __tail: UnionTriviallyAvailable_2::<T, 1, _Types1>::new::<Ptr<U>, Ptr<Ptr<U>>>(IN_PLACE_INDEX_1, __args),
             _of: PhantomData,
         }
     }
@@ -4238,14 +4150,14 @@ impl<T: Copy, _Types1: Copy, _Types0: Copy> __union_0<T, _Types1, _Types0> {
 
 impl UnionValueMatchWildcard {
     #[inline]
-    pub unsafe fn new_copy_word(p1: in_place_index_t<2>, __args: *mut V<Word>) -> Self {
+    pub unsafe fn new_copy_word(p1: in_place_index_t<2>, __args: Ptr<V<Word>>) -> Self {
         Self { __tail: UnionOpIndex::new_word(IN_PLACE_INDEX_1, __args), _of: PhantomData }
     }
 }
 
 impl __union_0<UnionOpIndexPtrU32, OpIndex, ValueMatchWildcard<Word32>> {
     #[inline]
-    pub unsafe fn new_copy(p1: in_place_index_t<3>, __args: u32) -> Self {
+    pub unsafe fn new_copy_u32(p1: in_place_index_t<3>, __args: u32) -> Self {
         Self {
             __tail: UnionTriviallyAvailable_2::<UnionOpIndexPtrU32, 1, OpIndex>::new_u32(IN_PLACE_INDEX_2, __args),
             _of: PhantomData,
@@ -4260,32 +4172,32 @@ impl<const INDEX: usize, _Types0: Copy, const N: usize> UnionTriviallyAvailable_
     }
 
     #[inline]
-    pub unsafe fn new(p1: in_place_index_t<0>, __args: *mut _Types0) -> Self {
-        Self { __head: __alt::new_move(IN_PLACE, __args) }
+    pub unsafe fn new(p1: in_place_index_t<0>, __args: Ptr<_Types0>) -> Self {
+        Self { __head: __alt::new_3(IN_PLACE, __args) }
     }
 }
 
 impl UnionCompareOperationHint {
     #[inline]
     pub unsafe fn new(p1: in_place_index_t<1>, __args: BinaryOperationHint) -> Self {
-        let mut this = Self { __dummy: 0 };
-        *this.__tail() = UnionBinaryOperationHint::new(IN_PLACE_INDEX_0, __args);
+        let this = Self { __dummy: 0 };
+        *this.__tail().m() = UnionBinaryOperationHint::new(IN_PLACE_INDEX_0, __args);
         this
     }
 
     #[inline]
     pub unsafe fn new_compare_operation_hint(p1: in_place_index_t<0>, __args: CompareOperationHint) -> Self {
-        let mut this = Self { __dummy: 0 };
-        *this.__head() = __alt::new(IN_PLACE, __args);
+        let this = Self { __dummy: 0 };
+        *this.__head().m() = __alt::new(IN_PLACE, __args);
         this
     }
 }
 
 impl UnionTimedHistogramUpdate {
     #[inline]
-    pub unsafe fn new_stats_counter_update(p1: in_place_index_t<1>, __args: *mut StatsCounterUpdate) -> Self {
-        let mut this = Self { __head: rt::room!(__alt<1, TimedHistogramUpdate>), _of: PhantomData };
-        *this.__tail() = UnionTriviallyAvailable_3::new(IN_PLACE_INDEX_0, __args);
+    pub unsafe fn new_stats_counter_update(p1: in_place_index_t<1>, __args: Ptr<StatsCounterUpdate>) -> Self {
+        let this = Self { __head: rt::room!(__alt<1, TimedHistogramUpdate>), _of: PhantomData };
+        *this.__tail().m() = UnionTriviallyAvailable_3::new(IN_PLACE_INDEX_0, __args);
         this
     }
 }
@@ -4299,9 +4211,9 @@ impl UnionTriviallyAvailable_2<UnionOpIndexPtrU32, 1, OpIndex> {
 
 impl UnionOpIndex {
     #[inline]
-    pub unsafe fn new_word(p1: in_place_index_t<1>, __args: *mut V<Word>) -> Self {
+    pub unsafe fn new_word(p1: in_place_index_t<1>, __args: Ptr<V<Word>>) -> Self {
         Self {
-            __tail: UnionTriviallyAvailable_3::<2, *mut OpIndex, 3>::new_2(IN_PLACE_INDEX_0, __args),
+            __tail: UnionTriviallyAvailable_3::<2, Ptr<OpIndex>, 3>::new_2(IN_PLACE_INDEX_0, __args),
             _of: PhantomData,
         }
     }
@@ -4310,28 +4222,43 @@ impl UnionOpIndex {
 impl UnionBinaryOperationHint {
     #[inline]
     pub unsafe fn new(p1: in_place_index_t<0>, __args: BinaryOperationHint) -> Self {
-        let mut this = Self { __dummy: 0 };
-        *this.__head() = __alt::new(IN_PLACE, __args);
+        let this = Self { __dummy: 0 };
+        *this.__head().m() = __alt::new(IN_PLACE, __args);
         this
     }
 }
 
-impl<_Types1: Copy> UnionTriviallyAvailable<2, *mut OpIndex, _Types1, 3, 4> {
+impl<_Types1: Copy> UnionTriviallyAvailable<2, Ptr<OpIndex>, _Types1, 3, 4> {
     #[inline]
-    pub unsafe fn new_v<T: Copy>(p1: in_place_index_t<0>, __args: *mut V<T>) -> Self {
-        Self { __head: __alt::new_v(IN_PLACE, __args), _of: PhantomData }
+    pub unsafe fn new_v_ptr_ref<T: Copy>(p1: in_place_index_t<0>, __args: Ptr<V<T>>) -> Self {
+        Self { __head: __alt::new_v_ptr_ref(IN_PLACE, __args), _of: PhantomData }
     }
 }
 
-impl UnionTriviallyAvailable_3<2, *mut OpIndex, 3> {
+impl UnionTriviallyAvailable_3<2, Ptr<OpIndex>, 3> {
     #[inline]
-    pub unsafe fn new_2(p1: in_place_index_t<0>, __args: *mut V<Word>) -> Self {
-        Self { __head: __alt::new_v(IN_PLACE, __args) }
+    pub unsafe fn new_2(p1: in_place_index_t<0>, __args: Ptr<V<Word>>) -> Self {
+        Self { __head: __alt::new_v_ptr_ref(IN_PLACE, __args) }
     }
 }
 
 pub trait NewInPlaceT: Sized {
     unsafe fn new(p1: in_place_t) -> Self;
+}
+
+#[cfg(feature = "unittests")]
+pub trait ConstructElementOfImplCorpusType<_Args0>: Sized {
+    unsafe fn construct(
+        &self,
+        p1: in_place_t,
+        __args: Ptr<
+            TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>,
+        >,
+    );
+}
+
+pub trait Construct<_Tp, _Args0>: Sized {
+    unsafe fn construct(&self, p1: in_place_t, __args: Ptr<_Tp>);
 }
 
 #[repr(C)]
@@ -4343,10 +4270,12 @@ pub struct UnionAvailable<T, const INDEX: usize, _Types0 = ElementOfImplCorpusTy
 
 impl<T: Copy, const INDEX: usize, _Types0: Copy> UnionAvailable<T, INDEX, _Types0> {
     #[inline(always)]
-    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.__tail as *mut i8 }
+    pub unsafe fn __dummy(&self) -> Ptr<i8> { Ptr::new(&raw const self.__tail as *mut i8) }
 
     #[inline(always)]
-    pub unsafe fn __head(&self) -> *mut __alt<INDEX, _Types0> { &raw const self.__tail as *mut __alt<INDEX, _Types0> }
+    pub unsafe fn __head(&self) -> Ptr<__alt<INDEX, _Types0>> {
+        Ptr::new(&raw const self.__tail as *mut __alt<INDEX, _Types0>)
+    }
 }
 
 pub type UnionI32Available = UnionAvailable<UnionAvailable_3<1, string, 2>, 0, i32>;
@@ -4361,13 +4290,15 @@ pub struct UnionAvailable_2<const N: usize, const INDEX: usize, _Types0, T = Uni
 
 impl<const N: usize, const INDEX: usize, _Types0: Copy, T: Copy> UnionAvailable_2<N, INDEX, _Types0, T> {
     #[inline(always)]
-    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.bytes as *mut i8 }
+    pub unsafe fn __dummy(&self) -> Ptr<i8> { Ptr::new(&raw const self.bytes as *mut i8) }
 
     #[inline(always)]
-    pub unsafe fn __head(&self) -> *mut __alt<INDEX, _Types0> { &raw const self.bytes as *mut __alt<INDEX, _Types0> }
+    pub unsafe fn __head(&self) -> Ptr<__alt<INDEX, _Types0>> {
+        Ptr::new(&raw const self.bytes as *mut __alt<INDEX, _Types0>)
+    }
 
     #[inline(always)]
-    pub unsafe fn __tail(&self) -> *mut T { &raw const self.bytes as *mut T }
+    pub unsafe fn __tail(&self) -> Ptr<T> { Ptr::new(&raw const self.bytes as *mut T) }
 }
 
 #[cfg(feature = "unittests")]
@@ -4389,11 +4320,11 @@ impl<const INDEX: usize, _Types0: Copy, _Types1: Copy, const N: usize, const M: 
     __union<INDEX, _Types0, _Types1, N, M>
 {
     #[inline(always)]
-    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.__head as *mut i8 }
+    pub unsafe fn __dummy(&self) -> Ptr<i8> { Ptr::new(&raw const self.__head as *mut i8) }
 
     #[inline(always)]
-    pub unsafe fn __tail(&self) -> *mut UnionAvailable_3<N, _Types1, M> {
-        &raw const self.__head as *mut UnionAvailable_3<N, _Types1, M>
+    pub unsafe fn __tail(&self) -> Ptr<UnionAvailable_3<N, _Types1, M>> {
+        Ptr::new(&raw const self.__head as *mut UnionAvailable_3<N, _Types1, M>)
     }
 }
 
@@ -4429,10 +4360,10 @@ pub struct UnionProvider {
 
 impl UnionProvider {
     #[inline(always)]
-    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.__head as *mut i8 }
+    pub unsafe fn __dummy(&self) -> Ptr<i8> { Ptr::new(&raw const self.__head as *mut i8) }
 
     #[inline(always)]
-    pub unsafe fn __tail(&self) -> *mut UnionMonostateErr { &raw const self.__head as *mut UnionMonostateErr }
+    pub unsafe fn __tail(&self) -> Ptr<UnionMonostateErr> { Ptr::new(&raw const self.__head as *mut UnionMonostateErr) }
 }
 
 pub type UnionZonedDateTime = UnionAvailable_2<4, 0, Ok<unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>>>;
@@ -4446,12 +4377,20 @@ pub struct __union_1<_Types0, _Types1, _Types2> {
 
 impl<_Types0: Copy, _Types1: Copy, _Types2: Copy> __union_1<_Types0, _Types1, _Types2> {
     #[inline(always)]
-    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.__head as *mut i8 }
+    pub unsafe fn __dummy(&self) -> Ptr<i8> { Ptr::new(&raw const self.__head as *mut i8) }
 
     #[inline(always)]
-    pub unsafe fn __tail(&self) -> *mut __union<2, _Types1, _Types2, 3, 4> {
-        &raw const self.__head as *mut __union<2, _Types1, _Types2, 3, 4>
+    pub unsafe fn __tail(&self) -> Ptr<__union<2, _Types1, _Types2, 3, 4>> {
+        Ptr::new(&raw const self.__head as *mut __union<2, _Types1, _Types2, 3, 4>)
     }
+}
+
+#[cfg(feature = "unittests")]
+pub trait NewInPlaceIndexTCopyableAnyCopy<_Args0>: Sized {
+    unsafe fn new(
+        p1: in_place_index_t<0>,
+        __args: Ptr<CopyableAny>,
+    ) -> __union_1<CopyableAny, CopyableAny, CopyableAny>;
 }
 
 #[cfg(feature = "unittests")]
@@ -4476,15 +4415,15 @@ pub struct UnionAvailable_3<const INDEX: usize, _Types0, const N: usize> {
 
 impl<const INDEX: usize, _Types0: Copy, const N: usize> UnionAvailable_3<INDEX, _Types0, N> {
     #[inline(always)]
-    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.__head as *mut i8 }
+    pub unsafe fn __dummy(&self) -> Ptr<i8> { Ptr::new(&raw const self.__head as *mut i8) }
 
     #[inline(always)]
-    pub unsafe fn __tail(&self) -> *mut __union_0_2<{ trait_::AVAILABLE }, N> {
-        &raw const self.__head as *mut __union_0_2<{ trait_::AVAILABLE }, N>
+    pub unsafe fn __tail(&self) -> Ptr<__union_0_2<{ trait_::AVAILABLE }, N>> {
+        Ptr::new(&raw const self.__head as *mut __union_0_2<{ trait_::AVAILABLE }, N>)
     }
 }
 
-pub trait NewInPlaceIndexTString<T, _Args0>: Sized {
+pub trait NewInPlaceIndexT<T, _Args0>: Sized {
     unsafe fn new(p1: in_place_index_t<0>, __args: T) -> Self;
 }
 
@@ -4505,11 +4444,6 @@ pub type UnionTupleVariant = UnionAvailable<
 >;
 
 #[cfg(feature = "unittests")]
-pub trait NewInPlaceIndexTTuple<T, _Args0>: Sized {
-    unsafe fn new(p1: in_place_index_t<1>, __args: T) -> UnionTupleVariant;
-}
-
-#[cfg(feature = "unittests")]
 pub type UnionRegexpDFAEdge =
     __union<1, vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>, vector<ASTNode, allocator<ASTNode>>, 2, 3>;
 
@@ -4521,19 +4455,14 @@ pub struct UnionMonostateErr {
 
 impl UnionMonostateErr {
     #[inline(always)]
-    pub unsafe fn __head(&self) -> *mut __alt<1, Err<monostate>> {
-        &raw const self.__dummy as *mut __alt<1, Err<monostate>>
+    pub unsafe fn __head(&self) -> Ptr<__alt<1, Err<monostate>>> {
+        Ptr::new(&raw const self.__dummy as *mut __alt<1, Err<monostate>>)
     }
 
     #[inline(always)]
-    pub unsafe fn __tail(&self) -> *mut __union_0_2<{ trait_::AVAILABLE }, 2> {
-        &raw const self.__dummy as *mut __union_0_2<{ trait_::AVAILABLE }, 2>
+    pub unsafe fn __tail(&self) -> Ptr<__union_0_2<{ trait_::AVAILABLE }, 2>> {
+        Ptr::new(&raw const self.__dummy as *mut __union_0_2<{ trait_::AVAILABLE }, 2>)
     }
-}
-
-#[cfg(feature = "unittests")]
-pub trait NewInPlaceIndexTIrObject<T, _Args0>: Sized {
-    unsafe fn new(p1: in_place_index_t<3>, __args: T) -> UnionUsize;
 }
 
 #[cfg(feature = "unittests")]
@@ -4572,84 +4501,89 @@ pub type UnionIRObject = UnionAvailable_3<4, vector<IRObject, allocator<IRObject
 rt::forward!(UnionCopyableAny0 as New: new(p1: __valueless_t) -> Self = Self::new);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy> NewWithInPlaceIndexTAndArgs<1, T, U> for UnionCopyableAny0
+impl<_Args0: Copy> NewWithInPlaceIndexTAndArgs<1, Ptr<CopyableAny>, _Args0> for UnionCopyableAny0
 where
-    CopyableAny: NewWithZone<T, (), false, (), (), false>,
+    __union_1<CopyableAny, CopyableAny, CopyableAny>: NewInPlaceIndexTCopyableAnyCopy<_Args0>,
 {
     #[inline(always)]
-    unsafe fn new(p1: in_place_index_t<1>, __args: T) -> Self {
-        UnionCopyableAny0::new_in_place_index_t::<T>(p1, __args)
+    unsafe fn new(p1: in_place_index_t<1>, __args: Ptr<CopyableAny>) -> Self {
+        UnionCopyableAny0::new_in_place_index_t::<_Args0>(p1, __args)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy> NewWithInPlaceIndexTAndArgs<2, T, U> for UnionCopyableAny0
+impl<_Args0: Copy> NewWithInPlaceIndexTAndArgs<2, Ptr<CopyableAny>, _Args0> for UnionCopyableAny0
 where
-    CopyableAny: NewWithZone<T, (), false, (), (), false>,
+    UnionCopyableAny2: NewInPlaceIndexT<Ptr<CopyableAny>, _Args0>,
 {
     #[inline(always)]
-    unsafe fn new(p1: in_place_index_t<2>, __args: T) -> Self {
-        UnionCopyableAny0::new_in_place_index_t_2::<T>(p1, __args)
+    unsafe fn new(p1: in_place_index_t<2>, __args: Ptr<CopyableAny>) -> Self {
+        UnionCopyableAny0::new_in_place_index_t_2::<_Args0>(p1, __args)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy> NewWithInPlaceIndexTAndArgs<3, T, U> for UnionCopyableAny0
+impl<_Args0: Copy> NewWithInPlaceIndexTAndArgs<3, Ptr<CopyableAny>, _Args0> for UnionCopyableAny0
 where
-    CopyableAny: NewWithZone<T, (), false, (), (), false>,
+    UnionAvailable_3<3, CopyableAny, 4>: NewInPlaceIndexT<Ptr<CopyableAny>, _Args0>,
 {
     #[inline(always)]
-    unsafe fn new(p1: in_place_index_t<3>, __args: T) -> Self {
-        UnionCopyableAny0::new_in_place_index_t_3::<T>(p1, __args)
+    unsafe fn new(p1: in_place_index_t<3>, __args: Ptr<CopyableAny>) -> Self {
+        UnionCopyableAny0::new_in_place_index_t_3::<_Args0>(p1, __args)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy> NewWithIsolate<in_place_index_t<0>, T, U> for UnionCopyableAny0
-where
-    CopyableAny: NewWithZone<T, (), false, (), (), false>,
-{
-    #[inline(always)]
-    unsafe fn new(p1: in_place_index_t<0>, __args: T) -> Self {
-        UnionCopyableAny0::new_in_place_index_t_copyable_any::<T>(p1, __args)
-    }
-}
-
+rt::forward!(UnionCopyableAny0 as NewWithIsolate<in_place_index_t<0>, Ptr<CopyableAny>, Ptr<CopyableAny>>: new(p1: in_place_index_t<0>, __args: Ptr<CopyableAny>) -> Self = Self::new_in_place_index_t_copyable_any);
 #[cfg(feature = "unittests")]
-rt::forward!(UnionCopyableAny0 as Destroy: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(UnionCopyableAny0 as NewWithIsolate<in_place_index_t<0>, Ptr<CopyableAny>, CopyableAny>: new(p1: in_place_index_t<0>, __args: Ptr<CopyableAny>) -> Self = Self::new_in_place_index_t_copyable_any_move);
 
 impl<T: Copy, _Types0: Copy> New for UnionAvailable<T, 0, _Types0> {
     #[inline(always)]
     unsafe fn new(p1: __valueless_t) -> Self { UnionAvailable::<T, 0, _Types0>::new(p1) }
 }
 
-impl<U: Copy, V: Copy, T: Copy, _Types0: Copy> ConstructWithInPlaceIndexT<1, U, V> for UnionAvailable<T, 0, _Types0>
+#[cfg(feature = "unittests")]
+impl<_Args0: Copy> memory::ConstructInPlaceIndexT<1, TupleList<list<CopyableAny, allocator<CopyableAny>>>, _Args0>
+    for UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>
 where
-    T: ConstructWithInPlaceIndexTList<U, V>,
+    AltCopyableAny: Construct<TupleList<list<CopyableAny, allocator<CopyableAny>>>, _Args0>,
 {
     #[inline(always)]
-    unsafe fn construct(this: *mut Self, p1: in_place_index_t<1>, __args: U) {
-        UnionAvailable::<T, 0, _Types0>::construct_1::<U, V>(this, p1, __args)
+    unsafe fn construct(
+        &self,
+        p1: in_place_index_t<1>,
+        __args: Ptr<TupleList<list<CopyableAny, allocator<CopyableAny>>>>,
+    ) {
+        UnionAvailable::<UnionCopyableAnyList, 0, CopyableAny>::construct::<_Args0>(self, p1, __args)
     }
-}
-
-impl<U: Copy, V: Copy, T: Copy, _Types0: Copy> ConstructWithInPlaceIndexT<2, U, V> for UnionAvailable<T, 0, _Types0>
-where
-    T: ConstructWithInPlaceIndexT<1, U, V>,
-{
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, p1: in_place_index_t<2>, __args: U) {
-        UnionAvailable::<T, 0, _Types0>::construct::<U, V>(this, p1, __args)
-    }
-}
-
-impl<T: Copy, _Types0: Copy> Destroy for UnionAvailable<T, 0, _Types0> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { UnionAvailable::<T, 0, _Types0>::destroy(this) }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy> NewWithInPlaceIndexTAndArgs<3, *const vector<T, allocator<T>>, *const vector<T, allocator<T>>>
+impl<_Args0: Copy>
+    memory::ConstructInPlaceIndexT<
+        2,
+        TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>,
+        _Args0,
+    > for UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>
+where
+    AltString: Construct<
+            TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>,
+            _Args0,
+        >,
+{
+    #[inline(always)]
+    unsafe fn construct(
+        &self,
+        p1: in_place_index_t<2>,
+        __args: Ptr<TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>>,
+    ) {
+        UnionAvailable::<UnionCopyableAnyList, 0, CopyableAny>::construct_string::<_Args0>(self, p1, __args)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<_Args0: Copy, T: Copy> memory::ConstructInPlaceIndexT<1, list<TupleI8Variant, allocator<TupleI8Variant>>, _Args0>
     for UnionAvailable<
         __union_1<
             list<TupleI8Variant, allocator<TupleI8Variant>>,
@@ -4659,10 +4593,10 @@ impl<T: Copy> NewWithInPlaceIndexTAndArgs<3, *const vector<T, allocator<T>>, *co
         0,
     >
 where
-    VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+    AltI8Variant: Construct<list<TupleI8Variant, allocator<TupleI8Variant>>, _Args0>,
 {
     #[inline(always)]
-    unsafe fn new(p1: in_place_index_t<3>, __args: *const vector<T, allocator<T>>) -> Self {
+    unsafe fn construct(&self, p1: in_place_index_t<1>, __args: Ptr<list<TupleI8Variant, allocator<TupleI8Variant>>>) {
         <UnionAvailable<
             __union_1<
                 list<TupleI8Variant, allocator<TupleI8Variant>>,
@@ -4670,12 +4604,12 @@ where
                 vector<T, allocator<T>>,
             >,
             0,
-        >>::new_in_place_index_t_vector_3(p1, __args)
+        >>::construct::<_Args0>(self, p1, __args)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy> NewWithInPlaceIndexTAndArgs<3, *mut vector<T, allocator<T>>, vector<T, allocator<T>>>
+impl<_Args0: Copy, T: Copy> memory::ConstructInPlaceIndexT<2, list<TupleI8, allocator<TupleI8>>, _Args0>
     for UnionAvailable<
         __union_1<
             list<TupleI8Variant, allocator<TupleI8Variant>>,
@@ -4684,9 +4618,11 @@ impl<T: Copy> NewWithInPlaceIndexTAndArgs<3, *mut vector<T, allocator<T>>, vecto
         >,
         0,
     >
+where
+    AltI8Tuple: Construct<list<TupleI8, allocator<TupleI8>>, _Args0>,
 {
     #[inline(always)]
-    unsafe fn new(p1: in_place_index_t<3>, __args: *mut vector<T, allocator<T>>) -> Self {
+    unsafe fn construct(&self, p1: in_place_index_t<2>, __args: Ptr<list<TupleI8, allocator<TupleI8>>>) {
         <UnionAvailable<
             __union_1<
                 list<TupleI8Variant, allocator<TupleI8Variant>>,
@@ -4694,7 +4630,33 @@ impl<T: Copy> NewWithInPlaceIndexTAndArgs<3, *mut vector<T, allocator<T>>, vecto
                 vector<T, allocator<T>>,
             >,
             0,
-        >>::new_in_place_index_t_vector_3_move(p1, __args)
+        >>::construct_i8::<_Args0>(self, p1, __args)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, _Args0: Copy> NewWithInPlaceIndexTAndArgs<3, Ptr<vector<T, allocator<T>>>, _Args0>
+    for UnionAvailable<
+        __union_1<
+            list<TupleI8Variant, allocator<TupleI8Variant>>,
+            list<TupleI8, allocator<TupleI8>>,
+            vector<T, allocator<T>>,
+        >,
+        0,
+    >
+where
+    UnionAvailable_3<3, vector<T, allocator<T>>, 4>: NewInPlaceIndexT<Ptr<vector<T, allocator<T>>>, _Args0>,
+{
+    #[inline(always)]
+    unsafe fn new(p1: in_place_index_t<3>, __args: Ptr<vector<T, allocator<T>>>) -> Self {
+        <UnionAvailable<
+            __union_1<
+                list<TupleI8Variant, allocator<TupleI8Variant>>,
+                list<TupleI8, allocator<TupleI8>>,
+                vector<T, allocator<T>>,
+            >,
+            0,
+        >>::new_in_place_index_t_3_2::<_Args0>(p1, __args)
     }
 }
 
@@ -4707,18 +4669,18 @@ impl<_Types0: Copy, T: Copy, T_2: Copy, const INDEX: usize> NewWithIsolate<in_pl
     }
 }
 
-impl<U: Copy, V: Copy, T: Copy, const INDEX: usize, _Types0: Copy> NewWithInPlaceIndexTAndArgs<1, U, V>
+impl<U: Copy, V: Copy, T: Copy, const INDEX: usize, _Types0: Copy> NewWithInPlaceIndexTAndArgs<1, Ptr<U>, V>
     for UnionAvailable<T, INDEX, _Types0>
 where
-    T: NewInPlaceIndexTString<U, V>,
+    T: NewInPlaceIndexT<Ptr<U>, V>,
 {
     #[inline(always)]
-    unsafe fn new(p1: in_place_index_t<1>, __args: U) -> Self {
-        UnionAvailable::<T, INDEX, _Types0>::new_in_place_index_t_2::<U, V>(p1, __args)
+    unsafe fn new(p1: in_place_index_t<1>, __args: Ptr<U>) -> Self {
+        UnionAvailable::<T, INDEX, _Types0>::new_in_place_index_t_3::<U, V>(p1, __args)
     }
 }
 
-impl<T: Copy, const INDEX: usize, _Types0: Copy> NewWithZone<in_place_index_t<0>, (), false, (), (), false>
+impl<T: Copy, const INDEX: usize, _Types0: Copy> NewWithZone<in_place_index_t<0>, false, (), (), (), false>
     for UnionAvailable<T, INDEX, _Types0>
 where
     __alt<INDEX, _Types0>: NewInPlaceT,
@@ -4729,22 +4691,25 @@ where
 
 impl<
     U: Copy,
-    T: Copy,
+    _Args0: Copy,
     const N: usize,
     _Types1: Copy,
-    T_2: Copy,
+    T: Copy,
     const M: usize,
     const K: usize,
     const INDEX: usize,
     _Types0: Copy,
-> NewWithInPlaceIndexTAndArgs<2, U, T>
-    for UnionAvailable<__union<N, _Types1, vector<T_2, allocator<T_2>>, M, K>, INDEX, _Types0>
+> NewWithInPlaceIndexTAndArgs<2, U, _Args0>
+    for UnionAvailable<__union<N, _Types1, vector<T, allocator<T>>, M, K>, INDEX, _Types0>
 where
-    vector<T_2, allocator<T_2>>: NewWithZone<U, (), false, (), (), false>,
+    UnionAvailable_3<M, vector<T, allocator<T>>, K>: NewInPlaceIndexT<U, _Args0>,
 {
     #[inline(always)]
     unsafe fn new(p1: in_place_index_t<2>, __args: U) -> Self {
-        UnionAvailable::<__union<N, _Types1, vector<T_2, allocator<T_2>>, M, K>, INDEX, _Types0>::new_in_place_index_t_2_2::<U>(p1, __args)
+        UnionAvailable::<__union<N, _Types1, vector<T, allocator<T>>, M, K>, INDEX, _Types0>::new_in_place_index_t_2::<
+            _Args0,
+            U,
+        >(p1, __args)
     }
 }
 
@@ -4785,13 +4750,13 @@ impl<T: Copy> NewWithInPlaceIndexTAndArgs<2, f64, T> for UnionMonostateAvailable
 rt::forward!(UnionMonostateAvailable as NewWithInPlaceIndexT<2>: new(p1: in_place_index_t<2>) -> Self = Self::from_in_place_index_t_as_2);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, _Args0: Copy> NewWithInPlaceIndexTAndArgs<3, T, _Args0> for UnionMonostateAvailable
+impl<_Args0: Copy> NewWithInPlaceIndexTAndArgs<3, Ptr<string>, _Args0> for UnionMonostateAvailable
 where
-    string: NewWithZone<T, (), false, (), (), false>,
+    UnionStringBasicString: NewInPlaceIndexT<Ptr<string>, _Args0>,
 {
     #[inline(always)]
-    unsafe fn new(p1: in_place_index_t<3>, __args: T) -> Self {
-        UnionMonostateAvailable::new_in_place_index_t_3::<_Args0, T>(p1, __args)
+    unsafe fn new(p1: in_place_index_t<3>, __args: Ptr<string>) -> Self {
+        UnionMonostateAvailable::new_in_place_index_t_3::<_Args0>(p1, __args)
     }
 }
 
@@ -4799,20 +4764,21 @@ where
 rt::forward!(UnionMonostateAvailable as NewWithInPlaceIndexT<3>: new(p1: in_place_index_t<3>) -> Self = Self::from_in_place_index_t_as_3);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, _Args0: Copy> NewWithInPlaceIndexTAndArgs<4, T, _Args0> for UnionMonostateAvailable
+impl<_Args0: Copy> NewWithInPlaceIndexTAndArgs<4, Ptr<vector<IRObject, allocator<IRObject>>>, _Args0>
+    for UnionMonostateAvailable
 where
-    UnionUsize: NewInPlaceIndexTIrObject<T, _Args0>,
+    UnionIRObject: NewInPlaceIndexT<Ptr<vector<IRObject, allocator<IRObject>>>, _Args0>,
 {
     #[inline(always)]
-    unsafe fn new(p1: in_place_index_t<4>, __args: T) -> Self {
-        UnionMonostateAvailable::new_in_place_index_t_4::<_Args0, T>(p1, __args)
+    unsafe fn new(p1: in_place_index_t<4>, __args: Ptr<vector<IRObject, allocator<IRObject>>>) -> Self {
+        UnionMonostateAvailable::new_in_place_index_t_4::<_Args0>(p1, __args)
     }
 }
 
 #[cfg(feature = "unittests")]
 rt::forward!(UnionMonostateAvailable as NewWithInPlaceIndexT<4>: new(p1: in_place_index_t<4>) -> Self = Self::from_in_place_index_t_as_4);
 #[cfg(feature = "unittests")]
-rt::forward!(UnionMonostateAvailable as NewWithZone<in_place_index_t<0>, (), false, (), (), false>: new(p1: in_place_index_t<0>) -> Self = Self::from_in_place_index_t);
+rt::forward!(UnionMonostateAvailable as NewWithZone<in_place_index_t<0>, false, (), (), (), false>: new(p1: in_place_index_t<0>) -> Self = Self::from_in_place_index_t);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy> NewWithIsolate<in_place_index_t<0>, monostate, T> for UnionMonostateAvailable {
@@ -4823,296 +4789,222 @@ impl<T: Copy> NewWithIsolate<in_place_index_t<0>, monostate, T> for UnionMonosta
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(UnionMonostateAvailable as Destroy: destroy(this: *mut Self) = Self::destroy);
-#[cfg(feature = "unittests")]
 rt::forward!(UnionElementOfImplCorpusTypeList as New: new(p1: __valueless_t) -> Self = Self::new);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy> ConstructWithInPlaceIndexT<1, T, U> for UnionElementOfImplCorpusTypeList
+impl<_Args0: Copy> NewWithInPlaceIndexTAndArgs<2, Ptr<TupleElementOfImplCorpusTypeTuple>, _Args0>
+    for UnionElementOfImplCorpusTypeList
 where
-    TupleList<list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>>:
-        Ctor<T, 0, (), (), (), (), (), (), (), (), (), ()>,
+    UnionAvailable_3<2, TupleElementOfImplCorpusTypeTuple, 3>:
+        NewInPlaceIndexT<Ptr<TupleElementOfImplCorpusTypeTuple>, _Args0>,
 {
     #[inline(always)]
-    unsafe fn construct(this: *mut Self, p1: in_place_index_t<1>, __args: T) {
-        UnionElementOfImplCorpusTypeList::construct::<T>(this, p1, __args)
+    unsafe fn new(p1: in_place_index_t<2>, __args: Ptr<TupleElementOfImplCorpusTypeTuple>) -> Self {
+        UnionElementOfImplCorpusTypeList::new_in_place_index_t::<_Args0>(p1, __args)
     }
-}
-
-#[cfg(feature = "unittests")]
-impl<T: Copy, _Args0: Copy> NewWithInPlaceIndexTAndArgs<2, T, _Args0> for UnionElementOfImplCorpusTypeList
-where
-    UnionTupleVariant: NewInPlaceIndexTTuple<T, _Args0>,
-{
-    #[inline(always)]
-    unsafe fn new(p1: in_place_index_t<2>, __args: T) -> Self {
-        UnionElementOfImplCorpusTypeList::new_in_place_index_t::<_Args0, T>(p1, __args)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy> ConstructWithInPlaceIndexTList<T, U> for UnionElementOfImplCorpusTypeList
-where
-    TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>:
-        Ctor<T, 0, (), (), (), (), (), (), (), (), (), ()>,
-{
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, p1: in_place_index_t<0>, __args: T) {
-        UnionElementOfImplCorpusTypeList::construct_element_of_impl_corpus_type::<T>(this, p1, __args)
-    }
-}
-
-impl<const N: usize, _Types0: Copy, T: Copy> Destroy for UnionAvailable_2<N, 0, _Types0, T> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { UnionAvailable_2::<N, 0, _Types0, T>::destroy(this) }
 }
 
 #[cfg(feature = "unittests")]
 rt::forward!(UnionTupleList as New: new(p1: __valueless_t) -> Self = Self::new);
 
-impl<T: Copy, U: Copy, const INDEX: usize, _Types0: Copy, _Types1: Copy, const N: usize, const M: usize>
-    ConstructWithInPlaceIndexT<1, T, U> for __union<INDEX, _Types0, _Types1, N, M>
-where
-    _Types1: Ctor<T, 0, (), (), (), (), (), (), (), (), (), ()>,
-{
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, p1: in_place_index_t<1>, __args: T) {
-        __union::<INDEX, _Types0, _Types1, N, M>::construct::<T>(this, p1, __args)
-    }
-}
-
-impl<T: Copy, U: Copy, const INDEX: usize, _Types0: Copy, _Types1: Copy, const N: usize, const M: usize>
-    ConstructWithInPlaceIndexTList<T, U> for __union<INDEX, _Types0, _Types1, N, M>
-where
-    _Types0: Ctor<T, 0, (), (), (), (), (), (), (), (), (), ()>,
-{
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, p1: in_place_index_t<0>, __args: T) {
-        __union::<INDEX, _Types0, _Types1, N, M>::construct_2::<T>(this, p1, __args)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(UnionTupleList as Destroy: destroy(this: *mut Self) = Self::destroy);
-
-impl<_Types1: Copy, const INDEX: usize, _Types0: Copy, const N: usize, const M: usize>
-    NewWithInPlaceIndexTAndArgs<1, *mut _Types1, _Types1>
+impl<_Types1: Copy, T: Copy, const INDEX: usize, _Types0: Copy, const N: usize, const M: usize>
+    NewWithInPlaceIndexTAndArgs<1, Ptr<_Types1>, T>
     for UnionAvailable_2<4, INDEX, _Types0, UnionAvailable_3<N, _Types1, M>>
 {
     #[inline(always)]
-    unsafe fn new(p1: in_place_index_t<1>, __args: *mut _Types1) -> Self {
+    unsafe fn new(p1: in_place_index_t<1>, __args: Ptr<_Types1>) -> Self {
         UnionAvailable_2::<4, INDEX, _Types0, UnionAvailable_3<N, _Types1, M>>::new_in_place_index_t(p1, __args)
     }
 }
 
-impl<T: Copy, U: Copy, const INDEX: usize, _Types0: Copy, const N: usize, _Types1: Copy, const M: usize>
-    NewWithIsolate<in_place_index_t<0>, T, U> for UnionAvailable_2<4, INDEX, _Types0, UnionAvailable_3<N, _Types1, M>>
+impl<_Types0: Copy, T: Copy, const INDEX: usize, const N: usize, _Types1: Copy, const M: usize>
+    NewWithIsolate<in_place_index_t<0>, Ptr<_Types0>, T>
+    for UnionAvailable_2<4, INDEX, _Types0, UnionAvailable_3<N, _Types1, M>>
 where
-    _Types0: NewWithZone<T, (), false, (), (), false>,
+    _Types0: NewWithZone<Ptr<_Types0>, false, (), (), (), false>,
 {
     #[inline(always)]
-    unsafe fn new(p1: in_place_index_t<0>, __args: T) -> Self {
-        UnionAvailable_2::<4, INDEX, _Types0, UnionAvailable_3<N, _Types1, M>>::new_in_place_index_t_2::<T>(p1, __args)
+    unsafe fn new(p1: in_place_index_t<0>, __args: Ptr<_Types0>) -> Self {
+        UnionAvailable_2::<4, INDEX, _Types0, UnionAvailable_3<N, _Types1, M>>::new_in_place_index_t_2(p1, __args)
     }
 }
 
 rt::forward!(UnionProvider as NewWithInPlaceIndexTAndArgs<1, Err<monostate>, Err<monostate>>: new(p1: in_place_index_t<1>, __args: Err<monostate>) -> Self = Self::new);
-rt::forward!(UnionProvider as NewWithIsolate<in_place_index_t<0>, *mut Ok<unique_ptr<Provider, default_delete<Provider>>>, Ok<unique_ptr<Provider, default_delete<Provider>>>>: new(p1: in_place_index_t<0>, __args: *mut Ok<unique_ptr<Provider, default_delete<Provider>>>) -> Self = Self::new_provider);
-rt::forward!(UnionProvider as Destroy: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(UnionProvider as NewWithIsolate<in_place_index_t<0>, Ptr<Ok<unique_ptr<Provider, default_delete<Provider>>>>, Ok<unique_ptr<Provider, default_delete<Provider>>>>: new(p1: in_place_index_t<0>, __args: Ptr<Ok<unique_ptr<Provider, default_delete<Provider>>>>) -> Self = Self::new_provider);
 #[cfg(feature = "unittests")]
 rt::forward!(UnionFunctionType as New: new(p1: __valueless_t) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(UnionFunctionType as NewWithInPlaceIndexTAndArgs<1, Ptr<StructType>, Ptr<StructType>>: new(p1: in_place_index_t<1>, __args: Ptr<StructType>) -> Self = Self::new_in_place_index_t_2);
+#[cfg(feature = "unittests")]
+rt::forward!(UnionFunctionType as NewWithInPlaceIndexTAndArgs<1, Ptr<StructType>, StructType>: new(p1: in_place_index_t<1>, __args: Ptr<StructType>) -> Self = Self::new_in_place_index_t_move);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy> NewWithInPlaceIndexTAndArgs<1, T, U> for UnionFunctionType
-where
-    StructType: NewWithZone<T, (), false, (), (), false>,
-{
+impl<T: Copy> NewWithInPlaceIndexTAndArgs<2, Ptr<ArrayType>, T> for UnionFunctionType {
     #[inline(always)]
-    unsafe fn new(p1: in_place_index_t<1>, __args: T) -> Self {
-        UnionFunctionType::new_in_place_index_t::<T>(p1, __args)
+    unsafe fn new(p1: in_place_index_t<2>, __args: Ptr<ArrayType>) -> Self {
+        UnionFunctionType::new_in_place_index_t(p1, __args)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, _Args0: Copy> NewWithInPlaceIndexTAndArgs<2, T, _Args0> for UnionFunctionType
-where
-    UnionStructType: NewWithInPlaceIndexTAndArgs<1, T, _Args0>,
+rt::forward!(UnionFunctionType as NewWithIsolate<in_place_index_t<0>, Ptr<FunctionType>, Ptr<FunctionType>>: new(p1: in_place_index_t<0>, __args: Ptr<FunctionType>) -> Self = Self::new_in_place_index_t_function_type);
+#[cfg(feature = "unittests")]
+rt::forward!(UnionFunctionType as NewWithIsolate<in_place_index_t<0>, Ptr<FunctionType>, FunctionType>: new(p1: in_place_index_t<0>, __args: Ptr<FunctionType>) -> Self = Self::new_in_place_index_t_function_type_move);
+#[cfg(feature = "unittests")]
+rt::forward!(__union_1<CopyableAny, CopyableAny, CopyableAny> as NewInPlaceIndexTCopyableAnyCopy<Ptr<CopyableAny>>: new(p1: in_place_index_t<0>, __args: Ptr<CopyableAny>) -> Self = Self::new_copyable_any);
+#[cfg(feature = "unittests")]
+rt::forward!(__union_1<CopyableAny, CopyableAny, CopyableAny> as NewInPlaceIndexTCopyableAnyCopy<CopyableAny>: new(p1: in_place_index_t<0>, __args: Ptr<CopyableAny>) -> Self = Self::new_copyable_any_move);
+#[cfg(feature = "fuzzers")]
+rt::forward!(UnionAvailable_3<1, string, 2> as NewInPlaceIndexT<Ptr<i8>, Ptr<i8>>: new(p1: in_place_index_t<0>, __args: Ptr<i8>) -> Self = Self::with_args_str);
+rt::forward!(UnionAvailable_3<1, string, 2> as NewInPlaceIndexT<Ptr<string>, string>: new(p1: in_place_index_t<0>, __args: Ptr<string>) -> Self = Self::with_args_2::<Ptr<string>>);
+#[cfg(feature = "unittests")]
+rt::forward!(UnionASTNode as NewInPlaceIndexT<initializer_list<ASTNode>, Ptr<initializer_list<ASTNode>>>: new(p1: in_place_index_t<0>, __args: initializer_list<ASTNode>) -> Self = Self::with_args_2::<initializer_list<ASTNode>>);
+
+impl<T: Copy, const N: usize, const M: usize> NewInPlaceIndexT<Ptr<vector<T, allocator<T>>>, vector<T, allocator<T>>>
+    for UnionAvailable_3<N, vector<T, allocator<T>>, M>
 {
     #[inline(always)]
-    unsafe fn new(p1: in_place_index_t<2>, __args: T) -> Self {
-        UnionFunctionType::new_in_place_index_t_2::<_Args0, T>(p1, __args)
+    unsafe fn new(p1: in_place_index_t<0>, __args: Ptr<vector<T, allocator<T>>>) -> Self {
+        UnionAvailable_3::<N, vector<T, allocator<T>>, M>::with_args_2::<Ptr<vector<T, allocator<T>>>>(p1, __args)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy> NewWithIsolate<in_place_index_t<0>, T, U> for UnionFunctionType
-where
-    FunctionType: NewWithZone<T, (), false, (), (), false>,
+rt::forward!(UnionAvailable_3<3, CopyableAny, 4> as NewInPlaceIndexT<Ptr<CopyableAny>, CopyableAny>: new(p1: in_place_index_t<0>, __args: Ptr<CopyableAny>) -> Self = Self::with_args_2::<Ptr<CopyableAny>>);
+
+#[cfg(feature = "unittests")]
+impl
+    NewInPlaceIndexT<
+        Ptr<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>,
+        Ptr<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>,
+    > for UnionRegexpDFAEdge
 {
     #[inline(always)]
-    unsafe fn new(p1: in_place_index_t<0>, __args: T) -> Self {
-        UnionFunctionType::new_in_place_index_t_function_type::<T>(p1, __args)
+    unsafe fn new(p1: in_place_index_t<0>, __args: Ptr<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>) -> Self {
+        UnionRegexpDFAEdge::new_in_place_index_t_3(p1, __args)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(UnionFunctionType as Destroy: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(UnionRegexpDFAEdge as NewInPlaceIndexT<Ptr<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>, vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>: new(p1: in_place_index_t<0>, __args: Ptr<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>) -> Self = Self::new_in_place_index_t_2);
+#[cfg(feature = "unittests")]
+rt::forward!(UnionCopyableAny2 as NewInPlaceIndexT<Ptr<CopyableAny>, CopyableAny>: new(p1: in_place_index_t<0>, __args: Ptr<CopyableAny>) -> Self = Self::new_in_place_index_t_2);
+#[cfg(feature = "unittests")]
+rt::forward!(UnionStringBasicString as NewInPlaceIndexT<Ptr<string>, string>: new(p1: in_place_index_t<0>, __args: Ptr<string>) -> Self = Self::new_in_place_index_t_2);
+rt::forward!(UnionAvailable_3<1, Err<TemporalError>, 2> as NewInPlaceIndexT<Ptr<Err<TemporalError>>, Err<TemporalError>>: new(p1: in_place_index_t<0>, __args: Ptr<Err<TemporalError>>) -> Self = Self::with_args);
+#[cfg(feature = "unittests")]
+rt::forward!(UnionAvailable_3<2, TupleElementOfImplCorpusTypeTuple, 3> as NewInPlaceIndexT<Ptr<TupleElementOfImplCorpusTypeTuple>, Ptr<TupleElementOfImplCorpusTypeTuple>>: new(p1: in_place_index_t<0>, __args: Ptr<TupleElementOfImplCorpusTypeTuple>) -> Self = Self::with_args);
+#[cfg(feature = "unittests")]
+rt::forward!(UnionAvailable_3<2, TupleElementOfImplCorpusTypeTuple, 3> as NewInPlaceIndexT<Ptr<TupleElementOfImplCorpusTypeTuple>, TupleElementOfImplCorpusTypeTuple>: new(p1: in_place_index_t<0>, __args: Ptr<TupleElementOfImplCorpusTypeTuple>) -> Self = Self::with_args);
+#[cfg(feature = "unittests")]
+rt::forward!(UnionAvailable_3<2, ArrayType, 3> as NewInPlaceIndexT<Ptr<ArrayType>, Ptr<ArrayType>>: new(p1: in_place_index_t<0>, __args: Ptr<ArrayType>) -> Self = Self::with_args);
+#[cfg(feature = "unittests")]
+rt::forward!(UnionAvailable_3<2, ArrayType, 3> as NewInPlaceIndexT<Ptr<ArrayType>, ArrayType>: new(p1: in_place_index_t<0>, __args: Ptr<ArrayType>) -> Self = Self::with_args);
+#[cfg(feature = "unittests")]
+rt::forward!(UnionCopyableAny2 as NewInPlaceIndexT<Ptr<CopyableAny>, Ptr<CopyableAny>>: new(p1: in_place_index_t<0>, __args: Ptr<CopyableAny>) -> Self = Self::new_in_place_index_t_2_2);
 
 #[cfg(feature = "unittests")]
-impl<U: Copy, T: Copy, T_2: Copy> ConstructWithInPlaceIndexT<1, U, T>
-    for __union_1<
-        list<TupleI8Variant, allocator<TupleI8Variant>>,
-        list<TupleI8, allocator<TupleI8>>,
-        vector<T_2, allocator<T_2>>,
-    >
-where
-    list<TupleI8, allocator<TupleI8>>: Ctor<U, 0, (), (), (), (), (), (), (), (), (), ()>,
+impl NewInPlaceIndexT<Ptr<vector<ASTNode, allocator<ASTNode>>>, Ptr<vector<ASTNode, allocator<ASTNode>>>>
+    for UnionASTNode
 {
     #[inline(always)]
-    unsafe fn construct(this: *mut Self, p1: in_place_index_t<1>, __args: U) {
-        __union_1::<
-            list<TupleI8Variant, allocator<TupleI8Variant>>,
-            list<TupleI8, allocator<TupleI8>>,
-            vector<T_2, allocator<T_2>>,
-        >::construct::<U>(this, p1, __args)
+    unsafe fn new(p1: in_place_index_t<0>, __args: Ptr<vector<ASTNode, allocator<ASTNode>>>) -> Self {
+        UnionASTNode::with_args_3(p1, __args)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<U: Copy, T: Copy, T_2: Copy> ConstructWithInPlaceIndexTList<U, T>
-    for __union_1<
-        list<TupleI8Variant, allocator<TupleI8Variant>>,
-        list<TupleI8, allocator<TupleI8>>,
-        vector<T_2, allocator<T_2>>,
-    >
+rt::forward!(UnionIRObject as NewInPlaceIndexT<Ptr<vector<IRObject, allocator<IRObject>>>, Ptr<vector<IRObject, allocator<IRObject>>>>: new(p1: in_place_index_t<0>, __args: Ptr<vector<IRObject, allocator<IRObject>>>) -> Self = Self::with_args_3);
+#[cfg(feature = "unittests")]
+rt::forward!(UnionAvailable_3<3, CopyableAny, 4> as NewInPlaceIndexT<Ptr<CopyableAny>, Ptr<CopyableAny>>: new(p1: in_place_index_t<0>, __args: Ptr<CopyableAny>) -> Self = Self::with_args_copyable_any);
+#[cfg(feature = "unittests")]
+rt::forward!(UnionStringBasicString as NewInPlaceIndexT<Ptr<string>, Ptr<string>>: new(p1: in_place_index_t<0>, __args: Ptr<string>) -> Self = Self::new_in_place_index_t_3);
+
+#[cfg(not(feature = "libv8.so"))]
+impl<T: Copy> NewInPlaceIndexT<Ptr<vector<T, allocator<T>>>, Ptr<vector<T, allocator<T>>>>
+    for UnionAvailable_3<3, vector<T, allocator<T>>, 4>
 where
-    list<TupleI8Variant, allocator<TupleI8Variant>>: Ctor<U, 0, (), (), (), (), (), (), (), (), (), ()>,
+    VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
 {
     #[inline(always)]
-    unsafe fn construct(this: *mut Self, p1: in_place_index_t<0>, __args: U) {
-        __union_1::<
-            list<TupleI8Variant, allocator<TupleI8Variant>>,
-            list<TupleI8, allocator<TupleI8>>,
-            vector<T_2, allocator<T_2>>,
-        >::construct_i8::<U>(this, p1, __args)
+    unsafe fn new(p1: in_place_index_t<0>, __args: Ptr<vector<T, allocator<T>>>) -> Self {
+        UnionAvailable_3::<3, vector<T, allocator<T>>, 4>::with_args_vector(p1, __args)
     }
 }
-
-impl<T: Copy, U: Copy, const INDEX: usize, _Types0: Copy, const N: usize> NewInPlaceIndexTString<T, U>
-    for UnionAvailable_3<INDEX, _Types0, N>
-where
-    _Types0: NewWithZone<T, (), false, (), (), false>,
-{
-    #[inline(always)]
-    unsafe fn new(p1: in_place_index_t<0>, __args: T) -> Self {
-        UnionAvailable_3::<INDEX, _Types0, N>::with_args::<T>(p1, __args)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(UnionTupleVariant as NewInPlaceIndexTTuple<*const TupleElementOfImplCorpusTypeTuple, *const TupleElementOfImplCorpusTypeTuple>: new(p1: in_place_index_t<1>, __args: *const TupleElementOfImplCorpusTypeTuple) -> Self = Self::new_in_place_index_t_tuple);
-#[cfg(feature = "unittests")]
-rt::forward!(UnionTupleVariant as NewInPlaceIndexTTuple<*mut TupleElementOfImplCorpusTypeTuple, TupleElementOfImplCorpusTypeTuple>: new(p1: in_place_index_t<1>, __args: *mut TupleElementOfImplCorpusTypeTuple) -> Self = Self::new_in_place_index_t_element_of_impl_corpus_type);
-
-impl<T: Copy, U: Copy, const INDEX: usize, _Types0: Copy, _Types1: Copy, const N: usize, const M: usize>
-    NewInPlaceIndexTString<T, U> for __union<INDEX, _Types0, _Types1, N, M>
-where
-    _Types0: NewWithZone<T, (), false, (), (), false>,
-{
-    #[inline(always)]
-    unsafe fn new(p1: in_place_index_t<0>, __args: T) -> Self {
-        __union::<INDEX, _Types0, _Types1, N, M>::new_in_place_index_t_2::<T>(p1, __args)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(UnionUsize as NewInPlaceIndexTIrObject<*const vector<IRObject, allocator<IRObject>>, *const vector<IRObject, allocator<IRObject>>>: new(p1: in_place_index_t<3>, __args: *const vector<IRObject, allocator<IRObject>>) -> Self = Self::with_args_3);
-#[cfg(feature = "unittests")]
-rt::forward!(UnionUsize as NewInPlaceIndexTIrObject<*mut vector<IRObject, allocator<IRObject>>, vector<IRObject, allocator<IRObject>>>: new(p1: in_place_index_t<3>, __args: *mut vector<IRObject, allocator<IRObject>>) -> Self = Self::with_args_3_move);
-#[cfg(feature = "unittests")]
-rt::forward!(UnionStructType as NewWithInPlaceIndexTAndArgs<1, *const ArrayType, *const ArrayType>: new(p1: in_place_index_t<1>, __args: *const ArrayType) -> Self = Self::new_in_place_index_t_array_type);
 
 #[cfg(feature = "unittests")]
 impl UnionCopyableAny0 {
     #[inline]
-    pub unsafe fn new_in_place_index_t<T: Copy>(p1: in_place_index_t<1>, __args: T) -> Self
+    pub unsafe fn new_in_place_index_t<_Args0: Copy>(p1: in_place_index_t<1>, __args: Ptr<CopyableAny>) -> Self
     where
-        CopyableAny: NewWithZone<T, (), false, (), (), false>,
+        __union_1<CopyableAny, CopyableAny, CopyableAny>: NewInPlaceIndexTCopyableAnyCopy<_Args0>,
     {
-        let mut this = Self { __head: rt::room!(__alt<0, CopyableAny>) };
-        *this.__tail() =
-            __union_1::<CopyableAny, CopyableAny, CopyableAny>::new_copyable_any_2::<T>(IN_PLACE_INDEX_0, __args);
+        let this = Self { __head: rt::room!(__alt<0, CopyableAny>) };
+        *this.__tail().m() = <__union_1<CopyableAny, CopyableAny, CopyableAny> as NewInPlaceIndexTCopyableAnyCopy<
+            _Args0,
+        >>::new(IN_PLACE_INDEX_0, __args);
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_index_t_2<T: Copy>(p1: in_place_index_t<2>, __args: T) -> Self
+    pub unsafe fn new_in_place_index_t_2<_Args0: Copy>(p1: in_place_index_t<2>, __args: Ptr<CopyableAny>) -> Self
     where
-        CopyableAny: NewWithZone<T, (), false, (), (), false>,
+        UnionCopyableAny2: NewInPlaceIndexT<Ptr<CopyableAny>, _Args0>,
     {
-        let mut this = Self { __head: rt::room!(__alt<0, CopyableAny>) };
-        *this.__tail() =
-            __union_1::<CopyableAny, CopyableAny, CopyableAny>::new_copyable_any::<T>(IN_PLACE_INDEX_1, __args);
+        let this = Self { __head: rt::room!(__alt<0, CopyableAny>) };
+        *this.__tail().m() = __union_1::new_1::<_Args0>(IN_PLACE_INDEX_1, __args);
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_index_t_3<T: Copy>(p1: in_place_index_t<3>, __args: T) -> Self
+    pub unsafe fn new_in_place_index_t_3<_Args0: Copy>(p1: in_place_index_t<3>, __args: Ptr<CopyableAny>) -> Self
     where
-        CopyableAny: NewWithZone<T, (), false, (), (), false>,
+        UnionAvailable_3<3, CopyableAny, 4>: NewInPlaceIndexT<Ptr<CopyableAny>, _Args0>,
     {
-        let mut this = Self { __head: rt::room!(__alt<0, CopyableAny>) };
-        *this.__tail() = __union_1::<CopyableAny, CopyableAny, CopyableAny>::new::<T>(IN_PLACE_INDEX_2, __args);
+        let this = Self { __head: rt::room!(__alt<0, CopyableAny>) };
+        *this.__tail().m() =
+            __union_1::<CopyableAny, CopyableAny, CopyableAny>::new::<_Args0>(IN_PLACE_INDEX_2, __args);
         this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_index_t_copyable_any<T: Copy>(p1: in_place_index_t<0>, __args: T) -> Self
-    where
-        CopyableAny: NewWithZone<T, (), false, (), (), false>,
-    {
-        Self { __head: __alt::<0, CopyableAny>::new_2::<T>(IN_PLACE, __args) }
     }
 }
 
 impl<T: Copy, _Types0: Copy> UnionAvailable<T, 0, _Types0> {
     #[inline]
     pub unsafe fn new(p1: __valueless_t) -> Self {
-        let mut this = Self { __tail: rt::room::<T>(), _of: PhantomData };
-        *this.__dummy() = 0;
+        let this = Self { __tail: rt::room::<T>(), _of: PhantomData };
+        *this.__dummy().m() = 0;
         this
     }
 
     #[inline]
-    pub unsafe fn construct_1<U: Copy, V: Copy>(this: *mut Self, p1: in_place_index_t<1>, __args: U)
-    where
-        T: ConstructWithInPlaceIndexTList<U, V>,
-    {
-        <T as ConstructWithInPlaceIndexTList<U, V>>::construct(&raw mut (*this).__tail, IN_PLACE_INDEX_0, __args);
-    }
-
-    #[inline]
-    pub unsafe fn construct<U: Copy, V: Copy>(this: *mut Self, p1: in_place_index_t<2>, __args: U)
-    where
-        T: ConstructWithInPlaceIndexT<1, U, V>,
-    {
-        <T as ConstructWithInPlaceIndexT<1, U, V>>::construct(&raw mut (*this).__tail, IN_PLACE_INDEX_1, __args);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 }
 
 #[cfg(feature = "unittests")]
 impl UnionAvailable<UnionCopyableAnyList, 0, CopyableAny> {
     #[inline]
-    pub unsafe fn new_in_place_index_t_copyable_any<T: Copy>(p1: in_place_index_t<0>, __args: T) -> Self
-    where
-        CopyableAny: NewWithZone<T, (), false, (), (), false>,
+    pub unsafe fn construct<_Args0: Copy>(
+        &self,
+        p1: in_place_index_t<1>,
+        __args: Ptr<TupleList<list<CopyableAny, allocator<CopyableAny>>>>,
+    ) where
+        AltCopyableAny: Construct<TupleList<list<CopyableAny, allocator<CopyableAny>>>, _Args0>,
     {
-        let mut this = Self { __tail: rt::room!(UnionCopyableAnyList), _of: PhantomData };
-        *this.__head() = __alt::<0, CopyableAny>::new_2::<T>(IN_PLACE, __args);
-        this
+        self.__tail.construct_2::<_Args0>(IN_PLACE_INDEX_0, __args);
+    }
+
+    #[inline]
+    pub unsafe fn construct_string<_Args0: Copy>(
+        &self,
+        p1: in_place_index_t<2>,
+        __args: Ptr<TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>>,
+    ) where
+        AltString: Construct<
+                TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>,
+                _Args0,
+            >,
+    {
+        self.__tail.construct::<_Args0>(IN_PLACE_INDEX_1, __args);
     }
 }
 
@@ -5128,36 +5020,60 @@ impl<T: Copy>
     >
 {
     #[inline]
-    pub unsafe fn new_in_place_index_t_vector_3(p1: in_place_index_t<3>, __args: *const vector<T, allocator<T>>) -> Self
-    where
-        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+    pub unsafe fn construct<_Args0: Copy>(
+        &self,
+        p1: in_place_index_t<1>,
+        __args: Ptr<list<TupleI8Variant, allocator<TupleI8Variant>>>,
+    ) where
+        AltI8Variant: Construct<list<TupleI8Variant, allocator<TupleI8Variant>>, _Args0>,
     {
-        Self { __tail: __union_1::new_vector(IN_PLACE_INDEX_2, __args), _of: PhantomData }
+        self.__tail.construct_i8::<_Args0>(IN_PLACE_INDEX_0, __args);
     }
 
     #[inline]
-    pub unsafe fn new_in_place_index_t_vector_3_move(
+    pub unsafe fn construct_i8<_Args0: Copy>(
+        &self,
+        p1: in_place_index_t<2>,
+        __args: Ptr<list<TupleI8, allocator<TupleI8>>>,
+    ) where
+        AltI8Tuple: Construct<list<TupleI8, allocator<TupleI8>>, _Args0>,
+    {
+        self.__tail.construct::<_Args0>(IN_PLACE_INDEX_1, __args);
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_index_t_3_2<_Args0: Copy>(
         p1: in_place_index_t<3>,
-        __args: *mut vector<T, allocator<T>>,
-    ) -> Self {
-        Self { __tail: __union_1::new(IN_PLACE_INDEX_2, __args), _of: PhantomData }
+        __args: Ptr<vector<T, allocator<T>>>,
+    ) -> Self
+    where
+        UnionAvailable_3<3, vector<T, allocator<T>>, 4>: NewInPlaceIndexT<Ptr<vector<T, allocator<T>>>, _Args0>,
+    {
+        Self {
+            __tail: __union_1::<
+                list<TupleI8Variant, allocator<TupleI8Variant>>,
+                list<TupleI8, allocator<TupleI8>>,
+                vector<T, allocator<T>>,
+            >::new::<_Args0>(IN_PLACE_INDEX_2, __args),
+            _of: PhantomData,
+        }
     }
 }
 
 impl<T: Copy, const INDEX: usize, _Types0: Copy> UnionAvailable<T, INDEX, _Types0> {
     #[inline]
     pub unsafe fn new_in_place_index_t(p1: in_place_index_t<0>, __args: _Types0) -> Self {
-        let mut this = Self { __tail: rt::room::<T>(), _of: PhantomData };
-        *this.__head() = __alt::new(IN_PLACE, __args);
+        let this = Self { __tail: rt::room::<T>(), _of: PhantomData };
+        *this.__head().m() = __alt::new(IN_PLACE, __args);
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_index_t_2<U: Copy, V: Copy>(p1: in_place_index_t<1>, __args: U) -> Self
+    pub unsafe fn new_in_place_index_t_3<U: Copy, V: Copy>(p1: in_place_index_t<1>, __args: Ptr<U>) -> Self
     where
-        T: NewInPlaceIndexTString<U, V>,
+        T: NewInPlaceIndexT<Ptr<U>, V>,
     {
-        Self { __tail: <T as NewInPlaceIndexTString<U, V>>::new(IN_PLACE_INDEX_0, __args), _of: PhantomData }
+        Self { __tail: <T as NewInPlaceIndexT<Ptr<U>, V>>::new(IN_PLACE_INDEX_0, __args), _of: PhantomData }
     }
 
     #[inline]
@@ -5165,8 +5081,8 @@ impl<T: Copy, const INDEX: usize, _Types0: Copy> UnionAvailable<T, INDEX, _Types
     where
         __alt<INDEX, _Types0>: NewInPlaceT,
     {
-        let mut this = Self { __tail: rt::room::<T>(), _of: PhantomData };
-        *this.__head() = <__alt<INDEX, _Types0> as NewInPlaceT>::new(IN_PLACE);
+        let this = Self { __tail: rt::room::<T>(), _of: PhantomData };
+        *this.__head().m() = <__alt<INDEX, _Types0> as NewInPlaceT>::new(IN_PLACE);
         this
     }
 }
@@ -5174,29 +5090,13 @@ impl<T: Copy, const INDEX: usize, _Types0: Copy> UnionAvailable<T, INDEX, _Types
 impl<const N: usize, _Types1: Copy, T: Copy, const M: usize, const K: usize, const INDEX: usize, _Types0: Copy>
     UnionAvailable<__union<N, _Types1, vector<T, allocator<T>>, M, K>, INDEX, _Types0>
 {
-    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn new_in_place_index_t_vector_2(p1: in_place_index_t<2>, __args: *const vector<T, allocator<T>>) -> Self
+    pub unsafe fn new_in_place_index_t_2<_Args0: Copy, U: Copy>(p1: in_place_index_t<2>, __args: U) -> Self
     where
-        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
-        T: Ctor<*const T, 0, (), (), (), (), (), (), (), (), (), ()>,
+        UnionAvailable_3<M, vector<T, allocator<T>>, K>: NewInPlaceIndexT<U, _Args0>,
     {
         Self {
-            __tail: __union::<N, _Types1, vector<T, allocator<T>>, M, K>::new_in_place_index_t_vector(
-                IN_PLACE_INDEX_1,
-                __args,
-            ),
-            _of: PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_index_t_2_2<U: Copy>(p1: in_place_index_t<2>, __args: U) -> Self
-    where
-        vector<T, allocator<T>>: NewWithZone<U, (), false, (), (), false>,
-    {
-        Self {
-            __tail: __union::<N, _Types1, vector<T, allocator<T>>, M, K>::new_in_place_index_t::<U>(
+            __tail: __union::<N, _Types1, vector<T, allocator<T>>, M, K>::new_in_place_index_t::<_Args0, U>(
                 IN_PLACE_INDEX_1,
                 __args,
             ),
@@ -5223,25 +5123,28 @@ impl UnionMonostateAvailable {
     }
 
     #[inline]
-    pub unsafe fn new_in_place_index_t_3<_Args0: Copy, T: Copy>(p1: in_place_index_t<3>, __args: T) -> Self
+    pub unsafe fn new_in_place_index_t_3<_Args0: Copy>(p1: in_place_index_t<3>, __args: Ptr<string>) -> Self
     where
-        string: NewWithZone<T, (), false, (), (), false>,
+        UnionStringBasicString: NewInPlaceIndexT<Ptr<string>, _Args0>,
     {
-        Self { __tail: UnionUsize::with_args_2::<_Args0, T>(IN_PLACE_INDEX_2, __args) }
+        Self { __tail: UnionUsize::with_args_2::<_Args0>(IN_PLACE_INDEX_2, __args) }
     }
 
     #[inline]
-    pub unsafe fn new_in_place_index_t_4<_Args0: Copy, T: Copy>(p1: in_place_index_t<4>, __args: T) -> Self
+    pub unsafe fn new_in_place_index_t_4<_Args0: Copy>(
+        p1: in_place_index_t<4>,
+        __args: Ptr<vector<IRObject, allocator<IRObject>>>,
+    ) -> Self
     where
-        UnionUsize: NewInPlaceIndexTIrObject<T, _Args0>,
+        UnionIRObject: NewInPlaceIndexT<Ptr<vector<IRObject, allocator<IRObject>>>, _Args0>,
     {
-        Self { __tail: <UnionUsize as NewInPlaceIndexTIrObject<T, _Args0>>::new(IN_PLACE_INDEX_3, __args) }
+        Self { __tail: UnionUsize::with_args_3::<_Args0>(IN_PLACE_INDEX_3, __args) }
     }
 
     #[inline]
     pub unsafe fn new_in_place_index_t_monostate(p1: in_place_index_t<0>, __args: monostate) -> Self {
-        let mut this = Self { __tail: rt::room!(UnionUsize) };
-        *this.__head() = __alt::new(IN_PLACE, __args);
+        let this = Self { __tail: rt::room!(UnionUsize) };
+        *this.__head().m() = __alt::new(IN_PLACE, __args);
         this
     }
 }
@@ -5249,75 +5152,104 @@ impl UnionMonostateAvailable {
 #[cfg(feature = "unittests")]
 impl UnionElementOfImplCorpusTypeList {
     #[inline]
-    pub unsafe fn construct<T: Copy>(this: *mut Self, p1: in_place_index_t<1>, __args: T)
-    where
-        TupleList<
-            list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
-        >: Ctor<T, 0, (), (), (), (), (), (), (), (), (), ()>,
+    pub unsafe fn construct<_Args0: Copy>(
+        &self,
+        p1: in_place_index_t<1>,
+        __args: Ptr<
+            TupleList<
+                list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
+            >,
+        >,
+    ) where
+        AltTuple: Construct<
+                TupleList<
+                    list<
+                        TupleElementOfImplCorpusTypeVariantVariant,
+                        allocator<TupleElementOfImplCorpusTypeVariantVariant>,
+                    >,
+                >,
+                _Args0,
+            >,
     {
-        UnionTupleVariant::construct_variant::<T>((*this).__tail(), IN_PLACE_INDEX_0, __args);
+        self.__tail().construct_variant::<_Args0>(IN_PLACE_INDEX_0, __args);
     }
 
     #[inline]
-    pub unsafe fn new_in_place_index_t<_Args0: Copy, T: Copy>(p1: in_place_index_t<2>, __args: T) -> Self
+    pub unsafe fn new_in_place_index_t<_Args0: Copy>(
+        p1: in_place_index_t<2>,
+        __args: Ptr<TupleElementOfImplCorpusTypeTuple>,
+    ) -> Self
     where
-        UnionTupleVariant: NewInPlaceIndexTTuple<T, _Args0>,
+        UnionAvailable_3<2, TupleElementOfImplCorpusTypeTuple, 3>:
+            NewInPlaceIndexT<Ptr<TupleElementOfImplCorpusTypeTuple>, _Args0>,
     {
-        let mut this = Self { bytes: [0; 9], _of: PhantomData };
-        *this.__tail() = <UnionTupleVariant as NewInPlaceIndexTTuple<T, _Args0>>::new(IN_PLACE_INDEX_1, __args);
+        let this = Self { bytes: [0; 9], _of: PhantomData };
+        *this.__tail().m() = UnionTupleVariant::new_in_place_index_t_3::<TupleElementOfImplCorpusTypeTuple, _Args0>(
+            IN_PLACE_INDEX_1,
+            __args,
+        );
         this
     }
 
     #[inline]
-    pub unsafe fn construct_element_of_impl_corpus_type<T: Copy>(this: *mut Self, p1: in_place_index_t<0>, __args: T)
-    where
-        TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>:
-            Ctor<T, 0, (), (), (), (), (), (), (), (), (), ()>,
+    pub unsafe fn construct_element_of_impl_corpus_type<_Args0: Copy>(
+        &self,
+        p1: in_place_index_t<0>,
+        __args: Ptr<
+            TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>,
+        >,
+    ) where
+        AltElementOfImplCorpusTypeVariant: ConstructElementOfImplCorpusType<_Args0>,
     {
-        AltElementOfImplCorpusTypeVariant::construct::<T>((*this).__head(), IN_PLACE, __args);
+        <AltElementOfImplCorpusTypeVariant as ConstructElementOfImplCorpusType<_Args0>>::construct(
+            &self.__head(),
+            IN_PLACE,
+            __args,
+        );
     }
 }
 
 impl<const N: usize, _Types0: Copy, T: Copy> UnionAvailable_2<N, 0, _Types0, T> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 }
 
 impl<const INDEX: usize, _Types0: Copy, _Types1: Copy, const N: usize, const M: usize>
     __union<INDEX, _Types0, _Types1, N, M>
 {
     #[inline]
-    pub unsafe fn construct<T: Copy>(this: *mut Self, p1: in_place_index_t<1>, __args: T)
+    pub unsafe fn construct<_Args0: Copy>(&self, p1: in_place_index_t<1>, __args: Ptr<_Types1>)
     where
-        _Types1: Ctor<T, 0, (), (), (), (), (), (), (), (), (), ()>,
+        __alt<N, _Types1>: Construct<_Types1, _Args0>,
     {
-        UnionAvailable_3::<N, _Types1, M>::construct::<T>((*this).__tail(), IN_PLACE_INDEX_0, __args);
+        self.__tail().construct::<_Args0>(IN_PLACE_INDEX_0, __args);
     }
 
     #[inline]
-    pub unsafe fn construct_2<T: Copy>(this: *mut Self, p1: in_place_index_t<0>, __args: T)
+    pub unsafe fn construct_2<_Args0: Copy>(&self, p1: in_place_index_t<0>, __args: Ptr<_Types0>)
     where
-        _Types0: Ctor<T, 0, (), (), (), (), (), (), (), (), (), ()>,
+        __alt<INDEX, _Types0>: Construct<_Types0, _Args0>,
     {
-        __alt::<INDEX, _Types0>::construct::<T>(&raw mut (*this).__head, IN_PLACE, __args);
+        <__alt<INDEX, _Types0> as Construct<_Types0, _Args0>>::construct(&self.__head, IN_PLACE, __args);
     }
 
     #[inline]
-    pub unsafe fn new_in_place_index_t<T: Copy>(p1: in_place_index_t<1>, __args: T) -> Self
+    pub unsafe fn new_in_place_index_t<_Args0: Copy, T: Copy>(p1: in_place_index_t<1>, __args: T) -> Self
     where
-        _Types1: NewWithZone<T, (), false, (), (), false>,
+        UnionAvailable_3<N, _Types1, M>: NewInPlaceIndexT<T, _Args0>,
     {
-        let mut this = Self { __head: rt::room::<__alt<INDEX, _Types0>>(), _of: PhantomData };
-        *this.__tail() = UnionAvailable_3::<N, _Types1, M>::with_args::<T>(IN_PLACE_INDEX_0, __args);
+        let this = Self { __head: rt::room::<__alt<INDEX, _Types0>>(), _of: PhantomData };
+        *this.__tail().m() =
+            <UnionAvailable_3<N, _Types1, M> as NewInPlaceIndexT<T, _Args0>>::new(IN_PLACE_INDEX_0, __args);
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_index_t_2<T: Copy>(p1: in_place_index_t<0>, __args: T) -> Self
+    pub unsafe fn new_in_place_index_t_2(p1: in_place_index_t<0>, __args: Ptr<_Types0>) -> Self
     where
-        _Types0: NewWithZone<T, (), false, (), (), false>,
+        _Types0: NewWithZone<Ptr<_Types0>, false, (), (), (), false>,
     {
-        Self { __head: __alt::<INDEX, _Types0>::new_2::<T>(IN_PLACE, __args), _of: PhantomData }
+        Self { __head: __alt::<INDEX, _Types0>::new_2::<Ptr<_Types0>>(IN_PLACE, __args), _of: PhantomData }
     }
 }
 
@@ -5325,19 +5257,19 @@ impl<const INDEX: usize, _Types0: Copy, const N: usize, _Types1: Copy, const M: 
     UnionAvailable_2<4, INDEX, _Types0, UnionAvailable_3<N, _Types1, M>>
 {
     #[inline]
-    pub unsafe fn new_in_place_index_t(p1: in_place_index_t<1>, __args: *mut _Types1) -> Self {
-        let mut this = Self { bytes: [0; 4], _of: PhantomData };
-        *this.__tail() = UnionAvailable_3::with_args_move(IN_PLACE_INDEX_0, __args);
+    pub unsafe fn new_in_place_index_t(p1: in_place_index_t<1>, __args: Ptr<_Types1>) -> Self {
+        let this = Self { bytes: [0; 4], _of: PhantomData };
+        *this.__tail().m() = UnionAvailable_3::with_args(IN_PLACE_INDEX_0, __args);
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_index_t_2<T: Copy>(p1: in_place_index_t<0>, __args: T) -> Self
+    pub unsafe fn new_in_place_index_t_2(p1: in_place_index_t<0>, __args: Ptr<_Types0>) -> Self
     where
-        _Types0: NewWithZone<T, (), false, (), (), false>,
+        _Types0: NewWithZone<Ptr<_Types0>, false, (), (), (), false>,
     {
-        let mut this = Self { bytes: [0; 4], _of: PhantomData };
-        *this.__head() = __alt::<INDEX, _Types0>::new_2::<T>(IN_PLACE, __args);
+        let this = Self { bytes: [0; 4], _of: PhantomData };
+        *this.__head().m() = __alt::<INDEX, _Types0>::new_2::<Ptr<_Types0>>(IN_PLACE, __args);
         this
     }
 }
@@ -5345,83 +5277,58 @@ impl<const INDEX: usize, _Types0: Copy, const N: usize, _Types1: Copy, const M: 
 impl UnionProvider {
     #[inline]
     pub unsafe fn new(p1: in_place_index_t<1>, __args: Err<monostate>) -> Self {
-        let mut this = Self { __head: rt::room!(AltProvider) };
-        *this.__tail() = UnionMonostateErr::new(IN_PLACE_INDEX_0, __args);
+        let this = Self { __head: rt::room!(AltProvider) };
+        *this.__tail().m() = UnionMonostateErr::new(IN_PLACE_INDEX_0, __args);
         this
     }
 
     #[inline]
     pub unsafe fn new_provider(
         p1: in_place_index_t<0>,
-        __args: *mut Ok<unique_ptr<Provider, default_delete<Provider>>>,
+        __args: Ptr<Ok<unique_ptr<Provider, default_delete<Provider>>>>,
     ) -> Self {
         Self { __head: AltProvider::new_2(IN_PLACE, __args) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 }
 
 #[cfg(feature = "unittests")]
 impl UnionFunctionType {
     #[inline]
-    pub unsafe fn new_in_place_index_t<T: Copy>(p1: in_place_index_t<1>, __args: T) -> Self
-    where
-        StructType: NewWithZone<T, (), false, (), (), false>,
-    {
-        let mut this = Self { __head: rt::room!(__alt<0, FunctionType>) };
-        *this.__tail() = UnionStructType::new_in_place_index_t_2::<T>(IN_PLACE_INDEX_0, __args);
+    pub unsafe fn new_in_place_index_t(p1: in_place_index_t<2>, __args: Ptr<ArrayType>) -> Self {
+        let this = Self { __head: rt::room!(__alt<0, FunctionType>) };
+        *this.__tail().m() = UnionStructType::new_in_place_index_t(IN_PLACE_INDEX_1, __args);
         this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_index_t_2<_Args0: Copy, T: Copy>(p1: in_place_index_t<2>, __args: T) -> Self
-    where
-        UnionStructType: NewWithInPlaceIndexTAndArgs<1, T, _Args0>,
-    {
-        let mut this = Self { __head: rt::room!(__alt<0, FunctionType>) };
-        *this.__tail() = <UnionStructType as NewWithInPlaceIndexTAndArgs<1, T, _Args0>>::new(IN_PLACE_INDEX_1, __args);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_index_t_function_type<T: Copy>(p1: in_place_index_t<0>, __args: T) -> Self
-    where
-        FunctionType: NewWithZone<T, (), false, (), (), false>,
-    {
-        Self { __head: __alt::<0, FunctionType>::new_2::<T>(IN_PLACE, __args) }
     }
 }
 
 #[cfg(feature = "unittests")]
 impl __union_1<CopyableAny, CopyableAny, CopyableAny> {
     #[inline]
-    pub unsafe fn new_copyable_any<T: Copy>(p1: in_place_index_t<1>, __args: T) -> Self
+    pub unsafe fn new_1<_Args0: Copy>(p1: in_place_index_t<1>, __args: Ptr<CopyableAny>) -> Self
     where
-        CopyableAny: NewWithZone<T, (), false, (), (), false>,
+        UnionCopyableAny2: NewInPlaceIndexT<Ptr<CopyableAny>, _Args0>,
     {
-        let mut this = Self { __head: rt::room!(__alt<1, CopyableAny>), _of: PhantomData };
-        *this.__tail() = UnionCopyableAny2::new_in_place_index_t_2::<T>(IN_PLACE_INDEX_0, __args);
+        let this = Self { __head: rt::room!(__alt<1, CopyableAny>), _of: PhantomData };
+        *this.__tail().m() =
+            <UnionCopyableAny2 as NewInPlaceIndexT<Ptr<CopyableAny>, _Args0>>::new(IN_PLACE_INDEX_0, __args);
         this
-    }
-
-    #[inline]
-    pub unsafe fn new_copyable_any_2<T: Copy>(p1: in_place_index_t<0>, __args: T) -> Self
-    where
-        CopyableAny: NewWithZone<T, (), false, (), (), false>,
-    {
-        Self { __head: __alt::<1, CopyableAny>::new_2::<T>(IN_PLACE, __args), _of: PhantomData }
     }
 }
 
 impl<_Types0: Copy, _Types1: Copy, _Types2: Copy> __union_1<_Types0, _Types1, _Types2> {
     #[inline]
-    pub unsafe fn new<T: Copy>(p1: in_place_index_t<2>, __args: T) -> Self
+    pub unsafe fn new<_Args0: Copy>(p1: in_place_index_t<2>, __args: Ptr<_Types2>) -> Self
     where
-        _Types2: NewWithZone<T, (), false, (), (), false>,
+        UnionAvailable_3<3, _Types2, 4>: NewInPlaceIndexT<Ptr<_Types2>, _Args0>,
     {
-        let mut this = Self { __head: rt::room::<__alt<1, _Types0>>(), _of: PhantomData };
-        *this.__tail() = __union::<2, _Types1, _Types2, 3, 4>::new_in_place_index_t::<T>(IN_PLACE_INDEX_1, __args);
+        let this = Self { __head: rt::room::<__alt<1, _Types0>>(), _of: PhantomData };
+        *this.__tail().m() = __union::<2, _Types1, _Types2, 3, 4>::new_in_place_index_t::<_Args0, Ptr<_Types2>>(
+            IN_PLACE_INDEX_1,
+            __args,
+        );
         this
     }
 }
@@ -5435,100 +5342,113 @@ impl<T: Copy>
     >
 {
     #[inline]
-    pub unsafe fn construct<U: Copy>(this: *mut Self, p1: in_place_index_t<1>, __args: U)
-    where
-        list<TupleI8, allocator<TupleI8>>: Ctor<U, 0, (), (), (), (), (), (), (), (), (), ()>,
+    pub unsafe fn construct<_Args0: Copy>(
+        &self,
+        p1: in_place_index_t<1>,
+        __args: Ptr<list<TupleI8, allocator<TupleI8>>>,
+    ) where
+        AltI8Tuple: Construct<list<TupleI8, allocator<TupleI8>>, _Args0>,
     {
-        __union::<2, list<TupleI8, allocator<TupleI8>>, vector<T, allocator<T>>, 3, 4>::construct_2::<U>(
-            (*this).__tail(),
-            IN_PLACE_INDEX_0,
+        self.__tail().construct_2::<_Args0>(IN_PLACE_INDEX_0, __args);
+    }
+
+    #[inline]
+    pub unsafe fn construct_i8<_Args0: Copy>(
+        &self,
+        p1: in_place_index_t<0>,
+        __args: Ptr<list<TupleI8Variant, allocator<TupleI8Variant>>>,
+    ) where
+        AltI8Variant: Construct<list<TupleI8Variant, allocator<TupleI8Variant>>, _Args0>,
+    {
+        <AltI8Variant as Construct<list<TupleI8Variant, allocator<TupleI8Variant>>, _Args0>>::construct(
+            &self.__head,
+            IN_PLACE,
             __args,
         );
-    }
-
-    #[inline]
-    pub unsafe fn new_vector(p1: in_place_index_t<2>, __args: *const vector<T, allocator<T>>) -> Self
-    where
-        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
-    {
-        let mut this = Self { __head: rt::room!(AltI8Variant), _of: PhantomData };
-        *this.__tail() = __union::new_in_place_index_t_vector_2(IN_PLACE_INDEX_1, __args);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn construct_i8<U: Copy>(this: *mut Self, p1: in_place_index_t<0>, __args: U)
-    where
-        list<TupleI8Variant, allocator<TupleI8Variant>>: Ctor<U, 0, (), (), (), (), (), (), (), (), (), ()>,
-    {
-        AltI8Variant::construct::<U>(&raw mut (*this).__head, IN_PLACE, __args);
     }
 }
 
 impl<const INDEX: usize, _Types0: Copy, const N: usize> UnionAvailable_3<INDEX, _Types0, N> {
     #[inline]
-    pub unsafe fn with_args<T: Copy>(p1: in_place_index_t<0>, __args: T) -> Self
+    pub unsafe fn with_args_2<T: Copy>(p1: in_place_index_t<0>, __args: T) -> Self
     where
-        _Types0: NewWithZone<T, (), false, (), (), false>,
+        _Types0: NewWithZone<T, false, (), (), (), false>,
     {
         Self { __head: __alt::<INDEX, _Types0>::new_2::<T>(IN_PLACE, __args) }
     }
 
     #[inline]
-    pub unsafe fn construct<T: Copy>(this: *mut Self, p1: in_place_index_t<0>, __args: T)
+    pub unsafe fn construct<_Args0: Copy>(&self, p1: in_place_index_t<0>, __args: Ptr<_Types0>)
     where
-        _Types0: Ctor<T, 0, (), (), (), (), (), (), (), (), (), ()>,
+        __alt<INDEX, _Types0>: Construct<_Types0, _Args0>,
     {
-        __alt::<INDEX, _Types0>::construct::<T>(&raw mut (*this).__head, IN_PLACE, __args);
+        <__alt<INDEX, _Types0> as Construct<_Types0, _Args0>>::construct(&self.__head, IN_PLACE, __args);
     }
 
     #[inline]
-    pub unsafe fn with_args_move(p1: in_place_index_t<0>, __args: *mut _Types0) -> Self {
-        Self { __head: __alt::new_move(IN_PLACE, __args) }
+    pub unsafe fn with_args(p1: in_place_index_t<0>, __args: Ptr<_Types0>) -> Self {
+        Self { __head: __alt::new_3(IN_PLACE, __args) }
     }
 }
 
 #[cfg(feature = "unittests")]
 impl UnionTupleVariant {
     #[inline]
-    pub unsafe fn construct_variant<T: Copy>(this: *mut Self, p1: in_place_index_t<0>, __args: T)
-    where
-        TupleList<
-            list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
-        >: Ctor<T, 0, (), (), (), (), (), (), (), (), (), ()>,
+    pub unsafe fn construct_variant<_Args0: Copy>(
+        &self,
+        p1: in_place_index_t<0>,
+        __args: Ptr<
+            TupleList<
+                list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
+            >,
+        >,
+    ) where
+        AltTuple: Construct<
+                TupleList<
+                    list<
+                        TupleElementOfImplCorpusTypeVariantVariant,
+                        allocator<TupleElementOfImplCorpusTypeVariantVariant>,
+                    >,
+                >,
+                _Args0,
+            >,
     {
-        AltTuple::construct::<T>((*this).__head(), IN_PLACE, __args);
+        <AltTuple as Construct<
+            TupleList<
+                list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
+            >,
+            _Args0,
+        >>::construct(&self.__head(), IN_PLACE, __args);
     }
 }
 
 impl<const INDEX: usize, _Types0: Copy, T: Copy, const N: usize, const M: usize>
     __union<INDEX, _Types0, vector<T, allocator<T>>, N, M>
 {
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn new_in_place_index_t_vector(p1: in_place_index_t<1>, __args: *const vector<T, allocator<T>>) -> Self
-    where
-        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
-        T: Ctor<*const T, 0, (), (), (), (), (), (), (), (), (), ()>,
-    {
-        let mut this = Self { __head: rt::room::<__alt<INDEX, _Types0>>(), _of: PhantomData };
-        *this.__tail() = UnionAvailable_3::<N, vector<T, allocator<T>>, M>::with_args_vector(IN_PLACE_INDEX_0, __args);
-        this
-    }
-
     #[inline]
     pub unsafe fn from_in_place_index_t_1(p1: in_place_index_t<1>) -> Self {
-        let mut this = Self { __head: rt::room::<__alt<INDEX, _Types0>>(), _of: PhantomData };
-        *this.__tail() = UnionAvailable_3::new(IN_PLACE_INDEX_0);
+        let this = Self { __head: rt::room::<__alt<INDEX, _Types0>>(), _of: PhantomData };
+        *this.__tail().m() = UnionAvailable_3::new(IN_PLACE_INDEX_0);
         this
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl UnionRegexpDFAEdge {
+    #[inline]
+    pub unsafe fn new_in_place_index_t_3(
+        p1: in_place_index_t<0>,
+        __args: Ptr<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>,
+    ) -> Self {
+        Self { __head: AltRegexpDFAEdge::new_4(IN_PLACE, __args), _of: PhantomData }
     }
 }
 
 impl UnionMonostateErr {
     #[inline]
     pub unsafe fn new(p1: in_place_index_t<0>, __args: Err<monostate>) -> Self {
-        let mut this = Self { __dummy: 0 };
-        *this.__head() = __alt::new(IN_PLACE, __args);
+        let this = Self { __dummy: 0 };
+        *this.__head().m() = __alt::new(IN_PLACE, __args);
         this
     }
 }
@@ -5541,38 +5461,39 @@ impl UnionUsize {
     }
 
     #[inline]
-    pub unsafe fn with_args_2<_Args0: Copy, T: Copy>(p1: in_place_index_t<2>, __args: T) -> Self
+    pub unsafe fn with_args_2<_Args0: Copy>(p1: in_place_index_t<2>, __args: Ptr<string>) -> Self
     where
-        string: NewWithZone<T, (), false, (), (), false>,
+        UnionStringBasicString: NewInPlaceIndexT<Ptr<string>, _Args0>,
     {
-        Self { __tail: UnionAvailable::new_in_place_index_t_2::<_, _Args0>(IN_PLACE_INDEX_1, __args) }
+        Self {
+            __tail: UnionAvailable::<UnionStringBasicString, 2, f64>::new_in_place_index_t_3::<string, _Args0>(
+                IN_PLACE_INDEX_1,
+                __args,
+            ),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn with_args_3<_Args0: Copy>(
+        p1: in_place_index_t<3>,
+        __args: Ptr<vector<IRObject, allocator<IRObject>>>,
+    ) -> Self
+    where
+        UnionIRObject: NewInPlaceIndexT<Ptr<vector<IRObject, allocator<IRObject>>>, _Args0>,
+    {
+        Self {
+            __tail: UnionAvailable::<UnionStringBasicString, 2, f64>::new_in_place_index_t_2::<
+                _Args0,
+                Ptr<vector<IRObject, allocator<IRObject>>>,
+            >(IN_PLACE_INDEX_2, __args),
+        }
     }
 
     #[inline]
     pub unsafe fn with_args_usize(p1: in_place_index_t<0>, __args: usize) -> Self {
-        let mut this = Self { __tail: rt::room!(UnionAvailable<UnionStringBasicString, 2, f64>) };
-        *this.__head() = __alt::new(IN_PLACE, __args);
+        let this = Self { __tail: rt::room!(UnionAvailable<UnionStringBasicString, 2, f64>) };
+        *this.__head().m() = __alt::new(IN_PLACE, __args);
         this
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<T: Copy> __union<2, list<TupleI8, allocator<TupleI8>>, vector<T, allocator<T>>, 3, 4> {
-    #[inline]
-    pub unsafe fn new_in_place_index_t_vector_2(p1: in_place_index_t<1>, __args: *const vector<T, allocator<T>>) -> Self
-    where
-        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
-    {
-        let mut this = Self { __head: rt::room!(AltI8Tuple), _of: PhantomData };
-        *this.__tail() = UnionAvailable_3::with_args_vector_2(IN_PLACE_INDEX_0, __args);
-        this
-    }
-}
-
-impl<_Types0: Copy> UnionAvailable_3<2, _Types0, 3> {
-    #[inline]
-    pub unsafe fn with_args_3(p1: in_place_index_t<0>, __args: *const _Types0) -> Self {
-        Self { __head: __alt::new_3(IN_PLACE, __args) }
     }
 }
 
@@ -5580,30 +5501,26 @@ impl<const INDEX: usize, T: Copy, const N: usize> UnionAvailable_3<INDEX, vector
     #[inline]
     pub unsafe fn new(p1: in_place_index_t<0>) -> Self { Self { __head: __alt::from_in_place_t(IN_PLACE) } }
 
-    #[cfg(feature = "unittests")]
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn with_args_vector(p1: in_place_index_t<0>, __args: *const vector<T, allocator<T>>) -> Self
+    pub unsafe fn with_args_3(p1: in_place_index_t<0>, __args: Ptr<vector<T, allocator<T>>>) -> Self
     where
         VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
-        T: Ctor<*const T, 0, (), (), (), (), (), (), (), (), (), ()>,
+        Ptr<T>: ConstructAtChunkSourceChunk<Ptr<T>, Ptr<T>, 0, 0, false>,
     {
-        Self { __head: __alt::<INDEX, vector<T, allocator<T>>>::new_vector_2(IN_PLACE, __args) }
+        Self { __head: __alt::<INDEX, vector<T, allocator<T>>>::new_5(IN_PLACE, __args) }
     }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl<T: Copy> UnionAvailable_3<3, vector<T, allocator<T>>, 4> {
     #[inline]
-    pub unsafe fn with_args_vector_2(p1: in_place_index_t<0>, __args: *const vector<T, allocator<T>>) -> Self
+    pub unsafe fn with_args_vector(p1: in_place_index_t<0>, __args: Ptr<vector<T, allocator<T>>>) -> Self
     where
         VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
     {
-        Self { __head: __alt::new_vector(IN_PLACE, __args) }
+        Self { __head: __alt::new_4(IN_PLACE, __args) }
     }
-}
-
-pub trait Destroy: Sized {
-    unsafe fn destroy(this: *mut Self);
 }
 
 #[repr(C)]
@@ -5613,15 +5530,80 @@ pub struct __base<T> {
     pub __index: u8,
 }
 
-impl<T: Copy> __base<T> {
+impl<T: Copy, _Types0: Copy> __base<UnionAvailable<T, 0, _Types0>> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self)
+    pub unsafe fn destroy(&self) { self.__data.destroy(); }
+
+    #[inline]
+    pub unsafe fn construct<_Types1: Copy>(&self, p1: in_place_index_t<1>, __args: Ptr<_Types1>)
     where
-        T: Destroy,
+        UnionAvailable<T, 0, _Types0>: memory::ConstructInPlaceIndexT<1, _Types1, _Types1>,
     {
-        <T as Destroy>::destroy(&raw mut (*this).__data);
+        <UnionAvailable<T, 0, _Types0> as memory::ConstructInPlaceIndexT<1, _Types1, _Types1>>::construct(
+            &self.__data,
+            IN_PLACE_INDEX_1,
+            __args,
+        );
+        self.m().__index = 1;
     }
 
+    #[inline]
+    pub unsafe fn construct_2<_Types2: Copy>(&self, p1: in_place_index_t<2>, __args: Ptr<_Types2>)
+    where
+        UnionAvailable<T, 0, _Types0>: memory::ConstructInPlaceIndexT<2, _Types2, _Types2>,
+    {
+        <UnionAvailable<T, 0, _Types0> as memory::ConstructInPlaceIndexT<2, _Types2, _Types2>>::construct(
+            &self.__data,
+            IN_PLACE_INDEX_2,
+            __args,
+        );
+        self.m().__index = 2;
+    }
+}
+
+impl<const N: usize, _Types0: Copy, T: Copy> __base<UnionAvailable_2<N, 0, _Types0, T>> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.__data.destroy(); }
+}
+
+pub type BaseTemporalErrorString = __base<UnionAvailable_2<4, 0, Ok<string>>>;
+
+impl __base<UnionProvider> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.__data.destroy(); }
+}
+
+pub type BaseTemporalErrorOwnedRelativeTo = __base<UnionAvailable_2<4, 0, Ok<OwnedRelativeTo>>>;
+
+pub type BaseF32 = __base<__union_0<UnionOpIndexPtrF32, OpIndex, ValueMatchWildcard<Float32>>>;
+
+pub type BaseU32 = __base<__union_0<UnionOpIndexPtrU32, OpIndex, ValueMatchWildcard<Word32>>>;
+
+pub type BaseUsize = __base<__union_0<UnionOpIndexPtrUsize, OpIndex, ValueMatchWildcard<Word64>>>;
+
+#[cfg(feature = "unittests")]
+rt::forward!(__base<UnionCopyableAny0> as Destroy: destroy(&self) = Self::destroy);
+
+impl<T: Copy, _Types0: Copy> Destroy for __base<UnionAvailable<T, 0, _Types0>> {
+    #[inline(always)]
+    unsafe fn destroy(&self) { __base::<UnionAvailable<T, 0, _Types0>>::destroy(self) }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(__base<UnionMonostateAvailable> as Destroy: destroy(&self) = Self::destroy);
+
+impl<const N: usize, _Types0: Copy, T: Copy> Destroy for __base<UnionAvailable_2<N, 0, _Types0, T>> {
+    #[inline(always)]
+    unsafe fn destroy(&self) { __base::<UnionAvailable_2<N, 0, _Types0, T>>::destroy(self) }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(__base<UnionTupleList> as Destroy: destroy(&self) = Self::destroy);
+rt::forward!(__base<UnionProvider> as Destroy: destroy(&self) = Self::destroy);
+#[cfg(feature = "unittests")]
+rt::forward!(__base<UnionFunctionType> as Destroy: destroy(&self) = Self::destroy);
+
+impl<T: Copy> __base<T> {
     #[inline]
     pub unsafe fn new(__tag: __valueless_t) -> Self
     where
@@ -5663,110 +5645,57 @@ impl<T: Copy> __base<T> {
     }
 
     #[inline]
-    pub unsafe fn construct<_Types1: Copy>(this: *mut Self, p1: in_place_index_t<1>, __args: *mut _Types1)
-    where
-        T: ConstructWithInPlaceIndexT<1, *mut _Types1, _Types1>,
-    {
-        <T as ConstructWithInPlaceIndexT<1, *mut _Types1, _Types1>>::construct(
-            &raw mut (*this).__data,
-            IN_PLACE_INDEX_1,
-            __args,
-        );
-        (*this).__index = 1;
-    }
-
-    #[inline]
     pub unsafe fn from_in_place_index_t_2(p1: in_place_index_t<0>) -> Self
     where
-        T: NewWithZone<in_place_index_t<0>, (), false, (), (), false>,
+        T: NewWithZone<in_place_index_t<0>, false, (), (), (), false>,
     {
         Self {
-            __data: <T as NewWithZone<in_place_index_t<0>, (), false, (), (), false>>::new(IN_PLACE_INDEX_0),
+            __data: <T as NewWithZone<in_place_index_t<0>, false, (), (), (), false>>::new(IN_PLACE_INDEX_0),
             __index: 0,
         }
     }
 
     #[inline]
-    pub unsafe fn construct_0<_Types0: Copy>(this: *mut Self, p1: in_place_index_t<0>, __args: *mut _Types0)
-    where
-        T: ConstructWithInPlaceIndexTList<*mut _Types0, _Types0>,
-    {
-        <T as ConstructWithInPlaceIndexTList<*mut _Types0, _Types0>>::construct(
-            &raw mut (*this).__data,
-            IN_PLACE_INDEX_0,
-            __args,
-        );
-        (*this).__index = 0;
-    }
-
-    #[inline]
-    pub unsafe fn valueless_by_exception(this: *const Self) -> bool { Self::index(this) == VARIANT_NPOS }
+    pub unsafe fn valueless_by_exception(&self) -> bool { self.index() == VARIANT_NPOS }
 
     #[inline]
     pub unsafe fn valueless_by_exception_2(self) -> bool { self.index_2() == VARIANT_NPOS }
 
     #[inline]
-    pub unsafe fn index(this: *const Self) -> usize {
-        if (*this).__index == 255 { VARIANT_NPOS } else { (*this).__index as usize }
-    }
+    pub unsafe fn index(&self) -> usize { if self.__index == 255 { VARIANT_NPOS } else { self.__index as usize } }
 
     #[inline]
     pub unsafe fn index_2(self) -> usize { if self.__index == 255 { VARIANT_NPOS } else { self.__index as usize } }
 
     #[inline]
-    pub unsafe fn __as_base_mut(this: *mut Self) -> *mut Self { this }
+    pub unsafe fn __as_base_mut(&self) -> Ptr<Self> { self.p() }
 
     #[inline]
-    pub unsafe fn __as_base_move(this: *mut Self) -> *mut Self { this }
+    pub unsafe fn __as_base_move(&self) -> Ptr<Self> { self.p() }
 
     #[inline]
-    pub unsafe fn __as_base(this: *const Self) -> *const Self { this }
-}
-
-pub type BaseTemporalErrorString = __base<UnionAvailable_2<4, 0, Ok<string>>>;
-
-pub type BaseTemporalErrorOwnedRelativeTo = __base<UnionAvailable_2<4, 0, Ok<OwnedRelativeTo>>>;
-
-pub type BaseF32 = __base<__union_0<UnionOpIndexPtrF32, OpIndex, ValueMatchWildcard<Float32>>>;
-
-pub type BaseU32 = __base<__union_0<UnionOpIndexPtrU32, OpIndex, ValueMatchWildcard<Word32>>>;
-
-pub type BaseUsize = __base<__union_0<UnionOpIndexPtrUsize, OpIndex, ValueMatchWildcard<Word64>>>;
-
-impl<T: Copy, _Types0: Copy> __base<UnionAvailable<T, 0, _Types0>> {
-    #[inline]
-    pub unsafe fn construct_2<_Types2: Copy>(this: *mut Self, p1: in_place_index_t<2>, __args: *mut _Types2)
-    where
-        T: ConstructWithInPlaceIndexT<1, *mut _Types2, _Types2>,
-    {
-        UnionAvailable::<T, 0, _Types0>::construct::<*mut _Types2, _Types2>(
-            &raw mut (*this).__data,
-            IN_PLACE_INDEX_2,
-            __args,
-        );
-        (*this).__index = 2;
-    }
+    pub unsafe fn __as_base(&self) -> Ptr<Self> { self.p() }
 }
 
 impl<_Types1: Copy, _Types0: Copy>
     __base<UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<1, _Types1, 2>, 0, _Types0>>
 {
     #[inline]
-    pub unsafe fn from_in_place_index_t_move_1(p1: in_place_index_t<1>, __args: *mut _Types1) -> Self {
+    pub unsafe fn from_in_place_index_t_move_1(p1: in_place_index_t<1>, __args: Ptr<_Types1>) -> Self {
         Self { __data: UnionTriviallyAvailable_2::new_move(IN_PLACE_INDEX_1, __args), __index: 1 }
     }
 }
 
 impl<_Types0: Copy, _Types1: Copy> __base<UnionTriviallyAvailable<0, _Types0, _Types1, 1, 2>> {
     #[inline]
-    pub unsafe fn from_in_place_index_t_move_0(p1: in_place_index_t<0>, __args: *mut _Types0) -> Self {
+    pub unsafe fn from_in_place_index_t_0(p1: in_place_index_t<0>, __args: Ptr<_Types0>) -> Self {
         Self { __data: UnionTriviallyAvailable::new_2(IN_PLACE_INDEX_0, __args), __index: 0 }
     }
 }
 
 impl<T: Copy, _Types0: Copy> __base<UnionTriviallyAvailable_2<T, 0, _Types0>> {
     #[inline]
-    pub unsafe fn from_in_place_index_t_move_0(p1: in_place_index_t<0>, __args: *mut _Types0) -> Self {
+    pub unsafe fn from_in_place_index_t_move_0(p1: in_place_index_t<0>, __args: Ptr<_Types0>) -> Self {
         Self { __data: UnionTriviallyAvailable_2::new_move_2(IN_PLACE_INDEX_0, __args), __index: 0 }
     }
 }
@@ -5775,7 +5704,7 @@ impl __base<UnionTriviallyAvailable_2<UnionTimedHistogramUpdate, 0, HistogramUpd
     #[inline]
     pub unsafe fn from_in_place_index_t_histogram_update(
         p1: in_place_index_t<1>,
-        __args: *mut TimedHistogramUpdate,
+        __args: Ptr<TimedHistogramUpdate>,
     ) -> Self {
         Self {
             __data:
@@ -5788,18 +5717,11 @@ impl __base<UnionTriviallyAvailable_2<UnionTimedHistogramUpdate, 0, HistogramUpd
     }
 }
 
-impl __base<UnionValueMatchWildcard> {
-    #[inline]
-    pub unsafe fn from_in_place_index_t_value_match_wildcard(p1: in_place_index_t<2>, __args: *mut V<Word>) -> Self {
-        Self { __data: UnionValueMatchWildcard::new_copy_word(IN_PLACE_INDEX_2, __args), __index: 2 }
-    }
-}
-
 pub trait New: Sized {
     unsafe fn new(p1: __valueless_t) -> Self;
 }
 
-impl<U: Copy, V: Copy, T: Copy> NewInPlaceIndexT<0, U, V> for __base<T>
+impl<U: Copy, V: Copy, T: Copy> NewInPlaceIndexTCopyableAny<0, U, V> for __base<T>
 where
     T: NewWithIsolate<in_place_index_t<0>, U, V>,
 {
@@ -5807,7 +5729,7 @@ where
     unsafe fn new(p1: in_place_index_t<0>, __args: U) -> Self { __base::<T>::from_in_place_index_t::<U, V>(p1, __args) }
 }
 
-impl<U: Copy, V: Copy, T: Copy> NewInPlaceIndexT<1, U, V> for __base<T>
+impl<U: Copy, V: Copy, T: Copy> NewInPlaceIndexTCopyableAny<1, U, V> for __base<T>
 where
     T: NewWithInPlaceIndexTAndArgs<1, U, V>,
 {
@@ -5817,7 +5739,7 @@ where
     }
 }
 
-impl<U: Copy, V: Copy, T: Copy> NewInPlaceIndexT<2, U, V> for __base<T>
+impl<U: Copy, V: Copy, T: Copy> NewInPlaceIndexTCopyableAny<2, U, V> for __base<T>
 where
     T: NewWithInPlaceIndexTAndArgs<2, U, V>,
 {
@@ -5827,7 +5749,7 @@ where
     }
 }
 
-impl<U: Copy, V: Copy, T: Copy> NewInPlaceIndexT<3, U, V> for __base<T>
+impl<U: Copy, V: Copy, T: Copy> NewInPlaceIndexTCopyableAny<3, U, V> for __base<T>
 where
     T: NewWithInPlaceIndexTAndArgs<3, U, V>,
 {
@@ -5837,37 +5759,36 @@ where
     }
 }
 
-impl<_Types1: Copy, T: Copy> Construct<1, _Types1> for __base<T>
+impl<_Types1: Copy, T: Copy, _Types0: Copy> ConstructInPlaceIndexT<1, _Types1> for __base<UnionAvailable<T, 0, _Types0>>
 where
-    T: ConstructWithInPlaceIndexT<1, *mut _Types1, _Types1>,
+    UnionAvailable<T, 0, _Types0>: memory::ConstructInPlaceIndexT<1, _Types1, _Types1>,
 {
     #[inline(always)]
-    unsafe fn construct(this: *mut Self, p1: in_place_index_t<1>, __args: *mut _Types1) {
-        __base::<T>::construct::<_Types1>(this, p1, __args)
+    unsafe fn construct(&self, p1: in_place_index_t<1>, __args: Ptr<_Types1>) {
+        __base::<UnionAvailable<T, 0, _Types0>>::construct::<_Types1>(self, p1, __args)
     }
 }
 
-impl<_Types2: Copy, T: Copy, _Types0: Copy> Construct<2, _Types2> for __base<UnionAvailable<T, 0, _Types0>>
+impl<_Types2: Copy, T: Copy, _Types0: Copy> ConstructInPlaceIndexT<2, _Types2> for __base<UnionAvailable<T, 0, _Types0>>
 where
-    T: ConstructWithInPlaceIndexT<1, *mut _Types2, _Types2>,
+    UnionAvailable<T, 0, _Types0>: memory::ConstructInPlaceIndexT<2, _Types2, _Types2>,
 {
     #[inline(always)]
-    unsafe fn construct(this: *mut Self, p1: in_place_index_t<2>, __args: *mut _Types2) {
-        __base::<UnionAvailable<T, 0, _Types0>>::construct_2::<_Types2>(this, p1, __args)
+    unsafe fn construct(&self, p1: in_place_index_t<2>, __args: Ptr<_Types2>) {
+        __base::<UnionAvailable<T, 0, _Types0>>::construct_2::<_Types2>(self, p1, __args)
     }
 }
 
-impl<_Types0: Copy, T: Copy> Construct<0, _Types0> for __base<T>
-where
-    T: ConstructWithInPlaceIndexTList<*mut _Types0, _Types0>,
-{
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, p1: in_place_index_t<0>, __args: *mut _Types0) {
-        __base::<T>::construct_0::<_Types0>(this, p1, __args)
-    }
-}
+#[cfg(feature = "unittests")]
+rt::forward!(__base<UnionElementOfImplCorpusTypeList> as ConstructInPlaceIndexT<0, TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>>: construct(&self, p1: in_place_index_t<0>, __args: Ptr<TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>>) = Self::construct);
+#[cfg(feature = "unittests")]
+rt::forward!(__base<UnionElementOfImplCorpusTypeList> as ConstructInPlaceIndexT<1, TupleList<list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>>>: construct(&self, p1: in_place_index_t<1>, __args: Ptr<TupleList<list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>>>) = Self::construct_tuple_variant);
+#[cfg(feature = "unittests")]
+rt::forward!(__base<UnionTupleList> as ConstructInPlaceIndexT<0, TupleVariant>: construct(&self, p1: in_place_index_t<0>, __args: Ptr<TupleVariant>) = Self::construct);
+#[cfg(feature = "unittests")]
+rt::forward!(__base<UnionTupleList> as ConstructInPlaceIndexT<1, TupleVariant>: construct(&self, p1: in_place_index_t<1>, __args: Ptr<TupleVariant>) = Self::construct_tuple_list);
 
-pub trait NewInPlaceIndexT<const N: usize, T, _Args0>: Sized {
+pub trait NewInPlaceIndexTCopyableAny<const N: usize, T, _Args0>: Sized {
     unsafe fn new(p1: in_place_index_t<N>, __args: T) -> Self;
 }
 
@@ -5878,17 +5799,19 @@ pub struct __dtor_2<_Traits, T> {
     pub _of: PhantomData<_Traits>,
 }
 
+rt::derives!([_Traits: Copy, T: Copy] __dtor_2<_Traits, T>, base: __base<T>);
+
 impl<_Traits: Copy, T: Copy> __dtor_2<_Traits, T> {
     #[inline]
     pub unsafe fn new<const N: usize, U: Copy, V: Copy>(p1: in_place_index_t<N>, p2: U) -> Self
     where
-        __base<T>: NewInPlaceIndexT<N, U, V>,
+        __base<T>: NewInPlaceIndexTCopyableAny<N, U, V>,
     {
-        Self { base: <__base<T> as NewInPlaceIndexT<N, U, V>>::new(p1, p2), _of: PhantomData }
+        Self { base: <__base<T> as NewInPlaceIndexTCopyableAny<N, U, V>>::new(p1, p2), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn __destroy(this: *mut Self) { (*this).base.__index = 255; }
+    pub unsafe fn __destroy(&self) { self.m().__index = 255; }
 }
 
 pub type DtorElementOfImplCorpusType = __dtor_2<
@@ -5896,53 +5819,49 @@ pub type DtorElementOfImplCorpusType = __dtor_2<
     __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>,
 >;
 
-pub type DtorRegister = __dtor_2<__traits<i32, pair<Register, ValueKind>>, UnionI32TriviallyAvailable>;
+pub type DtorRegister = __dtor_2<__traits_2<i32, pair<Register, ValueKind>>, UnionI32TriviallyAvailable>;
 
 pub type DtorBinaryOperationHint =
     __dtor_2<__traits_3<monostate, CompareOperationHint, BinaryOperationHint>, UnionMonostateTriviallyAvailable>;
 
-impl<T: Copy, U: Copy> __dtor_2<__traits<T, U>, UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<1, U, 2>, 0, T>> {
+impl<T: Copy, U: Copy> __dtor_2<__traits_2<T, U>, UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<1, U, 2>, 0, T>> {
     #[inline]
-    pub unsafe fn new_in_place_index_t(p1: in_place_index_t<1>, p2: *mut U) -> Self {
+    pub unsafe fn new_move(p1: in_place_index_t<1>, p2: Ptr<U>) -> Self {
         Self { base: __base::from_in_place_index_t_move_1(p1, p2), _of: PhantomData }
     }
 }
 
 #[cfg(feature = "unittests")]
-pub type DtorElementOfImplCorpusTypeVariant =
-    __dtor_2<__traits<TupleElementOfImplCorpusTypeVariant, TupleTuple<tuple_1_4>>, UnionElementOfImplCorpusTypeVariant>;
+pub type DtorElementOfImplCorpusTypeVariant = __dtor_2<
+    __traits_2<TupleElementOfImplCorpusTypeVariant, TupleTuple<tuple_1_3>>,
+    UnionElementOfImplCorpusTypeVariant,
+>;
 
-impl<T: Copy, U: Copy> __dtor_2<__traits<T, U>, UnionTriviallyAvailable<0, T, U, 1, 2>> {
+impl<T: Copy, U: Copy> __dtor_2<__traits_2<T, U>, UnionTriviallyAvailable<0, T, U, 1, 2>> {
     #[inline]
-    pub unsafe fn new_in_place_index_t(p1: in_place_index_t<0>, p2: *mut T) -> Self {
-        Self {
-            base: __base::<UnionTriviallyAvailable<0, T, U, 1, 2>>::from_in_place_index_t_move_0(p1, p2),
-            _of: PhantomData,
-        }
+    pub unsafe fn new_2(p1: in_place_index_t<0>, p2: Ptr<T>) -> Self {
+        Self { base: __base::from_in_place_index_t_0(p1, p2), _of: PhantomData }
     }
 }
 
-pub type DtorBool = __dtor_2<__traits<Ok<bool>, Err<TemporalError>>, UnionBool>;
+pub type DtorBool = __dtor_2<__traits_2<Ok<bool>, Err<TemporalError>>, UnionBool>;
 
-pub type DtorF64 = __dtor_2<__traits<Ok<f64>, Err<TemporalError>>, UnionOk<Ok<f64>>>;
+pub type DtorF64 = __dtor_2<__traits_2<Ok<f64>, Err<TemporalError>>, UnionOk<Ok<f64>>>;
 
-pub type DtorIsize = __dtor_2<__traits<Ok<isize>, Err<TemporalError>>, UnionOk<Ok<isize>>>;
+pub type DtorIsize = __dtor_2<__traits_2<Ok<isize>, Err<TemporalError>>, UnionOk<Ok<isize>>>;
 
-pub type DtorI8 = __dtor_2<__traits<Ok<i8>, Err<TemporalError>>, UnionI8Ok>;
+pub type DtorI8 = __dtor_2<__traits_2<Ok<i8>, Err<TemporalError>>, UnionI8Ok>;
 
-pub type DtorTimeZone = __dtor_2<__traits<Ok<TimeZone>, Err<TemporalError>>, UnionTimeZone>;
+pub type DtorTimeZone = __dtor_2<__traits_2<Ok<TimeZone>, Err<TemporalError>>, UnionTimeZone>;
 
 impl<_Traits: Copy, T: Copy, U: Copy> __dtor_2<_Traits, UnionTriviallyAvailable_2<T, 0, U>> {
     #[inline]
-    pub unsafe fn new_in_place_index_t_2(p1: in_place_index_t<0>, p2: *mut U) -> Self {
-        Self {
-            base: __base::<UnionTriviallyAvailable_2<T, 0, U>>::from_in_place_index_t_move_0(p1, p2),
-            _of: PhantomData,
-        }
+    pub unsafe fn new_move_2(p1: in_place_index_t<0>, p2: Ptr<U>) -> Self {
+        Self { base: __base::from_in_place_index_t_move_0(p1, p2), _of: PhantomData }
     }
 }
 
-pub type DtorWasmModuleObject = __dtor_2<__traits<Local<WasmModuleObject>, Local<Value>>, UnionWasmModuleObject>;
+pub type DtorWasmModuleObject = __dtor_2<__traits_2<Local<WasmModuleObject>, Local<Value>>, UnionWasmModuleObject>;
 
 pub type DtorStatsCounterUpdate = __dtor_2<
     __traits_3<HistogramUpdate, TimedHistogramUpdate, StatsCounterUpdate>,
@@ -5951,50 +5870,40 @@ pub type DtorStatsCounterUpdate = __dtor_2<
 
 impl DtorStatsCounterUpdate {
     #[inline]
-    pub unsafe fn new_histogram_update(p1: in_place_index_t<1>, p2: *mut TimedHistogramUpdate) -> Self {
+    pub unsafe fn new_trivially_available(p1: in_place_index_t<1>, p2: Ptr<TimedHistogramUpdate>) -> Self {
         Self { base: __base::<UnionTriviallyAvailable_2<UnionTimedHistogramUpdate, 0, HistogramUpdate>>::from_in_place_index_t_histogram_update(p1, p2), _of: PhantomData }
     }
 }
 
 pub type DtorChangeOpAssumption = __dtor_2<
-    __traits_3<OptionMatchWildcard<ChangeOpAssumption>, ChangeOpAssumption, *mut ChangeOpAssumption>,
+    __traits_3<OptionMatchWildcard<ChangeOpAssumption>, ChangeOpAssumption, Ptr<ChangeOpAssumption>>,
     UnionOptionMatchWildcardChangeOpAssumption,
 >;
 
 pub type DtorChangeOpKind = __dtor_2<
-    __traits_3<OptionMatchWildcard<ChangeOpKind>, ChangeOpKind, *mut ChangeOpKind>,
+    __traits_3<OptionMatchWildcard<ChangeOpKind>, ChangeOpKind, Ptr<ChangeOpKind>>,
     UnionOptionMatchWildcardChangeOpKind,
 >;
 
 pub type DtorRegisterRepresentation = __dtor_2<
-    __traits_3<OptionMatchWildcard<RegisterRepresentation>, RegisterRepresentation, *mut RegisterRepresentation>,
+    __traits_3<OptionMatchWildcard<RegisterRepresentation>, RegisterRepresentation, Ptr<RegisterRepresentation>>,
     UnionOptionMatchWildcardRegisterRepresentation,
 >;
 
 pub type DtorWordBinopOpKind = __dtor_2<
-    __traits_3<OptionMatchWildcard<WordBinopOpKind>, WordBinopOpKind, *mut WordBinopOpKind>,
+    __traits_3<OptionMatchWildcard<WordBinopOpKind>, WordBinopOpKind, Ptr<WordBinopOpKind>>,
     UnionOptionMatchWildcardWordBinopOpKind,
 >;
 
 pub type DtorWordRepresentation = __dtor_2<
-    __traits_3<OptionMatchWildcard<WordRepresentation>, WordRepresentation, *mut WordRepresentation>,
+    __traits_3<OptionMatchWildcard<WordRepresentation>, WordRepresentation, Ptr<WordRepresentation>>,
     UnionOptionMatchWildcardWordRepresentation,
 >;
 
 pub type DtorOpIndexF32 =
     __dtor_2<TraitsOpIndexF32, __union_0<UnionOpIndexPtrF32, OpIndex, ValueMatchWildcard<Float32>>>;
 
-pub type DtorOpIndex = __dtor_2<__traits_3<ValueMatchWildcardWord, OpIndex, *mut OpIndex>, UnionValueMatchWildcard>;
-
-impl DtorOpIndex {
-    #[inline]
-    pub unsafe fn new_value_match_wildcard(p1: in_place_index_t<2>, p2: *mut V<Word>) -> Self {
-        Self {
-            base: __base::<UnionValueMatchWildcard>::from_in_place_index_t_value_match_wildcard(p1, p2),
-            _of: PhantomData,
-        }
-    }
-}
+pub type DtorOpIndex = __dtor_2<__traits_3<ValueMatchWildcardWord, OpIndex, Ptr<OpIndex>>, UnionValueMatchWildcard>;
 
 pub type DtorOpIndexU32 =
     __dtor_2<TraitsOpIndexU32, __union_0<UnionOpIndexPtrU32, OpIndex, ValueMatchWildcard<Word32>>>;
@@ -6004,26 +5913,34 @@ pub type DtorOpIndexUsize =
 
 impl<const N: usize, U: Copy, _Traits: Copy, T: Copy, V: Copy> NewInPlaceIndexTI8_3<N, U, V> for __dtor_2<_Traits, T>
 where
-    __base<T>: NewInPlaceIndexT<N, U, V>,
+    __base<T>: NewInPlaceIndexTCopyableAny<N, U, V>,
 {
     #[inline(always)]
     unsafe fn new(p1: in_place_index_t<N>, p2: U) -> Self { __dtor_2::<_Traits, T>::new::<N, U, V>(p1, p2) }
 }
 
 pub trait VisitAlt<T, U, _Visitor, _Vs0>: Sized {
-    unsafe fn __visit_alt(__visitor: *mut _Visitor, __vs: _Vs0);
+    unsafe fn __visit_alt(__visitor: Ptr<_Visitor>, __vs: _Vs0);
 }
 
-pub trait Construct<const N: usize, T>: Sized {
-    unsafe fn construct(this: *mut Self, p1: in_place_index_t<N>, __args: *mut T);
+pub trait Destroy_2: Sized {
+    unsafe fn destroy(&self);
+}
+
+pub trait Destroy: Sized {
+    unsafe fn destroy(&self);
+}
+
+pub trait ConstructInPlaceIndexT<const N: usize, T>: Sized {
+    unsafe fn construct(&self, p1: in_place_index_t<N>, __args: Ptr<T>);
 }
 
 #[cfg(feature = "unittests")]
-pub type DestroyClosureCopyableAny = DestroyClosure<__traits_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>>;
+pub type DestroyClosureCopyableAny = DestroyClosure<__traits<CopyableAny, CopyableAny, CopyableAny, CopyableAny>>;
 
-pub type DestroyClosureOwnedRelativeTo = DestroyClosure<__traits<Ok<OwnedRelativeTo>, Err<TemporalError>>>;
+pub type DestroyClosureOwnedRelativeTo = DestroyClosure<__traits_2<Ok<OwnedRelativeTo>, Err<TemporalError>>>;
 
-pub type DestroyClosureString = DestroyClosure<__traits<Ok<string>, Err<TemporalError>>>;
+pub type DestroyClosureString = DestroyClosure<__traits_2<Ok<string>, Err<TemporalError>>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6032,16 +5949,18 @@ pub struct __dtor<_Traits, T> {
     pub _of: PhantomData<_Traits>,
 }
 
+rt::derives!([_Traits: Copy, T: Copy] __dtor<_Traits, T>, base: __base<T>);
+
 #[cfg(feature = "unittests")]
-pub type DtorCopyableAny = __dtor<__traits_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, UnionCopyableAny0>;
+pub type DtorCopyableAny = __dtor<__traits<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, UnionCopyableAny0>;
 
 impl<_Traits: Copy, T: Copy> __dtor<_Traits, T> {
     #[inline]
     pub unsafe fn new_in_place_index_t<const N: usize, U: Copy, V: Copy>(p1: in_place_index_t<N>, p2: U) -> Self
     where
-        __base<T>: NewInPlaceIndexT<N, U, V>,
+        __base<T>: NewInPlaceIndexTCopyableAny<N, U, V>,
     {
-        Self { base: <__base<T> as NewInPlaceIndexT<N, U, V>>::new(p1, p2), _of: PhantomData }
+        Self { base: <__base<T> as NewInPlaceIndexTCopyableAny<N, U, V>>::new(p1, p2), _of: PhantomData }
     }
 
     #[inline]
@@ -6053,43 +5972,43 @@ impl<_Traits: Copy, T: Copy> __dtor<_Traits, T> {
     }
 
     #[inline]
-    pub unsafe fn construct<const N: usize, U: Copy>(this: *mut Self, p1: in_place_index_t<N>, p2: *mut U)
+    pub unsafe fn construct<const N: usize, U: Copy>(&self, p1: in_place_index_t<N>, p2: Ptr<U>)
     where
-        __base<T>: Construct<N, U>,
+        __base<T>: ConstructInPlaceIndexT<N, U>,
     {
-        <__base<T> as Construct<N, U>>::construct(this as *mut __base<T>, p1, p2);
+        <__base<T> as ConstructInPlaceIndexT<N, U>>::construct(self, p1, p2);
     }
 
     #[inline]
     pub unsafe fn from_in_place_index_t(p1: in_place_index_t<0>) -> Self
     where
-        T: NewWithZone<in_place_index_t<0>, (), false, (), (), false>,
+        T: NewWithZone<in_place_index_t<0>, false, (), (), (), false>,
     {
         Self { base: __base::<T>::from_in_place_index_t_2(p1), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn __destroy(this: *mut Self)
+    pub unsafe fn __destroy(&self)
     where
-        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, *mut Self>,
+        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, Ptr<Self>>,
     {
-        if !__base::valueless_by_exception(this as *const __base<T>) {
-            <VisitationBase as VisitAlt<_Traits, T, DestroyClosure<_Traits>, *mut Self>>::__visit_alt(
-                &mut DestroyClosure::<_Traits> { _empty: 0, _of: PhantomData },
-                this,
+        if !self.valueless_by_exception() {
+            <VisitationBase as VisitAlt<_Traits, T, DestroyClosure<_Traits>, Ptr<Self>>>::__visit_alt(
+                Ptr::to(&mut DestroyClosure::<_Traits> { _empty: 0, _of: PhantomData }),
+                self.p(),
             );
         }
-        (*this).base.__index = 255;
+        self.m().__index = 255;
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self)
+    pub unsafe fn destroy(&self)
     where
-        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, *mut Self>,
-        T: Destroy,
+        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, Ptr<Self>>,
+        __base<T>: Destroy,
     {
-        Self::__destroy(this);
-        __base::<T>::destroy(this as *mut __base<T>);
+        self.__destroy();
+        <__base<T> as Destroy>::destroy(self);
     }
 }
 
@@ -6099,17 +6018,17 @@ pub type DtorStringTuple = __dtor<TraitsString, UnionAvailable<UnionCopyableAnyL
 #[cfg(feature = "unittests")]
 pub type DtorASTNode = __dtor<TraitsASTNode, UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>;
 
-pub type DtorStringBasicString = __dtor<__traits<Ok<string>, Err<TemporalError>>, UnionAvailable_2<4, 0, Ok<string>>>;
+pub type DtorStringBasicString = __dtor<__traits_2<Ok<string>, Err<TemporalError>>, UnionAvailable_2<4, 0, Ok<string>>>;
 
 pub type DtorOwnedRelativeTo =
-    __dtor<__traits<Ok<OwnedRelativeTo>, Err<TemporalError>>, UnionAvailable_2<4, 0, Ok<OwnedRelativeTo>>>;
+    __dtor<__traits_2<Ok<OwnedRelativeTo>, Err<TemporalError>>, UnionAvailable_2<4, 0, Ok<OwnedRelativeTo>>>;
 
 #[cfg(feature = "unittests")]
 pub type DtorArrayType = __dtor<__traits_3<FunctionType, StructType, ArrayType>, UnionFunctionType>;
 
 impl<const N: usize, U: Copy, _Traits: Copy, T: Copy, V: Copy> NewInPlaceIndexTI8_3<N, U, V> for __dtor<_Traits, T>
 where
-    __base<T>: NewInPlaceIndexT<N, U, V>,
+    __base<T>: NewInPlaceIndexTCopyableAny<N, U, V>,
 {
     #[inline(always)]
     unsafe fn new(p1: in_place_index_t<N>, p2: U) -> Self {
@@ -6125,18 +6044,9 @@ where
     unsafe fn new(p1: __valueless_t) -> Self { __dtor::<_Traits, T>::new(p1) }
 }
 
-impl<const N: usize, T: Copy, _Traits: Copy> CallWithAlt<*mut __alt<N, T>, __alt<N, T>, 0, (), 0, 0>
-    for DestroyClosure<_Traits>
-where
-    T: Dtor<(), (), (), 0, 0, 0>,
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, __alt: *mut __alt<N, T>) { DestroyClosure::<_Traits>::call::<N, T>(this, __alt) }
-}
-
 impl<_Traits: Copy, T: Copy> New_2<in_place_index_t<0>> for __dtor<_Traits, T>
 where
-    T: NewWithZone<in_place_index_t<0>, (), false, (), (), false>,
+    T: NewWithZone<in_place_index_t<0>, false, (), (), (), false>,
 {
     #[inline(always)]
     unsafe fn new(p1: in_place_index_t<0>) -> Self { __dtor::<_Traits, T>::from_in_place_index_t(p1) }
@@ -6151,47 +6061,11 @@ pub struct DestroyClosure<_Traits> {
 
 impl<_Traits: Copy> DestroyClosure<_Traits> {
     #[inline]
-    pub unsafe fn call<const N: usize, T: Copy>(this: *const Self, __alt: *mut __alt<N, T>)
+    pub unsafe fn call<const N: usize, T: Copy>(&self, __alt: Ptr<__alt<N, T>>)
     where
-        T: Dtor<(), (), (), 0, 0, 0>,
+        __alt<N, T>: Destroy_2,
     {
-        __alt::<N, T>::destroy(__alt);
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[inline]
-    pub unsafe fn call_alt_2<const N: usize, T: Copy>(this: *const Self, __alt: *mut __alt<N, vector<T, allocator<T>>>)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        __alt::<N, vector<T, allocator<T>>>::destroy_2(__alt);
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<T: Copy>
-    DestroyClosure<
-        __traits_4<
-            ElementOfImplCorpusType,
-            list<TupleI8Variant, allocator<TupleI8Variant>>,
-            list<TupleI8, allocator<TupleI8>>,
-            vector<T, allocator<T>>,
-        >,
-    >
-{
-    #[inline]
-    pub unsafe fn call_alt<const N: usize, U: Copy>(this: *const Self, __alt: *mut __alt<N, list<U, allocator<U>>>) {
-        __alt::<N, list<U, allocator<U>>>::destroy_2(__alt);
-    }
-}
-
-impl<T: Copy> DestroyClosure<__traits<Ok<T>, Err<TemporalError>>> {
-    #[inline]
-    pub unsafe fn call_alt(this: *const Self, __alt: *mut __alt<0, Ok<T>>)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        __alt::<0, Ok<T>>::destroy_2(__alt);
+        <__alt<N, T> as Destroy_2>::destroy(&__alt);
     }
 }
 
@@ -6210,8 +6084,10 @@ pub struct __ctor<_Traits, T> {
     pub _of: PhantomData<_Traits>,
 }
 
+rt::derives!([_Traits: Copy, T: Copy] __ctor<_Traits, T>, base: T);
+
 pub type CtorElementOfImplCorpusType =
-    __ctor<__traits<i8, ElementOfImplCorpusType>, __dtor_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>>;
+    __ctor<__traits_2<i8, ElementOfImplCorpusType>, __dtor_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>;
 
 impl<_Traits: Copy, T: Copy> __ctor<_Traits, T> {
     #[inline]
@@ -6224,7 +6100,7 @@ impl<_Traits: Copy, T: Copy> __ctor<_Traits, T> {
 }
 
 #[cfg(feature = "unittests")]
-pub type CtorCopyableAny = __ctor<__traits_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, DtorCopyableAny>;
+pub type CtorCopyableAny = __ctor<__traits<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, DtorCopyableAny>;
 
 impl<_Traits: Copy, T: Copy> __ctor<_Traits, __dtor<_Traits, T>> {
     #[inline]
@@ -6236,79 +6112,67 @@ impl<_Traits: Copy, T: Copy> __ctor<_Traits, __dtor<_Traits, T>> {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self)
+    pub unsafe fn destroy(&self)
     where
-        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, *mut __dtor<_Traits, T>>,
-        T: Destroy,
+        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, Ptr<__dtor<_Traits, T>>>,
+        __base<T>: Destroy,
     {
-        __dtor::<_Traits, T>::destroy(this as *mut __dtor<_Traits, T>);
+        __dtor::<_Traits, T>::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn construct<const N: usize, U: Copy>(this: *mut Self, p1: in_place_index_t<N>, p2: *mut U)
+    pub unsafe fn construct<const N: usize, U: Copy>(&self, p1: in_place_index_t<N>, p2: Ptr<U>)
     where
-        __base<T>: Construct<N, U>,
+        __base<T>: ConstructInPlaceIndexT<N, U>,
     {
-        __dtor::<_Traits, T>::construct::<N, U>(this as *mut __dtor<_Traits, T>, p1, p2);
+        __dtor::<_Traits, T>::construct::<N, U>(self, p1, p2);
     }
 
     #[inline]
     pub unsafe fn __generic_construct_traits___copy_constructor(
-        __lhs: *mut Self,
-        __rhs: *const __copy_constructor<_Traits, T>,
+        __lhs: Ptr<Self>,
+        __rhs: Ptr<__copy_constructor<_Traits, T>>,
     ) where
-        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, *mut __dtor<_Traits, T>>
-            + VisitAltAtCopyConstructor<
-                _Traits,
-                T,
-                GenericConstructClosure<_Traits, *const __copy_constructor<_Traits, T>, T>,
-            >,
+        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, Ptr<__dtor<_Traits, T>>>
+            + VisitAltAtCopyableAny<_Traits, T, GenericConstructClosure<_Traits, Ptr<__copy_constructor<_Traits, T>>, T>>,
     {
-        __dtor::<_Traits, T>::__destroy(__lhs as *mut __dtor<_Traits, T>);
-        if !__base::valueless_by_exception(&raw const (*__rhs).base.base.base.base) {
-            let rhs_index = __base::index(&raw const (*__rhs).base.base.base.base);
-            <VisitationBase as VisitAltAtCopyConstructor<
+        __lhs.__destroy();
+        if !__rhs.valueless_by_exception() {
+            let rhs_index = __rhs.index();
+            <VisitationBase as VisitAltAtCopyableAny<
                 _Traits,
                 T,
-                GenericConstructClosure<_Traits, *const __copy_constructor<_Traits, T>, T>,
+                GenericConstructClosure<_Traits, Ptr<__copy_constructor<_Traits, T>>, T>,
             >>::__visit_alt_at(
                 rhs_index,
-                &mut GenericConstructClosure::<_Traits, *const __copy_constructor<_Traits, T>, T> {
+                Ptr::to(&mut GenericConstructClosure::<_Traits, Ptr<__copy_constructor<_Traits, T>>, T> {
                     __lhs,
                     _of: PhantomData,
-                },
+                }),
                 __rhs,
             );
-            (*__lhs).base.base.__index = rhs_index as u8;
+            __lhs.m().__index = rhs_index as u8;
         }
     }
 
     #[inline]
-    pub unsafe fn __generic_construct(__lhs: *mut Self, __rhs: *mut __move_constructor<_Traits, T>)
+    pub unsafe fn __generic_construct<_Rhs: Copy, U: Copy>(__lhs: Ptr<Self>, __rhs: Ptr<U>)
     where
-        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, *mut __dtor<_Traits, T>>
-            + VisitAltAt<_Traits, T, GenericConstructClosure<_Traits, __move_constructor<_Traits, T>, T>>,
+        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, Ptr<__dtor<_Traits, T>>>
+            + VisitAltAt<_Traits, _Rhs, T, U, GenericConstructClosure<_Traits, _Rhs, T>>,
     {
-        __dtor::<_Traits, T>::__destroy(__lhs as *mut __dtor<_Traits, T>);
-        if !__base::valueless_by_exception(__rhs as *const __base<T>) {
-            let rhs_index = __base::index(__rhs as *const __base<T>);
-            <VisitationBase as VisitAltAt<
-                _Traits,
-                T,
-                GenericConstructClosure<_Traits, __move_constructor<_Traits, T>, T>,
-            >>::__visit_alt_at(
-                rhs_index,
-                &mut GenericConstructClosure::<_Traits, __move_constructor<_Traits, T>, T> { __lhs, _of: PhantomData },
-                __rhs,
-            );
-            (*__lhs).base.base.__index = rhs_index as u8;
+        __lhs.__destroy();
+        if !__rhs.cast::<__base<T>>().valueless_by_exception() {
+            let rhs_index = __rhs.cast::<__base<T>>().index();
+            <VisitationBase as VisitAltAt<_Traits, _Rhs, T, U, GenericConstructClosure<_Traits, _Rhs, T>>>::__visit_alt_at(rhs_index, Ptr::to(&mut GenericConstructClosure::<_Traits, _Rhs, T> { __lhs, _of: PhantomData }), __rhs);
+            __lhs.m().__index = rhs_index as u8;
         }
     }
 }
 
 pub type CtorI32 = __ctor<
-    __traits<ElementOfImplCorpusType, i32>,
-    __dtor_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
+    __traits_2<ElementOfImplCorpusType, i32>,
+    __dtor_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -6318,79 +6182,76 @@ pub type CtorI8U8 = __ctor<TraitsI8U8, __dtor<TraitsI8U8, UnionAvailable<UnionI8
 pub type CtorI8U16 = __ctor<TraitsI8U16, __dtor<TraitsI8U16, UnionAvailable<UnionI8VariantU16, 0>>>;
 
 pub type CtorU32ElementOfImplCorpusType = __ctor<
-    __traits<ElementOfImplCorpusType, u32>,
-    __dtor_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
+    __traits_2<ElementOfImplCorpusType, u32>,
+    __dtor_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type CtorSignalT = __ctor<__traits<ExitCodeT, SignalT>, __dtor_2<__traits<ExitCodeT, SignalT>, UnionExitCodeT>>;
+pub type CtorSignalT = __ctor<__traits_2<ExitCodeT, SignalT>, __dtor_2<__traits_2<ExitCodeT, SignalT>, UnionExitCodeT>>;
 
-pub type CtorRegister = __ctor<__traits<i32, pair<Register, ValueKind>>, DtorRegister>;
+pub type CtorRegister = __ctor<__traits_2<i32, pair<Register, ValueKind>>, DtorRegister>;
 
-pub type CtorString = __ctor<__traits<i32, string>, __dtor<__traits<i32, string>, UnionI32Available>>;
+pub type CtorString = __ctor<__traits_2<i32, string>, __dtor<__traits_2<i32, string>, UnionI32Available>>;
 
 pub type CtorCompareOperationHint =
     __ctor<__traits_3<monostate, CompareOperationHint, BinaryOperationHint>, DtorBinaryOperationHint>;
 
 #[cfg(feature = "unittests")]
 pub type CtorElementOfImplCorpusTypeVariant = __ctor<
-    __traits<tuple_1_4, tuple::TupleElementOfImplCorpusTypeVariant>,
-    __dtor_2<__traits<tuple_1_4, tuple::TupleElementOfImplCorpusTypeVariant>, UnionElementOfImplCorpusTypeTuple0>,
+    __traits_2<tuple_1_3, tuple::TupleElementOfImplCorpusTypeVariant>,
+    __dtor_2<__traits_2<tuple_1_3, tuple::TupleElementOfImplCorpusTypeVariant>, UnionElementOfImplCorpusTypeTuple0>,
 >;
 
 impl<T: Copy, U: Copy>
     __ctor<
-        __traits<T, U>,
-        __dtor_2<__traits<T, U>, UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<1, U, 2>, 0, T>>,
+        __traits_2<T, U>,
+        __dtor_2<__traits_2<T, U>, UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<1, U, 2>, 0, T>>,
     >
 {
     #[inline]
-    pub unsafe fn new_in_place_index_t_move(p1: in_place_index_t<1>, p2: *mut U) -> Self {
-        Self { base: __dtor_2::<__traits<T, U>, UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<1, U, 2>, 0, T>>::new_in_place_index_t(p1, p2), _of: PhantomData }
+    pub unsafe fn new_in_place_index_t_move(p1: in_place_index_t<1>, p2: Ptr<U>) -> Self {
+        Self { base: __dtor_2::new_move(p1, p2), _of: PhantomData }
     }
 }
 
 #[cfg(feature = "unittests")]
 pub type CtorTuple =
-    __ctor<__traits<TupleVariant, TupleVariant>, __dtor<__traits<TupleVariant, TupleVariant>, UnionTupleList>>;
+    __ctor<__traits_2<TupleVariant, TupleVariant>, __dtor<__traits_2<TupleVariant, TupleVariant>, UnionTupleList>>;
 
 #[cfg(feature = "unittests")]
 pub type CtorElementOfImplCorpusTypeTuple =
-    __ctor<__traits<TupleElementOfImplCorpusTypeVariant, TupleTuple<tuple_1_4>>, DtorElementOfImplCorpusTypeVariant>;
+    __ctor<__traits_2<TupleElementOfImplCorpusTypeVariant, TupleTuple<tuple_1_3>>, DtorElementOfImplCorpusTypeVariant>;
 
-impl<T: Copy, U: Copy> __ctor<__traits<T, U>, __dtor_2<__traits<T, U>, UnionTriviallyAvailable<0, T, U, 1, 2>>> {
+impl<T: Copy, U: Copy> __ctor<__traits_2<T, U>, __dtor_2<__traits_2<T, U>, UnionTriviallyAvailable<0, T, U, 1, 2>>> {
     #[inline]
-    pub unsafe fn new_in_place_index_t_move(p1: in_place_index_t<0>, p2: *mut T) -> Self {
-        Self {
-            base: __dtor_2::<__traits<T, U>, UnionTriviallyAvailable<0, T, U, 1, 2>>::new_in_place_index_t(p1, p2),
-            _of: PhantomData,
-        }
+    pub unsafe fn new_in_place_index_t_2(p1: in_place_index_t<0>, p2: Ptr<T>) -> Self {
+        Self { base: __dtor_2::new_2(p1, p2), _of: PhantomData }
     }
 }
 
-pub type CtorTemporalErrorBool = __ctor<__traits<Ok<bool>, Err<TemporalError>>, DtorBool>;
+pub type CtorTemporalErrorBool = __ctor<__traits_2<Ok<bool>, Err<TemporalError>>, DtorBool>;
 
-pub type CtorTemporalErrorF64 = __ctor<__traits<Ok<f64>, Err<TemporalError>>, DtorF64>;
+pub type CtorTemporalErrorF64 = __ctor<__traits_2<Ok<f64>, Err<TemporalError>>, DtorF64>;
 
-pub type CtorTemporalErrorIsize = __ctor<__traits<Ok<isize>, Err<TemporalError>>, DtorIsize>;
+pub type CtorTemporalErrorIsize = __ctor<__traits_2<Ok<isize>, Err<TemporalError>>, DtorIsize>;
 
-pub type CtorTemporalErrorI8 = __ctor<__traits<Ok<i8>, Err<TemporalError>>, DtorI8>;
+pub type CtorTemporalErrorI8 = __ctor<__traits_2<Ok<i8>, Err<TemporalError>>, DtorI8>;
 
-pub type CtorTemporalErrorString = __ctor<__traits<Ok<string>, Err<TemporalError>>, DtorStringBasicString>;
+pub type CtorTemporalErrorString = __ctor<__traits_2<Ok<string>, Err<TemporalError>>, DtorStringBasicString>;
 
 pub type CtorTemporalErrorOwnedRelativeTo =
-    __ctor<__traits<Ok<OwnedRelativeTo>, Err<TemporalError>>, DtorOwnedRelativeTo>;
+    __ctor<__traits_2<Ok<OwnedRelativeTo>, Err<TemporalError>>, DtorOwnedRelativeTo>;
 
-pub type CtorTemporalErrorTimeZone = __ctor<__traits<Ok<TimeZone>, Err<TemporalError>>, DtorTimeZone>;
+pub type CtorTemporalErrorTimeZone = __ctor<__traits_2<Ok<TimeZone>, Err<TemporalError>>, DtorTimeZone>;
 
 impl<_Traits: Copy, T: Copy, U: Copy> __ctor<_Traits, __dtor_2<_Traits, UnionTriviallyAvailable_2<T, 0, U>>> {
     #[inline]
-    pub unsafe fn new_in_place_index_t_move_2(p1: in_place_index_t<0>, p2: *mut U) -> Self {
-        Self { base: __dtor_2::new_in_place_index_t_2(p1, p2), _of: PhantomData }
+    pub unsafe fn new_in_place_index_t_move_2(p1: in_place_index_t<0>, p2: Ptr<U>) -> Self {
+        Self { base: __dtor_2::new_move_2(p1, p2), _of: PhantomData }
     }
 }
 
-pub type CtorValue = __ctor<__traits<Local<WasmModuleObject>, Local<Value>>, DtorWasmModuleObject>;
+pub type CtorValue = __ctor<__traits_2<Local<WasmModuleObject>, Local<Value>>, DtorWasmModuleObject>;
 
 pub type CtorTimedHistogramUpdate =
     __ctor<__traits_3<HistogramUpdate, TimedHistogramUpdate, StatsCounterUpdate>, DtorStatsCounterUpdate>;
@@ -6399,288 +6260,177 @@ impl CtorTimedHistogramUpdate {
     #[inline]
     pub unsafe fn new_in_place_index_t_histogram_update(
         p1: in_place_index_t<1>,
-        p2: *mut TimedHistogramUpdate,
+        p2: Ptr<TimedHistogramUpdate>,
     ) -> Self {
-        Self { base: DtorStatsCounterUpdate::new_histogram_update(p1, p2), _of: PhantomData }
+        Self { base: DtorStatsCounterUpdate::new_trivially_available(p1, p2), _of: PhantomData }
     }
 }
 
 pub type CtorLargePageIterator = __ctor<
-    __traits<PageIterator, LargePageIterator>,
-    __dtor_2<__traits<PageIterator, LargePageIterator>, UnionPageIterator>,
+    __traits_2<ConstPageIterator, ConstLargePageIterator>,
+    __dtor_2<__traits_2<ConstPageIterator, ConstLargePageIterator>, UnionPageIterator>,
 >;
 
 pub type CtorAccountingAllocator = __ctor<
-    __traits<*mut Zone, *mut AccountingAllocator>,
-    __dtor_2<__traits<*mut Zone, *mut AccountingAllocator>, UnionZone>,
+    __traits_2<Ptr<Zone>, Ptr<AccountingAllocator>>,
+    __dtor_2<__traits_2<Ptr<Zone>, Ptr<AccountingAllocator>>, UnionZone>,
 >;
 
 pub type CtorChangeOpAssumption = __ctor<
-    __traits_3<OptionMatchWildcard<ChangeOpAssumption>, ChangeOpAssumption, *mut ChangeOpAssumption>,
+    __traits_3<OptionMatchWildcard<ChangeOpAssumption>, ChangeOpAssumption, Ptr<ChangeOpAssumption>>,
     DtorChangeOpAssumption,
 >;
 
 pub type CtorChangeOpKind =
-    __ctor<__traits_3<OptionMatchWildcard<ChangeOpKind>, ChangeOpKind, *mut ChangeOpKind>, DtorChangeOpKind>;
+    __ctor<__traits_3<OptionMatchWildcard<ChangeOpKind>, ChangeOpKind, Ptr<ChangeOpKind>>, DtorChangeOpKind>;
 
 pub type CtorRegisterRepresentation = __ctor<
-    __traits_3<OptionMatchWildcard<RegisterRepresentation>, RegisterRepresentation, *mut RegisterRepresentation>,
+    __traits_3<OptionMatchWildcard<RegisterRepresentation>, RegisterRepresentation, Ptr<RegisterRepresentation>>,
     DtorRegisterRepresentation,
 >;
 
 pub type CtorWordBinopOpKind = __ctor<
-    __traits_3<OptionMatchWildcard<WordBinopOpKind>, WordBinopOpKind, *mut WordBinopOpKind>,
+    __traits_3<OptionMatchWildcard<WordBinopOpKind>, WordBinopOpKind, Ptr<WordBinopOpKind>>,
     DtorWordBinopOpKind,
 >;
 
 pub type CtorWordRepresentation = __ctor<
-    __traits_3<OptionMatchWildcard<WordRepresentation>, WordRepresentation, *mut WordRepresentation>,
+    __traits_3<OptionMatchWildcard<WordRepresentation>, WordRepresentation, Ptr<WordRepresentation>>,
     DtorWordRepresentation,
 >;
 
-pub type CtorOpIndex = __ctor<__traits_3<ValueMatchWildcardWord, OpIndex, *mut OpIndex>, DtorOpIndex>;
+pub type CtorOpIndex = __ctor<__traits_3<ValueMatchWildcardWord, OpIndex, Ptr<OpIndex>>, DtorOpIndex>;
 
-impl CtorOpIndex {
-    #[inline]
-    pub unsafe fn new_in_place_index_t_value_match_wildcard(p1: in_place_index_t<2>, p2: *mut V<Word>) -> Self {
-        Self { base: DtorOpIndex::new_value_match_wildcard(p1, p2), _of: PhantomData }
-    }
-}
-
-pub type CtorFlag = __ctor<__traits<Flag, Flag>, __dtor_2<__traits<Flag, Flag>, UnionFlag>>;
+pub type CtorFlag = __ctor<__traits_2<Flag, Flag>, __dtor_2<__traits_2<Flag, Flag>, UnionFlag>>;
 
 pub type CtorU32GenericKind =
-    __ctor<__traits<GenericKind, u32>, __dtor_2<__traits<GenericKind, u32>, UnionGenericKind>>;
+    __ctor<__traits_2<GenericKind, u32>, __dtor_2<__traits_2<GenericKind, u32>, UnionGenericKind>>;
 
 #[cfg(feature = "testing")]
 pub type CtorPrintSymbol =
-    __ctor<__traits<WasmValue, PrintSymbol>, __dtor_2<__traits<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>>;
+    __ctor<__traits_2<WasmValue, PrintSymbol>, __dtor_2<__traits_2<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>>;
 
 pub type CtorMessageTemplate = __ctor<
-    __traits<WasmValue, MessageTemplate>,
-    __dtor_2<__traits<WasmValue, MessageTemplate>, UnionWasmValueMessageTemplate>,
+    __traits_2<WasmValue, MessageTemplate>,
+    __dtor_2<__traits_2<WasmValue, MessageTemplate>, UnionWasmValueMessageTemplate>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type CtorStructType = __ctor<__traits_3<FunctionType, StructType, ArrayType>, DtorArrayType>;
 
 #[cfg(feature = "unittests")]
-pub type CtorRefType = __ctor<__traits<NumType, RefType>, __dtor_2<__traits<NumType, RefType>, UnionNumType>>;
+pub type CtorRefType = __ctor<__traits_2<NumType, RefType>, __dtor_2<__traits_2<NumType, RefType>, UnionNumType>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GenericConstructClosure<_Traits, _Rhs, T> {
-    pub __lhs: *mut __ctor<_Traits, __dtor<_Traits, T>>,
+    pub __lhs: Ptr<__ctor<_Traits, __dtor<_Traits, T>>>,
     pub _of: PhantomData<(_Traits, _Rhs)>,
-}
-
-impl<_Traits: Copy, T: Copy> GenericConstructClosure<_Traits, *const __copy_constructor<_Traits, T>, T> {
-    #[inline]
-    pub unsafe fn call_alt<U: Copy>(this: *const Self, __rhs_alt: *const __alt<0, U>)
-    where
-        *mut T: ConstructAt<in_place_index_t<0>, *const U, *const in_place_index_t<0>, *const U>,
-    {
-        <*mut T as ConstructAt<in_place_index_t<0>, *const U, *const in_place_index_t<0>, *const U>>::__construct_at(
-            &raw mut (*(*this).__lhs).base.base.__data,
-            IN_PLACE_INDEX_0,
-            &raw const (*__rhs_alt).__value,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn call_alt_6<U: Copy>(this: *const Self, __rhs_alt: *const __alt<1, U>)
-    where
-        T: NewWithInPlaceIndexTAndArgs<1, *const U, *const U>,
-    {
-        __construct_at_in_place_index_t_union::<_, *const U, _, _>(
-            &raw mut (*(*this).__lhs).base.base.__data,
-            IN_PLACE_INDEX_1,
-            &raw const (*__rhs_alt).__value,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn call_alt_4<U: Copy>(this: *const Self, __rhs_alt: *const __alt<2, U>)
-    where
-        T: NewWithInPlaceIndexTAndArgs<2, *const U, *const U>,
-    {
-        __construct_at_in_place_index_t_union::<_, *const U, _, _>(
-            &raw mut (*(*this).__lhs).base.base.__data,
-            IN_PLACE_INDEX_2,
-            &raw const (*__rhs_alt).__value,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn call_alt_3<U: Copy>(this: *const Self, __rhs_alt: *const __alt<3, U>)
-    where
-        T: NewWithInPlaceIndexTAndArgs<3, *const U, *const U>,
-    {
-        __construct_at_in_place_index_t_union::<_, *const U, _, _>(
-            &raw mut (*(*this).__lhs).base.base.__data,
-            IN_PLACE_INDEX_3,
-            &raw const (*__rhs_alt).__value,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn call_alt_2<U: Copy>(this: *const Self, __rhs_alt: *const __alt<1, U>)
-    where
-        T: ConstructWithInPlaceIndexT<1, *const U, *const U>,
-    {
-        __construct_at_in_place_index_t_union_2::<_, *const U, _, _>(
-            &raw mut (*(*this).__lhs).base.base.__data,
-            IN_PLACE_INDEX_1,
-            &raw const (*__rhs_alt).__value,
-        );
-    }
-}
-
-impl<_Traits: Copy, T: Copy> GenericConstructClosure<_Traits, __move_constructor<_Traits, T>, T> {
-    #[inline]
-    pub unsafe fn call_alt_move<U: Copy>(this: *const Self, __rhs_alt: *mut __alt<0, U>)
-    where
-        *mut T: ConstructAt<in_place_index_t<0>, *mut U, *const in_place_index_t<0>, U>,
-    {
-        <*mut T as ConstructAt<in_place_index_t<0>, *mut U, *const in_place_index_t<0>, U>>::__construct_at(
-            &raw mut (*(*this).__lhs).base.base.__data,
-            IN_PLACE_INDEX_0,
-            &raw mut (*__rhs_alt).__value,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn call_alt_move_5<U: Copy>(this: *const Self, __rhs_alt: *mut __alt<1, U>)
-    where
-        T: NewWithInPlaceIndexTAndArgs<1, *mut U, U>,
-    {
-        __construct_at_in_place_index_t_union::<_, U, _, _>(
-            &raw mut (*(*this).__lhs).base.base.__data,
-            IN_PLACE_INDEX_1,
-            &raw mut (*__rhs_alt).__value,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn call_alt_move_3<U: Copy>(this: *const Self, __rhs_alt: *mut __alt<2, U>)
-    where
-        T: NewWithInPlaceIndexTAndArgs<2, *mut U, U>,
-    {
-        __construct_at_in_place_index_t_union::<_, U, _, _>(
-            &raw mut (*(*this).__lhs).base.base.__data,
-            IN_PLACE_INDEX_2,
-            &raw mut (*__rhs_alt).__value,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn call_alt_move_4<U: Copy>(this: *const Self, __rhs_alt: *mut __alt<3, U>)
-    where
-        T: NewWithInPlaceIndexTAndArgs<3, *mut U, U>,
-    {
-        __construct_at_in_place_index_t_union::<_, U, _, _>(
-            &raw mut (*(*this).__lhs).base.base.__data,
-            IN_PLACE_INDEX_3,
-            &raw mut (*__rhs_alt).__value,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn call_alt_move_2<U: Copy>(this: *const Self, __rhs_alt: *mut __alt<1, U>)
-    where
-        T: ConstructWithInPlaceIndexT<1, *mut U, U>,
-    {
-        __construct_at_in_place_index_t_union_2::<_, U, _, _>(
-            &raw mut (*(*this).__lhs).base.base.__data,
-            IN_PLACE_INDEX_1,
-            &raw mut (*__rhs_alt).__value,
-        );
-    }
-}
-
-impl<_Traits: Copy, T: Copy, U: Copy>
-    GenericConstructClosure<
-        _Traits,
-        *const __copy_constructor<_Traits, UnionAvailable<T, 0, U>>,
-        UnionAvailable<T, 0, U>,
-    >
-{
-    #[inline]
-    pub unsafe fn call_alt_5<V: Copy>(this: *const Self, __rhs_alt: *const __alt<2, V>)
-    where
-        T: ConstructWithInPlaceIndexT<1, *const V, *const V>,
-    {
-        __construct_at_in_place_index_t_union_2::<UnionAvailable<T, 0, U>, *const V, 2, *const V>(
-            &raw mut (*(*this).__lhs).base.base.__data,
-            IN_PLACE_INDEX_2,
-            &raw const (*__rhs_alt).__value,
-        );
-    }
-}
-
-impl<_Traits: Copy, T: Copy, U: Copy>
-    GenericConstructClosure<_Traits, __move_constructor<_Traits, UnionAvailable<T, 0, U>>, UnionAvailable<T, 0, U>>
-{
-    #[inline]
-    pub unsafe fn call_alt_move_6<V: Copy>(this: *const Self, __rhs_alt: *mut __alt<2, V>)
-    where
-        T: ConstructWithInPlaceIndexT<1, *mut V, V>,
-    {
-        __construct_at_in_place_index_t_union_2::<UnionAvailable<T, 0, U>, V, 2, *mut V>(
-            &raw mut (*(*this).__lhs).base.base.__data,
-            IN_PLACE_INDEX_2,
-            &raw mut (*__rhs_alt).__value,
-        );
-    }
 }
 
 impl<_Traits: Copy, _Rhs: Copy, T: Copy> GenericConstructClosure<_Traits, _Rhs, T> {
     #[inline]
-    pub unsafe fn call<U: Copy, V: Copy>(this: *const Self, __rhs_alt: __alt<0, U>)
+    pub unsafe fn call_7<U: Copy, V: Copy>(&self, __rhs_alt: Ptr<__alt<0, U>>)
+    where
+        T: NewWithIsolate<in_place_index_t<0>, Ptr<U>, V>,
+    {
+        __construct_at_with_2_args_3::<_, _, _, V>(self.__lhs.__data.p(), IN_PLACE_INDEX_0, __rhs_alt.__value.p());
+    }
+
+    #[inline]
+    pub unsafe fn call_5<U: Copy, V: Copy>(&self, __rhs_alt: Ptr<__alt<1, U>>)
+    where
+        T: NewWithInPlaceIndexTAndArgs<1, Ptr<U>, V>,
+    {
+        __construct_at_union::<_, V, _, _>(self.__lhs.__data.p(), IN_PLACE_INDEX_1, __rhs_alt.__value.p());
+    }
+
+    #[inline]
+    pub unsafe fn call_2<U: Copy, V: Copy>(&self, __rhs_alt: Ptr<__alt<2, U>>)
+    where
+        T: NewWithInPlaceIndexTAndArgs<2, Ptr<U>, V>,
+    {
+        __construct_at_union::<_, V, _, _>(self.__lhs.__data.p(), IN_PLACE_INDEX_2, __rhs_alt.__value.p());
+    }
+
+    #[inline]
+    pub unsafe fn call_3<U: Copy, V: Copy>(&self, __rhs_alt: Ptr<__alt<3, U>>)
+    where
+        T: NewWithInPlaceIndexTAndArgs<3, Ptr<U>, V>,
+    {
+        __construct_at_union::<_, V, _, _>(self.__lhs.__data.p(), IN_PLACE_INDEX_3, __rhs_alt.__value.p());
+    }
+
+    #[inline]
+    pub unsafe fn call<U: Copy, V: Copy>(&self, __rhs_alt: Ptr<__alt<1, U>>)
+    where
+        Ptr<T>: ConstructAtCopyAssignable<in_place_index_t<1>, Ptr<U>, V, ()>,
+    {
+        __construct_at_with_2_args::<_, _, _, V, ()>(self.__lhs.__data.p(), IN_PLACE_INDEX_1, __rhs_alt.__value.p());
+    }
+
+    #[inline]
+    pub unsafe fn call_4<U: Copy, V: Copy>(&self, __rhs_alt: __alt<0, U>)
     where
         T: NewWithIsolate<in_place_index_t<0>, U, V>,
     {
-        __construct_at_with_2_args_3::<_, _, _, V>(
-            &raw mut (*(*this).__lhs).base.base.__data,
-            IN_PLACE_INDEX_0,
-            __rhs_alt.__value,
-        );
+        __construct_at_with_2_args_3::<_, _, _, V>(self.__lhs.__data.p(), IN_PLACE_INDEX_0, __rhs_alt.__value);
+    }
+
+    #[inline]
+    pub unsafe fn call_8<U: Copy, V: Copy>(&self, __rhs_alt: Ptr<__alt<0, U>>)
+    where
+        Ptr<T>: ConstructAtCopyAssignable<in_place_index_t<0>, Ptr<U>, V, ()>,
+    {
+        __construct_at_with_2_args::<_, _, _, V, ()>(self.__lhs.__data.p(), IN_PLACE_INDEX_0, __rhs_alt.__value.p());
+    }
+}
+
+#[cfg(not(feature = "libv8.so"))]
+impl<_Traits: Copy, _Rhs: Copy, T: Copy, U: Copy> GenericConstructClosure<_Traits, _Rhs, UnionAvailable<T, 0, U>> {
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn call_6<V: Copy, W: Copy>(&self, __rhs_alt: Ptr<__alt<2, V>>)
+    where
+        UnionAvailable<T, 0, U>: memory::ConstructInPlaceIndexT<2, V, W>,
+    {
+        __construct_at_with_2_args::<_, _, _, W, _>(self.__lhs.__data.p(), IN_PLACE_INDEX_2, __rhs_alt.__value.p());
     }
 }
 
 #[cfg(feature = "unittests")]
 impl<_Rhs: Copy> GenericConstructClosure<TraitsF64, _Rhs, UnionMonostateAvailable> {
     #[inline]
-    pub unsafe fn call_2<T: Copy>(this: *const Self, __rhs_alt: __alt<1, usize>) {
-        __construct_at_in_place_index_t_union::<_, T, _, _>(
-            &raw mut (*(*this).__lhs).base.base.__data,
-            IN_PLACE_INDEX_1,
-            __rhs_alt.__value,
-        );
+    pub unsafe fn call_6<T: Copy>(&self, __rhs_alt: __alt<1, usize>) {
+        __construct_at_union::<_, T, _, _>(self.__lhs.__data.p(), IN_PLACE_INDEX_1, __rhs_alt.__value);
     }
 
     #[inline]
-    pub unsafe fn call_3<T: Copy>(this: *const Self, __rhs_alt: __alt<2, f64>) {
-        __construct_at_in_place_index_t_union::<_, T, _, _>(
-            &raw mut (*(*this).__lhs).base.base.__data,
-            IN_PLACE_INDEX_2,
-            __rhs_alt.__value,
-        );
+    pub unsafe fn call_9<T: Copy>(&self, __rhs_alt: __alt<2, f64>) {
+        __construct_at_union::<_, T, _, _>(self.__lhs.__data.p(), IN_PLACE_INDEX_2, __rhs_alt.__value);
+    }
+
+    #[inline]
+    pub unsafe fn call_10<T: Copy>(&self, __rhs_alt: Ptr<AltIRObject>)
+    where
+        UnionIRObject: NewInPlaceIndexT<Ptr<vector<IRObject, allocator<IRObject>>>, T>,
+    {
+        __construct_at_union::<_, T, _, _>(self.__lhs.__data.p(), IN_PLACE_INDEX, __rhs_alt.__value.p());
     }
 }
 
-pub trait VisitAltAtCopyConstructor<T, U, _Visitor>: Sized {
-    unsafe fn __visit_alt_at(__index: usize, __visitor: *mut _Visitor, __vs: *const __copy_constructor<T, U>);
+pub trait VisitAltAtCopyableAny<T, U, _Visitor>: Sized {
+    unsafe fn __visit_alt_at(__index: usize, __visitor: Ptr<_Visitor>, __vs: Ptr<__copy_constructor<T, U>>);
 }
 
-pub trait VisitAltAt<T, U, _Visitor>: Sized {
-    unsafe fn __visit_alt_at(__index: usize, __visitor: *mut _Visitor, __vs: *mut __move_constructor<T, U>);
+pub trait VisitAltAt<T, _Vs0, U, V, _Visitor>: Sized {
+    unsafe fn __visit_alt_at(__index: usize, __visitor: Ptr<_Visitor>, __vs: Ptr<V>);
 }
 
 #[cfg(feature = "unittests")]
 pub type GenericConstructClosureString = GenericConstructClosure<
     TraitsF64,
-    *const __copy_constructor<TraitsF64, UnionMonostateAvailable>,
+    Ptr<__copy_constructor<TraitsF64, UnionMonostateAvailable>>,
     UnionMonostateAvailable,
 >;
 
@@ -6698,14 +6448,14 @@ pub type GenericConstructClosureTupleVariant = GenericConstructClosure<
 #[cfg(feature = "unittests")]
 pub type GenericConstructClosureElementOfImplCorpusTypeTuple = GenericConstructClosure<
     TraitsElementOfImplCorpusTypeVariant,
-    *const __copy_constructor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>,
+    Ptr<__copy_constructor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>>,
     UnionElementOfImplCorpusTypeList,
 >;
 
 #[cfg(feature = "unittests")]
 pub type GenericConstructClosureU8 = GenericConstructClosure<
     TraitsI8U8,
-    *const __copy_constructor<TraitsI8U8, UnionAvailable<UnionI8VariantU8, 0>>,
+    Ptr<__copy_constructor<TraitsI8U8, UnionAvailable<UnionI8VariantU8, 0>>>,
     UnionAvailable<UnionI8VariantU8, 0>,
 >;
 
@@ -6723,14 +6473,14 @@ pub type GenericConstructClosureRegexpDFAEdgeVector =
 #[cfg(feature = "unittests")]
 pub type GenericConstructClosureRegexpDFAEdge = GenericConstructClosure<
     TraitsASTNode,
-    *const CopyConstructorASTNode,
+    Ptr<CopyConstructorASTNode>,
     UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type GenericConstructClosureU16 = GenericConstructClosure<
     TraitsI8U16,
-    *const __copy_constructor<TraitsI8U16, UnionAvailable<UnionI8VariantU16, 0>>,
+    Ptr<__copy_constructor<TraitsI8U16, UnionAvailable<UnionI8VariantU16, 0>>>,
     UnionAvailable<UnionI8VariantU16, 0>,
 >;
 
@@ -6743,14 +6493,14 @@ pub type GenericConstructClosureI8U16 = GenericConstructClosure<
 
 #[cfg(feature = "unittests")]
 pub type GenericConstructClosureCopyableAnyCopyConstructor = GenericConstructClosure<
-    __traits_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-    *const CopyConstructorCopyableAny,
+    __traits<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
+    Ptr<CopyConstructorCopyableAny>,
     UnionCopyableAny0,
 >;
 
 #[cfg(feature = "unittests")]
 pub type GenericConstructClosureCopyableAnyMoveConstructor = GenericConstructClosure<
-    __traits_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
+    __traits<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
     MoveConstructorCopyableAny,
     UnionCopyableAny0,
 >;
@@ -6758,7 +6508,7 @@ pub type GenericConstructClosureCopyableAnyMoveConstructor = GenericConstructClo
 #[cfg(feature = "unittests")]
 pub type GenericConstructClosureCopyableAnyList = GenericConstructClosure<
     TraitsString,
-    *const CopyConstructorStringTuple,
+    Ptr<CopyConstructorStringTuple>,
     UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>,
 >;
 
@@ -6779,147 +6529,110 @@ pub type GenericConstructClosureStructType = GenericConstructClosure<
 #[cfg(feature = "unittests")]
 pub type GenericConstructClosureFunctionType = GenericConstructClosure<
     __traits_3<FunctionType, StructType, ArrayType>,
-    *const CopyConstructorArrayType,
+    Ptr<CopyConstructorArrayType>,
     UnionFunctionType,
 >;
 
 #[cfg(feature = "unittests")]
 pub type GenericConstructClosureElementOfImplCorpusType = GenericConstructClosure<
-    __traits<TupleVariant, TupleVariant>,
-    *const __copy_constructor<__traits<TupleVariant, TupleVariant>, UnionTupleList>,
+    __traits_2<TupleVariant, TupleVariant>,
+    Ptr<__copy_constructor<__traits_2<TupleVariant, TupleVariant>, UnionTupleList>>,
     UnionTupleList,
 >;
 
 #[cfg(feature = "unittests")]
 pub type GenericConstructClosureTupleList = GenericConstructClosure<
-    __traits<TupleVariant, TupleVariant>,
-    __move_constructor<__traits<TupleVariant, TupleVariant>, UnionTupleList>,
+    __traits_2<TupleVariant, TupleVariant>,
+    __move_constructor<__traits_2<TupleVariant, TupleVariant>, UnionTupleList>,
     UnionTupleList,
 >;
 
-impl<U: Copy, _Traits: Copy, T: Copy> CallWithAlt<*const __alt<0, U>, *const __alt<0, U>, 0, (), 0, 0>
-    for GenericConstructClosure<_Traits, *const __copy_constructor<_Traits, T>, T>
+impl<U: Copy, T: Copy, _Traits: Copy, _Rhs: Copy, T_2: Copy, V: Copy> CallWithRhsAlt<Ptr<__alt<0, U>>, T, V>
+    for GenericConstructClosure<_Traits, _Rhs, T_2>
 where
-    *mut T: ConstructAt<in_place_index_t<0>, *const U, *const in_place_index_t<0>, *const U>,
+    T_2: NewWithIsolate<in_place_index_t<0>, Ptr<U>, V>,
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self, __rhs_alt: *const __alt<0, U>) {
-        GenericConstructClosure::<_Traits, *const __copy_constructor<_Traits, T>, T>::call_alt::<U>(this, __rhs_alt)
+    unsafe fn call(&self, __rhs_alt: Ptr<__alt<0, U>>) {
+        GenericConstructClosure::<_Traits, _Rhs, T_2>::call_7::<U, V>(self, __rhs_alt)
     }
 }
 
-impl<U: Copy, _Traits: Copy, T: Copy> CallWithAlt<*const __alt<2, U>, *const __alt<2, U>, 0, (), 0, 0>
-    for GenericConstructClosure<_Traits, *const __copy_constructor<_Traits, T>, T>
+impl<U: Copy, T: Copy, _Traits: Copy, _Rhs: Copy, T_2: Copy, V: Copy> CallWithRhsAlt<Ptr<__alt<2, U>>, T, V>
+    for GenericConstructClosure<_Traits, _Rhs, T_2>
 where
-    T: NewWithInPlaceIndexTAndArgs<2, *const U, *const U>,
+    T_2: NewWithInPlaceIndexTAndArgs<2, Ptr<U>, V>,
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self, __rhs_alt: *const __alt<2, U>) {
-        GenericConstructClosure::<_Traits, *const __copy_constructor<_Traits, T>, T>::call_alt_4::<U>(this, __rhs_alt)
+    unsafe fn call(&self, __rhs_alt: Ptr<__alt<2, U>>) {
+        GenericConstructClosure::<_Traits, _Rhs, T_2>::call_2::<U, V>(self, __rhs_alt)
     }
 }
 
-impl<U: Copy, _Traits: Copy, T: Copy> CallWithAlt<*const __alt<3, U>, *const __alt<3, U>, 0, (), 0, 0>
-    for GenericConstructClosure<_Traits, *const __copy_constructor<_Traits, T>, T>
+impl<U: Copy, T: Copy, _Traits: Copy, _Rhs: Copy, T_2: Copy, V: Copy> CallWithRhsAlt<Ptr<__alt<3, U>>, T, V>
+    for GenericConstructClosure<_Traits, _Rhs, T_2>
 where
-    T: NewWithInPlaceIndexTAndArgs<3, *const U, *const U>,
+    T_2: NewWithInPlaceIndexTAndArgs<3, Ptr<U>, V>,
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self, __rhs_alt: *const __alt<3, U>) {
-        GenericConstructClosure::<_Traits, *const __copy_constructor<_Traits, T>, T>::call_alt_3::<U>(this, __rhs_alt)
+    unsafe fn call(&self, __rhs_alt: Ptr<__alt<3, U>>) {
+        GenericConstructClosure::<_Traits, _Rhs, T_2>::call_3::<U, V>(self, __rhs_alt)
     }
 }
 
-impl<U: Copy, _Traits: Copy, T: Copy> CallWithAlt<*mut __alt<0, U>, __alt<0, U>, 0, (), 0, 0>
-    for GenericConstructClosure<_Traits, __move_constructor<_Traits, T>, T>
+impl<U: Copy, T: Copy, _Traits: Copy, _Rhs: Copy, T_2: Copy, V: Copy> CallWithRhsAlt<Ptr<__alt<1, U>>, T, V>
+    for GenericConstructClosure<_Traits, _Rhs, T_2>
 where
-    *mut T: ConstructAt<in_place_index_t<0>, *mut U, *const in_place_index_t<0>, U>,
+    Ptr<T_2>: ConstructAtCopyAssignable<in_place_index_t<1>, Ptr<U>, V, ()>,
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self, __rhs_alt: *mut __alt<0, U>) {
-        GenericConstructClosure::<_Traits, __move_constructor<_Traits, T>, T>::call_alt_move::<U>(this, __rhs_alt)
+    unsafe fn call(&self, __rhs_alt: Ptr<__alt<1, U>>) {
+        GenericConstructClosure::<_Traits, _Rhs, T_2>::call::<U, V>(self, __rhs_alt)
     }
 }
 
-impl<U: Copy, _Traits: Copy, T: Copy> CallWithAlt<*mut __alt<2, U>, __alt<2, U>, 0, (), 0, 0>
-    for GenericConstructClosure<_Traits, __move_constructor<_Traits, T>, T>
-where
-    T: NewWithInPlaceIndexTAndArgs<2, *mut U, U>,
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, __rhs_alt: *mut __alt<2, U>) {
-        GenericConstructClosure::<_Traits, __move_constructor<_Traits, T>, T>::call_alt_move_3::<U>(this, __rhs_alt)
-    }
-}
-
-impl<U: Copy, _Traits: Copy, T: Copy> CallWithAlt<*mut __alt<3, U>, __alt<3, U>, 0, (), 0, 0>
-    for GenericConstructClosure<_Traits, __move_constructor<_Traits, T>, T>
-where
-    T: NewWithInPlaceIndexTAndArgs<3, *mut U, U>,
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, __rhs_alt: *mut __alt<3, U>) {
-        GenericConstructClosure::<_Traits, __move_constructor<_Traits, T>, T>::call_alt_move_4::<U>(this, __rhs_alt)
-    }
-}
-
-impl<U: Copy, _Traits: Copy, T: Copy> CallWithAlt<*const __alt<1, U>, *const __alt<1, U>, 0, (), 0, 0>
-    for GenericConstructClosure<_Traits, *const __copy_constructor<_Traits, T>, T>
-where
-    T: ConstructWithInPlaceIndexT<1, *const U, *const U>,
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, __rhs_alt: *const __alt<1, U>) {
-        GenericConstructClosure::<_Traits, *const __copy_constructor<_Traits, T>, T>::call_alt_2::<U>(this, __rhs_alt)
-    }
-}
-
-impl<U: Copy, _Traits: Copy, T: Copy> CallWithAlt<*mut __alt<1, U>, __alt<1, U>, 0, (), 0, 0>
-    for GenericConstructClosure<_Traits, __move_constructor<_Traits, T>, T>
-where
-    T: ConstructWithInPlaceIndexT<1, *mut U, U>,
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, __rhs_alt: *mut __alt<1, U>) {
-        GenericConstructClosure::<_Traits, __move_constructor<_Traits, T>, T>::call_alt_move_2::<U>(this, __rhs_alt)
-    }
-}
-
-impl<U: Copy, T: Copy, _Traits: Copy, _Rhs: Copy, T_2: Copy, V: Copy> CallWithAlt<__alt<0, U>, T, 0, V, 0, 0>
+impl<U: Copy, T: Copy, _Traits: Copy, _Rhs: Copy, T_2: Copy, V: Copy> CallWithRhsAlt<__alt<0, U>, T, V>
     for GenericConstructClosure<_Traits, _Rhs, T_2>
 where
     T_2: NewWithIsolate<in_place_index_t<0>, U, V>,
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self, __rhs_alt: __alt<0, U>) {
-        GenericConstructClosure::<_Traits, _Rhs, T_2>::call::<U, V>(this, __rhs_alt)
+    unsafe fn call(&self, __rhs_alt: __alt<0, U>) {
+        GenericConstructClosure::<_Traits, _Rhs, T_2>::call_4::<U, V>(self, __rhs_alt)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, _Rhs: Copy, T_2: Copy> CallWithAlt<__alt<1, usize>, T, 0, T_2, 0, 0>
+impl<T: Copy, _Rhs: Copy, T_2: Copy> CallWithRhsAlt<__alt<1, usize>, T, T_2>
     for GenericConstructClosure<TraitsF64, _Rhs, UnionMonostateAvailable>
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self, __rhs_alt: __alt<1, usize>) {
-        GenericConstructClosure::<TraitsF64, _Rhs, UnionMonostateAvailable>::call_2::<T_2>(this, __rhs_alt)
+    unsafe fn call(&self, __rhs_alt: __alt<1, usize>) {
+        GenericConstructClosure::<TraitsF64, _Rhs, UnionMonostateAvailable>::call_6::<T_2>(self, __rhs_alt)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, _Rhs: Copy, T_2: Copy> CallWithAlt<__alt<2, f64>, T, 0, T_2, 0, 0>
+impl<T: Copy, _Rhs: Copy, T_2: Copy> CallWithRhsAlt<__alt<2, f64>, T, T_2>
     for GenericConstructClosure<TraitsF64, _Rhs, UnionMonostateAvailable>
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self, __rhs_alt: __alt<2, f64>) {
-        GenericConstructClosure::<TraitsF64, _Rhs, UnionMonostateAvailable>::call_3::<T_2>(this, __rhs_alt)
+    unsafe fn call(&self, __rhs_alt: __alt<2, f64>) {
+        GenericConstructClosure::<TraitsF64, _Rhs, UnionMonostateAvailable>::call_9::<T_2>(self, __rhs_alt)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(GenericConstructClosureString as CallWithAlt<*const AltIRObject, *const AltIRObject, 0, (), 0, 0>: call(this: *const Self, __rhs_alt: *const AltIRObject) = Self::call_monostate_copy_constructor_usize);
-#[cfg(feature = "unittests")]
-rt::forward!(GenericConstructClosureUsize as CallWithAlt<*mut AltIRObject, AltIRObject, 0, (), 0, 0>: call(this: *const Self, __rhs_alt: *mut AltIRObject) = Self::call_monostate_move_constructor);
+impl<T: Copy, _Rhs: Copy, T_2: Copy> CallWithRhsAlt<Ptr<AltIRObject>, T, T_2>
+    for GenericConstructClosure<TraitsF64, _Rhs, UnionMonostateAvailable>
+where
+    UnionIRObject: NewInPlaceIndexT<Ptr<vector<IRObject, allocator<IRObject>>>, T_2>,
+{
+    #[inline(always)]
+    unsafe fn call(&self, __rhs_alt: Ptr<AltIRObject>) {
+        GenericConstructClosure::<TraitsF64, _Rhs, UnionMonostateAvailable>::call_10::<T_2>(self, __rhs_alt)
+    }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6928,11 +6641,13 @@ pub struct __move_constructor_2<_Traits, T> {
     pub _of: PhantomData<_Traits>,
 }
 
+rt::derives!([_Traits: Copy, T: Copy] __move_constructor_2<_Traits, T>, base: __ctor<_Traits, __dtor_2<_Traits, T>>);
+
 impl<_Traits: Copy, T: Copy> __move_constructor_2<_Traits, T> {
     #[inline]
     pub unsafe fn new<const N: usize, U: Copy, V: Copy>(p1: in_place_index_t<N>, p2: U) -> Self
     where
-        __base<T>: NewInPlaceIndexT<N, U, V>,
+        __base<T>: NewInPlaceIndexTCopyableAny<N, U, V>,
     {
         Self { base: __ctor::new_in_place_index_t::<_, _, V>(p1, p2), _of: PhantomData }
     }
@@ -6944,7 +6659,7 @@ pub type MoveConstructorElementOfImplCorpusType = __move_constructor_2<
 >;
 
 pub type MoveConstructorRegister =
-    __move_constructor_2<__traits<i32, pair<Register, ValueKind>>, UnionI32TriviallyAvailable>;
+    __move_constructor_2<__traits_2<i32, pair<Register, ValueKind>>, UnionI32TriviallyAvailable>;
 
 pub type MoveConstructorBinaryOperationHint = __move_constructor_2<
     __traits_3<monostate, CompareOperationHint, BinaryOperationHint>,
@@ -6952,52 +6667,46 @@ pub type MoveConstructorBinaryOperationHint = __move_constructor_2<
 >;
 
 impl<T: Copy, U: Copy>
-    __move_constructor_2<__traits<T, U>, UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<1, U, 2>, 0, T>>
+    __move_constructor_2<__traits_2<T, U>, UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<1, U, 2>, 0, T>>
 {
     #[inline]
-    pub unsafe fn new_in_place_index_t(p1: in_place_index_t<1>, p2: *mut U) -> Self {
-        Self {
-            base: __ctor::<
-                __traits<T, U>,
-                __dtor_2<__traits<T, U>, UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<1, U, 2>, 0, T>>,
-            >::new_in_place_index_t_move(p1, p2),
-            _of: PhantomData,
-        }
+    pub unsafe fn new_move(p1: in_place_index_t<1>, p2: Ptr<U>) -> Self {
+        Self { base: __ctor::new_in_place_index_t_move(p1, p2), _of: PhantomData }
     }
 }
 
 #[cfg(feature = "unittests")]
 pub type MoveConstructorElementOfImplCorpusTypeVariant = __move_constructor_2<
-    __traits<TupleElementOfImplCorpusTypeVariant, TupleTuple<tuple_1_4>>,
+    __traits_2<TupleElementOfImplCorpusTypeVariant, TupleTuple<tuple_1_3>>,
     UnionElementOfImplCorpusTypeVariant,
 >;
 
-impl<T: Copy, U: Copy> __move_constructor_2<__traits<T, U>, UnionTriviallyAvailable<0, T, U, 1, 2>> {
+impl<T: Copy, U: Copy> __move_constructor_2<__traits_2<T, U>, UnionTriviallyAvailable<0, T, U, 1, 2>> {
     #[inline]
-    pub unsafe fn new_in_place_index_t(p1: in_place_index_t<0>, p2: *mut T) -> Self {
-        Self { base: __ctor::<__traits<T, U>, __dtor_2<__traits<T, U>, UnionTriviallyAvailable<0, T, U, 1, 2>>>::new_in_place_index_t_move(p1, p2), _of: PhantomData }
+    pub unsafe fn new_2(p1: in_place_index_t<0>, p2: Ptr<T>) -> Self {
+        Self { base: __ctor::new_in_place_index_t_2(p1, p2), _of: PhantomData }
     }
 }
 
-pub type MoveConstructorBool = __move_constructor_2<__traits<Ok<bool>, Err<TemporalError>>, UnionBool>;
+pub type MoveConstructorBool = __move_constructor_2<__traits_2<Ok<bool>, Err<TemporalError>>, UnionBool>;
 
-pub type MoveConstructorF64 = __move_constructor_2<__traits<Ok<f64>, Err<TemporalError>>, UnionOk<Ok<f64>>>;
+pub type MoveConstructorF64 = __move_constructor_2<__traits_2<Ok<f64>, Err<TemporalError>>, UnionOk<Ok<f64>>>;
 
-pub type MoveConstructorIsize = __move_constructor_2<__traits<Ok<isize>, Err<TemporalError>>, UnionOk<Ok<isize>>>;
+pub type MoveConstructorIsize = __move_constructor_2<__traits_2<Ok<isize>, Err<TemporalError>>, UnionOk<Ok<isize>>>;
 
-pub type MoveConstructorI8 = __move_constructor_2<__traits<Ok<i8>, Err<TemporalError>>, UnionI8Ok>;
+pub type MoveConstructorI8 = __move_constructor_2<__traits_2<Ok<i8>, Err<TemporalError>>, UnionI8Ok>;
 
-pub type MoveConstructorTimeZone = __move_constructor_2<__traits<Ok<TimeZone>, Err<TemporalError>>, UnionTimeZone>;
+pub type MoveConstructorTimeZone = __move_constructor_2<__traits_2<Ok<TimeZone>, Err<TemporalError>>, UnionTimeZone>;
 
 impl<_Traits: Copy, T: Copy, U: Copy> __move_constructor_2<_Traits, UnionTriviallyAvailable_2<T, 0, U>> {
     #[inline]
-    pub unsafe fn new_in_place_index_t_2(p1: in_place_index_t<0>, p2: *mut U) -> Self {
+    pub unsafe fn new_move_2(p1: in_place_index_t<0>, p2: Ptr<U>) -> Self {
         Self { base: __ctor::new_in_place_index_t_move_2(p1, p2), _of: PhantomData }
     }
 }
 
 pub type MoveConstructorWasmModuleObject =
-    __move_constructor_2<__traits<Local<WasmModuleObject>, Local<Value>>, UnionWasmModuleObject>;
+    __move_constructor_2<__traits_2<Local<WasmModuleObject>, Local<Value>>, UnionWasmModuleObject>;
 
 pub type MoveConstructorStatsCounterUpdate = __move_constructor_2<
     __traits_3<HistogramUpdate, TimedHistogramUpdate, StatsCounterUpdate>,
@@ -7006,33 +6715,33 @@ pub type MoveConstructorStatsCounterUpdate = __move_constructor_2<
 
 impl MoveConstructorStatsCounterUpdate {
     #[inline]
-    pub unsafe fn new_histogram_update(p1: in_place_index_t<1>, p2: *mut TimedHistogramUpdate) -> Self {
+    pub unsafe fn new_trivially_available(p1: in_place_index_t<1>, p2: Ptr<TimedHistogramUpdate>) -> Self {
         Self { base: CtorTimedHistogramUpdate::new_in_place_index_t_histogram_update(p1, p2), _of: PhantomData }
     }
 }
 
 pub type MoveConstructorChangeOpAssumption = __move_constructor_2<
-    __traits_3<OptionMatchWildcard<ChangeOpAssumption>, ChangeOpAssumption, *mut ChangeOpAssumption>,
+    __traits_3<OptionMatchWildcard<ChangeOpAssumption>, ChangeOpAssumption, Ptr<ChangeOpAssumption>>,
     UnionOptionMatchWildcardChangeOpAssumption,
 >;
 
 pub type MoveConstructorChangeOpKind = __move_constructor_2<
-    __traits_3<OptionMatchWildcard<ChangeOpKind>, ChangeOpKind, *mut ChangeOpKind>,
+    __traits_3<OptionMatchWildcard<ChangeOpKind>, ChangeOpKind, Ptr<ChangeOpKind>>,
     UnionOptionMatchWildcardChangeOpKind,
 >;
 
 pub type MoveConstructorRegisterRepresentation = __move_constructor_2<
-    __traits_3<OptionMatchWildcard<RegisterRepresentation>, RegisterRepresentation, *mut RegisterRepresentation>,
+    __traits_3<OptionMatchWildcard<RegisterRepresentation>, RegisterRepresentation, Ptr<RegisterRepresentation>>,
     UnionOptionMatchWildcardRegisterRepresentation,
 >;
 
 pub type MoveConstructorWordBinopOpKind = __move_constructor_2<
-    __traits_3<OptionMatchWildcard<WordBinopOpKind>, WordBinopOpKind, *mut WordBinopOpKind>,
+    __traits_3<OptionMatchWildcard<WordBinopOpKind>, WordBinopOpKind, Ptr<WordBinopOpKind>>,
     UnionOptionMatchWildcardWordBinopOpKind,
 >;
 
 pub type MoveConstructorWordRepresentation = __move_constructor_2<
-    __traits_3<OptionMatchWildcard<WordRepresentation>, WordRepresentation, *mut WordRepresentation>,
+    __traits_3<OptionMatchWildcard<WordRepresentation>, WordRepresentation, Ptr<WordRepresentation>>,
     UnionOptionMatchWildcardWordRepresentation,
 >;
 
@@ -7040,14 +6749,7 @@ pub type MoveConstructorOpIndexF32 =
     __move_constructor_2<TraitsOpIndexF32, __union_0<UnionOpIndexPtrF32, OpIndex, ValueMatchWildcard<Float32>>>;
 
 pub type MoveConstructorOpIndex =
-    __move_constructor_2<__traits_3<ValueMatchWildcardWord, OpIndex, *mut OpIndex>, UnionValueMatchWildcard>;
-
-impl MoveConstructorOpIndex {
-    #[inline]
-    pub unsafe fn new_value_match_wildcard(p1: in_place_index_t<2>, p2: *mut V<Word>) -> Self {
-        Self { base: CtorOpIndex::new_in_place_index_t_value_match_wildcard(p1, p2), _of: PhantomData }
-    }
-}
+    __move_constructor_2<__traits_3<ValueMatchWildcardWord, OpIndex, Ptr<OpIndex>>, UnionValueMatchWildcard>;
 
 pub type MoveConstructorOpIndexU32 =
     __move_constructor_2<TraitsOpIndexU32, __union_0<UnionOpIndexPtrU32, OpIndex, ValueMatchWildcard<Word32>>>;
@@ -7062,15 +6764,17 @@ pub struct __move_constructor<_Traits, T> {
     pub _of: PhantomData<_Traits>,
 }
 
+rt::derives!([_Traits: Copy, T: Copy] __move_constructor<_Traits, T>, base: __ctor<_Traits, __dtor<_Traits, T>>);
+
 #[cfg(feature = "unittests")]
 pub type MoveConstructorCopyableAny =
-    __move_constructor<__traits_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, UnionCopyableAny0>;
+    __move_constructor<__traits<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, UnionCopyableAny0>;
 
 impl<_Traits: Copy, T: Copy> __move_constructor<_Traits, T> {
     #[inline]
     pub unsafe fn new_in_place_index_t<const N: usize, U: Copy, V: Copy>(p1: in_place_index_t<N>, p2: U) -> Self
     where
-        __base<T>: NewInPlaceIndexT<N, U, V>,
+        __base<T>: NewInPlaceIndexTCopyableAny<N, U, V>,
     {
         Self { base: __ctor::new_in_place_index_t::<_, _, V>(p1, p2), _of: PhantomData }
     }
@@ -7084,43 +6788,39 @@ impl<_Traits: Copy, T: Copy> __move_constructor<_Traits, T> {
     }
 
     #[inline]
-    pub unsafe fn construct<const N: usize, U: Copy>(this: *mut Self, p1: in_place_index_t<N>, p2: *mut U)
+    pub unsafe fn construct<const N: usize, U: Copy>(&self, p1: in_place_index_t<N>, p2: Ptr<U>)
     where
-        __base<T>: Construct<N, U>,
+        __base<T>: ConstructInPlaceIndexT<N, U>,
     {
-        __ctor::<_Traits, __dtor<_Traits, T>>::construct::<N, U>(
-            this as *mut __ctor<_Traits, __dtor<_Traits, T>>,
-            p1,
-            p2,
-        );
+        __ctor::<_Traits, __dtor<_Traits, T>>::construct::<N, U>(self, p1, p2);
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, __that: *mut Self)
+    pub unsafe fn construct_move(&self, __that: Ptr<Self>)
     where
         T: New,
-        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, *mut __dtor<_Traits, T>>
-            + VisitAltAt<_Traits, T, GenericConstructClosure<_Traits, Self, T>>,
+        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, Ptr<__dtor<_Traits, T>>>
+            + VisitAltAt<_Traits, Self, T, Self, GenericConstructClosure<_Traits, Self, T>>,
     {
         let made = Self::new(__valueless_t { _empty: 0 });
         rt::copy_bytes(
-            this as *mut u8,
-            &raw const made as *const u8,
+            self.p().cast::<u8>(),
+            made.p().cast::<u8>(),
             core::mem::offset_of!(Self, base.base.base.__index) + size_of::<u8>(),
         );
-        __ctor::<_Traits, __dtor<_Traits, T>>::__generic_construct(
-            this as *mut __ctor<_Traits, __dtor<_Traits, T>>,
-            __that,
-        );
+        __ctor::<_Traits, __dtor<_Traits, T>>::__generic_construct::<
+            __move_constructor<_Traits, T>,
+            __move_constructor<_Traits, T>,
+        >(self.p().cast(), __that);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self)
+    pub unsafe fn destroy(&self)
     where
-        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, *mut __dtor<_Traits, T>>,
-        T: Destroy,
+        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, Ptr<__dtor<_Traits, T>>>,
+        __base<T>: Destroy,
     {
-        __ctor::<_Traits, __dtor<_Traits, T>>::destroy(this as *mut __ctor<_Traits, __dtor<_Traits, T>>);
+        __ctor::<_Traits, __dtor<_Traits, T>>::destroy(self);
     }
 }
 
@@ -7132,10 +6832,12 @@ pub type MoveConstructorStringTuple =
 pub type MoveConstructorASTNode = __move_constructor<TraitsASTNode, UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>;
 
 pub type MoveConstructorStringBasicString =
-    __move_constructor<__traits<Ok<string>, Err<TemporalError>>, UnionAvailable_2<4, 0, Ok<string>>>;
+    __move_constructor<__traits_2<Ok<string>, Err<TemporalError>>, UnionAvailable_2<4, 0, Ok<string>>>;
 
-pub type MoveConstructorOwnedRelativeTo =
-    __move_constructor<__traits<Ok<OwnedRelativeTo>, Err<TemporalError>>, UnionAvailable_2<4, 0, Ok<OwnedRelativeTo>>>;
+pub type MoveConstructorOwnedRelativeTo = __move_constructor<
+    __traits_2<Ok<OwnedRelativeTo>, Err<TemporalError>>,
+    UnionAvailable_2<4, 0, Ok<OwnedRelativeTo>>,
+>;
 
 #[cfg(feature = "unittests")]
 pub type MoveConstructorArrayType =
@@ -7148,11 +6850,13 @@ pub struct __copy_constructor_2<_Traits, T> {
     pub _of: PhantomData<_Traits>,
 }
 
+rt::derives!([_Traits: Copy, T: Copy] __copy_constructor_2<_Traits, T>, base: __move_constructor_2<_Traits, T>);
+
 impl<_Traits: Copy, T: Copy> __copy_constructor_2<_Traits, T> {
     #[inline]
     pub unsafe fn new<const N: usize, U: Copy, V: Copy>(p1: in_place_index_t<N>, p2: U) -> Self
     where
-        __base<T>: NewInPlaceIndexT<N, U, V>,
+        __base<T>: NewInPlaceIndexTCopyableAny<N, U, V>,
     {
         Self { base: __move_constructor_2::<_Traits, T>::new::<N, U, V>(p1, p2), _of: PhantomData }
     }
@@ -7164,7 +6868,7 @@ pub type CopyConstructorElementOfImplCorpusType = __copy_constructor_2<
 >;
 
 pub type CopyConstructorRegister =
-    __copy_constructor_2<__traits<i32, pair<Register, ValueKind>>, UnionI32TriviallyAvailable>;
+    __copy_constructor_2<__traits_2<i32, pair<Register, ValueKind>>, UnionI32TriviallyAvailable>;
 
 pub type CopyConstructorBinaryOperationHint = __copy_constructor_2<
     __traits_3<monostate, CompareOperationHint, BinaryOperationHint>,
@@ -7172,57 +6876,46 @@ pub type CopyConstructorBinaryOperationHint = __copy_constructor_2<
 >;
 
 impl<T: Copy, U: Copy>
-    __copy_constructor_2<__traits<T, U>, UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<1, U, 2>, 0, T>>
+    __copy_constructor_2<__traits_2<T, U>, UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<1, U, 2>, 0, T>>
 {
     #[inline]
-    pub unsafe fn new_in_place_index_t(p1: in_place_index_t<1>, p2: *mut U) -> Self {
-        Self {
-            base: __move_constructor_2::<
-                __traits<T, U>,
-                UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<1, U, 2>, 0, T>,
-            >::new_in_place_index_t(p1, p2),
-            _of: PhantomData,
-        }
+    pub unsafe fn new_move(p1: in_place_index_t<1>, p2: Ptr<U>) -> Self {
+        Self { base: __move_constructor_2::new_move(p1, p2), _of: PhantomData }
     }
 }
 
 #[cfg(feature = "unittests")]
 pub type CopyConstructorElementOfImplCorpusTypeVariant = __copy_constructor_2<
-    __traits<TupleElementOfImplCorpusTypeVariant, TupleTuple<tuple_1_4>>,
+    __traits_2<TupleElementOfImplCorpusTypeVariant, TupleTuple<tuple_1_3>>,
     UnionElementOfImplCorpusTypeVariant,
 >;
 
-impl<T: Copy, U: Copy> __copy_constructor_2<__traits<T, U>, UnionTriviallyAvailable<0, T, U, 1, 2>> {
+impl<T: Copy, U: Copy> __copy_constructor_2<__traits_2<T, U>, UnionTriviallyAvailable<0, T, U, 1, 2>> {
     #[inline]
-    pub unsafe fn new_in_place_index_t(p1: in_place_index_t<0>, p2: *mut T) -> Self {
-        Self {
-            base: __move_constructor_2::<__traits<T, U>, UnionTriviallyAvailable<0, T, U, 1, 2>>::new_in_place_index_t(
-                p1, p2,
-            ),
-            _of: PhantomData,
-        }
+    pub unsafe fn new_2(p1: in_place_index_t<0>, p2: Ptr<T>) -> Self {
+        Self { base: __move_constructor_2::new_2(p1, p2), _of: PhantomData }
     }
 }
 
-pub type CopyConstructorBool = __copy_constructor_2<__traits<Ok<bool>, Err<TemporalError>>, UnionBool>;
+pub type CopyConstructorBool = __copy_constructor_2<__traits_2<Ok<bool>, Err<TemporalError>>, UnionBool>;
 
-pub type CopyConstructorF64 = __copy_constructor_2<__traits<Ok<f64>, Err<TemporalError>>, UnionOk<Ok<f64>>>;
+pub type CopyConstructorF64 = __copy_constructor_2<__traits_2<Ok<f64>, Err<TemporalError>>, UnionOk<Ok<f64>>>;
 
-pub type CopyConstructorIsize = __copy_constructor_2<__traits<Ok<isize>, Err<TemporalError>>, UnionOk<Ok<isize>>>;
+pub type CopyConstructorIsize = __copy_constructor_2<__traits_2<Ok<isize>, Err<TemporalError>>, UnionOk<Ok<isize>>>;
 
-pub type CopyConstructorI8 = __copy_constructor_2<__traits<Ok<i8>, Err<TemporalError>>, UnionI8Ok>;
+pub type CopyConstructorI8 = __copy_constructor_2<__traits_2<Ok<i8>, Err<TemporalError>>, UnionI8Ok>;
 
-pub type CopyConstructorTimeZone = __copy_constructor_2<__traits<Ok<TimeZone>, Err<TemporalError>>, UnionTimeZone>;
+pub type CopyConstructorTimeZone = __copy_constructor_2<__traits_2<Ok<TimeZone>, Err<TemporalError>>, UnionTimeZone>;
 
 impl<_Traits: Copy, T: Copy, U: Copy> __copy_constructor_2<_Traits, UnionTriviallyAvailable_2<T, 0, U>> {
     #[inline]
-    pub unsafe fn new_in_place_index_t_2(p1: in_place_index_t<0>, p2: *mut U) -> Self {
-        Self { base: __move_constructor_2::new_in_place_index_t_2(p1, p2), _of: PhantomData }
+    pub unsafe fn new_move_2(p1: in_place_index_t<0>, p2: Ptr<U>) -> Self {
+        Self { base: __move_constructor_2::new_move_2(p1, p2), _of: PhantomData }
     }
 }
 
 pub type CopyConstructorWasmModuleObject =
-    __copy_constructor_2<__traits<Local<WasmModuleObject>, Local<Value>>, UnionWasmModuleObject>;
+    __copy_constructor_2<__traits_2<Local<WasmModuleObject>, Local<Value>>, UnionWasmModuleObject>;
 
 pub type CopyConstructorStatsCounterUpdate = __copy_constructor_2<
     __traits_3<HistogramUpdate, TimedHistogramUpdate, StatsCounterUpdate>,
@@ -7231,33 +6924,33 @@ pub type CopyConstructorStatsCounterUpdate = __copy_constructor_2<
 
 impl CopyConstructorStatsCounterUpdate {
     #[inline]
-    pub unsafe fn new_histogram_update(p1: in_place_index_t<1>, p2: *mut TimedHistogramUpdate) -> Self {
-        Self { base: MoveConstructorStatsCounterUpdate::new_histogram_update(p1, p2), _of: PhantomData }
+    pub unsafe fn new_trivially_available(p1: in_place_index_t<1>, p2: Ptr<TimedHistogramUpdate>) -> Self {
+        Self { base: MoveConstructorStatsCounterUpdate::new_trivially_available(p1, p2), _of: PhantomData }
     }
 }
 
 pub type CopyConstructorChangeOpAssumption = __copy_constructor_2<
-    __traits_3<OptionMatchWildcard<ChangeOpAssumption>, ChangeOpAssumption, *mut ChangeOpAssumption>,
+    __traits_3<OptionMatchWildcard<ChangeOpAssumption>, ChangeOpAssumption, Ptr<ChangeOpAssumption>>,
     UnionOptionMatchWildcardChangeOpAssumption,
 >;
 
 pub type CopyConstructorChangeOpKind = __copy_constructor_2<
-    __traits_3<OptionMatchWildcard<ChangeOpKind>, ChangeOpKind, *mut ChangeOpKind>,
+    __traits_3<OptionMatchWildcard<ChangeOpKind>, ChangeOpKind, Ptr<ChangeOpKind>>,
     UnionOptionMatchWildcardChangeOpKind,
 >;
 
 pub type CopyConstructorRegisterRepresentation = __copy_constructor_2<
-    __traits_3<OptionMatchWildcard<RegisterRepresentation>, RegisterRepresentation, *mut RegisterRepresentation>,
+    __traits_3<OptionMatchWildcard<RegisterRepresentation>, RegisterRepresentation, Ptr<RegisterRepresentation>>,
     UnionOptionMatchWildcardRegisterRepresentation,
 >;
 
 pub type CopyConstructorWordBinopOpKind = __copy_constructor_2<
-    __traits_3<OptionMatchWildcard<WordBinopOpKind>, WordBinopOpKind, *mut WordBinopOpKind>,
+    __traits_3<OptionMatchWildcard<WordBinopOpKind>, WordBinopOpKind, Ptr<WordBinopOpKind>>,
     UnionOptionMatchWildcardWordBinopOpKind,
 >;
 
 pub type CopyConstructorWordRepresentation = __copy_constructor_2<
-    __traits_3<OptionMatchWildcard<WordRepresentation>, WordRepresentation, *mut WordRepresentation>,
+    __traits_3<OptionMatchWildcard<WordRepresentation>, WordRepresentation, Ptr<WordRepresentation>>,
     UnionOptionMatchWildcardWordRepresentation,
 >;
 
@@ -7265,14 +6958,7 @@ pub type CopyConstructorOpIndexF32 =
     __copy_constructor_2<TraitsOpIndexF32, __union_0<UnionOpIndexPtrF32, OpIndex, ValueMatchWildcard<Float32>>>;
 
 pub type CopyConstructorOpIndex =
-    __copy_constructor_2<__traits_3<ValueMatchWildcardWord, OpIndex, *mut OpIndex>, UnionValueMatchWildcard>;
-
-impl CopyConstructorOpIndex {
-    #[inline]
-    pub unsafe fn new_value_match_wildcard(p1: in_place_index_t<2>, p2: *mut V<Word>) -> Self {
-        Self { base: MoveConstructorOpIndex::new_value_match_wildcard(p1, p2), _of: PhantomData }
-    }
-}
+    __copy_constructor_2<__traits_3<ValueMatchWildcardWord, OpIndex, Ptr<OpIndex>>, UnionValueMatchWildcard>;
 
 pub type CopyConstructorOpIndexU32 =
     __copy_constructor_2<TraitsOpIndexU32, __union_0<UnionOpIndexPtrU32, OpIndex, ValueMatchWildcard<Word32>>>;
@@ -7283,7 +6969,7 @@ pub type CopyConstructorOpIndexUsize =
 impl<const N: usize, U: Copy, _Traits: Copy, T: Copy, V: Copy> NewInPlaceIndexTI8<N, U, V>
     for __copy_constructor_2<_Traits, T>
 where
-    __base<T>: NewInPlaceIndexT<N, U, V>,
+    __base<T>: NewInPlaceIndexTCopyableAny<N, U, V>,
 {
     #[inline(always)]
     unsafe fn new(p1: in_place_index_t<N>, p2: U) -> Self { __copy_constructor_2::<_Traits, T>::new::<N, U, V>(p1, p2) }
@@ -7296,15 +6982,17 @@ pub struct __copy_constructor<_Traits, T> {
     pub _of: PhantomData<_Traits>,
 }
 
+rt::derives!([_Traits: Copy, T: Copy] __copy_constructor<_Traits, T>, base: __move_constructor<_Traits, T>);
+
 #[cfg(feature = "unittests")]
 pub type CopyConstructorCopyableAny =
-    __copy_constructor<__traits_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, UnionCopyableAny0>;
+    __copy_constructor<__traits<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, UnionCopyableAny0>;
 
 impl<_Traits: Copy, T: Copy> __copy_constructor<_Traits, T> {
     #[inline]
     pub unsafe fn new_in_place_index_t<const N: usize, U: Copy, V: Copy>(p1: in_place_index_t<N>, p2: U) -> Self
     where
-        __base<T>: NewInPlaceIndexT<N, U, V>,
+        __base<T>: NewInPlaceIndexTCopyableAny<N, U, V>,
     {
         Self { base: __move_constructor::<_Traits, T>::new_in_place_index_t::<N, U, V>(p1, p2), _of: PhantomData }
     }
@@ -7318,52 +7006,55 @@ impl<_Traits: Copy, T: Copy> __copy_constructor<_Traits, T> {
     }
 
     #[inline]
-    pub unsafe fn construct<const N: usize, U: Copy>(this: *mut Self, p1: in_place_index_t<N>, p2: *mut U)
+    pub unsafe fn construct<const N: usize, U: Copy>(&self, p1: in_place_index_t<N>, p2: Ptr<U>)
     where
-        __base<T>: Construct<N, U>,
+        __base<T>: ConstructInPlaceIndexT<N, U>,
     {
-        __move_constructor::<_Traits, T>::construct::<N, U>(this as *mut __move_constructor<_Traits, T>, p1, p2);
+        __move_constructor::<_Traits, T>::construct::<N, U>(self, p1, p2);
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, __that: *const Self)
+    pub unsafe fn construct_copy(&self, __that: Ptr<Self>)
     where
         T: New,
-        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, *mut __dtor<_Traits, T>>
-            + VisitAltAtCopyConstructor<_Traits, T, GenericConstructClosure<_Traits, *const Self, T>>,
+        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, Ptr<__dtor<_Traits, T>>>
+            + VisitAltAtCopyableAny<_Traits, T, GenericConstructClosure<_Traits, Ptr<Self>, T>>,
     {
         let made = Self::new(__valueless_t { _empty: 0 });
         rt::copy_bytes(
-            this as *mut u8,
-            &raw const made as *const u8,
+            self.p().cast::<u8>(),
+            made.p().cast::<u8>(),
             core::mem::offset_of!(Self, base.base.base.base.__index) + size_of::<u8>(),
         );
         __ctor::<_Traits, __dtor<_Traits, T>>::__generic_construct_traits___copy_constructor(
-            &raw mut (*this).base.base,
+            self.base.base.p(),
             __that,
         );
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
+    pub unsafe fn construct_move(&self, other: Ptr<Self>)
     where
         T: New,
-        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, *mut __dtor<_Traits, T>>
-            + VisitAltAt<_Traits, T, GenericConstructClosure<_Traits, __move_constructor<_Traits, T>, T>>,
+        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, Ptr<__dtor<_Traits, T>>>
+            + VisitAltAt<
+                _Traits,
+                __move_constructor<_Traits, T>,
+                T,
+                __move_constructor<_Traits, T>,
+                GenericConstructClosure<_Traits, __move_constructor<_Traits, T>, T>,
+            >,
     {
-        __move_constructor::<_Traits, T>::construct_move(
-            this as *mut __move_constructor<_Traits, T>,
-            other as *mut __move_constructor<_Traits, T>,
-        );
+        __move_constructor::<_Traits, T>::construct_move(self, other.cast());
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self)
+    pub unsafe fn destroy(&self)
     where
-        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, *mut __dtor<_Traits, T>>,
-        T: Destroy,
+        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, Ptr<__dtor<_Traits, T>>>,
+        __base<T>: Destroy,
     {
-        __move_constructor::<_Traits, T>::destroy(this as *mut __move_constructor<_Traits, T>);
+        __move_constructor::<_Traits, T>::destroy(self);
     }
 }
 
@@ -7375,7 +7066,7 @@ pub type CopyConstructorStringTuple =
 pub type CopyConstructorASTNode = __copy_constructor<TraitsASTNode, UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>;
 
 pub type CopyConstructorStringBasicString =
-    __copy_constructor<__traits<Ok<string>, Err<TemporalError>>, UnionAvailable_2<4, 0, Ok<string>>>;
+    __copy_constructor<__traits_2<Ok<string>, Err<TemporalError>>, UnionAvailable_2<4, 0, Ok<string>>>;
 
 #[cfg(feature = "unittests")]
 pub type CopyConstructorArrayType =
@@ -7384,21 +7075,12 @@ pub type CopyConstructorArrayType =
 impl<const N: usize, U: Copy, _Traits: Copy, T: Copy, V: Copy> NewInPlaceIndexTI8<N, U, V>
     for __copy_constructor<_Traits, T>
 where
-    __base<T>: NewInPlaceIndexT<N, U, V>,
+    __base<T>: NewInPlaceIndexTCopyableAny<N, U, V>,
 {
     #[inline(always)]
     unsafe fn new(p1: in_place_index_t<N>, p2: U) -> Self {
         __copy_constructor::<_Traits, T>::new_in_place_index_t::<N, U, V>(p1, p2)
     }
-}
-
-impl<_Traits: Copy, T: Copy> Destroy_2 for __copy_constructor<_Traits, T>
-where
-    VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, *mut __dtor<_Traits, T>>,
-    T: Destroy,
-{
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { __copy_constructor::<_Traits, T>::destroy(this) }
 }
 
 #[repr(C)]
@@ -7408,71 +7090,53 @@ pub struct CopyConstructorOkTraits<_Traits, T> {
     pub _of: PhantomData<_Traits>,
 }
 
-impl<T: Copy, U: Copy, V: Copy> CopyConstructorOkTraits<__traits<Ok<T>, Err<U>>, V> {
+rt::derives!([_Traits: Copy, T: Copy] CopyConstructorOkTraits<_Traits, T>, base: __move_constructor<_Traits, T>);
+
+impl<T: Copy, U: Copy, V: Copy> CopyConstructorOkTraits<__traits_2<Ok<T>, Err<U>>, V> {
     #[inline]
     pub unsafe fn new<const N: usize, W: Copy, X: Copy>(p1: in_place_index_t<N>, p2: W) -> Self
     where
-        __base<V>: NewInPlaceIndexT<N, W, X>,
+        __base<V>: NewInPlaceIndexTCopyableAny<N, W, X>,
     {
         Self {
-            base: __move_constructor::<__traits<Ok<T>, Err<U>>, V>::new_in_place_index_t::<N, W, X>(p1, p2),
+            base: __move_constructor::<__traits_2<Ok<T>, Err<U>>, V>::new_in_place_index_t::<N, W, X>(p1, p2),
             _of: PhantomData,
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self)
+    pub unsafe fn destroy(&self)
     where
         VisitationBase: VisitAlt<
-                __traits<Ok<T>, Err<U>>,
+                __traits_2<Ok<T>, Err<U>>,
                 V,
-                DestroyClosure<__traits<Ok<T>, Err<U>>>,
-                *mut __dtor<__traits<Ok<T>, Err<U>>, V>,
+                DestroyClosure<__traits_2<Ok<T>, Err<U>>>,
+                Ptr<__dtor<__traits_2<Ok<T>, Err<U>>, V>>,
             >,
-        V: Destroy,
+        __base<V>: Destroy,
     {
-        __move_constructor::<__traits<Ok<T>, Err<U>>, V>::destroy(
-            this as *mut __move_constructor<__traits<Ok<T>, Err<U>>, V>,
-        );
+        __move_constructor::<__traits_2<Ok<T>, Err<U>>, V>::destroy(self);
     }
 }
 
 pub type CopyConstructorOwnedRelativeTo = CopyConstructorOkTraits<
-    __traits<Ok<OwnedRelativeTo>, Err<TemporalError>>,
+    __traits_2<Ok<OwnedRelativeTo>, Err<TemporalError>>,
     UnionAvailable_2<4, 0, Ok<OwnedRelativeTo>>,
 >;
 
 impl<const N: usize, W: Copy, T: Copy, U: Copy, V: Copy, X: Copy> NewInPlaceIndexTI8<N, W, X>
-    for CopyConstructorOkTraits<__traits<Ok<T>, Err<U>>, V>
+    for CopyConstructorOkTraits<__traits_2<Ok<T>, Err<U>>, V>
 where
-    __base<V>: NewInPlaceIndexT<N, W, X>,
+    __base<V>: NewInPlaceIndexTCopyableAny<N, W, X>,
 {
     #[inline(always)]
     unsafe fn new(p1: in_place_index_t<N>, p2: W) -> Self {
-        CopyConstructorOkTraits::<__traits<Ok<T>, Err<U>>, V>::new::<N, W, X>(p1, p2)
+        CopyConstructorOkTraits::<__traits_2<Ok<T>, Err<U>>, V>::new::<N, W, X>(p1, p2)
     }
-}
-
-impl<T: Copy, U: Copy, V: Copy> Destroy_2 for CopyConstructorOkTraits<__traits<Ok<T>, Err<U>>, V>
-where
-    VisitationBase: VisitAlt<
-            __traits<Ok<T>, Err<U>>,
-            V,
-            DestroyClosure<__traits<Ok<T>, Err<U>>>,
-            *mut __dtor<__traits<Ok<T>, Err<U>>, V>,
-        >,
-    V: Destroy,
-{
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { CopyConstructorOkTraits::<__traits<Ok<T>, Err<U>>, V>::destroy(this) }
 }
 
 pub trait NewInPlaceIndexTI8<const N: usize, T, U>: Sized {
     unsafe fn new(p1: in_place_index_t<N>, p2: T) -> Self;
-}
-
-pub trait Destroy_2: Sized {
-    unsafe fn destroy(this: *mut Self);
 }
 
 #[repr(C)]
@@ -7482,9 +7146,11 @@ pub struct __assignment<_Traits, T> {
     pub _of: PhantomData<_Traits>,
 }
 
+rt::derives!([_Traits: Copy, T: Copy] __assignment<_Traits, T>, base: T);
+
 pub type AssignmentElementOfImplCorpusType = __assignment<
-    __traits<i8, ElementOfImplCorpusType>,
-    __copy_constructor_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>,
+    __traits_2<i8, ElementOfImplCorpusType>,
+    __copy_constructor_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>,
 >;
 
 impl<_Traits: Copy, T: Copy> __assignment<_Traits, T> {
@@ -7495,152 +7161,148 @@ impl<_Traits: Copy, T: Copy> __assignment<_Traits, T> {
     {
         Self { base: <T as NewInPlaceIndexTI8<N, U, V>>::new(p1, p2), _of: PhantomData }
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self)
-    where
-        T: Destroy_2,
-    {
-        <T as Destroy_2>::destroy(this as *mut T);
-    }
 }
 
 #[cfg(feature = "unittests")]
 pub type AssignmentCopyableAny =
-    __assignment<__traits_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, CopyConstructorCopyableAny>;
+    __assignment<__traits<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, CopyConstructorCopyableAny>;
 
 impl<_Traits: Copy, T: Copy> __assignment<_Traits, __copy_constructor<_Traits, T>> {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>)
     where
         T: New,
-        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, *mut __dtor<_Traits, T>>
-            + VisitAltAtCopyConstructor<
+        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, Ptr<__dtor<_Traits, T>>>
+            + VisitAltAtCopyableAny<_Traits, T, GenericConstructClosure<_Traits, Ptr<__copy_constructor<_Traits, T>>, T>>,
+    {
+        __copy_constructor::<_Traits, T>::construct_copy(self, other.cast());
+    }
+
+    #[inline]
+    pub unsafe fn construct_move(&self, other: Ptr<Self>)
+    where
+        T: New,
+        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, Ptr<__dtor<_Traits, T>>>
+            + VisitAltAt<
                 _Traits,
+                __move_constructor<_Traits, T>,
                 T,
-                GenericConstructClosure<_Traits, *const __copy_constructor<_Traits, T>, T>,
+                __move_constructor<_Traits, T>,
+                GenericConstructClosure<_Traits, __move_constructor<_Traits, T>, T>,
             >,
     {
-        __copy_constructor::<_Traits, T>::construct_copy(
-            this as *mut __copy_constructor<_Traits, T>,
-            other as *const __copy_constructor<_Traits, T>,
-        );
+        __copy_constructor::<_Traits, T>::construct_move(self, other.cast());
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
+    pub unsafe fn destroy(&self)
     where
-        T: New,
-        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, *mut __dtor<_Traits, T>>
-            + VisitAltAt<_Traits, T, GenericConstructClosure<_Traits, __move_constructor<_Traits, T>, T>>,
+        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, Ptr<__dtor<_Traits, T>>>,
+        __base<T>: Destroy,
     {
-        __copy_constructor::<_Traits, T>::construct_move(
-            this as *mut __copy_constructor<_Traits, T>,
-            other as *mut __copy_constructor<_Traits, T>,
-        );
+        __copy_constructor::<_Traits, T>::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn construct<const N: usize, U: Copy>(this: *mut Self, p1: in_place_index_t<N>, p2: *mut U)
+    pub unsafe fn construct<const N: usize, U: Copy>(&self, p1: in_place_index_t<N>, p2: Ptr<U>)
     where
-        __base<T>: Construct<N, U>,
+        __base<T>: ConstructInPlaceIndexT<N, U>,
     {
-        __copy_constructor::<_Traits, T>::construct::<N, U>(this as *mut __copy_constructor<_Traits, T>, p1, p2);
+        __copy_constructor::<_Traits, T>::construct::<N, U>(self, p1, p2);
     }
 
     #[inline]
     pub unsafe fn new(p1: in_place_index_t<0>) -> Self
     where
-        T: NewWithZone<in_place_index_t<0>, (), false, (), (), false>,
+        T: NewWithZone<in_place_index_t<0>, false, (), (), (), false>,
     {
         Self { base: __copy_constructor::new(p1), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn __emplace_0_move<_Args0: Copy>(this: *mut Self, __args: *mut _Args0) -> *mut _Args0
+    pub unsafe fn __emplace_0_move<_Args0: Copy>(&self, __args: Ptr<_Args0>) -> Ptr<_Args0>
     where
-        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, *mut __dtor<_Traits, T>>,
-        *mut T: ConstructAt<in_place_index_t<0>, *mut _Args0, *const in_place_index_t<0>, _Args0>,
-        AccessUnion: GetAltUnionMut<T, 0, _Args0, *mut T>,
+        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, Ptr<__dtor<_Traits, T>>>,
+        T: NewWithIsolate<in_place_index_t<0>, Ptr<_Args0>, _Args0>,
+        AccessUnion: GetAltUnion<T, 0, _Args0, Ptr<T>>,
     {
-        __dtor::<_Traits, T>::__destroy(&raw mut (*this).base.base.base.base);
-        <*mut T as ConstructAt<in_place_index_t<0>, *mut _Args0, *const in_place_index_t<0>, _Args0>>::__construct_at(
-            &raw mut (*this).base.base.base.base.base.__data,
-            IN_PLACE_INDEX_0,
-            __args,
-        );
-        (*this).base.base.base.base.base.__index = 0;
-        &raw mut (*AccessBase::__get_alt_traits_0::<_, _, _Args0>(this)).__value
+        self.__destroy();
+        __construct_at_with_2_args_3::<_, _, _, _Args0>(self.__data.p(), IN_PLACE_INDEX_0, __args);
+        self.m().__index = 0;
+        AccessBase::__get_alt::<_, _, _Args0>(self.p()).__value.p()
     }
 
     #[inline]
-    pub unsafe fn __emplace_1<_Args0: Copy, U: Copy>(this: *mut Self, __args: *mut _Args0) -> *mut _Args0
+    pub unsafe fn __emplace<_Args0: Copy, U: Copy, V: Copy>(&self, __args: Ptr<U>) -> Ptr<U>
     where
-        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, *mut __dtor<_Traits, T>>,
-        T: NewWithInPlaceIndexTAndArgs<1, *mut _Args0, _Args0>,
-        AccessUnion: GetAltUnionMut_2<T, 1, _Args0, *mut T, U>,
+        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, Ptr<__dtor<_Traits, T>>>,
+        T: NewWithInPlaceIndexTAndArgs<1, Ptr<U>, _Args0>,
+        AccessUnion: GetAltUnion_2<T, 1, U, Ptr<T>, V>,
     {
-        __dtor::<_Traits, T>::__destroy(&raw mut (*this).base.base.base.base);
-        __construct_at_in_place_index_t_union::<_, _Args0, _, _>(
-            &raw mut (*this).base.base.base.base.base.__data,
-            IN_PLACE_INDEX_1,
-            __args,
-        );
-        (*this).base.base.base.base.base.__index = 1;
-        &raw mut (*AccessBase::__get_alt_traits_1::<_, _, _Args0, U>(this)).__value
+        self.__destroy();
+        __construct_at_union::<_, _Args0, _, _>(self.__data.p(), IN_PLACE_INDEX_1, __args);
+        self.m().__index = 1;
+        AccessBase::__get_alt_traits_1::<_, _, U, V>(self.p()).__value.p()
     }
 
     #[inline]
-    pub unsafe fn __emplace<_Args0: Copy, U: Copy>(this: *mut Self, __args: *mut _Args0) -> *mut _Args0
+    pub unsafe fn __emplace_2_2<_Args0: Copy, U: Copy>(&self, __args: Ptr<_Args0>) -> Ptr<_Args0>
     where
-        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, *mut __dtor<_Traits, T>>,
-        T: NewWithInPlaceIndexTAndArgs<2, *mut _Args0, _Args0>,
-        AccessUnion: GetAltUnionMut_3<T, 2, _Args0, *mut T, U>,
+        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, Ptr<__dtor<_Traits, T>>>,
+        T: NewWithInPlaceIndexTAndArgs<2, Ptr<_Args0>, _Args0>,
+        AccessUnion: GetAltUnion_3<T, 2, _Args0, Ptr<T>, U>,
     {
-        __dtor::<_Traits, T>::__destroy(&raw mut (*this).base.base.base.base);
-        __construct_at_in_place_index_t_union::<_, _Args0, _, _>(
-            &raw mut (*this).base.base.base.base.base.__data,
-            IN_PLACE_INDEX_2,
-            __args,
-        );
-        (*this).base.base.base.base.base.__index = 2;
-        &raw mut (*AccessBase::__get_alt_traits_2::<_, _, _Args0, U>(this)).__value
+        self.__destroy();
+        __construct_at_union::<_, _Args0, _, _>(self.__data.p(), IN_PLACE_INDEX_2, __args);
+        self.m().__index = 2;
+        AccessBase::__get_alt_traits_2::<_, _, _Args0, U>(self.p()).__value.p()
     }
 
     #[inline]
-    pub unsafe fn __emplace_1_2<_Args0: Copy, U: Copy>(this: *mut Self, __args: *mut _Args0) -> *mut _Args0
+    pub unsafe fn __emplace_1<_Args0: Copy, U: Copy>(&self, __args: Ptr<_Args0>) -> Ptr<_Args0>
     where
-        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, *mut __dtor<_Traits, T>>,
-        T: ConstructWithInPlaceIndexT<1, *mut _Args0, _Args0>,
-        AccessUnion: GetAltUnionMut_2<T, 1, _Args0, *mut T, U>,
+        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, Ptr<__dtor<_Traits, T>>>,
+        Ptr<T>: ConstructAtCopyAssignable<in_place_index_t<1>, Ptr<_Args0>, _Args0, ()>,
+        AccessUnion: GetAltUnion_2<T, 1, _Args0, Ptr<T>, U>,
     {
-        __dtor::<_Traits, T>::__destroy(&raw mut (*this).base.base.base.base);
-        __construct_at_in_place_index_t_union_2::<_, _Args0, _, _>(
-            &raw mut (*this).base.base.base.base.base.__data,
-            IN_PLACE_INDEX_1,
-            __args,
-        );
-        (*this).base.base.base.base.base.__index = 1;
-        &raw mut (*AccessBase::__get_alt_traits_1::<_, _, _Args0, U>(this)).__value
+        self.__destroy();
+        __construct_at_with_2_args::<_, _, _, _Args0, ()>(self.__data.p(), IN_PLACE_INDEX_1, __args);
+        self.m().__index = 1;
+        AccessBase::__get_alt_traits_1::<_, _, _Args0, U>(self.p()).__value.p()
     }
 
     #[inline]
-    pub unsafe fn __emplace_2<U: Copy, V: Copy>(this: *mut Self) -> *mut U
+    pub unsafe fn __emplace_2<U: Copy, V: Copy>(&self) -> Ptr<U>
     where
-        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, *mut __dtor<_Traits, T>>,
+        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, Ptr<__dtor<_Traits, T>>>,
         T: NewWithInPlaceIndexT<2>,
-        AccessUnion: GetAltUnionMut_3<T, 2, U, *mut T, V>,
+        AccessUnion: GetAltUnion_3<T, 2, U, Ptr<T>, V>,
     {
-        __dtor::<_Traits, T>::__destroy(&raw mut (*this).base.base.base.base);
-        __construct_at_in_place_index_t_union_3(&raw mut (*this).base.base.base.base.base.__data, IN_PLACE_INDEX_2);
-        (*this).base.base.base.base.base.__index = 2;
-        &raw mut (*AccessBase::__get_alt_traits_2::<_, _, U, V>(this)).__value
+        self.__destroy();
+        __construct_at_in_place_index_t(self.__data.p(), IN_PLACE_INDEX_2);
+        self.m().__index = 2;
+        AccessBase::__get_alt_traits_2::<_, _, U, V>(self.p()).__value.p()
+    }
+
+    #[inline]
+    pub unsafe fn __assign_alt<const IP: usize, _Tp: Copy, _Arg: Copy, U: Copy>(
+        &self,
+        __a: Ptr<__alt<IP, _Tp>>,
+        __arg: Ptr<_Tp>,
+    ) where
+        Self: Emplace<_Tp, IP, _Arg, U>,
+    {
+        if self.index() == IP {
+            __a.m().__value = *__arg;
+        } else {
+            <Self as Emplace<_Tp, IP, _Arg, U>>::__emplace(self, __arg);
+        }
     }
 }
 
 pub type AssignmentI32 = __assignment<
-    __traits<ElementOfImplCorpusType, i32>,
-    __copy_constructor_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
+    __traits_2<ElementOfImplCorpusType, i32>,
+    __copy_constructor_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -7651,118 +7313,122 @@ pub type AssignmentI8U16 =
     __assignment<TraitsI8U16, __copy_constructor<TraitsI8U16, UnionAvailable<UnionI8VariantU16, 0>>>;
 
 pub type AssignmentU32ElementOfImplCorpusType = __assignment<
-    __traits<ElementOfImplCorpusType, u32>,
-    __copy_constructor_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
+    __traits_2<ElementOfImplCorpusType, u32>,
+    __copy_constructor_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type AssignmentSignalT =
-    __assignment<__traits<ExitCodeT, SignalT>, __copy_constructor_2<__traits<ExitCodeT, SignalT>, UnionExitCodeT>>;
+    __assignment<__traits_2<ExitCodeT, SignalT>, __copy_constructor_2<__traits_2<ExitCodeT, SignalT>, UnionExitCodeT>>;
 
-pub type AssignmentRegister = __assignment<__traits<i32, pair<Register, ValueKind>>, CopyConstructorRegister>;
+pub type AssignmentRegister = __assignment<__traits_2<i32, pair<Register, ValueKind>>, CopyConstructorRegister>;
 
 pub type AssignmentString =
-    __assignment<__traits<i32, string>, __copy_constructor<__traits<i32, string>, UnionI32Available>>;
+    __assignment<__traits_2<i32, string>, __copy_constructor<__traits_2<i32, string>, UnionI32Available>>;
 
 pub type AssignmentCompareOperationHint =
     __assignment<__traits_3<monostate, CompareOperationHint, BinaryOperationHint>, CopyConstructorBinaryOperationHint>;
 
 #[cfg(feature = "unittests")]
 pub type AssignmentElementOfImplCorpusTypeVariant = __assignment<
-    __traits<tuple_1_4, tuple::TupleElementOfImplCorpusTypeVariant>,
+    __traits_2<tuple_1_3, tuple::TupleElementOfImplCorpusTypeVariant>,
     __copy_constructor_2<
-        __traits<tuple_1_4, tuple::TupleElementOfImplCorpusTypeVariant>,
+        __traits_2<tuple_1_3, tuple::TupleElementOfImplCorpusTypeVariant>,
         UnionElementOfImplCorpusTypeTuple0,
     >,
 >;
 
 impl<T: Copy, U: Copy>
     __assignment<
-        __traits<T, U>,
-        __copy_constructor_2<__traits<T, U>, UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<1, U, 2>, 0, T>>,
+        __traits_2<T, U>,
+        __copy_constructor_2<__traits_2<T, U>, UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<1, U, 2>, 0, T>>,
     >
 {
     #[inline]
-    pub unsafe fn with__move(p1: in_place_index_t<1>, p2: *mut U) -> Self {
-        Self {
-            base: __copy_constructor_2::<
-                __traits<T, U>,
-                UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<1, U, 2>, 0, T>,
-            >::new_in_place_index_t(p1, p2),
-            _of: PhantomData,
-        }
+    pub unsafe fn with__move(p1: in_place_index_t<1>, p2: Ptr<U>) -> Self {
+        Self { base: __copy_constructor_2::new_move(p1, p2), _of: PhantomData }
     }
 }
 
 #[cfg(feature = "unittests")]
 pub type AssignmentTuple = __assignment<
-    __traits<TupleVariant, TupleVariant>,
-    __copy_constructor<__traits<TupleVariant, TupleVariant>, UnionTupleList>,
+    __traits_2<TupleVariant, TupleVariant>,
+    __copy_constructor<__traits_2<TupleVariant, TupleVariant>, UnionTupleList>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type AssignmentElementOfImplCorpusTypeTuple = __assignment<
-    __traits<TupleElementOfImplCorpusTypeVariant, TupleTuple<tuple_1_4>>,
+    __traits_2<TupleElementOfImplCorpusTypeVariant, TupleTuple<tuple_1_3>>,
     CopyConstructorElementOfImplCorpusTypeVariant,
 >;
 
 impl<T: Copy, U: Copy>
-    __assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, UnionTriviallyAvailable<0, T, U, 1, 2>>>
+    __assignment<__traits_2<T, U>, __copy_constructor_2<__traits_2<T, U>, UnionTriviallyAvailable<0, T, U, 1, 2>>>
 {
     #[inline]
-    pub unsafe fn with__move(p1: in_place_index_t<0>, p2: *mut T) -> Self {
-        Self {
-            base: __copy_constructor_2::<__traits<T, U>, UnionTriviallyAvailable<0, T, U, 1, 2>>::new_in_place_index_t(
-                p1, p2,
-            ),
-            _of: PhantomData,
-        }
+    pub unsafe fn with__2(p1: in_place_index_t<0>, p2: Ptr<T>) -> Self {
+        Self { base: __copy_constructor_2::new_2(p1, p2), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn __assign_alt<const IP: usize, _Tp: Copy, _Arg: Copy>(
-        this: *mut Self,
-        __a: *mut __alt<IP, _Tp>,
-        __arg: *mut _Tp,
-    ) where
+    pub unsafe fn __assign_alt<const IP: usize, _Tp: Copy, _Arg: Copy>(&self, __a: Ptr<__alt<IP, _Tp>>, __arg: Ptr<_Tp>)
+    where
         Self: EmplaceI8<_Tp, IP, _Arg, ()>,
     {
-        if (*this).base.base.base.base.base.index_2() == IP {
-            (*__a).__value = *__arg;
+        if self.index_2() == IP {
+            __a.m().__value = *__arg;
         } else {
-            <Self as EmplaceI8<_Tp, IP, _Arg, ()>>::__emplace(this, __arg);
+            <Self as EmplaceI8<_Tp, IP, _Arg, ()>>::__emplace(self, __arg);
         }
     }
 }
 
-pub type AssignmentTemporalErrorBool = __assignment<__traits<Ok<bool>, Err<TemporalError>>, CopyConstructorBool>;
+pub type AssignmentTemporalErrorBool = __assignment<__traits_2<Ok<bool>, Err<TemporalError>>, CopyConstructorBool>;
 
-pub type AssignmentTemporalErrorF64 = __assignment<__traits<Ok<f64>, Err<TemporalError>>, CopyConstructorF64>;
+pub type AssignmentTemporalErrorF64 = __assignment<__traits_2<Ok<f64>, Err<TemporalError>>, CopyConstructorF64>;
 
-pub type AssignmentTemporalErrorIsize = __assignment<__traits<Ok<isize>, Err<TemporalError>>, CopyConstructorIsize>;
+pub type AssignmentTemporalErrorIsize = __assignment<__traits_2<Ok<isize>, Err<TemporalError>>, CopyConstructorIsize>;
 
-pub type AssignmentTemporalErrorI8 = __assignment<__traits<Ok<i8>, Err<TemporalError>>, CopyConstructorI8>;
+pub type AssignmentTemporalErrorI8 = __assignment<__traits_2<Ok<i8>, Err<TemporalError>>, CopyConstructorI8>;
 
 pub type AssignmentTemporalErrorString =
-    __assignment<__traits<Ok<string>, Err<TemporalError>>, CopyConstructorStringBasicString>;
+    __assignment<__traits_2<Ok<string>, Err<TemporalError>>, CopyConstructorStringBasicString>;
+
+impl<T: Copy, U: Copy, V: Copy>
+    __assignment<__traits_2<Ok<T>, Err<U>>, CopyConstructorOkTraits<__traits_2<Ok<T>, Err<U>>, V>>
+{
+    #[inline]
+    pub unsafe fn destroy(&self)
+    where
+        VisitationBase: VisitAlt<
+                __traits_2<Ok<T>, Err<U>>,
+                V,
+                DestroyClosure<__traits_2<Ok<T>, Err<U>>>,
+                Ptr<__dtor<__traits_2<Ok<T>, Err<U>>, V>>,
+            >,
+        __base<V>: Destroy,
+    {
+        CopyConstructorOkTraits::<__traits_2<Ok<T>, Err<U>>, V>::destroy(self);
+    }
+}
 
 pub type AssignmentTemporalErrorOwnedRelativeTo =
-    __assignment<__traits<Ok<OwnedRelativeTo>, Err<TemporalError>>, CopyConstructorOwnedRelativeTo>;
+    __assignment<__traits_2<Ok<OwnedRelativeTo>, Err<TemporalError>>, CopyConstructorOwnedRelativeTo>;
 
 pub type AssignmentTemporalErrorTimeZone =
-    __assignment<__traits<Ok<TimeZone>, Err<TemporalError>>, CopyConstructorTimeZone>;
+    __assignment<__traits_2<Ok<TimeZone>, Err<TemporalError>>, CopyConstructorTimeZone>;
 
 impl<_Traits: Copy, T: Copy, U: Copy>
     __assignment<_Traits, __copy_constructor_2<_Traits, UnionTriviallyAvailable_2<T, 0, U>>>
 {
     #[inline]
-    pub unsafe fn with__move_2(p1: in_place_index_t<0>, p2: *mut U) -> Self {
-        Self { base: __copy_constructor_2::new_in_place_index_t_2(p1, p2), _of: PhantomData }
+    pub unsafe fn with__move_2(p1: in_place_index_t<0>, p2: Ptr<U>) -> Self {
+        Self { base: __copy_constructor_2::new_move_2(p1, p2), _of: PhantomData }
     }
 }
 
 pub type AssignmentValue =
-    __assignment<__traits<Local<WasmModuleObject>, Local<Value>>, CopyConstructorWasmModuleObject>;
+    __assignment<__traits_2<Local<WasmModuleObject>, Local<Value>>, CopyConstructorWasmModuleObject>;
 
 pub type AssignmentTimedHistogramUpdate = __assignment<
     __traits_3<HistogramUpdate, TimedHistogramUpdate, StatsCounterUpdate>,
@@ -7771,70 +7437,63 @@ pub type AssignmentTimedHistogramUpdate = __assignment<
 
 impl AssignmentTimedHistogramUpdate {
     #[inline]
-    pub unsafe fn with_histogram_update(p1: in_place_index_t<1>, p2: *mut TimedHistogramUpdate) -> Self {
-        Self { base: CopyConstructorStatsCounterUpdate::new_histogram_update(p1, p2), _of: PhantomData }
+    pub unsafe fn with_histogram_update(p1: in_place_index_t<1>, p2: Ptr<TimedHistogramUpdate>) -> Self {
+        Self { base: CopyConstructorStatsCounterUpdate::new_trivially_available(p1, p2), _of: PhantomData }
     }
 }
 
 pub type AssignmentLargePageIterator = __assignment<
-    __traits<PageIterator, LargePageIterator>,
-    __copy_constructor_2<__traits<PageIterator, LargePageIterator>, UnionPageIterator>,
+    __traits_2<ConstPageIterator, ConstLargePageIterator>,
+    __copy_constructor_2<__traits_2<ConstPageIterator, ConstLargePageIterator>, UnionPageIterator>,
 >;
 
 pub type AssignmentAccountingAllocator = __assignment<
-    __traits<*mut Zone, *mut AccountingAllocator>,
-    __copy_constructor_2<__traits<*mut Zone, *mut AccountingAllocator>, UnionZone>,
+    __traits_2<Ptr<Zone>, Ptr<AccountingAllocator>>,
+    __copy_constructor_2<__traits_2<Ptr<Zone>, Ptr<AccountingAllocator>>, UnionZone>,
 >;
 
 pub type AssignmentChangeOpAssumption = __assignment<
-    __traits_3<OptionMatchWildcard<ChangeOpAssumption>, ChangeOpAssumption, *mut ChangeOpAssumption>,
+    __traits_3<OptionMatchWildcard<ChangeOpAssumption>, ChangeOpAssumption, Ptr<ChangeOpAssumption>>,
     CopyConstructorChangeOpAssumption,
 >;
 
 pub type AssignmentChangeOpKind = __assignment<
-    __traits_3<OptionMatchWildcard<ChangeOpKind>, ChangeOpKind, *mut ChangeOpKind>,
+    __traits_3<OptionMatchWildcard<ChangeOpKind>, ChangeOpKind, Ptr<ChangeOpKind>>,
     CopyConstructorChangeOpKind,
 >;
 
 pub type AssignmentRegisterRepresentation = __assignment<
-    __traits_3<OptionMatchWildcard<RegisterRepresentation>, RegisterRepresentation, *mut RegisterRepresentation>,
+    __traits_3<OptionMatchWildcard<RegisterRepresentation>, RegisterRepresentation, Ptr<RegisterRepresentation>>,
     CopyConstructorRegisterRepresentation,
 >;
 
 pub type AssignmentWordBinopOpKind = __assignment<
-    __traits_3<OptionMatchWildcard<WordBinopOpKind>, WordBinopOpKind, *mut WordBinopOpKind>,
+    __traits_3<OptionMatchWildcard<WordBinopOpKind>, WordBinopOpKind, Ptr<WordBinopOpKind>>,
     CopyConstructorWordBinopOpKind,
 >;
 
 pub type AssignmentWordRepresentation = __assignment<
-    __traits_3<OptionMatchWildcard<WordRepresentation>, WordRepresentation, *mut WordRepresentation>,
+    __traits_3<OptionMatchWildcard<WordRepresentation>, WordRepresentation, Ptr<WordRepresentation>>,
     CopyConstructorWordRepresentation,
 >;
 
 pub type AssignmentOpIndex =
-    __assignment<__traits_3<ValueMatchWildcardWord, OpIndex, *mut OpIndex>, CopyConstructorOpIndex>;
+    __assignment<__traits_3<ValueMatchWildcardWord, OpIndex, Ptr<OpIndex>>, CopyConstructorOpIndex>;
 
-impl AssignmentOpIndex {
-    #[inline]
-    pub unsafe fn with_value_match_wildcard(p1: in_place_index_t<2>, p2: *mut V<Word>) -> Self {
-        Self { base: CopyConstructorOpIndex::new_value_match_wildcard(p1, p2), _of: PhantomData }
-    }
-}
-
-pub type AssignmentFlag = __assignment<__traits<Flag, Flag>, __copy_constructor_2<__traits<Flag, Flag>, UnionFlag>>;
+pub type AssignmentFlag = __assignment<__traits_2<Flag, Flag>, __copy_constructor_2<__traits_2<Flag, Flag>, UnionFlag>>;
 
 pub type AssignmentU32GenericKind =
-    __assignment<__traits<GenericKind, u32>, __copy_constructor_2<__traits<GenericKind, u32>, UnionGenericKind>>;
+    __assignment<__traits_2<GenericKind, u32>, __copy_constructor_2<__traits_2<GenericKind, u32>, UnionGenericKind>>;
 
 #[cfg(feature = "testing")]
 pub type AssignmentPrintSymbol = __assignment<
-    __traits<WasmValue, PrintSymbol>,
-    __copy_constructor_2<__traits<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>,
+    __traits_2<WasmValue, PrintSymbol>,
+    __copy_constructor_2<__traits_2<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>,
 >;
 
 pub type AssignmentMessageTemplate = __assignment<
-    __traits<WasmValue, MessageTemplate>,
-    __copy_constructor_2<__traits<WasmValue, MessageTemplate>, UnionWasmValueMessageTemplate>,
+    __traits_2<WasmValue, MessageTemplate>,
+    __copy_constructor_2<__traits_2<WasmValue, MessageTemplate>, UnionWasmValueMessageTemplate>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -7842,138 +7501,142 @@ pub type AssignmentStructType = __assignment<__traits_3<FunctionType, StructType
 
 #[cfg(feature = "unittests")]
 pub type AssignmentRefType =
-    __assignment<__traits<NumType, RefType>, __copy_constructor_2<__traits<NumType, RefType>, UnionNumType>>;
+    __assignment<__traits_2<NumType, RefType>, __copy_constructor_2<__traits_2<NumType, RefType>, UnionNumType>>;
 
-impl<T: Copy, U: Copy, V: Copy> __assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>> {
-    #[inline]
-    pub unsafe fn __emplace_0<_Args0: Copy>(this: *mut Self, __args: *mut T) -> *mut T
-    where
-        V: NewWithIsolate<in_place_index_t<0>, T, _Args0>,
-        AccessUnion: GetAltUnionMut<V, 0, T, *mut V>,
-    {
-        __dtor_2::__destroy(&raw mut (*this).base.base.base.base);
-        __construct_at_with_2_args_3::<_, _, _, _Args0>(
-            &raw mut (*this).base.base.base.base.base.__data,
-            IN_PLACE_INDEX_0,
-            *__args,
-        );
-        (*this).base.base.base.base.base.__index = 0;
-        &raw mut (*AccessBase::__get_alt_traits_0_2(this)).__value
+impl<_Traits: Copy, T: Copy> Destroy_4 for __assignment<_Traits, __copy_constructor<_Traits, T>>
+where
+    VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, Ptr<__dtor<_Traits, T>>>,
+    __base<T>: Destroy,
+{
+    #[inline(always)]
+    unsafe fn destroy(&self) { __assignment::<_Traits, __copy_constructor<_Traits, T>>::destroy(self) }
+}
+
+impl<T: Copy, U: Copy, V: Copy> Destroy_4
+    for __assignment<__traits_2<Ok<T>, Err<U>>, CopyConstructorOkTraits<__traits_2<Ok<T>, Err<U>>, V>>
+where
+    VisitationBase: VisitAlt<
+            __traits_2<Ok<T>, Err<U>>,
+            V,
+            DestroyClosure<__traits_2<Ok<T>, Err<U>>>,
+            Ptr<__dtor<__traits_2<Ok<T>, Err<U>>, V>>,
+        >,
+    __base<V>: Destroy,
+{
+    #[inline(always)]
+    unsafe fn destroy(&self) {
+        __assignment::<__traits_2<Ok<T>, Err<U>>, CopyConstructorOkTraits<__traits_2<Ok<T>, Err<U>>, V>>::destroy(self)
     }
 }
 
-impl<T: Copy, _Args0: Copy, U: Copy> __assignment<__traits<T, _Args0>, __copy_constructor_2<__traits<T, _Args0>, U>> {
+impl<T: Copy, U: Copy, V: Copy> __assignment<__traits_2<T, U>, __copy_constructor_2<__traits_2<T, U>, V>> {
     #[inline]
-    pub unsafe fn __emplace<V: Copy>(this: *mut Self, __args: *mut _Args0) -> *mut _Args0
+    pub unsafe fn __emplace_0<_Args0: Copy>(&self, __args: Ptr<T>) -> Ptr<T>
+    where
+        V: NewWithIsolate<in_place_index_t<0>, T, _Args0>,
+        AccessUnion: GetAltUnion<V, 0, T, Ptr<V>>,
+    {
+        self.__destroy();
+        __construct_at_with_2_args_3::<_, _, _, _Args0>(self.__data.p(), IN_PLACE_INDEX_0, *__args);
+        self.m().__index = 0;
+        AccessBase::__get_alt_traits_0(self.p()).__value.p()
+    }
+}
+
+impl<T: Copy, _Args0: Copy, U: Copy>
+    __assignment<__traits_2<T, _Args0>, __copy_constructor_2<__traits_2<T, _Args0>, U>>
+{
+    #[inline]
+    pub unsafe fn __emplace<V: Copy>(&self, __args: Ptr<_Args0>) -> Ptr<_Args0>
     where
         U: NewWithInPlaceIndexTAndArgs<1, _Args0, _Args0>,
-        AccessUnion: GetAltUnionMut_2<U, 1, _Args0, *mut U, V>,
+        AccessUnion: GetAltUnion_2<U, 1, _Args0, Ptr<U>, V>,
     {
-        __dtor_2::__destroy(&raw mut (*this).base.base.base.base);
-        __construct_at_in_place_index_t_union::<_, _Args0, _, _>(
-            &raw mut (*this).base.base.base.base.base.__data,
-            IN_PLACE_INDEX_1,
-            *__args,
-        );
-        (*this).base.base.base.base.base.__index = 1;
-        &raw mut (*AccessBase::__get_alt_traits_1_2::<_, _, _, V>(this)).__value
+        self.__destroy();
+        __construct_at_union::<_, _Args0, _, _>(self.__data.p(), IN_PLACE_INDEX_1, *__args);
+        self.m().__index = 1;
+        AccessBase::__get_alt_traits_1_2::<_, _, _, V>(self.p()).__value.p()
     }
 }
 
 impl<T: Copy, U: Copy, V: Copy, _Args0: Copy, W: Copy>
-    __assignment<__traits_4<T, U, V, _Args0>, __copy_constructor<__traits_4<T, U, V, _Args0>, W>>
+    __assignment<__traits<T, U, V, _Args0>, __copy_constructor<__traits<T, U, V, _Args0>, W>>
 {
     #[inline]
-    pub unsafe fn __emplace_3(this: *mut Self, __args: *mut _Args0) -> *mut _Args0
+    pub unsafe fn __emplace_3(&self, __args: Ptr<_Args0>) -> Ptr<_Args0>
     where
         VisitationBase: VisitAlt<
-                __traits_4<T, U, V, _Args0>,
+                __traits<T, U, V, _Args0>,
                 W,
-                DestroyClosure<__traits_4<T, U, V, _Args0>>,
-                *mut __dtor<__traits_4<T, U, V, _Args0>, W>,
+                DestroyClosure<__traits<T, U, V, _Args0>>,
+                Ptr<__dtor<__traits<T, U, V, _Args0>, W>>,
             >,
-        W: NewWithInPlaceIndexTAndArgs<3, *mut _Args0, _Args0>,
-        AccessUnion: GetAltUnionMut_4<W, _Args0, *mut W, ()>,
+        W: NewWithInPlaceIndexTAndArgs<3, Ptr<_Args0>, _Args0>,
+        AccessUnion: GetAltUnion_4<W, _Args0, Ptr<W>, ()>,
     {
-        __dtor::<__traits_4<T, U, V, _Args0>, W>::__destroy(&raw mut (*this).base.base.base.base);
-        __construct_at_in_place_index_t_union::<_, _Args0, _, _>(
-            &raw mut (*this).base.base.base.base.base.__data,
-            IN_PLACE_INDEX_3,
-            __args,
-        );
-        (*this).base.base.base.base.base.__index = 3;
-        &raw mut (*AccessBase::__get_alt_traits_3::<_, _, _Args0, ()>(this)).__value
+        self.__destroy();
+        __construct_at_union::<_, _Args0, _, _>(self.__data.p(), IN_PLACE_INDEX_3, __args);
+        self.m().__index = 3;
+        AccessBase::__get_alt_traits_3::<_, _, _Args0, ()>(self.p()).__value.p()
     }
 }
 
 impl<_Traits: Copy, T: Copy, U: Copy> __assignment<_Traits, __copy_constructor<_Traits, UnionAvailable<T, 0, U>>> {
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn __emplace_2_2<_Args0: Copy>(this: *mut Self, __args: *mut _Args0) -> *mut _Args0
+    pub unsafe fn __emplace_2_3<_Args0: Copy>(&self, __args: Ptr<_Args0>) -> Ptr<_Args0>
     where
         VisitationBase: VisitAlt<
                 _Traits,
                 UnionAvailable<T, 0, U>,
                 DestroyClosure<_Traits>,
-                *mut __dtor<_Traits, UnionAvailable<T, 0, U>>,
+                Ptr<__dtor<_Traits, UnionAvailable<T, 0, U>>>,
             >,
-        T: ConstructWithInPlaceIndexT<1, *mut _Args0, _Args0>,
-        AccessUnion: GetAltUnionMut_2<T, 2, _Args0, *mut T, ()>,
+        UnionAvailable<T, 0, U>: memory::ConstructInPlaceIndexT<2, _Args0, _Args0>,
+        AccessUnion: GetAltUnion_2<T, 2, _Args0, Ptr<T>, ()>,
     {
-        __dtor::<_Traits, UnionAvailable<T, 0, U>>::__destroy(&raw mut (*this).base.base.base.base);
-        __construct_at_in_place_index_t_union_2::<UnionAvailable<T, 0, U>, _Args0, 2, *mut _Args0>(
-            &raw mut (*this).base.base.base.base.base.__data,
-            IN_PLACE_INDEX_2,
-            __args,
-        );
-        (*this).base.base.base.base.base.__index = 2;
-        &raw mut (*AccessBase::__get_alt_traits_2::<_, _, _Args0, *mut T>(this)).__value
+        self.__destroy();
+        __construct_at_with_2_args::<_, _, _, _Args0, _>(self.__data.p(), IN_PLACE_INDEX_2, __args);
+        self.m().__index = 2;
+        AccessBase::__get_alt_traits_2::<_, _, _Args0, Ptr<T>>(self.p()).__value.p()
     }
 
     #[inline]
-    pub unsafe fn __emplace_0<_Args0: Copy>(this: *mut Self, __args: *mut U) -> *mut U
+    pub unsafe fn __emplace_0<_Args0: Copy>(&self, __args: Ptr<U>) -> Ptr<U>
     where
         VisitationBase: VisitAlt<
                 _Traits,
                 UnionAvailable<T, 0, U>,
                 DestroyClosure<_Traits>,
-                *mut __dtor<_Traits, UnionAvailable<T, 0, U>>,
+                Ptr<__dtor<_Traits, UnionAvailable<T, 0, U>>>,
             >,
     {
-        __dtor::<_Traits, UnionAvailable<T, 0, U>>::__destroy(&raw mut (*this).base.base.base.base);
-        __construct_at_with_2_args_3::<_, _, _, _Args0>(
-            &raw mut (*this).base.base.base.base.base.__data,
-            IN_PLACE_INDEX_0,
-            *__args,
-        );
-        (*this).base.base.base.base.base.__index = 0;
-        &raw mut (*AccessBase::__get_alt_traits_0(this)).__value
+        self.__destroy();
+        __construct_at_with_2_args_3::<_, _, _, _Args0>(self.__data.p(), IN_PLACE_INDEX_0, *__args);
+        self.m().__index = 0;
+        AccessBase::__get_alt(self.p()).__value.p()
     }
 }
 
-impl<T: Copy, U: Copy, V: Copy, W: Copy> __assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>> {
+#[cfg(feature = "unittests")]
+impl __assignment<TraitsASTNode, CopyConstructorASTNode> {
     #[inline]
-    pub unsafe fn __assign_alt<const IP: usize, _Tp: Copy, X: Copy>(
-        this: *mut Self,
-        __a: *mut __alt<IP, _Tp>,
-        __arg: *mut _Tp,
-    ) where
-        _Tp: OpAssign<*mut _Tp, (), (), ()>,
-        Self: Emplace<_Tp, IP, X>,
-    {
-        if __base::index(&raw const (*this).base.base.base.base.base) == IP {
-            <_Tp as OpAssign<*mut _Tp, (), (), ()>>::op_assign(&raw mut (*__a).__value, __arg);
-        } else {
-            <Self as Emplace<_Tp, IP, X>>::__emplace(this, __arg);
+    pub unsafe fn __assign_alt_monostate<_Arg: Copy>(&self, __a: Ptr<__alt<0, monostate>>, __arg: Ptr<monostate>) {
+        if self.index() != 0 {
+            self.__emplace_0::<_Arg>(__arg);
         }
     }
+}
 
+#[cfg(not(feature = "libv8.so"))]
+impl<T: Copy, U: Copy, V: Copy, W: Copy> __assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>> {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn __generic_assign(
-        this: *mut Self,
-        __that: *mut __move_assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>,
+        &self,
+        __that: Ptr<__move_assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>>,
     ) where
-        VisitationBase: VisitAlt<__traits_3<T, U, V>, W, DestroyClosure<__traits_3<T, U, V>>, *mut __dtor<__traits_3<T, U, V>, W>>
+        VisitationBase: VisitAlt<__traits_3<T, U, V>, W, DestroyClosure<__traits_3<T, U, V>>, Ptr<__dtor<__traits_3<T, U, V>, W>>>
             + VisitAltAtGenericAssignClosure<
                 T,
                 U,
@@ -7984,15 +7647,13 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy> __assignment<__traits_3<T, U, V>, __cop
                     __move_assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>,
                     W,
                 >,
-                *mut Self,
+                Ptr<Self>,
             >,
     {
-        if __base::valueless_by_exception(&raw const (*this).base.base.base.base.base)
-            && __base::valueless_by_exception(__that as *const __base<W>)
-        {
+        if self.valueless_by_exception() && __that.valueless_by_exception() {
             // do nothing.
-        } else if __base::valueless_by_exception(__that as *const __base<W>) {
-            __dtor::<__traits_3<T, U, V>, W>::__destroy(&raw mut (*this).base.base.base.base);
+        } else if __that.valueless_by_exception() {
+            self.__destroy();
         } else {
             <VisitationBase as VisitAltAtGenericAssignClosure<
                 T,
@@ -8004,18 +7665,18 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy> __assignment<__traits_3<T, U, V>, __cop
                     __move_assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>,
                     W,
                 >,
-                *mut Self,
+                Ptr<Self>,
             >>::__visit_alt_at(
-                __base::index(__that as *const __base<W>),
-                &mut GenericAssignClosure::<
+                __that.index(),
+                Ptr::to(&mut GenericAssignClosure::<
                     __traits_3<T, U, V>,
                     __move_assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>,
                     W,
                 > {
-                    this_: this,
+                    this_: self.p(),
                     _of: PhantomData,
-                },
-                this,
+                }),
+                self.p(),
                 __that,
             );
         }
@@ -8026,174 +7687,171 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy> __assignment<__traits_3<T, U, V>, __cop
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GenericAssignClosure<_Traits, _That, T = UnionFunctionType> {
-    pub this_: *mut __assignment<_Traits, __copy_constructor<_Traits, T>>,
+    pub this_: Ptr<__assignment<_Traits, __copy_constructor<_Traits, T>>>,
     pub _of: PhantomData<(_Traits, _That)>,
 }
 
 #[cfg(feature = "unittests")]
-impl GenericAssignClosureMonostateCopyAssignment {
-    #[inline]
-    pub unsafe fn call<const N: usize, T: Copy>(
-        this: *const Self,
-        __this_alt: *mut __alt<N, T>,
-        __that_alt: *const __alt<N, T>,
-    ) where
-        __assignment<TraitsASTNode, CopyConstructorASTNode>: AssignAlt<N, T, *const T>,
-    {
-        <__assignment<TraitsASTNode, CopyConstructorASTNode> as AssignAlt<N, T, *const T>>::__assign_alt(
-            (*this).this_,
-            __this_alt,
-            &raw const (*__that_alt).__value,
-        );
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy, V: Copy, W: Copy>
-    GenericAssignClosure<
-        __traits_3<T, U, V>,
-        __move_assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>,
-        W,
-    >
-{
+impl<T: Copy, U: Copy, V: Copy, _That: Copy, W: Copy> GenericAssignClosure<__traits_3<T, U, V>, _That, W> {
     #[inline]
     pub unsafe fn call<const N: usize, X: Copy, Y: Copy>(
-        this: *const Self,
-        __this_alt: *mut __alt<N, X>,
-        __that_alt: *mut __alt<N, X>,
+        &self,
+        __this_alt: Ptr<__alt<N, X>>,
+        __that_alt: Ptr<__alt<N, X>>,
     ) where
-        X: OpAssign<*mut X, (), (), ()>,
-        __assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>: Emplace<X, N, Y>,
+        __assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>: AssignAlt<N, X, X, Y>,
     {
-        __assignment::<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>::__assign_alt::<N, X, Y>(
-            (*this).this_,
-            __this_alt,
-            &raw mut (*__that_alt).__value,
-        );
+        <__assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>> as AssignAlt<N, X, X, Y>>::__assign_alt(&self.this_, __this_alt, __that_alt.__value.p());
     }
 }
 
 impl<T: Copy, _Args0: Copy, U: Copy, V: Copy> EmplaceI8<T, 0, _Args0, ()>
-    for __assignment<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>
+    for __assignment<__traits_2<T, U>, __copy_constructor_2<__traits_2<T, U>, V>>
 where
     V: NewWithIsolate<in_place_index_t<0>, T, _Args0>,
-    AccessUnion: GetAltUnionMut<V, 0, T, *mut V>,
+    AccessUnion: GetAltUnion<V, 0, T, Ptr<V>>,
 {
     #[inline(always)]
-    unsafe fn __emplace(this: *mut Self, __args: *mut T) -> *mut T {
-        __assignment::<__traits<T, U>, __copy_constructor_2<__traits<T, U>, V>>::__emplace_0::<_Args0>(this, __args)
+    unsafe fn __emplace(&self, __args: Ptr<T>) -> Ptr<T> {
+        __assignment::<__traits_2<T, U>, __copy_constructor_2<__traits_2<T, U>, V>>::__emplace_0::<_Args0>(self, __args)
     }
 }
 
 impl<_Args0: Copy, T: Copy, U: Copy, V: Copy> EmplaceI8<_Args0, 1, _Args0, V>
-    for __assignment<__traits<T, _Args0>, __copy_constructor_2<__traits<T, _Args0>, U>>
+    for __assignment<__traits_2<T, _Args0>, __copy_constructor_2<__traits_2<T, _Args0>, U>>
 where
     U: NewWithInPlaceIndexTAndArgs<1, _Args0, _Args0>,
-    AccessUnion: GetAltUnionMut_2<U, 1, _Args0, *mut U, V>,
+    AccessUnion: GetAltUnion_2<U, 1, _Args0, Ptr<U>, V>,
 {
     #[inline(always)]
-    unsafe fn __emplace(this: *mut Self, __args: *mut _Args0) -> *mut _Args0 {
-        __assignment::<__traits<T, _Args0>, __copy_constructor_2<__traits<T, _Args0>, U>>::__emplace::<V>(this, __args)
+    unsafe fn __emplace(&self, __args: Ptr<_Args0>) -> Ptr<_Args0> {
+        __assignment::<__traits_2<T, _Args0>, __copy_constructor_2<__traits_2<T, _Args0>, U>>::__emplace::<V>(
+            self, __args,
+        )
     }
 }
 
-impl<_Args0: Copy, _Traits: Copy, T: Copy> Emplace<_Args0, 0, ()>
+impl<U: Copy, _Args0: Copy, _Traits: Copy, T: Copy, V: Copy> Emplace<U, 1, _Args0, V>
     for __assignment<_Traits, __copy_constructor<_Traits, T>>
 where
-    VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, *mut __dtor<_Traits, T>>,
-    *mut T: ConstructAt<in_place_index_t<0>, *mut _Args0, *const in_place_index_t<0>, _Args0>,
-    AccessUnion: GetAltUnionMut<T, 0, _Args0, *mut T>,
+    VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, Ptr<__dtor<_Traits, T>>>,
+    T: NewWithInPlaceIndexTAndArgs<1, Ptr<U>, _Args0>,
+    AccessUnion: GetAltUnion_2<T, 1, U, Ptr<T>, V>,
 {
     #[inline(always)]
-    unsafe fn __emplace(this: *mut Self, __args: *mut _Args0) -> *mut _Args0 {
-        __assignment::<_Traits, __copy_constructor<_Traits, T>>::__emplace_0_move::<_Args0>(this, __args)
+    unsafe fn __emplace(&self, __args: Ptr<U>) -> Ptr<U> {
+        __assignment::<_Traits, __copy_constructor<_Traits, T>>::__emplace::<_Args0, U, V>(self, __args)
     }
 }
 
-impl<_Args0: Copy, _Traits: Copy, T: Copy, U: Copy> Emplace<_Args0, 1, U>
+impl<_Args0: Copy, _Traits: Copy, T: Copy, U: Copy> Emplace<_Args0, 2, _Args0, U>
     for __assignment<_Traits, __copy_constructor<_Traits, T>>
 where
-    VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, *mut __dtor<_Traits, T>>,
-    T: NewWithInPlaceIndexTAndArgs<1, *mut _Args0, _Args0>,
-    AccessUnion: GetAltUnionMut_2<T, 1, _Args0, *mut T, U>,
+    VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, Ptr<__dtor<_Traits, T>>>,
+    T: NewWithInPlaceIndexTAndArgs<2, Ptr<_Args0>, _Args0>,
+    AccessUnion: GetAltUnion_3<T, 2, _Args0, Ptr<T>, U>,
 {
     #[inline(always)]
-    unsafe fn __emplace(this: *mut Self, __args: *mut _Args0) -> *mut _Args0 {
-        __assignment::<_Traits, __copy_constructor<_Traits, T>>::__emplace_1::<_Args0, U>(this, __args)
+    unsafe fn __emplace(&self, __args: Ptr<_Args0>) -> Ptr<_Args0> {
+        __assignment::<_Traits, __copy_constructor<_Traits, T>>::__emplace_2_2::<_Args0, U>(self, __args)
     }
 }
 
-impl<_Args0: Copy, _Traits: Copy, T: Copy, U: Copy> Emplace<_Args0, 2, U>
-    for __assignment<_Traits, __copy_constructor<_Traits, T>>
-where
-    VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, *mut __dtor<_Traits, T>>,
-    T: NewWithInPlaceIndexTAndArgs<2, *mut _Args0, _Args0>,
-    AccessUnion: GetAltUnionMut_3<T, 2, _Args0, *mut T, U>,
-{
-    #[inline(always)]
-    unsafe fn __emplace(this: *mut Self, __args: *mut _Args0) -> *mut _Args0 {
-        __assignment::<_Traits, __copy_constructor<_Traits, T>>::__emplace::<_Args0, U>(this, __args)
-    }
-}
-
-impl<_Args0: Copy, T: Copy, U: Copy, V: Copy, W: Copy> Emplace<_Args0, 3, ()>
-    for __assignment<__traits_4<T, U, V, _Args0>, __copy_constructor<__traits_4<T, U, V, _Args0>, W>>
+impl<_Args0: Copy, T: Copy, U: Copy, V: Copy, W: Copy> Emplace<_Args0, 3, _Args0, ()>
+    for __assignment<__traits<T, U, V, _Args0>, __copy_constructor<__traits<T, U, V, _Args0>, W>>
 where
     VisitationBase: VisitAlt<
-            __traits_4<T, U, V, _Args0>,
+            __traits<T, U, V, _Args0>,
             W,
-            DestroyClosure<__traits_4<T, U, V, _Args0>>,
-            *mut __dtor<__traits_4<T, U, V, _Args0>, W>,
+            DestroyClosure<__traits<T, U, V, _Args0>>,
+            Ptr<__dtor<__traits<T, U, V, _Args0>, W>>,
         >,
-    W: NewWithInPlaceIndexTAndArgs<3, *mut _Args0, _Args0>,
-    AccessUnion: GetAltUnionMut_4<W, _Args0, *mut W, ()>,
+    W: NewWithInPlaceIndexTAndArgs<3, Ptr<_Args0>, _Args0>,
+    AccessUnion: GetAltUnion_4<W, _Args0, Ptr<W>, ()>,
 {
     #[inline(always)]
-    unsafe fn __emplace(this: *mut Self, __args: *mut _Args0) -> *mut _Args0 {
-        __assignment::<__traits_4<T, U, V, _Args0>, __copy_constructor<__traits_4<T, U, V, _Args0>, W>>::__emplace_3(
-            this, __args,
+    unsafe fn __emplace(&self, __args: Ptr<_Args0>) -> Ptr<_Args0> {
+        __assignment::<__traits<T, U, V, _Args0>, __copy_constructor<__traits<T, U, V, _Args0>, W>>::__emplace_3(
+            self, __args,
         )
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(__assignment<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType> as Emplace<ElementOfImplCorpusType, 0, ()>: __emplace(this: *mut Self, __args: *mut ElementOfImplCorpusType) -> *mut ElementOfImplCorpusType = Self::__emplace);
+rt::forward!(__assignment<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType> as Emplace<ElementOfImplCorpusType, 0, ElementOfImplCorpusType, ()>: __emplace(&self, __args: Ptr<ElementOfImplCorpusType>) -> Ptr<ElementOfImplCorpusType> = Self::__emplace);
 #[cfg(feature = "unittests")]
-rt::forward!(__assignment<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType> as Emplace<ElementOfImplCorpusType, 1, ()>: __emplace(this: *mut Self, __args: *mut ElementOfImplCorpusType) -> *mut ElementOfImplCorpusType = Self::__emplace_element_of_impl_corpus_type);
+rt::forward!(__assignment<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType> as Emplace<ElementOfImplCorpusType, 1, ElementOfImplCorpusType, ()>: __emplace(&self, __args: Ptr<ElementOfImplCorpusType>) -> Ptr<ElementOfImplCorpusType> = Self::__emplace_element_of_impl_corpus_type);
 #[cfg(feature = "unittests")]
-rt::forward!(__assignment<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType> as Emplace<tuple_13<ElementOfImplCorpusType, u8, bool>, 2, ()>: __emplace(this: *mut Self, __args: *mut tuple_13<ElementOfImplCorpusType, u8, bool>) -> *mut tuple_13<ElementOfImplCorpusType, u8, bool> = Self::__emplace_element_of_impl_corpus_type_tuple);
+rt::forward!(__assignment<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType> as Emplace<tuple_13<ElementOfImplCorpusType, u8, bool>, 2, tuple_13<ElementOfImplCorpusType, u8, bool>, ()>: __emplace(&self, __args: Ptr<tuple_13<ElementOfImplCorpusType, u8, bool>>) -> Ptr<tuple_13<ElementOfImplCorpusType, u8, bool>> = Self::__emplace_element_of_impl_corpus_type_tuple);
+
+impl<U: Copy, _Args0: Copy, _Traits: Copy, T: Copy> Emplace<U, 0, _Args0, ()>
+    for __assignment<_Traits, __copy_constructor<_Traits, UnionAvailable<T, 0, U>>>
+where
+    VisitationBase: VisitAlt<
+            _Traits,
+            UnionAvailable<T, 0, U>,
+            DestroyClosure<_Traits>,
+            Ptr<__dtor<_Traits, UnionAvailable<T, 0, U>>>,
+        >,
+{
+    #[inline(always)]
+    unsafe fn __emplace(&self, __args: Ptr<U>) -> Ptr<U> {
+        __assignment::<_Traits, __copy_constructor<_Traits, UnionAvailable<T, 0, U>>>::__emplace_0::<_Args0>(
+            self, __args,
+        )
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(AssignmentTuple as Emplace<TupleVariant, 0, TupleVariant, ()>: __emplace(&self, __args: Ptr<TupleVariant>) -> Ptr<TupleVariant> = Self::__emplace_tuple);
 
 pub trait EmplaceI8<T, const IP: usize, _Args0, U>: Sized {
-    unsafe fn __emplace(this: *mut Self, __args: *mut T) -> *mut T;
+    unsafe fn __emplace(&self, __args: Ptr<T>) -> Ptr<T>;
 }
 
-pub trait Emplace<_Args0, const IP: usize, T>: Sized {
-    unsafe fn __emplace(this: *mut Self, __args: *mut _Args0) -> *mut _Args0;
+pub trait Emplace<T, const IP: usize, _Args0, U>: Sized {
+    unsafe fn __emplace(&self, __args: Ptr<T>) -> Ptr<T>;
+}
+
+#[cfg(feature = "fuzzers")]
+rt::forward!(AssignmentString as AssignAlt<0, i32, i32, Ptr<i32>>: __assign_alt(&self, __a: Ptr<__alt<0, i32>>, __arg: Ptr<i32>) = Self::__assign_alt::<0, i32, Ptr<i32>, ()>);
+#[cfg(feature = "unittests")]
+rt::forward!(AssignmentStructType as AssignAlt<2, ArrayType, ArrayType, ArrayType>: __assign_alt(&self, __a: Ptr<__alt<2, ArrayType>>, __arg: Ptr<ArrayType>) = Self::__assign_alt::<2, ArrayType, ArrayType, Ptr<UnionAvailable_3<2, ArrayType, 3>>>);
+#[cfg(feature = "fuzzers")]
+rt::forward!(AssignmentString as AssignAlt<1, string, i8, Ptr<i8>>: __assign_alt(&self, __a: Ptr<__alt<1, string>>, __arg: Ptr<i8>) = Self::__assign_alt_string);
+
+#[cfg(feature = "unittests")]
+impl<_Arg: Copy> AssignAlt<0, monostate, monostate, _Arg> for __assignment<TraitsASTNode, CopyConstructorASTNode> {
+    #[inline(always)]
+    unsafe fn __assign_alt(&self, __a: Ptr<__alt<0, monostate>>, __arg: Ptr<monostate>) {
+        __assignment::<TraitsASTNode, CopyConstructorASTNode>::__assign_alt_monostate::<_Arg>(self, __a, __arg)
+    }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(__assignment<TraitsASTNode, CopyConstructorASTNode> as AssignAlt<0, monostate, *const monostate>: __assign_alt(this: *mut Self, __a: *mut __alt<0, monostate>, __arg: *const monostate) = Self::__assign_alt_monostate);
+rt::forward!(__assignment<TraitsASTNode, CopyConstructorASTNode> as AssignAlt<1, vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>, vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>, Ptr<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>>: __assign_alt(&self, __a: Ptr<AltRegexpDFAEdge>, __arg: Ptr<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>) = Self::__assign_alt_regexp_dfa_edge);
 #[cfg(feature = "unittests")]
-rt::forward!(__assignment<TraitsASTNode, CopyConstructorASTNode> as AssignAlt<1, vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>, *const vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>: __assign_alt(this: *mut Self, __a: *mut AltRegexpDFAEdge, __arg: *const vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>) = Self::__assign_alt_regexp_dfa_edge);
+rt::forward!(__assignment<TraitsASTNode, CopyConstructorASTNode> as AssignAlt<1, vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>, vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>, vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>: __assign_alt(&self, __a: Ptr<AltRegexpDFAEdge>, __arg: Ptr<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>) = Self::__assign_alt_regexp_dfa_edge_move);
 #[cfg(feature = "unittests")]
-rt::forward!(__assignment<TraitsASTNode, CopyConstructorASTNode> as AssignAlt<2, vector<ASTNode, allocator<ASTNode>>, *const vector<ASTNode, allocator<ASTNode>>>: __assign_alt(this: *mut Self, __a: *mut AltASTNode, __arg: *const vector<ASTNode, allocator<ASTNode>>) = Self::__assign_alt_ast_node);
+rt::forward!(__assignment<TraitsASTNode, CopyConstructorASTNode> as AssignAlt<2, vector<ASTNode, allocator<ASTNode>>, vector<ASTNode, allocator<ASTNode>>, Ptr<vector<ASTNode, allocator<ASTNode>>>>: __assign_alt(&self, __a: Ptr<AltASTNode>, __arg: Ptr<vector<ASTNode, allocator<ASTNode>>>) = Self::__assign_alt_ast_node);
+#[cfg(feature = "unittests")]
+rt::forward!(__assignment<TraitsASTNode, CopyConstructorASTNode> as AssignAlt<2, vector<ASTNode, allocator<ASTNode>>, vector<ASTNode, allocator<ASTNode>>, vector<ASTNode, allocator<ASTNode>>>: __assign_alt(&self, __a: Ptr<AltASTNode>, __arg: Ptr<vector<ASTNode, allocator<ASTNode>>>) = Self::__assign_alt_ast_node_move);
+#[cfg(feature = "unittests")]
+rt::forward!(AssignmentStructType as AssignAlt<0, FunctionType, FunctionType, FunctionType>: __assign_alt(&self, __a: Ptr<__alt<0, FunctionType>>, __arg: Ptr<FunctionType>) = Self::__assign_alt_function_type);
+#[cfg(feature = "unittests")]
+rt::forward!(AssignmentStructType as AssignAlt<1, StructType, StructType, StructType>: __assign_alt(&self, __a: Ptr<__alt<1, StructType>>, __arg: Ptr<StructType>) = Self::__assign_alt_struct_type);
 
 pub trait VisitAltAtGenericAssignClosure<T, U, V, W, _Visitor, _Vs0>: Sized {
     unsafe fn __visit_alt_at(
         __index: usize,
-        __visitor: *mut _Visitor,
+        __visitor: Ptr<_Visitor>,
         __vs: _Vs0,
-        __vs_2: *mut __move_assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>,
+        __vs_2: Ptr<__move_assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>>,
     );
 }
 
-#[cfg(feature = "unittests")]
-pub trait AssignAlt<const IP: usize, _Tp, _Arg>: Sized {
-    unsafe fn __assign_alt(
-        this: *mut __assignment<TraitsASTNode, CopyConstructorASTNode>,
-        __a: *mut __alt<IP, _Tp>,
-        __arg: _Arg,
-    );
+pub trait AssignAlt<const IP: usize, _Tp, T, _Arg>: Sized {
+    unsafe fn __assign_alt(&self, __a: Ptr<__alt<IP, _Tp>>, __arg: Ptr<T>);
 }
 
 #[cfg(feature = "unittests")]
@@ -8210,44 +7868,9 @@ pub type GenericAssignClosureMonostateMoveAssignment = GenericAssignClosure<
 #[cfg(feature = "unittests")]
 pub type GenericAssignClosureMonostateCopyAssignment = GenericAssignClosure<
     TraitsASTNode,
-    *const __copy_assignment<TraitsASTNode, CopyConstructorASTNode>,
+    Ptr<__copy_assignment<TraitsASTNode, CopyConstructorASTNode>>,
     UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
 >;
-
-#[cfg(feature = "unittests")]
-impl<const N: usize, T: Copy>
-    CallWith2Ops_2<*mut __alt<N, T>, *const __alt<N, T>, __alt<N, T>, *const __alt<N, T>, 0, 0, 0, 0, 0, 0, ()>
-    for GenericAssignClosureMonostateCopyAssignment
-where
-    __assignment<TraitsASTNode, CopyConstructorASTNode>: AssignAlt<N, T, *const T>,
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, __this_alt: *mut __alt<N, T>, __that_alt: *const __alt<N, T>) {
-        GenericAssignClosureMonostateCopyAssignment::call::<N, T>(this, __this_alt, __that_alt)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<const N: usize, X: Copy, T: Copy, U: Copy, V: Copy, W: Copy, Y: Copy>
-    CallWith2Ops_2<*mut __alt<N, X>, *mut __alt<N, X>, __alt<N, X>, __alt<N, X>, 0, 0, 0, 0, 0, 0, Y>
-    for GenericAssignClosure<
-        __traits_3<T, U, V>,
-        __move_assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>,
-        W,
-    >
-where
-    X: OpAssign<*mut X, (), (), ()>,
-    __assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>: Emplace<X, N, Y>,
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, __this_alt: *mut __alt<N, X>, __that_alt: *mut __alt<N, X>) {
-        GenericAssignClosure::<
-            __traits_3<T, U, V>,
-            __move_assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>,
-            W,
-        >::call::<N, X, Y>(this, __this_alt, __that_alt)
-    }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8256,11 +7879,13 @@ pub struct __move_assignment_2<_Traits, T> {
     pub _of: PhantomData<_Traits>,
 }
 
+rt::derives!([_Traits: Copy, T: Copy] __move_assignment_2<_Traits, T>, base: __assignment<_Traits, __copy_constructor_2<_Traits, T>>);
+
 impl<_Traits: Copy, T: Copy> __move_assignment_2<_Traits, T> {
     #[inline]
     pub unsafe fn new<const N: usize, U: Copy, V: Copy>(p1: in_place_index_t<N>, p2: U) -> Self
     where
-        __base<T>: NewInPlaceIndexT<N, U, V>,
+        __base<T>: NewInPlaceIndexTCopyableAny<N, U, V>,
     {
         Self { base: __assignment::with_::<_, _, V>(p1, p2), _of: PhantomData }
     }
@@ -8271,43 +7896,34 @@ pub type MoveAssignmentBinaryOperationHint = __move_assignment_2<
     UnionMonostateTriviallyAvailable,
 >;
 
-pub type MoveAssignmentBool = __move_assignment_2<__traits<Ok<bool>, Err<TemporalError>>, UnionBool>;
+pub type MoveAssignmentBool = __move_assignment_2<__traits_2<Ok<bool>, Err<TemporalError>>, UnionBool>;
 
 impl<T: Copy, U: Copy>
-    __move_assignment_2<__traits<T, U>, UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<1, U, 2>, 0, T>>
+    __move_assignment_2<__traits_2<T, U>, UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<1, U, 2>, 0, T>>
 {
     #[inline]
-    pub unsafe fn new_in_place_index_t_move(p1: in_place_index_t<1>, p2: *mut U) -> Self {
-        Self {
-            base: __assignment::<
-                __traits<T, U>,
-                __copy_constructor_2<
-                    __traits<T, U>,
-                    UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<1, U, 2>, 0, T>,
-                >,
-            >::with__move(p1, p2),
-            _of: PhantomData,
-        }
+    pub unsafe fn new_move(p1: in_place_index_t<1>, p2: Ptr<U>) -> Self {
+        Self { base: __assignment::with__move(p1, p2), _of: PhantomData }
     }
 }
 
-pub type MoveAssignmentF64 = __move_assignment_2<__traits<Ok<f64>, Err<TemporalError>>, UnionOk<Ok<f64>>>;
+pub type MoveAssignmentF64 = __move_assignment_2<__traits_2<Ok<f64>, Err<TemporalError>>, UnionOk<Ok<f64>>>;
 
-pub type MoveAssignmentIsize = __move_assignment_2<__traits<Ok<isize>, Err<TemporalError>>, UnionOk<Ok<isize>>>;
+pub type MoveAssignmentIsize = __move_assignment_2<__traits_2<Ok<isize>, Err<TemporalError>>, UnionOk<Ok<isize>>>;
 
-pub type MoveAssignmentI8I8 = __move_assignment_2<__traits<Ok<i8>, Err<TemporalError>>, UnionI8Ok>;
+pub type MoveAssignmentI8I8 = __move_assignment_2<__traits_2<Ok<i8>, Err<TemporalError>>, UnionI8Ok>;
 
-pub type MoveAssignmentTimeZone = __move_assignment_2<__traits<Ok<TimeZone>, Err<TemporalError>>, UnionTimeZone>;
+pub type MoveAssignmentTimeZone = __move_assignment_2<__traits_2<Ok<TimeZone>, Err<TemporalError>>, UnionTimeZone>;
 
 impl<_Traits: Copy, T: Copy, U: Copy> __move_assignment_2<_Traits, UnionTriviallyAvailable_2<T, 0, U>> {
     #[inline]
-    pub unsafe fn new_in_place_index_t_move_2(p1: in_place_index_t<0>, p2: *mut U) -> Self {
+    pub unsafe fn new_move_2(p1: in_place_index_t<0>, p2: Ptr<U>) -> Self {
         Self { base: __assignment::with__move_2(p1, p2), _of: PhantomData }
     }
 }
 
 pub type MoveAssignmentWasmModuleObject =
-    __move_assignment_2<__traits<Local<WasmModuleObject>, Local<Value>>, UnionWasmModuleObject>;
+    __move_assignment_2<__traits_2<Local<WasmModuleObject>, Local<Value>>, UnionWasmModuleObject>;
 
 pub type MoveAssignmentStatsCounterUpdate = __move_assignment_2<
     __traits_3<HistogramUpdate, TimedHistogramUpdate, StatsCounterUpdate>,
@@ -8316,33 +7932,33 @@ pub type MoveAssignmentStatsCounterUpdate = __move_assignment_2<
 
 impl MoveAssignmentStatsCounterUpdate {
     #[inline]
-    pub unsafe fn new_histogram_update(p1: in_place_index_t<1>, p2: *mut TimedHistogramUpdate) -> Self {
+    pub unsafe fn new_trivially_available(p1: in_place_index_t<1>, p2: Ptr<TimedHistogramUpdate>) -> Self {
         Self { base: AssignmentTimedHistogramUpdate::with_histogram_update(p1, p2), _of: PhantomData }
     }
 }
 
 pub type MoveAssignmentChangeOpAssumption = __move_assignment_2<
-    __traits_3<OptionMatchWildcard<ChangeOpAssumption>, ChangeOpAssumption, *mut ChangeOpAssumption>,
+    __traits_3<OptionMatchWildcard<ChangeOpAssumption>, ChangeOpAssumption, Ptr<ChangeOpAssumption>>,
     UnionOptionMatchWildcardChangeOpAssumption,
 >;
 
 pub type MoveAssignmentChangeOpKind = __move_assignment_2<
-    __traits_3<OptionMatchWildcard<ChangeOpKind>, ChangeOpKind, *mut ChangeOpKind>,
+    __traits_3<OptionMatchWildcard<ChangeOpKind>, ChangeOpKind, Ptr<ChangeOpKind>>,
     UnionOptionMatchWildcardChangeOpKind,
 >;
 
 pub type MoveAssignmentRegisterRepresentation = __move_assignment_2<
-    __traits_3<OptionMatchWildcard<RegisterRepresentation>, RegisterRepresentation, *mut RegisterRepresentation>,
+    __traits_3<OptionMatchWildcard<RegisterRepresentation>, RegisterRepresentation, Ptr<RegisterRepresentation>>,
     UnionOptionMatchWildcardRegisterRepresentation,
 >;
 
 pub type MoveAssignmentWordBinopOpKind = __move_assignment_2<
-    __traits_3<OptionMatchWildcard<WordBinopOpKind>, WordBinopOpKind, *mut WordBinopOpKind>,
+    __traits_3<OptionMatchWildcard<WordBinopOpKind>, WordBinopOpKind, Ptr<WordBinopOpKind>>,
     UnionOptionMatchWildcardWordBinopOpKind,
 >;
 
 pub type MoveAssignmentWordRepresentation = __move_assignment_2<
-    __traits_3<OptionMatchWildcard<WordRepresentation>, WordRepresentation, *mut WordRepresentation>,
+    __traits_3<OptionMatchWildcard<WordRepresentation>, WordRepresentation, Ptr<WordRepresentation>>,
     UnionOptionMatchWildcardWordRepresentation,
 >;
 
@@ -8350,14 +7966,7 @@ pub type MoveAssignmentOpIndexF32 =
     __move_assignment_2<TraitsOpIndexF32, __union_0<UnionOpIndexPtrF32, OpIndex, ValueMatchWildcard<Float32>>>;
 
 pub type MoveAssignmentOpIndex =
-    __move_assignment_2<__traits_3<ValueMatchWildcardWord, OpIndex, *mut OpIndex>, UnionValueMatchWildcard>;
-
-impl MoveAssignmentOpIndex {
-    #[inline]
-    pub unsafe fn new_value_match_wildcard(p1: in_place_index_t<2>, p2: *mut V<Word>) -> Self {
-        Self { base: AssignmentOpIndex::with_value_match_wildcard(p1, p2), _of: PhantomData }
-    }
-}
+    __move_assignment_2<__traits_3<ValueMatchWildcardWord, OpIndex, Ptr<OpIndex>>, UnionValueMatchWildcard>;
 
 pub type MoveAssignmentOpIndexU32 =
     __move_assignment_2<TraitsOpIndexU32, __union_0<UnionOpIndexPtrU32, OpIndex, ValueMatchWildcard<Word32>>>;
@@ -8365,17 +7974,15 @@ pub type MoveAssignmentOpIndexU32 =
 pub type MoveAssignmentOpIndexUsize =
     __move_assignment_2<TraitsOpIndexUsize, __union_0<UnionOpIndexPtrUsize, OpIndex, ValueMatchWildcard<Word64>>>;
 
-impl<T: Copy> __move_assignment_2<__traits<WasmValue, T>, UnionTriviallyAvailable<0, WasmValue, T, 1, 2>> {
+impl<T: Copy> __move_assignment_2<__traits_2<WasmValue, T>, UnionTriviallyAvailable<0, WasmValue, T, 1, 2>> {
     #[inline]
-    pub unsafe fn new_in_place_index_t_wasm_value(p1: in_place_index_t<0>, p2: *mut WasmValue) -> Self {
-        Self {
-            base: __assignment::<
-                __traits<WasmValue, T>,
-                __copy_constructor_2<__traits<WasmValue, T>, UnionTriviallyAvailable<0, WasmValue, T, 1, 2>>,
-            >::with__move(p1, p2),
-            _of: PhantomData,
-        }
+    pub unsafe fn new_2(p1: in_place_index_t<0>, p2: Ptr<WasmValue>) -> Self {
+        Self { base: __assignment::with__2(p1, p2), _of: PhantomData }
     }
+}
+
+pub trait Destroy_4: Sized {
+    unsafe fn destroy(&self);
 }
 
 #[repr(C)]
@@ -8385,9 +7992,11 @@ pub struct __move_assignment<_Traits, T> {
     pub _of: PhantomData<_Traits>,
 }
 
+rt::derives!([_Traits: Copy, T: Copy] __move_assignment<_Traits, T>, base: __assignment<_Traits, T>);
+
 #[cfg(feature = "unittests")]
 pub type MoveAssignmentCopyableAny =
-    __move_assignment<__traits_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, CopyConstructorCopyableAny>;
+    __move_assignment<__traits<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, CopyConstructorCopyableAny>;
 
 impl<_Traits: Copy, T: Copy> __move_assignment<_Traits, T> {
     #[inline]
@@ -8399,63 +8008,55 @@ impl<_Traits: Copy, T: Copy> __move_assignment<_Traits, T> {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self)
+    pub unsafe fn destroy(&self)
     where
-        T: Destroy_2,
+        __assignment<_Traits, T>: Destroy_4,
     {
-        __assignment::<_Traits, T>::destroy(this as *mut __assignment<_Traits, T>);
+        <__assignment<_Traits, T> as Destroy_4>::destroy(self);
     }
 }
 
 impl<_Traits: Copy, T: Copy> __move_assignment<_Traits, __copy_constructor<_Traits, T>> {
     #[inline]
-    pub unsafe fn construct<const N: usize, U: Copy>(this: *mut Self, p1: in_place_index_t<N>, p2: *mut U)
+    pub unsafe fn construct<const N: usize, U: Copy>(&self, p1: in_place_index_t<N>, p2: Ptr<U>)
     where
-        __base<T>: Construct<N, U>,
+        __base<T>: ConstructInPlaceIndexT<N, U>,
     {
-        __assignment::<_Traits, __copy_constructor<_Traits, T>>::construct::<N, U>(
-            this as *mut __assignment<_Traits, __copy_constructor<_Traits, T>>,
-            p1,
-            p2,
-        );
+        __assignment::<_Traits, __copy_constructor<_Traits, T>>::construct::<N, U>(self, p1, p2);
     }
 
     #[inline]
     pub unsafe fn new(p1: in_place_index_t<0>) -> Self
     where
-        T: NewWithZone<in_place_index_t<0>, (), false, (), (), false>,
+        T: NewWithZone<in_place_index_t<0>, false, (), (), (), false>,
     {
         Self { base: __assignment::<_Traits, __copy_constructor<_Traits, T>>::new(p1), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
+    pub unsafe fn construct_move(&self, other: Ptr<Self>)
     where
         T: New,
-        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, *mut __dtor<_Traits, T>>
-            + VisitAltAtCopyConstructor<
+        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, Ptr<__dtor<_Traits, T>>>
+            + VisitAltAt<
                 _Traits,
+                __move_constructor<_Traits, T>,
                 T,
-                GenericConstructClosure<_Traits, *const __copy_constructor<_Traits, T>, T>,
+                __move_constructor<_Traits, T>,
+                GenericConstructClosure<_Traits, __move_constructor<_Traits, T>, T>,
             >,
     {
-        __assignment::<_Traits, __copy_constructor<_Traits, T>>::construct_copy(
-            this as *mut __assignment<_Traits, __copy_constructor<_Traits, T>>,
-            other as *const __assignment<_Traits, __copy_constructor<_Traits, T>>,
-        );
+        __assignment::<_Traits, __copy_constructor<_Traits, T>>::construct_move(self, other.cast());
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>)
     where
         T: New,
-        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, *mut __dtor<_Traits, T>>
-            + VisitAltAt<_Traits, T, GenericConstructClosure<_Traits, __move_constructor<_Traits, T>, T>>,
+        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, Ptr<__dtor<_Traits, T>>>
+            + VisitAltAtCopyableAny<_Traits, T, GenericConstructClosure<_Traits, Ptr<__copy_constructor<_Traits, T>>, T>>,
     {
-        __assignment::<_Traits, __copy_constructor<_Traits, T>>::construct_move(
-            this as *mut __assignment<_Traits, __copy_constructor<_Traits, T>>,
-            other as *mut __assignment<_Traits, __copy_constructor<_Traits, T>>,
-        );
+        __assignment::<_Traits, __copy_constructor<_Traits, T>>::construct_copy(self, other.cast());
     }
 }
 
@@ -8467,37 +8068,38 @@ pub type MoveAssignmentI8TupleU8 =
 pub type MoveAssignmentI8TupleU16 =
     __move_assignment<TraitsI8U16, __copy_constructor<TraitsI8U16, UnionAvailable<UnionI8VariantU16, 0>>>;
 
-pub type MoveAssignmentRegister = __move_assignment<__traits<i32, pair<Register, ValueKind>>, CopyConstructorRegister>;
+pub type MoveAssignmentRegister =
+    __move_assignment<__traits_2<i32, pair<Register, ValueKind>>, CopyConstructorRegister>;
 
 pub type MoveAssignmentI8I32 =
-    __move_assignment<__traits<i32, string>, __copy_constructor<__traits<i32, string>, UnionI32Available>>;
+    __move_assignment<__traits_2<i32, string>, __copy_constructor<__traits_2<i32, string>, UnionI32Available>>;
 
 #[cfg(feature = "unittests")]
 pub type MoveAssignmentElementOfImplCorpusType = __move_assignment<
-    __traits<tuple_1_4, tuple::TupleElementOfImplCorpusTypeVariant>,
+    __traits_2<tuple_1_3, tuple::TupleElementOfImplCorpusTypeVariant>,
     __copy_constructor_2<
-        __traits<tuple_1_4, tuple::TupleElementOfImplCorpusTypeVariant>,
+        __traits_2<tuple_1_3, tuple::TupleElementOfImplCorpusTypeVariant>,
         UnionElementOfImplCorpusTypeTuple0,
     >,
 >;
 
 #[cfg(feature = "unittests")]
 pub type MoveAssignmentVariant = __move_assignment<
-    __traits<TupleVariant, TupleVariant>,
-    __copy_constructor<__traits<TupleVariant, TupleVariant>, UnionTupleList>,
+    __traits_2<TupleVariant, TupleVariant>,
+    __copy_constructor<__traits_2<TupleVariant, TupleVariant>, UnionTupleList>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type MoveAssignmentElementOfImplCorpusTypeTuple = __move_assignment<
-    __traits<TupleElementOfImplCorpusTypeVariant, TupleTuple<tuple_1_4>>,
+    __traits_2<TupleElementOfImplCorpusTypeVariant, TupleTuple<tuple_1_3>>,
     CopyConstructorElementOfImplCorpusTypeVariant,
 >;
 
 pub type MoveAssignmentString =
-    __move_assignment<__traits<Ok<string>, Err<TemporalError>>, CopyConstructorStringBasicString>;
+    __move_assignment<__traits_2<Ok<string>, Err<TemporalError>>, CopyConstructorStringBasicString>;
 
 pub type MoveAssignmentOwnedRelativeTo =
-    __move_assignment<__traits<Ok<OwnedRelativeTo>, Err<TemporalError>>, CopyConstructorOwnedRelativeTo>;
+    __move_assignment<__traits_2<Ok<OwnedRelativeTo>, Err<TemporalError>>, CopyConstructorOwnedRelativeTo>;
 
 #[cfg(feature = "unittests")]
 pub type MoveAssignmentArrayType =
@@ -8509,23 +8111,20 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy>
 {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, __that: *mut Self) -> *mut Self
+    pub unsafe fn assign_move(&self, __that: Ptr<Self>) -> Ptr<Self>
     where
-        VisitationBase: VisitAlt<__traits_3<T, U, V>, W, DestroyClosure<__traits_3<T, U, V>>, *mut __dtor<__traits_3<T, U, V>, W>>
+        VisitationBase: VisitAlt<__traits_3<T, U, V>, W, DestroyClosure<__traits_3<T, U, V>>, Ptr<__dtor<__traits_3<T, U, V>, W>>>
             + VisitAltAtGenericAssignClosure<
                 T,
                 U,
                 V,
                 W,
                 GenericAssignClosure<__traits_3<T, U, V>, Self, W>,
-                *mut __assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>,
+                Ptr<__assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>>,
             >,
     {
-        __assignment::<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>::__generic_assign(
-            this as *mut __assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>,
-            __that,
-        );
-        this
+        self.__generic_assign(__that);
+        self.p()
     }
 }
 
@@ -8536,11 +8135,13 @@ pub struct __copy_assignment_2<_Traits, T> {
     pub _of: PhantomData<_Traits>,
 }
 
+rt::derives!([_Traits: Copy, T: Copy] __copy_assignment_2<_Traits, T>, base: __move_assignment_2<_Traits, T>);
+
 impl<_Traits: Copy, T: Copy> __copy_assignment_2<_Traits, T> {
     #[inline]
     pub unsafe fn new<const N: usize, U: Copy, V: Copy>(p1: in_place_index_t<N>, p2: U) -> Self
     where
-        __base<T>: NewInPlaceIndexT<N, U, V>,
+        __base<T>: NewInPlaceIndexTCopyableAny<N, U, V>,
     {
         Self { base: __move_assignment_2::<_Traits, T>::new::<N, U, V>(p1, p2), _of: PhantomData }
     }
@@ -8551,34 +8152,34 @@ pub type CopyAssignmentBinaryOperationHint = __copy_assignment_2<
     UnionMonostateTriviallyAvailable,
 >;
 
-pub type CopyAssignmentBool = __copy_assignment_2<__traits<Ok<bool>, Err<TemporalError>>, UnionBool>;
+pub type CopyAssignmentBool = __copy_assignment_2<__traits_2<Ok<bool>, Err<TemporalError>>, UnionBool>;
 
 impl<T: Copy, U: Copy>
-    __copy_assignment_2<__traits<T, U>, UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<1, U, 2>, 0, T>>
+    __copy_assignment_2<__traits_2<T, U>, UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<1, U, 2>, 0, T>>
 {
     #[inline]
-    pub unsafe fn new_in_place_index_t_move(p1: in_place_index_t<1>, p2: *mut U) -> Self {
-        Self { base: __move_assignment_2::new_in_place_index_t_move(p1, p2), _of: PhantomData }
+    pub unsafe fn new_move(p1: in_place_index_t<1>, p2: Ptr<U>) -> Self {
+        Self { base: __move_assignment_2::new_move(p1, p2), _of: PhantomData }
     }
 }
 
-pub type CopyAssignmentF64 = __copy_assignment_2<__traits<Ok<f64>, Err<TemporalError>>, UnionOk<Ok<f64>>>;
+pub type CopyAssignmentF64 = __copy_assignment_2<__traits_2<Ok<f64>, Err<TemporalError>>, UnionOk<Ok<f64>>>;
 
-pub type CopyAssignmentIsize = __copy_assignment_2<__traits<Ok<isize>, Err<TemporalError>>, UnionOk<Ok<isize>>>;
+pub type CopyAssignmentIsize = __copy_assignment_2<__traits_2<Ok<isize>, Err<TemporalError>>, UnionOk<Ok<isize>>>;
 
-pub type CopyAssignmentI8I8 = __copy_assignment_2<__traits<Ok<i8>, Err<TemporalError>>, UnionI8Ok>;
+pub type CopyAssignmentI8I8 = __copy_assignment_2<__traits_2<Ok<i8>, Err<TemporalError>>, UnionI8Ok>;
 
-pub type CopyAssignmentTimeZone = __copy_assignment_2<__traits<Ok<TimeZone>, Err<TemporalError>>, UnionTimeZone>;
+pub type CopyAssignmentTimeZone = __copy_assignment_2<__traits_2<Ok<TimeZone>, Err<TemporalError>>, UnionTimeZone>;
 
 impl<_Traits: Copy, T: Copy, U: Copy> __copy_assignment_2<_Traits, UnionTriviallyAvailable_2<T, 0, U>> {
     #[inline]
-    pub unsafe fn new_in_place_index_t_move_2(p1: in_place_index_t<0>, p2: *mut U) -> Self {
-        Self { base: __move_assignment_2::new_in_place_index_t_move_2(p1, p2), _of: PhantomData }
+    pub unsafe fn new_move_2(p1: in_place_index_t<0>, p2: Ptr<U>) -> Self {
+        Self { base: __move_assignment_2::new_move_2(p1, p2), _of: PhantomData }
     }
 }
 
 pub type CopyAssignmentWasmModuleObject =
-    __copy_assignment_2<__traits<Local<WasmModuleObject>, Local<Value>>, UnionWasmModuleObject>;
+    __copy_assignment_2<__traits_2<Local<WasmModuleObject>, Local<Value>>, UnionWasmModuleObject>;
 
 pub type CopyAssignmentStatsCounterUpdate = __copy_assignment_2<
     __traits_3<HistogramUpdate, TimedHistogramUpdate, StatsCounterUpdate>,
@@ -8587,33 +8188,33 @@ pub type CopyAssignmentStatsCounterUpdate = __copy_assignment_2<
 
 impl CopyAssignmentStatsCounterUpdate {
     #[inline]
-    pub unsafe fn new_histogram_update(p1: in_place_index_t<1>, p2: *mut TimedHistogramUpdate) -> Self {
-        Self { base: MoveAssignmentStatsCounterUpdate::new_histogram_update(p1, p2), _of: PhantomData }
+    pub unsafe fn new_trivially_available(p1: in_place_index_t<1>, p2: Ptr<TimedHistogramUpdate>) -> Self {
+        Self { base: MoveAssignmentStatsCounterUpdate::new_trivially_available(p1, p2), _of: PhantomData }
     }
 }
 
 pub type CopyAssignmentChangeOpAssumption = __copy_assignment_2<
-    __traits_3<OptionMatchWildcard<ChangeOpAssumption>, ChangeOpAssumption, *mut ChangeOpAssumption>,
+    __traits_3<OptionMatchWildcard<ChangeOpAssumption>, ChangeOpAssumption, Ptr<ChangeOpAssumption>>,
     UnionOptionMatchWildcardChangeOpAssumption,
 >;
 
 pub type CopyAssignmentChangeOpKind = __copy_assignment_2<
-    __traits_3<OptionMatchWildcard<ChangeOpKind>, ChangeOpKind, *mut ChangeOpKind>,
+    __traits_3<OptionMatchWildcard<ChangeOpKind>, ChangeOpKind, Ptr<ChangeOpKind>>,
     UnionOptionMatchWildcardChangeOpKind,
 >;
 
 pub type CopyAssignmentRegisterRepresentation = __copy_assignment_2<
-    __traits_3<OptionMatchWildcard<RegisterRepresentation>, RegisterRepresentation, *mut RegisterRepresentation>,
+    __traits_3<OptionMatchWildcard<RegisterRepresentation>, RegisterRepresentation, Ptr<RegisterRepresentation>>,
     UnionOptionMatchWildcardRegisterRepresentation,
 >;
 
 pub type CopyAssignmentWordBinopOpKind = __copy_assignment_2<
-    __traits_3<OptionMatchWildcard<WordBinopOpKind>, WordBinopOpKind, *mut WordBinopOpKind>,
+    __traits_3<OptionMatchWildcard<WordBinopOpKind>, WordBinopOpKind, Ptr<WordBinopOpKind>>,
     UnionOptionMatchWildcardWordBinopOpKind,
 >;
 
 pub type CopyAssignmentWordRepresentation = __copy_assignment_2<
-    __traits_3<OptionMatchWildcard<WordRepresentation>, WordRepresentation, *mut WordRepresentation>,
+    __traits_3<OptionMatchWildcard<WordRepresentation>, WordRepresentation, Ptr<WordRepresentation>>,
     UnionOptionMatchWildcardWordRepresentation,
 >;
 
@@ -8621,14 +8222,7 @@ pub type CopyAssignmentOpIndexF32 =
     __copy_assignment_2<TraitsOpIndexF32, __union_0<UnionOpIndexPtrF32, OpIndex, ValueMatchWildcard<Float32>>>;
 
 pub type CopyAssignmentOpIndex =
-    __copy_assignment_2<__traits_3<ValueMatchWildcardWord, OpIndex, *mut OpIndex>, UnionValueMatchWildcard>;
-
-impl CopyAssignmentOpIndex {
-    #[inline]
-    pub unsafe fn new_value_match_wildcard(p1: in_place_index_t<2>, p2: *mut V<Word>) -> Self {
-        Self { base: MoveAssignmentOpIndex::new_value_match_wildcard(p1, p2), _of: PhantomData }
-    }
-}
+    __copy_assignment_2<__traits_3<ValueMatchWildcardWord, OpIndex, Ptr<OpIndex>>, UnionValueMatchWildcard>;
 
 pub type CopyAssignmentOpIndexU32 =
     __copy_assignment_2<TraitsOpIndexU32, __union_0<UnionOpIndexPtrU32, OpIndex, ValueMatchWildcard<Word32>>>;
@@ -8636,17 +8230,17 @@ pub type CopyAssignmentOpIndexU32 =
 pub type CopyAssignmentOpIndexUsize =
     __copy_assignment_2<TraitsOpIndexUsize, __union_0<UnionOpIndexPtrUsize, OpIndex, ValueMatchWildcard<Word64>>>;
 
-impl<T: Copy> __copy_assignment_2<__traits<WasmValue, T>, UnionTriviallyAvailable<0, WasmValue, T, 1, 2>> {
+impl<T: Copy> __copy_assignment_2<__traits_2<WasmValue, T>, UnionTriviallyAvailable<0, WasmValue, T, 1, 2>> {
     #[inline]
-    pub unsafe fn new_in_place_index_t_wasm_value(p1: in_place_index_t<0>, p2: *mut WasmValue) -> Self {
-        Self { base: __move_assignment_2::new_in_place_index_t_wasm_value(p1, p2), _of: PhantomData }
+    pub unsafe fn new_2(p1: in_place_index_t<0>, p2: Ptr<WasmValue>) -> Self {
+        Self { base: __move_assignment_2::new_2(p1, p2), _of: PhantomData }
     }
 }
 
 impl<const N: usize, U: Copy, _Traits: Copy, T: Copy, V: Copy> NewInPlaceIndexTI8_2<N, U, V>
     for __copy_assignment_2<_Traits, T>
 where
-    __base<T>: NewInPlaceIndexT<N, U, V>,
+    __base<T>: NewInPlaceIndexTCopyableAny<N, U, V>,
 {
     #[inline(always)]
     unsafe fn new(p1: in_place_index_t<N>, p2: U) -> Self { __copy_assignment_2::<_Traits, T>::new::<N, U, V>(p1, p2) }
@@ -8659,9 +8253,11 @@ pub struct __copy_assignment<_Traits, T> {
     pub _of: PhantomData<_Traits>,
 }
 
+rt::derives!([_Traits: Copy, T: Copy] __copy_assignment<_Traits, T>, base: __move_assignment<_Traits, T>);
+
 #[cfg(feature = "unittests")]
 pub type CopyAssignmentCopyableAny =
-    __copy_assignment<__traits_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, CopyConstructorCopyableAny>;
+    __copy_assignment<__traits<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, CopyConstructorCopyableAny>;
 
 impl<_Traits: Copy, T: Copy> __copy_assignment<_Traits, T> {
     #[inline]
@@ -8675,62 +8271,54 @@ impl<_Traits: Copy, T: Copy> __copy_assignment<_Traits, T> {
 
 impl<_Traits: Copy, T: Copy> __copy_assignment<_Traits, __copy_constructor<_Traits, T>> {
     #[inline]
-    pub unsafe fn construct<const N: usize, U: Copy>(this: *mut Self, p1: in_place_index_t<N>, p2: *mut U)
+    pub unsafe fn construct<const N: usize, U: Copy>(&self, p1: in_place_index_t<N>, p2: Ptr<U>)
     where
-        __base<T>: Construct<N, U>,
+        __base<T>: ConstructInPlaceIndexT<N, U>,
     {
-        __move_assignment::<_Traits, __copy_constructor<_Traits, T>>::construct::<N, U>(
-            this as *mut __move_assignment<_Traits, __copy_constructor<_Traits, T>>,
-            p1,
-            p2,
-        );
+        __move_assignment::<_Traits, __copy_constructor<_Traits, T>>::construct::<N, U>(self, p1, p2);
     }
 
     #[inline]
     pub unsafe fn new(p1: in_place_index_t<0>) -> Self
     where
-        T: NewWithZone<in_place_index_t<0>, (), false, (), (), false>,
+        T: NewWithZone<in_place_index_t<0>, false, (), (), (), false>,
     {
         Self { base: __move_assignment::<_Traits, __copy_constructor<_Traits, T>>::new(p1), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
+    pub unsafe fn construct_move(&self, other: Ptr<Self>)
     where
         T: New,
-        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, *mut __dtor<_Traits, T>>
-            + VisitAltAtCopyConstructor<
+        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, Ptr<__dtor<_Traits, T>>>
+            + VisitAltAt<
                 _Traits,
+                __move_constructor<_Traits, T>,
                 T,
-                GenericConstructClosure<_Traits, *const __copy_constructor<_Traits, T>, T>,
+                __move_constructor<_Traits, T>,
+                GenericConstructClosure<_Traits, __move_constructor<_Traits, T>, T>,
             >,
     {
-        __move_assignment::<_Traits, __copy_constructor<_Traits, T>>::construct_copy(
-            this as *mut __move_assignment<_Traits, __copy_constructor<_Traits, T>>,
-            other as *const __move_assignment<_Traits, __copy_constructor<_Traits, T>>,
-        );
+        __move_assignment::<_Traits, __copy_constructor<_Traits, T>>::construct_move(self, other.cast());
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>)
     where
         T: New,
-        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, *mut __dtor<_Traits, T>>
-            + VisitAltAt<_Traits, T, GenericConstructClosure<_Traits, __move_constructor<_Traits, T>, T>>,
+        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, Ptr<__dtor<_Traits, T>>>
+            + VisitAltAtCopyableAny<_Traits, T, GenericConstructClosure<_Traits, Ptr<__copy_constructor<_Traits, T>>, T>>,
     {
-        __move_assignment::<_Traits, __copy_constructor<_Traits, T>>::construct_move(
-            this as *mut __move_assignment<_Traits, __copy_constructor<_Traits, T>>,
-            other as *mut __move_assignment<_Traits, __copy_constructor<_Traits, T>>,
-        );
+        __move_assignment::<_Traits, __copy_constructor<_Traits, T>>::construct_copy(self, other.cast());
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self)
+    pub unsafe fn destroy(&self)
     where
-        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, *mut __dtor<_Traits, T>>,
-        T: Destroy,
+        VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, Ptr<__dtor<_Traits, T>>>,
+        __base<T>: Destroy,
     {
-        __move_assignment::destroy(this as *mut __move_assignment<_Traits, __copy_constructor<_Traits, T>>);
+        __move_assignment::<_Traits, __copy_constructor<_Traits, T>>::destroy(self);
     }
 }
 
@@ -8742,34 +8330,35 @@ pub type CopyAssignmentI8TupleU8 =
 pub type CopyAssignmentI8TupleU16 =
     __copy_assignment<TraitsI8U16, __copy_constructor<TraitsI8U16, UnionAvailable<UnionI8VariantU16, 0>>>;
 
-pub type CopyAssignmentRegister = __copy_assignment<__traits<i32, pair<Register, ValueKind>>, CopyConstructorRegister>;
+pub type CopyAssignmentRegister =
+    __copy_assignment<__traits_2<i32, pair<Register, ValueKind>>, CopyConstructorRegister>;
 
 pub type CopyAssignmentI8I32 =
-    __copy_assignment<__traits<i32, string>, __copy_constructor<__traits<i32, string>, UnionI32Available>>;
+    __copy_assignment<__traits_2<i32, string>, __copy_constructor<__traits_2<i32, string>, UnionI32Available>>;
 
 #[cfg(feature = "unittests")]
 pub type CopyAssignmentElementOfImplCorpusType = __copy_assignment<
-    __traits<tuple_1_4, tuple::TupleElementOfImplCorpusTypeVariant>,
+    __traits_2<tuple_1_3, tuple::TupleElementOfImplCorpusTypeVariant>,
     __copy_constructor_2<
-        __traits<tuple_1_4, tuple::TupleElementOfImplCorpusTypeVariant>,
+        __traits_2<tuple_1_3, tuple::TupleElementOfImplCorpusTypeVariant>,
         UnionElementOfImplCorpusTypeTuple0,
     >,
 >;
 
 #[cfg(feature = "unittests")]
 pub type CopyAssignmentVariant = __copy_assignment<
-    __traits<TupleVariant, TupleVariant>,
-    __copy_constructor<__traits<TupleVariant, TupleVariant>, UnionTupleList>,
+    __traits_2<TupleVariant, TupleVariant>,
+    __copy_constructor<__traits_2<TupleVariant, TupleVariant>, UnionTupleList>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type CopyAssignmentElementOfImplCorpusTypeTuple = __copy_assignment<
-    __traits<TupleElementOfImplCorpusTypeVariant, TupleTuple<tuple_1_4>>,
+    __traits_2<TupleElementOfImplCorpusTypeVariant, TupleTuple<tuple_1_3>>,
     CopyConstructorElementOfImplCorpusTypeVariant,
 >;
 
 pub type CopyAssignmentString =
-    __copy_assignment<__traits<Ok<string>, Err<TemporalError>>, CopyConstructorStringBasicString>;
+    __copy_assignment<__traits_2<Ok<string>, Err<TemporalError>>, CopyConstructorStringBasicString>;
 
 #[cfg(feature = "unittests")]
 pub type CopyAssignmentArrayType =
@@ -8784,24 +8373,15 @@ where
     unsafe fn new(p1: in_place_index_t<N>, p2: U) -> Self { __copy_assignment::<_Traits, T>::with_::<N, U, V>(p1, p2) }
 }
 
-impl<_Traits: Copy, T: Copy> Destroy_3 for __copy_assignment<_Traits, __copy_constructor<_Traits, T>>
-where
-    VisitationBase: VisitAlt<_Traits, T, DestroyClosure<_Traits>, *mut __dtor<_Traits, T>>,
-    T: Destroy,
-{
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { __copy_assignment::<_Traits, __copy_constructor<_Traits, T>>::destroy(this) }
-}
-
 #[cfg(not(feature = "libv8.so"))]
 impl<T: Copy, U: Copy, V: Copy, W: Copy>
     __copy_assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>
 {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self>
     where
-        VisitationBase: VisitAlt<__traits_3<T, U, V>, W, DestroyClosure<__traits_3<T, U, V>>, *mut __dtor<__traits_3<T, U, V>, W>>
+        VisitationBase: VisitAlt<__traits_3<T, U, V>, W, DestroyClosure<__traits_3<T, U, V>>, Ptr<__dtor<__traits_3<T, U, V>, W>>>
             + VisitAltAtGenericAssignClosure<
                 T,
                 U,
@@ -8812,14 +8392,14 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy>
                     __move_assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>,
                     W,
                 >,
-                *mut __assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>,
+                Ptr<__assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>>,
             >,
     {
         __move_assignment::<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>::assign_move(
-            this as *mut __move_assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>,
-            other as *mut __move_assignment<__traits_3<T, U, V>, __copy_constructor<__traits_3<T, U, V>, W>>,
+            self,
+            other.cast(),
         );
-        this
+        self.p()
     }
 }
 
@@ -8830,71 +8410,52 @@ pub struct CopyAssignmentOkTraits<_Traits, T> {
     pub _of: PhantomData<_Traits>,
 }
 
-impl<T: Copy, U: Copy, V: Copy> CopyAssignmentOkTraits<__traits<Ok<T>, Err<U>>, V> {
+rt::derives!([_Traits: Copy, T: Copy] CopyAssignmentOkTraits<_Traits, T>, base: __move_assignment<_Traits, CopyConstructorOkTraits<_Traits, T>>);
+
+impl<T: Copy, U: Copy, V: Copy> CopyAssignmentOkTraits<__traits_2<Ok<T>, Err<U>>, V> {
     #[inline]
     pub unsafe fn new<const N: usize, W: Copy, X: Copy>(p1: in_place_index_t<N>, p2: W) -> Self
     where
-        __base<V>: NewInPlaceIndexT<N, W, X>,
+        __base<V>: NewInPlaceIndexTCopyableAny<N, W, X>,
     {
         Self { base: __move_assignment::with_::<_, _, X>(p1, p2), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self)
+    pub unsafe fn destroy(&self)
     where
         VisitationBase: VisitAlt<
-                __traits<Ok<T>, Err<U>>,
+                __traits_2<Ok<T>, Err<U>>,
                 V,
-                DestroyClosure<__traits<Ok<T>, Err<U>>>,
-                *mut __dtor<__traits<Ok<T>, Err<U>>, V>,
+                DestroyClosure<__traits_2<Ok<T>, Err<U>>>,
+                Ptr<__dtor<__traits_2<Ok<T>, Err<U>>, V>>,
             >,
-        V: Destroy,
+        __base<V>: Destroy,
     {
-        __move_assignment::destroy(
-            this as *mut __move_assignment<
-                __traits<Ok<T>, Err<U>>,
-                CopyConstructorOkTraits<__traits<Ok<T>, Err<U>>, V>,
-            >,
+        __move_assignment::<__traits_2<Ok<T>, Err<U>>, CopyConstructorOkTraits<__traits_2<Ok<T>, Err<U>>, V>>::destroy(
+            self,
         );
     }
 }
 
 pub type CopyAssignmentOwnedRelativeTo = CopyAssignmentOkTraits<
-    __traits<Ok<OwnedRelativeTo>, Err<TemporalError>>,
+    __traits_2<Ok<OwnedRelativeTo>, Err<TemporalError>>,
     UnionAvailable_2<4, 0, Ok<OwnedRelativeTo>>,
 >;
 
 impl<const N: usize, W: Copy, T: Copy, U: Copy, V: Copy, X: Copy> NewInPlaceIndexTI8_2<N, W, X>
-    for CopyAssignmentOkTraits<__traits<Ok<T>, Err<U>>, V>
+    for CopyAssignmentOkTraits<__traits_2<Ok<T>, Err<U>>, V>
 where
-    __base<V>: NewInPlaceIndexT<N, W, X>,
+    __base<V>: NewInPlaceIndexTCopyableAny<N, W, X>,
 {
     #[inline(always)]
     unsafe fn new(p1: in_place_index_t<N>, p2: W) -> Self {
-        CopyAssignmentOkTraits::<__traits<Ok<T>, Err<U>>, V>::new::<N, W, X>(p1, p2)
+        CopyAssignmentOkTraits::<__traits_2<Ok<T>, Err<U>>, V>::new::<N, W, X>(p1, p2)
     }
-}
-
-impl<T: Copy, U: Copy, V: Copy> Destroy_3 for CopyAssignmentOkTraits<__traits<Ok<T>, Err<U>>, V>
-where
-    VisitationBase: VisitAlt<
-            __traits<Ok<T>, Err<U>>,
-            V,
-            DestroyClosure<__traits<Ok<T>, Err<U>>>,
-            *mut __dtor<__traits<Ok<T>, Err<U>>, V>,
-        >,
-    V: Destroy,
-{
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { CopyAssignmentOkTraits::<__traits<Ok<T>, Err<U>>, V>::destroy(this) }
 }
 
 pub trait NewInPlaceIndexTI8_2<const N: usize, T, U>: Sized {
     unsafe fn new(p1: in_place_index_t<N>, p2: T) -> Self;
-}
-
-pub trait Destroy_3: Sized {
-    unsafe fn destroy(this: *mut Self);
 }
 
 #[repr(C)]
@@ -8903,7 +8464,9 @@ pub struct __impl<T> {
     pub base: T,
 }
 
-pub type ImplElementOfImplCorpusType = __impl<__copy_assignment_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>>;
+rt::derives!([T: Copy] __impl<T>, base: T);
+
+pub type ImplElementOfImplCorpusType = __impl<__copy_assignment_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>;
 
 impl<T: Copy> __impl<T> {
     #[inline]
@@ -8913,72 +8476,70 @@ impl<T: Copy> __impl<T> {
     {
         Self { base: <T as NewInPlaceIndexTI8_2<N, U, V>>::new(p1, p2) }
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self)
-    where
-        T: Destroy_3,
-    {
-        <T as Destroy_3>::destroy(this as *mut T);
-    }
 }
 
 impl<T: Copy, U: Copy> __impl<__copy_assignment<T, __copy_constructor<T, U>>> {
     #[inline]
-    pub unsafe fn construct<const N: usize, V: Copy>(this: *mut Self, p1: in_place_index_t<N>, p2: *mut V)
+    pub unsafe fn destroy(&self)
     where
-        __base<U>: Construct<N, V>,
+        VisitationBase: VisitAlt<T, U, DestroyClosure<T>, Ptr<__dtor<T, U>>>,
+        __base<U>: Destroy,
     {
-        __copy_assignment::<T, __copy_constructor<T, U>>::construct::<N, V>(
-            this as *mut __copy_assignment<T, __copy_constructor<T, U>>,
-            p1,
-            p2,
-        );
+        __copy_assignment::<T, __copy_constructor<T, U>>::destroy(self);
+    }
+
+    #[inline]
+    pub unsafe fn construct<const N: usize, V: Copy>(&self, p1: in_place_index_t<N>, p2: Ptr<V>)
+    where
+        __base<U>: ConstructInPlaceIndexT<N, V>,
+    {
+        __copy_assignment::<T, __copy_constructor<T, U>>::construct::<N, V>(self, p1, p2);
         // get in_place_index_t constructor & friends
     }
 
     #[inline]
     pub unsafe fn new(p1: in_place_index_t<0>) -> Self
     where
-        U: NewWithZone<in_place_index_t<0>, (), false, (), (), false>,
+        U: NewWithZone<in_place_index_t<0>, false, (), (), (), false>,
     {
         Self { base: __copy_assignment::<T, __copy_constructor<T, U>>::new(p1) }
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>)
     where
         U: New,
-        VisitationBase: VisitAlt<T, U, DestroyClosure<T>, *mut __dtor<T, U>>
-            + VisitAltAtCopyConstructor<T, U, GenericConstructClosure<T, *const __copy_constructor<T, U>, U>>,
+        VisitationBase: VisitAlt<T, U, DestroyClosure<T>, Ptr<__dtor<T, U>>>
+            + VisitAltAtCopyableAny<T, U, GenericConstructClosure<T, Ptr<__copy_constructor<T, U>>, U>>,
     {
-        __copy_assignment::<T, __copy_constructor<T, U>>::construct_copy(
-            this as *mut __copy_assignment<T, __copy_constructor<T, U>>,
-            other as *const __copy_assignment<T, __copy_constructor<T, U>>,
-        );
+        __copy_assignment::<T, __copy_constructor<T, U>>::construct_copy(self, other.cast());
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
+    pub unsafe fn construct_move(&self, other: Ptr<Self>)
     where
         U: New,
-        VisitationBase: VisitAlt<T, U, DestroyClosure<T>, *mut __dtor<T, U>>
-            + VisitAltAt<T, U, GenericConstructClosure<T, __move_constructor<T, U>, U>>,
+        VisitationBase: VisitAlt<T, U, DestroyClosure<T>, Ptr<__dtor<T, U>>>
+            + VisitAltAt<
+                T,
+                __move_constructor<T, U>,
+                U,
+                __move_constructor<T, U>,
+                GenericConstructClosure<T, __move_constructor<T, U>, U>,
+            >,
     {
-        __copy_assignment::<T, __copy_constructor<T, U>>::construct_move(
-            this as *mut __copy_assignment<T, __copy_constructor<T, U>>,
-            other as *mut __copy_assignment<T, __copy_constructor<T, U>>,
-        );
+        __copy_assignment::<T, __copy_constructor<T, U>>::construct_move(self, other.cast());
     }
 }
 
-pub type ImplI32 = __impl<__copy_assignment_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
+pub type ImplI32 =
+    __impl<__copy_assignment_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
 
 pub type ImplU32ElementOfImplCorpusType =
-    __impl<__copy_assignment_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>;
+    __impl<__copy_assignment_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>;
 
 #[cfg(feature = "unittests")]
-pub type ImplSignalT = __impl<__copy_assignment_2<__traits<ExitCodeT, SignalT>, UnionExitCodeT>>;
+pub type ImplSignalT = __impl<__copy_assignment_2<__traits_2<ExitCodeT, SignalT>, UnionExitCodeT>>;
 
 #[cfg(feature = "unittests")]
 pub type ImplUsize = __impl<__copy_assignment<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>>>;
@@ -8994,65 +8555,74 @@ pub type ImplTuple = __impl<
 impl<_Types0: Copy, _Types1: Copy>
     __impl<
         __copy_assignment_2<
-            __traits<_Types0, _Types1>,
+            __traits_2<_Types0, _Types1>,
             UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<1, _Types1, 2>, 0, _Types0>,
         >,
     >
 {
     #[inline]
-    pub unsafe fn with__move(p1: in_place_index_t<1>, p2: *mut _Types1) -> Self {
-        Self { base: __copy_assignment_2::new_in_place_index_t_move(p1, p2) }
+    pub unsafe fn with__move(p1: in_place_index_t<1>, p2: Ptr<_Types1>) -> Self {
+        Self { base: __copy_assignment_2::new_move(p1, p2) }
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy> __impl<CopyAssignmentOkTraits<__traits_2<Ok<T>, Err<U>>, V>> {
+    #[inline]
+    pub unsafe fn destroy(&self)
+    where
+        VisitationBase: VisitAlt<
+                __traits_2<Ok<T>, Err<U>>,
+                V,
+                DestroyClosure<__traits_2<Ok<T>, Err<U>>>,
+                Ptr<__dtor<__traits_2<Ok<T>, Err<U>>, V>>,
+            >,
+        __base<V>: Destroy,
+    {
+        CopyAssignmentOkTraits::<__traits_2<Ok<T>, Err<U>>, V>::destroy(self);
     }
 }
 
 impl<T: Copy, U: Copy, _Types0: Copy> __impl<__copy_assignment_2<T, UnionTriviallyAvailable_2<U, 0, _Types0>>> {
     #[inline]
-    pub unsafe fn with__move_2(p1: in_place_index_t<0>, p2: *mut _Types0) -> Self {
-        Self { base: __copy_assignment_2::new_in_place_index_t_move_2(p1, p2) }
+    pub unsafe fn with__move_2(p1: in_place_index_t<0>, p2: Ptr<_Types0>) -> Self {
+        Self { base: __copy_assignment_2::new_move_2(p1, p2) }
     }
 }
 
 impl __impl<CopyAssignmentStatsCounterUpdate> {
     #[inline]
-    pub unsafe fn with_timed_histogram_update(p1: in_place_index_t<1>, p2: *mut TimedHistogramUpdate) -> Self {
-        Self { base: CopyAssignmentStatsCounterUpdate::new_histogram_update(p1, p2) }
+    pub unsafe fn with_timed_histogram_update(p1: in_place_index_t<1>, p2: Ptr<TimedHistogramUpdate>) -> Self {
+        Self { base: CopyAssignmentStatsCounterUpdate::new_trivially_available(p1, p2) }
     }
 }
 
 pub type ImplLargePageIterator =
-    __impl<__copy_assignment_2<__traits<PageIterator, LargePageIterator>, UnionPageIterator>>;
+    __impl<__copy_assignment_2<__traits_2<ConstPageIterator, ConstLargePageIterator>, UnionPageIterator>>;
 
 pub type ImplAccountingAllocator =
-    __impl<__copy_assignment_2<__traits<*mut Zone, *mut AccountingAllocator>, UnionZone>>;
+    __impl<__copy_assignment_2<__traits_2<Ptr<Zone>, Ptr<AccountingAllocator>>, UnionZone>>;
 
-impl __impl<CopyAssignmentOpIndex> {
-    #[inline]
-    pub unsafe fn with_op_index(p1: in_place_index_t<2>, p2: *mut V<Word>) -> Self {
-        Self { base: CopyAssignmentOpIndex::new_value_match_wildcard(p1, p2) }
-    }
-}
+pub type ImplFlag = __impl<__copy_assignment_2<__traits_2<Flag, Flag>, UnionFlag>>;
 
-pub type ImplFlag = __impl<__copy_assignment_2<__traits<Flag, Flag>, UnionFlag>>;
-
-pub type ImplU32GenericKind = __impl<__copy_assignment_2<__traits<GenericKind, u32>, UnionGenericKind>>;
+pub type ImplU32GenericKind = __impl<__copy_assignment_2<__traits_2<GenericKind, u32>, UnionGenericKind>>;
 
 #[cfg(feature = "testing")]
-pub type ImplPrintSymbol = __impl<__copy_assignment_2<__traits<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>>;
+pub type ImplPrintSymbol = __impl<__copy_assignment_2<__traits_2<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>>;
 
 impl<_Types1: Copy>
-    __impl<__copy_assignment_2<__traits<WasmValue, _Types1>, UnionTriviallyAvailable<0, WasmValue, _Types1, 1, 2>>>
+    __impl<__copy_assignment_2<__traits_2<WasmValue, _Types1>, UnionTriviallyAvailable<0, WasmValue, _Types1, 1, 2>>>
 {
     #[inline]
-    pub unsafe fn with_wasm_value(p1: in_place_index_t<0>, p2: *mut WasmValue) -> Self {
-        Self { base: __copy_assignment_2::new_in_place_index_t_wasm_value(p1, p2) }
+    pub unsafe fn with__2(p1: in_place_index_t<0>, p2: Ptr<WasmValue>) -> Self {
+        Self { base: __copy_assignment_2::new_2(p1, p2) }
     }
 }
 
 pub type ImplMessageTemplate =
-    __impl<__copy_assignment_2<__traits<WasmValue, MessageTemplate>, UnionWasmValueMessageTemplate>>;
+    __impl<__copy_assignment_2<__traits_2<WasmValue, MessageTemplate>, UnionWasmValueMessageTemplate>>;
 
 #[cfg(feature = "unittests")]
-pub type ImplRefType = __impl<__copy_assignment_2<__traits<NumType, RefType>, UnionNumType>>;
+pub type ImplRefType = __impl<__copy_assignment_2<__traits_2<NumType, RefType>, UnionNumType>>;
 
 #[cfg(not(feature = "libv8.so"))]
 impl<_Types0: Copy, _Types1: Copy, _Types2: Copy, T: Copy>
@@ -9065,13 +8635,13 @@ impl<_Types0: Copy, _Types1: Copy, _Types2: Copy, T: Copy>
 {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self>
     where
         VisitationBase: VisitAlt<
                 __traits_3<_Types0, _Types1, _Types2>,
                 T,
                 DestroyClosure<__traits_3<_Types0, _Types1, _Types2>>,
-                *mut __dtor<__traits_3<_Types0, _Types1, _Types2>, T>,
+                Ptr<__dtor<__traits_3<_Types0, _Types1, _Types2>, T>>,
             > + VisitAltAtGenericAssignClosure<
                 _Types0,
                 _Types1,
@@ -9085,74 +8655,71 @@ impl<_Types0: Copy, _Types1: Copy, _Types2: Copy, T: Copy>
                     >,
                     T,
                 >,
-                *mut __assignment<
-                    __traits_3<_Types0, _Types1, _Types2>,
-                    __copy_constructor<__traits_3<_Types0, _Types1, _Types2>, T>,
+                Ptr<
+                    __assignment<
+                        __traits_3<_Types0, _Types1, _Types2>,
+                        __copy_constructor<__traits_3<_Types0, _Types1, _Types2>, T>,
+                    >,
                 >,
             >,
     {
         __copy_assignment::<
             __traits_3<_Types0, _Types1, _Types2>,
             __copy_constructor<__traits_3<_Types0, _Types1, _Types2>, T>,
-        >::assign_move(
-            this as *mut __copy_assignment<
-                __traits_3<_Types0, _Types1, _Types2>,
-                __copy_constructor<__traits_3<_Types0, _Types1, _Types2>, T>,
-            >,
-            other
-                as *mut __copy_assignment<
-                    __traits_3<_Types0, _Types1, _Types2>,
-                    __copy_constructor<__traits_3<_Types0, _Types1, _Types2>, T>,
-                >,
-        );
-        this
+        >::assign_move(self, other.cast());
+        self.p()
     }
 }
 
-impl<_Types0: Copy, _Types1: Copy>
-    __impl<__copy_assignment_2<__traits<_Types0, _Types1>, UnionTriviallyAvailable<0, _Types0, _Types1, 1, 2>>>
-{
+impl __impl<CopyAssignmentI8I32> {
     #[inline]
-    pub unsafe fn __assign<_Arg: Copy>(this: *mut Self, __arg: *mut _Types0) {
-        __assignment::<
-            __traits<_Types0, _Types1>,
-            __copy_constructor_2<__traits<_Types0, _Types1>, UnionTriviallyAvailable<0, _Types0, _Types1, 1, 2>>,
-        >::__assign_alt::<_, _, _Arg>(
-            &raw mut (*this).base.base.base, AccessBase::__get_alt_impl_ref_0(this), __arg
-        );
-    }
-}
-
-impl ImplLargePageIterator {
-    #[inline]
-    pub unsafe fn __assign_large_page_iterator(this: *mut Self, __arg: *mut LargePageIterator) {
-        AssignmentLargePageIterator::__assign_alt::<1, _, LargePageIterator>(
-            &raw mut (*this).base.base.base,
-            AccessBase::__get_alt_impl_ref_1(this),
+    pub unsafe fn __assign<const IP: usize, T: Copy, U: Copy, V: Copy>(&self, __arg: Ptr<T>)
+    where
+        AssignmentString: AssignAlt<IP, U, T, Ptr<T>>,
+        AccessBase: GetAlt<CopyAssignmentI8I32, IP, U, Ptr<Self>, V>,
+    {
+        <AssignmentString as AssignAlt<IP, U, T, Ptr<T>>>::__assign_alt(
+            self,
+            <AccessBase as GetAlt<CopyAssignmentI8I32, IP, U, Ptr<Self>, V>>::__get_alt(self.p()),
             __arg,
         );
     }
 }
 
-#[cfg(feature = "fuzzers")]
-rt::forward!(__impl<CopyAssignmentI8I32> as Assign<*mut i32, 0>: __assign(this: *mut Self, __arg: *mut i32) = Self::__assign);
-#[cfg(feature = "fuzzers")]
-rt::forward!(__impl<CopyAssignmentI8I32> as Assign<*const i8, 1>: __assign(this: *mut Self, __arg: *const i8) = Self::__assign_str);
-
-impl<_Types0: Copy, _Arg: Copy, _Types1: Copy> AssignPageIterator<_Types0, 0, _Arg>
-    for __impl<__copy_assignment_2<__traits<_Types0, _Types1>, UnionTriviallyAvailable<0, _Types0, _Types1, 1, 2>>>
+impl<_Types0: Copy, _Types1: Copy>
+    __impl<__copy_assignment_2<__traits_2<_Types0, _Types1>, UnionTriviallyAvailable<0, _Types0, _Types1, 1, 2>>>
 {
-    #[inline(always)]
-    unsafe fn __assign(this: *mut Self, __arg: *mut _Types0) {
-        __impl::<__copy_assignment_2<__traits<_Types0, _Types1>, UnionTriviallyAvailable<0, _Types0, _Types1, 1, 2>>>::__assign::<_Arg>(this, __arg)
+    #[inline]
+    pub unsafe fn __assign<const IP: usize, _Arg: Copy, T: Copy>(&self, __arg: Ptr<T>)
+    where
+        __assignment<
+            __traits_2<_Types0, _Types1>,
+            __copy_constructor_2<__traits_2<_Types0, _Types1>, UnionTriviallyAvailable<0, _Types0, _Types1, 1, 2>>,
+        >: EmplaceI8<T, IP, _Arg, ()>,
+        AccessBase: GetAlt<
+                __copy_assignment_2<__traits_2<_Types0, _Types1>, UnionTriviallyAvailable<0, _Types0, _Types1, 1, 2>>,
+                IP,
+                T,
+                Ptr<Self>,
+                (),
+            >,
+    {
+        self.__assign_alt::<IP, T, _Arg>(
+            <AccessBase as GetAlt<
+                __copy_assignment_2<__traits_2<_Types0, _Types1>, UnionTriviallyAvailable<0, _Types0, _Types1, 1, 2>>,
+                IP,
+                T,
+                Ptr<Self>,
+                (),
+            >>::__get_alt(self.p()),
+            __arg,
+        );
     }
 }
 
-rt::forward!(ImplLargePageIterator as AssignPageIterator<LargePageIterator, 1, LargePageIterator>: __assign(this: *mut Self, __arg: *mut LargePageIterator) = Self::__assign_large_page_iterator);
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct variant_2<T, U> {
+pub struct variant_3<T, U> {
     pub __impl: __impl<__copy_assignment_2<T, U>>,
     pub _of: PhantomData<T>,
 }
@@ -9166,7 +8733,7 @@ pub struct variant<T, U> {
 
 #[cfg(feature = "unittests")]
 pub type VariantCopyableAny =
-    variant<__traits_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, CopyConstructorCopyableAny>;
+    variant<__traits<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, CopyConstructorCopyableAny>;
 
 #[cfg(feature = "unittests")]
 pub type VariantI8TupleU8 = variant<TraitsI8U8, __copy_constructor<TraitsI8U8, UnionAvailable<UnionI8VariantU8, 0>>>;
@@ -9175,22 +8742,23 @@ pub type VariantI8TupleU8 = variant<TraitsI8U8, __copy_constructor<TraitsI8U8, U
 pub type VariantI8TupleU16 =
     variant<TraitsI8U16, __copy_constructor<TraitsI8U16, UnionAvailable<UnionI8VariantU16, 0>>>;
 
-pub type VariantRegister = variant<__traits<i32, pair<Register, ValueKind>>, CopyConstructorRegister>;
+pub type VariantRegister = variant<__traits_2<i32, pair<Register, ValueKind>>, CopyConstructorRegister>;
 
-pub type VariantI8I32 = variant<__traits<i32, string>, __copy_constructor<__traits<i32, string>, UnionI32Available>>;
+pub type VariantI8I32 =
+    variant<__traits_2<i32, string>, __copy_constructor<__traits_2<i32, string>, UnionI32Available>>;
 
 pub type VariantBinaryOperationHint =
-    variant_2<__traits_3<monostate, CompareOperationHint, BinaryOperationHint>, UnionMonostateTriviallyAvailable>;
+    variant_3<__traits_3<monostate, CompareOperationHint, BinaryOperationHint>, UnionMonostateTriviallyAvailable>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct variant_3<const N: usize, T> {
+pub struct variant_2<const N: usize, T> {
     pub _empty: [u8; N],
     pub __impl: __impl<T>,
 }
 
 #[cfg(feature = "unittests")]
-pub type VariantElementOfImplCorpusType = variant_3<
+pub type VariantElementOfImplCorpusType = variant_2<
     8,
     __copy_assignment<
         TraitsElementOfImplCorpusTypeVariant,
@@ -9200,24 +8768,24 @@ pub type VariantElementOfImplCorpusType = variant_3<
 
 #[cfg(feature = "unittests")]
 pub type VariantVariant = variant<
-    __traits<TupleVariant, TupleVariant>,
-    __copy_constructor<__traits<TupleVariant, TupleVariant>, UnionTupleList>,
+    __traits_2<TupleVariant, TupleVariant>,
+    __copy_constructor<__traits_2<TupleVariant, TupleVariant>, UnionTupleList>,
 >;
 
-pub type VariantBool = variant_2<__traits<Ok<bool>, Err<TemporalError>>, UnionBool>;
+pub type VariantBool = variant_3<__traits_2<Ok<bool>, Err<TemporalError>>, UnionBool>;
 
-pub type VariantF64 = variant_2<__traits<Ok<f64>, Err<TemporalError>>, UnionOk<Ok<f64>>>;
+pub type VariantF64 = variant_3<__traits_2<Ok<f64>, Err<TemporalError>>, UnionOk<Ok<f64>>>;
 
-pub type VariantIsize = variant_2<__traits<Ok<isize>, Err<TemporalError>>, UnionOk<Ok<isize>>>;
+pub type VariantIsize = variant_3<__traits_2<Ok<isize>, Err<TemporalError>>, UnionOk<Ok<isize>>>;
 
-pub type VariantI8I8 = variant_2<__traits<Ok<i8>, Err<TemporalError>>, UnionI8Ok>;
+pub type VariantI8I8 = variant_3<__traits_2<Ok<i8>, Err<TemporalError>>, UnionI8Ok>;
 
-pub type VariantString = variant<__traits<Ok<string>, Err<TemporalError>>, CopyConstructorStringBasicString>;
+pub type VariantString = variant<__traits_2<Ok<string>, Err<TemporalError>>, CopyConstructorStringBasicString>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VariantOk<_Types0, _Types1, T = UnionAvailable_2<4, 0, _Types0, UnionAvailable_3<1, _Types1, 2>>> {
-    pub __impl: __impl<CopyAssignmentOkTraits<__traits<_Types0, _Types1>, T>>,
+    pub __impl: __impl<CopyAssignmentOkTraits<__traits_2<_Types0, _Types1>, T>>,
     pub _of: PhantomData<(_Types0, _Types1)>,
 }
 
@@ -9251,59 +8819,59 @@ pub type VariantProvider = VariantOk<Ok<unique_ptr<Provider, default_delete<Prov
 pub type VariantZonedDateTime =
     VariantOk<Ok<unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>>, Err<TemporalError>>;
 
-pub type VariantTimeZone = variant_2<__traits<Ok<TimeZone>, Err<TemporalError>>, UnionTimeZone>;
+pub type VariantTimeZone = variant_3<__traits_2<Ok<TimeZone>, Err<TemporalError>>, UnionTimeZone>;
 
-pub type VariantWasmModuleObject = variant_2<__traits<Local<WasmModuleObject>, Local<Value>>, UnionWasmModuleObject>;
+pub type VariantWasmModuleObject = variant_3<__traits_2<Local<WasmModuleObject>, Local<Value>>, UnionWasmModuleObject>;
 
-pub type VariantStatsCounterUpdate = variant_2<
+pub type VariantStatsCounterUpdate = variant_3<
     __traits_3<HistogramUpdate, TimedHistogramUpdate, StatsCounterUpdate>,
     UnionTriviallyAvailable_2<UnionTimedHistogramUpdate, 0, HistogramUpdate>,
 >;
 
-pub type VariantChangeOpAssumption = variant_2<
-    __traits_3<OptionMatchWildcard<ChangeOpAssumption>, ChangeOpAssumption, *mut ChangeOpAssumption>,
+pub type VariantChangeOpAssumption = variant_3<
+    __traits_3<OptionMatchWildcard<ChangeOpAssumption>, ChangeOpAssumption, Ptr<ChangeOpAssumption>>,
     UnionOptionMatchWildcardChangeOpAssumption,
 >;
 
-pub type VariantChangeOpKind = variant_2<
-    __traits_3<OptionMatchWildcard<ChangeOpKind>, ChangeOpKind, *mut ChangeOpKind>,
+pub type VariantChangeOpKind = variant_3<
+    __traits_3<OptionMatchWildcard<ChangeOpKind>, ChangeOpKind, Ptr<ChangeOpKind>>,
     UnionOptionMatchWildcardChangeOpKind,
 >;
 
-pub type VariantRegisterRepresentation = variant_2<
-    __traits_3<OptionMatchWildcard<RegisterRepresentation>, RegisterRepresentation, *mut RegisterRepresentation>,
+pub type VariantRegisterRepresentation = variant_3<
+    __traits_3<OptionMatchWildcard<RegisterRepresentation>, RegisterRepresentation, Ptr<RegisterRepresentation>>,
     UnionOptionMatchWildcardRegisterRepresentation,
 >;
 
-pub type VariantWordBinopOpKind = variant_2<
-    __traits_3<OptionMatchWildcard<WordBinopOpKind>, WordBinopOpKind, *mut WordBinopOpKind>,
+pub type VariantWordBinopOpKind = variant_3<
+    __traits_3<OptionMatchWildcard<WordBinopOpKind>, WordBinopOpKind, Ptr<WordBinopOpKind>>,
     UnionOptionMatchWildcardWordBinopOpKind,
 >;
 
-pub type VariantWordRepresentation = variant_2<
-    __traits_3<OptionMatchWildcard<WordRepresentation>, WordRepresentation, *mut WordRepresentation>,
+pub type VariantWordRepresentation = variant_3<
+    __traits_3<OptionMatchWildcard<WordRepresentation>, WordRepresentation, Ptr<WordRepresentation>>,
     UnionOptionMatchWildcardWordRepresentation,
 >;
 
 pub type VariantOpIndexF32 =
-    variant_2<TraitsOpIndexF32, __union_0<UnionOpIndexPtrF32, OpIndex, ValueMatchWildcard<Float32>>>;
+    variant_3<TraitsOpIndexF32, __union_0<UnionOpIndexPtrF32, OpIndex, ValueMatchWildcard<Float32>>>;
 
-pub type VariantOpIndex = variant_2<__traits_3<ValueMatchWildcardWord, OpIndex, *mut OpIndex>, UnionValueMatchWildcard>;
+pub type VariantOpIndex = variant_3<__traits_3<ValueMatchWildcardWord, OpIndex, Ptr<OpIndex>>, UnionValueMatchWildcard>;
 
 pub type VariantOpIndexU32 =
-    variant_2<TraitsOpIndexU32, __union_0<UnionOpIndexPtrU32, OpIndex, ValueMatchWildcard<Word32>>>;
+    variant_3<TraitsOpIndexU32, __union_0<UnionOpIndexPtrU32, OpIndex, ValueMatchWildcard<Word32>>>;
 
 pub type VariantOpIndexUsize =
-    variant_2<TraitsOpIndexUsize, __union_0<UnionOpIndexPtrUsize, OpIndex, ValueMatchWildcard<Word64>>>;
+    variant_3<TraitsOpIndexUsize, __union_0<UnionOpIndexPtrUsize, OpIndex, ValueMatchWildcard<Word64>>>;
 
 #[cfg(feature = "unittests")]
-pub type VariantNumType = variant_3<4, __copy_assignment_2<__traits<NumType, RefType>, UnionNumType>>;
+pub type VariantNumType = variant_2<4, __copy_assignment_2<__traits_2<NumType, RefType>, UnionNumType>>;
 
 impl<T: Copy, U: Copy> variant<T, __copy_constructor<T, U>> {
     #[inline]
     pub unsafe fn new() -> Self
     where
-        U: NewWithZone<in_place_index_t<0>, (), false, (), (), false>,
+        U: NewWithZone<in_place_index_t<0>, false, (), (), (), false>,
     {
         Self {
             __impl: __impl::<__copy_assignment<T, __copy_constructor<T, U>>>::new(IN_PLACE_INDEX_0),
@@ -9312,74 +8880,75 @@ impl<T: Copy, U: Copy> variant<T, __copy_constructor<T, U>> {
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>)
     where
         U: New,
-        VisitationBase: VisitAlt<T, U, DestroyClosure<T>, *mut __dtor<T, U>>
-            + VisitAltAtCopyConstructor<T, U, GenericConstructClosure<T, *const __copy_constructor<T, U>, U>>,
+        VisitationBase: VisitAlt<T, U, DestroyClosure<T>, Ptr<__dtor<T, U>>>
+            + VisitAltAtCopyableAny<T, U, GenericConstructClosure<T, Ptr<__copy_constructor<T, U>>, U>>,
     {
-        __impl::<__copy_assignment<T, __copy_constructor<T, U>>>::construct_copy(
-            &raw mut (*this).__impl,
-            &raw const (*other).__impl,
-        );
+        self.__impl.construct_copy(other.__impl.p());
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
+    pub unsafe fn construct_move(&self, other: Ptr<Self>)
     where
         U: New,
-        VisitationBase: VisitAlt<T, U, DestroyClosure<T>, *mut __dtor<T, U>>
-            + VisitAltAt<T, U, GenericConstructClosure<T, __move_constructor<T, U>, U>>,
+        VisitationBase: VisitAlt<T, U, DestroyClosure<T>, Ptr<__dtor<T, U>>>
+            + VisitAltAt<
+                T,
+                __move_constructor<T, U>,
+                U,
+                __move_constructor<T, U>,
+                GenericConstructClosure<T, __move_constructor<T, U>, U>,
+            >,
     {
-        __impl::<__copy_assignment<T, __copy_constructor<T, U>>>::construct_move(
-            &raw mut (*this).__impl,
-            &raw mut (*other).__impl,
-        );
+        self.__impl.construct_move(other.__impl.p());
     }
 
     #[inline]
-    pub unsafe fn construct<_Types1: Copy>(this: *mut Self, p1: in_place_index_t<1>, __args: *mut _Types1)
+    pub unsafe fn from_arg<V: Copy, W: Copy>(__arg: V) -> Self
     where
-        U: ConstructWithInPlaceIndexT<1, *mut _Types1, _Types1>,
+        U: NewWithInPlaceIndexTAndArgs<2, V, W>,
     {
-        __impl::construct(&raw mut (*this).__impl, IN_PLACE_INDEX_1, __args);
+        Self { __impl: __impl::with_::<_, _, W>(IN_PLACE_INDEX_2, __arg), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self)
+    pub unsafe fn construct<_Types1: Copy>(&self, p1: in_place_index_t<1>, __args: Ptr<_Types1>)
     where
-        VisitationBase: VisitAlt<T, U, DestroyClosure<T>, *mut __dtor<T, U>>,
-        U: Destroy,
+        __base<U>: ConstructInPlaceIndexT<1, _Types1>,
     {
-        __impl::destroy(&raw mut (*this).__impl);
+        self.__impl.construct::<1, _Types1>(IN_PLACE_INDEX_1, __args);
     }
 
     #[inline]
-    pub unsafe fn emplace_with_args_1<_Types1: Copy, V: Copy>(this: *mut Self, __args: *mut _Types1) -> *mut _Types1
+    pub unsafe fn destroy(&self)
     where
-        VisitationBase: VisitAlt<T, U, DestroyClosure<T>, *mut __dtor<T, U>>,
-        U: ConstructWithInPlaceIndexT<1, *mut _Types1, _Types1>,
-        AccessUnion: GetAltUnionMut_2<U, 1, _Types1, *mut U, V>,
+        VisitationBase: VisitAlt<T, U, DestroyClosure<T>, Ptr<__dtor<T, U>>>,
+        __base<U>: Destroy,
     {
-        __assignment::<T, __copy_constructor<T, U>>::__emplace_1_2::<_Types1, V>(
-            &raw mut (*this).__impl.base.base.base,
-            __args,
-        )
+        self.__impl.destroy();
     }
 
     #[inline]
-    pub unsafe fn valueless_by_exception(this: *const Self) -> bool {
-        __base::valueless_by_exception(&raw const (*this).__impl.base.base.base.base.base.base.base.base)
+    pub unsafe fn emplace_with_args_1<_Types1: Copy, V: Copy>(&self, __args: Ptr<_Types1>) -> Ptr<_Types1>
+    where
+        VisitationBase: VisitAlt<T, U, DestroyClosure<T>, Ptr<__dtor<T, U>>>,
+        Ptr<U>: ConstructAtCopyAssignable<in_place_index_t<1>, Ptr<_Types1>, _Types1, ()>,
+        AccessUnion: GetAltUnion_2<U, 1, _Types1, Ptr<U>, V>,
+    {
+        self.__impl.__emplace_1::<_Types1, V>(__args)
     }
 
     #[inline]
-    pub unsafe fn index(this: *const Self) -> usize {
-        __base::index(&raw const (*this).__impl.base.base.base.base.base.base.base.base)
-    }
+    pub unsafe fn valueless_by_exception(&self) -> bool { self.__impl.valueless_by_exception() }
+
+    #[inline]
+    pub unsafe fn index(&self) -> usize { self.__impl.index() }
 }
 
 impl<_Types0: Copy, _Types1: Copy, _Types2: Copy, T: Copy>
-    variant_3<
+    variant_2<
         8,
         __copy_assignment<
             __traits_3<_Types0, _Types1, _Types2>,
@@ -9388,17 +8957,19 @@ impl<_Types0: Copy, _Types1: Copy, _Types2: Copy, T: Copy>
     >
 {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
+    pub unsafe fn construct_move(&self, other: Ptr<Self>)
     where
         T: New,
         VisitationBase: VisitAlt<
                 __traits_3<_Types0, _Types1, _Types2>,
                 T,
                 DestroyClosure<__traits_3<_Types0, _Types1, _Types2>>,
-                *mut __dtor<__traits_3<_Types0, _Types1, _Types2>, T>,
+                Ptr<__dtor<__traits_3<_Types0, _Types1, _Types2>, T>>,
             > + VisitAltAt<
                 __traits_3<_Types0, _Types1, _Types2>,
+                __move_constructor<__traits_3<_Types0, _Types1, _Types2>, T>,
                 T,
+                __move_constructor<__traits_3<_Types0, _Types1, _Types2>, T>,
                 GenericConstructClosure<
                     __traits_3<_Types0, _Types1, _Types2>,
                     __move_constructor<__traits_3<_Types0, _Types1, _Types2>, T>,
@@ -9406,48 +8977,39 @@ impl<_Types0: Copy, _Types1: Copy, _Types2: Copy, T: Copy>
                 >,
             >,
     {
-        __impl::<
-            __copy_assignment<
-                __traits_3<_Types0, _Types1, _Types2>,
-                __copy_constructor<__traits_3<_Types0, _Types1, _Types2>, T>,
-            >,
-        >::construct_move(&raw mut (*this).__impl, &raw mut (*other).__impl);
+        self.__impl.construct_move(other.__impl.p());
     }
 
     #[inline]
-    pub unsafe fn new_in_place_index_t_2(p1: in_place_index_t<2>, __args: *mut _Types2) -> Self
+    pub unsafe fn new_in_place_index_t_2(p1: in_place_index_t<2>, __args: Ptr<_Types2>) -> Self
     where
-        T: NewWithInPlaceIndexTAndArgs<2, *mut _Types2, _Types2>,
+        T: NewWithInPlaceIndexTAndArgs<2, Ptr<_Types2>, _Types2>,
     {
         Self { _empty: [0; 8], __impl: __impl::with_::<_, _, _Types2>(IN_PLACE_INDEX_2, __args) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self)
+    pub unsafe fn destroy(&self)
     where
         VisitationBase: VisitAlt<
                 __traits_3<_Types0, _Types1, _Types2>,
                 T,
                 DestroyClosure<__traits_3<_Types0, _Types1, _Types2>>,
-                *mut __dtor<__traits_3<_Types0, _Types1, _Types2>, T>,
+                Ptr<__dtor<__traits_3<_Types0, _Types1, _Types2>, T>>,
             >,
-        T: Destroy,
+        __base<T>: Destroy,
     {
-        __impl::destroy(&raw mut (*this).__impl);
+        self.__impl.destroy();
     }
 
     #[inline]
-    pub unsafe fn valueless_by_exception(this: *const Self) -> bool {
-        __base::valueless_by_exception(&raw const (*this).__impl.base.base.base.base.base.base.base.base)
-    }
+    pub unsafe fn valueless_by_exception(&self) -> bool { self.__impl.valueless_by_exception() }
 
     #[inline]
-    pub unsafe fn index(this: *const Self) -> usize {
-        __base::index(&raw const (*this).__impl.base.base.base.base.base.base.base.base)
-    }
+    pub unsafe fn index(&self) -> usize { self.__impl.index() }
 }
 
-impl<T: Copy, U: Copy> variant_2<T, U> {
+impl<T: Copy, U: Copy> variant_3<T, U> {
     #[inline]
     pub unsafe fn from_0<_Types0: Copy, V: Copy>(__arg: _Types0) -> Self
     where
@@ -9473,22 +9035,16 @@ impl<T: Copy, U: Copy> variant_2<T, U> {
     }
 
     #[inline]
-    pub unsafe fn valueless_by_exception(self) -> bool {
-        self.__impl.base.base.base.base.base.base.base.base.valueless_by_exception_2()
-    }
+    pub unsafe fn valueless_by_exception(self) -> bool { self.__impl.valueless_by_exception_2() }
 
     #[inline]
-    pub unsafe fn valueless_by_exception_2(this: *const Self) -> bool {
-        __base::valueless_by_exception(&raw const (*this).__impl.base.base.base.base.base.base.base.base)
-    }
+    pub unsafe fn valueless_by_exception_2(&self) -> bool { self.__impl.valueless_by_exception() }
 
     #[inline]
-    pub unsafe fn index(self) -> usize { self.__impl.base.base.base.base.base.base.base.base.index_2() }
+    pub unsafe fn index(self) -> usize { self.__impl.index_2() }
 
     #[inline]
-    pub unsafe fn index_2(this: *const Self) -> usize {
-        __base::index(&raw const (*this).__impl.base.base.base.base.base.base.base.base)
-    }
+    pub unsafe fn index_2(&self) -> usize { self.__impl.index() }
 }
 
 impl<T: Copy, U: Copy> variant<T, U> {
@@ -9501,11 +9057,11 @@ impl<T: Copy, U: Copy> variant<T, U> {
     }
 
     #[inline]
-    pub unsafe fn from_arg<_Types1: Copy, V: Copy>(__arg: V) -> Self
+    pub unsafe fn from_arg_1<V: Copy, W: Copy>(__arg: V) -> Self
     where
-        U: NewInPlaceIndexTI8<1, V, _Types1>,
+        U: NewInPlaceIndexTI8<1, V, W>,
     {
-        Self { __impl: __impl::with_::<_, _, _Types1>(IN_PLACE_INDEX_1, __arg), _of: PhantomData }
+        Self { __impl: __impl::with_::<_, _, W>(IN_PLACE_INDEX_1, __arg), _of: PhantomData }
     }
 
     #[inline]
@@ -9525,41 +9081,41 @@ impl<T: Copy, U: Copy> variant<T, U> {
     }
 
     #[inline]
-    pub unsafe fn with_in_place_index_t_2<_Types2: Copy>(p1: in_place_index_t<2>, __args: *mut _Types2) -> Self
+    pub unsafe fn with_in_place_index_t_2<_Types2: Copy>(p1: in_place_index_t<2>, __args: Ptr<_Types2>) -> Self
     where
-        U: NewInPlaceIndexTI8<2, *mut _Types2, _Types2>,
+        U: NewInPlaceIndexTI8<2, Ptr<_Types2>, _Types2>,
     {
         Self { __impl: __impl::with_::<_, _, _Types2>(IN_PLACE_INDEX_2, __args), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn emplace_with_args<V: Copy, const N: usize>(this: *mut Self, __args: *mut V) -> *mut V
+    pub unsafe fn emplace_with_args<V: Copy, const N: usize>(&self, __args: Ptr<V>) -> Ptr<V>
     where
-        __assignment<T, U>: Emplace<V, N, ()>,
+        __assignment<T, U>: Emplace<V, N, V, ()>,
     {
-        <__assignment<T, U> as Emplace<V, N, ()>>::__emplace(&raw mut (*this).__impl.base.base.base, __args)
+        <__assignment<T, U> as Emplace<V, N, V, ()>>::__emplace(&self.__impl, __args)
     }
 }
 
 #[cfg(feature = "unittests")]
 impl variant<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>> {
     #[inline]
-    pub unsafe fn from_arg_string<_Arg: Copy, T: Copy>(__arg: T) -> Self
+    pub unsafe fn from_arg_3<_Arg: Copy>(__arg: Ptr<string>) -> Self
     where
-        string: NewWithZone<T, (), false, (), (), false>,
+        UnionStringBasicString: NewInPlaceIndexT<Ptr<string>, _Arg>,
     {
         Self { __impl: ImplUsize::with_::<_, _, _Arg>(IN_PLACE_INDEX_3, __arg), _of: PhantomData }
     }
 }
 
 impl<T: Copy>
-    variant_2<
-        __traits<Ok<T>, Err<TemporalError>>,
+    variant_3<
+        __traits_2<Ok<T>, Err<TemporalError>>,
         UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<1, Err<TemporalError>, 2>, 0, Ok<T>>,
     >
 {
     #[inline]
-    pub unsafe fn from_temporal_error(__arg: *mut Err<TemporalError>) -> Self {
+    pub unsafe fn from_temporal_error(__arg: Ptr<Err<TemporalError>>) -> Self {
         Self { __impl: __impl::with__move(IN_PLACE_INDEX_1, __arg), _of: PhantomData }
     }
 }
@@ -9574,48 +9130,44 @@ impl<T: Copy, U: Copy, V: Copy> VariantOk<Ok<T>, Err<U>, V> {
     }
 
     #[inline]
-    pub unsafe fn from_ok(__arg: *mut Ok<T>) -> Self
+    pub unsafe fn from_ok(__arg: Ptr<Ok<T>>) -> Self
     where
-        V: NewWithIsolate<in_place_index_t<0>, *mut Ok<T>, Ok<T>>,
+        V: NewWithIsolate<in_place_index_t<0>, Ptr<Ok<T>>, Ok<T>>,
     {
         Self { __impl: __impl::with_::<_, _, Ok<T>>(IN_PLACE_INDEX_0, __arg), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self)
+    pub unsafe fn destroy(&self)
     where
         VisitationBase: VisitAlt<
-                __traits<Ok<T>, Err<U>>,
+                __traits_2<Ok<T>, Err<U>>,
                 V,
-                DestroyClosure<__traits<Ok<T>, Err<U>>>,
-                *mut __dtor<__traits<Ok<T>, Err<U>>, V>,
+                DestroyClosure<__traits_2<Ok<T>, Err<U>>>,
+                Ptr<__dtor<__traits_2<Ok<T>, Err<U>>, V>>,
             >,
-        V: Destroy,
+        __base<V>: Destroy,
     {
-        __impl::destroy(&raw mut (*this).__impl);
+        self.__impl.destroy();
     }
 
     #[inline]
-    pub unsafe fn valueless_by_exception(this: *const Self) -> bool {
-        __base::valueless_by_exception(&raw const (*this).__impl.base.base.base.base.base.base.base.base)
-    }
+    pub unsafe fn valueless_by_exception(&self) -> bool { self.__impl.valueless_by_exception() }
 
     #[inline]
-    pub unsafe fn index(this: *const Self) -> usize {
-        __base::index(&raw const (*this).__impl.base.base.base.base.base.base.base.base)
-    }
+    pub unsafe fn index(&self) -> usize { self.__impl.index() }
 }
 
-impl<T: Copy, U: Copy, _Types0: Copy> variant_2<T, UnionTriviallyAvailable_2<U, 0, _Types0>> {
+impl<T: Copy, U: Copy, _Types0: Copy> variant_3<T, UnionTriviallyAvailable_2<U, 0, _Types0>> {
     #[inline]
-    pub unsafe fn from_move(__arg: *mut _Types0) -> Self {
+    pub unsafe fn from_0_move(__arg: Ptr<_Types0>) -> Self {
         Self { __impl: __impl::with__move_2(IN_PLACE_INDEX_0, __arg), _of: PhantomData }
     }
 }
 
 impl VariantStatsCounterUpdate {
     #[inline]
-    pub unsafe fn from_histogram_update(__arg: *mut TimedHistogramUpdate) -> Self {
+    pub unsafe fn from_timed_histogram_update(__arg: Ptr<TimedHistogramUpdate>) -> Self {
         Self {
             __impl: __impl::<CopyAssignmentStatsCounterUpdate>::with_timed_histogram_update(IN_PLACE_INDEX_1, __arg),
             _of: PhantomData,
@@ -9623,28 +9175,21 @@ impl VariantStatsCounterUpdate {
     }
 }
 
-impl VariantOpIndex {
-    #[inline]
-    pub unsafe fn from_value_match_wildcard(__arg: *mut V<Word>) -> Self {
-        Self { __impl: __impl::<CopyAssignmentOpIndex>::with_op_index(IN_PLACE_INDEX_2, __arg), _of: PhantomData }
-    }
-}
-
 impl VariantOpIndexU32 {
     #[inline]
-    pub unsafe fn from_value_match_wildcard(__arg: u32) -> Self {
-        Self { __impl: __impl::with_::<_, _, *mut u32>(IN_PLACE_INDEX_3, __arg), _of: PhantomData }
+    pub unsafe fn from_u32(__arg: u32) -> Self {
+        Self { __impl: __impl::with_::<_, _, Ptr<u32>>(IN_PLACE_INDEX_3, __arg), _of: PhantomData }
     }
 }
 
-impl<_Types1: Copy> variant_2<__traits<WasmValue, _Types1>, UnionTriviallyAvailable<0, WasmValue, _Types1, 1, 2>> {
+impl<_Types1: Copy> variant_3<__traits_2<WasmValue, _Types1>, UnionTriviallyAvailable<0, WasmValue, _Types1, 1, 2>> {
     #[inline]
-    pub unsafe fn from_wasm_value_move(__arg: *mut WasmValue) -> Self {
-        Self { __impl: __impl::with_wasm_value(IN_PLACE_INDEX_0, __arg), _of: PhantomData }
+    pub unsafe fn from_wasm_value(__arg: Ptr<WasmValue>) -> Self {
+        Self { __impl: __impl::with__2(IN_PLACE_INDEX_0, __arg), _of: PhantomData }
     }
 }
 
-impl<_Types0: Copy, _Types1: Copy, T: Copy> variant_2<__traits<_Types0, _Types1>, T> {
+impl<_Types0: Copy, _Types1: Copy, T: Copy> variant_3<__traits_2<_Types0, _Types1>, T> {
     #[inline]
     pub unsafe fn new_in_place_index_t(p1: in_place_index_t<0>, __args: _Types0) -> Self
     where
@@ -9662,30 +9207,25 @@ impl<_Types0: Copy, _Types1: Copy, T: Copy> variant_2<__traits<_Types0, _Types1>
     }
 
     #[inline]
-    pub unsafe fn emplace<const IP: usize, _Args0: Copy, U: Copy>(this: *mut Self, __args: *mut _Args0) -> *mut _Args0
+    pub unsafe fn emplace<const IP: usize, _Args0: Copy, U: Copy>(&self, __args: Ptr<_Args0>) -> Ptr<_Args0>
     where
-        __assignment<__traits<_Types0, _Types1>, __copy_constructor_2<__traits<_Types0, _Types1>, T>>:
+        __assignment<__traits_2<_Types0, _Types1>, __copy_constructor_2<__traits_2<_Types0, _Types1>, T>>:
             EmplaceI8<_Args0, IP, _Args0, U>,
     {
-        <__assignment<__traits<_Types0, _Types1>, __copy_constructor_2<__traits<_Types0, _Types1>, T>> as EmplaceI8<
-            _Args0,
-            IP,
-            _Args0,
-            U,
-        >>::__emplace(&raw mut (*this).__impl.base.base.base, __args)
+        <__assignment<__traits_2<_Types0, _Types1>, __copy_constructor_2<__traits_2<_Types0, _Types1>, T>> as EmplaceI8<_Args0, IP, _Args0, U>>::__emplace(&self.__impl, __args)
     }
 }
 
 impl<_Types0: Copy, _Types1: Copy, _Types2: Copy, _Types3: Copy, T: Copy>
     variant<
-        __traits_4<_Types0, _Types1, _Types2, _Types3>,
-        __copy_constructor<__traits_4<_Types0, _Types1, _Types2, _Types3>, T>,
+        __traits<_Types0, _Types1, _Types2, _Types3>,
+        __copy_constructor<__traits<_Types0, _Types1, _Types2, _Types3>, T>,
     >
 {
     #[inline]
-    pub unsafe fn with_in_place_index_t_3(p1: in_place_index_t<3>, __args: *mut _Types3) -> Self
+    pub unsafe fn with_in_place_index_t_3(p1: in_place_index_t<3>, __args: Ptr<_Types3>) -> Self
     where
-        T: NewWithInPlaceIndexTAndArgs<3, *mut _Types3, _Types3>,
+        T: NewWithInPlaceIndexTAndArgs<3, Ptr<_Types3>, _Types3>,
     {
         Self { __impl: __impl::with_::<_, _, _Types3>(IN_PLACE_INDEX_3, __args), _of: PhantomData }
     }
@@ -9693,28 +9233,26 @@ impl<_Types0: Copy, _Types1: Copy, _Types2: Copy, _Types3: Copy, T: Copy>
 
 impl<T: Copy, U: Copy, _Types0: Copy> variant<T, __copy_constructor<T, UnionAvailable<U, 0, _Types0>>> {
     #[inline]
-    pub unsafe fn construct_2<_Types2: Copy>(this: *mut Self, p1: in_place_index_t<2>, __args: *mut _Types2)
+    pub unsafe fn construct_2<_Types2: Copy>(&self, p1: in_place_index_t<2>, __args: Ptr<_Types2>)
     where
-        U: ConstructWithInPlaceIndexT<1, *mut _Types2, _Types2>,
+        UnionAvailable<U, 0, _Types0>: memory::ConstructInPlaceIndexT<2, _Types2, _Types2>,
     {
-        __impl::construct(&raw mut (*this).__impl, IN_PLACE_INDEX_2, __args);
+        self.__impl.construct(IN_PLACE_INDEX_2, __args);
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn emplace_with_args_2<_Types2: Copy>(this: *mut Self, __args: *mut _Types2) -> *mut _Types2
+    pub unsafe fn emplace_with_args_2<_Types2: Copy>(&self, __args: Ptr<_Types2>) -> Ptr<_Types2>
     where
-        VisitationBase: VisitAlt<T, UnionAvailable<U, 0, _Types0>, DestroyClosure<T>, *mut __dtor<T, UnionAvailable<U, 0, _Types0>>>,
-        U: ConstructWithInPlaceIndexT<1, *mut _Types2, _Types2>,
-        AccessUnion: GetAltUnionMut_2<U, 2, _Types2, *mut U, ()>,
+        VisitationBase: VisitAlt<T, UnionAvailable<U, 0, _Types0>, DestroyClosure<T>, Ptr<__dtor<T, UnionAvailable<U, 0, _Types0>>>>,
+        UnionAvailable<U, 0, _Types0>: memory::ConstructInPlaceIndexT<2, _Types2, _Types2>,
+        AccessUnion: GetAltUnion_2<U, 2, _Types2, Ptr<U>, ()>,
     {
-        __assignment::<T, __copy_constructor<T, UnionAvailable<U, 0, _Types0>>>::__emplace_2_2::<_Types2>(
-            &raw mut (*this).__impl.base.base.base,
-            __args,
-        )
+        self.__impl.__emplace_2_3::<_Types2>(__args)
     }
 }
 
-impl<const N: usize, T: Copy> variant_3<N, T> {
+impl<const N: usize, T: Copy> variant_2<N, T> {
     #[inline]
     pub unsafe fn new_in_place_index_t<_Types0: Copy, U: Copy>(p1: in_place_index_t<0>, __args: U) -> Self
     where
@@ -9724,7 +9262,7 @@ impl<const N: usize, T: Copy> variant_3<N, T> {
     }
 }
 
-impl<T: Copy, U: Copy> variant_3<8, __copy_assignment<T, U>> {
+impl<T: Copy, U: Copy> variant_2<8, __copy_assignment<T, U>> {
     #[inline]
     pub unsafe fn new_in_place_index_t_1<_Types1: Copy, V: Copy>(p1: in_place_index_t<1>, __args: V) -> Self
     where
@@ -9736,40 +9274,305 @@ impl<T: Copy, U: Copy> variant_3<8, __copy_assignment<T, U>> {
 
 impl VariantI8I32 {
     #[inline]
-    pub unsafe fn assign_arg<_Arg: Copy, const IP: usize>(this: *mut Self, __arg: _Arg) -> *mut Self
+    pub unsafe fn assign_arg<_Tp: Copy, const IP: usize, T: Copy, U: Copy>(&self, __arg: Ptr<T>) -> Ptr<Self>
     where
-        __impl<CopyAssignmentI8I32>: Assign<_Arg, IP>,
+        AssignmentString: AssignAlt<IP, _Tp, T, Ptr<T>>,
+        AccessBase: GetAlt<CopyAssignmentI8I32, IP, _Tp, Ptr<__impl<CopyAssignmentI8I32>>, U>,
     {
-        <__impl<CopyAssignmentI8I32> as Assign<_Arg, IP>>::__assign(&raw mut (*this).__impl, __arg);
-        this
+        self.__impl.__assign::<IP, T, _Tp, U>(__arg);
+        self.p()
     }
 }
 
 impl<_Types0: Copy, _Types1: Copy>
-    variant_2<__traits<_Types0, _Types1>, UnionTriviallyAvailable<0, _Types0, _Types1, 1, 2>>
+    variant_3<__traits_2<_Types0, _Types1>, UnionTriviallyAvailable<0, _Types0, _Types1, 1, 2>>
 {
     #[inline]
-    pub unsafe fn assign<_Arg: Copy, _Tp: Copy, const IP: usize>(this: *mut Self, __arg: *mut _Tp) -> *mut Self
+    pub unsafe fn assign<_Arg: Copy, _Tp: Copy, const IP: usize>(&self, __arg: Ptr<_Tp>) -> Ptr<Self>
     where
-        __impl<__copy_assignment_2<__traits<_Types0, _Types1>, UnionTriviallyAvailable<0, _Types0, _Types1, 1, 2>>>:
-            AssignPageIterator<_Tp, IP, _Arg>,
+        __assignment<
+            __traits_2<_Types0, _Types1>,
+            __copy_constructor_2<__traits_2<_Types0, _Types1>, UnionTriviallyAvailable<0, _Types0, _Types1, 1, 2>>,
+        >: EmplaceI8<_Tp, IP, _Arg, ()>,
+        AccessBase: GetAlt<
+                __copy_assignment_2<__traits_2<_Types0, _Types1>, UnionTriviallyAvailable<0, _Types0, _Types1, 1, 2>>,
+                IP,
+                _Tp,
+                Ptr<
+                    __impl<
+                        __copy_assignment_2<
+                            __traits_2<_Types0, _Types1>,
+                            UnionTriviallyAvailable<0, _Types0, _Types1, 1, 2>,
+                        >,
+                    >,
+                >,
+                (),
+            >,
     {
-        <__impl<__copy_assignment_2<__traits<_Types0, _Types1>, UnionTriviallyAvailable<0, _Types0, _Types1, 1, 2>>> as AssignPageIterator<_Tp, IP, _Arg>>::__assign(&raw mut (*this).__impl, __arg);
-        this
+        self.__impl.__assign::<IP, _Arg, _Tp>(__arg);
+        self.p()
+    }
+}
+
+impl VariantRegister {
+    #[inline]
+    pub unsafe fn valueless_by_exception(self) -> bool {
+        self.__impl.base.base.base.base.base.base.base.base.valueless_by_exception_2()
+    }
+
+    #[inline]
+    pub unsafe fn index(self) -> usize { self.__impl.base.base.base.base.base.base.base.base.index_2() }
+}
+
+impl<_Types0: Copy, _Types1: Copy, T: Copy>
+    variant_2<8, __copy_assignment<__traits_2<_Types0, _Types1>, __copy_constructor_2<__traits_2<_Types0, _Types1>, T>>>
+{
+    #[inline]
+    pub unsafe fn valueless_by_exception(&self) -> bool { self.__impl.valueless_by_exception() }
+
+    #[inline]
+    pub unsafe fn index(&self) -> usize { self.__impl.index() }
+}
+
+impl<T: Copy, U: Copy> rt::Destroy for variant<T, __copy_constructor<T, U>>
+where
+    VisitationBase: VisitAlt<T, U, DestroyClosure<T>, Ptr<__dtor<T, U>>>,
+    __base<U>: Destroy,
+{
+    #[inline(always)]
+    unsafe fn destroy(this: *mut variant<T, __copy_constructor<T, U>>) {
+        variant::<T, __copy_constructor<T, U>>::destroy(&*this)
+    }
+}
+
+impl<_Types0: Copy, _Types1: Copy, _Types2: Copy, T: Copy> rt::Destroy
+    for variant_2<
+        8,
+        __copy_assignment<
+            __traits_3<_Types0, _Types1, _Types2>,
+            __copy_constructor<__traits_3<_Types0, _Types1, _Types2>, T>,
+        >,
+    >
+where
+    VisitationBase: VisitAlt<
+            __traits_3<_Types0, _Types1, _Types2>,
+            T,
+            DestroyClosure<__traits_3<_Types0, _Types1, _Types2>>,
+            Ptr<__dtor<__traits_3<_Types0, _Types1, _Types2>, T>>,
+        >,
+    __base<T>: Destroy,
+{
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut variant_2<
+            8,
+            __copy_assignment<
+                __traits_3<_Types0, _Types1, _Types2>,
+                __copy_constructor<__traits_3<_Types0, _Types1, _Types2>, T>,
+            >,
+        >,
+    ) {
+        variant_2::<
+            8,
+            __copy_assignment<
+                __traits_3<_Types0, _Types1, _Types2>,
+                __copy_constructor<__traits_3<_Types0, _Types1, _Types2>, T>,
+            >,
+        >::destroy(&*this)
+    }
+}
+
+impl<V: Copy, W: Copy, T: Copy, T_2: Copy, U: Copy> NewWithArg<V, W, T, 1> for variant_3<T_2, U>
+where
+    U: NewWithInPlaceIndexTAndArgs<1, V, W>,
+{
+    #[inline(always)]
+    unsafe fn new(__arg: V) -> Self { variant_3::<T_2, U>::new::<V, W>(__arg) }
+}
+
+impl<V: Copy, W: Copy, T: Copy, T_2: Copy, U: Copy> NewWithArg<V, W, T, 0> for variant<T_2, U>
+where
+    U: NewInPlaceIndexTI8<0, V, W>,
+{
+    #[inline(always)]
+    unsafe fn new(__arg: V) -> Self { variant::<T_2, U>::from_arg_0::<V, W>(__arg) }
+}
+
+impl<V: Copy, W: Copy, T: Copy, T_2: Copy, U: Copy> NewWithArg<V, W, T, 1> for variant<T_2, U>
+where
+    U: NewInPlaceIndexTI8<1, V, W>,
+{
+    #[inline(always)]
+    unsafe fn new(__arg: V) -> Self { variant::<T_2, U>::from_arg_1::<V, W>(__arg) }
+}
+
+impl<W: Copy, U: Copy, T: Copy, V: Copy> NewWithArg<W, Err<U>, Err<U>, 1> for VariantOk<Ok<T>, Err<U>, V>
+where
+    V: NewWithInPlaceIndexTAndArgs<1, W, Err<U>>,
+{
+    #[inline(always)]
+    unsafe fn new(__arg: W) -> Self { VariantOk::<Ok<T>, Err<U>, V>::new::<W>(__arg) }
+}
+
+impl<T: Copy, U: Copy, V: Copy> NewWithArg<Ptr<Ok<T>>, Ok<T>, Ok<T>, 0> for VariantOk<Ok<T>, Err<U>, V>
+where
+    V: NewWithIsolate<in_place_index_t<0>, Ptr<Ok<T>>, Ok<T>>,
+{
+    #[inline(always)]
+    unsafe fn new(__arg: Ptr<Ok<T>>) -> Self { VariantOk::<Ok<T>, Err<U>, V>::from_ok(__arg) }
+}
+
+impl<_Types0: Copy, _Types1: Copy, T: Copy> NewWithInPlaceIndexTAndArgsI8<0, _Types0, _Types0>
+    for variant_3<__traits_2<_Types0, _Types1>, T>
+where
+    T: NewWithIsolate<in_place_index_t<0>, _Types0, _Types0>,
+{
+    #[inline(always)]
+    unsafe fn new(p1: in_place_index_t<0>, __args: _Types0) -> Self {
+        variant_3::<__traits_2<_Types0, _Types1>, T>::new_in_place_index_t(p1, __args)
+    }
+}
+
+impl<_Types1: Copy, _Types0: Copy, T: Copy> NewWithInPlaceIndexTAndArgsI8<1, _Types1, _Types1>
+    for variant_3<__traits_2<_Types0, _Types1>, T>
+where
+    T: NewWithInPlaceIndexTAndArgs<1, _Types1, _Types1>,
+{
+    #[inline(always)]
+    unsafe fn new(p1: in_place_index_t<1>, __args: _Types1) -> Self {
+        variant_3::<__traits_2<_Types0, _Types1>, T>::new_in_place_index_t_1(p1, __args)
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy> NewWithInPlaceIndexTAndArgsI8<0, T, U>
+    for variant<__traits<U, V, W, X>, __copy_constructor<__traits<U, V, W, X>, Y>>
+where
+    Y: NewWithIsolate<in_place_index_t<0>, T, U>,
+{
+    #[inline(always)]
+    unsafe fn new(p1: in_place_index_t<0>, __args: T) -> Self {
+        variant::<__traits<U, V, W, X>, __copy_constructor<__traits<U, V, W, X>, Y>>::with_in_place_index_t::<U, T>(
+            p1, __args,
+        )
+    }
+}
+
+rt::forward!(variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType> as NewWithInPlaceIndexTAndArgsI8<0, ElementOfImplCorpusType, ElementOfImplCorpusType>: new(p1: in_place_index_t<0>, __args: ElementOfImplCorpusType) -> Self = Self::with_in_place_index_t::<ElementOfImplCorpusType, ElementOfImplCorpusType>);
+
+impl<V: Copy, _Types0: Copy, T: Copy, U: Copy> NewWithInPlaceIndexTAndArgsI8<1, V, _Types0> for variant<T, U>
+where
+    U: NewInPlaceIndexTI8<1, V, _Types0>,
+{
+    #[inline(always)]
+    unsafe fn new(p1: in_place_index_t<1>, __args: V) -> Self {
+        variant::<T, U>::with_in_place_index_t_1::<_Types0, V>(p1, __args)
+    }
+}
+
+impl<_Types2: Copy, T: Copy, U: Copy> NewWithInPlaceIndexTAndArgsI8<2, Ptr<_Types2>, _Types2> for variant<T, U>
+where
+    U: NewInPlaceIndexTI8<2, Ptr<_Types2>, _Types2>,
+{
+    #[inline(always)]
+    unsafe fn new(p1: in_place_index_t<2>, __args: Ptr<_Types2>) -> Self {
+        variant::<T, U>::with_in_place_index_t_2::<_Types2>(p1, __args)
+    }
+}
+
+impl<_Types3: Copy, _Types0: Copy, _Types1: Copy, _Types2: Copy, T: Copy>
+    NewWithInPlaceIndexTAndArgsI8<3, Ptr<_Types3>, _Types3>
+    for variant<
+        __traits<_Types0, _Types1, _Types2, _Types3>,
+        __copy_constructor<__traits<_Types0, _Types1, _Types2, _Types3>, T>,
+    >
+where
+    T: NewWithInPlaceIndexTAndArgs<3, Ptr<_Types3>, _Types3>,
+{
+    #[inline(always)]
+    unsafe fn new(p1: in_place_index_t<3>, __args: Ptr<_Types3>) -> Self {
+        variant::<
+            __traits<_Types0, _Types1, _Types2, _Types3>,
+            __copy_constructor<__traits<_Types0, _Types1, _Types2, _Types3>, T>,
+        >::with_in_place_index_t_3(p1, __args)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy>
-    variant<
-        __traits_4<
+rt::forward!(variant<TraitsString, CopyConstructorStringTuple> as NewWithInPlaceIndexTAndArgsI8<0, Ptr<CopyableAny>, CopyableAny>: new(p1: in_place_index_t<0>, __args: Ptr<CopyableAny>) -> Self = Self::with_in_place_index_t_0);
+
+impl<_Types1: Copy, T: Copy, U: Copy> ConstructInPlaceIndexTCopyableAny<1, _Types1>
+    for variant<T, __copy_constructor<T, U>>
+where
+    __base<U>: ConstructInPlaceIndexT<1, _Types1>,
+{
+    #[inline(always)]
+    unsafe fn construct(&self, p1: in_place_index_t<1>, __args: Ptr<_Types1>) {
+        variant::<T, __copy_constructor<T, U>>::construct::<_Types1>(self, p1, __args)
+    }
+}
+
+impl<_Types2: Copy, T: Copy, U: Copy, _Types0: Copy> ConstructInPlaceIndexTCopyableAny<2, _Types2>
+    for variant<T, __copy_constructor<T, UnionAvailable<U, 0, _Types0>>>
+where
+    UnionAvailable<U, 0, _Types0>: memory::ConstructInPlaceIndexT<2, _Types2, _Types2>,
+{
+    #[inline(always)]
+    unsafe fn construct(&self, p1: in_place_index_t<2>, __args: Ptr<_Types2>) {
+        variant::<T, __copy_constructor<T, UnionAvailable<U, 0, _Types0>>>::construct_2::<_Types2>(self, p1, __args)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(VariantVariant as ConstructInPlaceIndexTCopyableAny<0, TupleVariant>: construct(&self, p1: in_place_index_t<0>, __args: Ptr<TupleVariant>) = Self::construct_0);
+#[cfg(feature = "unittests")]
+rt::forward!(variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple> as NewWithInPlaceIndexTAndArgsI8<0, Ptr<TupleElementOfImplCorpusTypeVariant>, TupleElementOfImplCorpusTypeVariant>: new(p1: in_place_index_t<0>, __args: Ptr<TupleElementOfImplCorpusTypeVariant>) -> Self = Self::new_in_place_index_t_element_of_impl_corpus_type_tuple);
+
+impl<V: Copy, _Types1: Copy, T: Copy, U: Copy> NewWithInPlaceIndexTAndArgsI8<1, V, _Types1>
+    for variant_2<8, __copy_assignment<T, U>>
+where
+    U: NewInPlaceIndexTI8<1, V, _Types1>,
+{
+    #[inline(always)]
+    unsafe fn new(p1: in_place_index_t<1>, __args: V) -> Self {
+        variant_2::<8, __copy_assignment<T, U>>::new_in_place_index_t_1::<_Types1, V>(p1, __args)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<const N: usize> one_of_impl::Emplace<CopyableAny, N> for VariantCopyableAny
+where
+    AssignmentCopyableAny: Emplace<CopyableAny, N, CopyableAny, ()>,
+{
+    #[inline(always)]
+    unsafe fn emplace(&self, __args: Ptr<CopyableAny>) -> Ptr<CopyableAny> {
+        VariantCopyableAny::emplace_with_args::<CopyableAny, N>(self, __args)
+    }
+}
+
+impl<const N: usize, T: Copy, U: Copy> one_of_impl::Emplace<ElementOfImplCorpusType, N> for variant<T, U>
+where
+    __assignment<T, U>: Emplace<ElementOfImplCorpusType, N, ElementOfImplCorpusType, ()>,
+{
+    #[inline(always)]
+    unsafe fn emplace(&self, __args: Ptr<ElementOfImplCorpusType>) -> Ptr<ElementOfImplCorpusType> {
+        variant::<T, U>::emplace_with_args::<ElementOfImplCorpusType, N>(self, __args)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType> as one_of_impl::Emplace<tuple_13<ElementOfImplCorpusType, u8, bool>, 2>: emplace(&self, __args: Ptr<tuple_13<ElementOfImplCorpusType, u8, bool>>) -> Ptr<tuple_13<ElementOfImplCorpusType, u8, bool>> = Self::emplace_with_args::<tuple_13<ElementOfImplCorpusType, u8, bool>, 2>);
+
+#[cfg(feature = "unittests")]
+impl<T: Copy> one_of_impl::Emplace<vector<T, allocator<T>>, 3>
+    for variant<
+        __traits<
             ElementOfImplCorpusType,
             list<TupleI8Variant, allocator<TupleI8Variant>>,
             list<TupleI8, allocator<TupleI8>>,
             vector<T, allocator<T>>,
         >,
         __copy_constructor<
-            __traits_4<
+            __traits<
                 ElementOfImplCorpusType,
                 list<TupleI8Variant, allocator<TupleI8Variant>>,
                 list<TupleI8, allocator<TupleI8>>,
@@ -9785,38 +9588,33 @@ impl<T: Copy>
             >,
         >,
     >
-{
-    #[inline]
-    pub unsafe fn emplace_with_args_0(
-        this: *mut Self,
-        __args: *mut ElementOfImplCorpusType,
-    ) -> *mut ElementOfImplCorpusType
-    where
-        VisitationBase: VisitAlt<
-                __traits_4<
+where
+    VisitationBase: VisitAlt<
+            __traits<
+                ElementOfImplCorpusType,
+                list<TupleI8Variant, allocator<TupleI8Variant>>,
+                list<TupleI8, allocator<TupleI8>>,
+                vector<T, allocator<T>>,
+            >,
+            UnionAvailable<
+                __union_1<
+                    list<TupleI8Variant, allocator<TupleI8Variant>>,
+                    list<TupleI8, allocator<TupleI8>>,
+                    vector<T, allocator<T>>,
+                >,
+                0,
+            >,
+            DestroyClosure<
+                __traits<
                     ElementOfImplCorpusType,
                     list<TupleI8Variant, allocator<TupleI8Variant>>,
                     list<TupleI8, allocator<TupleI8>>,
                     vector<T, allocator<T>>,
                 >,
-                UnionAvailable<
-                    __union_1<
-                        list<TupleI8Variant, allocator<TupleI8Variant>>,
-                        list<TupleI8, allocator<TupleI8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    0,
-                >,
-                DestroyClosure<
-                    __traits_4<
-                        ElementOfImplCorpusType,
-                        list<TupleI8Variant, allocator<TupleI8Variant>>,
-                        list<TupleI8, allocator<TupleI8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                >,
-                *mut __dtor<
-                    __traits_4<
+            >,
+            Ptr<
+                __dtor<
+                    __traits<
                         ElementOfImplCorpusType,
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
                         list<TupleI8, allocator<TupleI8>>,
@@ -9832,16 +9630,19 @@ impl<T: Copy>
                     >,
                 >,
             >,
-    {
-        __assignment::<
-            __traits_4<
+        >,
+{
+    #[inline(always)]
+    unsafe fn emplace(&self, __args: Ptr<vector<T, allocator<T>>>) -> Ptr<vector<T, allocator<T>>> {
+        variant::<
+            __traits<
                 ElementOfImplCorpusType,
                 list<TupleI8Variant, allocator<TupleI8Variant>>,
                 list<TupleI8, allocator<TupleI8>>,
                 vector<T, allocator<T>>,
             >,
             __copy_constructor<
-                __traits_4<
+                __traits<
                     ElementOfImplCorpusType,
                     list<TupleI8Variant, allocator<TupleI8Variant>>,
                     list<TupleI8, allocator<TupleI8>>,
@@ -9856,525 +9657,26 @@ impl<T: Copy>
                     0,
                 >,
             >,
-        >::__emplace_0::<ElementOfImplCorpusType>(&raw mut (*this).__impl.base.base.base, __args)
-    }
-}
-
-impl VariantRegister {
-    #[inline]
-    pub unsafe fn valueless_by_exception(self) -> bool {
-        self.__impl.base.base.base.base.base.base.base.base.valueless_by_exception_2()
-    }
-
-    #[inline]
-    pub unsafe fn index(self) -> usize { self.__impl.base.base.base.base.base.base.base.base.index_2() }
-}
-
-impl<_Types0: Copy, _Types1: Copy, T: Copy>
-    variant_3<8, __copy_assignment<__traits<_Types0, _Types1>, __copy_constructor_2<__traits<_Types0, _Types1>, T>>>
-{
-    #[inline]
-    pub unsafe fn valueless_by_exception(this: *const Self) -> bool {
-        __base::valueless_by_exception(&raw const (*this).__impl.base.base.base.base.base.base.base.base)
-    }
-
-    #[inline]
-    pub unsafe fn index(this: *const Self) -> usize {
-        __base::index(&raw const (*this).__impl.base.base.base.base.base.base.base.base)
-    }
-}
-
-impl<T: Copy, U: Copy> rt::Destroy for variant<T, __copy_constructor<T, U>>
-where
-    VisitationBase: VisitAlt<T, U, DestroyClosure<T>, *mut __dtor<T, U>>,
-    U: Destroy,
-{
-    #[inline(always)]
-    unsafe fn destroy(this: *mut variant<T, __copy_constructor<T, U>>) {
-        variant::<T, __copy_constructor<T, U>>::destroy(this)
-    }
-}
-
-impl<_Types0: Copy, _Types1: Copy, _Types2: Copy, T: Copy> rt::Destroy
-    for variant_3<
-        8,
-        __copy_assignment<
-            __traits_3<_Types0, _Types1, _Types2>,
-            __copy_constructor<__traits_3<_Types0, _Types1, _Types2>, T>,
-        >,
-    >
-where
-    VisitationBase: VisitAlt<
-            __traits_3<_Types0, _Types1, _Types2>,
-            T,
-            DestroyClosure<__traits_3<_Types0, _Types1, _Types2>>,
-            *mut __dtor<__traits_3<_Types0, _Types1, _Types2>, T>,
-        >,
-    T: Destroy,
-{
-    #[inline(always)]
-    unsafe fn destroy(
-        this: *mut variant_3<
-            8,
-            __copy_assignment<
-                __traits_3<_Types0, _Types1, _Types2>,
-                __copy_constructor<__traits_3<_Types0, _Types1, _Types2>, T>,
-            >,
-        >,
-    ) {
-        variant_3::<
-            8,
-            __copy_assignment<
-                __traits_3<_Types0, _Types1, _Types2>,
-                __copy_constructor<__traits_3<_Types0, _Types1, _Types2>, T>,
-            >,
-        >::destroy(this)
-    }
-}
-
-impl<T: Copy, U: Copy> Ctor<*const variant<T, __copy_constructor<T, U>>, 0, (), (), (), (), (), (), (), (), (), ()>
-    for variant<T, __copy_constructor<T, U>>
-where
-    U: New,
-    VisitationBase: VisitAlt<T, U, DestroyClosure<T>, *mut __dtor<T, U>>
-        + VisitAltAtCopyConstructor<T, U, GenericConstructClosure<T, *const __copy_constructor<T, U>, U>>,
-{
-    #[inline(always)]
-    unsafe fn ctor(this: *mut Self, other: *const Self) {
-        variant::<T, __copy_constructor<T, U>>::construct_copy(this, other)
+        >::emplace_with_args::<vector<T, allocator<T>>, 3>(self, __args)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(VariantElementOfImplCorpusType as Ctor<*const VariantElementOfImplCorpusType, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
-
-impl<T: Copy, U: Copy> Ctor<*mut variant<T, __copy_constructor<T, U>>, 0, (), (), (), (), (), (), (), (), (), ()>
-    for variant<T, __copy_constructor<T, U>>
-where
-    U: New,
-    VisitationBase: VisitAlt<T, U, DestroyClosure<T>, *mut __dtor<T, U>>
-        + VisitAltAt<T, U, GenericConstructClosure<T, __move_constructor<T, U>, U>>,
-{
-    #[inline(always)]
-    unsafe fn ctor(this: *mut Self, other: *mut Self) {
-        variant::<T, __copy_constructor<T, U>>::construct_move(this, other)
-    }
-}
-
-impl<_Types0: Copy, _Types1: Copy, _Types2: Copy, T: Copy>
-    Ctor<
-        *mut variant_3<
-            8,
-            __copy_assignment<
-                __traits_3<_Types0, _Types1, _Types2>,
-                __copy_constructor<__traits_3<_Types0, _Types1, _Types2>, T>,
-            >,
-        >,
-        0,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-    >
-    for variant_3<
-        8,
-        __copy_assignment<
-            __traits_3<_Types0, _Types1, _Types2>,
-            __copy_constructor<__traits_3<_Types0, _Types1, _Types2>, T>,
-        >,
-    >
-where
-    T: New,
-    VisitationBase: VisitAlt<
-            __traits_3<_Types0, _Types1, _Types2>,
-            T,
-            DestroyClosure<__traits_3<_Types0, _Types1, _Types2>>,
-            *mut __dtor<__traits_3<_Types0, _Types1, _Types2>, T>,
-        > + VisitAltAt<
-            __traits_3<_Types0, _Types1, _Types2>,
-            T,
-            GenericConstructClosure<
-                __traits_3<_Types0, _Types1, _Types2>,
-                __move_constructor<__traits_3<_Types0, _Types1, _Types2>, T>,
-                T,
-            >,
-        >,
-{
-    #[inline(always)]
-    unsafe fn ctor(this: *mut Self, other: *mut Self) {
-        variant_3::<
-            8,
-            __copy_assignment<
-                __traits_3<_Types0, _Types1, _Types2>,
-                __copy_constructor<__traits_3<_Types0, _Types1, _Types2>, T>,
-            >,
-        >::construct_move(this, other)
-    }
-}
-
-impl<V: Copy, W: Copy, T: Copy, T_2: Copy, U: Copy> diplomat_runtime::New<V, W, T> for variant_2<T_2, U>
-where
-    U: NewWithInPlaceIndexTAndArgs<1, V, W>,
-{
-    #[inline(always)]
-    unsafe fn new(__arg: V) -> Self { variant_2::<T_2, U>::new::<V, W>(__arg) }
-}
-
-impl<V: Copy, W: Copy, T: Copy, T_2: Copy, U: Copy> NewWithArg<V, W, T, 0> for variant<T_2, U>
-where
-    U: NewInPlaceIndexTI8<0, V, W>,
-{
-    #[inline(always)]
-    unsafe fn new(__arg: V) -> Self { variant::<T_2, U>::from_arg_0::<V, W>(__arg) }
-}
-
-impl<V: Copy, _Types1: Copy, T: Copy, U: Copy> diplomat_runtime::New<V, _Types1, _Types1> for variant<T, U>
-where
-    U: NewInPlaceIndexTI8<1, V, _Types1>,
-{
-    #[inline(always)]
-    unsafe fn new(__arg: V) -> Self { variant::<T, U>::from_arg::<_Types1, V>(__arg) }
-}
-
-#[cfg(feature = "fuzzers")]
-rt::forward!(VariantI8I32 as NewWithArg<*const i8, *const i8, string, 1>: new(__arg: *const i8) -> Self = Self::from_arg_str);
-
-impl<W: Copy, U: Copy, T: Copy, V: Copy> diplomat_runtime::New<W, Err<U>, Err<U>> for VariantOk<Ok<T>, Err<U>, V>
-where
-    V: NewWithInPlaceIndexTAndArgs<1, W, Err<U>>,
-{
-    #[inline(always)]
-    unsafe fn new(__arg: W) -> Self { VariantOk::<Ok<T>, Err<U>, V>::new::<W>(__arg) }
-}
-
-impl<T: Copy, U: Copy, V: Copy> NewWithArg<*mut Ok<T>, Ok<T>, Ok<T>, 0> for VariantOk<Ok<T>, Err<U>, V>
-where
-    V: NewWithIsolate<in_place_index_t<0>, *mut Ok<T>, Ok<T>>,
-{
-    #[inline(always)]
-    unsafe fn new(__arg: *mut Ok<T>) -> Self { VariantOk::<Ok<T>, Err<U>, V>::from_ok(__arg) }
-}
-
-impl<_Types0: Copy, _Types1: Copy, T: Copy> NewWithInPlaceIndexTAndArgsI8<0, _Types0, _Types0>
-    for variant_2<__traits<_Types0, _Types1>, T>
-where
-    T: NewWithIsolate<in_place_index_t<0>, _Types0, _Types0>,
-{
-    #[inline(always)]
-    unsafe fn new(p1: in_place_index_t<0>, __args: _Types0) -> Self {
-        variant_2::<__traits<_Types0, _Types1>, T>::new_in_place_index_t(p1, __args)
-    }
-}
-
-impl<_Types1: Copy, _Types0: Copy, T: Copy> NewWithInPlaceIndexTAndArgsI8<1, _Types1, _Types1>
-    for variant_2<__traits<_Types0, _Types1>, T>
-where
-    T: NewWithInPlaceIndexTAndArgs<1, _Types1, _Types1>,
-{
-    #[inline(always)]
-    unsafe fn new(p1: in_place_index_t<1>, __args: _Types1) -> Self {
-        variant_2::<__traits<_Types0, _Types1>, T>::new_in_place_index_t_1(p1, __args)
-    }
-}
-
-impl<V: Copy, _Types0: Copy, T: Copy, U: Copy> NewWithInPlaceIndexTAndArgsI8<0, V, _Types0> for variant<T, U>
-where
-    U: NewInPlaceIndexTI8<0, V, _Types0>,
-{
-    #[inline(always)]
-    unsafe fn new(p1: in_place_index_t<0>, __args: V) -> Self {
-        variant::<T, U>::with_in_place_index_t::<_Types0, V>(p1, __args)
-    }
-}
-
-impl<V: Copy, _Types0: Copy, T: Copy, U: Copy> NewWithInPlaceIndexTAndArgsI8<1, V, _Types0> for variant<T, U>
-where
-    U: NewInPlaceIndexTI8<1, V, _Types0>,
-{
-    #[inline(always)]
-    unsafe fn new(p1: in_place_index_t<1>, __args: V) -> Self {
-        variant::<T, U>::with_in_place_index_t_1::<_Types0, V>(p1, __args)
-    }
-}
-
-impl<_Types2: Copy, T: Copy, U: Copy> NewWithInPlaceIndexTAndArgsI8<2, *mut _Types2, _Types2> for variant<T, U>
-where
-    U: NewInPlaceIndexTI8<2, *mut _Types2, _Types2>,
-{
-    #[inline(always)]
-    unsafe fn new(p1: in_place_index_t<2>, __args: *mut _Types2) -> Self {
-        variant::<T, U>::with_in_place_index_t_2::<_Types2>(p1, __args)
-    }
-}
-
-impl<_Types3: Copy, _Types0: Copy, _Types1: Copy, _Types2: Copy, T: Copy>
-    NewWithInPlaceIndexTAndArgsI8<3, *mut _Types3, _Types3>
-    for variant<
-        __traits_4<_Types0, _Types1, _Types2, _Types3>,
-        __copy_constructor<__traits_4<_Types0, _Types1, _Types2, _Types3>, T>,
-    >
-where
-    T: NewWithInPlaceIndexTAndArgs<3, *mut _Types3, _Types3>,
-{
-    #[inline(always)]
-    unsafe fn new(p1: in_place_index_t<3>, __args: *mut _Types3) -> Self {
-        variant::<
-            __traits_4<_Types0, _Types1, _Types2, _Types3>,
-            __copy_constructor<__traits_4<_Types0, _Types1, _Types2, _Types3>, T>,
-        >::with_in_place_index_t_3(p1, __args)
-    }
-}
-
+rt::forward!(VariantVariant as one_of_impl::Emplace<TupleVariant, 0>: emplace(&self, __args: Ptr<TupleVariant>) -> Ptr<TupleVariant> = Self::emplace_with_args::<TupleVariant, 0>);
 #[cfg(feature = "unittests")]
-impl<_Types1: Copy, T: Copy, U: Copy> serialization_helpers::Construct<1, _Types1>
-    for variant<T, __copy_constructor<T, U>>
-where
-    U: ConstructWithInPlaceIndexT<1, *mut _Types1, _Types1>,
-{
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, p1: in_place_index_t<1>, __args: *mut _Types1) {
-        variant::<T, __copy_constructor<T, U>>::construct::<_Types1>(this, p1, __args)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<_Types2: Copy, T: Copy, U: Copy, _Types0: Copy> serialization_helpers::Construct<2, _Types2>
-    for variant<T, __copy_constructor<T, UnionAvailable<U, 0, _Types0>>>
-where
-    U: ConstructWithInPlaceIndexT<1, *mut _Types2, _Types2>,
-{
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, p1: in_place_index_t<2>, __args: *mut _Types2) {
-        variant::<T, __copy_constructor<T, UnionAvailable<U, 0, _Types0>>>::construct_2::<_Types2>(this, p1, __args)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(VariantElementOfImplCorpusType as serialization_helpers::Construct<1, TupleList<list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>>>: construct(this: *mut Self, p1: in_place_index_t<1>, __args: *mut TupleList<list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>>) = Self::construct_1);
-#[cfg(feature = "unittests")]
-rt::forward!(VariantVariant as serialization_helpers::Construct<0, TupleVariant>: construct(this: *mut Self, p1: in_place_index_t<0>, __args: *mut TupleVariant) = Self::construct_0);
-#[cfg(feature = "unittests")]
-rt::forward!(variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple> as NewWithInPlaceIndexTAndArgsI8<0, *mut TupleElementOfImplCorpusTypeVariant, TupleElementOfImplCorpusTypeVariant>: new(p1: in_place_index_t<0>, __args: *mut TupleElementOfImplCorpusTypeVariant) -> Self = Self::new_in_place_index_t_element_of_impl_corpus_type_tuple);
-
-impl<V: Copy, _Types1: Copy, T: Copy, U: Copy> NewWithInPlaceIndexTAndArgsI8<1, V, _Types1>
-    for variant_3<8, __copy_assignment<T, U>>
-where
-    U: NewInPlaceIndexTI8<1, V, _Types1>,
-{
-    #[inline(always)]
-    unsafe fn new(p1: in_place_index_t<1>, __args: V) -> Self {
-        variant_3::<8, __copy_assignment<T, U>>::new_in_place_index_t_1::<_Types1, V>(p1, __args)
-    }
-}
-
-impl<T: Copy, U: Copy> Dtor<(), (), (), 0, 0, 0> for variant<T, __copy_constructor<T, U>>
-where
-    VisitationBase: VisitAlt<T, U, DestroyClosure<T>, *mut __dtor<T, U>>,
-    U: Destroy,
-{
-    #[inline(always)]
-    unsafe fn dtor(this: *mut Self) { variant::<T, __copy_constructor<T, U>>::destroy(this) }
-}
-
-impl<_Types0: Copy, _Types1: Copy, _Types2: Copy, T: Copy> Dtor<(), (), (), 0, 0, 0>
-    for variant_3<
-        8,
-        __copy_assignment<
-            __traits_3<_Types0, _Types1, _Types2>,
-            __copy_constructor<__traits_3<_Types0, _Types1, _Types2>, T>,
-        >,
-    >
-where
-    VisitationBase: VisitAlt<
-            __traits_3<_Types0, _Types1, _Types2>,
-            T,
-            DestroyClosure<__traits_3<_Types0, _Types1, _Types2>>,
-            *mut __dtor<__traits_3<_Types0, _Types1, _Types2>, T>,
-        >,
-    T: Destroy,
-{
-    #[inline(always)]
-    unsafe fn dtor(this: *mut Self) {
-        variant_3::<
-            8,
-            __copy_assignment<
-                __traits_3<_Types0, _Types1, _Types2>,
-                __copy_constructor<__traits_3<_Types0, _Types1, _Types2>, T>,
-            >,
-        >::destroy(this)
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy> Dtor<(), (), (), 0, 0, 0> for VariantOk<Ok<T>, Err<U>, V>
-where
-    VisitationBase: VisitAlt<
-            __traits<Ok<T>, Err<U>>,
-            V,
-            DestroyClosure<__traits<Ok<T>, Err<U>>>,
-            *mut __dtor<__traits<Ok<T>, Err<U>>, V>,
-        >,
-    V: Destroy,
-{
-    #[inline(always)]
-    unsafe fn dtor(this: *mut Self) { VariantOk::<Ok<T>, Err<U>, V>::destroy(this) }
-}
-
-pub trait Assign<_Arg, const IP: usize>: Sized {
-    unsafe fn __assign(this: *mut __impl<CopyAssignmentI8I32>, __arg: _Arg);
-}
-
-pub trait AssignPageIterator<T, const IP: usize, _Arg>: Sized {
-    unsafe fn __assign(this: *mut Self, __arg: *mut T);
-}
-
-#[cfg(feature = "unittests")]
-impl<const N: usize, T: Copy, U: Copy> one_of_impl::Emplace<CopyableAny, N> for variant<T, __copy_constructor<T, U>>
-where
-    __assignment<T, __copy_constructor<T, U>>: Emplace<CopyableAny, N, ()>,
-{
-    #[inline(always)]
-    unsafe fn emplace(this: *mut Self, __args: *mut CopyableAny) -> *mut CopyableAny {
-        variant::<T, __copy_constructor<T, U>>::emplace_with_args::<CopyableAny, N>(this, __args)
-    }
-}
-
-impl<const N: usize> one_of_impl::Emplace<ElementOfImplCorpusType, N>
-    for variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>
-where
-    __assignment<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>:
-        Emplace<ElementOfImplCorpusType, N, ()>,
-{
-    #[inline(always)]
-    unsafe fn emplace(this: *mut Self, __args: *mut ElementOfImplCorpusType) -> *mut ElementOfImplCorpusType {
-        variant::<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>::emplace_with_args::<
-            ElementOfImplCorpusType,
-            N,
-        >(this, __args)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType> as one_of_impl::Emplace<tuple_13<ElementOfImplCorpusType, u8, bool>, 2>: emplace(this: *mut Self, __args: *mut tuple_13<ElementOfImplCorpusType, u8, bool>) -> *mut tuple_13<ElementOfImplCorpusType, u8, bool> = Self::emplace_with_args::<tuple_13<ElementOfImplCorpusType, u8, bool>, 2>);
-
-#[cfg(feature = "unittests")]
-impl<T: Copy> one_of_impl::Emplace<vector<T, allocator<T>>, 3>
-    for variant<
-        __traits_4<
-            ElementOfImplCorpusType,
-            list<TupleI8Variant, allocator<TupleI8Variant>>,
-            list<TupleI8, allocator<TupleI8>>,
-            vector<T, allocator<T>>,
-        >,
-        __copy_constructor<
-            __traits_4<
-                ElementOfImplCorpusType,
-                list<TupleI8Variant, allocator<TupleI8Variant>>,
-                list<TupleI8, allocator<TupleI8>>,
-                vector<T, allocator<T>>,
-            >,
-            UnionAvailable<
-                __union_1<
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                    list<TupleI8, allocator<TupleI8>>,
-                    vector<T, allocator<T>>,
-                >,
-                0,
-            >,
-        >,
-    >
-where
-    VisitationBase: VisitAlt<
-            __traits_4<
-                ElementOfImplCorpusType,
-                list<TupleI8Variant, allocator<TupleI8Variant>>,
-                list<TupleI8, allocator<TupleI8>>,
-                vector<T, allocator<T>>,
-            >,
-            UnionAvailable<
-                __union_1<
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                    list<TupleI8, allocator<TupleI8>>,
-                    vector<T, allocator<T>>,
-                >,
-                0,
-            >,
-            DestroyClosure<
-                __traits_4<
-                    ElementOfImplCorpusType,
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                    list<TupleI8, allocator<TupleI8>>,
-                    vector<T, allocator<T>>,
-                >,
-            >,
-            *mut __dtor<
-                __traits_4<
-                    ElementOfImplCorpusType,
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                    list<TupleI8, allocator<TupleI8>>,
-                    vector<T, allocator<T>>,
-                >,
-                UnionAvailable<
-                    __union_1<
-                        list<TupleI8Variant, allocator<TupleI8Variant>>,
-                        list<TupleI8, allocator<TupleI8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    0,
-                >,
-            >,
-        >,
-{
-    #[inline(always)]
-    unsafe fn emplace(this: *mut Self, __args: *mut vector<T, allocator<T>>) -> *mut vector<T, allocator<T>> {
-        variant::<
-            __traits_4<
-                ElementOfImplCorpusType,
-                list<TupleI8Variant, allocator<TupleI8Variant>>,
-                list<TupleI8, allocator<TupleI8>>,
-                vector<T, allocator<T>>,
-            >,
-            __copy_constructor<
-                __traits_4<
-                    ElementOfImplCorpusType,
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                    list<TupleI8, allocator<TupleI8>>,
-                    vector<T, allocator<T>>,
-                >,
-                UnionAvailable<
-                    __union_1<
-                        list<TupleI8Variant, allocator<TupleI8Variant>>,
-                        list<TupleI8, allocator<TupleI8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    0,
-                >,
-            >,
-        >::emplace_with_args::<vector<T, allocator<T>>, 3>(this, __args)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(VariantVariant as one_of_impl::Emplace<TupleVariant, 0>: emplace(this: *mut Self, __args: *mut TupleVariant) -> *mut TupleVariant = Self::emplace_with_args::<TupleVariant, 0>);
-#[cfg(feature = "unittests")]
-rt::forward!(variant<TraitsString, CopyConstructorStringTuple> as one_of_impl::Emplace<TupleList<list<CopyableAny, allocator<CopyableAny>>>, 1>: emplace(this: *mut Self, __args: *mut TupleList<list<CopyableAny, allocator<CopyableAny>>>) -> *mut TupleList<list<CopyableAny, allocator<CopyableAny>>> = Self::emplace_with_args_1::<TupleList<list<CopyableAny, allocator<CopyableAny>>>, *mut UnionCopyableAnyList>);
+rt::forward!(variant<TraitsString, CopyConstructorStringTuple> as one_of_impl::Emplace<TupleList<list<CopyableAny, allocator<CopyableAny>>>, 1>: emplace(&self, __args: Ptr<TupleList<list<CopyableAny, allocator<CopyableAny>>>>) -> Ptr<TupleList<list<CopyableAny, allocator<CopyableAny>>>> = Self::emplace_with_args_1::<TupleList<list<CopyableAny, allocator<CopyableAny>>>, Ptr<UnionCopyableAnyList>>);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy> one_of_impl::Emplace<list<TupleI8Variant, allocator<TupleI8Variant>>, 1>
     for variant<
-        __traits_4<
+        __traits<
             ElementOfImplCorpusType,
             list<TupleI8Variant, allocator<TupleI8Variant>>,
             list<TupleI8, allocator<TupleI8>>,
             vector<T, allocator<T>>,
         >,
         __copy_constructor<
-            __traits_4<
+            __traits<
                 ElementOfImplCorpusType,
                 list<TupleI8Variant, allocator<TupleI8Variant>>,
                 list<TupleI8, allocator<TupleI8>>,
@@ -10392,7 +9694,7 @@ impl<T: Copy> one_of_impl::Emplace<list<TupleI8Variant, allocator<TupleI8Variant
     >
 where
     VisitationBase: VisitAlt<
-            __traits_4<
+            __traits<
                 ElementOfImplCorpusType,
                 list<TupleI8Variant, allocator<TupleI8Variant>>,
                 list<TupleI8, allocator<TupleI8>>,
@@ -10407,45 +9709,47 @@ where
                 0,
             >,
             DestroyClosure<
-                __traits_4<
+                __traits<
                     ElementOfImplCorpusType,
                     list<TupleI8Variant, allocator<TupleI8Variant>>,
                     list<TupleI8, allocator<TupleI8>>,
                     vector<T, allocator<T>>,
                 >,
             >,
-            *mut __dtor<
-                __traits_4<
-                    ElementOfImplCorpusType,
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                    list<TupleI8, allocator<TupleI8>>,
-                    vector<T, allocator<T>>,
-                >,
-                UnionAvailable<
-                    __union_1<
+            Ptr<
+                __dtor<
+                    __traits<
+                        ElementOfImplCorpusType,
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
                         list<TupleI8, allocator<TupleI8>>,
                         vector<T, allocator<T>>,
                     >,
-                    0,
+                    UnionAvailable<
+                        __union_1<
+                            list<TupleI8Variant, allocator<TupleI8Variant>>,
+                            list<TupleI8, allocator<TupleI8>>,
+                            vector<T, allocator<T>>,
+                        >,
+                        0,
+                    >,
                 >,
             >,
         >,
 {
     #[inline(always)]
     unsafe fn emplace(
-        this: *mut Self,
-        __args: *mut list<TupleI8Variant, allocator<TupleI8Variant>>,
-    ) -> *mut list<TupleI8Variant, allocator<TupleI8Variant>> {
+        &self,
+        __args: Ptr<list<TupleI8Variant, allocator<TupleI8Variant>>>,
+    ) -> Ptr<list<TupleI8Variant, allocator<TupleI8Variant>>> {
         variant::<
-            __traits_4<
+            __traits<
                 ElementOfImplCorpusType,
                 list<TupleI8Variant, allocator<TupleI8Variant>>,
                 list<TupleI8, allocator<TupleI8>>,
                 vector<T, allocator<T>>,
             >,
             __copy_constructor<
-                __traits_4<
+                __traits<
                     ElementOfImplCorpusType,
                     list<TupleI8Variant, allocator<TupleI8Variant>>,
                     list<TupleI8, allocator<TupleI8>>,
@@ -10462,31 +9766,33 @@ where
             >,
         >::emplace_with_args_1::<
             list<TupleI8Variant, allocator<TupleI8Variant>>,
-            *mut __union_1<
-                list<TupleI8Variant, allocator<TupleI8Variant>>,
-                list<TupleI8, allocator<TupleI8>>,
-                vector<T, allocator<T>>,
+            Ptr<
+                __union_1<
+                    list<TupleI8Variant, allocator<TupleI8Variant>>,
+                    list<TupleI8, allocator<TupleI8>>,
+                    vector<T, allocator<T>>,
+                >,
             >,
-        >(this, __args)
+        >(self, __args)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(VariantVariant as one_of_impl::Emplace<TupleVariant, 1>: emplace(this: *mut Self, __args: *mut TupleVariant) -> *mut TupleVariant = Self::emplace_with_args_1::<TupleVariant, ()>);
+rt::forward!(VariantVariant as one_of_impl::Emplace<TupleVariant, 1>: emplace(&self, __args: Ptr<TupleVariant>) -> Ptr<TupleVariant> = Self::emplace_with_args_1::<TupleVariant, ()>);
 #[cfg(feature = "unittests")]
-rt::forward!(variant<TraitsString, CopyConstructorStringTuple> as one_of_impl::Emplace<TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>, 2>: emplace(this: *mut Self, __args: *mut TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>) -> *mut TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>> = Self::emplace_with_args_2::<TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>>);
+rt::forward!(variant<TraitsString, CopyConstructorStringTuple> as one_of_impl::Emplace<TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>, 2>: emplace(&self, __args: Ptr<TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>>) -> Ptr<TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>> = Self::emplace_with_args_2::<TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>>);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy> one_of_impl::Emplace<list<TupleI8, allocator<TupleI8>>, 2>
     for variant<
-        __traits_4<
+        __traits<
             ElementOfImplCorpusType,
             list<TupleI8Variant, allocator<TupleI8Variant>>,
             list<TupleI8, allocator<TupleI8>>,
             vector<T, allocator<T>>,
         >,
         __copy_constructor<
-            __traits_4<
+            __traits<
                 ElementOfImplCorpusType,
                 list<TupleI8Variant, allocator<TupleI8Variant>>,
                 list<TupleI8, allocator<TupleI8>>,
@@ -10504,7 +9810,7 @@ impl<T: Copy> one_of_impl::Emplace<list<TupleI8, allocator<TupleI8>>, 2>
     >
 where
     VisitationBase: VisitAlt<
-            __traits_4<
+            __traits<
                 ElementOfImplCorpusType,
                 list<TupleI8Variant, allocator<TupleI8Variant>>,
                 list<TupleI8, allocator<TupleI8>>,
@@ -10519,45 +9825,44 @@ where
                 0,
             >,
             DestroyClosure<
-                __traits_4<
+                __traits<
                     ElementOfImplCorpusType,
                     list<TupleI8Variant, allocator<TupleI8Variant>>,
                     list<TupleI8, allocator<TupleI8>>,
                     vector<T, allocator<T>>,
                 >,
             >,
-            *mut __dtor<
-                __traits_4<
-                    ElementOfImplCorpusType,
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                    list<TupleI8, allocator<TupleI8>>,
-                    vector<T, allocator<T>>,
-                >,
-                UnionAvailable<
-                    __union_1<
+            Ptr<
+                __dtor<
+                    __traits<
+                        ElementOfImplCorpusType,
                         list<TupleI8Variant, allocator<TupleI8Variant>>,
                         list<TupleI8, allocator<TupleI8>>,
                         vector<T, allocator<T>>,
                     >,
-                    0,
+                    UnionAvailable<
+                        __union_1<
+                            list<TupleI8Variant, allocator<TupleI8Variant>>,
+                            list<TupleI8, allocator<TupleI8>>,
+                            vector<T, allocator<T>>,
+                        >,
+                        0,
+                    >,
                 >,
             >,
         >,
 {
     #[inline(always)]
-    unsafe fn emplace(
-        this: *mut Self,
-        __args: *mut list<TupleI8, allocator<TupleI8>>,
-    ) -> *mut list<TupleI8, allocator<TupleI8>> {
+    unsafe fn emplace(&self, __args: Ptr<list<TupleI8, allocator<TupleI8>>>) -> Ptr<list<TupleI8, allocator<TupleI8>>> {
         variant::<
-            __traits_4<
+            __traits<
                 ElementOfImplCorpusType,
                 list<TupleI8Variant, allocator<TupleI8Variant>>,
                 list<TupleI8, allocator<TupleI8>>,
                 vector<T, allocator<T>>,
             >,
             __copy_constructor<
-                __traits_4<
+                __traits<
                     ElementOfImplCorpusType,
                     list<TupleI8Variant, allocator<TupleI8Variant>>,
                     list<TupleI8, allocator<TupleI8>>,
@@ -10572,40 +9877,48 @@ where
                     0,
                 >,
             >,
-        >::emplace_with_args_2::<list<TupleI8, allocator<TupleI8>>>(this, __args)
+        >::emplace_with_args_2::<list<TupleI8, allocator<TupleI8>>>(self, __args)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple> as EmplaceElementOfImplCorpusType<TupleElementOfImplCorpusTypeVariant, 0>: emplace(this: *mut Self, __args: *mut TupleElementOfImplCorpusTypeVariant) -> *mut TupleElementOfImplCorpusTypeVariant = Self::emplace_0);
+rt::forward!(variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple> as EmplaceElementOfImplCorpusType<TupleElementOfImplCorpusTypeVariant, 0>: emplace(&self, __args: Ptr<TupleElementOfImplCorpusTypeVariant>) -> Ptr<TupleElementOfImplCorpusTypeVariant> = Self::emplace_0);
 #[cfg(feature = "unittests")]
-rt::forward!(variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple> as EmplaceElementOfImplCorpusType<TupleTuple<tuple_1_4>, 1>: emplace(this: *mut Self, __args: *mut TupleTuple<tuple_1_4>) -> *mut TupleTuple<tuple_1_4> = Self::emplace_1);
+rt::forward!(variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple> as EmplaceElementOfImplCorpusType<TupleTuple<tuple_1_3>, 1>: emplace(&self, __args: Ptr<TupleTuple<tuple_1_3>>) -> Ptr<TupleTuple<tuple_1_3>> = Self::emplace_1);
 #[cfg(feature = "unittests")]
-rt::forward!(variant<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>> as serialization::Emplace<f64, 2>: emplace(this: *mut Self) -> *mut f64 = Self::emplace_f64);
+rt::forward!(variant<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>> as serialization::Emplace<f64, 2>: emplace(&self) -> Ptr<f64> = Self::emplace_f64);
 #[cfg(feature = "unittests")]
-rt::forward!(variant<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>> as serialization::Emplace<string, 3>: emplace(this: *mut Self) -> *mut string = Self::emplace_string);
+rt::forward!(variant<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>> as serialization::Emplace<string, 3>: emplace(&self) -> Ptr<string> = Self::emplace_string);
+#[cfg(feature = "unittests")]
+rt::forward!(variant<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>> as serialization::Emplace<usize, 1>: emplace(&self) -> Ptr<usize> = Self::emplace_usize);
 
-impl<T: Copy, U: Copy> ValuelessByException for variant<T, __copy_constructor<T, U>> {
+impl<T: Copy, U: Copy> ValuelessByException_2 for variant<T, __copy_constructor<T, U>> {
     #[inline(always)]
-    unsafe fn valueless_by_exception(this: *const Self) -> bool {
-        variant::<T, __copy_constructor<T, U>>::valueless_by_exception(this)
+    unsafe fn valueless_by_exception(&self) -> bool {
+        variant::<T, __copy_constructor<T, U>>::valueless_by_exception(self)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType> as ValuelessByException: valueless_by_exception(this: *const Self) -> bool = Self::valueless_by_exception);
+rt::forward!(variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType> as ValuelessByException_2: valueless_by_exception(&self) -> bool = Self::valueless_by_exception);
 
 impl<_Types0: Copy, _Types1: Copy, T: Copy> ValuelessByException
-    for variant_3<8, __copy_assignment<__traits<_Types0, _Types1>, __copy_constructor_2<__traits<_Types0, _Types1>, T>>>
+    for variant_2<
+        8,
+        __copy_assignment<__traits_2<_Types0, _Types1>, __copy_constructor_2<__traits_2<_Types0, _Types1>, T>>,
+    >
 {
     #[inline(always)]
-    unsafe fn valueless_by_exception(this: *const Self) -> bool {
-        variant_3::<8, __copy_assignment<__traits<_Types0, _Types1>, __copy_constructor_2<__traits<_Types0, _Types1>, T>>>::valueless_by_exception(this)
+    unsafe fn valueless_by_exception(&self) -> bool {
+        variant_2::<
+            8,
+            __copy_assignment<__traits_2<_Types0, _Types1>, __copy_constructor_2<__traits_2<_Types0, _Types1>, T>>,
+        >::valueless_by_exception(self)
     }
 }
 
 impl<_Types0: Copy, _Types1: Copy, _Types2: Copy, T: Copy> ValuelessByException
-    for variant_3<
+    for variant_2<
         8,
         __copy_assignment<
             __traits_3<_Types0, _Types1, _Types2>,
@@ -10614,57 +9927,47 @@ impl<_Types0: Copy, _Types1: Copy, _Types2: Copy, T: Copy> ValuelessByException
     >
 {
     #[inline(always)]
-    unsafe fn valueless_by_exception(this: *const Self) -> bool {
-        variant_3::<
+    unsafe fn valueless_by_exception(&self) -> bool {
+        variant_2::<
             8,
             __copy_assignment<
                 __traits_3<_Types0, _Types1, _Types2>,
                 __copy_constructor<__traits_3<_Types0, _Types1, _Types2>, T>,
             >,
-        >::valueless_by_exception(this)
-    }
-}
-
-impl<T: Copy, U: Copy> ValuelessByException for variant_2<T, U> {
-    #[inline(always)]
-    unsafe fn valueless_by_exception(this: *const Self) -> bool { variant_2::<T, U>::valueless_by_exception_2(this) }
-}
-
-impl<T: Copy, U: Copy, V: Copy> ValuelessByException for VariantOk<Ok<T>, Err<U>, V> {
-    #[inline(always)]
-    unsafe fn valueless_by_exception(this: *const Self) -> bool {
-        VariantOk::<Ok<T>, Err<U>, V>::valueless_by_exception(this)
+        >::valueless_by_exception(self)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(VariantNumType as ValuelessByException: valueless_by_exception(this: *const Self) -> bool = Self::valueless_by_exception);
+rt::forward!(VariantNumType as ValuelessByException: valueless_by_exception(&self) -> bool = Self::valueless_by_exception);
 
-impl<T: Copy, U: Copy> Index for variant_2<T, U> {
+impl<T: Copy, U: Copy> Index for variant<T, __copy_constructor<T, U>> {
     #[inline(always)]
-    unsafe fn index(this: Self) -> usize { variant_2::<T, U>::index(this) }
-}
-
-impl<T: Copy, U: Copy> one_of_impl::Index for variant<T, __copy_constructor<T, U>> {
-    #[inline(always)]
-    unsafe fn index(this: *const Self) -> usize { variant::<T, __copy_constructor<T, U>>::index(this) }
+    unsafe fn index(&self) -> usize { variant::<T, __copy_constructor<T, U>>::index(self) }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType> as one_of_impl::Index: index(this: *const Self) -> usize = Self::index);
-rt::forward!(VariantRegister as Index: index(this: Self) -> usize = Self::index);
+rt::forward!(variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType> as Index: index(&self) -> usize = Self::index);
 
-impl<_Types0: Copy, _Types1: Copy, T: Copy> one_of_impl::Index
-    for variant_3<8, __copy_assignment<__traits<_Types0, _Types1>, __copy_constructor_2<__traits<_Types0, _Types1>, T>>>
+#[cfg(feature = "unittests")]
+impl<_Types0: Copy, _Types1: Copy, T: Copy> serialization_helpers::Index
+    for variant_2<
+        8,
+        __copy_assignment<__traits_2<_Types0, _Types1>, __copy_constructor_2<__traits_2<_Types0, _Types1>, T>>,
+    >
 {
     #[inline(always)]
-    unsafe fn index(this: *const Self) -> usize {
-        variant_3::<8, __copy_assignment<__traits<_Types0, _Types1>, __copy_constructor_2<__traits<_Types0, _Types1>, T>>>::index(this)
+    unsafe fn index(&self) -> usize {
+        variant_2::<
+            8,
+            __copy_assignment<__traits_2<_Types0, _Types1>, __copy_constructor_2<__traits_2<_Types0, _Types1>, T>>,
+        >::index(self)
     }
 }
 
-impl<_Types0: Copy, _Types1: Copy, _Types2: Copy, T: Copy> one_of_impl::Index
-    for variant_3<
+#[cfg(feature = "unittests")]
+impl<_Types0: Copy, _Types1: Copy, _Types2: Copy, T: Copy> serialization_helpers::Index
+    for variant_2<
         8,
         __copy_assignment<
             __traits_3<_Types0, _Types1, _Types2>,
@@ -10673,489 +9976,531 @@ impl<_Types0: Copy, _Types1: Copy, _Types2: Copy, T: Copy> one_of_impl::Index
     >
 {
     #[inline(always)]
-    unsafe fn index(this: *const Self) -> usize {
-        variant_3::<
+    unsafe fn index(&self) -> usize {
+        variant_2::<
             8,
             __copy_assignment<
                 __traits_3<_Types0, _Types1, _Types2>,
                 __copy_constructor<__traits_3<_Types0, _Types1, _Types2>, T>,
             >,
-        >::index(this)
+        >::index(self)
     }
 }
 
-impl<T: Copy, U: Copy> one_of_impl::Index for variant_2<T, U> {
-    #[inline(always)]
-    unsafe fn index(this: *const Self) -> usize { variant_2::<T, U>::index_2(this) }
+#[cfg(feature = "unittests")]
+rt::forward!(VariantNumType as serialization_helpers::Index: index(&self) -> usize = Self::index);
+
+#[inline]
+pub unsafe fn __holds_alternative<const IP: usize, T: Copy, U: Copy>(__v: variant_3<T, U>) -> bool { __v.index() == IP }
+
+#[inline]
+pub unsafe fn __holds_alternative_2<const IP: usize, T: Copy, U: Copy>(__v: Ptr<variant<T, U>>) -> bool
+where
+    variant<T, U>: Index,
+{
+    <variant<T, U> as Index>::index(&__v) == IP
 }
 
-impl<T: Copy, U: Copy, V: Copy> one_of_impl::Index for VariantOk<Ok<T>, Err<U>, V> {
+#[inline]
+pub unsafe fn __holds_alternative_i32<const IP: usize>(__v: VariantRegister) -> bool { __v.index() == IP }
+
+#[cfg(feature = "unittests")]
+#[inline]
+pub unsafe fn __holds_alternative_4<const IP: usize, const N: usize, T: Copy>(__v: Ptr<variant_2<N, T>>) -> bool
+where
+    variant_2<N, T>: serialization_helpers::Index,
+{
+    <variant_2<N, T> as serialization_helpers::Index>::index(&__v) == IP
+}
+
+#[inline]
+pub unsafe fn __holds_alternative_3<const IP: usize, T: Copy, U: Copy>(__v: Ptr<variant_3<T, U>>) -> bool {
+    __v.index_2() == IP
+}
+
+#[inline]
+pub unsafe fn __holds_alternative_ok<const IP: usize, T: Copy, U: Copy, V: Copy>(
+    __v: Ptr<VariantOk<Ok<T>, Err<U>, V>>,
+) -> bool {
+    __v.index() == IP
+}
+
+impl<T: Copy, U: Copy, const IP: usize> HoldsAlternative<IP> for variant_3<T, U> {
     #[inline(always)]
-    unsafe fn index(this: *const Self) -> usize { VariantOk::<Ok<T>, Err<U>, V>::index(this) }
+    unsafe fn __holds_alternative(__v: Self) -> bool { __holds_alternative::<IP, T, U>(__v) }
+}
+
+impl<T: Copy, U: Copy, const IP: usize> HoldsAlternative<IP> for Ptr<variant<T, U>>
+where
+    variant<T, U>: Index,
+{
+    #[inline(always)]
+    unsafe fn __holds_alternative(__v: Self) -> bool { __holds_alternative_2::<IP, T, U>(__v) }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(VariantNumType as one_of_impl::Index: index(this: *const Self) -> usize = Self::index);
-
-pub trait Index: Sized {
-    unsafe fn index(this: Self) -> usize;
-}
-
-#[inline]
-pub unsafe fn __holds_alternative_2<const IP: usize, T: Copy>(__v: T) -> bool
+impl<const N: usize, T: Copy, const IP: usize> HoldsAlternative<IP> for Ptr<variant_2<N, T>>
 where
-    T: Index,
+    variant_2<N, T>: serialization_helpers::Index,
 {
-    <T as Index>::index(__v) == IP
+    #[inline(always)]
+    unsafe fn __holds_alternative(__v: Self) -> bool { __holds_alternative_4::<IP, N, T>(__v) }
+}
+
+impl<T: Copy, U: Copy, const IP: usize> HoldsAlternative<IP> for Ptr<variant_3<T, U>> {
+    #[inline(always)]
+    unsafe fn __holds_alternative(__v: Self) -> bool { __holds_alternative_3::<IP, T, U>(__v) }
+}
+
+pub trait HoldsAlternative<const IP: usize>: Sized {
+    unsafe fn __holds_alternative(__v: Self) -> bool;
 }
 
 #[inline]
-pub unsafe fn __holds_alternative<const IP: usize, T: Copy>(__v: *const T) -> bool
+pub unsafe fn holds_alternative<T: Copy, const N: usize>(__v: T) -> bool
 where
-    T: one_of_impl::Index,
+    T: HoldsAlternative<N>,
 {
-    <T as one_of_impl::Index>::index(__v) == IP
+    <T as HoldsAlternative<N>>::__holds_alternative(__v)
 }
 
 #[inline]
-pub unsafe fn holds_alternative<T: Copy, const N: usize>(__v: *const T) -> bool
-where
-    T: one_of_impl::Index,
+pub unsafe fn holds_alternative_ok<T: Copy, U: Copy, V: Copy, const N: usize>(
+    __v: Ptr<VariantOk<Ok<T>, Err<U>, V>>,
+) -> bool {
+    __holds_alternative_ok::<N, _, _, _>(__v)
+}
+
+impl<T: Copy, U: Copy, const N: usize> diplomat_runtime::HoldsAlternative<N>
+    for Ptr<variant<T, __copy_constructor<T, U>>>
 {
-    __holds_alternative::<N, _>(__v)
+    #[inline(always)]
+    unsafe fn holds_alternative(__v: Self) -> bool {
+        holds_alternative::<Ptr<variant<T, __copy_constructor<T, U>>>, N>(__v)
+    }
 }
 
-#[inline]
-pub unsafe fn holds_alternative_2<T: Copy, U: Copy, const N: usize>(__v: variant_2<T, U>) -> bool {
-    __holds_alternative_2::<N, _>(__v)
+impl<T: Copy, U: Copy, const N: usize> diplomat_runtime::HoldsAlternative<N> for variant_3<T, U> {
+    #[inline(always)]
+    unsafe fn holds_alternative(__v: Self) -> bool { holds_alternative::<variant_3<T, U>, N>(__v) }
 }
 
-pub trait GetAltVariant<T, const IP: usize, U, _Vp>: Sized {
-    unsafe fn __get_alt(__v: _Vp) -> *const __alt<IP, U>;
+impl<T: Copy, U: Copy, V: Copy, const N: usize> diplomat_runtime::HoldsAlternative<N>
+    for Ptr<variant_3<__traits_2<T, U>, V>>
+{
+    #[inline(always)]
+    unsafe fn holds_alternative(__v: Self) -> bool { holds_alternative::<Ptr<variant_3<__traits_2<T, U>, V>>, N>(__v) }
 }
 
-pub trait GetAltDuration<T, const IP: usize, U, _Vp, V, W, X, Y>: Sized {
-    unsafe fn __get_alt(__v: *mut T) -> *mut __alt<IP, U>;
+impl<T: Copy, U: Copy, V: Copy, const N: usize> diplomat_runtime::HoldsAlternative<N>
+    for Ptr<VariantOk<Ok<T>, Err<U>, V>>
+{
+    #[inline(always)]
+    unsafe fn holds_alternative(__v: Self) -> bool { holds_alternative_ok::<T, U, V, N>(__v) }
+}
+
+pub trait GetAltVariant<T, const IP: usize, U, _Vp, V, W>: Sized {
+    unsafe fn __get_alt(__v: Ptr<T>) -> Ptr<__alt<IP, U>>;
+}
+
+pub trait ValuelessByException_2: Sized {
+    unsafe fn valueless_by_exception(&self) -> bool;
 }
 
 pub trait ValuelessByException: Sized {
-    unsafe fn valueless_by_exception(this: *const Self) -> bool;
+    unsafe fn valueless_by_exception(&self) -> bool;
 }
 
 #[inline]
-pub unsafe fn __generic_get_3<const IP: usize, T: Copy, U: Copy, V: Copy>(__v: *const variant_2<T, U>) -> *const V
+pub unsafe fn __generic_get_3<const IP: usize, T: Copy, U: Copy, V: Copy, W: Copy>(__v: Ptr<variant_3<T, U>>) -> Ptr<V>
 where
-    AccessBase: GetAlt<__copy_assignment_2<T, U>, IP, V, *const __impl<__copy_assignment_2<T, U>>>,
+    AccessBase: GetAlt<__copy_assignment_2<T, U>, IP, V, Ptr<__impl<__copy_assignment_2<T, U>>>, W>,
 {
-    if !__holds_alternative_2::<IP, _>(*__v) {
-        if (*__v).valueless_by_exception() {
-            __throw_bad_variant_access(c"std::get: variant is valueless".as_ptr());
+    if !__holds_alternative::<IP, _, _>(*__v) {
+        if __v.valueless_by_exception() {
+            __throw_bad_variant_access(c"std::get: variant is valueless".p());
         }
-        __throw_bad_variant_access(c"std::get: wrong alternative for variant".as_ptr());
+        __throw_bad_variant_access(c"std::get: wrong alternative for variant".p());
     }
-    &raw const (*__variant::__get_alt_variant_2::<IP, _, _, V>(__v)).__value
+    __variant::__get_alt_3::<IP, _, _, V, Ptr<__impl<__copy_assignment_2<T, U>>>, W>(__v).__value.p()
 }
 
 #[inline]
-pub unsafe fn __generic_get_2<const IP: usize, T: Copy, U: Copy>(__v: *const T) -> *const U
+pub unsafe fn __generic_get_2<const IP: usize, _Vp: Copy, T: Copy, U: Copy, V: Copy, W: Copy>(
+    __v: Ptr<variant<T, U>>,
+) -> Ptr<V>
 where
-    T: one_of_impl::Index + ValuelessByException,
-    __variant: GetAltVariant<T, IP, U, *const T>,
+    variant<T, U>: Index + ValuelessByException_2,
+    __variant: GetAltVariant<variant<T, U>, IP, V, _Vp, W, ()>,
 {
-    if !__holds_alternative::<IP, _>(__v) {
-        if <T as ValuelessByException>::valueless_by_exception(__v) {
-            __throw_bad_variant_access(c"std::get: variant is valueless".as_ptr());
+    if !__holds_alternative_2::<IP, _, _>(__v) {
+        if <variant<T, U> as ValuelessByException_2>::valueless_by_exception(&__v) {
+            __throw_bad_variant_access(c"std::get: variant is valueless".p());
         }
-        __throw_bad_variant_access(c"std::get: wrong alternative for variant".as_ptr());
+        __throw_bad_variant_access(c"std::get: wrong alternative for variant".p());
     }
-    &raw const (*<__variant as GetAltVariant<T, IP, U, *const T>>::__get_alt(__v)).__value
+    <__variant as GetAltVariant<variant<T, U>, IP, V, _Vp, W, ()>>::__get_alt(__v).__value.p()
 }
 
+#[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn __generic_get_ref_0<T: Copy, U: Copy, V: Copy>(__v: *mut variant_2<__traits<T, U>, V>) -> *mut T
+pub unsafe fn __generic_get_4<const IP: usize, const N: usize, T: Copy, U: Copy>(__v: Ptr<variant_2<N, T>>) -> Ptr<U>
 where
-    AccessUnion: GetAltUnionMut<V, 0, T, *mut V>,
+    variant_2<N, T>: serialization_helpers::Index + ValuelessByException,
+    __variant: GetAltVariant<variant_2<N, T>, IP, U, Ptr<variant_2<N, T>>, (), ()>,
 {
-    if !__holds_alternative_2::<0, _>(*__v) {
-        if (*__v).valueless_by_exception() {
-            __throw_bad_variant_access(c"std::get: variant is valueless".as_ptr());
+    if !__holds_alternative_4::<IP, _, _>(__v) {
+        if <variant_2<N, T> as ValuelessByException>::valueless_by_exception(&__v) {
+            __throw_bad_variant_access(c"std::get: variant is valueless".p());
         }
-        __throw_bad_variant_access(c"std::get: wrong alternative for variant".as_ptr());
+        __throw_bad_variant_access(c"std::get: wrong alternative for variant".p());
     }
-    &raw mut (*__variant::__get_alt_variant_ref_0(__v)).__value
+    <__variant as GetAltVariant<variant_2<N, T>, IP, U, Ptr<variant_2<N, T>>, (), ()>>::__get_alt(__v).__value.p()
 }
 
 #[inline]
-pub unsafe fn __generic_get_ref_0_2<T: Copy, U: Copy, V: Copy>(__v: *mut variant<T, __copy_constructor<T, U>>) -> *mut V
+pub unsafe fn __generic_get<const IP: usize, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
+    __v: Ptr<variant_3<T, U>>,
+) -> Ptr<V>
 where
-    AccessUnion: GetAltUnionMut<U, 0, V, *mut U>,
+    AccessBase: GetAlt<__copy_assignment_2<T, U>, IP, V, W, X>,
 {
-    if !__holds_alternative::<0, _>(__v) {
-        if variant::<T, __copy_constructor<T, U>>::valueless_by_exception(__v) {
-            __throw_bad_variant_access(c"std::get: variant is valueless".as_ptr());
+    if !__holds_alternative_3::<IP, _, _>(__v) {
+        if __v.valueless_by_exception_2() {
+            __throw_bad_variant_access(c"std::get: variant is valueless".p());
         }
-        __throw_bad_variant_access(c"std::get: wrong alternative for variant".as_ptr());
+        __throw_bad_variant_access(c"std::get: wrong alternative for variant".p());
     }
-    &raw mut (*__variant::__get_alt_variant_ref_0_2::<_, _, V>(__v)).__value
+    __variant::__get_alt_3::<IP, _, _, V, W, X>(__v).__value.p()
 }
 
 #[inline]
-pub unsafe fn __generic_get<const IP: usize, _Vp: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
-    __v: *mut T,
-) -> *mut U
+pub unsafe fn __generic_get_ok_variant<const IP: usize, T: Copy, U: Copy, V: Copy, W: Copy>(
+    __v: Ptr<VariantOk<Ok<T>, Err<U>, V>>,
+) -> Ptr<W>
 where
-    T: one_of_impl::Index + ValuelessByException,
-    __variant: GetAltDuration<T, IP, U, _Vp, V, W, X, Y>,
+    AccessBase: GetAltDuration<T, U, V, IP, W, __impl<CopyAssignmentOkTraits<__traits_2<Ok<T>, Err<U>>, V>>>,
 {
-    if !__holds_alternative::<IP, _>(__v) {
-        if <T as ValuelessByException>::valueless_by_exception(__v) {
-            __throw_bad_variant_access(c"std::get: variant is valueless".as_ptr());
+    if !__holds_alternative_ok::<IP, _, _, _>(__v) {
+        if __v.valueless_by_exception() {
+            __throw_bad_variant_access(c"std::get: variant is valueless".p());
         }
-        __throw_bad_variant_access(c"std::get: wrong alternative for variant".as_ptr());
+        __throw_bad_variant_access(c"std::get: wrong alternative for variant".p());
     }
-    &raw mut (*<__variant as GetAltDuration<T, IP, U, _Vp, V, W, X, Y>>::__get_alt(__v)).__value
+    __variant::__get_alt_ok_variant::<IP, _, _, _, W>(__v).__value.p()
 }
 
 #[inline]
-pub unsafe fn __generic_get_wasm_value_0<T: Copy>(
-    __v: *mut variant_2<__traits<WasmValue, T>, UnionTriviallyAvailable<0, WasmValue, T, 1, 2>>,
-) -> *mut WasmValue {
-    if !__holds_alternative::<0, _>(__v) {
-        if variant_2::valueless_by_exception_2(__v) {
-            __throw_bad_variant_access(c"std::get: variant is valueless".as_ptr());
+pub unsafe fn __generic_get_i32(__v: Ptr<VariantRegister>) -> Ptr<pair<Register, ValueKind>> {
+    if !__holds_alternative_i32::<1>(*__v) {
+        if __v.valueless_by_exception() {
+            __throw_bad_variant_access(c"std::get: variant is valueless".p());
         }
-        __throw_bad_variant_access(c"std::get: wrong alternative for variant".as_ptr());
+        __throw_bad_variant_access(c"std::get: wrong alternative for variant".p());
     }
-    &raw mut (*__variant::__get_alt_variant_ref_0(__v)).__value
+    __variant::__get_alt::<1, _, _, _, ()>(__v).__value.p()
 }
 
-#[inline]
-pub unsafe fn __generic_get_ref_1<T: Copy, U: Copy, V: Copy, W: Copy>(__v: *mut variant_2<T, U>) -> *mut V
+impl<V: Copy, const IP: usize, T: Copy, U: Copy, W: Copy> GenericGet<V, IP, Ptr<variant_3<T, U>>, W>
+    for Ptr<variant_3<T, U>>
 where
-    AccessUnion: GetAltUnionMut_2<U, 1, V, *mut U, W>,
+    AccessBase: GetAlt<__copy_assignment_2<T, U>, IP, V, Ptr<__impl<__copy_assignment_2<T, U>>>, W>,
 {
-    if !__holds_alternative_2::<1, _>(*__v) {
-        if (*__v).valueless_by_exception() {
-            __throw_bad_variant_access(c"std::get: variant is valueless".as_ptr());
-        }
-        __throw_bad_variant_access(c"std::get: wrong alternative for variant".as_ptr());
-    }
-    &raw mut (*__variant::__get_alt_variant_ref_1::<_, _, V, W>(__v)).__value
+    #[inline(always)]
+    unsafe fn __generic_get(__v: Self) -> Ptr<V> { __generic_get_3::<IP, T, U, V, W>(__v) }
 }
 
-#[inline]
-pub unsafe fn __generic_get_ref_1_2<T: Copy, U: Copy, V: Copy, W: Copy>(
-    __v: *mut variant<T, __copy_constructor<T, U>>,
-) -> *mut V
+impl<V: Copy, const IP: usize, _Vp: Copy, T: Copy, U: Copy, W: Copy> GenericGet<V, IP, _Vp, W> for Ptr<variant<T, U>>
 where
-    AccessUnion: GetAltUnionMut_2<U, 1, V, *mut U, W>,
+    variant<T, U>: Index + ValuelessByException_2,
+    __variant: GetAltVariant<variant<T, U>, IP, V, _Vp, W, ()>,
 {
-    if !__holds_alternative::<1, _>(__v) {
-        if variant::<T, __copy_constructor<T, U>>::valueless_by_exception(__v) {
-            __throw_bad_variant_access(c"std::get: variant is valueless".as_ptr());
-        }
-        __throw_bad_variant_access(c"std::get: wrong alternative for variant".as_ptr());
-    }
-    &raw mut (*__variant::__get_alt_variant_ref_1_2::<_, _, V, W>(__v)).__value
+    #[inline(always)]
+    unsafe fn __generic_get(__v: Self) -> Ptr<V> { __generic_get_2::<IP, _Vp, T, U, V, W>(__v) }
 }
 
-#[inline]
-pub unsafe fn __generic_get_i32(__v: *mut VariantRegister) -> *mut pair<Register, ValueKind> {
-    if !__holds_alternative_2::<1, _>(*__v) {
-        if (*__v).valueless_by_exception() {
-            __throw_bad_variant_access(c"std::get: variant is valueless".as_ptr());
-        }
-        __throw_bad_variant_access(c"std::get: wrong alternative for variant".as_ptr());
-    }
-    &raw mut (*__variant::__get_alt_i32_1(__v)).__value
-}
-
-#[inline]
-pub unsafe fn __generic_get_wasm_value_1(
-    __v: *mut variant_2<__traits<WasmValue, MessageTemplate>, UnionWasmValueMessageTemplate>,
-) -> *mut MessageTemplate {
-    if !__holds_alternative::<1, _>(__v) {
-        if variant_2::valueless_by_exception_2(__v) {
-            __throw_bad_variant_access(c"std::get: variant is valueless".as_ptr());
-        }
-        __throw_bad_variant_access(c"std::get: wrong alternative for variant".as_ptr());
-    }
-    &raw mut (*__variant::__get_alt_variant_ref_1(__v)).__value
-}
-
-#[inline]
-pub unsafe fn __generic_get_ref<const IP: usize, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
-    __v: *mut variant_2<T, __union_0<U, V, W>>,
-) -> *mut X
+#[cfg(feature = "unittests")]
+impl<U: Copy, const IP: usize, const N: usize, T: Copy> GenericGet<U, IP, Ptr<variant_2<N, T>>, ()>
+    for Ptr<variant_2<N, T>>
 where
-    AccessBase: GetAltElementOfImplCorpusType<
-            __impl<__copy_assignment_2<T, __union_0<U, V, W>>>,
+    variant_2<N, T>: serialization_helpers::Index + ValuelessByException,
+    __variant: GetAltVariant<variant_2<N, T>, IP, U, Self, (), ()>,
+{
+    #[inline(always)]
+    unsafe fn __generic_get(__v: Self) -> Ptr<U> { __generic_get_4::<IP, N, T, U>(__v) }
+}
+
+impl<W: Copy, const IP: usize, T: Copy, U: Copy, V: Copy> GenericGet<W, IP, VariantOk<Ok<T>, Err<U>, V>, ()>
+    for Ptr<VariantOk<Ok<T>, Err<U>, V>>
+where
+    AccessBase: GetAltDuration<T, U, V, IP, W, __impl<CopyAssignmentOkTraits<__traits_2<Ok<T>, Err<U>>, V>>>,
+{
+    #[inline(always)]
+    unsafe fn __generic_get(__v: Self) -> Ptr<W> { __generic_get_ok_variant::<IP, T, U, V, W>(__v) }
+}
+
+pub trait GenericGet<T, const IP: usize, _Vp, U>: Sized {
+    unsafe fn __generic_get(__v: Self) -> Ptr<T>;
+}
+
+#[inline]
+pub unsafe fn get_mut<const IP: usize, T: Copy, U: Copy, V: Copy>(__v: Ptr<T>) -> Ptr<U>
+where
+    Ptr<T>: GenericGet<U, IP, Ptr<T>, V>,
+{
+    <Ptr<T> as GenericGet<U, IP, Ptr<T>, V>>::__generic_get(__v)
+}
+
+#[inline]
+pub unsafe fn get_mut_wasm_value<const IP: usize, _Types1: Copy, T: Copy>(
+    __v: Ptr<variant_3<__traits_2<WasmValue, _Types1>, UnionTriviallyAvailable<0, WasmValue, _Types1, 1, 2>>>,
+) -> Ptr<T>
+where
+    AccessBase: GetAlt<
+            __copy_assignment_2<__traits_2<WasmValue, _Types1>, UnionTriviallyAvailable<0, WasmValue, _Types1, 1, 2>>,
             IP,
-            X,
-            *mut __impl<__copy_assignment_2<T, __union_0<U, V, W>>>,
-            (),
-            (),
+            T,
+            Ptr<
+                __impl<
+                    __copy_assignment_2<
+                        __traits_2<WasmValue, _Types1>,
+                        UnionTriviallyAvailable<0, WasmValue, _Types1, 1, 2>,
+                    >,
+                >,
+            >,
             (),
         >,
 {
-    if !__holds_alternative_2::<IP, _>(*__v) {
-        if (*__v).valueless_by_exception() {
-            __throw_bad_variant_access(c"std::get: variant is valueless".as_ptr());
-        }
-        __throw_bad_variant_access(c"std::get: wrong alternative for variant".as_ptr());
-    }
-    &raw mut (*__variant::__get_alt::<IP, _, _, X, *mut __impl<__copy_assignment_2<T, __union_0<U, V, W>>>, (), ()>(
-        __v,
-    ))
-    .__value
+    __generic_get::<
+        IP,
+        _,
+        _,
+        T,
+        Ptr<
+            __impl<
+                __copy_assignment_2<
+                    __traits_2<WasmValue, _Types1>,
+                    UnionTriviallyAvailable<0, WasmValue, _Types1, 1, 2>,
+                >,
+            >,
+        >,
+        (),
+    >(__v)
 }
 
 #[inline]
-pub unsafe fn get_mut_variant_0<_Types0: Copy, _Types1: Copy, T: Copy>(
-    __v: *mut variant_2<__traits<_Types0, _Types1>, T>,
-) -> *mut _Types0
+pub unsafe fn get_mut_i32(__v: Ptr<VariantRegister>) -> Ptr<pair<Register, ValueKind>> { __generic_get_i32(__v) }
+
+#[inline]
+pub unsafe fn get_ok_temporal_error<const IP: usize, T: Copy, U: Copy, V: Copy, W: Copy>(
+    __v: Ptr<variant_3<__traits_2<Ok<T>, Err<TemporalError>>, U>>,
+) -> Ptr<V>
 where
-    AccessUnion: GetAltUnionMut<T, 0, _Types0, *mut T>,
-{
-    __generic_get_ref_0(__v)
-}
-
-#[inline]
-pub unsafe fn get_mut_variant_0_2<_Types0: Copy, T: Copy, U: Copy>(
-    __v: *mut variant<T, __copy_constructor<T, U>>,
-) -> *mut _Types0
-where
-    AccessUnion: GetAltUnionMut<U, 0, _Types0, *mut U>,
-{
-    __generic_get_ref_0_2::<_, _, _Types0>(__v)
-}
-
-#[inline]
-pub unsafe fn get_mut<const IP: usize, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(__v: *mut T) -> *mut U
-where
-    T: one_of_impl::Index + ValuelessByException,
-    __variant: GetAltDuration<T, IP, U, *mut T, V, W, X, ()>,
-{
-    __generic_get::<IP, *mut T, _, U, V, W, X, ()>(__v)
-}
-
-#[inline]
-pub unsafe fn get_mut_wasm_value_0<_Types1: Copy>(
-    __v: *mut variant_2<__traits<WasmValue, _Types1>, UnionTriviallyAvailable<0, WasmValue, _Types1, 1, 2>>,
-) -> *mut WasmValue {
-    __generic_get_wasm_value_0(__v)
-}
-
-#[inline]
-pub unsafe fn get_mut_variant_1<_Types1: Copy, T: Copy, U: Copy, V: Copy>(__v: *mut variant_2<T, U>) -> *mut _Types1
-where
-    AccessUnion: GetAltUnionMut_2<U, 1, _Types1, *mut U, V>,
-{
-    __generic_get_ref_1::<_, _, _Types1, V>(__v)
-}
-
-#[inline]
-pub unsafe fn get_mut_variant_1_2<_Types1: Copy, T: Copy, U: Copy, V: Copy>(
-    __v: *mut variant<T, __copy_constructor<T, U>>,
-) -> *mut _Types1
-where
-    AccessUnion: GetAltUnionMut_2<U, 1, _Types1, *mut U, V>,
-{
-    __generic_get_ref_1_2::<_, _, _Types1, V>(__v)
-}
-
-#[inline]
-pub unsafe fn get_mut_i32(__v: *mut VariantRegister) -> *mut pair<Register, ValueKind> { __generic_get_i32(__v) }
-
-#[inline]
-pub unsafe fn get_mut_wasm_value_1(
-    __v: *mut variant_2<__traits<WasmValue, MessageTemplate>, UnionWasmValueMessageTemplate>,
-) -> *mut MessageTemplate {
-    __generic_get_wasm_value_1(__v)
-}
-
-#[inline]
-pub unsafe fn get_mut_ptr<const IP: usize, _Types0: Copy, _Types1: Copy, T: Copy, U: Copy, V: Copy>(
-    __v: *mut variant_2<T, __union_0<U, _Types1, _Types0>>,
-) -> *mut V
-where
-    AccessBase: GetAltElementOfImplCorpusType<
-            __impl<__copy_assignment_2<T, __union_0<U, _Types1, _Types0>>>,
+    AccessBase: GetAlt<
+            __copy_assignment_2<__traits_2<Ok<T>, Err<TemporalError>>, U>,
             IP,
             V,
-            *mut __impl<__copy_assignment_2<T, __union_0<U, _Types1, _Types0>>>,
-            (),
-            (),
+            __impl<__copy_assignment_2<__traits_2<Ok<T>, Err<TemporalError>>, U>>,
+            W,
+        >,
+{
+    __generic_get::<IP, _, _, V, __impl<__copy_assignment_2<__traits_2<Ok<T>, Err<TemporalError>>, U>>, W>(__v)
+}
+
+#[inline]
+pub unsafe fn get_ok<const IP: usize, T: Copy, U: Copy>(__v: Ptr<T>) -> Ptr<U>
+where
+    Ptr<T>: GenericGet<U, IP, T, ()>,
+{
+    <Ptr<T> as GenericGet<U, IP, T, ()>>::__generic_get(__v)
+}
+
+impl<V: Copy, const IP: usize, T: Copy, U: Copy, W: Copy> Get<V, IP, Ok<T>, Err<TemporalError>, W>
+    for Ptr<variant_3<__traits_2<Ok<T>, Err<TemporalError>>, U>>
+where
+    AccessBase: GetAlt<
+            __copy_assignment_2<__traits_2<Ok<T>, Err<TemporalError>>, U>,
+            IP,
+            V,
+            __impl<__copy_assignment_2<__traits_2<Ok<T>, Err<TemporalError>>, U>>,
+            W,
+        >,
+{
+    #[inline(always)]
+    unsafe fn get(__v: Self) -> Ptr<V> { get_ok_temporal_error::<IP, T, U, V, W>(__v) }
+}
+
+impl<T: Copy, const N: usize> Get<T, N, Ok<string>, Err<TemporalError>, ()> for Ptr<VariantString>
+where
+    __variant: GetAltVariant<VariantString, N, T, VariantString, (), ()>,
+{
+    #[inline(always)]
+    unsafe fn get(__v: Self) -> Ptr<T> { get_ok::<N, VariantString, T>(__v) }
+}
+
+impl<T: Copy, const N: usize, U: Copy, V: Copy, W: Copy> Get<T, N, Ok<U>, Err<V>, ()>
+    for Ptr<VariantOk<Ok<U>, Err<V>, W>>
+where
+    AccessBase: GetAltDuration<U, V, W, N, T, __impl<CopyAssignmentOkTraits<__traits_2<Ok<U>, Err<V>>, W>>>,
+{
+    #[inline(always)]
+    unsafe fn get(__v: Self) -> Ptr<T> { get_ok::<N, VariantOk<Ok<U>, Err<V>, W>, T>(__v) }
+}
+
+#[inline]
+pub unsafe fn get<const IP: usize, T: Copy, U: Copy, V: Copy>(__v: Ptr<T>) -> Ptr<U>
+where
+    Ptr<T>: GenericGet<U, IP, Ptr<T>, V>,
+{
+    <Ptr<T> as GenericGet<U, IP, Ptr<T>, V>>::__generic_get(__v)
+}
+
+#[inline]
+pub unsafe fn get_2(__v: Ptr<VariantStatsCounterUpdate>) -> Ptr<StatsCounterUpdate> {
+    __generic_get::<2, _, _, StatsCounterUpdate, _, _>(__v)
+}
+
+#[inline]
+pub unsafe fn get_mut_2<_Tp: Copy, T: Copy, const N: usize, U: Copy>(__v: Ptr<T>) -> Ptr<_Tp>
+where
+    Ptr<T>: GenericGet<_Tp, N, Ptr<T>, U>,
+{
+    get_mut::<N, _, _Tp, U>(__v)
+}
+
+#[inline]
+pub unsafe fn get_mut_i32_2(__v: Ptr<VariantRegister>) -> Ptr<pair<Register, ValueKind>> { get_mut_i32(__v) }
+
+#[inline]
+pub unsafe fn get_mut_wasm_value_2<_Tp: Copy, _Types1: Copy, const N: usize>(
+    __v: Ptr<variant_3<__traits_2<WasmValue, _Types1>, UnionTriviallyAvailable<0, WasmValue, _Types1, 1, 2>>>,
+) -> Ptr<_Tp>
+where
+    AccessBase: GetAlt<
+            __copy_assignment_2<__traits_2<WasmValue, _Types1>, UnionTriviallyAvailable<0, WasmValue, _Types1, 1, 2>>,
+            N,
+            _Tp,
+            Ptr<
+                __impl<
+                    __copy_assignment_2<
+                        __traits_2<WasmValue, _Types1>,
+                        UnionTriviallyAvailable<0, WasmValue, _Types1, 1, 2>,
+                    >,
+                >,
+            >,
             (),
         >,
 {
-    __generic_get_ref::<IP, _, _, _, _, V>(__v)
+    get_mut_wasm_value::<N, _, _Tp>(__v)
+}
+
+pub trait Get<T, const IP: usize, _Types0, _Types1, U>: Sized {
+    unsafe fn get(__v: Self) -> Ptr<T>;
 }
 
 #[inline]
-pub unsafe fn get_ok<const IP: usize, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(__v: *mut T) -> *mut U
+pub unsafe fn get_ok_2<_Tp: Copy, T: Copy, const N: usize, U: Copy, V: Copy, W: Copy>(__v: Ptr<T>) -> Ptr<_Tp>
 where
-    T: one_of_impl::Index + ValuelessByException,
-    __variant: GetAltDuration<T, IP, U, T, V, W, X, Y>,
+    Ptr<T>: Get<_Tp, N, Ok<U>, Err<V>, W>,
 {
-    __generic_get::<IP, T, _, U, V, W, X, Y>(__v)
+    <Ptr<T> as Get<_Tp, N, Ok<U>, Err<V>, W>>::get(__v)
 }
 
 #[inline]
-pub unsafe fn get_2<const IP: usize, T: Copy, U: Copy, V: Copy>(__v: *const variant_2<T, U>) -> *const V
+pub unsafe fn get_3<_Tp: Copy, T: Copy, const N: usize, U: Copy>(__v: Ptr<T>) -> Ptr<_Tp>
 where
-    AccessBase: GetAlt<__copy_assignment_2<T, U>, IP, V, *const __impl<__copy_assignment_2<T, U>>>,
+    Ptr<T>: GenericGet<_Tp, N, Ptr<T>, U>,
 {
-    __generic_get_3::<IP, _, _, V>(__v)
+    get::<N, _, _Tp, U>(__v)
 }
 
 #[inline]
-pub unsafe fn get<const IP: usize, T: Copy, U: Copy>(__v: *const T) -> *const U
+pub unsafe fn get_stats_counter_update(__v: Ptr<VariantStatsCounterUpdate>) -> Ptr<StatsCounterUpdate> { get_2(__v) }
+
+#[inline]
+pub unsafe fn __generic_get_if<const IP: usize, _Vp: Copy, T: Copy, U: Copy, V: Copy>(__v: Ptr<_Vp>) -> Ptr<T>
 where
-    T: one_of_impl::Index + ValuelessByException,
-    __variant: GetAltVariant<T, IP, U, *const T>,
+    Ptr<_Vp>: HoldsAlternative<IP>,
+    __variant: GetAltVariant<_Vp, IP, T, Ptr<_Vp>, U, V>,
 {
-    __generic_get_2::<IP, _, U>(__v)
-}
-
-#[inline]
-pub unsafe fn get_mut_2<_Tp: Copy, T: Copy, const N: usize, U: Copy, V: Copy>(__v: *mut T) -> *mut _Tp
-where
-    T: one_of_impl::Index + ValuelessByException,
-    __variant: GetAltDuration<T, N, _Tp, *mut T, U, V, (), ()>,
-{
-    get_mut::<N, _, _Tp, U, V, ()>(__v)
-}
-
-#[inline]
-pub unsafe fn get_mut_register(__v: *mut VariantRegister) -> *mut pair<Register, ValueKind> { get_mut_i32(__v) }
-
-#[inline]
-pub unsafe fn get_mut_monostate<_Tp: Copy, T: Copy, U: Copy, V: Copy>(
-    __v: *mut variant<T, __copy_constructor<T, U>>,
-) -> *mut _Tp
-where
-    AccessUnion: GetAltUnionMut_2<U, 1, _Tp, *mut U, V>,
-{
-    get_mut_variant_1_2::<_Tp, _, _, V>(__v)
-}
-
-#[inline]
-pub unsafe fn get_mut_4<_Tp: Copy, _Types0: Copy>(
-    __v: *mut variant_2<__traits<_Types0, _Tp>, UnionTriviallyAvailable<0, _Types0, _Tp, 1, 2>>,
-) -> *mut _Tp {
-    get_mut_variant_1(__v)
-}
-
-#[inline]
-pub unsafe fn get_mut_3<_Tp: Copy, _Types1: Copy>(
-    __v: *mut variant_2<__traits<_Tp, _Types1>, UnionTriviallyAvailable<0, _Tp, _Types1, 1, 2>>,
-) -> *mut _Tp {
-    get_mut_variant_0(__v)
-}
-
-#[inline]
-pub unsafe fn get_mut_message_template(
-    __v: *mut variant_2<__traits<WasmValue, MessageTemplate>, UnionWasmValueMessageTemplate>,
-) -> *mut MessageTemplate {
-    get_mut_wasm_value_1(__v)
-}
-
-#[inline]
-pub unsafe fn get_mut_wasm_value<_Types1: Copy>(
-    __v: *mut variant_2<__traits<WasmValue, _Types1>, UnionTriviallyAvailable<0, WasmValue, _Types1, 1, 2>>,
-) -> *mut WasmValue {
-    get_mut_wasm_value_0(__v)
-}
-
-#[inline]
-pub unsafe fn get_ok_2<_Tp: Copy, T: Copy, const N: usize, U: Copy, V: Copy, W: Copy, X: Copy>(__v: *mut T) -> *mut _Tp
-where
-    T: one_of_impl::Index + ValuelessByException,
-    __variant: GetAltDuration<T, N, _Tp, T, U, V, W, X>,
-{
-    get_ok::<N, _, _Tp, U, V, W, X>(__v)
-}
-
-#[inline]
-pub unsafe fn get_3<_Tp: Copy, T: Copy, const N: usize>(__v: *const T) -> *const _Tp
-where
-    T: one_of_impl::Index + ValuelessByException,
-    __variant: GetAltVariant<T, N, _Tp, *const T>,
-{
-    get::<N, _, _Tp>(__v)
-}
-
-#[inline]
-pub unsafe fn get_variant<_Tp: Copy, T: Copy, U: Copy, const N: usize>(__v: *const variant_2<T, U>) -> *const _Tp
-where
-    AccessBase: GetAlt<__copy_assignment_2<T, U>, N, _Tp, *const __impl<__copy_assignment_2<T, U>>>,
-{
-    get_2::<N, _, _, _Tp>(__v)
-}
-
-#[inline]
-pub unsafe fn __generic_get_if<const IP: usize, _Vp: Copy, T: Copy>(__v: *const _Vp) -> *const T
-where
-    _Vp: one_of_impl::Index,
-    __variant: GetAltVariant<_Vp, IP, T, *const _Vp>,
-{
-    if !__v.is_null() && __holds_alternative::<IP, _>(__v) {
-        &raw const (*<__variant as GetAltVariant<_Vp, IP, T, *const _Vp>>::__get_alt(__v)).__value
+    if !__v.is_null() && <Ptr<_Vp> as HoldsAlternative<IP>>::__holds_alternative(__v) {
+        <__variant as GetAltVariant<_Vp, IP, T, Ptr<_Vp>, U, V>>::__get_alt(__v).__value.p()
     } else {
-        ptr::null()
+        Ptr::null()
     }
 }
 
 #[inline]
-pub unsafe fn __generic_get_if_0(__v: *mut VariantRegister) -> *mut i32 {
-    if !__v.is_null() && __holds_alternative_2::<0, _>(*__v) {
-        &raw mut (*__variant::__get_alt_i32_0(__v)).__value
+pub unsafe fn __generic_get_if_0(__v: Ptr<VariantRegister>) -> Ptr<i32> {
+    if !__v.is_null() && __holds_alternative_i32::<0>(*__v) {
+        __variant::__get_alt::<0, _, _, _, _>(__v).__value.p()
     } else {
-        ptr::null_mut()
+        Ptr::null()
     }
 }
 
-rt::forward!(*mut VariantRegister as GenericGetIf<i32, 0>: __generic_get_if(__v: Self) -> *mut i32 = __generic_get_if_0);
-#[cfg(feature = "unittests")]
-rt::forward!(*mut variant_2<__traits<GenericKind, u32>, UnionGenericKind> as GenericGetIf<u32, 1>: __generic_get_if(__v: Self) -> *mut u32 = __generic_get_if_generic_kind);
-
-pub trait GenericGetIf<T, const IP: usize>: Sized {
-    unsafe fn __generic_get_if(__v: Self) -> *mut T;
+#[inline]
+pub unsafe fn __generic_get_if_1(__v: Ptr<variant_3<__traits_2<GenericKind, u32>, UnionGenericKind>>) -> Ptr<u32> {
+    if !__v.is_null() && __holds_alternative::<1, _, _>(*__v) {
+        __variant::__get_alt_3::<1, _, _, u32, _, ()>(__v).__value.p()
+    } else {
+        Ptr::null()
+    }
 }
 
 #[inline]
-pub unsafe fn get_if_mut<const IP: usize, _Types0: Copy, T: Copy>(__v: *mut T) -> *mut _Types0
+pub unsafe fn get_if_mut_0(__v: Ptr<VariantRegister>) -> Ptr<i32> { __generic_get_if_0(__v) }
+
+#[inline]
+pub unsafe fn get_if_mut<_Types1: Copy, T: Copy, U: Copy>(__v: Ptr<T>) -> Ptr<_Types1>
 where
-    *mut T: GenericGetIf<_Types0, IP>,
+    Ptr<T>: HoldsAlternative<1>,
+    __variant: GetAltVariant<T, 1, _Types1, Ptr<T>, U, ()>,
 {
-    <*mut T as GenericGetIf<_Types0, IP>>::__generic_get_if(__v)
+    __generic_get_if::<1, _, _Types1, U, ()>(__v)
+}
+
+rt::forward!(Ptr<VariantRegister> as GetIf<i32, 0, i32, pair<Register, ValueKind>, ()>: get_if(__v: Self) -> Ptr<i32> = get_if_mut_0);
+
+impl<_Types1: Copy, T: Copy, T_2: Copy, U: Copy> GetIf<_Types1, 1, T, _Types1, U> for Ptr<T_2>
+where
+    Self: HoldsAlternative<1>,
+    __variant: GetAltVariant<T_2, 1, _Types1, Self, U, ()>,
+{
+    #[inline(always)]
+    unsafe fn get_if(__v: Self) -> Ptr<_Types1> { get_if_mut::<_Types1, T_2, U>(__v) }
 }
 
 #[inline]
-pub unsafe fn get_if<const IP: usize, T: Copy, U: Copy>(__v: *const T) -> *const U
+pub unsafe fn get_if<const IP: usize, T: Copy, U: Copy, V: Copy, W: Copy>(__v: Ptr<T>) -> Ptr<U>
 where
-    T: one_of_impl::Index,
-    __variant: GetAltVariant<T, IP, U, *const T>,
+    Ptr<T>: HoldsAlternative<IP>,
+    __variant: GetAltVariant<T, IP, U, Ptr<T>, V, W>,
 {
-    __generic_get_if::<IP, _, U>(__v)
+    __generic_get_if::<IP, _, U, V, W>(__v)
+}
+
+pub trait GetIf<T, const IP: usize, _Types0, _Types1, U>: Sized {
+    unsafe fn get_if(__v: Self) -> Ptr<T>;
 }
 
 #[inline]
-pub unsafe fn get_if_mut_2<_Tp: Copy, T: Copy, const N: usize>(__v: *mut T) -> *mut _Tp
+pub unsafe fn get_if_mut_2<_Tp: Copy, _Types0: Copy, _Types1: Copy, T: Copy, const N: usize, U: Copy>(
+    __v: Ptr<T>,
+) -> Ptr<_Tp>
 where
-    *mut T: GenericGetIf<_Tp, N>,
+    Ptr<T>: GetIf<_Tp, N, _Types0, _Types1, U>,
 {
-    get_if_mut::<N, _Tp, _>(__v)
+    <Ptr<T> as GetIf<_Tp, N, _Types0, _Types1, U>>::get_if(__v)
 }
 
 #[inline]
-pub unsafe fn get_if_2<_Tp: Copy, T: Copy, const N: usize>(__v: *const T) -> *const _Tp
+pub unsafe fn get_if_2<_Tp: Copy, T: Copy, const N: usize, U: Copy, V: Copy>(__v: Ptr<T>) -> Ptr<_Tp>
 where
-    T: one_of_impl::Index,
-    __variant: GetAltVariant<T, N, _Tp, *const T>,
+    Ptr<T>: HoldsAlternative<N>,
+    __variant: GetAltVariant<T, N, _Tp, Ptr<T>, U, V>,
 {
-    get_if::<N, _, _Tp>(__v)
+    get_if::<N, _, _Tp, U, V>(__v)
 }
 
 #[repr(C)]
@@ -11169,14 +10514,9 @@ impl __convert_to_bool<EqualToVoid> {
     #[inline]
     pub unsafe fn call<T: Copy, U: Copy>(self, __t1: T, __t2: T) -> bool
     where
-        EqualToVoid: gtest_matchers::Call<T, T, *const U, *const U>,
+        EqualToVoid: gtest_matchers::Call<T, T, Ptr<U>, Ptr<U>>,
     {
-        <EqualToVoid as gtest_matchers::Call<T, T, *const U, *const U>>::call(EqualToVoid { _empty: 0 }, __t1, __t2)
-    }
-
-    #[inline]
-    pub unsafe fn call_monostate(self, __t1: monostate, __t2: monostate) -> bool {
-        EqualToVoid { _empty: 0 }.call_monostate(__t1, __t2)
+        <EqualToVoid as gtest_matchers::Call<T, T, Ptr<U>, Ptr<U>>>::call(&EqualToVoid { _empty: 0 }, __t1, __t2)
     }
 }
 
@@ -11184,78 +10524,98 @@ impl __convert_to_bool<not_equal_to> {
     #[inline]
     pub unsafe fn call<T: Copy, U: Copy>(self, __t1: T, __t2: T) -> bool
     where
-        not_equal_to: Call<T, *const U>,
+        not_equal_to: Call<T, Ptr<U>>,
     {
-        <not_equal_to as Call<T, *const U>>::call(not_equal_to { _empty: 0 }, __t1, __t2)
+        <not_equal_to as Call<T, Ptr<U>>>::call(&not_equal_to { _empty: 0 }, __t1, __t2)
     }
 }
 
 pub trait Call<T, _T1>: Sized {
-    unsafe fn call(this: not_equal_to, __t: T, __u: T) -> bool;
+    unsafe fn call(&self, __t: T, __u: T) -> bool;
 }
 
-#[cfg(feature = "fuzzers")]
-rt::forward!(__convert_to_bool<EqualToVoid> as CallWithLhs<i32, i32, bool, *const i32, *const i32>: call(this: Self, __t1: i32, __t2: i32) -> bool = Self::call::<i32, i32>);
-#[cfg(feature = "fuzzers")]
-rt::forward!(__convert_to_bool<EqualToVoid> as CallWithLhs<*const string, *const string, bool, *const string, *const string>: call(this: Self, __t1: *const string, __t2: *const string) -> bool = Self::call::<*const string, string>);
-rt::forward!(__convert_to_bool<EqualToVoid> as CallWithLhs<BinaryOperationHint, BinaryOperationHint, bool, *const BinaryOperationHint, *const BinaryOperationHint>: call(this: Self, __t1: BinaryOperationHint, __t2: BinaryOperationHint) -> bool = Self::call::<BinaryOperationHint, BinaryOperationHint>);
-rt::forward!(__convert_to_bool<EqualToVoid> as CallWithLhs<CompareOperationHint, CompareOperationHint, bool, *const CompareOperationHint, *const CompareOperationHint>: call(this: Self, __t1: CompareOperationHint, __t2: CompareOperationHint) -> bool = Self::call::<CompareOperationHint, CompareOperationHint>);
-rt::forward!(__convert_to_bool<EqualToVoid> as CallWithLhs<monostate, monostate, bool, *const monostate, *const monostate>: call(this: Self, __t1: monostate, __t2: monostate) -> bool = Self::call_monostate);
-#[cfg(feature = "fuzzers")]
-rt::forward!(__convert_to_bool<not_equal_to> as CallWithLhs<i32, i32, bool, *const i32, *const i32>: call(this: Self, __t1: i32, __t2: i32) -> bool = Self::call::<i32, i32>);
-#[cfg(feature = "fuzzers")]
-rt::forward!(__convert_to_bool<not_equal_to> as CallWithLhs<*const string, *const string, bool, *const string, *const string>: call(this: Self, __t1: *const string, __t2: *const string) -> bool = Self::call::<*const string, string>);
+impl<T: Copy, U: Copy> CallWithT1<T, Ptr<U>> for __convert_to_bool<EqualToVoid>
+where
+    EqualToVoid: gtest_matchers::Call<T, T, Ptr<U>, Ptr<U>>,
+{
+    #[inline(always)]
+    unsafe fn call(&self, __t1: T, __t2: T) -> bool {
+        __convert_to_bool::<EqualToVoid>::call::<T, U>(*self, __t1, __t2)
+    }
+}
+
+impl<T: Copy, U: Copy> CallWithT1<T, Ptr<U>> for __convert_to_bool<not_equal_to>
+where
+    not_equal_to: Call<T, Ptr<U>>,
+{
+    #[inline(always)]
+    unsafe fn call(&self, __t1: T, __t2: T) -> bool {
+        __convert_to_bool::<not_equal_to>::call::<T, U>(*self, __t1, __t2)
+    }
+}
 
 #[inline]
-pub unsafe fn eq_variant(__lhs: *const VariantBinaryOperationHint, __rhs: *const VariantBinaryOperationHint) -> bool {
-    if (*__lhs).index() != (*__rhs).index() {
+pub unsafe fn eq_variant(__lhs: Ptr<VariantBinaryOperationHint>, __rhs: Ptr<VariantBinaryOperationHint>) -> bool {
+    if __lhs.index() != __rhs.index() {
         return false;
     }
-    if (*__lhs).valueless_by_exception() {
+    if __lhs.valueless_by_exception() {
         return true;
     }
     VisitationVariant::__visit_value_at(
-        (*__lhs).index(),
-        &mut __convert_to_bool::<EqualToVoid> { _empty: 0, _of: PhantomData },
+        __lhs.index(),
+        Ptr::to(&mut __convert_to_bool::<EqualToVoid> { _empty: 0, _of: PhantomData }),
         __lhs,
         __rhs,
     )
 }
 
+pub trait InvokeHashValueClosure<T, U, _Args1>: Sized {
+    unsafe fn __invoke(__args: Self, __args_2: T) -> U;
+}
+
+pub trait InvokePrintClosure<T, _Args1>: Sized {
+    unsafe fn __invoke(__args: Self, __args_2: _Args1);
+}
+
+pub trait Invoke<T, _Args1>: Sized {
+    unsafe fn __invoke(__args: Self, __args_2: _Args1);
+}
+
 #[inline]
 pub unsafe fn visit_monostate<_Visitor: Copy, T: Copy>(
-    __visitor: *mut _Visitor,
-    __vs: *const VariantBinaryOperationHint,
+    __visitor: Ptr<_Visitor>,
+    __vs: Ptr<VariantBinaryOperationHint>,
 ) -> T
 where
-    _Visitor: CallWithArgsAndArgs<monostate, T, monostate, (), 0, 0, 0>
-        + CallWithArgsAndArgs<CompareOperationHint, T, CompareOperationHint, (), 0, 0, 0>
-        + CallWithArgsAndArgs<BinaryOperationHint, T, BinaryOperationHint, (), 0, 0, 0>,
+    Ptr<_Visitor>: InvokeHashValueClosure<monostate, T, Ptr<monostate>>
+        + InvokeHashValueClosure<CompareOperationHint, T, Ptr<CompareOperationHint>>
+        + InvokeHashValueClosure<BinaryOperationHint, T, Ptr<BinaryOperationHint>>,
 {
     // Determine the std::variant base class on which we call index() below.
     // This is important for avoiding calling index() on a derived class.
     // Use __LINE__ to avoid hardcoding numbers that might become stale
-    let on = (*__vs).index();
+    let on = __vs.index();
     match on {
         0 => {
             // New line required
-            __invoke_with_2_args_2::<_, _, T, monostate, (), 0, 0, 0>(
+            <Ptr<_Visitor> as InvokeHashValueClosure<monostate, T, Ptr<monostate>>>::__invoke(
                 __visitor,
-                (*__variant::__get_alt_variant_2::<0, _, _, monostate>(__vs)).__value,
+                __variant::__get_alt_3::<0, _, _, monostate, _, _>(__vs).__value,
             )
         }
         1 => {
             // New line required
-            __invoke_with_2_args_2::<_, _, T, CompareOperationHint, (), 0, 0, 0>(
+            <Ptr<_Visitor> as InvokeHashValueClosure<CompareOperationHint, T, Ptr<CompareOperationHint>>>::__invoke(
                 __visitor,
-                (*__variant::__get_alt_variant_2::<1, _, _, CompareOperationHint>(__vs)).__value,
+                __variant::__get_alt_3::<1, _, _, CompareOperationHint, _, ()>(__vs).__value,
             )
         }
         2 => {
             // New line required
-            __invoke_with_2_args_2::<_, BinaryOperationHint, T, BinaryOperationHint, (), 0, 0, 0>(
+            <Ptr<_Visitor> as InvokeHashValueClosure<BinaryOperationHint, T, Ptr<BinaryOperationHint>>>::__invoke(
                 __visitor,
-                (*__variant::__get_alt_variant_2::<2, _, _, _>(__vs)).__value,
+                __variant::__get_alt_3::<2, _, _, BinaryOperationHint, _, _>(__vs).__value,
             )
         }
         _ => {
@@ -11270,40 +10630,40 @@ where
                 10 => {}
                 _ => {}
             }
-            __throw_bad_variant_access(c"std::visit: variant is valueless".as_ptr())
+            __throw_bad_variant_access(c"std::visit: variant is valueless".p())
         }
     }
 }
 
 #[inline]
-pub unsafe fn visit_monostate_print_embedded_hint_parameter_closure(
-    __visitor: *mut PrintEmbeddedHintParameterClosure,
-    __vs: *const VariantBinaryOperationHint,
+pub unsafe fn visit_print_embedded_hint_parameter_closure(
+    __visitor: Ptr<PrintEmbeddedHintParameterClosure>,
+    __vs: Ptr<VariantBinaryOperationHint>,
 ) {
     // Determine the std::variant base class on which we call index() below.
     // This is important for avoiding calling index() on a derived class.
     // Use __LINE__ to avoid hardcoding numbers that might become stale
-    let on = (*__vs).index();
+    let on = __vs.index();
     match on {
         0 => {
             // New line required
             __invoke_print_embedded_hint_parameter_closure(
                 __visitor,
-                (*__variant::__get_alt_variant_2::<0, _, _, monostate>(__vs)).__value,
+                __variant::__get_alt_3::<0, _, _, monostate, _, _>(__vs).__value,
             );
         }
         1 => {
             // New line required
-            __invoke_with_2_args::<_, _, _, _, _, _, 0, _>(
+            type_traits::__invoke_print_embedded_hint_parameter_closure(
                 __visitor,
-                (*__variant::__get_alt_variant_2::<1, _, _, CompareOperationHint>(__vs)).__value,
+                __variant::__get_alt_3::<1, _, _, CompareOperationHint, _, ()>(__vs).__value,
             );
         }
         2 => {
             // New line required
-            __invoke_with_2_args::<_, BinaryOperationHint, _, _, _, _, 0, _>(
+            type_traits::__invoke_print_embedded_hint_parameter_closure(
                 __visitor,
-                (*__variant::__get_alt_variant_2::<2, _, _, _>(__vs)).__value,
+                __variant::__get_alt_3::<2, _, _, BinaryOperationHint, _, _>(__vs).__value,
             );
         }
         _ => {
@@ -11318,34 +10678,36 @@ pub unsafe fn visit_monostate_print_embedded_hint_parameter_closure(
                 10 => {}
                 _ => {}
             }
-            __throw_bad_variant_access(c"std::visit: variant is valueless".as_ptr());
+            __throw_bad_variant_access(c"std::visit: variant is valueless".p());
         }
     }
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn visit_val_type<_Visitor: Copy>(__visitor: *mut _Visitor, __vs: *const ValType)
+pub unsafe fn visit_print_closure<_Visitor: Copy>(__visitor: Ptr<_Visitor>, __vs: Ptr<ValType>)
 where
-    _Visitor: CallWithAlt<*const NumType, NumType, 0, (), 0, 0> + CallWithAlt<*const RefType, RefType, 0, (), 0, 0>,
+    Ptr<_Visitor>: InvokePrintClosure<NumType, Ptr<NumType>> + InvokePrintClosure<RefType, Ptr<RefType>>,
 {
     // Determine the std::variant base class on which we call index() below.
     // This is important for avoiding calling index() on a derived class.
     // Use __LINE__ to avoid hardcoding numbers that might become stale
-    let on = VariantNumType::index(&raw const (*__vs).base);
+    let on = __vs.index();
     match on {
         0 => {
             // New line required
-            __invoke_with_2_args::<_, _, NumType, 0, (), 0, 0, 0>(
+            <Ptr<_Visitor> as InvokePrintClosure<NumType, Ptr<NumType>>>::__invoke(
                 __visitor,
-                &raw const (*__variant::__get_alt_val_type::<0, NumType>(__vs)).__value,
+                __variant::__get_alt_val_type::<0, NumType, ()>(__vs).__value.p(),
             );
         }
         1 => {
             // New line required
-            __invoke_with_2_args::<_, _, RefType, 0, (), 0, 0, 0>(
+            <Ptr<_Visitor> as InvokePrintClosure<RefType, Ptr<RefType>>>::__invoke(
                 __visitor,
-                &raw const (*__variant::__get_alt_val_type::<1, RefType>(__vs)).__value,
+                __variant::__get_alt_val_type::<1, RefType, Ptr<UnionTriviallyAvailable_3<1, RefType, 2>>>(__vs)
+                    .__value
+                    .p(),
             );
         }
         _ => {
@@ -11361,45 +10723,43 @@ where
                 10 => {}
                 _ => {}
             }
-            __throw_bad_variant_access(c"std::visit: variant is valueless".as_ptr());
+            __throw_bad_variant_access(c"std::visit: variant is valueless".p());
         }
     }
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn visit_function_type<_Visitor: Copy>(
-    __visitor: *mut _Visitor,
-    __vs: *const variant_3<8, CopyAssignmentArrayType>,
-) where
-    _Visitor: CallWithAlt<*const FunctionType, FunctionType, 0, (), 0, 0>
-        + CallWithAlt<*const StructType, StructType, 0, (), 0, 0>
-        + CallWithAlt<*const ArrayType, ArrayType, 0, (), 0, 0>,
+pub unsafe fn visit<_Visitor: Copy>(__visitor: Ptr<_Visitor>, __vs: Ptr<variant_2<8, CopyAssignmentArrayType>>)
+where
+    Ptr<_Visitor>: Invoke<FunctionType, Ptr<FunctionType>>
+        + Invoke<StructType, Ptr<StructType>>
+        + Invoke<ArrayType, Ptr<ArrayType>>,
 {
     // Determine the std::variant base class on which we call index() below.
     // This is important for avoiding calling index() on a derived class.
     // Use __LINE__ to avoid hardcoding numbers that might become stale
-    let on = variant_3::<8, CopyAssignmentArrayType>::index(__vs);
+    let on = __vs.index();
     match on {
         0 => {
             // New line required
-            __invoke_with_2_args::<_, _, FunctionType, 0, (), 0, 0, 0>(
+            <Ptr<_Visitor> as Invoke<FunctionType, Ptr<FunctionType>>>::__invoke(
                 __visitor,
-                &raw const (*__variant::__get_alt_variant_3::<0, _, _, FunctionType>(__vs)).__value,
+                __variant::__get_alt_2::<0, _, _, FunctionType, _>(__vs).__value.p(),
             );
         }
         1 => {
             // New line required
-            __invoke_with_2_args::<_, _, StructType, 0, (), 0, 0, 0>(
+            <Ptr<_Visitor> as Invoke<StructType, Ptr<StructType>>>::__invoke(
                 __visitor,
-                &raw const (*__variant::__get_alt_variant_3::<1, _, _, StructType>(__vs)).__value,
+                __variant::__get_alt_2::<1, _, _, StructType, ()>(__vs).__value.p(),
             );
         }
         2 => {
             // New line required
-            __invoke_with_2_args::<_, _, ArrayType, 0, (), 0, 0, 0>(
+            <Ptr<_Visitor> as Invoke<ArrayType, Ptr<ArrayType>>>::__invoke(
                 __visitor,
-                &raw const (*__variant::__get_alt_variant_3::<2, _, _, ArrayType>(__vs)).__value,
+                __variant::__get_alt_2::<2, _, _, ArrayType, Ptr<UnionAvailable_3<2, ArrayType, 3>>>(__vs).__value.p(),
             );
         }
         _ => {
@@ -11414,79 +10774,15 @@ pub unsafe fn visit_function_type<_Visitor: Copy>(
                 10 => {}
                 _ => {}
             }
-            __throw_bad_variant_access(c"std::visit: variant is valueless".as_ptr());
+            __throw_bad_variant_access(c"std::visit: variant is valueless".p());
         }
     }
 }
 
 #[cfg(feature = "unittests")]
-#[inline]
-pub unsafe fn visit<_Visitor: Copy, const N: usize, const M: usize>(
-    __visitor: *mut _Visitor,
-    __vs: *mut variant_3<8, CopyAssignmentArrayType>,
-) where
-    _Visitor: CallWithAlt<*mut FunctionType, FunctionType, 0, (), 0, 0>
-        + CallWithAlt<*mut StructType, StructType, 0, (), 0, N>
-        + CallWithAlt<*mut ArrayType, ArrayType, 0, (), 0, M>,
-{
-    // Determine the std::variant base class on which we call index() below.
-    // This is important for avoiding calling index() on a derived class.
-    // Use __LINE__ to avoid hardcoding numbers that might become stale
-    let on = variant_3::<8, CopyAssignmentArrayType>::index(__vs);
-    match on {
-        0 => {
-            // New line required
-            __invoke_with_2_args::<_, _, FunctionType, 0, (), 0, 0, 0>(
-                __visitor,
-                &raw mut (*__variant::__get_alt_function_type_0(__vs)).__value,
-            );
-        }
-        1 => {
-            // New line required
-            __invoke_with_2_args::<_, _, StructType, 0, (), 0, N, N>(
-                __visitor,
-                &raw mut (*__variant::__get_alt_function_type_1(__vs)).__value,
-            );
-        }
-        2 => {
-            // New line required
-            __invoke_with_2_args::<_, _, ArrayType, 0, (), 0, M, M>(
-                __visitor,
-                &raw mut (*__variant::__get_alt_variant_ref::<
-                    2,
-                    _,
-                    _,
-                    _,
-                    _,
-                    ArrayType,
-                    *mut UnionAvailable_3<2, ArrayType, 3>,
-                    _,
-                    _,
-                >(__vs))
-                .__value,
-            );
-        }
-        _ => {
-            match on {
-                3 => {}
-                4 => {}
-                5 => {}
-                6 => {}
-                7 => {}
-                8 => {}
-                9 => {}
-                10 => {}
-                _ => {}
-            }
-            __throw_bad_variant_access(c"std::visit: variant is valueless".as_ptr());
-        }
-    }
-}
-
+rt::forward!(Ptr<BinaryOutputVisitor> as Visit: visit(__visitor: Self, __vs: Ptr<variant<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>>>) = visit_binary_output_visitor);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut BinaryOutputVisitor as Visit: visit(__visitor: Self, __vs: *const variant<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>>) = visit_binary_output_visitor);
-#[cfg(feature = "unittests")]
-rt::forward!(*mut OutputVisitor as Visit: visit(__visitor: Self, __vs: *const variant<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>>) = visit_output_visitor);
+rt::forward!(Ptr<OutputVisitor> as Visit: visit(__visitor: Self, __vs: Ptr<variant<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>>>) = visit_output_visitor);
 
 #[cfg(feature = "libv8.so")]
 #[path = "../embed/lib/variant.rs"]

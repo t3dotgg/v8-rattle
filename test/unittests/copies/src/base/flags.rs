@@ -8,14 +8,15 @@ use std::marker::PhantomData;
 use crate::src::base::flags::{AddressOptions, Flags1, Options, bitand_2};
 use crate::src::compiler::node_matchers::AddressOption;
 use crate::test_::unittests::base::flags_unittest::{Flag1, Option_};
+use rt::{Place as _, Ptr, Text as _};
 
 impl Flags1 {
     #[inline]
     pub unsafe fn from_flag_flag1(flag: Flag1) -> Self { Self { mask: flag as u32, _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn bitand_assign(this: *mut Self, flag: Flag1) -> *mut Self {
-        Self::bitand_assign_flags(this, Self::from_flag_flag1(flag))
+    pub unsafe fn bitand_assign(&self, flag: Flag1) -> Ptr<Self> {
+        self.bitand_assign_flags(Self::from_flag_flag1(flag))
     }
 }
 

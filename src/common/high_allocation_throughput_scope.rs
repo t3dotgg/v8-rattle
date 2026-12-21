@@ -5,31 +5,32 @@
 // From src/common/high-allocation-throughput-scope.h
 
 use crate::include::v8_platform::{HighAllocationThroughputObserver, Platform};
+use rt::{Place as _, Ptr, Text as _};
 
 /// Scope that notifies embedder's observer about entering sections with high
 /// throughput of malloc/free operations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HighAllocationThroughputScope {
-    pub observer: *mut HighAllocationThroughputObserver,
+    pub observer: Ptr<HighAllocationThroughputObserver>,
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl HighAllocationThroughputScope {
     #[inline]
-    pub unsafe fn new(platform: *mut Platform) -> Self {
-        let this = Self { observer: Platform::get_high_allocation_throughput_observer(platform) };
-        HighAllocationThroughputObserver::leave_section(this.observer);
+    pub unsafe fn new(platform: Ptr<Platform>) -> Self {
+        let this = Self { observer: platform.get_high_allocation_throughput_observer() };
+        this.observer.leave_section();
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { HighAllocationThroughputObserver::enter_section((*this).observer); }
+    pub unsafe fn destroy(&self) { self.observer.enter_section(); }
 }
 
 impl rt::Destroy for HighAllocationThroughputScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut HighAllocationThroughputScope) { HighAllocationThroughputScope::destroy(this) }
+    unsafe fn destroy(this: *mut HighAllocationThroughputScope) { HighAllocationThroughputScope::destroy(&*this) }
 }
 
 #[cfg(feature = "libv8.so")]

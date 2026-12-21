@@ -4,7 +4,7 @@
 //
 // From third_party/partition_alloc/src/partition_alloc/scheduler_loop_quarantine.h
 
-use crate::lib::atomic::{AtomicBaseTrue, atomic};
+use crate::lib::atomic::{__atomic_base, atomic};
 use crate::lib::third_party::partition_alloc::src::partition_alloc::bucket_lookup::BucketIndexLookup;
 use crate::lib::third_party::partition_alloc::src::partition_alloc::internal_allocator_forward::InternalAllocator;
 use crate::lib::third_party::partition_alloc::src::partition_alloc::partition_alloc_base::rand_util::InsecureRandomGenerator;
@@ -13,6 +13,7 @@ use crate::lib::third_party::partition_alloc::src::partition_alloc::partition_ro
 use crate::lib::third_party::partition_alloc::src::partition_alloc::slot_start::SlotStart;
 use crate::lib::vector::vector;
 use crate::opaque::ThreadCache;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -71,14 +72,14 @@ pub mod quarantine_target {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SchedulerLoopQuarantineRoot {
-    pub allocator_root: *mut PartitionRoot,
+    pub allocator_root: Ptr<PartitionRoot>,
     /// Stats.
-    pub size_in_bytes: atomic<usize, AtomicBaseTrue<usize>>,
+    pub size_in_bytes: atomic<usize, __atomic_base<usize>>,
     /// Number of quarantined entries
-    pub count: atomic<usize, AtomicBaseTrue<usize>>,
-    pub cumulative_count: atomic<usize, AtomicBaseTrue<usize>>,
-    pub cumulative_size_in_bytes: atomic<usize, AtomicBaseTrue<usize>>,
-    pub quarantine_miss_count: atomic<usize, AtomicBaseTrue<usize>>,
+    pub count: atomic<usize, __atomic_base<usize>>,
+    pub cumulative_count: atomic<usize, __atomic_base<usize>>,
+    pub cumulative_size_in_bytes: atomic<usize, __atomic_base<usize>>,
+    pub quarantine_miss_count: atomic<usize, __atomic_base<usize>>,
 }
 
 /// When set to `thread_bound = true`, the branch is for single-thread use
@@ -86,10 +87,10 @@ pub struct SchedulerLoopQuarantineRoot {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SchedulerLoopQuarantineBranch<const QUARANTINE_TARGET: i32> {
-    pub allocator_root: *mut PartitionRoot,
-    pub tcache: *mut ThreadCache,
+    pub allocator_root: Ptr<PartitionRoot>,
+    pub tcache: Ptr<ThreadCache>,
     pub thread_id: i32,
-    pub root: *mut SchedulerLoopQuarantineRoot,
+    pub root: Ptr<SchedulerLoopQuarantineRoot>,
     pub lock: Lock,
     /// Non-cryptographic random number generator.
     /// Thread-unsafe so guarded by `lock`.
@@ -112,7 +113,7 @@ pub struct SchedulerLoopQuarantineBranch<const QUARANTINE_TARGET: i32> {
     pub slots: vector<QuarantineSlot<QUARANTINE_TARGET>, InternalAllocator<QuarantineSlot<QUARANTINE_TARGET>>>,
     pub branch_size_in_bytes: usize,
     /// Using `std::atomic` here so that other threads can update this value.
-    pub branch_capacity_in_bytes: atomic<usize, AtomicBaseTrue<usize>>,
+    pub branch_capacity_in_bytes: atomic<usize, __atomic_base<usize>>,
     /// TODO(http://crbug.com/329027914): Implement stack scanning, to be performed
     /// when this value is non-zero.
     ///

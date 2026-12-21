@@ -4,6 +4,8 @@
 //
 // From third_party/partition_alloc/src/partition_alloc/partition_alloc_constants.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 pub type SlotSpanRingMaxSize = i16;
 pub const SMALL: SlotSpanRingMaxSize = 1 << 4;
 pub const MEDIUM: SlotSpanRingMaxSize = 1 << 7;

@@ -9,10 +9,11 @@ use crate::lib::atomic::{IsSufficientlyAligned, MEMORY_ORDER_RELAXED, __atomic_r
 use crate::test_::unittests::copies::src::base::memcopy::{
     replicate_value_word_i32, replicate_value_word_i8, replicate_value_word_u16, replicate_value_word_u8,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 /// Copy memory area to disjoint memory area.
 #[inline(always)]
-pub unsafe fn mem_copy(dest: *mut rt::c_void, src: *const rt::c_void, size: usize) {
+pub unsafe fn mem_copy(dest: Ptr<rt::c_void>, src: Ptr<rt::c_void>, size: usize) {
     // Fast path for small sizes. The compiler will expand the `memcpy()` for
     // small fixed sizes to a sequence of move instructions. This avoids the
     // overhead of the general `memcpy()` function.
@@ -73,7 +74,7 @@ pub unsafe fn mem_copy(dest: *mut rt::c_void, src: *const rt::c_void, size: usiz
 }
 
 #[inline(always)]
-pub unsafe fn mem_move(dest: *mut rt::c_void, src: *const rt::c_void, size: usize) {
+pub unsafe fn mem_move(dest: Ptr<rt::c_void>, src: Ptr<rt::c_void>, size: usize) {
     // Fast path for small sizes. The compiler will expand the `memmove()` for
     // small fixed sizes to a sequence of move instructions. This avoids the
     // overhead of the general `memmove()` function.
@@ -156,15 +157,15 @@ pub trait ReplicateValueWord: Sized {
 
 /// Fills `destination` with `count` `value`s.
 #[inline(always)]
-pub unsafe fn relaxed_memset<T: Copy, const N: usize>(mut destination: *mut T, value: T, mut count: usize)
+pub unsafe fn relaxed_memset<T: Copy, const N: usize>(mut destination: Ptr<T>, value: T, mut count: usize)
 where
-    *mut T: IsSufficientlyAligned<N>,
     __atomic_ref_base<T>: Store<T>,
+    *mut T: IsSufficientlyAligned<N>,
     T: ReplicateValueWord,
 {
     let elements_per_word: usize = size_of::<usize>() / size_of::<T>();
     // Prologue: store elements until `destination` is word-aligned.
-    while destination as usize % size_of::<usize>() != 0 && count > 0 {
+    while destination.raw() as usize % size_of::<usize>() != 0 && count > 0 {
         <__atomic_ref_base<T> as Store<T>>::store(
             atomic_ref::<T>::new::<N>(destination).base,
             value,
@@ -176,7 +177,7 @@ where
     // Main loop: store word-sized chunks using may_alias attribute and
     // __atomic_store_n.
     let word_val = <T as ReplicateValueWord>::replicate_value_word(value);
-    let word_dest = destination as *mut usize;
+    let word_dest = destination.cast::<usize>();
     let words = count / elements_per_word;
     for w in 0..words {
         rt::atomic_store(word_dest.add(w), word_val, 0i32);

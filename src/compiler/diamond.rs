@@ -4,100 +4,76 @@
 //
 // From src/compiler/diamond.h
 
-use std::ptr;
 use crate::src::codegen::machine_type::MachineRepresentation;
 use crate::src::common::globals::BranchHint;
 use crate::src::compiler::common_operator::{BranchSemantics, CommonOperatorBuilder};
 use crate::src::compiler::node::Node;
 use crate::src::compiler::turbofan_graph::TFGraph;
+use rt::{Place as _, Ptr, Text as _};
 
 /// A helper to make it easier to build diamond-shaped control patterns.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Diamond {
-    pub graph: *mut TFGraph,
-    pub common: *mut CommonOperatorBuilder,
-    pub branch: *mut Node,
-    pub if_true: *mut Node,
-    pub if_false: *mut Node,
-    pub merge: *mut Node,
+    pub graph: Ptr<TFGraph>,
+    pub common: Ptr<CommonOperatorBuilder>,
+    pub branch: Ptr<Node>,
+    pub if_true: Ptr<Node>,
+    pub if_false: Ptr<Node>,
+    pub merge: Ptr<Node>,
 }
 
 impl Diamond {
     #[inline]
     pub unsafe fn new(
-        g: *mut TFGraph,
-        b: *mut CommonOperatorBuilder,
-        cond: *mut Node,
+        g: Ptr<TFGraph>,
+        b: Ptr<CommonOperatorBuilder>,
+        cond: Ptr<Node>,
         hint: BranchHint,
         semantics: BranchSemantics,
     ) -> Self {
         let mut this = Self {
             graph: g,
             common: b,
-            branch: ptr::null_mut(),
-            if_true: ptr::null_mut(),
-            if_false: ptr::null_mut(),
-            merge: ptr::null_mut(),
+            branch: Ptr::null(),
+            if_true: Ptr::null(),
+            if_false: Ptr::null(),
+            merge: Ptr::null(),
         };
-        this.branch = TFGraph::new_node_with_2_nodes(
-            this.graph,
-            CommonOperatorBuilder::branch(this.common, hint, semantics),
-            cond,
-            TFGraph::start(this.graph),
-        );
-        this.if_true =
-            TFGraph::new_node_with_node(this.graph, CommonOperatorBuilder::if_true(this.common), this.branch);
-        this.if_false =
-            TFGraph::new_node_with_node(this.graph, CommonOperatorBuilder::if_false(this.common), this.branch);
-        this.merge = TFGraph::new_node_with_2_nodes(
-            this.graph,
-            CommonOperatorBuilder::merge(this.common, 2),
-            this.if_true,
-            this.if_false,
-        );
+        this.branch = this.graph.new_node_with_2_nodes(this.common.branch(hint, semantics), cond, this.graph.start());
+        this.if_true = this.graph.new_node_with_node(this.common.if_true(), this.branch);
+        this.if_false = this.graph.new_node_with_node(this.common.if_false(), this.branch);
+        this.merge = this.graph.new_node_with_2_nodes(this.common.merge(2), this.if_true, this.if_false);
         this
     }
 
     /// Place {this} after {that} in control flow order.
     #[inline]
-    pub unsafe fn chain(this: *mut Self, that: *const Self) { Node::replace_input((*this).branch, 1, (*that).merge); }
+    pub unsafe fn chain(&self, that: Ptr<Self>) { self.branch.replace_input(1, that.merge); }
 
     /// Place {this} after {that} in control flow order.
     #[inline]
-    pub unsafe fn chain_node(this: *mut Self, that: *mut Node) { Node::replace_input((*this).branch, 1, that); }
+    pub unsafe fn chain_node(&self, that: Ptr<Node>) { self.branch.replace_input(1, that); }
 
     /// Nest {this} into either the if_true or if_false branch of {that}.
     #[inline]
-    pub unsafe fn nest(this: *mut Self, that: *const Self, cond: bool) {
+    pub unsafe fn nest(&self, that: Ptr<Self>, cond: bool) {
         if cond {
-            Node::replace_input((*this).branch, 1, (*that).if_true);
-            Node::replace_input((*that).merge, 0, (*this).merge);
+            self.branch.replace_input(1, that.if_true);
+            that.merge.replace_input(0, self.merge);
         } else {
-            Node::replace_input((*this).branch, 1, (*that).if_false);
-            Node::replace_input((*that).merge, 1, (*this).merge);
+            self.branch.replace_input(1, that.if_false);
+            that.merge.replace_input(1, self.merge);
         }
     }
 
     #[inline]
-    pub unsafe fn phi(this: *mut Self, rep: MachineRepresentation, tv: *mut Node, fv: *mut Node) -> *mut Node {
-        TFGraph::new_node_with_3_nodes(
-            (*this).graph,
-            CommonOperatorBuilder::phi((*this).common, rep, 2),
-            tv,
-            fv,
-            (*this).merge,
-        )
+    pub unsafe fn phi(&self, rep: MachineRepresentation, tv: Ptr<Node>, fv: Ptr<Node>) -> Ptr<Node> {
+        self.graph.new_node_with_3_nodes(self.common.phi(rep, 2), tv, fv, self.merge)
     }
 
     #[inline]
-    pub unsafe fn effect_phi(this: *mut Self, tv: *mut Node, fv: *mut Node) -> *mut Node {
-        TFGraph::new_node_with_3_nodes(
-            (*this).graph,
-            CommonOperatorBuilder::effect_phi((*this).common, 2),
-            tv,
-            fv,
-            (*this).merge,
-        )
+    pub unsafe fn effect_phi(&self, tv: Ptr<Node>, fv: Ptr<Node>) -> Ptr<Node> {
+        self.graph.new_node_with_3_nodes(self.common.effect_phi(2), tv, fv, self.merge)
     }
 }

@@ -16,11 +16,11 @@ pub struct CustomSpaceBaseVtable {
     pub is_compactable: unsafe extern "C" fn(*const CustomSpaceBase) -> bool,
 }
 
-unsafe extern "C" fn custom_space_base_vtable_destroy(p0: *mut CustomSpaceBase) { CustomSpaceBase::destroy(p0) }
+unsafe extern "C" fn custom_space_base_vtable_destroy(p0: *mut CustomSpaceBase) { (*p0).destroy() }
 
 unsafe extern "C" fn custom_space_base_vtable_delete(p0: *mut CustomSpaceBase) {
-    CustomSpaceBase::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn custom_space_base_vtable_get_custom_space_index(p0: *const CustomSpaceBase) -> usize {

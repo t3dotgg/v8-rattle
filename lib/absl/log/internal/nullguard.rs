@@ -25,7 +25,8 @@
 
 use std::marker::PhantomData;
 use crate::imports::k_char_null;
-use crate::lib::array::array;
+use crate::lib::absl::log::internal::log_message::Guard;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -36,7 +37,7 @@ pub struct NullGuard<T> {
 
 impl<T: Copy> NullGuard<T> {
     #[inline]
-    pub unsafe fn guard(v: *const T) -> *const T { v }
+    pub unsafe fn guard(v: Ptr<T>) -> Ptr<T> { v }
 }
 
 #[repr(C)]
@@ -47,10 +48,10 @@ pub struct NullGuardI8 {
 
 impl NullGuardI8 {
     #[inline]
-    pub unsafe fn guard(v: *const i8) -> *const i8 {
-        if !v.is_null() { v } else { array::<i8, 7>::data(k_char_null.p()) }
-    }
+    pub unsafe fn guard(v: Ptr<i8>) -> Ptr<i8> { if !v.is_null() { v } else { k_char_null.p().data() } }
 }
+
+rt::forward!(NullGuardI8 as Guard: guard(v: Ptr<i8>) -> Ptr<i8> = Self::guard);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -60,7 +61,7 @@ pub struct NullGuardStr {
 
 impl NullGuardStr {
     #[inline]
-    pub unsafe fn guard(v: *const i8) -> *const i8 {
-        if !v.is_null() { v } else { array::<i8, 7>::data(k_char_null.p()) }
-    }
+    pub unsafe fn guard(v: Ptr<i8>) -> Ptr<i8> { if !v.is_null() { v } else { k_char_null.p().data() } }
 }
+
+rt::forward!(NullGuardStr as Guard: guard(v: Ptr<i8>) -> Ptr<i8> = Self::guard);

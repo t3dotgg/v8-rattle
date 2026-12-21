@@ -18,7 +18,6 @@
 //
 // From third_party/abseil-cpp/absl/hash/internal/hash.h
 
-use std::marker::PhantomData;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::lib::utility::pair;
@@ -27,21 +26,22 @@ use crate::src::compiler::turboshaft::representations::MemoryRepresentationEnum;
 use crate::src::maglev::maglev_ir::InlinedAllocation;
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::StringHash;
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::{
-    CombineRaw, Hash, HashImpl, HashSelectHashValueProbe, HashStateBase, HashWithSeed, MixingHashState,
-    UniquelyRepresentedProbe, combine_raw_impl,
+    CombineRaw, Hash, HashSelectHashValueProbe, HashStateBase, HashWithSeed, MixingHashState, UniquelyRepresentedProbe,
+    combine_raw_impl,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 impl HashWithSeed {
     #[inline]
-    pub unsafe fn hash_str(self, hasher: StringHash, value: *const i8, seed: usize) -> usize {
+    pub unsafe fn hash_str(self, hasher: StringHash, value: Ptr<i8>, seed: usize) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
         hasher.hash_with_seed(string_view::from_value(value), seed)
     }
 
     #[inline]
-    pub unsafe fn hash_string(self, hasher: StringHash, value: *const string, seed: usize) -> usize {
+    pub unsafe fn hash_string(self, hasher: StringHash, value: Ptr<string>, seed: usize) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        hasher.hash_with_seed(string::to_basic_string_view(value), seed)
+        hasher.hash_with_seed(value.to_basic_string_view(), seed)
     }
 
     #[inline]
@@ -49,29 +49,11 @@ impl HashWithSeed {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
         hasher.hash_with_seed(value, seed)
     }
-
-    #[inline]
-    pub unsafe fn hash_i32_i32(self, hasher: Hash<i32>, value: i32, seed: usize) -> usize {
-        // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        HashImpl::<i32> { _empty: 0, _of: PhantomData }.hash_with_seed_i32(value, seed)
-    }
-
-    #[inline]
-    pub unsafe fn hash_u32(self, hasher: Hash<u32>, value: u32, seed: usize) -> usize {
-        // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        HashImpl::<u32> { _empty: 0, _of: PhantomData }.hash_with_seed_u32(value, seed)
-    }
-
-    #[inline]
-    pub unsafe fn hash_usize(self, hasher: Hash<usize>, value: usize, seed: usize) -> usize {
-        // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        HashImpl::<usize> { _empty: 0, _of: PhantomData }.hash_with_seed_usize(value, seed)
-    }
 }
 
 /// Convenience function that combines `hash_state` with the byte representation
 /// of `value`.
-pub unsafe fn hash_bytes_u8(hash_state: MixingHashState, value: *const u8) -> MixingHashState {
+pub unsafe fn hash_bytes_u8(hash_state: MixingHashState, value: Ptr<u8>) -> MixingHashState {
     let start = value;
     let v = *start as usize;
     rt::zeroed!(CombineRaw).call(hash_state, v)
@@ -79,21 +61,11 @@ pub unsafe fn hash_bytes_u8(hash_state: MixingHashState, value: *const u8) -> Mi
 
 pub unsafe fn hash_bytes_memory_representation_enum(
     hash_state: MixingHashState,
-    value: *const MemoryRepresentationEnum,
+    value: Ptr<MemoryRepresentationEnum>,
 ) -> MixingHashState {
-    let start = value as *const u8;
+    let start = value.cast::<u8>();
     let v = *start as usize;
     rt::zeroed!(CombineRaw).call(hash_state, v)
-}
-
-/// AbslHashValue() for hashing pointers
-pub unsafe fn absl_hash_value(hash_state: MixingHashState, ptr: *mut InlinedAllocation) -> MixingHashState {
-    let v = ptr as usize;
-    // Due to alignment, pointers tend to have low bits as zero, and the next few
-    // bits follow a pattern since they are also multiples of some base value.
-    // The PointerAlignment test verifies that our mixing is good enough to handle
-    // these cases.
-    HashStateBase::combine_with_value_usize(hash_state, &raw const v)
 }
 
 // -----------------------------------------------------------------------------
@@ -101,8 +73,8 @@ pub unsafe fn absl_hash_value(hash_state: MixingHashState, ptr: *mut InlinedAllo
 // -----------------------------------------------------------------------------
 
 /// AbslHashValue() for hashing pairs
-pub unsafe fn absl_hash_value_op_index(hash_state: MixingHashState, p: *const pair<OpIndex, i32>) -> MixingHashState {
-    HashStateBase::combine_with_value_op_index_i32(hash_state, (*p).first, &raw const (*p).second)
+pub unsafe fn absl_hash_value(hash_state: MixingHashState, p: Ptr<pair<OpIndex, i32>>) -> MixingHashState {
+    HashStateBase::combine_with_value_op_index_i32(hash_state, p.first, p.second.p())
 }
 
 // -----------------------------------------------------------------------------
@@ -132,12 +104,12 @@ pub unsafe fn absl_hash_value_string_view(hash_state: MixingHashState, str_: str
 
 impl UniquelyRepresentedProbe {
     #[inline]
-    pub unsafe fn invoke_u8(state: MixingHashState, value: *const u8) -> MixingHashState { hash_bytes_u8(state, value) }
+    pub unsafe fn invoke_u8(state: MixingHashState, value: Ptr<u8>) -> MixingHashState { hash_bytes_u8(state, value) }
 
     #[inline]
     pub unsafe fn invoke_memory_representation_enum(
         state: MixingHashState,
-        value: *const MemoryRepresentationEnum,
+        value: Ptr<MemoryRepresentationEnum>,
     ) -> MixingHashState {
         hash_bytes_memory_representation_enum(state, value)
     }
@@ -148,7 +120,7 @@ impl HashSelectHashValueProbe<pair<OpIndex, i32>> {
     /// be a dependent type.
     #[inline]
     pub unsafe fn invoke_op_index(state: MixingHashState, value: pair<OpIndex, i32>) -> MixingHashState {
-        absl_hash_value_op_index(state, &raw const value)
+        absl_hash_value(state, value.p())
     }
 }
 
@@ -176,30 +148,9 @@ impl MixingHashState {
     }
 }
 
-impl HashImpl<i32> {
-    #[inline]
-    pub unsafe fn hash_with_seed_i32(self, value: i32, seed: usize) -> usize {
-        MixingHashState::hash_with_seed_i32(value, seed)
-    }
-}
-
-impl HashImpl<u32> {
-    #[inline]
-    pub unsafe fn hash_with_seed_u32(self, value: u32, seed: usize) -> usize {
-        MixingHashState::hash_with_seed_u32(value, seed)
-    }
-}
-
-impl HashImpl<usize> {
-    #[inline]
-    pub unsafe fn hash_with_seed_usize(self, value: usize, seed: usize) -> usize {
-        MixingHashState::hash_with_seed_usize(value, seed)
-    }
-}
-
 impl Hash<OpIndex> {
     #[inline]
-    pub unsafe fn assign(this: *mut Self, other: Self) -> *mut Self { this }
+    pub unsafe fn assign(&self, other: Self) -> Ptr<Self> { self.p() }
 }
 
 impl HashStateBase {
@@ -220,9 +171,9 @@ impl HashStateBase {
     ///   state = H::combine(std::move(state), value3);
     pub unsafe fn combine_with_value_i32_u8(
         state: MixingHashState,
-        value: *const i32,
-        values: *const u8,
-        values_2: *const MemoryRepresentationEnum,
+        value: Ptr<i32>,
+        values: Ptr<u8>,
+        values_2: Ptr<MemoryRepresentationEnum>,
     ) -> MixingHashState {
         Self::combine_with_value_u8(UniquelyRepresentedProbe::invoke(state, value), values, values_2)
     }
@@ -236,15 +187,15 @@ impl HashStateBase {
 
     pub unsafe fn combine_with_value_u8(
         state: MixingHashState,
-        value: *const u8,
-        values: *const MemoryRepresentationEnum,
+        value: Ptr<u8>,
+        values: Ptr<MemoryRepresentationEnum>,
     ) -> MixingHashState {
         Self::combine_with_value_memory_representation_enum(UniquelyRepresentedProbe::invoke_u8(state, value), values)
     }
 
     pub unsafe fn combine_with_value_memory_representation_enum(
         state: MixingHashState,
-        value: *const MemoryRepresentationEnum,
+        value: Ptr<MemoryRepresentationEnum>,
     ) -> MixingHashState {
         Self::combine(UniquelyRepresentedProbe::invoke_memory_representation_enum(state, value))
     }
@@ -252,7 +203,7 @@ impl HashStateBase {
     pub unsafe fn combine_with_value_op_index_i32(
         state: MixingHashState,
         value: OpIndex,
-        values: *const i32,
+        values: Ptr<i32>,
     ) -> MixingHashState {
         Self::combine_with_value(HashSelectHashValueProbe::invoke(state, value), values)
     }
@@ -261,9 +212,9 @@ impl HashStateBase {
         state: MixingHashState,
         value: OpIndex,
         values: OptionalOpIndex,
-        values_2: *const i32,
-        values_3: *const u8,
-        values_4: *const MemoryRepresentationEnum,
+        values_2: Ptr<i32>,
+        values_3: Ptr<u8>,
+        values_4: Ptr<MemoryRepresentationEnum>,
     ) -> MixingHashState {
         Self::combine_with_value_optional_op_index(
             HashSelectHashValueProbe::invoke(state, value),
@@ -277,20 +228,20 @@ impl HashStateBase {
     pub unsafe fn combine_with_value_optional_op_index(
         state: MixingHashState,
         value: OptionalOpIndex,
-        values: *const i32,
-        values_2: *const u8,
-        values_3: *const MemoryRepresentationEnum,
+        values: Ptr<i32>,
+        values_2: Ptr<u8>,
+        values_3: Ptr<MemoryRepresentationEnum>,
     ) -> MixingHashState {
         Self::combine_with_value_i32_u8(HashSelectHashValueProbe::invoke(state, value), values, values_2, values_3)
     }
 
     pub unsafe fn combine_with_value_inlined_allocation(
         state: MixingHashState,
-        value: *mut InlinedAllocation,
-        values: *const i32,
+        value: Ptr<InlinedAllocation>,
+        values: Ptr<i32>,
     ) -> MixingHashState {
         Self::combine_with_value(
-            HashSelectHashValueProbe::invoke_3::<MixingHashState, *mut InlinedAllocation>(state, value),
+            HashSelectHashValueProbe::invoke_3::<MixingHashState, Ptr<InlinedAllocation>>(state, value),
             values,
         )
     }

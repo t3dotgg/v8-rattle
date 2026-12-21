@@ -32,14 +32,15 @@
 //
 // From third_party/abseil-cpp/absl/functional/any_invocable.h
 
-use crate::include::v8_maybe::Dtor;
 use crate::lib::absl::functional::internal::any_invocable::{
-    ConstructMove, ConversionConstruct, CoreImpl, Impl_2, TypeErasedState,
+    ConstructMove, ConversionConstruct, CoreImpl, Impl, Impl_2, Impl_3, InitializeStorageRuntimeClosure,
+    TypeErasedState,
 };
 use crate::lib::absl::types::span::Span;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::src::heap::memory_pool::Ctor;
+use crate::third_party::fuzztest::src::fuzztest::internal::runtime::RuntimeClosure;
+use rt::{Place as _, Ptr, Text as _};
 
 /// absl::AnyInvocable
 ///
@@ -157,6 +158,8 @@ pub struct AnyInvocable<T> {
     pub base: T,
 }
 
+rt::derives!([T: Copy] AnyInvocable<T>, base: T);
+
 pub type AnyInvocable_2 = AnyInvocable<Impl_2<unsafe fn(*mut TypeErasedState, *mut string_view, *mut Span<string>)>>;
 
 impl<T: Copy> AnyInvocable<Impl_2<T>> {
@@ -164,12 +167,18 @@ impl<T: Copy> AnyInvocable<Impl_2<T>> {
     /// Note that `f` is not guaranteed to be empty after move-construction,
     /// although it may be.
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
+    pub unsafe fn construct_move(&self, other: Ptr<Self>)
     where
         CoreImpl<T>: ConstructMove,
     {
-        Impl_2::<T>::construct_move(this as *mut Impl_2<T>, other as *mut Impl_2<T>);
+        Impl_2::<T>::construct_move(self, other.cast());
     }
+
+    // Destructor
+
+    /// If not empty, destroys the target.
+    #[inline]
+    pub unsafe fn destroy(&self) { Impl_2::<T>::destroy(self); }
 }
 
 impl<T: Copy> AnyInvocable<T> {
@@ -179,65 +188,55 @@ impl<T: Copy> AnyInvocable<T> {
     /// member pointer type and is null, or if `f` is an `AnyInvocable` that is
     /// empty.
     #[inline]
-    pub unsafe fn new<F: Copy>(f: *mut F) -> Self
+    pub unsafe fn new<F: Copy>(f: Ptr<F>) -> Self
     where
         T: New<F>,
     {
         Self { base: <T as New<F>>::new(rt::zeroed!(ConversionConstruct), f) }
     }
+}
 
+impl AnyInvocable<Impl> {
     #[inline]
-    pub unsafe fn construct<F: Copy>(this: *mut Self, f: *mut F)
+    pub unsafe fn construct<F: Copy>(&self, f: Ptr<F>)
     where
-        T: Construct<F>,
+        CoreImpl<unsafe fn(*mut TypeErasedState)>: InitializeStorageRuntimeClosure<F, Ptr<F>>,
     {
-        <T as Construct<F>>::construct(this as *mut T, rt::zeroed!(ConversionConstruct), f);
-    }
-
-    // Destructor
-
-    /// If not empty, destroys the target.
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self)
-    where
-        T: Destroy,
-    {
-        <T as Destroy>::destroy(this as *mut T);
+        Impl::construct::<F>(self, rt::zeroed!(ConversionConstruct), f);
     }
 }
 
-impl<T: Copy> rt::Destroy for AnyInvocable<T>
-where
-    T: Destroy,
-{
-    #[inline(always)]
-    unsafe fn destroy(this: *mut AnyInvocable<T>) { AnyInvocable::<T>::destroy(this) }
+impl AnyInvocable_2 {
+    #[inline]
+    pub unsafe fn construct(&self, f: Ptr<RuntimeClosure>) {
+        Impl_2::<unsafe fn(*mut TypeErasedState, *mut string_view, *mut Span<string>)>::construct(
+            self,
+            rt::zeroed!(ConversionConstruct),
+            f,
+        );
+    }
 }
 
-impl<T: Copy> Ctor<*mut AnyInvocable<Impl_2<T>>, 0, (), (), (), (), (), (), (), (), (), ()> for AnyInvocable<Impl_2<T>>
-where
-    CoreImpl<T>: ConstructMove,
-{
+impl AnyInvocable<Impl> {
+    #[inline]
+    pub unsafe fn destroy(&self) { Impl::destroy(self); }
+}
+
+impl rt::Destroy for AnyInvocable<Impl_3> {
     #[inline(always)]
-    unsafe fn ctor(this: *mut Self, other: *mut Self) { AnyInvocable::<Impl_2<T>>::construct_move(this, other) }
+    unsafe fn destroy(this: *mut AnyInvocable<Impl_3>) { AnyInvocable::<Impl_3>::destroy(&*this) }
+}
+
+impl rt::Destroy for AnyInvocable<Impl> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut AnyInvocable<Impl>) { AnyInvocable::<Impl>::destroy(&*this) }
+}
+
+impl rt::Destroy for AnyInvocable_2 {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut AnyInvocable_2) { AnyInvocable_2::destroy(&*this) }
 }
 
 pub trait New<F>: Sized {
-    unsafe fn new(p1: ConversionConstruct, f: *mut F) -> Self;
-}
-
-pub trait Construct<F>: Sized {
-    unsafe fn construct(this: *mut Self, p1: ConversionConstruct, f: *mut F);
-}
-
-pub trait Destroy: Sized {
-    unsafe fn destroy(this: *mut Self);
-}
-
-impl<T: Copy> Dtor<(), (), (), 0, 0, 0> for AnyInvocable<T>
-where
-    T: Destroy,
-{
-    #[inline(always)]
-    unsafe fn dtor(this: *mut Self) { AnyInvocable::<T>::destroy(this) }
+    unsafe fn new(p1: ConversionConstruct, f: Ptr<F>) -> Self;
 }

@@ -36,13 +36,12 @@ use crate::include::v8_data::Data;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_external::External;
 use crate::include::v8_function::Function;
-use crate::include::v8_function_callback::{FunctionCallbackInfo, PropertyCallbackInfo, ReturnValue};
+use crate::include::v8_function_callback::{FunctionCallbackInfo, PropertyCallbackInfo};
 use crate::include::v8_initialization::V8;
 use crate::include::v8_isolate::{CreateParams, Isolate, IsolateScope};
 use crate::include::v8_local_handle::{EscapableHandleScope, HandleScope, Local, MaybeLocal};
-use crate::include::v8_maybe::Maybe;
 use crate::include::v8_object::{NONE, Object, SideEffectType};
-use crate::include::v8_persistent_handle::{Global, PersistentBase};
+use crate::include::v8_persistent_handle::Global;
 use crate::include::v8_platform::Platform;
 use crate::include::v8_primitive::{Boolean, Name, NewStringType, String, Utf8Value};
 use crate::include::v8_script::Script;
@@ -50,16 +49,17 @@ use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
 use crate::include::v8_template::{
-    ConstructorBehavior, FunctionTemplate, Intercepted, NamedPropertyHandlerConfiguration, ObjectTemplate, Template,
+    ConstructorBehavior, FunctionTemplate, Intercepted, NamedPropertyHandlerConfiguration, ObjectTemplate,
     property_handler_flags,
 };
 use crate::include::v8_value::Value;
-use crate::lib::map::{MapIteratorStringConst, MapStringBasicStringString, eq, ne};
-use crate::lib::memory::{UniquePtrArray_2, allocator, default_delete, unique_ptr};
+use crate::lib::map::{MapStringBasicStringString, eq, ne};
+use crate::lib::memory::{DefaultDeleteArray, UniquePtrArray, allocator, default_delete, unique_ptr};
 use crate::lib::string::string;
 use crate::lib::utility::pair;
 use crate::lib::x86_64_linux_gnu::bits::stdio2::fread;
 use crate::src::libplatform::default_platform::{new_default_platform, pump_message_loop};
+use rt::{Place as _, Ptr, Text as _};
 
 // These interfaces represent an existing request processing interface.
 // The idea is to imagine a real application that uses these interfaces
@@ -70,15 +70,15 @@ use crate::src::libplatform::default_platform::{new_default_platform, pump_messa
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HttpRequest {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl HttpRequest {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(HTTP_REQUEST_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(HTTP_REQUEST_VTABLE)) } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 }
 
 #[repr(C)]
@@ -96,10 +96,10 @@ pub static HTTP_REQUEST_VTABLE: rt::Const<(rt::VTable<HttpRequestVtable>,)> = rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: HttpRequestVtable {
-        destroy: HttpRequest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            HttpRequest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         path: |p0| rt::pure_virtual(),
         referrer: |p0| rt::pure_virtual(),
@@ -112,15 +112,15 @@ pub static HTTP_REQUEST_VTABLE: rt::Const<(rt::VTable<HttpRequestVtable>,)> = rt
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HttpRequestProcessor {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl HttpRequestProcessor {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(HTTP_REQUEST_PROCESSOR_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(HTTP_REQUEST_PROCESSOR_VTABLE)) } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 }
 
 #[repr(C)]
@@ -138,10 +138,10 @@ pub static HTTP_REQUEST_PROCESSOR_VTABLE: rt::Const<(rt::VTable<HttpRequestProce
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: HttpRequestProcessorVtable {
-            destroy: HttpRequestProcessor::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                HttpRequestProcessor::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             initialize: |p0, p1, p2| rt::pure_virtual(),
             process: |p0, p1| rt::pure_virtual(),
@@ -153,25 +153,27 @@ pub static HTTP_REQUEST_PROCESSOR_VTABLE: rt::Const<(rt::VTable<HttpRequestProce
 #[derive(Clone, Copy)]
 pub struct JsHttpRequestProcessor {
     pub base: HttpRequestProcessor,
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub script: Local<String>,
     pub context: Global<Context>,
     pub process: Global<Function>,
 }
 
+rt::derives!(JsHttpRequestProcessor, base: HttpRequestProcessor);
+
 impl JsHttpRequestProcessor {
     /// Creates a new processor that processes requests by invoking the
     /// Process function of the JavaScript script given as an argument.
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, script: Local<String>) -> Self {
+    pub unsafe fn new(isolate: Ptr<Isolate>, script: Local<String>) -> Self {
         let mut this =
             Self { base: HttpRequestProcessor::new(), isolate, script, context: Global::new(), process: Global::new() };
-        this.base.vptr = rt::table!(JS_HTTP_REQUEST_PROCESSOR_VTABLE);
+        this.vptr = Ptr::new(rt::table!(JS_HTTP_REQUEST_PROCESSOR_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn get_isolate(this: *mut Self) -> *mut Isolate { (*this).isolate }
+    pub unsafe fn get_isolate(&self) -> Ptr<Isolate> { self.isolate }
 }
 
 #[repr(C)]
@@ -189,7 +191,7 @@ pub struct JsHttpRequestProcessorVtable {
 
 impl rt::Destroy for JsHttpRequestProcessor {
     #[inline(always)]
-    unsafe fn destroy(this: *mut JsHttpRequestProcessor) { JsHttpRequestProcessor::destroy(this) }
+    unsafe fn destroy(this: *mut JsHttpRequestProcessor) { JsHttpRequestProcessor::destroy(&*this) }
 }
 
 pub static JS_HTTP_REQUEST_PROCESSOR_VTABLE: rt::Const<(rt::VTable<JsHttpRequestProcessorVtable>,)> =
@@ -197,13 +199,13 @@ pub static JS_HTTP_REQUEST_PROCESSOR_VTABLE: rt::Const<(rt::VTable<JsHttpRequest
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: JsHttpRequestProcessorVtable {
-            destroy: JsHttpRequestProcessor::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                JsHttpRequestProcessor::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            initialize: JsHttpRequestProcessor::initialize,
-            process: JsHttpRequestProcessor::process,
+            initialize: |p0, p1, p2| unsafe { (*p0).initialize(Ptr::new(p1), Ptr::new(p2)) },
+            process: |p0, p1| unsafe { (*p0).process(Ptr::new(p1)) },
         },
     },));
 
@@ -211,42 +213,43 @@ pub static JS_HTTP_REQUEST_PROCESSOR_VTABLE: rt::Const<(rt::VTable<JsHttpRequest
 // --- P r o c e s s o r ---
 // -------------------------
 
-pub unsafe fn log_callback(info: *const FunctionCallbackInfo<Value>) {
-    if FunctionCallbackInfo::<Value>::length(info) < 1 {
+pub unsafe fn log_callback(info: Ptr<FunctionCallbackInfo<Value>>) {
+    if info.length() < 1 {
         return;
     }
-    let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
+    let isolate = info.get_isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let arg = FunctionCallbackInfo::<Value>::index(info, 0);
+    let arg = info.index(0);
     rt::object!(value = Utf8Value::construct(isolate, arg));
-    HttpRequestProcessor::log(Utf8Value::deref_mut(value));
+    HttpRequestProcessor::log((*value).deref_mut());
 }
+
+pub unsafe fn log_callback_plain(p0: *const FunctionCallbackInfo<Value>) { log_callback(Ptr::new(p0)) }
 
 impl JsHttpRequestProcessor {
     /// Execute the script and fetch the Process method.
     pub unsafe fn initialize(
-        this: *mut Self,
-        opts: *mut MapStringBasicStringString,
-        output: *mut MapStringBasicStringString,
+        &self,
+        opts: Ptr<MapStringBasicStringString>,
+        output: Ptr<MapStringBasicStringString>,
     ) -> bool {
         // Create a handle scope to hold the temporary references.
-        let _handle_scope = rt::scoped(HandleScope::new(Self::get_isolate(this)));
+        let _handle_scope = rt::scoped(HandleScope::new(self.get_isolate()));
         // Create a template for the global object where we set the
         // built-in global functions.
-        let global = ObjectTemplate::make(Self::get_isolate(this), Local::new());
-        Template::set_isolate(
-            Local::arrow(&raw const global) as *mut Template,
-            Self::get_isolate(this),
-            c"log".as_ptr(),
+        let global = ObjectTemplate::make(self.get_isolate(), Local::new());
+        global.set_isolate(
+            self.get_isolate(),
+            c"log".p(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
-                Self::get_isolate(this),
-                Some(log_callback),
+                self.get_isolate(),
+                Some(log_callback_plain),
                 Local::new(),
                 Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                ptr::null(),
+                Ptr::null(),
                 0,
                 0,
                 0,
@@ -259,45 +262,39 @@ impl JsHttpRequestProcessor {
         // this method. That persistent handle has to be disposed in the
         // destructor.
         let context = Context::make(
-            Self::get_isolate(this),
-            ptr::null_mut(),
+            self.get_isolate(),
+            Ptr::null(),
             MaybeLocal::from_local(global),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
-        PersistentBase::reset_with_isolate(&raw mut (*this).context.base, Self::get_isolate(this), &raw const context);
+        self.context.reset_with_isolate(self.get_isolate(), context.p());
         // Enter the new context so all the following operations take place
         // within it.
         rt::object!(context_scope = ContextScope::construct(context));
         // Make the options mapping available within the context
-        if !Self::install_maps(this, opts, output) {
+        if !self.install_maps(opts, output) {
             return false;
         }
         // Compile and run the script
-        if !Self::execute_script(this, (*this).script) {
+        if !self.execute_script(self.script) {
             return false;
         }
         // The script compiled and ran correctly.  Now we fetch out the
         // Process function from the global object.
-        let process_name = String::new_from_utf8_literal_with_type::<8, _>(
-            Self::get_isolate(this),
-            rt::literal(b"Process\0"),
+        let process_name = String::new_from_utf8_literal_with_type::<8, 8>(
+            self.get_isolate(),
+            Ptr::new(rt::literal(b"Process\0")),
             NewStringType::Normal,
         );
         let mut process_val = Local::<Value>::new();
         // If there is no Process function, or if it is not a function,
         // bail out
-        if !MaybeLocal::to_local(
-            &Object::get(
-                Local::arrow(&Context::global(Local::arrow(&raw const context))),
-                context,
-                Local::from_local(process_name),
-            ),
-            &raw mut process_val,
-        ) || !Value::is_function(Local::arrow(&raw const process_val))
+        if !context.global().get(context, Local::from_local(process_name)).to_local(process_val.p())
+            || !process_val.is_function()
         {
             return false;
         }
@@ -305,37 +302,33 @@ impl JsHttpRequestProcessor {
         let process_fun = process_val.as_function();
         // Store the function in a Global handle, since we also want
         // that to remain after this call returns
-        PersistentBase::reset_with_isolate(
-            &raw mut (*this).process.base,
-            Self::get_isolate(this),
-            &raw const process_fun,
-        );
+        self.process.reset_with_isolate(self.get_isolate(), process_fun.p());
         // All done; all went well
         true
     }
 
     /// Execute the script associated with this processor and extract the
     /// Process function.  Returns true if this succeeded, otherwise false.
-    pub unsafe fn execute_script(this: *mut Self, script: Local<String>) -> bool {
-        let _handle_scope = rt::scoped(HandleScope::new(Self::get_isolate(this)));
+    pub unsafe fn execute_script(&self, script: Local<String>) -> bool {
+        let _handle_scope = rt::scoped(HandleScope::new(self.get_isolate()));
         // We're just about to compile the script; set up an error handler to
         // catch any exceptions the script might throw.
-        rt::object!(try_catch = TryCatch::construct(Self::get_isolate(this)));
-        let context = Isolate::get_current_context(Self::get_isolate(this));
+        rt::object!(try_catch = TryCatch::construct(self.get_isolate()));
+        let context = self.get_isolate().get_current_context();
         // Compile the script and check for errors.
         let mut compiled_script = Local::<Script>::new();
-        if !MaybeLocal::to_local(&Script::compile(context, script, ptr::null_mut()), &raw mut compiled_script) {
-            rt::object!(error = Utf8Value::construct(Self::get_isolate(this), TryCatch::exception(try_catch)));
-            HttpRequestProcessor::log(Utf8Value::deref_mut(error));
+        if !Script::compile(context, script, Ptr::null()).to_local(compiled_script.p()) {
+            rt::object!(error = Utf8Value::construct(self.get_isolate(), try_catch.exception()));
+            HttpRequestProcessor::log((*error).deref_mut());
             // The script failed to compile; bail out.
             return false;
         }
         // Run the script!
         let mut result = Local::<Value>::new();
-        if !MaybeLocal::to_local(&Script::run(Local::arrow(&raw const compiled_script), context), &raw mut result) {
+        if !compiled_script.run(context).to_local(result.p()) {
             // The TryCatch above is still in effect and will have caught the error.
-            rt::object!(error = Utf8Value::construct(Self::get_isolate(this), TryCatch::exception(try_catch)));
-            HttpRequestProcessor::log(Utf8Value::deref_mut(error));
+            rt::object!(error = Utf8Value::construct(self.get_isolate(), try_catch.exception()));
+            HttpRequestProcessor::log((*error).deref_mut());
             // Running the script failed; bail out.
             return false;
         }
@@ -345,83 +338,77 @@ impl JsHttpRequestProcessor {
     /// Wrap the options and output map in a JavaScript objects and
     /// install it in the global namespace as 'options' and 'output'.
     pub unsafe fn install_maps(
-        this: *mut Self,
-        opts: *mut MapStringBasicStringString,
-        output: *mut MapStringBasicStringString,
+        &self,
+        opts: Ptr<MapStringBasicStringString>,
+        output: Ptr<MapStringBasicStringString>,
     ) -> bool {
-        let _handle_scope = rt::scoped(HandleScope::new(Self::get_isolate(this)));
+        let _handle_scope = rt::scoped(HandleScope::new(self.get_isolate()));
         // Wrap the map object in a JavaScript wrapper
-        let opts_obj = Self::wrap_map(this, opts);
-        let context = Local::make_persistent_base(Self::get_isolate(this), &raw const (*this).context.base);
+        let opts_obj = self.wrap_map(opts);
+        let context = Local::make_persistent_base(self.get_isolate(), self.context.base.p());
         // Set the options object as a property on the global object.
-        Maybe::from_just_move(&mut Object::set(
-            Local::arrow(&Context::global(Local::arrow(&raw const context))),
+        Ptr::to(&mut context.global().set(
             context,
-            Local::from_local(String::new_from_utf8_literal_with_type::<8, _>(
-                Self::get_isolate(this),
-                rt::literal(b"options\0"),
+            Local::from_local(String::new_from_utf8_literal_with_type::<8, 8>(
+                self.get_isolate(),
+                Ptr::new(rt::literal(b"options\0")),
                 NewStringType::Normal,
             )),
             Local::from_local_object(opts_obj),
-        ));
-        let output_obj = Self::wrap_map(this, output);
-        Maybe::from_just_move(&mut Object::set(
-            Local::arrow(&Context::global(Local::arrow(&raw const context))),
+        ))
+        .from_just_move();
+        let output_obj = self.wrap_map(output);
+        Ptr::to(&mut context.global().set(
             context,
-            Local::from_local(String::new_from_utf8_literal_with_type::<7, _>(
-                Self::get_isolate(this),
-                rt::literal(b"output\0"),
+            Local::from_local(String::new_from_utf8_literal_with_type::<7, 7>(
+                self.get_isolate(),
+                Ptr::new(rt::literal(b"output\0")),
                 NewStringType::Normal,
             )),
             Local::from_local_object(output_obj),
-        ));
+        ))
+        .from_just_move();
         true
     }
 
-    pub unsafe fn process(this: *mut Self, request: *mut HttpRequest) -> bool {
+    pub unsafe fn process(&self, request: Ptr<HttpRequest>) -> bool {
         // Create a handle scope to keep the temporary object references.
-        let _handle_scope = rt::scoped(HandleScope::new(Self::get_isolate(this)));
-        let context = Local::make_persistent_base(Self::get_isolate(this), &raw const (*this).context.base);
+        let _handle_scope = rt::scoped(HandleScope::new(self.get_isolate()));
+        let context = Local::make_persistent_base(self.get_isolate(), self.context.base.p());
         // Enter this processor's context so all the remaining operations
         // take place there
         rt::object!(context_scope = ContextScope::construct(context));
         // Wrap the C++ request object in a JavaScript wrapper
-        let request_obj = Self::wrap_request(this, request);
+        let request_obj = self.wrap_request(request);
         // Set up an exception handler before calling the Process function
-        rt::object!(try_catch = TryCatch::construct(Self::get_isolate(this)));
+        rt::object!(try_catch = TryCatch::construct(self.get_isolate()));
         // Invoke the process function, giving the global object as 'this'
         // and one argument, the request.
         let argc: i32 = 1;
         let mut argv: [Local<Value>; 1] = [Local::<Value>::from_local_object(request_obj)];
-        let process = Local::make_persistent_base(Self::get_isolate(this), &raw const (*this).process.base);
+        let process = Local::make_persistent_base(self.get_isolate(), self.process.base.p());
         let mut result = Local::<Value>::new();
-        if !MaybeLocal::to_local(
-            &Function::call(
-                Local::arrow(&raw const process),
-                context,
-                Local::from_local_object(Context::global(Local::arrow(&raw const context))),
-                argc,
-                &raw mut argv as *mut Local<Value>,
-            ),
-            &raw mut result,
-        ) {
-            rt::object!(error = Utf8Value::construct(Self::get_isolate(this), TryCatch::exception(try_catch)));
-            HttpRequestProcessor::log(Utf8Value::deref_mut(error));
+        if !process
+            .call(context, Local::from_local_object(context.global()), argc, argv.p().cast())
+            .to_local(result.p())
+        {
+            rt::object!(error = Utf8Value::construct(self.get_isolate(), try_catch.exception()));
+            HttpRequestProcessor::log((*error).deref_mut());
             return false;
         }
         true
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(JS_HTTP_REQUEST_PROCESSOR_VTABLE);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(JS_HTTP_REQUEST_PROCESSOR_VTABLE));
         // Dispose the persistent handles.  When no one else has any
         // references to the objects stored in the handles they will be
         // automatically reclaimed.
-        PersistentBase::reset(&raw mut (*this).context.base);
-        PersistentBase::reset(&raw mut (*this).process.base);
-        Global::destroy(&raw mut (*this).process);
-        Global::destroy(&raw mut (*this).context);
-        HttpRequestProcessor::destroy(this as *mut HttpRequestProcessor);
+        self.context.reset();
+        self.process.reset();
+        self.process.destroy();
+        self.context.destroy();
+        HttpRequestProcessor::destroy(self);
     }
 }
 
@@ -450,146 +437,117 @@ impl JsHttpRequestProcessor {
     /// and going back again.
     /// Utility function that wraps a C++ http request object in a
     /// JavaScript object.
-    pub unsafe fn wrap_map(this: *mut Self, obj: *mut MapStringBasicStringString) -> Local<Object> {
+    pub unsafe fn wrap_map(&self, obj: Ptr<MapStringBasicStringString>) -> Local<Object> {
         // Local scope for temporary handles.
-        rt::object!(handle_scope = EscapableHandleScope::construct(Self::get_isolate(this)));
+        rt::object!(handle_scope = EscapableHandleScope::construct(self.get_isolate()));
         // Fetch the template for creating JavaScript map wrappers.
         // It only has to be created once, which we do on demand.
-        if MAP_TEMPLATE.base.base.is_empty() {
-            let raw_template = Self::make_map_template(Self::get_isolate(this));
-            PersistentBase::reset_with_isolate(
-                MAP_TEMPLATE.p() as *mut PersistentBase<ObjectTemplate>,
-                Self::get_isolate(this),
-                &raw const raw_template,
-            );
+        if MAP_TEMPLATE.p().is_empty() {
+            let raw_template = Self::make_map_template(self.get_isolate());
+            MAP_TEMPLATE.p().reset_with_isolate(self.get_isolate(), raw_template.p());
         }
-        let templ = Local::make_persistent_base(
-            Self::get_isolate(this),
-            MAP_TEMPLATE.p() as *const PersistentBase<ObjectTemplate>,
-        );
+        let templ = Local::<ObjectTemplate>::make_persistent_base(self.get_isolate(), MAP_TEMPLATE.p().cast());
         // Create an empty map wrapper.
-        let result = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::arrow(&raw const templ),
-            Isolate::get_current_context(Self::get_isolate(this)),
-        ));
+        let result = Ptr::to(&mut templ.new_instance(self.get_isolate().get_current_context())).to_local_checked();
         // Wrap the raw C++ pointer in an External so it can be referenced
         // from within JavaScript.
-        let map_ptr = External::make(Self::get_isolate(this), obj as *mut rt::c_void, MAP_TAG);
+        let map_ptr = External::make(self.get_isolate(), obj.cast(), MAP_TAG);
         // Store the map pointer in the JavaScript wrapper.
-        Object::set_internal_field(Local::arrow(&raw const result), 0, Local::from_local_external(map_ptr));
+        result.set_internal_field(0, Local::from_local_external(map_ptr));
         // Return the result through the current handle scope.  Since each
         // of these handles will go away when the handle scope is deleted
         // we need to call Close to let one, the result, escape into the
         // outer handle scope.
-        EscapableHandleScope::escape(handle_scope, result)
+        handle_scope.escape(result)
     }
 
     /// Utility function that extracts the C++ map pointer from a wrapper
     /// object.
-    pub unsafe fn unwrap_map(obj: Local<Object>) -> *mut MapStringBasicStringString {
-        let field = Object::get_internal_field(Local::arrow(&raw const obj), 0).as_value().as_external();
-        let ptr = External::value(Local::arrow(&raw const field), MAP_TAG);
-        ptr as *mut MapStringBasicStringString
+    pub unsafe fn unwrap_map(obj: Local<Object>) -> Ptr<MapStringBasicStringString> {
+        let field = obj.get_internal_field(0).as_value().as_external();
+        let ptr = field.value(MAP_TAG);
+        ptr.cast()
     }
 }
 
 /// Convert a JavaScript string to a std::string.  To not bother too
 /// much with string encodings we just use ascii.
-pub unsafe fn object_to_string(ret: *mut string, isolate: *mut Isolate, value: Local<Value>) {
+pub unsafe fn object_to_string(ret: Ptr<string>, isolate: Ptr<Isolate>, value: Local<Value>) {
     rt::object!(utf8_value = Utf8Value::construct(isolate, value));
-    *ret = string::with_value(Utf8Value::deref_mut(utf8_value), rt::zeroed!(allocator<i8>));
+    *ret.m() = string::with_value((*utf8_value).deref_mut(), rt::zeroed!(allocator<i8>));
 }
 
 impl JsHttpRequestProcessor {
     /// Callbacks that access maps
-    pub unsafe fn map_get(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
-        if Value::is_symbol(Local::arrow(&raw const name) as *const Value) {
+    pub unsafe fn map_get(name: Local<Name>, info: Ptr<PropertyCallbackInfo<Value>>) -> Intercepted {
+        if name.is_symbol() {
             return Intercepted::No;
         }
         // Fetch the map wrapped by this object.
-        let obj = Self::unwrap_map(PropertyCallbackInfo::<Value>::holder_value(info));
+        let obj = Self::unwrap_map(info.holder());
         // Convert the JavaScript string to a std::string.
-        rt::object!(
-            string,
-            key = object_to_string(
-                PropertyCallbackInfo::<Value>::get_isolate(info),
-                Local::<Value>::from_local(name.as_string())
-            )
-        );
+        rt::object!(string, key = object_to_string(info.get_isolate(), Local::<Value>::from_local(name.as_string())));
         // Look up the value if it exists using the standard STL ideom.
-        let iter = MapStringBasicStringString::find_mut_string_basic_string(obj, key);
+        let iter = obj.find_mut_string_basic_string(key);
         // If the key is not present return an empty handle as signal
-        if eq(iter, MapStringBasicStringString::end_mut_2(obj)) {
+        if eq(iter, obj.end_mut_2()) {
             return Intercepted::No;
         }
         // Otherwise fetch the value and wrap it in a JavaScript string
-        let value = &raw const (*MapIteratorStringConst::deref(&raw const iter)).second;
-        ReturnValue::set_local(
-            &mut PropertyCallbackInfo::<Value>::get_return_value(info),
-            MaybeLocal::to_local_checked(&mut String::new_from_utf8(
-                PropertyCallbackInfo::<Value>::get_isolate(info),
-                string::c_str_i8(value),
+        let value = iter.deref().second.p();
+        Ptr::to(&mut info.get_return_value()).set_local(
+            Ptr::to(&mut String::new_from_utf8(
+                info.get_isolate(),
+                value.c_str(),
                 NewStringType::Normal,
-                string::length(value) as i32,
-            )),
+                value.length() as i32,
+            ))
+            .to_local_checked(),
         );
         Intercepted::Yes
     }
 
     pub unsafe fn map_get_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
-        Self::map_get(rt::same_bytes(p0), p1) as u32
+        Self::map_get(rt::same_bytes(p0), Ptr::new(p1)) as u32
     }
 
     pub unsafe fn map_set(
         name: Local<Name>,
         value_obj: Local<Value>,
-        info: *const PropertyCallbackInfo<Boolean>,
+        info: Ptr<PropertyCallbackInfo<Boolean>>,
     ) -> Intercepted {
-        if Value::is_symbol(Local::arrow(&raw const name) as *const Value) {
+        if name.is_symbol() {
             return Intercepted::No;
         }
         // Fetch the map wrapped by this object.
-        let obj =
-            Self::unwrap_map(PropertyCallbackInfo::holder::<{ PropertyCallbackInfo::<Boolean>::HOLDER_INDEX }>(info));
+        let obj = Self::unwrap_map(info.holder());
         // Convert the key and value to std::strings.
-        rt::object!(
-            string,
-            key = object_to_string(
-                PropertyCallbackInfo::<Boolean>::get_isolate(info),
-                Local::<Value>::from_local(name.as_string())
-            )
-        );
-        rt::object!(string, value = object_to_string(PropertyCallbackInfo::<Boolean>::get_isolate(info), value_obj));
+        rt::object!(string, key = object_to_string(info.get_isolate(), Local::<Value>::from_local(name.as_string())));
+        rt::object!(string, value = object_to_string(info.get_isolate(), value_obj));
         // Update the map.
-        string::assign_str_str_2(
-            MapStringBasicStringString::index_copy_string_basic_string_basic_string_2(obj, key),
-            value,
-        );
+        obj.index_copy_string_basic_string_2(key).assign_str_str_2(value);
         Intercepted::Yes
     }
 
     pub unsafe fn map_set_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) -> u32 {
-        Self::map_set(rt::same_bytes(p0), rt::same_bytes(p1), p2) as u32
+        Self::map_set(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2)) as u32
     }
 
-    pub unsafe fn make_map_template(isolate: *mut Isolate) -> Local<ObjectTemplate> {
+    pub unsafe fn make_map_template(isolate: Ptr<Isolate>) -> Local<ObjectTemplate> {
         rt::object!(handle_scope = EscapableHandleScope::construct(isolate));
         let result = ObjectTemplate::make(isolate, Local::new());
-        ObjectTemplate::set_internal_field_count(Local::arrow(&raw const result), 1);
-        ObjectTemplate::set_handler(
-            Local::arrow(&raw const result),
-            &NamedPropertyHandlerConfiguration::new(
-                Some(Self::map_get_plain),
-                Some(Self::map_set_plain),
-                None,
-                None,
-                None,
-                Local::new(),
-                property_handler_flags::NONE,
-            ),
-        );
+        result.set_internal_field_count(1);
+        result.set_handler(Ptr::to(&mut NamedPropertyHandlerConfiguration::new(
+            Some(Self::map_get_plain),
+            Some(Self::map_set_plain),
+            None,
+            None,
+            None,
+            Local::new(),
+            property_handler_flags::NONE,
+        )));
         // Again, return the result through the current handle scope.
-        EscapableHandleScope::escape(handle_scope, result)
+        handle_scope.escape(result)
     }
 }
 
@@ -602,136 +560,125 @@ pub const HTTP_REQUEST_TAG: u16 = 7;
 impl JsHttpRequestProcessor {
     /// Utility function that wraps a C++ http request object in a
     /// JavaScript object.
-    pub unsafe fn wrap_request(this: *mut Self, request: *mut HttpRequest) -> Local<Object> {
+    pub unsafe fn wrap_request(&self, request: Ptr<HttpRequest>) -> Local<Object> {
         // Local scope for temporary handles.
-        rt::object!(handle_scope = EscapableHandleScope::construct(Self::get_isolate(this)));
+        rt::object!(handle_scope = EscapableHandleScope::construct(self.get_isolate()));
         // Fetch the template for creating JavaScript http request wrappers.
         // It only has to be created once, which we do on demand.
-        if REQUEST_TEMPLATE.base.base.is_empty() {
-            let raw_template = Self::make_request_template(Self::get_isolate(this));
-            PersistentBase::reset_with_isolate(
-                REQUEST_TEMPLATE.p() as *mut PersistentBase<ObjectTemplate>,
-                Self::get_isolate(this),
-                &raw const raw_template,
-            );
+        if REQUEST_TEMPLATE.p().is_empty() {
+            let raw_template = Self::make_request_template(self.get_isolate());
+            REQUEST_TEMPLATE.p().reset_with_isolate(self.get_isolate(), raw_template.p());
         }
-        let templ = Local::make_persistent_base(
-            Self::get_isolate(this),
-            REQUEST_TEMPLATE.p() as *const PersistentBase<ObjectTemplate>,
-        );
+        let templ = Local::<ObjectTemplate>::make_persistent_base(self.get_isolate(), REQUEST_TEMPLATE.p().cast());
         // Create an empty http request wrapper.
-        let result = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::arrow(&raw const templ),
-            Isolate::get_current_context(Self::get_isolate(this)),
-        ));
+        let result = Ptr::to(&mut templ.new_instance(self.get_isolate().get_current_context())).to_local_checked();
         // Wrap the raw C++ pointer in an External so it can be referenced
         // from within JavaScript.
-        let request_ptr = External::make(Self::get_isolate(this), request as *mut rt::c_void, HTTP_REQUEST_TAG);
+        let request_ptr = External::make(self.get_isolate(), request.cast(), HTTP_REQUEST_TAG);
         // Store the request pointer in the JavaScript wrapper.
-        Object::set_internal_field(Local::arrow(&raw const result), 0, Local::from_local_external(request_ptr));
+        result.set_internal_field(0, Local::from_local_external(request_ptr));
         // Return the result through the current handle scope.  Since each
         // of these handles will go away when the handle scope is deleted
         // we need to call Close to let one, the result, escape into the
         // outer handle scope.
-        EscapableHandleScope::escape(handle_scope, result)
+        handle_scope.escape(result)
     }
 
     /// Utility function that extracts the C++ http request object from a
     /// wrapper object.
-    pub unsafe fn unwrap_request(obj: Local<Object>) -> *mut HttpRequest {
-        let field = Object::get_internal_field(Local::arrow(&raw const obj), 0).as_value().as_external();
-        let ptr = External::value(Local::arrow(&raw const field), HTTP_REQUEST_TAG);
-        ptr as *mut HttpRequest
+    pub unsafe fn unwrap_request(obj: Local<Object>) -> Ptr<HttpRequest> {
+        let field = obj.get_internal_field(0).as_value().as_external();
+        let ptr = field.value(HTTP_REQUEST_TAG);
+        ptr.cast()
     }
 
     /// Callbacks that access the individual fields of request objects.
-    pub unsafe fn get_path(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
+    pub unsafe fn get_path(name: Local<Name>, info: Ptr<PropertyCallbackInfo<Value>>) {
         // Extract the C++ request object from the JavaScript wrapper.
-        let request = Self::unwrap_request(PropertyCallbackInfo::<Value>::holder_value(info));
+        let request = Self::unwrap_request(info.holder());
         // Fetch the path.
-        let path = StringHttpRequest::path(request as *mut StringHttpRequest);
+        let path = request.cast::<StringHttpRequest>().path();
         // Wrap the result in a JavaScript string and return it.
-        ReturnValue::set_local(
-            &mut PropertyCallbackInfo::<Value>::get_return_value(info),
-            MaybeLocal::to_local_checked(&mut String::new_from_utf8(
-                PropertyCallbackInfo::<Value>::get_isolate(info),
-                string::c_str_i8(path),
+        Ptr::to(&mut info.get_return_value()).set_local(
+            Ptr::to(&mut String::new_from_utf8(
+                info.get_isolate(),
+                path.c_str(),
                 NewStringType::Normal,
-                string::length(path) as i32,
-            )),
+                path.length() as i32,
+            ))
+            .to_local_checked(),
         );
     }
 
     pub unsafe fn get_path_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
-        Self::get_path(rt::same_bytes(p0), p1)
+        Self::get_path(rt::same_bytes(p0), Ptr::new(p1))
     }
 
-    pub unsafe fn get_referrer(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
-        let request = Self::unwrap_request(PropertyCallbackInfo::<Value>::holder_value(info));
-        let path = StringHttpRequest::referrer(request as *mut StringHttpRequest);
-        ReturnValue::set_local(
-            &mut PropertyCallbackInfo::<Value>::get_return_value(info),
-            MaybeLocal::to_local_checked(&mut String::new_from_utf8(
-                PropertyCallbackInfo::<Value>::get_isolate(info),
-                string::c_str_i8(path),
+    pub unsafe fn get_referrer(name: Local<Name>, info: Ptr<PropertyCallbackInfo<Value>>) {
+        let request = Self::unwrap_request(info.holder());
+        let path = request.cast::<StringHttpRequest>().referrer();
+        Ptr::to(&mut info.get_return_value()).set_local(
+            Ptr::to(&mut String::new_from_utf8(
+                info.get_isolate(),
+                path.c_str(),
                 NewStringType::Normal,
-                string::length(path) as i32,
-            )),
+                path.length() as i32,
+            ))
+            .to_local_checked(),
         );
     }
 
     pub unsafe fn get_referrer_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
-        Self::get_referrer(rt::same_bytes(p0), p1)
+        Self::get_referrer(rt::same_bytes(p0), Ptr::new(p1))
     }
 
-    pub unsafe fn get_host(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
-        let request = Self::unwrap_request(PropertyCallbackInfo::<Value>::holder_value(info));
-        let path = StringHttpRequest::host(request as *mut StringHttpRequest);
-        ReturnValue::set_local(
-            &mut PropertyCallbackInfo::<Value>::get_return_value(info),
-            MaybeLocal::to_local_checked(&mut String::new_from_utf8(
-                PropertyCallbackInfo::<Value>::get_isolate(info),
-                string::c_str_i8(path),
+    pub unsafe fn get_host(name: Local<Name>, info: Ptr<PropertyCallbackInfo<Value>>) {
+        let request = Self::unwrap_request(info.holder());
+        let path = request.cast::<StringHttpRequest>().host();
+        Ptr::to(&mut info.get_return_value()).set_local(
+            Ptr::to(&mut String::new_from_utf8(
+                info.get_isolate(),
+                path.c_str(),
                 NewStringType::Normal,
-                string::length(path) as i32,
-            )),
+                path.length() as i32,
+            ))
+            .to_local_checked(),
         );
     }
 
     pub unsafe fn get_host_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
-        Self::get_host(rt::same_bytes(p0), p1)
+        Self::get_host(rt::same_bytes(p0), Ptr::new(p1))
     }
 
-    pub unsafe fn get_user_agent(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
-        let request = Self::unwrap_request(PropertyCallbackInfo::<Value>::holder_value(info));
-        let path = StringHttpRequest::user_agent(request as *mut StringHttpRequest);
-        ReturnValue::set_local(
-            &mut PropertyCallbackInfo::<Value>::get_return_value(info),
-            MaybeLocal::to_local_checked(&mut String::new_from_utf8(
-                PropertyCallbackInfo::<Value>::get_isolate(info),
-                string::c_str_i8(path),
+    pub unsafe fn get_user_agent(name: Local<Name>, info: Ptr<PropertyCallbackInfo<Value>>) {
+        let request = Self::unwrap_request(info.holder());
+        let path = request.cast::<StringHttpRequest>().user_agent();
+        Ptr::to(&mut info.get_return_value()).set_local(
+            Ptr::to(&mut String::new_from_utf8(
+                info.get_isolate(),
+                path.c_str(),
                 NewStringType::Normal,
-                string::length(path) as i32,
-            )),
+                path.length() as i32,
+            ))
+            .to_local_checked(),
         );
     }
 
     pub unsafe fn get_user_agent_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
-        Self::get_user_agent(rt::same_bytes(p0), p1)
+        Self::get_user_agent(rt::same_bytes(p0), Ptr::new(p1))
     }
 
     /// Constructs the template that describes the JavaScript wrapper
     /// type for requests.
-    pub unsafe fn make_request_template(isolate: *mut Isolate) -> Local<ObjectTemplate> {
+    pub unsafe fn make_request_template(isolate: Ptr<Isolate>) -> Local<ObjectTemplate> {
         rt::object!(handle_scope = EscapableHandleScope::construct(isolate));
         let result = ObjectTemplate::make(isolate, Local::new());
-        ObjectTemplate::set_internal_field_count(Local::arrow(&raw const result), 1);
+        result.set_internal_field_count(1);
         // Add accessors for each of the fields of the request.
-        Template::set_native_data_property(
-            Local::arrow(&raw const result) as *mut Template,
-            Local::from_local(String::new_from_utf8_literal_with_type::<5, _>(
+        result.set_native_data_property(
+            Local::from_local(String::new_from_utf8_literal_with_type::<5, 5>(
                 isolate,
-                rt::literal(b"path\0"),
+                Ptr::new(rt::literal(b"path\0")),
                 NewStringType::Internalized,
             )),
             Some(Self::get_path_plain),
@@ -741,11 +688,10 @@ impl JsHttpRequestProcessor {
             SideEffectType::HasSideEffect,
             SideEffectType::HasSideEffect,
         );
-        Template::set_native_data_property(
-            Local::arrow(&raw const result) as *mut Template,
-            Local::from_local(String::new_from_utf8_literal_with_type::<9, _>(
+        result.set_native_data_property(
+            Local::from_local(String::new_from_utf8_literal_with_type::<9, 9>(
                 isolate,
-                rt::literal(b"referrer\0"),
+                Ptr::new(rt::literal(b"referrer\0")),
                 NewStringType::Internalized,
             )),
             Some(Self::get_referrer_plain),
@@ -755,11 +701,10 @@ impl JsHttpRequestProcessor {
             SideEffectType::HasSideEffect,
             SideEffectType::HasSideEffect,
         );
-        Template::set_native_data_property(
-            Local::arrow(&raw const result) as *mut Template,
-            Local::from_local(String::new_from_utf8_literal_with_type::<5, _>(
+        result.set_native_data_property(
+            Local::from_local(String::new_from_utf8_literal_with_type::<5, 5>(
                 isolate,
-                rt::literal(b"host\0"),
+                Ptr::new(rt::literal(b"host\0")),
                 NewStringType::Internalized,
             )),
             Some(Self::get_host_plain),
@@ -769,11 +714,10 @@ impl JsHttpRequestProcessor {
             SideEffectType::HasSideEffect,
             SideEffectType::HasSideEffect,
         );
-        Template::set_native_data_property(
-            Local::arrow(&raw const result) as *mut Template,
-            Local::from_local(String::new_from_utf8_literal_with_type::<10, _>(
+        result.set_native_data_property(
+            Local::from_local(String::new_from_utf8_literal_with_type::<10, 10>(
                 isolate,
-                rt::literal(b"userAgent\0"),
+                Ptr::new(rt::literal(b"userAgent\0")),
                 NewStringType::Internalized,
             )),
             Some(Self::get_user_agent_plain),
@@ -784,14 +728,14 @@ impl JsHttpRequestProcessor {
             SideEffectType::HasSideEffect,
         );
         // Again, return the result through the current handle scope.
-        EscapableHandleScope::escape(handle_scope, result)
+        handle_scope.escape(result)
     }
 }
 
 impl HttpRequestProcessor {
     // --- Test ---
 
-    pub unsafe fn log(event: *const i8) { rt::printf(c"Logged: %s\n".as_ptr(), rt::va!(event)); }
+    pub unsafe fn log(event: Ptr<i8>) { rt::printf(c"Logged: %s\n".p(), rt::va!(event)); }
 }
 
 /// A simplified http request.
@@ -805,28 +749,30 @@ pub struct StringHttpRequest {
     pub user_agent: string,
 }
 
+rt::derives!(StringHttpRequest, base: HttpRequest);
+
 impl StringHttpRequest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(STRING_HTTP_REQUEST_VTABLE);
-        string::destroy(&raw mut (*this).user_agent);
-        string::destroy(&raw mut (*this).host);
-        string::destroy(&raw mut (*this).referrer);
-        string::destroy(&raw mut (*this).path);
-        HttpRequest::destroy(this as *mut HttpRequest);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(STRING_HTTP_REQUEST_VTABLE));
+        self.user_agent.destroy();
+        self.host.destroy();
+        self.referrer.destroy();
+        self.path.destroy();
+        HttpRequest::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn path(this: *mut Self) -> *const string { &raw const (*this).path }
+    pub unsafe fn path(&self) -> Ptr<string> { self.path.p() }
 
     #[inline]
-    pub unsafe fn referrer(this: *mut Self) -> *const string { &raw const (*this).referrer }
+    pub unsafe fn referrer(&self) -> Ptr<string> { self.referrer.p() }
 
     #[inline]
-    pub unsafe fn host(this: *mut Self) -> *const string { &raw const (*this).host }
+    pub unsafe fn host(&self) -> Ptr<string> { self.host.p() }
 
     #[inline]
-    pub unsafe fn user_agent(this: *mut Self) -> *const string { &raw const (*this).user_agent }
+    pub unsafe fn user_agent(&self) -> Ptr<string> { self.user_agent.p() }
 }
 
 #[repr(C)]
@@ -842,7 +788,7 @@ pub struct StringHttpRequestVtable {
 
 impl rt::Destroy for StringHttpRequest {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StringHttpRequest) { StringHttpRequest::destroy(this) }
+    unsafe fn destroy(this: *mut StringHttpRequest) { StringHttpRequest::destroy(&*this) }
 }
 
 pub static STRING_HTTP_REQUEST_VTABLE: rt::Const<(rt::VTable<StringHttpRequestVtable>,)> =
@@ -850,81 +796,91 @@ pub static STRING_HTTP_REQUEST_VTABLE: rt::Const<(rt::VTable<StringHttpRequestVt
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: StringHttpRequestVtable {
-            destroy: StringHttpRequest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                StringHttpRequest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            path: StringHttpRequest::path,
-            referrer: StringHttpRequest::referrer,
-            host: StringHttpRequest::host,
-            user_agent: StringHttpRequest::user_agent,
+            path: |p0| unsafe {
+                let p_ = (*p0).path();
+                p_.raw() as *const string
+            },
+            referrer: |p0| unsafe {
+                let p_ = (*p0).referrer();
+                p_.raw() as *const string
+            },
+            host: |p0| unsafe {
+                let p_ = (*p0).host();
+                p_.raw() as *const string
+            },
+            user_agent: |p0| unsafe {
+                let p_ = (*p0).user_agent();
+                p_.raw() as *const string
+            },
         },
     },));
 
 impl StringHttpRequest {
     pub unsafe fn construct(
-        this: *mut Self,
-        path: *const string,
-        referrer: *const string,
-        host: *const string,
-        user_agent: *const string,
+        &self,
+        path: Ptr<string>,
+        referrer: Ptr<string>,
+        host: Ptr<string>,
+        user_agent: Ptr<string>,
     ) {
-        *(this as *mut HttpRequest) = HttpRequest::new();
-        (*this).base.vptr = rt::table!(STRING_HTTP_REQUEST_VTABLE);
-        (*this).path = string::new_copy(path);
-        (*this).referrer = string::new_copy(referrer);
-        (*this).host = string::new_copy(host);
-        (*this).user_agent = string::new_copy(user_agent);
+        *self.p().cast::<HttpRequest>().m() = HttpRequest::new();
+        self.m().vptr = Ptr::new(rt::table!(STRING_HTTP_REQUEST_VTABLE));
+        self.m().path = string::new_copy(path);
+        self.m().referrer = string::new_copy(referrer);
+        self.m().host = string::new_copy(host);
+        self.m().user_agent = string::new_copy(user_agent);
     }
 }
 
 pub unsafe fn parse_options(
     argc: i32,
-    argv: *mut *mut i8,
-    options: *mut MapStringBasicStringString,
-    file: *mut string,
+    argv: Ptr<Ptr<i8>>,
+    options: Ptr<MapStringBasicStringString>,
+    file: Ptr<string>,
 ) {
     for i in 1..argc {
         rt::scoped!(string, arg = string::with_value(*argv.offset(i as isize), rt::zeroed!(allocator<i8>)));
-        let index = string::find_2(&raw const arg, b'=' as i8, 0);
+        let index = arg.find_2(b'=' as i8, 0);
         if index == usize::MAX {
-            string::assign_str_str_2(file, &raw const arg);
+            file.assign_str_str_2(arg.p());
         } else {
-            let mut key = rt::room!(string);
-            string::substr(&raw mut key, &raw const arg, 0, index);
-            let _key = rt::guard(&raw mut key);
-            let mut value = rt::room!(string);
-            string::substr(&raw mut value, &raw const arg, index.wrapping_add(1), usize::MAX);
-            let _value = rt::guard(&raw mut value);
-            string::assign_str_str_2(
-                MapStringBasicStringString::index_copy_string_basic_string_basic_string_2(options, &raw const key),
-                &raw const value,
-            );
+            rt::object!(string, mut key = arg.substr(0, index));
+            rt::object!(string, mut value = arg.substr(index.wrapping_add(1), usize::MAX));
+            options.index_copy_string_basic_string_2(key.p()).assign_str_str_2(value.p());
         }
     }
 }
 
 /// Reads a file into a v8 string.
-pub unsafe fn read_file(isolate: *mut Isolate, name: *const string) -> MaybeLocal<String> {
-    let file = fopen(string::c_str_i8(name), c"rb".as_ptr());
+pub unsafe fn read_file(isolate: Ptr<Isolate>, name: Ptr<string>) -> MaybeLocal<String> {
+    let file = Ptr::new(fopen(name.c_str().raw(), c"rb".as_ptr()));
     if file.is_null() {
         return MaybeLocal::new();
     }
-    fseek(file, 0, 2);
-    let size = ftell(file) as usize;
-    rewind(file);
-    rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, chars = UniquePtrArray_2::<[i8; 0], *mut i8>::with_ptr(rt::operator_new_array(rt::array_size::<i8>(size.wrapping_add(1), 0)) as *mut i8));
-    *chars.get().add(size) = 0;
+    fseek(file.raw(), 0, 2);
+    let size = ftell(file.raw()) as usize;
+    rewind(file.raw());
+    rt::scoped!(
+        UniquePtrArray<DefaultDeleteArray<[i8; 0]>, i8>,
+        chars = UniquePtrArray::<DefaultDeleteArray<[i8; 0]>, i8>::with_ptr(
+            rt::operator_new_array(rt::array_size::<i8>(size.wrapping_add(1), 0)).cast()
+        )
+    );
+    *chars.get().add(size).m() = 0;
     let mut i: usize = 0;
     while i < size {
-        i = i.wrapping_add(fread(chars.get().add(i) as *mut rt::c_void, 1, size.wrapping_sub(i), file));
-        if ferror(file) != 0 {
-            fclose(file);
+        i = i.wrapping_add(fread(chars.get().add(i).raw() as *mut rt::c_void, 1, size.wrapping_sub(i), file.raw()));
+        if ferror(file.raw()) != 0 {
+            fclose(file.raw());
             return MaybeLocal::new();
         }
     }
-    fclose(file);
+    fclose(file.raw());
     let result = String::new_from_utf8(isolate, chars.get(), NewStringType::Normal, size as i32);
     result
 }
@@ -935,140 +891,119 @@ pub static SAMPLE_REQUESTS: rt::Global<[StringHttpRequest; SAMPLE_SIZE as usize]
 
 pub unsafe fn start_sample_requests() {
     {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
+        let a = SAMPLE_REQUESTS.p().cast::<StringHttpRequest>();
+        rt::scoped!(string, t = string::with_value(c"/process.cc".p(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, t_2 = string::with_value(c"localhost".p(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, t_3 = string::with_value(c"google.com".p(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, t_4 = string::with_value(c"firefox".p(), rt::zeroed!(allocator<i8>)));
+        a.construct(t.p(), t_2.p(), t_3.p(), t_4.p());
         rt::temp!(t_5, string);
         rt::temp!(t_6, string);
         rt::temp!(t_7, string);
         rt::temp!(t_8, string);
+        a.add(1).construct(
+            {
+                *t_5.p().m() = string::with_value(c"/".p(), rt::zeroed!(allocator<i8>));
+                t_5.live()
+            },
+            {
+                *t_6.p().m() = string::with_value(c"localhost".p(), rt::zeroed!(allocator<i8>));
+                t_6.live()
+            },
+            {
+                *t_7.p().m() = string::with_value(c"google.net".p(), rt::zeroed!(allocator<i8>));
+                t_7.live()
+            },
+            {
+                *t_8.p().m() = string::with_value(c"firefox".p(), rt::zeroed!(allocator<i8>));
+                t_8.live()
+            },
+        );
         rt::temp!(t_9, string);
         rt::temp!(t_10, string);
         rt::temp!(t_11, string);
         rt::temp!(t_12, string);
+        a.add(2).construct(
+            {
+                *t_9.p().m() = string::with_value(c"/".p(), rt::zeroed!(allocator<i8>));
+                t_9.live()
+            },
+            {
+                *t_10.p().m() = string::with_value(c"localhost".p(), rt::zeroed!(allocator<i8>));
+                t_10.live()
+            },
+            {
+                *t_11.p().m() = string::with_value(c"google.org".p(), rt::zeroed!(allocator<i8>));
+                t_11.live()
+            },
+            {
+                *t_12.p().m() = string::with_value(c"safari".p(), rt::zeroed!(allocator<i8>));
+                t_12.live()
+            },
+        );
         rt::temp!(t_13, string);
         rt::temp!(t_14, string);
         rt::temp!(t_15, string);
         rt::temp!(t_16, string);
+        a.add(3).construct(
+            {
+                *t_13.p().m() = string::with_value(c"/".p(), rt::zeroed!(allocator<i8>));
+                t_13.live()
+            },
+            {
+                *t_14.p().m() = string::with_value(c"localhost".p(), rt::zeroed!(allocator<i8>));
+                t_14.live()
+            },
+            {
+                *t_15.p().m() = string::with_value(c"yahoo.com".p(), rt::zeroed!(allocator<i8>));
+                t_15.live()
+            },
+            {
+                *t_16.p().m() = string::with_value(c"ie".p(), rt::zeroed!(allocator<i8>));
+                t_16.live()
+            },
+        );
         rt::temp!(t_17, string);
         rt::temp!(t_18, string);
         rt::temp!(t_19, string);
         rt::temp!(t_20, string);
+        a.add(4).construct(
+            {
+                *t_17.p().m() = string::with_value(c"/".p(), rt::zeroed!(allocator<i8>));
+                t_17.live()
+            },
+            {
+                *t_18.p().m() = string::with_value(c"localhost".p(), rt::zeroed!(allocator<i8>));
+                t_18.live()
+            },
+            {
+                *t_19.p().m() = string::with_value(c"yahoo.com".p(), rt::zeroed!(allocator<i8>));
+                t_19.live()
+            },
+            {
+                *t_20.p().m() = string::with_value(c"safari".p(), rt::zeroed!(allocator<i8>));
+                t_20.live()
+            },
+        );
         rt::temp!(t_21, string);
         rt::temp!(t_22, string);
         rt::temp!(t_23, string);
         rt::temp!(t_24, string);
-        let a = SAMPLE_REQUESTS.p() as *mut StringHttpRequest;
-        *t.p() = string::with_value(c"/process.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-        StringHttpRequest::construct(
-            a,
-            t.live(),
+        a.add(5).construct(
             {
-                *t_2.p() = string::with_value(c"localhost".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_2.live()
-            },
-            {
-                *t_3.p() = string::with_value(c"google.com".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            },
-            {
-                *t_4.p() = string::with_value(c"firefox".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_4.live()
-            },
-        );
-        StringHttpRequest::construct(
-            a.add(1),
-            {
-                *t_5.p() = string::with_value(c"/".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_5.live()
-            },
-            {
-                *t_6.p() = string::with_value(c"localhost".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_6.live()
-            },
-            {
-                *t_7.p() = string::with_value(c"google.net".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_7.live()
-            },
-            {
-                *t_8.p() = string::with_value(c"firefox".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_8.live()
-            },
-        );
-        StringHttpRequest::construct(
-            a.add(2),
-            {
-                *t_9.p() = string::with_value(c"/".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_9.live()
-            },
-            {
-                *t_10.p() = string::with_value(c"localhost".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_10.live()
-            },
-            {
-                *t_11.p() = string::with_value(c"google.org".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_11.live()
-            },
-            {
-                *t_12.p() = string::with_value(c"safari".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_12.live()
-            },
-        );
-        StringHttpRequest::construct(
-            a.add(3),
-            {
-                *t_13.p() = string::with_value(c"/".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_13.live()
-            },
-            {
-                *t_14.p() = string::with_value(c"localhost".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_14.live()
-            },
-            {
-                *t_15.p() = string::with_value(c"yahoo.com".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_15.live()
-            },
-            {
-                *t_16.p() = string::with_value(c"ie".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_16.live()
-            },
-        );
-        StringHttpRequest::construct(
-            a.add(4),
-            {
-                *t_17.p() = string::with_value(c"/".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_17.live()
-            },
-            {
-                *t_18.p() = string::with_value(c"localhost".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_18.live()
-            },
-            {
-                *t_19.p() = string::with_value(c"yahoo.com".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_19.live()
-            },
-            {
-                *t_20.p() = string::with_value(c"safari".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_20.live()
-            },
-        );
-        StringHttpRequest::construct(
-            a.add(5),
-            {
-                *t_21.p() = string::with_value(c"/".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t_21.p().m() = string::with_value(c"/".p(), rt::zeroed!(allocator<i8>));
                 t_21.live()
             },
             {
-                *t_22.p() = string::with_value(c"localhost".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t_22.p().m() = string::with_value(c"localhost".p(), rt::zeroed!(allocator<i8>));
                 t_22.live()
             },
             {
-                *t_23.p() = string::with_value(c"yahoo.com".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t_23.p().m() = string::with_value(c"yahoo.com".p(), rt::zeroed!(allocator<i8>));
                 t_23.live()
             },
             {
-                *t_24.p() = string::with_value(c"firefox".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t_24.p().m() = string::with_value(c"firefox".p(), rt::zeroed!(allocator<i8>));
                 t_24.live()
             },
         );
@@ -1077,17 +1012,14 @@ pub unsafe fn start_sample_requests() {
 }
 
 pub unsafe fn process_entries(
-    isolate: *mut Isolate,
-    platform: *mut Platform,
-    processor: *mut HttpRequestProcessor,
+    isolate: Ptr<Isolate>,
+    platform: Ptr<Platform>,
+    processor: Ptr<HttpRequestProcessor>,
     count: i32,
-    reqs: *mut StringHttpRequest,
+    reqs: Ptr<StringHttpRequest>,
 ) -> bool {
     for i in 0..count {
-        let result = JsHttpRequestProcessor::process(
-            processor as *mut JsHttpRequestProcessor,
-            reqs.offset(i as isize) as *mut HttpRequest,
-        );
+        let result = processor.cast::<JsHttpRequestProcessor>().process(reqs.offset(i as isize).cast());
         while pump_message_loop(platform, isolate, MessageLoopBehavior::DoNotWait) {}
         if !result {
             return false;
@@ -1096,23 +1028,20 @@ pub unsafe fn process_entries(
     true
 }
 
-pub unsafe fn print_map(m: *mut MapStringBasicStringString) {
-    let mut i = MapStringBasicStringString::begin_mut_3(m);
-    while ne(i, MapStringBasicStringString::end_mut_2(m)) {
+pub unsafe fn print_map(m: Ptr<MapStringBasicStringString>) {
+    let i = m.begin_mut_3();
+    while ne(i, m.end_mut_2()) {
         {
-            rt::scoped!(pair<string, string>, entry = pair::<string, string>::from_pair_copy(MapIteratorStringConst::deref(&raw const i)));
-            rt::printf(
-                c"%s: %s\n".as_ptr(),
-                rt::va!(string::c_str_i8(&raw const entry.first), string::c_str_i8(&raw const entry.second)),
-            );
+            rt::scoped!(pair<string, string>, entry = pair::<string, string>::from_pair_copy(i.deref()));
+            rt::printf(c"%s: %s\n".p(), rt::va!(entry.first.c_str(), entry.second.c_str()));
         }
-        MapIteratorStringConst::post_inc(&raw mut i, 0);
+        i.post_inc(0);
     }
 }
 
-pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
-    if !V8::initialize_icu_default_location(*argv.add(0), ptr::null()) {
-        rt::fprintf(*stderr.p(), c"Failed to initialize ICU\n".as_ptr(), rt::va!());
+pub unsafe fn main_(argc: i32, argv: Ptr<Ptr<i8>>) -> i32 {
+    if !V8::initialize_icu_default_location(*argv.add(0), Ptr::null()) {
+        rt::fprintf(*stderr.p(), c"Failed to initialize ICU\n".p(), rt::va!());
         return 1;
     }
     V8::initialize_external_startup_data(*argv.add(0));
@@ -1121,34 +1050,28 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
     V8::initialize();
     rt::object!(options = MapStringBasicStringString::construct());
     rt::scoped!(string, file = string::new());
-    parse_options(argc, argv, options, &raw mut file);
-    if string::empty(&raw const file) {
-        rt::fprintf(*stderr.p(), c"No script was specified.\n".as_ptr(), rt::va!());
+    parse_options(argc, argv, options, file.p());
+    if file.empty() {
+        rt::fprintf(*stderr.p(), c"No script was specified.\n".p(), rt::va!());
         return 1;
     }
     rt::object!(create_params = CreateParams::construct());
-    (*create_params).array_buffer_allocator = ArrayBufferAllocator::new_default_allocator();
+    create_params.m().array_buffer_allocator = ArrayBufferAllocator::new_default_allocator();
     let isolate = Isolate::make(create_params);
     let _isolate_scope = rt::scoped(IsolateScope::new(isolate));
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut source = Local::<String>::new();
-    if !MaybeLocal::to_local(&read_file(isolate, &raw const file), &raw mut source) {
-        rt::fprintf(*stderr.p(), c"Error reading '%s'.\n".as_ptr(), rt::va!(string::c_str_i8(&raw const file)));
+    if !read_file(isolate, file.p()).to_local(source.p()) {
+        rt::fprintf(*stderr.p(), c"Error reading '%s'.\n".p(), rt::va!(file.c_str()));
         return 1;
     }
     rt::scoped!(JsHttpRequestProcessor, processor = JsHttpRequestProcessor::new(isolate, source));
     rt::object!(output = MapStringBasicStringString::construct());
-    if !JsHttpRequestProcessor::initialize(&raw mut processor, options, output) {
-        rt::fprintf(*stderr.p(), c"Error initializing processor.\n".as_ptr(), rt::va!());
+    if !processor.initialize(options, output) {
+        rt::fprintf(*stderr.p(), c"Error initializing processor.\n".p(), rt::va!());
         return 1;
     }
-    if !process_entries(
-        isolate,
-        platform.get(),
-        &raw mut processor as *mut HttpRequestProcessor,
-        SAMPLE_SIZE,
-        SAMPLE_REQUESTS.p() as *mut StringHttpRequest,
-    ) {
+    if !process_entries(isolate, platform.get(), processor.p().cast(), SAMPLE_SIZE, SAMPLE_REQUESTS.p().cast()) {
         return 1;
     }
     print_map(output);

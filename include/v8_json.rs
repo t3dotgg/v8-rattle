@@ -4,6 +4,10 @@
 //
 // From include/v8-json.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 /// A JSON Parser and Stringifier.
 #[repr(C)]
 #[derive(Clone, Copy)]

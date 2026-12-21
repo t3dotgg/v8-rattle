@@ -9,20 +9,20 @@
 use super::*;
 
 pub unsafe fn write_barrier_dijkstra_marking_barrier_slow_with_sentinel_check_for_cxx(i0: usize) -> usize {
-    WriteBarrier::dijkstra_marking_barrier_slow_with_sentinel_check(i0 as *const rt::c_void);
+    WriteBarrier::dijkstra_marking_barrier_slow_with_sentinel_check(Ptr::new(i0 as *mut rt::c_void));
     0
 }
 
 pub unsafe fn write_barrier_dijkstra_marking_barrier_slow_for_cxx(i0: usize) -> usize {
-    WriteBarrier::dijkstra_marking_barrier_slow(i0 as *const rt::c_void);
+    WriteBarrier::dijkstra_marking_barrier_slow(Ptr::new(i0 as *mut rt::c_void));
     0
 }
 
 impl WriteBarrier {
     #[inline(never)]
     pub unsafe fn dijkstra_marking_barrier_range_slow(
-        heap_handle: *mut HeapHandle,
-        first_element: *const rt::c_void,
+        heap_handle: Ptr<HeapHandle>,
+        first_element: Ptr<rt::c_void>,
         element_size: usize,
         mut number_of_elements: usize,
         trace_callback: Option<unsafe extern "C" fn(*mut Visitor, *const rt::c_void)>,
@@ -30,17 +30,15 @@ impl WriteBarrier {
         let heap_base = HeapBase::from_mut(heap_handle);
         // get_write_barrier_type() checks marking state.
         // No write barriers should be executed from atomic pause marking.
-        rt::object!(
-            disallow_gc_scope = DisallowGarbageCollectionScope::construct(&raw mut (*heap_base).base_heap_handle)
-        );
-        let mut array = first_element as *const i8;
+        rt::object!(disallow_gc_scope = DisallowGarbageCollectionScope::construct(heap_base.base_heap_handle.p()));
+        let mut array = first_element.cast::<i8>();
         while {
             let v = number_of_elements;
             number_of_elements = v.wrapping_sub(1);
             v
         } > 0
         {
-            rt::known(trace_callback)(MarkerBase::visitor(HeapBase::marker(heap_base)), array as *const rt::c_void);
+            rt::known(trace_callback)(heap_base.marker().visitor().raw(), array.raw() as *const rt::c_void);
             array = array.add(element_size);
         }
     }
@@ -54,8 +52,8 @@ pub unsafe fn write_barrier_dijkstra_marking_barrier_range_slow_for_cxx(
     i4: usize,
 ) -> usize {
     WriteBarrier::dijkstra_marking_barrier_range_slow(
-        i0 as *mut HeapHandle,
-        i1 as *const rt::c_void,
+        Ptr::new(i0 as *mut HeapHandle),
+        Ptr::new(i1 as *mut rt::c_void),
         i2 as usize,
         i3 as usize,
         rt::fn_from_word::<Option<unsafe extern "C" fn(*mut Visitor, *const rt::c_void)>>(i4),
@@ -64,12 +62,12 @@ pub unsafe fn write_barrier_dijkstra_marking_barrier_range_slow_for_cxx(
 }
 
 pub unsafe fn write_barrier_steele_marking_barrier_slow_with_sentinel_check_for_cxx(i0: usize) -> usize {
-    WriteBarrier::steele_marking_barrier_slow_with_sentinel_check(i0 as *const rt::c_void);
+    WriteBarrier::steele_marking_barrier_slow_with_sentinel_check(Ptr::new(i0 as *mut rt::c_void));
     0
 }
 
 pub unsafe fn write_barrier_steele_marking_barrier_slow_for_cxx(i0: usize) -> usize {
-    WriteBarrier::steele_marking_barrier_slow(i0 as *const rt::c_void);
+    WriteBarrier::steele_marking_barrier_slow(Ptr::new(i0 as *mut rt::c_void));
     0
 }
 
@@ -81,11 +79,11 @@ pub unsafe fn write_barrier_generational_barrier_slow_for_cxx(
     i4: usize,
 ) -> usize {
     WriteBarrier::generational_barrier_slow(
-        i0 as *const CagedHeapLocalData,
-        i1 as *const AgeTable,
-        i2 as *const rt::c_void,
+        Ptr::new(i0 as *mut CagedHeapLocalData),
+        Ptr::new(i1 as *mut AgeTable),
+        Ptr::new(i2 as *mut rt::c_void),
         i3 as usize,
-        i4 as *mut HeapHandle,
+        Ptr::new(i4 as *mut HeapHandle),
     );
     0
 }
@@ -98,11 +96,11 @@ pub unsafe fn write_barrier_generational_barrier_for_uncompressed_slot_slow_for_
     i4: usize,
 ) -> usize {
     WriteBarrier::generational_barrier_for_uncompressed_slot_slow(
-        i0 as *const CagedHeapLocalData,
-        i1 as *const AgeTable,
-        i2 as *const rt::c_void,
+        Ptr::new(i0 as *mut CagedHeapLocalData),
+        Ptr::new(i1 as *mut AgeTable),
+        Ptr::new(i2 as *mut rt::c_void),
         i3 as usize,
-        i4 as *mut HeapHandle,
+        Ptr::new(i4 as *mut HeapHandle),
     );
     0
 }
@@ -113,19 +111,19 @@ pub unsafe fn write_barrier_generational_barrier_for_source_object_slow_for_cxx(
     i2: usize,
 ) -> usize {
     WriteBarrier::generational_barrier_for_source_object_slow(
-        i0 as *const CagedHeapLocalData,
-        i1 as *const rt::c_void,
-        i2 as *mut HeapHandle,
+        Ptr::new(i0 as *mut CagedHeapLocalData),
+        Ptr::new(i1 as *mut rt::c_void),
+        Ptr::new(i2 as *mut HeapHandle),
     );
     0
 }
 
 pub unsafe fn write_barrier_combined_write_barrier_slow_for_cxx_compressed(i0: usize) -> usize {
-    WriteBarrier::combined_write_barrier_slow_compressed(i0 as *const rt::c_void);
+    WriteBarrier::combined_write_barrier_slow_compressed(Ptr::new(i0 as *mut rt::c_void));
     0
 }
 
 pub unsafe fn write_barrier_combined_write_barrier_slow_for_cxx_uncompressed(i0: usize) -> usize {
-    WriteBarrier::combined_write_barrier_slow_uncompressed(i0 as *const rt::c_void);
+    WriteBarrier::combined_write_barrier_slow_uncompressed(Ptr::new(i0 as *mut rt::c_void));
     0
 }

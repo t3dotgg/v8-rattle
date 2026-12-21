@@ -12,28 +12,26 @@ use super::*;
 pub struct MeasureMemoryDelegateVtable {
     pub destroy: unsafe extern "C" fn(*mut MeasureMemoryDelegate),
     pub delete: unsafe extern "C" fn(*mut MeasureMemoryDelegate),
-    pub should_measure: unsafe extern "C" fn(*mut MeasureMemoryDelegate, usize) -> bool,
-    pub measurement_complete: unsafe extern "C" fn(*mut MeasureMemoryDelegate, MeasureMemoryDelegateResult),
+    pub should_measure: unsafe extern "C" fn(*mut MeasureMemoryDelegate, u64) -> bool,
+    pub measurement_complete: unsafe extern "C" fn(*mut MeasureMemoryDelegate, rt::InMemory<[u64; 5]>),
 }
 
-unsafe extern "C" fn measure_memory_delegate_vtable_destroy(p0: *mut MeasureMemoryDelegate) {
-    MeasureMemoryDelegate::destroy(p0)
-}
+unsafe extern "C" fn measure_memory_delegate_vtable_destroy(p0: *mut MeasureMemoryDelegate) { (*p0).destroy() }
 
 unsafe extern "C" fn measure_memory_delegate_vtable_delete(p0: *mut MeasureMemoryDelegate) {
-    MeasureMemoryDelegate::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
-unsafe extern "C" fn measure_memory_delegate_vtable_should_measure(p0: *mut MeasureMemoryDelegate, p1: usize) -> bool {
-    MeasureMemoryDelegate::should_measure(p0, rt::same_bytes(p1))
+unsafe extern "C" fn measure_memory_delegate_vtable_should_measure(p0: *mut MeasureMemoryDelegate, p1: u64) -> bool {
+    (*p0).should_measure(rt::same_bytes(p1))
 }
 
 unsafe extern "C" fn measure_memory_delegate_vtable_measurement_complete(
     p0: *mut MeasureMemoryDelegate,
-    p1: MeasureMemoryDelegateResult,
+    p1: rt::InMemory<[u64; 5]>,
 ) {
-    MeasureMemoryDelegate::measurement_complete(p0, p1)
+    (*p0).measurement_complete(rt::same_bytes(p1))
 }
 
 pub static MEASURE_MEMORY_DELEGATE_VTABLE: rt::Const<(rt::VTable<MeasureMemoryDelegateVtable>,)> =
@@ -49,58 +47,40 @@ pub static MEASURE_MEMORY_DELEGATE_VTABLE: rt::Const<(rt::VTable<MeasureMemoryDe
     },));
 
 impl MemoryMeasurement {
-    pub unsafe fn report_results(this: *mut Self) {
-        while !list::empty(&raw const (*this).done) && !Isolate::is_execution_terminating((*this).isolate) {
-            rt::scoped!(
-                MemoryMeasurementRequest,
-                request = MemoryMeasurementRequest::new_move(list::front_mut(&raw mut (*this).done))
-            );
-            list::pop_front(&raw mut (*this).done);
-            let _handle_scope = rt::scoped(HandleScope::new((*this).isolate));
-            rt::scoped!(
-                LocalVector<Context>,
-                contexts = LocalVector::<Context>::new((*this).isolate as *mut v8_isolate::Isolate)
-            );
+    pub unsafe fn report_results(&self) {
+        while !self.done.empty() && !self.isolate.is_execution_terminating() {
+            rt::scoped!(MemoryMeasurementRequest, request = MemoryMeasurementRequest::new_move(self.done.front_mut()));
+            self.done.pop_front();
+            let _handle_scope = rt::scoped(HandleScope::new(self.isolate));
+            rt::scoped!(LocalVector<Context>, contexts = LocalVector::<Context>::new(self.isolate.cast()));
             rt::scoped!(vector<usize, allocator<usize>>, size_in_bytes = vector::<usize, allocator<usize>>::new());
-            let contexts_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
-                request.contexts.arrow().arrow() as *const FixedArrayBase,
-            ));
+            let contexts_len = *Ptr::to(&mut request.contexts.ulength()).value_move();
             for i in 0..contexts_len {
                 let mut raw_context = TaggedHeapObject::new();
-                if !<TaggedArrayBase<WeakFixedArray, MaybeObject>>::get(
-                    request.contexts.arrow().arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                    i,
-                )
-                .base
-                .get_heap_object_with_result_weak(&raw mut raw_context)
-                {
+                if !request.contexts.get(i).get_heap_object_with_result_weak(raw_context.p()) {
                     continue;
                 }
-                let context = Utils::convert::<_, Context>(direct_handle_tagged::<HeapObject, TaggedHeapObject>(
-                    raw_context,
-                    (*this).isolate,
-                ));
-                LocalVector::push_back(&raw mut contexts, context);
-                vector::<usize, allocator<usize>>::push_back_copy_usize_2(
-                    &raw mut size_in_bytes,
-                    *vector::index_mut(&raw mut request.sizes, i as usize),
+                let context = Utils::convert::<_, Context>(
+                    direct_handle_tagged::<HeapObject, _, Handle_2<HeapObject>>(raw_context, self.isolate),
                 );
+                contexts.push_back(context);
+                size_in_bytes.push_back_copy_usize_2(*request.sizes.index_mut(i as usize));
             }
             let object = request.delegate.arrow();
-            ((**(object as *const *const v8_statistics::MeasureMemoryDelegateVtable)).measurement_complete)(
-                object,
-                MeasureMemoryDelegateResult {
-                    contexts: &span::<Local<Context>, *const Local<Context>>::from_value_context(&raw mut contexts),
-                    sizes_in_bytes: &span::from_value_vector(&raw mut size_in_bytes),
+            ((*object.cast::<Ptr<v8_statistics::MeasureMemoryDelegateVtable>>()).measurement_complete)(
+                object.raw(),
+                rt::same_bytes(MeasureMemoryDelegateResult {
+                    contexts: Ptr::to(&mut span::<Local<Context>>::from_value_context(contexts.p())),
+                    sizes_in_bytes: Ptr::to(&mut span::from_value_vector_ref(size_in_bytes.p())),
                     unattributed_size_in_bytes: request.shared,
                     wasm_code_size_in_bytes: request.wasm_code,
                     wasm_metadata_size_in_bytes: request.wasm_metadata,
-                },
+                }),
             );
-            Histogram::add_sample(
-                Counters::measure_memory_delay_ms(Isolate::counters((*this).isolate)) as *mut Histogram,
-                TimeDelta::in_milliseconds(&ElapsedTimer::elapsed(&raw const request.timer)) as i32,
-            );
+            self.isolate
+                .counters()
+                .measure_memory_delay_ms()
+                .add_sample(request.timer.elapsed().in_milliseconds() as i32);
         }
     }
 }

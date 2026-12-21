@@ -4,6 +4,8 @@
 //
 // From src/base/template-meta-programming/list.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 pub const CONTAINS_V_OBJECT: bool = true;
 
 pub const CONTAINS_V_SMI: bool = false;

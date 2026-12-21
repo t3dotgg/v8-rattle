@@ -12,26 +12,25 @@
 use crate::copies::lib::istream::istream;
 use crate::imports::basic_istringstream_vtt;
 use crate::lib::ios::{ios, ios_base};
-use crate::lib::sstream::stringbuf;
-use crate::lib::streambuf::streambuf;
 use crate::lib::string::string;
 use crate::src::copies::lib::sstream::istringstream;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 impl istringstream {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __s: *mut string, __wch: u32) {
-        ios::construct((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
-        Self::construct_base(this, basic_istringstream_vtt.p() as *const *const rt::Table, __s, __wch);
+    pub unsafe fn construct(&self, __s: Ptr<string>, __wch: u32) {
+        self.p().cast::<u8>().add(offset_of!(Self, base)).cast::<ios>().construct();
+        self.construct_base(basic_istringstream_vtt.p().cast(), __s, __wch);
     }
 
     #[inline]
-    pub unsafe fn construct_base(this: *mut Self, vtt: *const *const rt::Table, __s: *mut string, __wch: u32) {
-        (*this).vptr = *vtt;
-        *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
-        istream::construct_base(this as *mut istream, vtt.add(1), &raw mut (*this).__sb as *mut streambuf);
-        (*this).vptr = *vtt;
-        *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
-        stringbuf::construct_with_value(&raw mut (*this).__sb, __s, __wch | ios_base::IN);
+    pub unsafe fn construct_base(&self, vtt: Ptr<Ptr<rt::Table>>, __s: Ptr<string>, __wch: u32) {
+        self.m().vptr = *vtt;
+        *rt::virtual_base::<Self, u8>(self.p(), -3).cast::<Ptr<rt::Table>>().m() = *vtt.add(3);
+        self.p().cast::<istream>().construct_base(vtt.add(1), self.__sb.p().cast());
+        self.m().vptr = *vtt;
+        *rt::virtual_base::<Self, u8>(self.p(), -3).cast::<Ptr<rt::Table>>().m() = *vtt.add(3);
+        self.__sb.construct_with_value(__s, __wch | ios_base::IN);
     }
 }

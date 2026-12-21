@@ -6,11 +6,13 @@
 
 use crate::lib::string_view::string_view;
 use crate::src::compiler::js_heap_broker::UnparkedScopeIfNeeded;
+use crate::src::compiler::turboshaft::assembler::AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer;
 use crate::src::compiler::turboshaft::copying_phase::CopyingPhase_2;
+use crate::src::compiler::turboshaft::late_escape_analysis_reducer::LateEscapeAnalysisReducerValueNumberingReducer;
 use crate::src::compiler::turboshaft::phase::PipelineData;
-use crate::src::compiler::turboshaft::pipelines::{PhaseName, Run, SynchronizationPointName};
 use crate::src::flags::flags::FlagValues;
 use crate::src::zone::zone::Zone;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -20,25 +22,18 @@ pub struct WasmOptimizePhase {
 
 impl WasmOptimizePhase {
     #[inline]
-    pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftWasmOptimize".as_ptr() }
+    pub unsafe fn phase_name() -> Ptr<i8> { c"V8.TFTurboshaftWasmOptimize".p() }
 
     #[inline]
     pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftWasmOptimize") }
-}
 
-rt::forward!(WasmOptimizePhase as PhaseName: phase_name() -> *const i8 = Self::phase_name);
-rt::forward!(WasmOptimizePhase as SynchronizationPointName: synchronization_point_name() -> string_view = Self::synchronization_point_name);
-
-impl WasmOptimizePhase {
-    pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
+    pub unsafe fn run(&self, data: Ptr<PipelineData>, temp_zone: Ptr<Zone>) {
         rt::object!(
-            scope = UnparkedScopeIfNeeded::construct(
-                PipelineData::broker(data),
-                FlagValues::TURBOSHAFT_TRACE_REDUCTION.to_value()
-            )
+            scope = UnparkedScopeIfNeeded::construct(data.broker(), FlagValues::TURBOSHAFT_TRACE_REDUCTION.to_value())
         );
-        CopyingPhase_2::run_late_escape_analysis_reducer(data, temp_zone);
+        CopyingPhase_2::run::<
+            AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+            LateEscapeAnalysisReducerValueNumberingReducer,
+        >(data, temp_zone);
     }
 }
-
-rt::forward!(WasmOptimizePhase as Run: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);

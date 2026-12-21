@@ -7,6 +7,9 @@
 use crate::src::base::division_by_constant::{
     MagicNumbersForDivision, signed_division_by_constant_u32, signed_division_by_constant_usize,
 };
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 pub unsafe fn signed_division_by_constant_i32(d: i32) -> MagicNumbersForDivision<i32> {
     let magic = signed_division_by_constant_u32(d as u32);

@@ -13,7 +13,5 @@ pub mod optional;
 pub mod source_location;
 pub mod split_buffer;
 pub mod string;
-pub mod string_view;
 pub mod type_traits;
-pub mod unordered_set;
 pub mod vector;

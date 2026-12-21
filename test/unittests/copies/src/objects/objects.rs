@@ -12,13 +12,14 @@ use crate::src::objects::object_predicates::is_smi_object;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::union::Number;
+use rt::{Place as _, Ptr, Text as _};
 
 impl Object {
     /// ES6 section 7.1.4 ToInteger
     #[inline]
-    pub unsafe fn to_integer_handle(isolate: *mut Isolate, input: Handle<Self>) -> MaybeHandle<Number> {
+    pub unsafe fn to_integer_handle(isolate: Ptr<Isolate>, input: Handle<Self>) -> MaybeHandle<Number> {
         if is_smi_object(input.deref_object()) {
-            return MaybeHandle::from_handle(cast::<Smi, Self, _, Handle<Smi>>(input));
+            return MaybeHandle::from_handle_smi(cast::<Smi, Self, _, _>(input));
         }
         Self::convert_to_integer_handle(isolate, cast::<Self, Self, _, _>(input))
     }

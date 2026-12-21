@@ -6,6 +6,9 @@
 
 use crate::include::v8_internal::{SMI_TAG, SMI_TAG_SIZE};
 use crate::src::objects::tagged::TaggedTaggedIndex;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 // Has to be the last include (doesn't have include guards):
 

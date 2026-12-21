@@ -12,6 +12,7 @@
 use crate::imports::dispose_31;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::lib::third_party::icu::source::i18n::unicode::tzrule::TimeZoneRule;
+use rt::{Place as _, Ptr, Text as _};
 
 /// <code>TimeZoneTransition</code> is a class representing a time zone transition.
 /// An instance has a time of transition and rules for both before and after the transition.
@@ -21,9 +22,11 @@ use crate::lib::third_party::icu::source::i18n::unicode::tzrule::TimeZoneRule;
 pub struct TimeZoneTransition {
     pub base: UObject,
     pub f_time: f64,
-    pub f_from: *mut TimeZoneRule,
-    pub f_to: *mut TimeZoneRule,
+    pub f_from: Ptr<TimeZoneRule>,
+    pub f_to: Ptr<TimeZoneRule>,
 }
+
+rt::derives!(TimeZoneTransition, base: UObject);
 
 impl rt::Destroy for TimeZoneTransition {
     #[inline(always)]

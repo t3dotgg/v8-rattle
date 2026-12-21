@@ -7,8 +7,6 @@
 use crate::src::common::globals::HeapObjectReferenceType;
 use crate::src::objects::cell::Cell;
 use crate::src::objects::code::Code;
-use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::map::Map;
 use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::struct_::Struct;
@@ -17,6 +15,7 @@ use crate::src::objects::tagged_field::TaggedMember;
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::union::{MaybeObject, Union};
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -27,19 +26,17 @@ pub struct DataHandler {
     pub flexible_array_member_data: [TaggedMember<MaybeObject>; 0],
 }
 
+rt::derives!(DataHandler, base: Struct);
+
 impl DataHandler {
     #[inline]
     pub unsafe fn offset_of_data_start() -> i32 { offset_of!(Self, flexible_array_member_data) as i32 }
 
     #[inline]
-    pub unsafe fn data(this: *const Self) -> *const [TaggedMember<MaybeObject>; 0] {
-        &raw const (*this).flexible_array_member_data
-    }
+    pub unsafe fn data_mut(&self) -> Ptr<[TaggedMember<MaybeObject>; 0]> { self.flexible_array_member_data.p() }
 
     #[inline]
-    pub unsafe fn data_mut(this: *mut Self) -> *mut [TaggedMember<MaybeObject>; 0] {
-        &raw mut (*this).flexible_array_member_data
-    }
+    pub unsafe fn data(&self) -> Ptr<[TaggedMember<MaybeObject>; 0]> { self.flexible_array_member_data.p() }
 
     // Include the non-inl header before the rest of the headers.
 
@@ -55,25 +52,21 @@ impl DataHandler {
     /// but soon only smi handlers will remain). See LoadHandler and StoreHandler
     /// for details about encoding.
     #[inline]
-    pub unsafe fn smi_handler(this: *const Self) -> TaggedUnion<Union<Smi, Code>, TaggedObject> {
-        (*this).smi_handler.load_3()
-    }
+    pub unsafe fn smi_handler(&self) -> TaggedUnion<Union<Smi, Code>, TaggedObject> { self.smi_handler.load_3() }
 
     #[inline]
-    pub unsafe fn set_smi_handler(this: *mut Self, value: TaggedSmi) {
-        TaggedMember::store_heap_object_ptr_2(
-            &raw mut (*this).smi_handler,
-            &raw mut (*this).base.base,
+    pub unsafe fn set_smi_handler(&self, value: TaggedSmi) {
+        self.smi_handler.store_heap_object_ptr_2(
+            self.base.base.p(),
             TaggedUnion::<Union<Smi, Code>, TaggedObject>::from_tagged_smi(value),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
     }
 
     #[inline]
-    pub unsafe fn set_smi_handler_code(this: *mut Self, value: Tagged<Code>) {
-        TaggedMember::store_heap_object_ptr_2(
-            &raw mut (*this).smi_handler,
-            &raw mut (*this).base.base,
+    pub unsafe fn set_smi_handler_code(&self, value: Tagged<Code>) {
+        self.smi_handler.store_heap_object_ptr_2(
+            self.base.base.p(),
             TaggedUnion::<Union<Smi, Code>, TaggedObject>::from_tagged(value),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
@@ -81,24 +74,17 @@ impl DataHandler {
 
     /// [validity_cell]: A validity Cell that guards prototype chain modifications.
     #[inline]
-    pub unsafe fn validity_cell(this: *const Self) -> TaggedUnion<Union<Smi, Cell>, TaggedObject> {
-        (*this).validity_cell.load_3()
-    }
+    pub unsafe fn validity_cell(&self) -> TaggedUnion<Union<Smi, Cell>, TaggedObject> { self.validity_cell.load_3() }
 
     #[inline]
-    pub unsafe fn set_validity_cell(
-        this: *mut Self,
-        value: TaggedUnion<Union<Smi, Cell>, TaggedObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember::store_heap_object_ptr_2(&raw mut (*this).validity_cell, &raw mut (*this).base.base, value, mode);
+    pub unsafe fn set_validity_cell(&self, value: TaggedUnion<Union<Smi, Cell>, TaggedObject>, mode: WriteBarrierMode) {
+        self.validity_cell.store_heap_object_ptr_2(self.base.base.p(), value, mode);
     }
 
     /// Returns number of optional data fields available in the object.
     #[inline]
-    pub unsafe fn data_field_count(this: *const Self) -> i32 {
-        (Map::instance_size(HeapObject::map(&raw const (*this).base.base).arrow())
-            .wrapping_sub(Self::offset_of_data_start()) as usize
+    pub unsafe fn data_field_count(&self) -> i32 {
+        (self.map().instance_size().wrapping_sub(Self::offset_of_data_start()) as usize
             / size_of::<TaggedMember<MaybeObject>>()) as i32
     }
 
@@ -109,21 +95,23 @@ impl DataHandler {
     #[inline]
     // DCHECK_GT(data_field_count(), 0);
     pub unsafe fn data1(
-        this: *const Self,
+        &self,
     ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
-        TaggedMember::relaxed_load((Self::data(this) as *const TaggedMember<MaybeObject>).add(0))
+        self.data()
+            .cast::<TaggedMember<MaybeObject>>()
+            .add(0)
+            .relaxed_load::<TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>>()
     }
 
     #[inline]
     pub unsafe fn set_data1(
-        this: *mut Self,
+        &self,
         value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         mode: WriteBarrierMode,
     ) {
-        rt::dcheck!(Self::data_field_count(this) > 0);
-        TaggedMember::store_heap_object_ptr_3(
-            (Self::data_mut(this) as *mut TaggedMember<MaybeObject>).add(0),
-            &raw mut (*this).base.base,
+        rt::dcheck!(self.data_field_count() > 0);
+        self.data_mut().cast::<TaggedMember<MaybeObject>>().add(0).store_heap_object_ptr_3(
+            self.base.base.p(),
             value,
             mode,
         );
@@ -132,21 +120,23 @@ impl DataHandler {
     #[inline]
     // DCHECK_GT(data_field_count(), 1);
     pub unsafe fn data2(
-        this: *const Self,
+        &self,
     ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
-        TaggedMember::relaxed_load((Self::data(this) as *const TaggedMember<MaybeObject>).add(1))
+        self.data()
+            .cast::<TaggedMember<MaybeObject>>()
+            .add(1)
+            .relaxed_load::<TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>>()
     }
 
     #[inline]
     pub unsafe fn set_data2(
-        this: *mut Self,
+        &self,
         value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         mode: WriteBarrierMode,
     ) {
-        rt::dcheck!(Self::data_field_count(this) > 1);
-        TaggedMember::store_heap_object_ptr_3(
-            (Self::data_mut(this) as *mut TaggedMember<MaybeObject>).add(1),
-            &raw mut (*this).base.base,
+        rt::dcheck!(self.data_field_count() > 1);
+        self.data_mut().cast::<TaggedMember<MaybeObject>>().add(1).store_heap_object_ptr_3(
+            self.base.base.p(),
             value,
             mode,
         );
@@ -155,21 +145,23 @@ impl DataHandler {
     #[inline]
     // DCHECK_GT(data_field_count(), 2);
     pub unsafe fn data3(
-        this: *const Self,
+        &self,
     ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
-        TaggedMember::relaxed_load((Self::data(this) as *const TaggedMember<MaybeObject>).add(2))
+        self.data()
+            .cast::<TaggedMember<MaybeObject>>()
+            .add(2)
+            .relaxed_load::<TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>>()
     }
 
     #[inline]
     pub unsafe fn set_data3(
-        this: *mut Self,
+        &self,
         value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         mode: WriteBarrierMode,
     ) {
-        rt::dcheck!(Self::data_field_count(this) > 2);
-        TaggedMember::store_heap_object_ptr_3(
-            (Self::data_mut(this) as *mut TaggedMember<MaybeObject>).add(2),
-            &raw mut (*this).base.base,
+        rt::dcheck!(self.data_field_count() > 2);
+        self.data_mut().cast::<TaggedMember<MaybeObject>>().add(2).store_heap_object_ptr_3(
+            self.base.base.p(),
             value,
             mode,
         );
@@ -178,21 +170,23 @@ impl DataHandler {
     #[inline]
     // DCHECK_GT(data_field_count(), 3);
     pub unsafe fn data4(
-        this: *const Self,
+        &self,
     ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
-        TaggedMember::relaxed_load((Self::data(this) as *const TaggedMember<MaybeObject>).add(3))
+        self.data()
+            .cast::<TaggedMember<MaybeObject>>()
+            .add(3)
+            .relaxed_load::<TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>>()
     }
 
     #[inline]
     pub unsafe fn set_data4(
-        this: *mut Self,
+        &self,
         value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         mode: WriteBarrierMode,
     ) {
-        rt::dcheck!(Self::data_field_count(this) > 3);
-        TaggedMember::store_heap_object_ptr_3(
-            (Self::data_mut(this) as *mut TaggedMember<MaybeObject>).add(3),
-            &raw mut (*this).base.base,
+        rt::dcheck!(self.data_field_count() > 3);
+        self.data_mut().cast::<TaggedMember<MaybeObject>>().add(3).store_heap_object_ptr_3(
+            self.base.base.p(),
             value,
             mode,
         );
@@ -200,14 +194,13 @@ impl DataHandler {
 
     #[inline]
     pub unsafe fn set_data5(
-        this: *mut Self,
+        &self,
         value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         mode: WriteBarrierMode,
     ) {
-        rt::dcheck!(Self::data_field_count(this) > 4);
-        TaggedMember::store_heap_object_ptr_3(
-            (Self::data_mut(this) as *mut TaggedMember<MaybeObject>).add(4),
-            &raw mut (*this).base.base,
+        rt::dcheck!(self.data_field_count() > 4);
+        self.data_mut().cast::<TaggedMember<MaybeObject>>().add(4).store_heap_object_ptr_3(
+            self.base.base.p(),
             value,
             mode,
         );

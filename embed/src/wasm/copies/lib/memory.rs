@@ -7,7 +7,7 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// From third_party/libc++/src/include/__memory/allocation_guard.h, third_party/libc++/src/include/__memory/shared_ptr.h, third_party/libc++/src/include/__memory/unique_ptr.h
+// From third_party/libc++/src/include/__memory/allocation_guard.h, third_party/libc++/src/include/__memory/construct_at.h, third_party/libc++/src/include/__memory/shared_ptr.h, third_party/libc++/src/include/__memory/unique_ptr.h
 // What libv8.so has in another form than src/wasm/copies/lib/memory.rs, or alone.
 
 use super::*;
@@ -15,16 +15,16 @@ use super::*;
 impl __shared_ptr_emplace<ManagedData> {
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         __a: allocator<ManagedData>,
-        __args: *mut rt::c_void,
+        __args: Ptr<rt::c_void>,
         __args_2: Option<unsafe extern "C" fn(*mut rt::c_void)>,
     ) {
-        *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
-        (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_MANAGED_DATA_VTABLE);
+        *self.p().cast::<__shared_weak_count>().m() = __shared_weak_count::new(0);
+        self.m().vptr = Ptr::new(rt::table!(SHARED_PTR_EMPLACE_MANAGED_DATA_VTABLE));
         allocator_traits::<allocator<ManagedData>>::construct_managed_data(
             allocator::<ManagedData> { _empty: 0, _of: PhantomData },
-            Self::__get_elem(this),
+            self.__get_elem(),
             __args,
             __args_2,
         );

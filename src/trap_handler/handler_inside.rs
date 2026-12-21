@@ -4,12 +4,15 @@
 //
 // From src/trap-handler/handler-inside.cc
 
-use crate::lib::atomic::{MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl};
+use crate::lib::atomic::MEMORY_ORDER_RELAXED;
 use crate::src::trap_handler::handler_shared::{
     G_CODE_OBJECTS, G_COVERED_MEMORY_RECORDS_HEAD, G_NUM_CODE_OBJECTS, G_RECOVERED_TRAP_COUNT,
 };
 use crate::src::trap_handler::trap_handler::TrappingInstructionData;
-use crate::src::trap_handler::trap_handler_internal::{CodeProtectionInfo, CoveredMemoryRecordsLock, MetadataLock};
+use crate::src::trap_handler::trap_handler_internal::{CoveredMemoryRecordsLock, MetadataLock};
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 // PLEASE READ BEFORE CHANGING THIS FILE!
 //
@@ -48,30 +51,23 @@ pub unsafe fn is_fault_address_covered(fault_addr: usize) -> bool {
     let mut i: usize = 0;
     while i < *G_NUM_CODE_OBJECTS.p() {
         'next: {
-            let data = (*(*G_CODE_OBJECTS.p()).add(i)).code_info as *const CodeProtectionInfo;
+            let data = (*G_CODE_OBJECTS.p()).add(i).code_info;
             if data.is_null() {
                 break 'next;
             }
-            let base = (*data).base;
-            if fault_addr >= base && fault_addr < base.wrapping_add((*data).size) {
+            let base = data.base;
+            if fault_addr >= base && fault_addr < base.wrapping_add(data.size) {
                 // Hurray, we found the code object. Check for protected addresses.
                 let offset = fault_addr.wrapping_sub(base) as u32;
                 // The offset must fit in 32 bit, see comment on
                 // TrappingInstructionData::instr_offset.
                 let mut j: u32 = 0;
-                while (j as usize) < (*data).num_trapping_instructions {
-                    if (*(&raw const (*data).instructions as *const TrappingInstructionData).offset(j as isize))
-                        .instr_offset
-                        == offset
+                while (j as usize) < data.num_trapping_instructions {
+                    if data.instructions.p().cast::<TrappingInstructionData>().offset(j as isize).instr_offset == offset
                     {
                         // Hurray again, we found the actual instruction.
-                        __atomic_base::store(
-                            &raw mut (*G_RECOVERED_TRAP_COUNT.p()).base.base,
-                            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-                                &raw const (*G_RECOVERED_TRAP_COUNT.p()).base.base,
-                                MEMORY_ORDER_RELAXED,
-                            )
-                            .wrapping_add(1),
+                        G_RECOVERED_TRAP_COUNT.p().store(
+                            G_RECOVERED_TRAP_COUNT.p().load(MEMORY_ORDER_RELAXED).wrapping_add(1),
                             MEMORY_ORDER_RELAXED,
                         );
                         return true;
@@ -91,10 +87,10 @@ pub unsafe fn is_accessed_memory_covered(addr: usize) -> bool {
     // guard regions).
     let mut current = *G_COVERED_MEMORY_RECORDS_HEAD.p();
     while !current.is_null() {
-        if addr >= (*current).base && addr < (*current).base.wrapping_add((*current).size) {
+        if addr >= current.base && addr < current.base.wrapping_add(current.size) {
             return true;
         }
-        current = (*current).next;
+        current = current.next;
     }
     false
 }

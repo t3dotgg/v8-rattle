@@ -34,8 +34,9 @@ use crate::lib::unordered_set::UnorderedSetString;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
     MatchResultListener, PolymorphicMatcher, make_polymorphic_matcher_2,
 };
+use rt::{Place as _, Ptr, Text as _};
 
-/// Implements the polymorphic IsEmpty matcher, which
+/// Implements the polymorphic is_empty matcher, which
 /// can be used as a Matcher<T> as long as T is either a container that defines
 /// empty() and size() (e.g. std::vector or std::string), or a C-style string.
 #[repr(C)]
@@ -47,23 +48,20 @@ pub struct IsEmptyMatcher {
 impl IsEmptyMatcher {
     /// Matches anything that defines empty() and size().
     #[inline]
-    pub unsafe fn match_and_explain(self, c: *const UnorderedSetString, listener: *mut MatchResultListener) -> bool {
-        if UnorderedSetString::empty(c) {
+    pub unsafe fn match_and_explain(self, c: Ptr<UnorderedSetString>, listener: Ptr<MatchResultListener>) -> bool {
+        if c.empty() {
             return true;
         }
-        MatchResultListener::shl(
-            MatchResultListener::shl_i8(listener, rt::literal(b"whose size is \0")),
-            &UnorderedSetString::size(c),
-        );
+        listener.shl_i8::<15>(Ptr::new(rt::literal(b"whose size is \0"))).shl(Ptr::to(&mut c.size()));
         false
     }
 
     /// Describes what this matcher matches.
     #[inline]
-    pub unsafe fn describe_to(self, os: *mut ostream) { print_str(os, c"is empty".as_ptr()); }
+    pub unsafe fn describe_to(self, os: Ptr<ostream>) { print_str(os, c"is empty".p()); }
 
     #[inline]
-    pub unsafe fn describe_negation_to(self, os: *mut ostream) { print_str(os, c"isn't empty".as_ptr()); }
+    pub unsafe fn describe_negation_to(self, os: Ptr<ostream>) { print_str(os, c"isn't empty".p()); }
 }
 
 /// Creates a polymorphic matcher that matches an empty container or C-style

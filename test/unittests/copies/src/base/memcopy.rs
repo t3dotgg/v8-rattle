@@ -4,7 +4,8 @@
 //
 // From src/base/memcopy.h
 
-use crate::lib::atomic::{MEMORY_ORDER_RELAXED, atomic_ref};
+use crate::lib::atomic::{MEMORY_ORDER_RELAXED, __atomic_ref_base, atomic_ref};
+use rt::{Place as _, Ptr, Text as _};
 
 /// Helper to replicate an integral `value` across all bytes of a uintptr_t word.
 #[inline]
@@ -33,8 +34,8 @@ pub unsafe fn replicate_value_word_u16(value: u16) -> usize {
 
 /// Fills `destination` with `count` `value`s.
 #[inline(always)]
-pub unsafe fn relaxed_memset(destination: *mut usize, value: usize, count: usize) {
+pub unsafe fn relaxed_memset(destination: Ptr<usize>, value: usize, count: usize) {
     for i in 0..count {
-        atomic_ref::new::<8>(destination.add(i)).base.store(value, MEMORY_ORDER_RELAXED);
+        __atomic_ref_base::<usize>::store(atomic_ref::new::<8>(destination.add(i)).base, value, MEMORY_ORDER_RELAXED);
     }
 }

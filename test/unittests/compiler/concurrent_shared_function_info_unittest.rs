@@ -5,11 +5,8 @@
 // From test/unittests/compiler/concurrent-shared-function-info-unittest.cc
 
 use std::ptr;
-use crate::include::v8_object;
-use crate::include::v8_context::Context;
 use crate::include::v8_function::Function;
-use crate::include::v8_local_handle::{Local, MaybeLocal};
-use crate::include::v8_value::Value;
+use crate::include::v8_local_handle::Local;
 use crate::lib::memory::{
     UniquePtrConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest, allocator, default_delete,
     make_unique, unique_ptr,
@@ -17,7 +14,9 @@ use crate::lib::memory::{
 use crate::lib::string::string;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{check, v8_fatal};
-use crate::src::base::platform::platform::{PreventNonDefaultParameters, Stack, Thread, ThreadOptions};
+use crate::src::base::platform::platform::{
+    PreventNonDefaultParameters, Stack, Thread, ThreadOptions, default_current_frame_address,
+};
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::codegen::compiler::{
     CompilationHandleScope, CompilationJobStatus, OptimizedCompilationJob, TurbofanCompilationJob,
@@ -25,23 +24,19 @@ use crate::src::codegen::compiler::{
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::common::globals::{ACQUIRE_LOAD, ThreadKind};
 use crate::src::compiler::pipeline::Pipeline;
-use crate::src::copies::base::logging::cmp_eq_impl_compilation_job_status;
-use crate::src::debug::debug::{BreakPointKind, Debug};
+use crate::src::debug::debug::BreakPointKind;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
+use crate::src::handles::handles::{DirectHandle, HandleScope, Handle_2};
 use crate::src::logging::runtime_call_stats::{RuntimeCallStats, ThreadType};
-use crate::src::objects::casting::{cast, checked_cast};
+use crate::src::objects::casting::{CastTraitsImpl, cast, checked_cast};
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::CodeKind;
-use crate::src::objects::debug_objects::DebugInfo;
 use crate::src::objects::heap_object::{is_bytecode_array, is_script_heap_object};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSReceiver;
-use crate::src::objects::objects::{Object, WriteBarrierMode};
+use crate::src::objects::objects::{CastTraitsCode, Object, WriteBarrierMode};
 use crate::src::objects::shared_function_info::{IsCompiledScope, SharedFunctionInfo};
 use crate::src::objects::tagged::Tagged;
 use crate::src::sandbox::isolate::IsolateForSandbox;
@@ -55,9 +50,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -68,20 +64,34 @@ pub enum SfiState {
 }
 
 pub unsafe fn expect_shared_function_info_state(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     sfi: Tagged<SharedFunctionInfo>,
     expected_state: SfiState,
 ) {
-    let function_data = SharedFunctionInfo::get_trusted_data(sfi.arrow(), IsolateForSandbox::new(isolate)).base;
-    let script = SharedFunctionInfo::script_with_acquire_load_tag(sfi.arrow(), ACQUIRE_LOAD);
+    let function_data = sfi.get_trusted_data(IsolateForSandbox::from_isolate(isolate)).base;
+    let script = sfi.script_with_acquire_load_tag(ACQUIRE_LOAD);
     match expected_state {
         SfiState::Compiled => {
             check!(
                 is_bytecode_array(function_data)
                     || matches!(
-                        Code::kind(
-                            checked_cast::<Code, Object, _, Tagged<Code>, _, _, _, _, _, _, _>(function_data).arrow()
-                        ),
+                        checked_cast::<
+                            Code,
+                            Object,
+                            _,
+                            Tagged<Code>,
+                            CastTraitsImpl<Code>,
+                            CastTraitsCode,
+                            (),
+                            _,
+                            CastTraitsCode,
+                            (),
+                            _,
+                            _,
+                            _,
+                            _,
+                        >(function_data)
+                        .kind(),
                         CodeKind::BASELINE
                     ),
                 c"IsBytecodeArray(function_data) || CheckedCast<Code>(function_data)->kind() == CodeKind::BASELINE"
@@ -92,28 +102,36 @@ pub unsafe fn expect_shared_function_info_state(
             check!(
                 is_bytecode_array(function_data)
                     || matches!(
-                        Code::kind(
-                            checked_cast::<Code, Object, _, Tagged<Code>, _, _, _, _, _, _, _>(function_data).arrow()
-                        ),
+                        checked_cast::<
+                            Code,
+                            Object,
+                            _,
+                            Tagged<Code>,
+                            CastTraitsImpl<Code>,
+                            CastTraitsCode,
+                            (),
+                            _,
+                            CastTraitsCode,
+                            (),
+                            _,
+                            _,
+                            _,
+                            _,
+                        >(function_data)
+                        .kind(),
                         CodeKind::BASELINE
                     ),
                 c"IsBytecodeArray(function_data) || CheckedCast<Code>(function_data)->kind() == CodeKind::BASELINE"
             );
             check!(is_script_heap_object(script), c"IsScript(script)");
-            let debug_info = SharedFunctionInfo::get_debug_info(sfi.arrow(), isolate);
-            check!(
-                !DebugInfo::has_instrumented_bytecode_array(debug_info.arrow()),
-                c"!debug_info->HasInstrumentedBytecodeArray()"
-            );
+            let debug_info = sfi.get_debug_info(isolate);
+            check!(!debug_info.has_instrumented_bytecode_array(), c"!debug_info->HasInstrumentedBytecodeArray()");
         }
         SfiState::PreparedForDebugExecution => {
             check!(is_bytecode_array(function_data), c"IsBytecodeArray(function_data)");
             check!(is_script_heap_object(script), c"IsScript(script)");
-            let debug_info = SharedFunctionInfo::get_debug_info(sfi.arrow(), isolate);
-            check!(
-                DebugInfo::has_instrumented_bytecode_array(debug_info.arrow()),
-                c"debug_info->HasInstrumentedBytecodeArray()"
-            );
+            let debug_info = sfi.get_debug_info(isolate);
+            check!(debug_info.has_instrumented_bytecode_array(), c"debug_info->HasInstrumentedBytecodeArray()");
         }
     }
 }
@@ -122,47 +140,52 @@ pub unsafe fn expect_shared_function_info_state(
 #[derive(Clone, Copy)]
 pub struct BackgroundCompilationThread {
     pub base: Thread,
-    pub isolate: *mut Isolate,
-    pub sema_execute_start: *mut Semaphore,
-    pub sema_execute_complete: *mut Semaphore,
-    pub job: *mut OptimizedCompilationJob,
+    pub isolate: Ptr<Isolate>,
+    pub sema_execute_start: Ptr<Semaphore>,
+    pub sema_execute_complete: Ptr<Semaphore>,
+    pub job: Ptr<OptimizedCompilationJob>,
 }
+
+rt::derives!(BackgroundCompilationThread, base: Thread);
 
 impl BackgroundCompilationThread {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Thread::destroy(this as *mut Thread); }
+    pub unsafe fn destroy(&self) { Thread::destroy(self); }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        sema_execute_start: *mut Semaphore,
-        sema_execute_complete: *mut Semaphore,
-        job: *mut OptimizedCompilationJob,
+        &self,
+        isolate: Ptr<Isolate>,
+        sema_execute_start: Ptr<Semaphore>,
+        sema_execute_complete: Ptr<Semaphore>,
+        job: Ptr<OptimizedCompilationJob>,
     ) {
-        Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"BackgroundCompilationThread".as_ptr(), 0));
-        (*this).base.vptr = rt::table!(BACKGROUND_COMPILATION_THREAD_VTABLE);
-        (*this).isolate = isolate;
-        (*this).sema_execute_start = sema_execute_start;
-        (*this).sema_execute_complete = sema_execute_complete;
-        (*this).job = job;
+        Thread::construct(self, Ptr::to(&mut ThreadOptions::with_name(c"BackgroundCompilationThread".p(), 0)));
+        self.m().vptr = Ptr::new(rt::table!(BACKGROUND_COMPILATION_THREAD_VTABLE));
+        self.m().isolate = isolate;
+        self.m().sema_execute_start = sema_execute_start;
+        self.m().sema_execute_complete = sema_execute_complete;
+        self.m().job = job;
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
+    pub unsafe fn run(&self) {
         let mut stats = RuntimeCallStats::new(ThreadType::WorkerThread);
         rt::object!(
             local_isolate = LocalIsolate::construct(
-                (*this).isolate,
+                self.isolate,
                 ThreadKind::Background,
-                Stack::get_current_frame_address(rt::zeroed!(PreventNonDefaultParameters), rt::frame_address())
+                Stack::get_current_frame_address(
+                    rt::zeroed!(PreventNonDefaultParameters),
+                    default_current_frame_address!()
+                )
             )
         );
-        Semaphore::wait((*this).sema_execute_start);
-        let status = OptimizedCompilationJob::execute_job((*this).job, &raw mut stats, local_isolate);
-        let _cmp = cmp_eq_impl_compilation_job_status(status, CompilationJobStatus::SUCCEEDED);
+        self.sema_execute_start.wait();
+        let status = self.job.execute_job(stats.p(), local_isolate);
+        let _cmp = matches!(status, CompilationJobStatus::SUCCEEDED);
         rt::check!(_cmp, v8_fatal, c"status == CompilationJob::SUCCEEDED");
-        Semaphore::signal((*this).sema_execute_complete);
+        self.sema_execute_complete.signal();
     }
 }
 
@@ -178,7 +201,7 @@ pub struct BackgroundCompilationThreadVtable {
 
 impl rt::Destroy for BackgroundCompilationThread {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BackgroundCompilationThread) { BackgroundCompilationThread::destroy(this) }
+    unsafe fn destroy(this: *mut BackgroundCompilationThread) { BackgroundCompilationThread::destroy(&*this) }
 }
 
 pub static BACKGROUND_COMPILATION_THREAD_VTABLE: rt::Const<(rt::VTable<BackgroundCompilationThreadVtable>,)> =
@@ -186,14 +209,14 @@ pub static BACKGROUND_COMPILATION_THREAD_VTABLE: rt::Const<(rt::VTable<Backgroun
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BackgroundCompilationThreadVtable {
-            destroy: BackgroundCompilationThread::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BackgroundCompilationThread::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            run: BackgroundCompilationThread::run,
-            notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
-            dispatch: |p0| unsafe { Thread::dispatch(p0 as *mut Thread) },
+            run: |p0| unsafe { (*p0).run() },
+            notify_started_and_dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).notify_started_and_dispatch() },
+            dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).dispatch() },
         },
     },));
 
@@ -203,78 +226,58 @@ pub struct ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest 
     pub base: TestWithNativeContextAndZone,
 }
 
+rt::derives!(ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest, base: TestWithNativeContextAndZone);
+
 impl ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            allow_natives_syntax = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true)
-        );
-        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
+    pub unsafe fn test_body(&self) {
+        rt::object!(allow_natives_syntax = FlagScope::<bool>::construct(V8_FLAGS.p().allow_natives_syntax.p(), true));
+        let isolate = TestWithIsolate::i_isolate(self);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let source_code: *const i8 = c"function f(x, y) { return x + y; }\nfunction test(x) { return f(f(1, x), f(x, 1)); }\n%PrepareFunctionForOptimization(f);\n%PrepareFunctionForOptimization(test);\ntest(3);\ntest(-9);\n".as_ptr();
-        TestWithNativeContext::run_js(this as *mut TestWithNativeContext, source_code);
+        let source_code = c"function f(x, y) { return x + y; }\nfunction test(x) { return f(f(1, x), f(x, 1)); }\n%PrepareFunctionForOptimization(f);\n%PrepareFunctionForOptimization(test);\ntest(3);\ntest(-9);\n".p();
+        TestWithNativeContext::run_js(self, source_code);
         // Get function "test"
-        let function_test =
-            Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut v8_object::Object::get(
-                Local::arrow(&Context::global(Local::arrow(&TestWithContext::v8_context(
-                    this as *const TestWithContext,
-                )))),
-                TestWithContext::v8_context(this as *const TestWithContext),
-                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"test".as_ptr())),
-            )));
-        let test = cast::<JSFunction, JSReceiver, _, Handle<JSFunction>>(Utils::open_handle_function(Local::deref(
-            &raw const function_test,
-        )));
-        let test_sfi = Handle::with_object(JSFunction::shared(test.arrow().arrow()), isolate);
+        let function_test = Local::<Function>::cast(
+            Ptr::to(&mut TestWithContext::v8_context(self).global().get(
+                TestWithContext::v8_context(self),
+                Local::from_local(TestWithIsolate::new_string(self, c"test".p())),
+            ))
+            .to_local_checked(),
+        );
+        let test =
+            cast::<JSFunction, JSReceiver, _, Handle_2<JSFunction>>(Utils::open_handle_function(function_test.deref()));
+        let test_sfi = Handle_2::with_object(test.shared(), isolate);
         // DCHECK(test_sfi->has_bytecode_array());
         let mut compiled_scope_test = IsCompiledScope::with_shared(test_sfi.deref(), isolate);
-        JSFunction::ensure_feedback_vector(isolate, DirectHandle::from_handle(test), &raw mut compiled_scope_test);
+        JSFunction::ensure_feedback_vector(isolate, DirectHandle::from_handle(test), compiled_scope_test.p());
         // Get function "f"
-        let function_f =
-            Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut v8_object::Object::get(
-                Local::arrow(&Context::global(Local::arrow(&TestWithContext::v8_context(
-                    this as *const TestWithContext,
-                )))),
-                TestWithContext::v8_context(this as *const TestWithContext),
-                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"f".as_ptr())),
-            )));
-        let f = cast::<JSFunction, JSReceiver, _, Handle<JSFunction>>(Utils::open_handle_function(Local::deref(
-            &raw const function_f,
-        )));
-        let f_sfi = Handle::with_object(JSFunction::shared(f.arrow().arrow()), isolate);
+        let function_f = Local::<Function>::cast(
+            Ptr::to(&mut TestWithContext::v8_context(self).global().get(
+                TestWithContext::v8_context(self),
+                Local::from_local(TestWithIsolate::new_string(self, c"f".p())),
+            ))
+            .to_local_checked(),
+        );
+        let f =
+            cast::<JSFunction, JSReceiver, _, Handle_2<JSFunction>>(Utils::open_handle_function(function_f.deref()));
+        let f_sfi = Handle_2::with_object(f.shared(), isolate);
         // DCHECK(f_sfi->has_bytecode_array());
         rt::object!(
-            f_info = OptimizedCompilationInfo::construct_with_zone(
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-                isolate,
-                f_sfi,
-                f,
-                CodeKind::TURBOFAN_JS
-            )
+            f_info =
+                OptimizedCompilationInfo::construct_with_zone(self.zone(), isolate, f_sfi, f, CodeKind::TURBOFAN_JS)
         );
         let f_code =
-            DirectHandle::from_handle(Pipeline::generate_code_for_testing(f_info, isolate).to_handle_checked());
-        JSFunction::update_optimized_code(
-            f.arrow().arrow(),
-            isolate,
-            f_code.deref(),
-            WriteBarrierMode::UPDATE_WRITE_BARRIER,
-        );
+            <DirectHandle<Code>>::from_handle(Pipeline::generate_code_for_testing(f_info, isolate).to_handle_checked());
+        f.update_optimized_code(isolate, f_code.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
         let mut compiled_scope_f = IsCompiledScope::with_shared(f_sfi.deref(), isolate);
-        JSFunction::ensure_feedback_vector(isolate, DirectHandle::from_handle(f), &raw mut compiled_scope_f);
+        JSFunction::ensure_feedback_vector(isolate, DirectHandle::from_handle(f), compiled_scope_f.p());
         expect_shared_function_info_state(isolate, test_sfi.deref(), SfiState::Compiled);
         rt::scoped!(unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>, job = Pipeline::new_compilation_job(isolate, test, CodeKind::TURBOFAN_JS, true, BytecodeOffset::none()));
         // Prepare job.
         {
-            rt::object!(
-                compilation =
-                    CompilationHandleScope::construct(isolate, TurbofanCompilationJob::compilation_info(job.arrow()))
-            );
-            OptimizedCompilationInfo::reopen_and_canonicalize_handles_in_new_scope(
-                TurbofanCompilationJob::compilation_info(job.arrow()),
-                isolate,
-            );
-            let status = OptimizedCompilationJob::prepare_job(job.arrow() as *mut OptimizedCompilationJob, isolate);
-            let _cmp = cmp_eq_impl_compilation_job_status(status, CompilationJobStatus::SUCCEEDED);
+            rt::object!(compilation = CompilationHandleScope::construct(isolate, job.compilation_info()));
+            job.compilation_info().reopen_and_canonicalize_handles_in_new_scope(isolate);
+            let status = job.prepare_job(isolate);
+            let _cmp = matches!(status, CompilationJobStatus::SUCCEEDED);
             rt::check!(_cmp, v8_fatal, c"status == CompilationJob::SUCCEEDED");
         }
         // Start a background thread to execute the compilation job.
@@ -285,65 +288,60 @@ impl ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest {
                 isolate,
                 sema_execute_start,
                 sema_execute_complete,
-                job.get() as *mut OptimizedCompilationJob
+                job.get().cast()
             )
         );
-        check!(Thread::start(thread as *mut Thread), c"thread.Start()");
-        Semaphore::signal(sema_execute_start);
+        check!(thread.start(), c"thread.Start()");
+        sema_execute_start.signal();
         // Background thread is running, now mess with test's SFI.
         expect_shared_function_info_state(isolate, test_sfi.deref(), SfiState::Compiled);
         // Compiled ==> DebugInfo
-        Debug::get_or_create_debug_info(Isolate::debug(isolate), DirectHandle::from_handle(test_sfi));
+        isolate.debug().get_or_create_debug_info(DirectHandle::from_handle(test_sfi));
         expect_shared_function_info_state(isolate, test_sfi.deref(), SfiState::DebugInfo);
         for _ in 0..100i32 {
             // DebugInfo ==> PreparedForDebugExecution
             let mut breakpoint_id: i32 = 0;
-            check!(Debug::set_breakpoint_for_function(Isolate::debug(isolate), test_sfi, DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>)), &raw mut breakpoint_id, BreakPointKind::Regular), c"isolate->debug()->SetBreakpointForFunction( test_sfi, isolate->factory()->empty_string(), &breakpoint_id)");
+            check!(isolate.debug().set_breakpoint_for_function(test_sfi, DirectHandle::from_handle_internalized_string(isolate.factory().empty_string()), breakpoint_id.p(), BreakPointKind::Regular), c"isolate->debug()->SetBreakpointForFunction( test_sfi, isolate->factory()->empty_string(), &breakpoint_id)");
             expect_shared_function_info_state(isolate, test_sfi.deref(), SfiState::PreparedForDebugExecution);
             // PreparedForDebugExecution ==> DebugInfo
-            let debug_info = SharedFunctionInfo::get_debug_info(test_sfi.arrow().arrow(), isolate);
-            DebugInfo::clear_break_info(debug_info.arrow(), isolate);
+            let debug_info = test_sfi.get_debug_info(isolate);
+            debug_info.clear_break_info(isolate);
             expect_shared_function_info_state(isolate, test_sfi.deref(), SfiState::DebugInfo);
         }
-        Semaphore::wait(sema_execute_complete);
-        Thread::join(thread as *mut Thread);
+        sema_execute_complete.wait();
+        thread.join();
         // Finalize job.
         // Cannot assert successful completion here since concurrent modifications
         // may have invalidated compilation dependencies (e.g. since the serialized
         // JSFunctionRef no longer matches the actual JSFunction state).
-        let status = OptimizedCompilationJob::finalize_job(job.arrow() as *mut OptimizedCompilationJob, isolate);
+        let status = job.finalize_job(isolate);
         if matches!(status, CompilationJobStatus::SUCCEEDED) {
-            check!(
-                OptimizedCompilationInfo::has_bytecode_array(TurbofanCompilationJob::compilation_info(job.arrow())),
-                c"job->compilation_info()->has_bytecode_array()"
-            );
+            check!(job.compilation_info().has_bytecode_array(), c"job->compilation_info()->has_bytecode_array()");
         } else {
-            let _cmp = cmp_eq_impl_compilation_job_status(status, CompilationJobStatus::FAILED);
+            let _cmp = matches!(status, CompilationJobStatus::FAILED);
             rt::check!(_cmp, v8_fatal, c"status == CompilationJob::FAILED");
         }
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConcurrentSharedFunctionInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestConcurrentSharedFunctionInfo".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/concurrent-shared-function-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 93)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/concurrent-shared-function-info-unittest.cc".as_ptr(), 93), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/concurrent-shared-function-info-unittest.cc".as_ptr(), 93), UniquePtrConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest>(TestFactoryImpl::<ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest>::new_concurrent_shared_function_info_test_test_concurrent_shared_function_info_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ConcurrentSharedFunctionInfoTest".p(), rt::zeroed!(allocator<i8>))).0), c"TestConcurrentSharedFunctionInfo".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/concurrent-shared-function-info-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 93)).0), get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/concurrent-shared-function-info-unittest.cc".p(), 93), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/concurrent-shared-function-info-unittest.cc".p(), 93), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest>(TestFactoryImpl::<ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest>::new_concurrent_shared_function_info_test_test_concurrent_shared_function_info_test())).0).release().cast())
     };
 }
 
 impl ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            rt::table!(CONCURRENT_SHARED_FUNCTION_INFO_TEST_TEST_CONCURRENT_SHARED_FUNCTION_INFO_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithNativeContextAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(CONCURRENT_SHARED_FUNCTION_INFO_TEST_TEST_CONCURRENT_SHARED_FUNCTION_INFO_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
-    }
+    pub unsafe fn destroy(&self) { TestWithNativeContextAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -365,14 +363,17 @@ pub static CONCURRENT_SHARED_FUNCTION_INFO_TEST_TEST_CONCURRENT_SHARED_FUNCTION_
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTestVtable {
-        destroy: ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

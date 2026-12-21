@@ -41,29 +41,14 @@ use crate::include::v8_isolate::Isolate;
 
 #[inline]
 pub unsafe fn __constexpr_memmove_fn(
-    __dest: *mut Option<unsafe extern "C" fn(*mut Isolate)>,
-    __src: *mut Option<unsafe extern "C" fn(*mut Isolate)>,
+    __dest: Ptr<Option<unsafe extern "C" fn(*mut Isolate)>>,
+    __src: Ptr<Option<unsafe extern "C" fn(*mut Isolate)>>,
     __n: __element_count,
-) -> *mut Option<unsafe extern "C" fn(*mut Isolate)> {
+) -> Ptr<Option<unsafe extern "C" fn(*mut Isolate)>> {
     let count = __n;
     rt::memmove(
-        __dest as *mut rt::c_void,
-        __src as *const rt::c_void,
-        count.wrapping_mul(size_of::<Option<unsafe extern "C" fn(*mut Isolate)>>()),
-    );
-    __dest
-}
-
-#[inline]
-pub unsafe fn __constexpr_memmove_fn_const(
-    __dest: *mut Option<unsafe extern "C" fn(*mut Isolate)>,
-    __src: *const Option<unsafe extern "C" fn(*mut Isolate)>,
-    __n: __element_count,
-) -> *mut Option<unsafe extern "C" fn(*mut Isolate)> {
-    let count = __n;
-    rt::memmove(
-        __dest as *mut rt::c_void,
-        __src as *const rt::c_void,
+        __dest.cast::<rt::c_void>(),
+        __src.cast::<rt::c_void>(),
         count.wrapping_mul(size_of::<Option<unsafe extern "C" fn(*mut Isolate)>>()),
     );
     __dest

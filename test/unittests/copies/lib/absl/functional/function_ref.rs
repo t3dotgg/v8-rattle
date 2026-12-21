@@ -51,15 +51,13 @@ use crate::lib::absl::functional::function_ref;
 use crate::lib::absl::functional::any_invocable::AnyInvocable_2;
 use crate::lib::absl::functional::function_ref::{FunctionRef_2, FunctionRef_5};
 use crate::lib::absl::functional::internal::function_ref::VoidPtr;
-use crate::lib::absl::strings::cord::Cord;
 use crate::lib::absl::strings::str_format::FormatRawSink;
 use crate::lib::absl::types::span::Span;
 use crate::lib::functional::__bind_front_t;
 use crate::lib::json::value::Value;
-use crate::lib::optional::optional;
+use crate::lib::optional::optional_2;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::lib::tuple::TupleMemberPtr;
 use crate::lib::utility::in_place_t;
 use crate::lib::vector::{
     VectorIdentityMapOnClientThread, VectorInfiniteLooperThread, VectorTrustedToSharedTrustedPointerOnClient,
@@ -92,9 +90,8 @@ use crate::test_::unittests::copies::lib::absl::functional::internal::function_r
     invoke_object_plain_execute_while_parked_closure_6, invoke_object_plain_execute_while_parked_closure_7,
     invoke_object_plain_fast_type_id_type, invoke_object_plain_fn, invoke_object_plain_for_each_input_closure,
     invoke_object_plain_hash_eq_hash, invoke_object_plain_hash_eq_hash_2, invoke_object_plain_i32,
-    invoke_object_plain_invoke_mock_closure_fast_type_id_type, invoke_object_plain_invoke_mock_closure_void,
-    invoke_object_plain_list_registered_tests_closure, invoke_object_plain_member,
-    invoke_object_plain_minimize_corpus_if_in_minimization_mode_closure,
+    invoke_object_plain_invoke_mock_closure, invoke_object_plain_list_registered_tests_closure,
+    invoke_object_plain_member, invoke_object_plain_minimize_corpus_if_in_minimization_mode_closure,
     invoke_object_plain_populate_from_seeds_closure, invoke_object_plain_prefilter_hash,
     invoke_object_plain_print_corpus_value_closure, invoke_object_plain_print_corpus_value_closure_10,
     invoke_object_plain_print_corpus_value_closure_11, invoke_object_plain_print_corpus_value_closure_12,
@@ -112,15 +109,12 @@ use crate::test_::unittests::copies::lib::absl::functional::internal::function_r
     invoke_object_plain_print_corpus_value_closure_4, invoke_object_plain_print_corpus_value_closure_5,
     invoke_object_plain_print_corpus_value_closure_6, invoke_object_plain_print_corpus_value_closure_7,
     invoke_object_plain_print_corpus_value_closure_8, invoke_object_plain_print_corpus_value_closure_9,
-    invoke_object_plain_print_report_closure, invoke_object_plain_print_report_closure_2,
     invoke_object_plain_read_reproducer_to_minimize_closure,
-    invoke_object_plain_register_fuzz_tests_as_google_tests_closure, invoke_object_plain_run_command_closure_bool,
-    invoke_object_plain_run_command_closure_void, invoke_object_plain_run_command_closure_void_2,
-    invoke_object_plain_run_specified_fuzz_test_closure, invoke_object_plain_set_message_closure,
-    invoke_object_plain_snapshot_scope_id, invoke_object_plain_state_hash, invoke_object_plain_string,
-    invoke_object_plain_try_read_corpus_from_files_closure, invoke_object_plain_u16_hash,
-    invoke_object_plain_u16_vector, invoke_object_plain_u32, invoke_object_plain_u8_hash,
-    invoke_object_plain_u8_hash_2, invoke_object_plain_u8_vector, invoke_object_plain_verify_marking_closure,
+    invoke_object_plain_register_fuzz_tests_as_google_tests_closure,
+    invoke_object_plain_run_specified_fuzz_test_closure, invoke_object_plain_snapshot_scope_id,
+    invoke_object_plain_state_hash, invoke_object_plain_string, invoke_object_plain_try_read_corpus_from_files_closure,
+    invoke_object_plain_u16_hash, invoke_object_plain_u16_vector, invoke_object_plain_u32, invoke_object_plain_u8_hash,
+    invoke_object_plain_u8_hash_2, invoke_object_plain_u8_vector,
 };
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplWasmOpcode;
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::OneOfImplConstructorOfClosure;
@@ -135,7 +129,6 @@ use crate::test_::unittests::heap::concurrent_allocation_unittest::{
     ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTestTestBodyClosure,
     ConcurrentBlackAllocationThreadRunClosure,
 };
-use crate::test_::unittests::heap::cppgc::marking_verifier_unittest::VerifyMarkingClosure;
 use crate::test_::unittests::heap::heap_allocator_unittest::HeapAllocatorTestBackgroundLightRetryAtHeapLimitTestTestBodyClosure;
 use crate::test_::unittests::heap::heap_unittest::TestWithHeapInternalsGarbageCollectionWithLocalHeapTestTestBodyClosure;
 use crate::test_::unittests::heap::local_handles_unittest::LocalHandlesThreadRunClosure;
@@ -157,9 +150,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
     HashKeySnapshotScopeId, HashKeyStringDictionaryEntry, HashKeyU16, HashKeyU16Vector, HashKeyU8, HashKeyU8Vector,
 };
 use crate::third_party::abseil_cpp::absl::status::status::Status;
-use crate::third_party::fuzztest::src::fuzztest::fuzzing_bit_gen::{
-    FuzzingBitGenInvokeMockClosure, FuzzingBitGenInvokeMockClosure_2,
-};
+use crate::third_party::fuzztest::src::fuzztest::fuzzing_bit_gen::InvokeMockClosure;
 use crate::third_party::fuzztest::src::fuzztest::init_fuzztest::{ListRegisteredTestsClosure, RunSpecifiedFuzzTestClosure};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
     AggregateOfImplConstructorOfClosure, AggregateOfImplDriverActionSpec, AggregateOfImplFieldType, AggregateOfImplFn,
@@ -184,11 +175,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::googletest_adaptor::R
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::{
     ForEachInputClosure, FuzzTest, FuzzTestFuzzerImpl, FuzzTestFuzzerImplInput,
     MinimizeCorpusIfInMinimizationModeClosure, PopulateFromSeedsClosure, ReadReproducerToMinimizeClosure,
-    RuntimePrintReportClosure, RuntimePrintReportClosure_2, TryReadCorpusFromFilesClosure,
-};
-use crate::third_party::fuzztest::src::fuzztest::internal::status::SetMessageClosure;
-use crate::third_party::fuzztest::src::fuzztest::internal::subprocess::{
-    RunCommandClosure, RunCommandClosure_2, RunCommandClosure_3,
+    TryReadCorpusFromFilesClosure,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
     AggregatePrinterPrintCorpusValueClosure, AggregatePrinterPrintCorpusValueClosureConstructorOfClosure,
@@ -204,140 +191,132 @@ use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
 use crate::third_party::re2::src::re2::dfa::{DFAState, StateHash};
 use crate::third_party::re2::src::re2::prefilter::Prefilter;
 use crate::third_party::re2::src::re2::prefilter_tree::PrefilterHash;
+use rt::{Place as _, Ptr, Text as _};
 
 impl FunctionRef_2 {
     /// Internal constructor to supersede the copying constructor
     #[inline]
-    pub unsafe fn new_in_place_t_for_each_input_closure(p1: in_place_t, f: *mut ForEachInputClosure) -> Self {
+    pub unsafe fn new_in_place_t_for_each_input_closure(p1: in_place_t, f: Ptr<ForEachInputClosure>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_for_each_input_closure) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     /// Call the underlying object.
     #[inline]
     pub unsafe fn call_string_view_string(
-        ret: *mut Status,
-        this: Self,
+        self,
+        ret: Ptr<Status>,
         args: string_view,
-        args_2: optional<i32>,
-        args_3: *mut string,
+        args_2: optional_2<i32>,
+        args_3: Ptr<string>,
     ) {
-        rt::known(this.invoker)(ret, rt::same_bytes(this.ptr), args, rt::same_bytes(args_2), args_3);
-    }
-}
-
-impl function_ref::FunctionRef<unsafe fn(usize) -> bool> {
-    #[inline]
-    pub unsafe fn new_in_place_t_run_command_closure(p1: in_place_t, f: *mut RunCommandClosure) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_run_command_closure_bool) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
+        rt::known(self.invoker)(ret.raw(), rt::same_bytes(self.ptr), args, rt::same_bytes(args_2), args_3.raw());
     }
 }
 
 impl function_ref::FunctionRef<unsafe fn(usize, usize) -> usize> {
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_12(p1: in_place_t, f: *mut HashKeyDFAState) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_12(p1: in_place_t, f: Ptr<HashKeyDFAState>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_13(p1: in_place_t, f: *mut HashKeyRegexp) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_13(p1: in_place_t, f: Ptr<HashKeyRegexp>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_2) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_fast_type_id_type(p1: in_place_t, f: *mut HashKeyFastTypeIdType) -> Self {
+    pub unsafe fn new_in_place_t_fast_type_id_type(p1: in_place_t, f: Ptr<HashKeyFastTypeIdType>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_fast_type_id_type) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_string_2(p1: in_place_t, f: *mut HashKeyStringDictionaryEntry) -> Self {
+    pub unsafe fn new_in_place_t_string_2(p1: in_place_t, f: Ptr<HashKeyStringDictionaryEntry>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_string) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_i32_vector(p1: in_place_t, f: *mut HashKeyI32Vector) -> Self {
+    pub unsafe fn new_in_place_t_i32_vector(p1: in_place_t, f: Ptr<HashKeyI32Vector>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_i32) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_u8_vector(p1: in_place_t, f: *mut HashKeyU8Vector) -> Self {
+    pub unsafe fn new_in_place_t_u8_vector(p1: in_place_t, f: Ptr<HashKeyU8Vector>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_u8_vector) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_u16_vector(p1: in_place_t, f: *mut HashKeyU16Vector) -> Self {
+    pub unsafe fn new_in_place_t_u16_vector(p1: in_place_t, f: Ptr<HashKeyU16Vector>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_u16_vector) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_u8_hash(p1: in_place_t, f: *mut HashKeyI8) -> Self {
+    pub unsafe fn new_in_place_t_u8_hash(p1: in_place_t, f: Ptr<HashKeyI8>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_u8_hash) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_u8_hash_2(p1: in_place_t, f: *mut HashKeyU8) -> Self {
+    pub unsafe fn new_in_place_t_u8_hash_2(p1: in_place_t, f: Ptr<HashKeyU8>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_u8_hash_2) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_u32(p1: in_place_t, f: *mut HashKeyI32U32) -> Self {
+    pub unsafe fn new_in_place_t_u32(p1: in_place_t, f: Ptr<HashKeyI32U32>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_u32) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_u16_hash(p1: in_place_t, f: *mut HashKeyU16) -> Self {
+    pub unsafe fn new_in_place_t_u16_hash(p1: in_place_t, f: Ptr<HashKeyU16>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_u16_hash) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_snapshot_scope_id(p1: in_place_t, f: *mut HashKeySnapshotScopeId) -> Self {
+    pub unsafe fn new_in_place_t_snapshot_scope_id(p1: in_place_t, f: Ptr<HashKeySnapshotScopeId>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_snapshot_scope_id) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_state_hash(
         p1: in_place_t,
-        f: *mut HashKey<StateHash, *mut DFAState, false, 8>,
+        f: Ptr<HashKey<StateHash, Ptr<DFAState>, false, 8>>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_state_hash) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_prefilter_hash(
         p1: in_place_t,
-        f: *mut HashKey<PrefilterHash, *mut Prefilter, false, 8>,
+        f: Ptr<HashKey<PrefilterHash, Ptr<Prefilter>, false, 8>>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_prefilter_hash) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 }
@@ -346,338 +325,335 @@ impl function_ref::FunctionRef<unsafe fn(usize)> {
     #[inline]
     pub unsafe fn new_in_place_t_execute_while_parked_closure_2(
         p1: in_place_t,
-        f: *mut ExecuteWhileParkedClosure<PersistentHandlesThreadRunClosure>,
+        f: Ptr<ExecuteWhileParkedClosure<PersistentHandlesThreadRunClosure>>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure_2) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_execute_while_parked_closure_17(
         p1: in_place_t,
-        f: *mut ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorTrustedToSharedTrustedPointerOnClient>>,
+        f: Ptr<ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorTrustedToSharedTrustedPointerOnClient>>>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_execute_while_parked_closure_16(
         p1: in_place_t,
-        f: *mut ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorIdentityMapOnClientThread>>,
+        f: Ptr<ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorIdentityMapOnClientThread>>>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure_4) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_execute_while_parked_closure_15(
         p1: in_place_t,
-        f: *mut ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorInfiniteLooperThread>>,
+        f: Ptr<ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorInfiniteLooperThread>>>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure_7) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_execute_while_parked_closure_11(
-        p1: in_place_t,
-        f: *mut ExecuteWhileParkedClosure<TestWithHeapInternalsGarbageCollectionWithLocalHeapTestTestBodyClosure>,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure_6) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_execute_while_parked_closure_8(
         p1: in_place_t,
-        f: *mut ExecuteWhileParkedClosure<ConcurrentBlackAllocationThreadRunClosure>,
+        f: Ptr<ExecuteWhileParkedClosure<ConcurrentBlackAllocationThreadRunClosure>>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure_3) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_execute_while_parked_closure_11(
+        p1: in_place_t,
+        f: Ptr<ExecuteWhileParkedClosure<TestWithHeapInternalsGarbageCollectionWithLocalHeapTestTestBodyClosure>>,
+    ) -> Self {
+        let mut this =
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure_5) };
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_execute_while_parked_closure_4(
         p1: in_place_t,
-        f: *mut ExecuteWhileParkedClosure<LocalHandlesThreadRunClosure>,
+        f: Ptr<ExecuteWhileParkedClosure<LocalHandlesThreadRunClosure>>,
     ) -> Self {
         let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure_5) };
-        this.ptr.obj = f as *const rt::c_void;
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure_6) };
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_24(
         p1: in_place_t,
-        f: *mut ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure_2>,
+        f: Ptr<ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure_2>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_execute_main_thread_while_parked_closure_10),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_12(
         p1: in_place_t,
-        f: *mut ExecuteMainThreadWhileParkedClosure<ConcurrentThreadRunClosure<StateWithRawPointer>>,
+        f: Ptr<ExecuteMainThreadWhileParkedClosure<ConcurrentThreadRunClosure<StateWithRawPointer>>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_execute_main_thread_while_parked_closure_2),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_14(
         p1: in_place_t,
-        f: *mut ExecuteMainThreadWhileParkedClosure<
-            SharedHeapTestSharedCollectionWithMultipleClientsTestTestBodyClosure,
+        f: Ptr<
+            ExecuteMainThreadWhileParkedClosure<SharedHeapTestSharedCollectionWithMultipleClientsTestTestBodyClosure>,
         >,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_execute_main_thread_while_parked_closure_3),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_9(
         p1: in_place_t,
-        f: *mut ExecuteMainThreadWhileParkedClosure<SharedHeapTestSharedCollectionWithOneClientTestTestBodyClosure>,
+        f: Ptr<ExecuteMainThreadWhileParkedClosure<SharedHeapTestSharedCollectionWithOneClientTestTestBodyClosure>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_execute_main_thread_while_parked_closure_12),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_5(
         p1: in_place_t,
-        f: *mut ExecuteMainThreadWhileParkedClosure<IsolateTestCrashKeyCallbacksWorkerThreadTestTestBodyClosure>,
+        f: Ptr<ExecuteMainThreadWhileParkedClosure<IsolateTestCrashKeyCallbacksWorkerThreadTestTestBodyClosure>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_execute_main_thread_while_parked_closure_15),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_13(
         p1: in_place_t,
-        f: *mut ExecuteMainThreadWhileParkedClosure<
-            HeapAllocatorTestBackgroundLightRetryAtHeapLimitTestTestBodyClosure,
+        f: Ptr<
+            ExecuteMainThreadWhileParkedClosure<HeapAllocatorTestBackgroundLightRetryAtHeapLimitTestTestBodyClosure>,
         >,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_execute_main_thread_while_parked_closure_4),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_16(
         p1: in_place_t,
-        f: *mut ExecuteMainThreadWhileParkedClosure<
-            SharedHeapTestConcurrentAllocationInSharedOldSpaceTestTestBodyClosure,
+        f: Ptr<
+            ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedOldSpaceTestTestBodyClosure>,
         >,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_execute_main_thread_while_parked_closure_17),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_20(
         p1: in_place_t,
-        f: *mut ExecuteMainThreadWhileParkedClosure<
-            SharedHeapTestConcurrentAllocationInSharedTrustedLargeObjectSpaceTestTestBodyClosure,
+        f: Ptr<
+            ExecuteMainThreadWhileParkedClosure<
+                SharedHeapTestConcurrentAllocationInSharedTrustedLargeObjectSpaceTestTestBodyClosure,
+            >,
         >,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_execute_main_thread_while_parked_closure_11),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_6(
         p1: in_place_t,
-        f: *mut ExecuteMainThreadWhileParkedClosure<IsolateParkOnDisposeWrapperClosure>,
+        f: Ptr<ExecuteMainThreadWhileParkedClosure<IsolateParkOnDisposeWrapperClosure>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_execute_main_thread_while_parked_closure_6),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_10(
         p1: in_place_t,
-        f: *mut ExecuteMainThreadWhileParkedClosure<ConcurrentThreadRunClosure<StateWithHandle>>,
+        f: Ptr<ExecuteMainThreadWhileParkedClosure<ConcurrentThreadRunClosure<StateWithHandle>>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_execute_main_thread_while_parked_closure_7),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_15(
         p1: in_place_t,
-        f: *mut ExecuteMainThreadWhileParkedClosure<
-            SharedHeapTestConcurrentAllocationInSharedMapSpaceTestTestBodyClosure,
+        f: Ptr<
+            ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedMapSpaceTestTestBodyClosure>,
         >,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_execute_main_thread_while_parked_closure_8),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_23(
         p1: in_place_t,
-        f: *mut ExecuteMainThreadWhileParkedClosure<
-            SharedStringsTestInternalizeSharedWithoutSharedStringTableTestTestBodyClosure,
+        f: Ptr<
+            ExecuteMainThreadWhileParkedClosure<
+                SharedStringsTestInternalizeSharedWithoutSharedStringTableTestTestBodyClosure,
+            >,
         >,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_execute_main_thread_while_parked_closure_13),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_21(
         p1: in_place_t,
-        f: *mut ExecuteMainThreadWhileParkedClosure<
-            ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadIsParkedTestTestBodyClosure,
+        f: Ptr<
+            ExecuteMainThreadWhileParkedClosure<
+                ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadIsParkedTestTestBodyClosure,
+            >,
         >,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_execute_main_thread_while_parked_closure),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_18(
         p1: in_place_t,
-        f: *mut ExecuteMainThreadWhileParkedClosure<
-            SharedHeapTestConcurrentAllocationInSharedTrustedSpaceTestTestBodyClosure,
+        f: Ptr<
+            ExecuteMainThreadWhileParkedClosure<
+                SharedHeapTestConcurrentAllocationInSharedTrustedSpaceTestTestBodyClosure,
+            >,
         >,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_execute_main_thread_while_parked_closure_5),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_26(
         p1: in_place_t,
-        f: *mut ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTestTestBodyClosure>,
+        f: Ptr<ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTestTestBodyClosure>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_execute_main_thread_while_parked_closure_16),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_19(
         p1: in_place_t,
-        f: *mut ExecuteMainThreadWhileParkedClosure<
-            SharedHeapTestConcurrentAllocationInSharedLargeOldSpaceTestTestBodyClosure,
+        f: Ptr<
+            ExecuteMainThreadWhileParkedClosure<
+                SharedHeapTestConcurrentAllocationInSharedLargeOldSpaceTestTestBodyClosure,
+            >,
         >,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_execute_main_thread_while_parked_closure_9),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_25(
         p1: in_place_t,
-        f: *mut ExecuteMainThreadWhileParkedClosure<
-            ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure,
-        >,
+        f: Ptr<ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_execute_main_thread_while_parked_closure_14),
         };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_verify_marking_closure(p1: in_place_t, f: *mut VerifyMarkingClosure) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_verify_marking_closure) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 }
 
 impl FunctionRef_5 {
     #[inline]
-    pub unsafe fn new_in_place_t_invoke_mock_closure_ref(
-        p1: in_place_t,
-        f: *mut FuzzingBitGenInvokeMockClosure_2,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_invoke_mock_closure_fast_type_id_type) };
-        this.ptr.obj = f as *const rt::c_void;
+    pub unsafe fn new_in_place_t_invoke_mock_closure(p1: in_place_t, f: Ptr<InvokeMockClosure>) -> Self {
+        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_invoke_mock_closure) };
+        this.ptr.obj = f.cast();
         this
     }
 
@@ -693,393 +669,390 @@ impl FunctionRef_5 {
 
 impl function_ref::FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> {
     #[inline]
-    pub unsafe fn new_in_place_t_print_report_closure(p1: in_place_t, f: *mut RuntimePrintReportClosure) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_report_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_print_report_closure_2(p1: in_place_t, f: *mut RuntimePrintReportClosure_2) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_report_closure_2) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_6(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImpl_2, ElementOfImpl<ValueType>>,
+        f: Ptr<AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImpl_2, ElementOfImpl<ValueType>>>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_4) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_8(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosureSimd128DomainDomain,
+        f: Ptr<AggregatePrinterPrintCorpusValueClosureSimd128DomainDomain>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_21) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_15(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosureI32InRangeImplI32,
+        f: Ptr<AggregatePrinterPrintCorpusValueClosureI32InRangeImplI32>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_30) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_4(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosureSimd128,
+        f: Ptr<AggregatePrinterPrintCorpusValueClosureSimd128>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_20) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_7(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosure<
-            AggregateOfImplI32Vector,
-            SequenceContainerOfImplI32,
-            InRangeImpl<i32>,
+        f: Ptr<
+            AggregatePrinterPrintCorpusValueClosure<
+                AggregateOfImplI32Vector,
+                SequenceContainerOfImplI32,
+                InRangeImpl<i32>,
+            >,
         >,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_17) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_19(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosureFuzzExtMulPairwiseTree,
+        f: Ptr<AggregatePrinterPrintCorpusValueClosureFuzzExtMulPairwiseTree>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_23) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_28(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplYes, AggregateOfImplConstructorOfClosure>,
+        f: Ptr<AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplYes, AggregateOfImplConstructorOfClosure>>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_3) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_5(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosureSimd128DomainArray,
+        f: Ptr<AggregatePrinterPrintCorpusValueClosureSimd128DomainArray>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_12) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_29(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplFieldType, SequenceContainerOfImplFieldType>,
+        f: Ptr<AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplFieldType, SequenceContainerOfImplFieldType>>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_15) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_20(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosureWasmOpcode,
+        f: Ptr<AggregatePrinterPrintCorpusValueClosureWasmOpcode>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_29) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_24(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosureI32InRangeImplWasmOpcode,
+        f: Ptr<AggregatePrinterPrintCorpusValueClosureI32InRangeImplWasmOpcode>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_6) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_10(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosureU8SequenceContainerOfImpl,
+        f: Ptr<AggregatePrinterPrintCorpusValueClosureU8SequenceContainerOfImpl>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_14) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_21(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosureU8Domain,
+        f: Ptr<AggregatePrinterPrintCorpusValueClosureU8Domain>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_18) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_30(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosure_2<
-            AggregateOfImplModuleGraphSpec,
-            AggregateOfImplDriverActionSpec,
+        f: Ptr<
+            AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplModuleGraphSpec, AggregateOfImplDriverActionSpec>,
         >,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_8) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_22(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosureU16,
+        f: Ptr<AggregatePrinterPrintCorpusValueClosureU16>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_22) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_14(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosure<AggregateOfImplStringValue, ArbitraryImplString, Domain<Value>>,
+        f: Ptr<AggregatePrinterPrintCorpusValueClosure<AggregateOfImplStringValue, ArbitraryImplString, Domain<Value>>>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_16) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_18(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplModule, SequenceContainerOfImplModule>,
+        f: Ptr<AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplModule, SequenceContainerOfImplModule>>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_2) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_32(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosure_2<
-            AggregateOfImplRecursionGroup,
-            SequenceContainerOfImplRecursionGroup,
+        f: Ptr<
+            AggregatePrinterPrintCorpusValueClosure_2<
+                AggregateOfImplRecursionGroup,
+                SequenceContainerOfImplRecursionGroup,
+            >,
         >,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_10) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_17(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosureFloat32,
+        f: Ptr<AggregatePrinterPrintCorpusValueClosureFloat32>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_25) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_23(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosureSimd128Array,
+        f: Ptr<AggregatePrinterPrintCorpusValueClosureSimd128Array>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_26) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_25(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosureU8AggregateOfImpl,
+        f: Ptr<AggregatePrinterPrintCorpusValueClosureU8AggregateOfImpl>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_24) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_13(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplFn, MapImplValue>,
+        f: Ptr<AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplFn, MapImplValue>>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_19) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplI32, InRangeImpl<i32>>,
+        f: Ptr<AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplI32, InRangeImpl<i32>>>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_5) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_12(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosureI32ArbitraryImplTuple,
+        f: Ptr<AggregatePrinterPrintCorpusValueClosureI32ArbitraryImplTuple>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_11(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosureU8,
+        f: Ptr<AggregatePrinterPrintCorpusValueClosureU8>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_32) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_9(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosure<
-            AggregateOfImplStringStringSequenceContainerOfImpl,
-            SequenceContainerOfImplI8InRangeImpl,
-            SequenceContainerOfImplI8InRangeImpl,
+        f: Ptr<
+            AggregatePrinterPrintCorpusValueClosure<
+                AggregateOfImplStringStringSequenceContainerOfImpl,
+                SequenceContainerOfImplI8InRangeImpl,
+                SequenceContainerOfImplI8InRangeImpl,
+            >,
         >,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_9) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_26(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosure<
-            AggregateOfImplValType,
-            SequenceContainerOfImplConstructorOfClosureValType,
-            SequenceContainerOfImplConstructorOfClosureValType,
+        f: Ptr<
+            AggregatePrinterPrintCorpusValueClosure<
+                AggregateOfImplValType,
+                SequenceContainerOfImplConstructorOfClosureValType,
+                SequenceContainerOfImplConstructorOfClosureValType,
+            >,
         >,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_28) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_2(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosureI32ArbitraryImplArray,
+        f: Ptr<AggregatePrinterPrintCorpusValueClosureI32ArbitraryImplArray>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_27) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_3(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplStringStringBasicString, ArbitraryImplString>,
+        f: Ptr<AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplStringStringBasicString, ArbitraryImplString>>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_31) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_31(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosureConstructorOfClosure,
+        f: Ptr<AggregatePrinterPrintCorpusValueClosureConstructorOfClosure>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_7) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_27(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosure<
-            AggregateOfImplConstructorOfClosure,
-            OneOfImplConstructorOfClosure,
-            ArbitraryImplBool,
+        f: Ptr<
+            AggregatePrinterPrintCorpusValueClosure<
+                AggregateOfImplConstructorOfClosure,
+                OneOfImplConstructorOfClosure,
+                ArbitraryImplBool,
+            >,
         >,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_13) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_print_corpus_value_closure_16(
         p1: in_place_t,
-        f: *mut AggregatePrinterPrintCorpusValueClosure<
-            AggregateOfImplWasmOpcode,
-            ElementOfImplWasmOpcode,
-            Domain<Float32>,
+        f: Ptr<
+            AggregatePrinterPrintCorpusValueClosure<
+                AggregateOfImplWasmOpcode,
+                ElementOfImplWasmOpcode,
+                Domain<Float32>,
+            >,
         >,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_print_corpus_value_closure_11) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
@@ -1093,69 +1066,49 @@ impl function_ref::FunctionRef<unsafe fn(usize, *mut FuzzTest)> {
     #[inline]
     pub unsafe fn new_in_place_t_list_registered_tests_closure(
         p1: in_place_t,
-        f: *mut ListRegisteredTestsClosure,
+        f: Ptr<ListRegisteredTestsClosure>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_list_registered_tests_closure) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_run_specified_fuzz_test_closure(
         p1: in_place_t,
-        f: *mut RunSpecifiedFuzzTestClosure,
+        f: Ptr<RunSpecifiedFuzzTestClosure>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_run_specified_fuzz_test_closure) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_register_fuzz_tests_as_google_tests_closure(
         p1: in_place_t,
-        f: *mut RegisterFuzzTestsAsGoogleTestsClosure,
+        f: Ptr<RegisterFuzzTestsAsGoogleTestsClosure>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_register_fuzz_tests_as_google_tests_closure),
         };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-}
-
-impl function_ref::FunctionRef<unsafe fn(usize, string_view)> {
-    #[inline]
-    pub unsafe fn new_in_place_t_run_command_closure_2(p1: in_place_t, f: *mut RunCommandClosure_2) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_run_command_closure_void) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_run_command_closure_3(p1: in_place_t, f: *mut RunCommandClosure_3) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_run_command_closure_void_2) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
+    pub unsafe fn call_fuzz_test(self, args: Ptr<FuzzTest>) {
+        rt::known(self.invoker)(rt::same_bytes(self.ptr), args.raw());
     }
 }
 
 impl function_ref::FunctionRef<unsafe fn(usize, string_view, Span<string>)> {
     #[inline]
-    pub unsafe fn new_in_place_t_fn(p1: in_place_t, f: *const AnyInvocable_2) -> Self {
+    pub unsafe fn new_in_place_t_fn(p1: in_place_t, f: Ptr<AnyInvocable_2>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_fn) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-}
-
-impl function_ref::FunctionRef<unsafe fn(usize, string_view, *const Cord)> {
-    #[inline]
-    pub unsafe fn new_in_place_t_set_message_closure(p1: in_place_t, f: *mut SetMessageClosure) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_set_message_closure) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 }
@@ -1164,52 +1117,49 @@ impl function_ref::FunctionRef<unsafe fn(usize, string_view, usize, *mut FuzzTes
     #[inline]
     pub unsafe fn new_in_place_t_try_read_corpus_from_files_closure(
         p1: in_place_t,
-        f: *mut TryReadCorpusFromFilesClosure,
+        f: Ptr<TryReadCorpusFromFilesClosure>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_try_read_corpus_from_files_closure) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_populate_from_seeds_closure(p1: in_place_t, f: *mut PopulateFromSeedsClosure) -> Self {
+    pub unsafe fn new_in_place_t_populate_from_seeds_closure(p1: in_place_t, f: Ptr<PopulateFromSeedsClosure>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_populate_from_seeds_closure) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_read_reproducer_to_minimize_closure(
         p1: in_place_t,
-        f: *mut ReadReproducerToMinimizeClosure,
+        f: Ptr<ReadReproducerToMinimizeClosure>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_read_reproducer_to_minimize_closure) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_minimize_corpus_if_in_minimization_mode_closure(
         p1: in_place_t,
-        f: *mut MinimizeCorpusIfInMinimizationModeClosure,
+        f: Ptr<MinimizeCorpusIfInMinimizationModeClosure>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_minimize_corpus_if_in_minimization_mode_closure),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_member(
-        p1: in_place_t,
-        f: *mut __bind_front_t<*mut FuzzTestFuzzerImpl, TupleMemberPtr<*mut FuzzTestFuzzerImpl>>,
-    ) -> Self {
+    pub unsafe fn new_in_place_t_member(p1: in_place_t, f: Ptr<__bind_front_t<Ptr<FuzzTestFuzzerImpl>>>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_member) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
@@ -1217,19 +1167,10 @@ impl function_ref::FunctionRef<unsafe fn(usize, string_view, usize, *mut FuzzTes
     pub unsafe fn call_string_view_fuzz_test_fuzzer_impl_input(
         self,
         args: string_view,
-        args_2: optional<i32>,
-        args_3: *mut FuzzTestFuzzerImplInput,
+        args_2: optional_2<i32>,
+        args_3: Ptr<FuzzTestFuzzerImplInput>,
     ) {
-        rt::known(self.invoker)(rt::same_bytes(self.ptr), args, rt::same_bytes(args_2), args_3);
-    }
-}
-
-impl function_ref::FunctionRef<unsafe fn(usize, *mut rt::c_void, usize)> {
-    #[inline]
-    pub unsafe fn new_in_place_t_invoke_mock_closure(p1: in_place_t, f: *mut FuzzingBitGenInvokeMockClosure) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_invoke_mock_closure_void) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
+        rt::known(self.invoker)(rt::same_bytes(self.ptr), args, rt::same_bytes(args_2), args_3.raw());
     }
 }
 
@@ -1242,14 +1183,21 @@ impl function_ref::FunctionRef<unsafe fn(usize, u32, u32) -> Float32> {
     /// functions can decay to function pointers implicitly.
     #[inline]
     pub unsafe fn from_fn(f: Option<unsafe fn(u32, u32) -> Float32>) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_function_plain) };
-        *this.ptr.fun() = rt::c_callback(rt::bit_cast::<_, Option<unsafe fn()>>(f));
+        let this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_function_plain) };
+        *this.ptr.fun().m() = rt::c_callback(rt::bit_cast::<_, Option<unsafe fn()>>(f));
         this
     }
 
     #[inline]
     pub unsafe fn call_float32(self, args: Float32, args_2: Float32) -> Float32 {
         rt::known(self.invoker)(rt::same_bytes(self.ptr), rt::same_bytes(args), rt::same_bytes(args_2))
+    }
+}
+
+impl function_ref::FunctionRef<unsafe fn(usize, *mut rt::c_void, usize)> {
+    #[inline]
+    pub unsafe fn call_void(self, args: Ptr<rt::c_void>, args_2: usize) {
+        rt::known(self.invoker)(rt::same_bytes(self.ptr), args.raw(), args_2);
     }
 }
 
@@ -1261,9 +1209,11 @@ pub struct FunctionRef {
     pub base: function_ref::FunctionRef<unsafe fn(usize, string_view, Span<string>)>,
 }
 
+rt::derives!(FunctionRef, base: function_ref::FunctionRef<unsafe fn(usize, string_view, Span<string>)>);
+
 impl FunctionRef {
     #[inline]
-    pub unsafe fn new(f: *const AnyInvocable_2) -> Self {
+    pub unsafe fn new(f: Ptr<AnyInvocable_2>) -> Self {
         Self {
             base: function_ref::FunctionRef::<unsafe fn(usize, string_view, Span<string>)>::new_in_place_t_fn(
                 rt::zeroed!(in_place_t),

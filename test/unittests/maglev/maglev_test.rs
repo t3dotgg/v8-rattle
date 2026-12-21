@@ -5,16 +5,16 @@
 // From test/unittests/maglev/maglev-test.cc, test/unittests/maglev/maglev-test.h
 
 use std::ptr;
-use crate::lib::memory::{default_delete, unique_ptr};
 use crate::lib::optional::OptionalPersistentHandlesScope;
 use crate::src::compiler::js_heap_broker::{CurrentHeapBrokerScope, JSHeapBroker, JSHeapBrokerScopeForTesting};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::DirectHandle;
-use crate::src::handles::persistent_handles::{PersistentHandles, PersistentHandlesScope};
+use crate::src::handles::persistent_handles::PersistentHandlesScope;
 use crate::src::objects::code_kind::CodeKind;
 use crate::test_::unittests::test_utils::{TestWithNativeContext, TestWithNativeContextAndZone};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, TestSetupShouldBeSpelledSetUp};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -26,9 +26,11 @@ pub struct MaglevTest {
     pub current_broker: CurrentHeapBrokerScope,
 }
 
+rt::derives!(MaglevTest, base: TestWithNativeContextAndZone);
+
 impl MaglevTest {
     #[inline]
-    pub unsafe fn broker(this: *mut Self) -> *mut JSHeapBroker { &raw mut (*this).broker }
+    pub unsafe fn broker(&self) -> Ptr<JSHeapBroker> { self.broker.p() }
 }
 
 #[repr(C)]
@@ -46,61 +48,55 @@ pub static MAGLEV_TEST_VTABLE: rt::Const<(rt::VTable<MaglevTestVtable>,)> = rt::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MaglevTestVtable {
-        destroy: MaglevTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MaglevTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
         test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
 impl MaglevTest {
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(MAGLEV_TEST_VTABLE);
-        JSHeapBroker::construct_with_tracing_enabled(
-            &raw mut (*this).broker,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+    pub unsafe fn construct(&self) {
+        TestWithNativeContextAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(MAGLEV_TEST_VTABLE));
+        self.broker.construct_with_tracing_enabled(
+            TestWithNativeContext::isolate(self),
+            self.zone(),
             V8_FLAGS.trace_heap_broker.to_value(),
             CodeKind::MAGLEV,
         );
-        (*this).broker_scope = JSHeapBrokerScopeForTesting::with_isolate(
-            &raw mut (*this).broker,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+        self.m().broker_scope = JSHeapBrokerScopeForTesting::with_isolate(
+            self.broker.p(),
+            TestWithNativeContext::isolate(self),
+            self.zone(),
         );
-        (*this).persistent_scope = OptionalPersistentHandlesScope::new();
-        _ = CurrentHeapBrokerScope::new(&raw mut (*this).broker);
-        if !PersistentHandlesScope::is_active(TestWithNativeContext::isolate(this as *const TestWithNativeContext)) {
-            OptionalPersistentHandlesScope::emplace_with_arg_2(
-                &raw mut (*this).persistent_scope,
-                &mut TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            );
+        self.m().persistent_scope = OptionalPersistentHandlesScope::new();
+        _ = CurrentHeapBrokerScope::new(self.broker.p());
+        if !PersistentHandlesScope::is_active(TestWithNativeContext::isolate(self)) {
+            self.persistent_scope
+                .emplace_with_arg_2::<Ptr<Isolate>, Ptr<Isolate>>(Ptr::to(&mut TestWithNativeContext::isolate(self)));
         }
-        JSHeapBroker::set_target_native_context_ref(
-            Self::broker(this),
-            DirectHandle::from_handle(Isolate::native_context(TestWithNativeContext::isolate(
-                this as *const TestWithNativeContext,
-            ))),
-        );
+        self.broker().set_target_native_context_ref(DirectHandle::from_handle(
+            TestWithNativeContext::isolate(self).native_context(),
+        ));
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = rt::table!(MAGLEV_TEST_VTABLE);
-        if OptionalPersistentHandlesScope::to_bool(&raw const (*this).persistent_scope) {
-            &mut rt::scoped(PersistentHandlesScope::detach(OptionalPersistentHandlesScope::arrow_mut_2(
-                &raw mut (*this).persistent_scope,
-            )))
-            .0 as *mut unique_ptr<PersistentHandles, default_delete<PersistentHandles>>;
+    pub unsafe fn destroy(&self) {
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(MAGLEV_TEST_VTABLE));
+        if self.persistent_scope.to_bool() {
+            Ptr::to(&mut rt::scoped(self.persistent_scope.arrow_mut_2().detach()).0);
         }
-        OptionalPersistentHandlesScope::destroy(&raw mut (*this).persistent_scope);
-        JSHeapBrokerScopeForTesting::destroy(&raw mut (*this).broker_scope);
-        JSHeapBroker::destroy(&raw mut (*this).broker);
-        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
+        self.persistent_scope.destroy();
+        self.broker_scope.destroy();
+        self.broker.destroy();
+        TestWithNativeContextAndZone::destroy(self);
     }
 }

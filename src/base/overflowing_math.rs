@@ -4,6 +4,8 @@
 //
 // From src/base/overflowing-math.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 #[inline]
 pub unsafe fn add_with_wraparound_i16(a: i16, b: i16) -> i16 {
     let a_unsigned = a as u16;

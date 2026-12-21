@@ -11,6 +11,7 @@ use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_primitive::{String, undefined};
 use crate::include::v8_value::Value;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Defines location inside script.
 /// Lines and columns are 0-based.
@@ -24,11 +25,11 @@ pub struct Location {
 
 impl Location {
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        (*this).line_number = (*other).line_number;
-        (*this).column_number = (*other).column_number;
-        (*this).is_empty = (*other).is_empty;
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().line_number = other.line_number;
+        self.m().column_number = other.column_number;
+        self.m().is_empty = other.is_empty;
+        self.p()
     }
 }
 
@@ -93,11 +94,13 @@ pub struct BreakLocation {
     pub type_: BreakLocationType,
 }
 
+rt::derives!(BreakLocation, base: Location);
+
 impl BreakLocation {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, line_number: i32, column_number: i32, type_: BreakLocationType) {
-        Location::construct_with_line_number(this as *mut Location, line_number, column_number);
-        (*this).type_ = type_;
+    pub unsafe fn construct(&self, line_number: i32, column_number: i32, type_: BreakLocationType) {
+        Location::construct_with_line_number(self, line_number, column_number);
+        self.m().type_ = type_;
     }
 
     #[inline]
@@ -107,29 +110,29 @@ impl BreakLocation {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConsoleCallArguments {
-    pub isolate: *mut Isolate,
-    pub values: *mut usize,
+    pub isolate: Ptr<Isolate>,
+    pub values: Ptr<usize>,
     pub length: i32,
 }
 
 impl ConsoleCallArguments {
     #[inline]
-    pub unsafe fn length(this: *const Self) -> i32 { (*this).length }
+    pub unsafe fn length(&self) -> i32 { self.length }
 
     /// Accessor for the available arguments. Returns `undefined` if the index
     /// is out of bounds.
     #[inline(always)]
-    pub unsafe fn index(this: *const Self, i: i32) -> Local<Value> {
+    pub unsafe fn index(&self, i: i32) -> Local<Value> {
         // values points to the first argument.
-        if i < 0 || (*this).length <= i {
-            return Local::from_local_primitive(undefined(Self::get_isolate(this)));
+        if i < 0 || self.length <= i {
+            return Local::from_local_primitive(undefined(self.get_isolate()));
         }
-        rt::dcheck!(!(*this).values.is_null());
-        Local::from_slot((*this).values.offset(i as isize))
+        rt::dcheck!(!self.values.is_null());
+        Local::from_slot(self.values.offset(i as isize))
     }
 
     #[inline(always)]
-    pub unsafe fn get_isolate(this: *const Self) -> *mut Isolate { (*this).isolate }
+    pub unsafe fn get_isolate(&self) -> Ptr<Isolate> { self.isolate }
 }
 
 #[repr(C)]
@@ -159,182 +162,179 @@ pub struct ConsoleDelegate {
     pub base: GarbageCollectedMixin,
 }
 
+rt::derives!(ConsoleDelegate, base: GarbageCollectedMixin);
+
 impl ConsoleDelegate {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: GarbageCollectedMixin::new() };
-        this.base.vptr = rt::table!(CONSOLE_DELEGATE_VTABLE);
+        this.vptr = Ptr::new(rt::table!(CONSOLE_DELEGATE_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn debug(this: *mut Self, args: *const ConsoleCallArguments, context: *const ConsoleContext) {}
+    pub unsafe fn debug(&self, args: Ptr<ConsoleCallArguments>, context: Ptr<ConsoleContext>) {}
 
     pub unsafe fn debug_by_pointer(p0: *mut Self, p1: *const ConsoleCallArguments, p2: *const ConsoleContext) {
-        ((**(p0 as *const *const ConsoleDelegateVtable)).debug)(p0, p1, p2)
+        ((*Ptr::new(p0 as *mut Ptr<ConsoleDelegateVtable>)).debug)(p0, p1, p2)
     }
 
     #[inline]
-    pub unsafe fn error(this: *mut Self, args: *const ConsoleCallArguments, context: *const ConsoleContext) {}
+    pub unsafe fn error(&self, args: Ptr<ConsoleCallArguments>, context: Ptr<ConsoleContext>) {}
 
     pub unsafe fn error_by_pointer(p0: *mut Self, p1: *const ConsoleCallArguments, p2: *const ConsoleContext) {
-        ((**(p0 as *const *const ConsoleDelegateVtable)).error)(p0, p1, p2)
+        ((*Ptr::new(p0 as *mut Ptr<ConsoleDelegateVtable>)).error)(p0, p1, p2)
     }
 
     #[inline]
-    pub unsafe fn info(this: *mut Self, args: *const ConsoleCallArguments, context: *const ConsoleContext) {}
+    pub unsafe fn info(&self, args: Ptr<ConsoleCallArguments>, context: Ptr<ConsoleContext>) {}
 
     pub unsafe fn info_by_pointer(p0: *mut Self, p1: *const ConsoleCallArguments, p2: *const ConsoleContext) {
-        ((**(p0 as *const *const ConsoleDelegateVtable)).info)(p0, p1, p2)
+        ((*Ptr::new(p0 as *mut Ptr<ConsoleDelegateVtable>)).info)(p0, p1, p2)
     }
 
     #[inline]
-    pub unsafe fn log(this: *mut Self, args: *const ConsoleCallArguments, context: *const ConsoleContext) {}
+    pub unsafe fn log(&self, args: Ptr<ConsoleCallArguments>, context: Ptr<ConsoleContext>) {}
 
     pub unsafe fn log_by_pointer(p0: *mut Self, p1: *const ConsoleCallArguments, p2: *const ConsoleContext) {
-        ((**(p0 as *const *const ConsoleDelegateVtable)).log)(p0, p1, p2)
+        ((*Ptr::new(p0 as *mut Ptr<ConsoleDelegateVtable>)).log)(p0, p1, p2)
     }
 
     #[inline]
-    pub unsafe fn warn(this: *mut Self, args: *const ConsoleCallArguments, context: *const ConsoleContext) {}
+    pub unsafe fn warn(&self, args: Ptr<ConsoleCallArguments>, context: Ptr<ConsoleContext>) {}
 
     pub unsafe fn warn_by_pointer(p0: *mut Self, p1: *const ConsoleCallArguments, p2: *const ConsoleContext) {
-        ((**(p0 as *const *const ConsoleDelegateVtable)).warn)(p0, p1, p2)
+        ((*Ptr::new(p0 as *mut Ptr<ConsoleDelegateVtable>)).warn)(p0, p1, p2)
     }
 
     #[inline]
-    pub unsafe fn dir(this: *mut Self, args: *const ConsoleCallArguments, context: *const ConsoleContext) {}
+    pub unsafe fn dir(&self, args: Ptr<ConsoleCallArguments>, context: Ptr<ConsoleContext>) {}
 
     pub unsafe fn dir_by_pointer(p0: *mut Self, p1: *const ConsoleCallArguments, p2: *const ConsoleContext) {
-        ((**(p0 as *const *const ConsoleDelegateVtable)).dir)(p0, p1, p2)
+        ((*Ptr::new(p0 as *mut Ptr<ConsoleDelegateVtable>)).dir)(p0, p1, p2)
     }
 
     #[inline]
-    pub unsafe fn dir_xml(this: *mut Self, args: *const ConsoleCallArguments, context: *const ConsoleContext) {}
+    pub unsafe fn dir_xml(&self, args: Ptr<ConsoleCallArguments>, context: Ptr<ConsoleContext>) {}
 
     pub unsafe fn dir_xml_by_pointer(p0: *mut Self, p1: *const ConsoleCallArguments, p2: *const ConsoleContext) {
-        ((**(p0 as *const *const ConsoleDelegateVtable)).dir_xml)(p0, p1, p2)
+        ((*Ptr::new(p0 as *mut Ptr<ConsoleDelegateVtable>)).dir_xml)(p0, p1, p2)
     }
 
     #[inline]
-    pub unsafe fn table(this: *mut Self, args: *const ConsoleCallArguments, context: *const ConsoleContext) {}
+    pub unsafe fn table(&self, args: Ptr<ConsoleCallArguments>, context: Ptr<ConsoleContext>) {}
 
     pub unsafe fn table_by_pointer(p0: *mut Self, p1: *const ConsoleCallArguments, p2: *const ConsoleContext) {
-        ((**(p0 as *const *const ConsoleDelegateVtable)).table)(p0, p1, p2)
+        ((*Ptr::new(p0 as *mut Ptr<ConsoleDelegateVtable>)).table)(p0, p1, p2)
     }
 
     #[inline]
-    pub unsafe fn trace_console_call_arguments(
-        this: *mut Self,
-        args: *const ConsoleCallArguments,
-        context: *const ConsoleContext,
-    ) {
-    }
+    pub unsafe fn trace_console_call_arguments(&self, args: Ptr<ConsoleCallArguments>, context: Ptr<ConsoleContext>) {}
 
     pub unsafe fn trace_by_pointer(p0: *mut Self, p1: *const ConsoleCallArguments, p2: *const ConsoleContext) {
-        ((**(p0 as *const *const ConsoleDelegateVtable)).trace_2)(p0, p1, p2)
+        ((*Ptr::new(p0 as *mut Ptr<ConsoleDelegateVtable>)).trace_2)(p0, p1, p2)
     }
 
     #[inline]
-    pub unsafe fn group(this: *mut Self, args: *const ConsoleCallArguments, context: *const ConsoleContext) {}
+    pub unsafe fn group(&self, args: Ptr<ConsoleCallArguments>, context: Ptr<ConsoleContext>) {}
 
     pub unsafe fn group_by_pointer(p0: *mut Self, p1: *const ConsoleCallArguments, p2: *const ConsoleContext) {
-        ((**(p0 as *const *const ConsoleDelegateVtable)).group)(p0, p1, p2)
+        ((*Ptr::new(p0 as *mut Ptr<ConsoleDelegateVtable>)).group)(p0, p1, p2)
     }
 
     #[inline]
-    pub unsafe fn group_collapsed(this: *mut Self, args: *const ConsoleCallArguments, context: *const ConsoleContext) {}
+    pub unsafe fn group_collapsed(&self, args: Ptr<ConsoleCallArguments>, context: Ptr<ConsoleContext>) {}
 
     pub unsafe fn group_collapsed_by_pointer(
         p0: *mut Self,
         p1: *const ConsoleCallArguments,
         p2: *const ConsoleContext,
     ) {
-        ((**(p0 as *const *const ConsoleDelegateVtable)).group_collapsed)(p0, p1, p2)
+        ((*Ptr::new(p0 as *mut Ptr<ConsoleDelegateVtable>)).group_collapsed)(p0, p1, p2)
     }
 
     #[inline]
-    pub unsafe fn group_end(this: *mut Self, args: *const ConsoleCallArguments, context: *const ConsoleContext) {}
+    pub unsafe fn group_end(&self, args: Ptr<ConsoleCallArguments>, context: Ptr<ConsoleContext>) {}
 
     pub unsafe fn group_end_by_pointer(p0: *mut Self, p1: *const ConsoleCallArguments, p2: *const ConsoleContext) {
-        ((**(p0 as *const *const ConsoleDelegateVtable)).group_end)(p0, p1, p2)
+        ((*Ptr::new(p0 as *mut Ptr<ConsoleDelegateVtable>)).group_end)(p0, p1, p2)
     }
 
     #[inline]
-    pub unsafe fn clear(this: *mut Self, args: *const ConsoleCallArguments, context: *const ConsoleContext) {}
+    pub unsafe fn clear(&self, args: Ptr<ConsoleCallArguments>, context: Ptr<ConsoleContext>) {}
 
     pub unsafe fn clear_by_pointer(p0: *mut Self, p1: *const ConsoleCallArguments, p2: *const ConsoleContext) {
-        ((**(p0 as *const *const ConsoleDelegateVtable)).clear)(p0, p1, p2)
+        ((*Ptr::new(p0 as *mut Ptr<ConsoleDelegateVtable>)).clear)(p0, p1, p2)
     }
 
     #[inline]
-    pub unsafe fn count(this: *mut Self, args: *const ConsoleCallArguments, context: *const ConsoleContext) {}
+    pub unsafe fn count(&self, args: Ptr<ConsoleCallArguments>, context: Ptr<ConsoleContext>) {}
 
     pub unsafe fn count_by_pointer(p0: *mut Self, p1: *const ConsoleCallArguments, p2: *const ConsoleContext) {
-        ((**(p0 as *const *const ConsoleDelegateVtable)).count)(p0, p1, p2)
+        ((*Ptr::new(p0 as *mut Ptr<ConsoleDelegateVtable>)).count)(p0, p1, p2)
     }
 
     #[inline]
-    pub unsafe fn count_reset(this: *mut Self, args: *const ConsoleCallArguments, context: *const ConsoleContext) {}
+    pub unsafe fn count_reset(&self, args: Ptr<ConsoleCallArguments>, context: Ptr<ConsoleContext>) {}
 
     pub unsafe fn count_reset_by_pointer(p0: *mut Self, p1: *const ConsoleCallArguments, p2: *const ConsoleContext) {
-        ((**(p0 as *const *const ConsoleDelegateVtable)).count_reset)(p0, p1, p2)
+        ((*Ptr::new(p0 as *mut Ptr<ConsoleDelegateVtable>)).count_reset)(p0, p1, p2)
     }
 
     #[inline]
-    pub unsafe fn assert(this: *mut Self, args: *const ConsoleCallArguments, context: *const ConsoleContext) {}
+    pub unsafe fn assert(&self, args: Ptr<ConsoleCallArguments>, context: Ptr<ConsoleContext>) {}
 
     pub unsafe fn assert_by_pointer(p0: *mut Self, p1: *const ConsoleCallArguments, p2: *const ConsoleContext) {
-        ((**(p0 as *const *const ConsoleDelegateVtable)).assert_)(p0, p1, p2)
+        ((*Ptr::new(p0 as *mut Ptr<ConsoleDelegateVtable>)).assert_)(p0, p1, p2)
     }
 
     #[inline]
-    pub unsafe fn profile(this: *mut Self, args: *const ConsoleCallArguments, context: *const ConsoleContext) {}
+    pub unsafe fn profile(&self, args: Ptr<ConsoleCallArguments>, context: Ptr<ConsoleContext>) {}
 
     pub unsafe fn profile_by_pointer(p0: *mut Self, p1: *const ConsoleCallArguments, p2: *const ConsoleContext) {
-        ((**(p0 as *const *const ConsoleDelegateVtable)).profile)(p0, p1, p2)
+        ((*Ptr::new(p0 as *mut Ptr<ConsoleDelegateVtable>)).profile)(p0, p1, p2)
     }
 
     #[inline]
-    pub unsafe fn profile_end(this: *mut Self, args: *const ConsoleCallArguments, context: *const ConsoleContext) {}
+    pub unsafe fn profile_end(&self, args: Ptr<ConsoleCallArguments>, context: Ptr<ConsoleContext>) {}
 
     pub unsafe fn profile_end_by_pointer(p0: *mut Self, p1: *const ConsoleCallArguments, p2: *const ConsoleContext) {
-        ((**(p0 as *const *const ConsoleDelegateVtable)).profile_end)(p0, p1, p2)
+        ((*Ptr::new(p0 as *mut Ptr<ConsoleDelegateVtable>)).profile_end)(p0, p1, p2)
     }
 
     #[inline]
-    pub unsafe fn time(this: *mut Self, args: *const ConsoleCallArguments, context: *const ConsoleContext) {}
+    pub unsafe fn time(&self, args: Ptr<ConsoleCallArguments>, context: Ptr<ConsoleContext>) {}
 
     pub unsafe fn time_by_pointer(p0: *mut Self, p1: *const ConsoleCallArguments, p2: *const ConsoleContext) {
-        ((**(p0 as *const *const ConsoleDelegateVtable)).time)(p0, p1, p2)
+        ((*Ptr::new(p0 as *mut Ptr<ConsoleDelegateVtable>)).time)(p0, p1, p2)
     }
 
     #[inline]
-    pub unsafe fn time_log(this: *mut Self, args: *const ConsoleCallArguments, context: *const ConsoleContext) {}
+    pub unsafe fn time_log(&self, args: Ptr<ConsoleCallArguments>, context: Ptr<ConsoleContext>) {}
 
     pub unsafe fn time_log_by_pointer(p0: *mut Self, p1: *const ConsoleCallArguments, p2: *const ConsoleContext) {
-        ((**(p0 as *const *const ConsoleDelegateVtable)).time_log)(p0, p1, p2)
+        ((*Ptr::new(p0 as *mut Ptr<ConsoleDelegateVtable>)).time_log)(p0, p1, p2)
     }
 
     #[inline]
-    pub unsafe fn time_end(this: *mut Self, args: *const ConsoleCallArguments, context: *const ConsoleContext) {}
+    pub unsafe fn time_end(&self, args: Ptr<ConsoleCallArguments>, context: Ptr<ConsoleContext>) {}
 
     pub unsafe fn time_end_by_pointer(p0: *mut Self, p1: *const ConsoleCallArguments, p2: *const ConsoleContext) {
-        ((**(p0 as *const *const ConsoleDelegateVtable)).time_end)(p0, p1, p2)
+        ((*Ptr::new(p0 as *mut Ptr<ConsoleDelegateVtable>)).time_end)(p0, p1, p2)
     }
 
     #[inline]
-    pub unsafe fn time_stamp(this: *mut Self, args: *const ConsoleCallArguments, context: *const ConsoleContext) {}
+    pub unsafe fn time_stamp(&self, args: Ptr<ConsoleCallArguments>, context: Ptr<ConsoleContext>) {}
 
     pub unsafe fn time_stamp_by_pointer(p0: *mut Self, p1: *const ConsoleCallArguments, p2: *const ConsoleContext) {
-        ((**(p0 as *const *const ConsoleDelegateVtable)).time_stamp)(p0, p1, p2)
+        ((*Ptr::new(p0 as *mut Ptr<ConsoleDelegateVtable>)).time_stamp)(p0, p1, p2)
     }
 
     #[inline]
-    pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {}
+    pub unsafe fn trace(&self, visitor: Ptr<Visitor>) {}
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -373,33 +373,33 @@ pub static CONSOLE_DELEGATE_VTABLE: rt::Const<(rt::VTable<ConsoleDelegateVtable>
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ConsoleDelegateVtable {
-        trace: ConsoleDelegate::trace,
-        debug: ConsoleDelegate::debug,
-        error: ConsoleDelegate::error,
-        info: ConsoleDelegate::info,
-        log: ConsoleDelegate::log,
-        warn: ConsoleDelegate::warn,
-        dir: ConsoleDelegate::dir,
-        dir_xml: ConsoleDelegate::dir_xml,
-        table: ConsoleDelegate::table,
-        trace_2: ConsoleDelegate::trace_console_call_arguments,
-        group: ConsoleDelegate::group,
-        group_collapsed: ConsoleDelegate::group_collapsed,
-        group_end: ConsoleDelegate::group_end,
-        clear: ConsoleDelegate::clear,
-        count: ConsoleDelegate::count,
-        count_reset: ConsoleDelegate::count_reset,
-        assert_: ConsoleDelegate::assert,
-        profile: ConsoleDelegate::profile,
-        profile_end: ConsoleDelegate::profile_end,
-        time: ConsoleDelegate::time,
-        time_log: ConsoleDelegate::time_log,
-        time_end: ConsoleDelegate::time_end,
-        time_stamp: ConsoleDelegate::time_stamp,
-        destroy: ConsoleDelegate::destroy,
+        trace: |p0, p1| unsafe { (*p0).trace(Ptr::new(p1)) },
+        debug: |p0, p1, p2| unsafe { (*p0).debug(Ptr::new(p1), Ptr::new(p2)) },
+        error: |p0, p1, p2| unsafe { (*p0).error(Ptr::new(p1), Ptr::new(p2)) },
+        info: |p0, p1, p2| unsafe { (*p0).info(Ptr::new(p1), Ptr::new(p2)) },
+        log: |p0, p1, p2| unsafe { (*p0).log(Ptr::new(p1), Ptr::new(p2)) },
+        warn: |p0, p1, p2| unsafe { (*p0).warn(Ptr::new(p1), Ptr::new(p2)) },
+        dir: |p0, p1, p2| unsafe { (*p0).dir(Ptr::new(p1), Ptr::new(p2)) },
+        dir_xml: |p0, p1, p2| unsafe { (*p0).dir_xml(Ptr::new(p1), Ptr::new(p2)) },
+        table: |p0, p1, p2| unsafe { (*p0).table(Ptr::new(p1), Ptr::new(p2)) },
+        trace_2: |p0, p1, p2| unsafe { (*p0).trace_console_call_arguments(Ptr::new(p1), Ptr::new(p2)) },
+        group: |p0, p1, p2| unsafe { (*p0).group(Ptr::new(p1), Ptr::new(p2)) },
+        group_collapsed: |p0, p1, p2| unsafe { (*p0).group_collapsed(Ptr::new(p1), Ptr::new(p2)) },
+        group_end: |p0, p1, p2| unsafe { (*p0).group_end(Ptr::new(p1), Ptr::new(p2)) },
+        clear: |p0, p1, p2| unsafe { (*p0).clear(Ptr::new(p1), Ptr::new(p2)) },
+        count: |p0, p1, p2| unsafe { (*p0).count(Ptr::new(p1), Ptr::new(p2)) },
+        count_reset: |p0, p1, p2| unsafe { (*p0).count_reset(Ptr::new(p1), Ptr::new(p2)) },
+        assert_: |p0, p1, p2| unsafe { (*p0).assert(Ptr::new(p1), Ptr::new(p2)) },
+        profile: |p0, p1, p2| unsafe { (*p0).profile(Ptr::new(p1), Ptr::new(p2)) },
+        profile_end: |p0, p1, p2| unsafe { (*p0).profile_end(Ptr::new(p1), Ptr::new(p2)) },
+        time: |p0, p1, p2| unsafe { (*p0).time(Ptr::new(p1), Ptr::new(p2)) },
+        time_log: |p0, p1, p2| unsafe { (*p0).time_log(Ptr::new(p1), Ptr::new(p2)) },
+        time_end: |p0, p1, p2| unsafe { (*p0).time_end(Ptr::new(p1), Ptr::new(p2)) },
+        time_stamp: |p0, p1, p2| unsafe { (*p0).time_stamp(Ptr::new(p1), Ptr::new(p2)) },
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ConsoleDelegate::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));

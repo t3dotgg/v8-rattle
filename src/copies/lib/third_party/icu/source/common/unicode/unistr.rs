@@ -29,6 +29,7 @@ use crate::lib::third_party::icu::source::common::unicode::bytestream::StringByt
 use crate::lib::third_party::icu::source::common::unicode::char16ptr::{to_u16_string_view, to_u16_string_view_nullable};
 use crate::lib::third_party::icu::source::common::unicode::rep::Replaceable;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
+use rt::{Place as _, Ptr, Text as _};
 
 impl UnicodeString {
     /// Equality operator. Performs only bitwise comparison with `text`
@@ -45,15 +46,15 @@ impl UnicodeString {
     /// @return true if `text` contains the same characters as this one, false otherwise.
     /// @stable ICU 76
     #[inline]
-    pub unsafe fn eq(this: *const Self, text: *const [u16; 4]) -> bool {
-        let sv = to_u16_string_view(u16string_view::from_value(text as *const u16));
+    pub unsafe fn eq(&self, text: Ptr<[u16; 4]>) -> bool {
+        let sv = to_u16_string_view(u16string_view::from_value(text.cast()));
         let mut len: u32 = 0; // unsigned to avoid a compiler warning
-        Self::is_bogus(this) == 0
+        self.is_bogus() == 0
             && {
-                len = Self::length(this) as u32;
+                len = self.length() as u32;
                 len
             } == sv.length() as u32
-            && do_equals(this, sv.data(), len as i32) != 0
+            && do_equals(self.p().raw(), sv.data().raw(), len as i32) != 0
     }
 
     /// Convert the UnicodeString to UTF-8 and append the result
@@ -68,9 +69,9 @@ impl UnicodeString {
     /// @stable ICU 4.2
     /// @see toUTF8
     #[inline]
-    pub unsafe fn to_utf8_string(this: *const Self, result: *mut string) -> *mut string {
-        rt::scoped!(StringByteSink, sbs = StringByteSink::with_initial_append_capacity(result, Self::length(this)));
-        to_utf8(this, &raw mut sbs.base);
+    pub unsafe fn to_utf8_string(&self, result: Ptr<string>) -> Ptr<string> {
+        rt::scoped!(StringByteSink, sbs = StringByteSink::with_initial_append_capacity(result, self.length()));
+        to_utf8(self.p().raw(), sbs.base.p().raw());
         result
     }
 
@@ -83,9 +84,14 @@ impl UnicodeString {
     /// @return a reference to this
     /// @stable ICU 76
     #[inline]
-    pub unsafe fn assign(this: *mut Self, src: *const [u16; 7]) -> *mut Self {
-        un_bogus(this);
-        do_replace(this, 0, Self::length(this), to_u16_string_view(u16string_view::from_value(src as *const u16)))
+    pub unsafe fn assign(&self, src: Ptr<[u16; 7]>) -> Ptr<Self> {
+        un_bogus(self.p().raw());
+        Ptr::new(do_replace(
+            self.p().raw(),
+            0,
+            self.length(),
+            rt::same_bytes(to_u16_string_view(u16string_view::from_value(src.cast()))),
+        ))
     }
 
     /// Constructor from `text`
@@ -99,10 +105,10 @@ impl UnicodeString {
     /// @param text UTF-16 string
     /// @stable ICU 76
     #[inline]
-    pub unsafe fn construct_from_u16(this: *mut Self, text: *const [u16; 21]) {
-        *(this as *mut Replaceable) = Replaceable::new();
-        (*this).base.base.vptr = (unicode_string_vtable.p() as *const usize).add(2) as *const rt::Table;
-        (*(*this).f_union.f_fields()).f_length_and_flags = Self::SHORT_STRING as i16;
-        do_append(this, to_u16_string_view_nullable(text));
+    pub unsafe fn construct_from_u16(&self, text: Ptr<[u16; 21]>) {
+        *self.p().cast::<Replaceable>().m() = Replaceable::new();
+        self.m().vptr = unicode_string_vtable.p().cast::<usize>().add(2).cast();
+        self.f_union.f_fields().m().f_length_and_flags = Self::SHORT_STRING as i16;
+        do_append(self.p().raw(), rt::same_bytes(to_u16_string_view_nullable(text)));
     }
 }

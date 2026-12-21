@@ -11,27 +11,24 @@ use crate::include::v8_function::Function;
 use crate::include::v8_local_handle::Local;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
-    UniquePtrArray_2, UniquePtrWasmTrapPositionTestRunWasmLiftoffIllegalLoadTest,
+    DefaultDeleteArray, UniquePtrArray, UniquePtrWasmTrapPositionTestRunWasmLiftoffIllegalLoadTest,
     UniquePtrWasmTrapPositionTestRunWasmLiftoffUnreachableTest,
     UniquePtrWasmTrapPositionTestRunWasmTurbofanIllegalLoadTest,
     UniquePtrWasmTrapPositionTestRunWasmTurbofanUnreachableTest, allocator, make_unique,
 };
-use crate::lib::optional::optional;
+use crate::lib::optional::optional_2;
 use crate::lib::string::string;
 use crate::src::api::api::Utils;
-use crate::src::base::logging::{check, check_eq, cmp_eq_impl_i32_2, v8_fatal};
-use crate::src::base::strong_alias::{SafeHeapObjectSize, SharedFlag};
-use crate::src::base::vector::vector_of_array_ref;
+use crate::src::base::logging::{check, check_eq, check_eq_4, v8_fatal};
+use crate::src::base::strong_alias::SharedFlag;
+use crate::src::base::vector::vector_of_2;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::execution::execution::{Execution, MessageHandling};
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle, Handle};
+use crate::src::handles::handles::{DirectHandle, Handle, Handle_2};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::objects::call_site_info::CallSiteInfo;
 use crate::src::objects::casting::cast;
-use crate::src::objects::contexts::Context;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
-use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::is_js_error;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
@@ -45,75 +42,70 @@ use crate::src::wasm::wasm_opcodes::{
     EXPR_CALL_FUNCTION, EXPR_DROP, EXPR_END, EXPR_I32_CONST, EXPR_IF, EXPR_NOP, EXPR_UNREACHABLE,
 };
 use crate::test_::common::wasm::wasm_macro_gen::load_store_opcode_of;
-use crate::test_::common::wasm::wasm_run_utils::{
-    TestExecutionTier, TestingModuleBuilder, WasmFunctionCompiler, WasmRunnerBase, test_execution_tier,
-};
+use crate::test_::common::wasm::wasm_run_utils::{TestExecutionTier, test_execution_tier};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_wasm_execution_test_base;
 use crate::test_::unittests::wasm::wasm_runner::{WasmExecutionTestBase, WasmRunner0, compile_run};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExceptionInfo {
-    pub func_name: *const i8,
+    pub func_name: Ptr<i8>,
     pub line_nr: i32,
     pub column: i32,
 }
 
 pub unsafe fn check_exception_infos<const N_2: i32, const N: usize>(
-    isolate: *mut Isolate,
-    exc: DirectHandle<Object>,
-    exc_infos: *const [ExceptionInfo; N],
+    isolate: Ptr<Isolate>,
+    exc: DirectHandle<Object, Handle<Object>>,
+    exc_infos: Ptr<[ExceptionInfo; N]>,
 ) {
     // Check that it's indeed an Error object.
     check!(is_js_error(exc.deref_object()), c"IsJSError(*exc)");
     print(exc.deref_object());
     // Extract stack frame from the exception.
-    let stack = Isolate::get_simple_stack_trace(
-        isolate,
-        DirectHandle::from_direct_handle_js_object(cast::<JSObject, Object, _, _>(exc)),
-    );
-    let _cmp = cmp_eq_impl_i32_2(
-        N_2,
-        *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(stack.arrow().arrow() as *const FixedArrayBase)),
-    );
-    rt::check!(_cmp, v8_fatal, c"N == stack->length().value()");
+    let stack =
+        isolate.get_simple_stack_trace(DirectHandle::from_direct_handle_js_object(cast::<JSObject, Object, _, _>(exc)));
+    check_eq_4!(N_2, *Ptr::to(&mut stack.length()).value_move(), c"N == stack->length().value()");
     for i in 0..N_2 {
-        let info = DirectHandle::with_object(
-            cast::<CallSiteInfo, Object, _, Tagged<CallSiteInfo>>(<TaggedArrayBase<FixedArray, Object>>::get(
-                stack.arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                i as u32,
-            )),
+        let info = <DirectHandle<CallSiteInfo>>::with_object(
+            cast::<CallSiteInfo, Object, _, Tagged<CallSiteInfo>>(stack.get(i as u32)),
             isolate,
         );
-        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, func_name = String::to_c_string(cast::<String, PrimitiveHeapObject, _, DirectHandle<String>>(CallSiteInfo::get_function_name(info)).arrow().arrow().arrow(), ptr::null_mut()));
-        let exp_ = (*(exc_infos as *const ExceptionInfo).offset(i as isize)).func_name;
-        let found_ = func_name.get() as *const i8;
+        rt::scoped!(
+            UniquePtrArray<DefaultDeleteArray<[i8; 0]>, i8>,
+            func_name =
+                cast::<String, PrimitiveHeapObject, _, DirectHandle<String>>(CallSiteInfo::get_function_name(info))
+                    .to_c_string(Ptr::null())
+        );
+        let exp_ = exc_infos.cast::<ExceptionInfo>().offset(i as isize).func_name;
+        let found_ = func_name.get();
         // DCHECK_NOT_NULL(exp);
-        if found_.is_null() || strcmp(exp_, found_) != 0 {
+        if found_.is_null() || strcmp(exp_.raw(), found_.raw()) != 0 {
             v8_fatal(
-                c"Check failed: (%s) != (%s) ('%s' vs '%s').".as_ptr(),
+                c"Check failed: (%s) != (%s) ('%s' vs '%s').".p(),
                 rt::va!(
-                    c"excInfos[i].func_name".as_ptr(),
-                    c"func_name.get()".as_ptr(),
+                    c"excInfos[i].func_name".p(),
+                    c"func_name.get()".p(),
                     exp_,
-                    if !found_.is_null() { found_ } else { c"<null>".as_ptr() }
+                    if !found_.is_null() { found_ } else { c"<null>".p() }
                 ),
             );
         }
         check_eq!(
-            (*(exc_infos as *const ExceptionInfo).offset(i as isize)).line_nr,
+            exc_infos.cast::<ExceptionInfo>().offset(i as isize).line_nr,
             CallSiteInfo::get_line_number(info),
             c"excInfos[i].line_nr == CallSiteInfo::GetLineNumber(info)"
         );
         check_eq!(
-            (*(exc_infos as *const ExceptionInfo).offset(i as isize)).column,
+            exc_infos.cast::<ExceptionInfo>().offset(i as isize).column,
             CallSiteInfo::get_column_number(info),
             c"excInfos[i].column == CallSiteInfo::GetColumnNumber(info)"
         );
@@ -124,42 +116,43 @@ pub unsafe fn check_exception_infos<const N_2: i32, const N: usize>(
 pub unsafe fn run_wasm_unreachable(execution_tier: TestExecutionTier) {
     // Create a WasmRunner with stack checks and traps enabled.
     rt::object!(
-        r = WasmRunner0::<()>::construct_mutrtcvoid(
+        r = WasmRunner0::<()>::construct_ptrrtcvoid(
             execution_tier,
-            &mut ptr::null_mut::<rt::c_void>(),
-            rt::literal(b"main\0")
+            Ptr::to(&mut Ptr::null()),
+            Ptr::new(rt::literal(b"main\0"))
         )
     );
-    WasmRunnerBase::build(r as *mut WasmRunnerBase, initializer_list::of(&[EXPR_UNREACHABLE as u8]));
-    let wasm_index = (*WasmRunnerBase::function(r as *mut WasmRunnerBase)).func_index;
-    let js_wasm_wrapper =
-        TestingModuleBuilder::wrap_code(WasmRunnerBase::builder(r as *mut WasmRunnerBase), wasm_index);
-    let js_trampoline =
-        DirectHandle::from_handle(cast::<JSFunction, JSReceiver, _, Handle<JSFunction>>(Utils::open_handle_function(
-            Local::deref(&Local::<Function>::cast(compile_run(c"(function callFn(fn) { fn(); })".as_ptr()))),
-        )));
+    r.build(initializer_list::of(&[EXPR_UNREACHABLE as u8]));
+    let wasm_index = r.function().func_index;
+    let js_wasm_wrapper = r.builder().wrap_code(wasm_index);
+    let js_trampoline = <DirectHandle<JSFunction>>::from_handle(
+        cast::<JSFunction, JSReceiver, _, Handle_2<JSFunction>>(Utils::open_handle_function(
+            Local::<Function>::cast(compile_run(c"(function callFn(fn) { fn(); })".p())).deref(),
+        )),
+    );
     let isolate = WasmExecutionTestBase::current_i_isolate();
-    Isolate::set_capture_stack_trace_for_uncaught_exceptions(isolate, true, 10, StackTrace::OVERVIEW);
-    let global = DirectHandle::<Object>::with_object_object(
-        TaggedObject::from_tagged_impl(Context::global_object(Isolate::context(isolate).arrow()).base.base),
+    isolate.set_capture_stack_trace_for_uncaught_exceptions(true, 10, StackTrace::OVERVIEW);
+    let global = DirectHandle::<Object, Handle<Object>>::with_object_object(
+        TaggedObject::from_tagged_impl(isolate.context().global_object().base.base),
         isolate,
     );
     let mut maybe_exc = MaybeDirectHandle::<Object>::new();
-    let mut args: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_direct_handle_js_function(js_wasm_wrapper)];
+    let mut args: [DirectHandle<Object, Handle<Object>>; 1] =
+        [DirectHandle::<Object, Handle<Object>>::from_direct_handle_js_function(js_wasm_wrapper)];
     let return_obj_maybe = Execution::try_call(
         isolate,
         DirectHandle::from_direct_handle_js_function(js_trampoline),
         global,
-        vector_of_array_ref(&raw mut args).to_vector(),
+        vector_of_2(args.p()).to_vector(),
         MessageHandling::Report,
-        &raw mut maybe_exc,
+        maybe_exc.p(),
     );
     check!(return_obj_maybe.is_null(), c"returnObjMaybe.is_null()");
     let expected_exceptions: [ExceptionInfo; 2] = [
-        /* -- */ ExceptionInfo { func_name: c"main".as_ptr(), line_nr: 1, column: 7 },
-        /* -- */ ExceptionInfo { func_name: c"callFn".as_ptr(), line_nr: 1, column: 24 },
+        /* -- */ ExceptionInfo { func_name: c"main".p(), line_nr: 1, column: 7 },
+        /* -- */ ExceptionInfo { func_name: c"callFn".p(), line_nr: 1, column: 24 },
     ];
-    check_exception_infos::<2, _>(isolate, maybe_exc.to_handle_checked(), &raw const expected_exceptions);
+    check_exception_infos::<2, _>(isolate, maybe_exc.to_handle_checked_2(), expected_exceptions.p());
 }
 
 #[repr(C)]
@@ -168,18 +161,20 @@ pub struct WasmTrapPositionTestRunWasmLiftoffUnreachableTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(WasmTrapPositionTestRunWasmLiftoffUnreachableTest, base: WasmExecutionTestBase);
+
 impl WasmTrapPositionTestRunWasmLiftoffUnreachableTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // Trigger a trap for executing unreachable.
         run_wasm_unreachable(test_execution_tier::LIFTOFF);
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmTrapPositionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Unreachable".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 72)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".as_ptr(), 72), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".as_ptr(), 72), UniquePtrWasmTrapPositionTestRunWasmLiftoffUnreachableTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmTrapPositionTestRunWasmLiftoffUnreachableTest>(TestFactoryImpl::<WasmTrapPositionTestRunWasmLiftoffUnreachableTest>::new_wasm_trap_position_test_run_wasm_liftoff_unreachable_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmTrapPositionTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmLiftoff_Unreachable".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 72)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".p(), 72), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".p(), 72), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmTrapPositionTestRunWasmLiftoffUnreachableTest>(TestFactoryImpl::<WasmTrapPositionTestRunWasmLiftoffUnreachableTest>::new_wasm_trap_position_test_run_wasm_liftoff_unreachable_test())).0).release().cast())
     };
 }
 
@@ -189,45 +184,48 @@ pub struct WasmTrapPositionTestRunWasmTurbofanUnreachableTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(WasmTrapPositionTestRunWasmTurbofanUnreachableTest, base: WasmExecutionTestBase);
+
 impl WasmTrapPositionTestRunWasmTurbofanUnreachableTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // Trigger a trap for executing unreachable.
         run_wasm_unreachable(test_execution_tier::TURBOFAN);
     }
 }
 
-pub static WASM_TRAP_POSITION_TEST_RUN_WASM_TURBOFAN_UNREACHABLE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static WASM_TRAP_POSITION_TEST_RUN_WASM_TURBOFAN_UNREACHABLE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_wasm_trap_position_test_run_wasm_turbofan_unreachable_test_test_info() {
-    *WASM_TRAP_POSITION_TEST_RUN_WASM_TURBOFAN_UNREACHABLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmTrapPositionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Unreachable".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 72)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".as_ptr(), 72), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".as_ptr(), 72), UniquePtrWasmTrapPositionTestRunWasmTurbofanUnreachableTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmTrapPositionTestRunWasmTurbofanUnreachableTest>(TestFactoryImpl::<WasmTrapPositionTestRunWasmTurbofanUnreachableTest>::new_wasm_trap_position_test_run_wasm_turbofan_unreachable_test())).0) as *mut TestFactoryBase)
+    *WASM_TRAP_POSITION_TEST_RUN_WASM_TURBOFAN_UNREACHABLE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmTrapPositionTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmTurbofan_Unreachable".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 72)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".p(), 72), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".p(), 72), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmTrapPositionTestRunWasmTurbofanUnreachableTest>(TestFactoryImpl::<WasmTrapPositionTestRunWasmTurbofanUnreachableTest>::new_wasm_trap_position_test_run_wasm_turbofan_unreachable_test())).0).release().cast())
     };
 }
 
 impl WasmTrapPositionTestRunWasmLiftoffUnreachableTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_TRAP_POSITION_TEST_RUN_WASM_LIFTOFF_UNREACHABLE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WASM_TRAP_POSITION_TEST_RUN_WASM_LIFTOFF_UNREACHABLE_TEST_VTABLE));
         // Trigger a trap for executing unreachable.
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 impl WasmTrapPositionTestRunWasmTurbofanUnreachableTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(WASM_TRAP_POSITION_TEST_RUN_WASM_TURBOFAN_UNREACHABLE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WASM_TRAP_POSITION_TEST_RUN_WASM_TURBOFAN_UNREACHABLE_TEST_VTABLE));
         // Trigger a trap for executing unreachable.
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -247,15 +245,18 @@ pub static WASM_TRAP_POSITION_TEST_RUN_WASM_LIFTOFF_UNREACHABLE_TEST_VTABLE: rt:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmTrapPositionTestRunWasmLiftoffUnreachableTestVtable {
-        destroy: WasmTrapPositionTestRunWasmLiftoffUnreachableTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmTrapPositionTestRunWasmLiftoffUnreachableTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmTrapPositionTestRunWasmLiftoffUnreachableTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -276,87 +277,79 @@ pub static WASM_TRAP_POSITION_TEST_RUN_WASM_TURBOFAN_UNREACHABLE_TEST_VTABLE: rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmTrapPositionTestRunWasmTurbofanUnreachableTestVtable {
-        destroy: WasmTrapPositionTestRunWasmTurbofanUnreachableTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmTrapPositionTestRunWasmTurbofanUnreachableTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmTrapPositionTestRunWasmTurbofanUnreachableTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
 /// Trigger a trap for loading from out-of-bounds.
 pub unsafe fn run_wasm_illegal_load(execution_tier: TestExecutionTier) {
     rt::object!(
-        r = WasmRunner0::<()>::construct_mutrtcvoid(
+        r = WasmRunner0::<()>::construct_ptrrtcvoid(
             execution_tier,
-            &mut ptr::null_mut::<rt::c_void>(),
-            rt::literal(b"main\0")
+            Ptr::to(&mut Ptr::null()),
+            Ptr::new(rt::literal(b"main\0"))
         )
     );
-    TestingModuleBuilder::add_memory(
-        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+    r.builder().add_memory(0, SharedFlag::new(false), AddressType::I32, optional_2::new());
+    r.build(initializer_list::of(&[
+        EXPR_I32_CONST as u8,
+        1 & (1u8 << 7).wrapping_sub(1),
+        EXPR_IF as u8,
+        VOID_CODE,
+        EXPR_I32_CONST as u8,
+        253 & (1u8 << 7).wrapping_sub(1),
+        load_store_opcode_of(MachineType::Int32(), false) as u8,
         0,
-        SharedFlag::new(false),
-        AddressType::I32,
-        optional::<usize>::new_2(),
-    );
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_I32_CONST as u8,
-            1 & (1u8 << 7).wrapping_sub(1),
-            EXPR_IF as u8,
-            VOID_CODE,
-            EXPR_I32_CONST as u8,
-            253 & (1u8 << 7).wrapping_sub(1),
-            load_store_opcode_of(MachineType::Int32(), false) as u8,
-            0,
-            0,
-            EXPR_DROP as u8,
-            EXPR_END as u8,
-        ]),
-    );
-    let wasm_index_1 = (*WasmRunnerBase::function(r as *mut WasmRunnerBase)).func_index;
-    let f2 = WasmRunnerBase::new_function::<()>(r as *mut WasmRunnerBase, c"call_main".as_ptr());
+        0,
+        EXPR_DROP as u8,
+        EXPR_END as u8,
+    ]));
+    let wasm_index_1 = r.function().func_index;
+    let f2 = r.new_function::<()>(c"call_main".p());
     // Insert a NOP such that the position of the call is not one.
-    WasmFunctionCompiler::build(
-        f2,
-        initializer_list::of(&[EXPR_NOP as u8, EXPR_CALL_FUNCTION as u8, wasm_index_1 as u8]),
+    f2.build(initializer_list::of(&[EXPR_NOP as u8, EXPR_CALL_FUNCTION as u8, wasm_index_1 as u8]));
+    let wasm_index_2 = f2.function_index();
+    let js_wasm_wrapper = r.builder().wrap_code(wasm_index_2);
+    let js_trampoline = <DirectHandle<JSFunction>>::from_handle(
+        cast::<JSFunction, JSReceiver, _, Handle_2<JSFunction>>(Utils::open_handle_function(
+            Local::<Function>::cast(compile_run(c"(function callFn(fn) { fn(); })".p())).deref(),
+        )),
     );
-    let wasm_index_2 = WasmFunctionCompiler::function_index(f2);
-    let js_wasm_wrapper =
-        TestingModuleBuilder::wrap_code(WasmRunnerBase::builder(r as *mut WasmRunnerBase), wasm_index_2);
-    let js_trampoline =
-        DirectHandle::from_handle(cast::<JSFunction, JSReceiver, _, Handle<JSFunction>>(Utils::open_handle_function(
-            Local::deref(&Local::<Function>::cast(compile_run(c"(function callFn(fn) { fn(); })".as_ptr()))),
-        )));
     let isolate = WasmExecutionTestBase::current_i_isolate();
-    Isolate::set_capture_stack_trace_for_uncaught_exceptions(isolate, true, 10, StackTrace::OVERVIEW);
-    let global = DirectHandle::<Object>::with_object_object(
-        TaggedObject::from_tagged_impl(Context::global_object(Isolate::context(isolate).arrow()).base.base),
+    isolate.set_capture_stack_trace_for_uncaught_exceptions(true, 10, StackTrace::OVERVIEW);
+    let global = DirectHandle::<Object, Handle<Object>>::with_object_object(
+        TaggedObject::from_tagged_impl(isolate.context().global_object().base.base),
         isolate,
     );
     let mut maybe_exc = MaybeDirectHandle::<Object>::new();
-    let mut args: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_direct_handle_js_function(js_wasm_wrapper)];
+    let mut args: [DirectHandle<Object, Handle<Object>>; 1] =
+        [DirectHandle::<Object, Handle<Object>>::from_direct_handle_js_function(js_wasm_wrapper)];
     let return_obj_maybe = Execution::try_call(
         isolate,
         DirectHandle::from_direct_handle_js_function(js_trampoline),
         global,
-        vector_of_array_ref(&raw mut args).to_vector(),
+        vector_of_2(args.p()).to_vector(),
         MessageHandling::Report,
-        &raw mut maybe_exc,
+        maybe_exc.p(),
     );
     check!(return_obj_maybe.is_null(), c"returnObjMaybe.is_null()");
     let expected_exceptions: [ExceptionInfo; 3] = [
-        /* -- */ ExceptionInfo { func_name: c"main".as_ptr(), line_nr: 1, column: 13 },
-        /* -- */ ExceptionInfo { func_name: c"call_main".as_ptr(), line_nr: 1, column: 30 },
-        /* -- */ ExceptionInfo { func_name: c"callFn".as_ptr(), line_nr: 1, column: 24 },
+        /* -- */ ExceptionInfo { func_name: c"main".p(), line_nr: 1, column: 13 },
+        /* -- */ ExceptionInfo { func_name: c"call_main".p(), line_nr: 1, column: 30 },
+        /* -- */ ExceptionInfo { func_name: c"callFn".p(), line_nr: 1, column: 24 },
     ];
-    check_exception_infos::<3, _>(isolate, maybe_exc.to_handle_checked(), &raw const expected_exceptions);
+    check_exception_infos::<3, _>(isolate, maybe_exc.to_handle_checked_2(), expected_exceptions.p());
 }
 
 #[repr(C)]
@@ -365,19 +358,21 @@ pub struct WasmTrapPositionTestRunWasmLiftoffIllegalLoadTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(WasmTrapPositionTestRunWasmLiftoffIllegalLoadTest, base: WasmExecutionTestBase);
+
 impl WasmTrapPositionTestRunWasmLiftoffIllegalLoadTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // Trigger a trap for loading from out-of-bounds.
         run_wasm_illegal_load(test_execution_tier::LIFTOFF);
     }
 }
 
-pub static WASM_TRAP_POSITION_TEST_RUN_WASM_LIFTOFF_ILLEGAL_LOAD_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static WASM_TRAP_POSITION_TEST_RUN_WASM_LIFTOFF_ILLEGAL_LOAD_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_wasm_trap_position_test_run_wasm_liftoff_illegal_load_test_test_info() {
-    *WASM_TRAP_POSITION_TEST_RUN_WASM_LIFTOFF_ILLEGAL_LOAD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmTrapPositionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_IllegalLoad".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 105)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".as_ptr(), 105), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".as_ptr(), 105), UniquePtrWasmTrapPositionTestRunWasmLiftoffIllegalLoadTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmTrapPositionTestRunWasmLiftoffIllegalLoadTest>(TestFactoryImpl::<WasmTrapPositionTestRunWasmLiftoffIllegalLoadTest>::new_wasm_trap_position_test_run_wasm_liftoff_illegal_load_test())).0) as *mut TestFactoryBase)
+    *WASM_TRAP_POSITION_TEST_RUN_WASM_LIFTOFF_ILLEGAL_LOAD_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmTrapPositionTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmLiftoff_IllegalLoad".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 105)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".p(), 105), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".p(), 105), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmTrapPositionTestRunWasmLiftoffIllegalLoadTest>(TestFactoryImpl::<WasmTrapPositionTestRunWasmLiftoffIllegalLoadTest>::new_wasm_trap_position_test_run_wasm_liftoff_illegal_load_test())).0).release().cast())
     };
 }
 
@@ -387,46 +382,48 @@ pub struct WasmTrapPositionTestRunWasmTurbofanIllegalLoadTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(WasmTrapPositionTestRunWasmTurbofanIllegalLoadTest, base: WasmExecutionTestBase);
+
 impl WasmTrapPositionTestRunWasmTurbofanIllegalLoadTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // Trigger a trap for loading from out-of-bounds.
         run_wasm_illegal_load(test_execution_tier::TURBOFAN);
     }
 }
 
-pub static WASM_TRAP_POSITION_TEST_RUN_WASM_TURBOFAN_ILLEGAL_LOAD_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static WASM_TRAP_POSITION_TEST_RUN_WASM_TURBOFAN_ILLEGAL_LOAD_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_wasm_trap_position_test_run_wasm_turbofan_illegal_load_test_test_info() {
-    *WASM_TRAP_POSITION_TEST_RUN_WASM_TURBOFAN_ILLEGAL_LOAD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmTrapPositionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_IllegalLoad".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 105)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".as_ptr(), 105), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".as_ptr(), 105), UniquePtrWasmTrapPositionTestRunWasmTurbofanIllegalLoadTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmTrapPositionTestRunWasmTurbofanIllegalLoadTest>(TestFactoryImpl::<WasmTrapPositionTestRunWasmTurbofanIllegalLoadTest>::new_wasm_trap_position_test_run_wasm_turbofan_illegal_load_test())).0) as *mut TestFactoryBase)
+    *WASM_TRAP_POSITION_TEST_RUN_WASM_TURBOFAN_ILLEGAL_LOAD_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmTrapPositionTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmTurbofan_IllegalLoad".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 105)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".p(), 105), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".p(), 105), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmTrapPositionTestRunWasmTurbofanIllegalLoadTest>(TestFactoryImpl::<WasmTrapPositionTestRunWasmTurbofanIllegalLoadTest>::new_wasm_trap_position_test_run_wasm_turbofan_illegal_load_test())).0).release().cast())
     };
 }
 
 impl WasmTrapPositionTestRunWasmLiftoffIllegalLoadTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(WASM_TRAP_POSITION_TEST_RUN_WASM_LIFTOFF_ILLEGAL_LOAD_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WASM_TRAP_POSITION_TEST_RUN_WASM_LIFTOFF_ILLEGAL_LOAD_TEST_VTABLE));
         // Trigger a trap for loading from out-of-bounds.
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 impl WasmTrapPositionTestRunWasmTurbofanIllegalLoadTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(WASM_TRAP_POSITION_TEST_RUN_WASM_TURBOFAN_ILLEGAL_LOAD_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WASM_TRAP_POSITION_TEST_RUN_WASM_TURBOFAN_ILLEGAL_LOAD_TEST_VTABLE));
         // Trigger a trap for loading from out-of-bounds.
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -446,15 +443,18 @@ pub static WASM_TRAP_POSITION_TEST_RUN_WASM_LIFTOFF_ILLEGAL_LOAD_TEST_VTABLE: rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmTrapPositionTestRunWasmLiftoffIllegalLoadTestVtable {
-        destroy: WasmTrapPositionTestRunWasmLiftoffIllegalLoadTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmTrapPositionTestRunWasmLiftoffIllegalLoadTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmTrapPositionTestRunWasmLiftoffIllegalLoadTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -475,14 +475,17 @@ pub static WASM_TRAP_POSITION_TEST_RUN_WASM_TURBOFAN_ILLEGAL_LOAD_TEST_VTABLE: r
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmTrapPositionTestRunWasmTurbofanIllegalLoadTestVtable {
-        destroy: WasmTrapPositionTestRunWasmTurbofanIllegalLoadTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmTrapPositionTestRunWasmTurbofanIllegalLoadTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmTrapPositionTestRunWasmTurbofanIllegalLoadTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

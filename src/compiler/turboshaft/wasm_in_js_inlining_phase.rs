@@ -9,9 +9,9 @@ use crate::src::compiler::js_heap_broker::UnparkedScopeIfNeeded;
 use crate::src::compiler::turboshaft::assembler::AssemblerWasmInJSInliningReducer;
 use crate::src::compiler::turboshaft::copying_phase::CopyingPhase;
 use crate::src::compiler::turboshaft::phase::PipelineData;
-use crate::src::compiler::turboshaft::pipelines::{PhaseName, Run, SynchronizationPointName};
 use crate::src::compiler::turboshaft::wasm_in_js_inlining_reducer::WasmInJSInliningReducer;
 use crate::src::zone::zone::Zone;
+use rt::{Place as _, Ptr, Text as _};
 
 /// This reducer is part of the JavaScript pipeline and inlines the code of
 /// sufficiently small/hot Wasm functions into the caller JS function.
@@ -23,26 +23,19 @@ pub struct WasmInJSInliningPhase {
 
 impl WasmInJSInliningPhase {
     #[inline]
-    pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftWasmInJSInlining".as_ptr() }
+    pub unsafe fn phase_name() -> Ptr<i8> { c"V8.TFTurboshaftWasmInJSInlining".p() }
 
     #[inline]
     pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftWasmInJSInlining") }
-}
 
-rt::forward!(WasmInJSInliningPhase as PhaseName: phase_name() -> *const i8 = Self::phase_name);
-rt::forward!(WasmInJSInliningPhase as SynchronizationPointName: synchronization_point_name() -> string_view = Self::synchronization_point_name);
-
-impl WasmInJSInliningPhase {
-    pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
+    pub unsafe fn run(&self, data: Ptr<PipelineData>, temp_zone: Ptr<Zone>) {
         // Unpark the LocalHeap unconditionally: WasmInJsInliningInterface::ref_cast
         // dereferences `wasm_instance()` and creates canonical persistent handles in
         // release builds.
-        rt::object!(scope = UnparkedScopeIfNeeded::construct(PipelineData::broker(data), true));
+        rt::object!(scope = UnparkedScopeIfNeeded::construct(data.broker(), true));
         // GVN (ValueNumberingReducer) is run here to deduplicate Wasm operations
         // across multiple inlined functions. This can also help with subsequent
         // wasm_gc typed optimizations or Wasm load elimination.
-        CopyingPhase::run_2::<AssemblerWasmInJSInliningReducer, WasmInJSInliningReducer, _, _>(data, temp_zone);
+        CopyingPhase::run::<AssemblerWasmInJSInliningReducer, WasmInJSInliningReducer>(data, temp_zone);
     }
 }
-
-rt::forward!(WasmInJSInliningPhase as Run: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);

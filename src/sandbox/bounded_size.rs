@@ -6,6 +6,9 @@
 
 use crate::include::v8_internal::BOUNDED_SIZE_SHIFT;
 use crate::src::base::memory::{read_unaligned_value, write_unaligned_value};
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 #[cfg(feature = "dchecks")]
 use crate::{include::v8_internal::MAX_SAFE_BUFFER_SIZE_FOR_SANDBOX};
 

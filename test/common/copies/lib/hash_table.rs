@@ -10,137 +10,119 @@
 // From third_party/libc++/src/include/__hash_table
 
 use std::marker::PhantomData;
-use std::ptr;
 use crate::lib::functional::equal_to;
 use crate::lib::hash_table::{
-    BucketListDeallocatorStringHashNode, HashNodeCallReaction,
-    HashTableEmplaceUniqueClosureStringBasicStringBasicString, __constrain_hash_2, __hash_const_iterator, __hash_node,
-    __hash_node_base, __hash_table,
+    HashNodeTestSuite, HashTableEmplaceUniqueClosureTestSuite, HashTableTestSuite, __constrain_hash_2,
+    __hash_const_iterator, __hash_iterator, __hash_node, __hash_node_base, __hash_node_destructor, __hash_table,
 };
-use crate::lib::memory::{UniquePtrArrayStringHashNode, UniquePtrStringHashNode, allocator, allocator_traits};
-use crate::lib::string::{HashBasicString, __string_hash, string};
-use crate::lib::tuple::{tuple_0, tuple_1, tuple_1_2};
+use crate::lib::memory::{allocator, allocator_traits, unique_ptr_2};
+use crate::lib::string::{HashBasicString, string};
 use crate::lib::type_traits::false_type;
-use crate::lib::utility::{PairStringHashNodeHashIterator, piecewise_construct_t};
-use crate::test_::common::copies::lib::utility::__try_key_extraction;
+use crate::lib::utility::{__try_key_extraction_string, pair};
+use crate::test_::common::copies::lib::memory::__construct_at_i32;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::TestSuite;
+use rt::{Place as _, Ptr, Text as _};
 
-impl HashNodeCallReaction {
+impl HashNodeTestSuite {
     #[inline]
-    pub unsafe fn construct_call_reaction_tuple(
-        this: *mut Self,
+    pub unsafe fn construct_test_suite(
+        &self,
         __hash: usize,
         __na: allocator<Self>,
-        __args: piecewise_construct_t,
-        __args_2: tuple_1<*const usize>,
-        __args_3: tuple_0,
+        __args: Ptr<string>,
+        __args_2: Ptr<Ptr<TestSuite>>,
     ) {
-        *(this as *mut __hash_node_base<*mut Self>) = __hash_node_base::with_next(ptr::null_mut());
-        (*this).__hash = __hash;
-        allocator_traits::<allocator<Self>>::construct_usize_hash_value_type_tuple(
-            __na,
-            Self::__get_value(this),
-            __args,
-            __args_2,
-            __args_3,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct_call_reaction_move(
-        this: *mut Self,
-        __hash: usize,
-        __na: allocator<Self>,
-        __args: piecewise_construct_t,
-        __args_2: tuple_1_2<*mut usize>,
-        __args_3: tuple_0,
-    ) {
-        *(this as *mut __hash_node_base<*mut Self>) = __hash_node_base::with_next(ptr::null_mut());
-        (*this).__hash = __hash;
-        allocator_traits::<allocator<Self>>::construct_usize_hash_value_type_move(
-            __na,
-            Self::__get_value(this),
-            __args,
-            __args_2,
-            __args_3,
-        );
+        *self.p().cast::<__hash_node_base<Ptr<Self>>>().m() = __hash_node_base::with_next(Ptr::null());
+        self.m().__hash = __hash;
+        allocator_traits::construct_string_ptr_pair(__na, self.__get_value(), __args, __args_2);
     }
 }
 
-impl __hash_table<string, HashBasicString, equal_to<string>> {
+impl HashTableTestSuite {
     #[inline]
-    pub unsafe fn __emplace_unique_string_basic_string_basic_string(
-        this: *mut Self,
-        __args: *mut string,
-    ) -> PairStringHashNodeHashIterator {
-        __try_key_extraction(
-            HashTableEmplaceUniqueClosureStringBasicStringBasicString { this_: this, _of: PhantomData },
-            move |__args2: *mut string| -> PairStringHashNodeHashIterator {
-                rt::scoped!(UniquePtrStringHashNode, h = Self::__construct_node_string::<*mut string>(this, __args2));
-                let r = Self::__node_insert_unique_string(this, UniquePtrStringHashNode::get(&raw const h));
+    pub unsafe fn __emplace_unique_test_suite(
+        &self,
+        __args: Ptr<string>,
+        __args_2: Ptr<Ptr<TestSuite>>,
+    ) -> pair<__hash_iterator<Ptr<HashNodeTestSuite>>, bool> {
+        __try_key_extraction_string::<Ptr<string>, Ptr<Ptr<TestSuite>>, Ptr<TestSuite>>(
+            HashTableEmplaceUniqueClosureTestSuite { this_: self.p(), _of: PhantomData },
+            move |__args2: Ptr<string>,
+                  __args2_2: Ptr<Ptr<TestSuite>>|
+                  -> pair<__hash_iterator<Ptr<HashNodeTestSuite>>, bool> {
+                rt::scoped!(unique_ptr_2<HashNodeTestSuite, __hash_node_destructor<allocator<HashNodeTestSuite>>>, h = self.__construct_node_test_suite(__args2, __args2_2));
+                let r = self.__node_insert_unique(h.get());
                 if r.second {
-                    UniquePtrStringHashNode::release(&raw mut h);
+                    h.release();
                 }
                 r
             },
             __args,
+            __args_2,
         )
     }
 
-    pub unsafe fn __move_assign(this: *mut Self, __u: *mut Self, p2: false_type) {
-        Self::clear_2(this);
-        UniquePtrArrayStringHashNode::reset_with_ptr(
-            &raw mut (*this).__bucket_list,
-            UniquePtrArrayStringHashNode::release(&raw mut (*__u).__bucket_list),
-        );
-        *BucketListDeallocatorStringHashNode::size_mut(UniquePtrArrayStringHashNode::get_deleter_mut(
-            &raw mut (*this).__bucket_list,
-        )) = *BucketListDeallocatorStringHashNode::size_mut(UniquePtrArrayStringHashNode::get_deleter_mut(
-            &raw mut (*__u).__bucket_list,
-        ));
-        *BucketListDeallocatorStringHashNode::size_mut(UniquePtrArrayStringHashNode::get_deleter_mut(
-            &raw mut (*__u).__bucket_list,
-        )) = 0;
-        Self::__move_assign_alloc(this, __u);
-        *Self::size_mut(this) = *Self::size_mut(__u);
-        HashBasicString::assign_move(Self::hash_function_mut(this), *Self::hash_function_mut(__u));
-        *Self::max_load_factor_mut(this) = *Self::max_load_factor_mut(__u);
-        equal_to::assign_move(Self::key_eq_mut(this), *Self::key_eq_mut(__u));
-        (*this).__first_node.__next = (*__u).__first_node.__next;
-        if *Self::size_mut(this) > 0 {
-            *UniquePtrArrayStringHashNode::index(
-                &raw const (*this).__bucket_list,
-                __constrain_hash_2(__hash_node_base::__hash((*this).__first_node.__next), Self::bucket_count(this)),
-            ) = __hash_node_base::__ptr(&raw mut (*this).__first_node);
-            (*__u).__first_node.__next = ptr::null_mut();
-            *Self::size_mut(__u) = 0;
+    pub unsafe fn __construct_node_test_suite(
+        &self,
+        __args: Ptr<string>,
+        __args_2: Ptr<Ptr<TestSuite>>,
+    ) -> unique_ptr_2<HashNodeTestSuite, __hash_node_destructor<allocator<HashNodeTestSuite>>> {
+        let na = self.__node_alloc_mut();
+        let mut h =
+            <unique_ptr_2<HashNodeTestSuite, __hash_node_destructor<allocator<HashNodeTestSuite>>>>::with_ptr_move(
+                allocator_traits::<allocator<HashNodeTestSuite>>::allocate(na, 1),
+                __hash_node_destructor::new(na, false),
+            );
+        let _h = rt::guard(h.p());
+        // Begin the lifetime of the node itself and the value_type contained within.
+        //
+        // We don't use the allocator's construct() method to construct the node itself since the
+        // Cpp17FooInsertable named requirements don't require the allocator's construct() method
+        // to work on anything other than the value_type.
+        __construct_at_i32(h.deref(), /* hash = */ 0, *na, __args, __args_2);
+        h.get_deleter().m().__value_constructed = true;
+        h.m().__hash = self.hash_function_mut().call(h.__get_value());
+        core::mem::forget(_h);
+        h
+    }
+}
+
+impl __hash_table<string, HashBasicString, equal_to<string>> {
+    pub unsafe fn __move_assign(&self, __u: Ptr<Self>, p2: false_type) {
+        self.clear_2();
+        self.__bucket_list.reset_with_ptr(__u.__bucket_list.release());
+        *self.__bucket_list.get_deleter_mut().size_mut().m() = *__u.__bucket_list.get_deleter_mut().size_mut();
+        *__u.__bucket_list.get_deleter_mut().size_mut().m() = 0;
+        self.__move_assign_alloc(__u);
+        *self.size_mut().m() = *__u.size_mut();
+        self.hash_function_mut().assign_move(*__u.hash_function_mut());
+        *self.max_load_factor_mut().m() = *__u.max_load_factor_mut();
+        self.key_eq_mut().assign_move(*__u.key_eq_mut());
+        self.m().__first_node.__next = __u.__first_node.__next;
+        if *self.size_mut() > 0 {
+            *self.__bucket_list.index(__constrain_hash_2(self.__first_node.__next.__hash(), self.bucket_count())).m() =
+                self.__first_node.__ptr();
+            __u.m().__first_node.__next = Ptr::null();
+            *__u.size_mut().m() = 0;
         }
     }
 
-    pub unsafe fn find_string_2(
-        this: *const Self,
-        __k: *const string,
-    ) -> __hash_const_iterator<*mut __hash_node<string, string>> {
-        let bc = Self::bucket_count(this);
-        if bc != 0 && Self::size(this) != 0 {
-            let hash = (*(Self::hash_function(this) as *const __string_hash)).call(__k);
+    pub unsafe fn find_string_2(&self, __k: Ptr<string>) -> __hash_const_iterator<Ptr<__hash_node<string, string>>> {
+        let bc = self.bucket_count();
+        if bc != 0 && self.size() != 0 {
+            let hash = self.hash_function().call(__k);
             let chash = __constrain_hash_2(hash, bc);
-            let mut nd = *UniquePtrArrayStringHashNode::index(&raw const (*this).__bucket_list, chash);
+            let mut nd = *self.__bucket_list.index(chash);
             if !nd.is_null() {
-                nd = (*nd).__next;
-                while !nd.is_null()
-                    && (hash == __hash_node_base::__hash(nd)
-                        || __constrain_hash_2(__hash_node_base::__hash(nd), bc) == chash)
-                {
-                    if __hash_node_base::__hash(nd) == hash
-                        && (*Self::key_eq(this))
-                            .call_string(__hash_node::__get_value(__hash_node_base::__upcast(nd)), __k)
-                    {
+                nd = nd.__next;
+                while !nd.is_null() && (hash == nd.__hash() || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                    if nd.__hash() == hash && self.key_eq().call_string(nd.__upcast().__get_value(), __k) {
                         return __hash_const_iterator::with_node(nd);
                     }
-                    nd = (*nd).__next;
+                    nd = nd.__next;
                 }
             }
         }
-        Self::end(this)
+        self.end()
     }
 }

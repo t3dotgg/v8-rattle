@@ -9,6 +9,10 @@
 //
 // From third_party/icu/source/common/unicode/uldnames.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 pub type UDialectHandling = u32;
 /// Use standard names when generating a locale name,
 /// e.g. en_GB displays as 'English (United Kingdom)'.

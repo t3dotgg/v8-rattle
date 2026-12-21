@@ -12,12 +12,13 @@
 use crate::include::v8_persistent_handle::Global;
 use crate::include::v8_script::Module;
 use crate::lib::functional::equal_to;
-use crate::lib::hash_table::{HashNodeStringBasicStringModule, __hash_iterator};
+use crate::lib::hash_table::{HashNodeStringBasicStringModule, HashNodeStringBasicStringString, __hash_iterator};
 use crate::lib::string::string;
-use crate::lib::unordered_map::{UnorderedMapEqualModuleGlobal, __hash_map_iterator};
+use crate::lib::unordered_map::{UnorderedMapEqualModuleGlobal, UnorderedMapStringBasicStringString, __hash_map_iterator};
 use crate::lib::utility::pair;
 use crate::src::d8::copies::lib::hash_table::HashTableStringBasicStringModule;
 use crate::src::d8::d8::ModuleGlobalHash;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -30,12 +31,10 @@ impl UnorderedMapHasherModuleGlobal {
     pub unsafe fn new(__h: ModuleGlobalHash) -> Self { Self { __hash: __h } }
 
     #[inline]
-    pub unsafe fn call(self, __x: *const pair<Global<Module>, string>) -> usize {
-        self.__hash.call(&raw const (*__x).first)
-    }
+    pub unsafe fn call(self, __x: Ptr<pair<Global<Module>, string>>) -> usize { self.__hash.call(__x.first.p()) }
 
     #[inline]
-    pub unsafe fn call_module(self, __x: *const Global<Module>) -> usize { self.__hash.call(__x) }
+    pub unsafe fn call_module(self, __x: Ptr<Global<Module>>) -> usize { self.__hash.call(__x) }
 }
 
 #[repr(C)]
@@ -46,44 +45,52 @@ pub struct UnorderedMapStringBasicStringModule {
 
 impl UnorderedMapStringBasicStringModule {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { HashTableStringBasicStringModule::destroy(&raw mut (*this).__table); }
+    pub unsafe fn destroy(&self) { self.__table.destroy(); }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> __hash_map_iterator<__hash_iterator<*mut HashNodeStringBasicStringModule>> {
-        __hash_map_iterator::from___hash_value_type(HashTableStringBasicStringModule::end(&raw mut (*this).__table))
+    pub unsafe fn end(&self) -> __hash_map_iterator<__hash_iterator<Ptr<HashNodeStringBasicStringModule>>> {
+        __hash_map_iterator::from___hash_value_type(self.__table.end())
     }
 
     #[inline]
     pub unsafe fn insert(
-        this: *mut Self,
-        __x: *mut pair<Global<Module>, string>,
-    ) -> pair<__hash_map_iterator<__hash_iterator<*mut HashNodeStringBasicStringModule>>, bool> {
-        pair::<__hash_map_iterator<__hash_iterator<*mut HashNodeStringBasicStringModule>>, bool>::from_pair(
-            HashTableStringBasicStringModule::__emplace_unique(&raw mut (*this).__table, __x),
+        &self,
+        __x: Ptr<pair<Global<Module>, string>>,
+    ) -> pair<__hash_map_iterator<__hash_iterator<Ptr<HashNodeStringBasicStringModule>>>, bool> {
+        pair::<__hash_map_iterator<__hash_iterator<Ptr<HashNodeStringBasicStringModule>>>, bool>::from_pair(
+            self.__table.__emplace_unique(__x),
         )
     }
 
     #[inline]
-    pub unsafe fn erase(this: *mut Self, __k: *const Global<Module>) -> usize {
-        HashTableStringBasicStringModule::__erase_unique(&raw mut (*this).__table, __k)
-    }
+    pub unsafe fn erase(&self, __k: Ptr<Global<Module>>) -> usize { self.__table.__erase_unique(__k) }
 
     #[inline]
     pub unsafe fn find(
-        this: *mut Self,
-        __k: *const Global<Module>,
-    ) -> __hash_map_iterator<__hash_iterator<*mut HashNodeStringBasicStringModule>> {
-        __hash_map_iterator::from___hash_value_type(HashTableStringBasicStringModule::find(
-            &raw mut (*this).__table,
-            __k,
-        ))
+        &self,
+        __k: Ptr<Global<Module>>,
+    ) -> __hash_map_iterator<__hash_iterator<Ptr<HashNodeStringBasicStringModule>>> {
+        __hash_map_iterator::from___hash_value_type(self.__table.find(__k))
     }
 
-    pub unsafe fn construct(this: *mut Self, __n: usize, __hf: ModuleGlobalHash, __eql: equal_to<Global<Module>>) {
-        (*this).__table = HashTableStringBasicStringModule::new(
-            &UnorderedMapHasherModuleGlobal::new(__hf),
-            &UnorderedMapEqualModuleGlobal::from_value(__eql),
+    pub unsafe fn construct(&self, __n: usize, __hf: ModuleGlobalHash, __eql: equal_to<Global<Module>>) {
+        self.m().__table = HashTableStringBasicStringModule::new(
+            Ptr::to(&mut UnorderedMapHasherModuleGlobal::new(__hf)),
+            Ptr::to(&mut UnorderedMapEqualModuleGlobal::from_value(__eql)),
         );
-        HashTableStringBasicStringModule::__rehash_unique(&raw mut (*this).__table, __n);
+        self.__table.__rehash_unique(__n);
+    }
+}
+
+impl UnorderedMapStringBasicStringString {
+    #[inline]
+    pub unsafe fn emplace_string(
+        &self,
+        __args: Ptr<string>,
+        __args_2: Ptr<string>,
+    ) -> pair<__hash_map_iterator<__hash_iterator<Ptr<HashNodeStringBasicStringString>>>, bool> {
+        pair::<__hash_map_iterator<__hash_iterator<Ptr<HashNodeStringBasicStringString>>>, bool>::from_pair(
+            self.__table.__emplace_unique_string(__args, __args_2),
+        )
     }
 }

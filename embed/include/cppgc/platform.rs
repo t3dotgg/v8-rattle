@@ -18,15 +18,15 @@ pub struct AllocationSamplerVtable {
     pub on_move: unsafe extern "C" fn(*mut AllocationSampler, *mut rt::c_void, *mut rt::c_void, usize) -> bool,
 }
 
-unsafe extern "C" fn allocation_sampler_vtable_destroy(p0: *mut AllocationSampler) { AllocationSampler::destroy(p0) }
+unsafe extern "C" fn allocation_sampler_vtable_destroy(p0: *mut AllocationSampler) { (*p0).destroy() }
 
 unsafe extern "C" fn allocation_sampler_vtable_delete(p0: *mut AllocationSampler) {
-    AllocationSampler::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn allocation_sampler_vtable_get_sample_interval(p0: *const AllocationSampler) -> usize {
-    AllocationSampler::get_sample_interval(p0)
+    (*p0).get_sample_interval()
 }
 
 unsafe extern "C" fn allocation_sampler_vtable_on_allocated(
@@ -65,40 +65,43 @@ pub static ALLOCATION_SAMPLER_VTABLE: rt::Const<(rt::VTable<AllocationSamplerVta
     },));
 
 pub unsafe fn platform_destroy_for_cxx(i0: usize) -> usize {
-    Platform::destroy(i0 as *mut Platform);
+    Platform::destroy(rt::this(Ptr::new(i0 as *mut Platform)));
     0
 }
 
 pub unsafe fn platform_destroy_delete_for_cxx(i0: usize) -> usize {
-    Platform::destroy(i0 as *mut Platform);
-    rt::operator_delete(i0 as *mut Platform as *mut rt::c_void);
+    Ptr::new(i0 as *mut Platform).destroy();
+    rt::operator_delete(Ptr::new(i0 as *mut Platform).cast::<rt::c_void>());
     0
 }
 
 impl Platform {
     /// Foreground task runner that should be used by a Heap.
     #[inline]
-    pub unsafe fn get_foreground_task_runner(this: *mut Self) -> shared_ptr<TaskRunner> {
-        ((**(this as *const *const PlatformVtable)).get_foreground_task_runner_2)(
-            this,
+    pub unsafe fn get_foreground_task_runner(&self) -> shared_ptr<TaskRunner> {
+        rt::same_bytes(((*self.p().cast::<Ptr<PlatformVtable>>()).get_foreground_task_runner_2)(
+            self.p().raw(),
             TaskPriority::UserBlocking as u8,
-        )
+        ))
     }
 }
 
 pub unsafe fn platform_get_foreground_task_runner_for_cxx(i0: usize) -> [usize; 2] {
-    let r = Platform::get_foreground_task_runner(i0 as *mut Platform);
+    let r = Platform::get_foreground_task_runner(rt::this(Ptr::new(i0 as *mut Platform)));
     rt::c_words::<shared_ptr<TaskRunner>, 2>(r)
 }
 
 pub unsafe fn platform_get_foreground_task_runner_for_cxx_with_priority(i0: usize, i1: usize) -> [usize; 2] {
-    let r = Platform::get_foreground_task_runner_with_priority(i0 as *mut Platform, TaskPriority::from_raw(i1 as u8));
+    let r = Platform::get_foreground_task_runner_with_priority(
+        rt::this(Ptr::new(i0 as *mut Platform)),
+        TaskPriority::from_raw(i1 as u8),
+    );
     rt::c_words::<shared_ptr<TaskRunner>, 2>(r)
 }
 
 pub unsafe fn platform_post_job_for_cxx(i0: usize, i1: usize, i2: usize) -> usize {
     let r = Platform::post_job(
-        i0 as *mut Platform,
+        rt::this(Ptr::new(i0 as *mut Platform)),
         TaskPriority::from_raw(i1 as u8),
         rt::from_c_words::<unique_ptr<JobTask, default_delete<JobTask>>, 1>([i2]),
     );
@@ -113,37 +116,38 @@ pub struct PlatformVtable {
     pub delete: unsafe extern "C" fn(*mut Platform),
     pub get_page_allocator: unsafe extern "C" fn(*mut Platform) -> *mut PageAllocator,
     pub monotonically_increasing_time: unsafe extern "C" fn(*mut Platform) -> f64,
-    pub get_foreground_task_runner: unsafe extern "C" fn(*mut Platform) -> shared_ptr<TaskRunner>,
-    pub get_foreground_task_runner_2: unsafe extern "C" fn(*mut Platform, u8) -> shared_ptr<TaskRunner>,
-    pub post_job: unsafe extern "C" fn(*mut Platform, u8, usize) -> usize,
+    pub get_foreground_task_runner: unsafe extern "C" fn(*mut Platform) -> rt::Words<u64, u64>,
+    pub get_foreground_task_runner_2: unsafe extern "C" fn(*mut Platform, u8) -> rt::Words<u64, u64>,
+    pub post_job: unsafe extern "C" fn(*mut Platform, u8, u64) -> u64,
     pub get_tracing_controller: unsafe extern "C" fn(*mut Platform) -> *mut TracingController,
 }
 
-unsafe extern "C" fn platform_vtable_destroy(p0: *mut Platform) { Platform::destroy(p0) }
+unsafe extern "C" fn platform_vtable_destroy(p0: *mut Platform) { (*p0).destroy() }
 
 unsafe extern "C" fn platform_vtable_delete(p0: *mut Platform) {
-    Platform::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn platform_vtable_get_page_allocator(p0: *mut Platform) -> *mut PageAllocator { rt::pure_virtual() }
 
 unsafe extern "C" fn platform_vtable_monotonically_increasing_time(p0: *mut Platform) -> f64 { rt::pure_virtual() }
 
-unsafe extern "C" fn platform_vtable_get_foreground_task_runner(p0: *mut Platform) -> shared_ptr<TaskRunner> {
-    Platform::get_foreground_task_runner(p0)
+unsafe extern "C" fn platform_vtable_get_foreground_task_runner(p0: *mut Platform) -> rt::Words<u64, u64> {
+    rt::same_bytes((*p0).get_foreground_task_runner())
 }
 
-unsafe extern "C" fn platform_vtable_get_foreground_task_runner_2(p0: *mut Platform, p1: u8) -> shared_ptr<TaskRunner> {
-    Platform::get_foreground_task_runner_with_priority(p0, TaskPriority::from_raw(p1))
+unsafe extern "C" fn platform_vtable_get_foreground_task_runner_2(p0: *mut Platform, p1: u8) -> rt::Words<u64, u64> {
+    rt::same_bytes((*p0).get_foreground_task_runner_with_priority(TaskPriority::from_raw(p1)))
 }
 
-unsafe extern "C" fn platform_vtable_post_job(p0: *mut Platform, p1: u8, p2: usize) -> usize {
-    rt::same_bytes(Platform::post_job(p0, TaskPriority::from_raw(p1), rt::same_bytes(p2)))
+unsafe extern "C" fn platform_vtable_post_job(p0: *mut Platform, p1: u8, p2: u64) -> u64 {
+    rt::same_bytes((*p0).post_job(TaskPriority::from_raw(p1), rt::same_bytes(p2)))
 }
 
 unsafe extern "C" fn platform_vtable_get_tracing_controller(p0: *mut Platform) -> *mut TracingController {
-    Platform::get_tracing_controller(p0)
+    let p_ = (*p0).get_tracing_controller();
+    p_.raw()
 }
 
 pub static PLATFORM_VTABLE: rt::Const<(rt::VTable<PlatformVtable>,)> = rt::Const::new((rt::VTable {

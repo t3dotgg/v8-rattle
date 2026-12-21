@@ -15,41 +15,43 @@ impl OffHeapInstructionStream {
     /// Note that this only applies when building the snapshot, e.g. for
     /// mksnapshot. Otherwise, off-heap code is embedded directly into the binary.
     pub unsafe fn create_off_heap_off_heap_instruction_stream(
-        isolate: *mut Isolate,
-        code: *mut *mut u8,
-        code_size: *mut u32,
-        data: *mut *mut u8,
-        data_size: *mut u32,
+        isolate: Ptr<Isolate>,
+        code: Ptr<Ptr<u8>>,
+        code_size: Ptr<u32>,
+        data: Ptr<Ptr<u8>>,
+        data_size: Ptr<u32>,
     ) {
         // Create the embedded blob from scratch using the current Isolate's heap.
-        let mut d = EmbeddedData::new_from_isolate(isolate);
+        let d = EmbeddedData::new_from_isolate(isolate);
         // Allocate the backing store that will contain the embedded blob in this
         // Isolate. The backing store is on the native heap, *not* on V8's garbage-
         // collected heap.
         let page_allocator = get_platform_page_allocator();
         let alignment =
-            ((**(page_allocator as *const *const PageAllocatorVtable)).allocate_page_size)(page_allocator) as u32;
+            ((*page_allocator.cast::<Ptr<PageAllocatorVtable>>()).allocate_page_size)(page_allocator.raw()) as u32;
         let requested_allocation_code_address =
-            aligned_address(Heap::get_random_mmap_addr(Isolate::heap_mut(isolate)), alignment as usize);
-        let allocation_code_size = round_up_value_u32(EmbeddedData::code_size(&raw const d), alignment as isize);
+            aligned_address(isolate.heap_mut().get_random_mmap_addr(), alignment as usize);
+        let allocation_code_size = round_up_value_u32(d.code_size(), alignment as isize);
         let allocated_code_bytes = allocate_pages(
             page_allocator,
             allocation_code_size as usize,
             alignment as usize,
             PageAllocatorPermission::ReadWrite,
             PageAllocatorAllocationHint::new().with_address(requested_allocation_code_address),
-        ) as *mut u8;
+        )
+        .cast::<u8>();
         check_not_null!(allocated_code_bytes, c"(allocated_code_bytes) != nullptr");
         let requested_allocation_data_address =
-            aligned_address(Heap::get_random_mmap_addr(Isolate::heap_mut(isolate)), alignment as usize);
-        let allocation_data_size = round_up_value_u32(EmbeddedData::data_size(&raw const d), alignment as isize);
+            aligned_address(isolate.heap_mut().get_random_mmap_addr(), alignment as usize);
+        let allocation_data_size = round_up_value_u32(d.data_size(), alignment as isize);
         let allocated_data_bytes = allocate_pages(
             page_allocator,
             allocation_data_size as usize,
             alignment as usize,
             PageAllocatorPermission::ReadWrite,
             PageAllocatorAllocationHint::new().with_address(requested_allocation_data_address),
-        ) as *mut u8;
+        )
+        .cast::<u8>();
         check_not_null!(allocated_data_bytes, c"(allocated_data_bytes) != nullptr");
         // Copy the embedded blob into the newly allocated backing store. Switch
         // permissions to read-execute since builtin code is immutable from now on
@@ -59,57 +61,46 @@ impl OffHeapInstructionStream {
         // the difference between a 'real' embedded build (where the blob is embedded
         // in the binary) and what we are currently setting up here (where the blob is
         // on the native heap).
-        rt::memcpy(
-            allocated_code_bytes as *mut rt::c_void,
-            EmbeddedData::code(&raw const d) as *const rt::c_void,
-            EmbeddedData::code_size(&raw const d) as usize,
-        );
+        rt::memcpy(allocated_code_bytes.cast::<rt::c_void>(), d.code().cast::<rt::c_void>(), d.code_size() as usize);
         if V8_FLAGS.experimental_flush_embedded_blob_icache.to_value() {
-            flush_instruction_cache_void(
-                allocated_code_bytes as *mut rt::c_void,
-                EmbeddedData::code_size(&raw const d) as usize,
-            );
+            flush_instruction_cache_void(allocated_code_bytes.cast(), d.code_size() as usize);
         }
         check!(
             set_permissions_void(
                 page_allocator,
-                allocated_code_bytes as *mut rt::c_void,
+                allocated_code_bytes.cast(),
                 allocation_code_size as usize,
                 PageAllocatorPermission::ReadExecute
             ),
             c"SetPermissions(page_allocator, allocated_code_bytes, allocation_code_size, PageAllocator::kReadExecute)"
         );
-        rt::memcpy(
-            allocated_data_bytes as *mut rt::c_void,
-            EmbeddedData::data(&raw const d) as *const rt::c_void,
-            EmbeddedData::data_size(&raw const d) as usize,
-        );
+        rt::memcpy(allocated_data_bytes.cast::<rt::c_void>(), d.data().cast::<rt::c_void>(), d.data_size() as usize);
         check!(
             set_permissions_void(
                 page_allocator,
-                allocated_data_bytes as *mut rt::c_void,
+                allocated_data_bytes.cast(),
                 allocation_data_size as usize,
                 PageAllocatorPermission::Read
             ),
             c"SetPermissions(page_allocator, allocated_data_bytes, allocation_data_size, PageAllocator::kRead)"
         );
-        *code = allocated_code_bytes;
-        *code_size = EmbeddedData::code_size(&raw const d);
-        *data = allocated_data_bytes;
-        *data_size = EmbeddedData::data_size(&raw const d);
-        EmbeddedData::dispose(&raw mut d);
+        *code.m() = allocated_code_bytes;
+        *code_size.m() = d.code_size();
+        *data.m() = allocated_data_bytes;
+        *data_size.m() = d.data_size();
+        d.dispose();
     }
 
     pub unsafe fn free_off_heap_off_heap_instruction_stream(
-        code: *mut u8,
+        code: Ptr<u8>,
         code_size: u32,
-        data: *mut u8,
+        data: Ptr<u8>,
         data_size: u32,
     ) {
         let page_allocator = get_platform_page_allocator();
         let page_size =
-            ((**(page_allocator as *const *const PageAllocatorVtable)).allocate_page_size)(page_allocator) as u32;
-        free_pages(page_allocator, code as *mut rt::c_void, round_up_value_u32(code_size, page_size as isize) as usize);
-        free_pages(page_allocator, data as *mut rt::c_void, round_up_value_u32(data_size, page_size as isize) as usize);
+            ((*page_allocator.cast::<Ptr<PageAllocatorVtable>>()).allocate_page_size)(page_allocator.raw()) as u32;
+        free_pages(page_allocator, code.cast(), round_up_value_u32(code_size, page_size as isize) as usize);
+        free_pages(page_allocator, data.cast(), round_up_value_u32(data_size, page_size as isize) as usize);
     }
 }

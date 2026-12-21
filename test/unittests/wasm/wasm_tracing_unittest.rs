@@ -11,15 +11,14 @@ use crate::lib::memory::{
     UniquePtrWasmTracingTestTestTracingMemoryValueDiffTest, UniquePtrWasmTracingTestTestTracingNoDiffTest, allocator,
     make_unique,
 };
-use crate::lib::optional::{OptionalMoveBaseCppGCManagedPtr, optional_2};
-use crate::lib::ostream::ostream;
+use crate::lib::optional::{OptionalMoveBaseCppGCManagedPtr, optional};
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::lib::vector::{GlobalTrace, MemoryTrace};
 use crate::src::base::logging::check;
 use crate::src::base::strong_alias::SharedFlag;
-use crate::src::base::vector::{ConstVector, Vector, vector_of_array_ref, vector_of_ref};
+use crate::src::base::vector::{Vector, vector_of, vector_of_2};
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::codegen::signature::FunctionSig;
 use crate::src::execution::isolate::Isolate;
@@ -32,10 +31,10 @@ use crate::src::wasm::struct_types::{BuilderImpl, ComputeOffsets, StructType};
 use crate::src::wasm::value_type::{NO_SUPER_TYPE, RefTypeKind, ValueKind, ValueType};
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_constants::VOID_CODE;
-use crate::src::wasm::wasm_engine::{WasmEngine, get_wasm_engine};
+use crate::src::wasm::wasm_engine::get_wasm_engine;
 use crate::src::wasm::wasm_init_expr::WasmInitExpr;
-use crate::src::wasm::wasm_module_builder::{WasmFunctionBuilder, WasmModuleBuilder, ZoneBuffer};
-use crate::src::wasm::wasm_objects::{WasmInstanceObject, WasmModuleObject, WasmTrustedInstanceData};
+use crate::src::wasm::wasm_module_builder::{WasmModuleBuilder, ZoneBuffer};
+use crate::src::wasm::wasm_objects::WasmInstanceObject;
 use crate::src::wasm::wasm_opcodes::{
     EXPR_BR, EXPR_BR_IF, EXPR_DROP, EXPR_ELSE, EXPR_END, EXPR_GLOBAL_GET, EXPR_GLOBAL_SET, EXPR_I32_ADD,
     EXPR_I32_CONST, EXPR_I32_EQ, EXPR_I32_GE_U, EXPR_I32_LE_U, EXPR_IF, EXPR_LOCAL_GET, EXPR_LOCAL_SET, EXPR_LOOP,
@@ -54,23 +53,20 @@ use crate::test_::unittests::copies::third_party::googletest::src::googlemock::i
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_wasm_tracing_test;
 use crate::test_::unittests::test_utils::{TestWithContextAndZone, TestWithIsolate};
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    PredicateFormatterFromMatcher, has_substr, make_predicate_formatter_from_matcher,
+    PredicateFormatterFromMatcher, has_substr, make_predicate_formatter_from_matcher_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_false, expect_true, expect_true_2,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::PolymorphicMatcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -82,15 +78,15 @@ pub struct WasmTracingTestResult {
 
 impl WasmTracingTestResult {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        string::destroy(&raw mut (*this).global_trace);
-        string::destroy(&raw mut (*this).memory_trace);
+    pub unsafe fn destroy(&self) {
+        self.global_trace.destroy();
+        self.memory_trace.destroy();
     }
 }
 
 impl rt::Destroy for WasmTracingTestResult {
     #[inline(always)]
-    unsafe fn destroy(this: *mut WasmTracingTestResult) { WasmTracingTestResult::destroy(this) }
+    unsafe fn destroy(this: *mut WasmTracingTestResult) { WasmTracingTestResult::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -100,42 +96,42 @@ pub struct WasmTracingTest {
     pub sigs: TestSignatures,
 }
 
+rt::derives!(WasmTracingTest, base: TestWithContextAndZone);
+
 impl WasmTracingTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContextAndZone::construct(this as *mut TestWithContextAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_TRACING_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContextAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(WASM_TRACING_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithContextAndZone::destroy(this as *mut TestWithContextAndZone); }
+    pub unsafe fn destroy(&self) { TestWithContextAndZone::destroy(self); }
 
     #[inline]
     pub unsafe fn run_tracing_diff_test(
-        ret: *mut WasmTracingTestResult,
-        this: *mut Self,
-        code_a: ConstVector<u8>,
-        code_b: ConstVector<u8>,
+        &self,
+        ret: Ptr<WasmTracingTestResult>,
+        code_a: Vector<u8>,
+        code_b: Vector<u8>,
     ) {
         rt::object!(
             disable_native_module_cache =
-                FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_native_module_cache, false)
+                FlagScope::<bool>::construct(V8_FLAGS.p().wasm_native_module_cache.p(), false)
         );
-        *ret = WasmTracingTestResult {
+        *ret.m() = WasmTracingTestResult {
             memory_trace: string::new(),
             global_trace: string::new(),
             rerun_with_tracing: false,
         };
         let _result = rt::guard(ret);
-        let v8_isolate = TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut Isolate;
+        let v8_isolate = TestWithIsolate::isolate(self).cast::<Isolate>();
         let _handle_scope = rt::scoped(HandleScope::new(v8_isolate));
-        let instance_a = Self::compile_and_run(this, TestSignatures::v_v(), code_a, ptr::null_mut());
-        let instance_b = Self::compile_and_run(this, TestSignatures::v_v(), code_b, ptr::null_mut());
-        let instance_data_a =
-            WasmInstanceObject::trusted_data(instance_a.arrow().arrow().arrow(), IsolateForSandbox::new(v8_isolate));
-        let instance_data_b =
-            WasmInstanceObject::trusted_data(instance_b.arrow().arrow().arrow(), IsolateForSandbox::new(v8_isolate));
-        let module_a = WasmTrustedInstanceData::module(instance_data_a.arrow());
+        let instance_a = self.compile_and_run(TestSignatures::v_v(), code_a, Ptr::null());
+        let instance_b = self.compile_and_run(TestSignatures::v_v(), code_b, Ptr::null());
+        let instance_data_a = instance_a.trusted_data(IsolateForSandbox::from_isolate(v8_isolate));
+        let instance_data_b = instance_b.trusted_data(IsolateForSandbox::from_isolate(v8_isolate));
+        let module_a = instance_data_a.module();
         let globals_match = fuzzer_common::globals_match(v8_isolate, module_a, instance_data_a, instance_data_b, false);
         let memories_match =
             fuzzer_common::memories_match(v8_isolate, module_a, instance_data_a, instance_data_b, false);
@@ -143,134 +139,99 @@ impl WasmTracingTest {
             core::mem::forget(_result);
             return;
         }
-        (*ret).rerun_with_tracing = true;
+        ret.m().rerun_with_tracing = true;
         let should_trace_globals = !globals_match;
         let should_trace_memory = !memories_match;
         rt::object!(
             enable_tracing_globals =
-                FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).trace_wasm_globals, should_trace_globals)
+                FlagScope::<bool>::construct(V8_FLAGS.p().trace_wasm_globals.p(), should_trace_globals)
         );
         rt::object!(
             enable_tracing_memories =
-                FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).trace_wasm_memory, should_trace_memory)
+                FlagScope::<bool>::construct(V8_FLAGS.p().trace_wasm_memory.p(), should_trace_memory)
         );
         let traces = get_wasm_traces_for_testing();
-        (*traces).should_store_trace = true;
+        traces.m().should_store_trace = true;
         rt::scoped!(
-            optional_2<CppGCManagedPtr<NativeModule>, OptionalMoveBaseCppGCManagedPtr>,
-            native_module = optional_2::<CppGCManagedPtr<NativeModule>, OptionalMoveBaseCppGCManagedPtr>::new()
+            optional<CppGCManagedPtr<NativeModule>, OptionalMoveBaseCppGCManagedPtr>,
+            native_module = optional::<CppGCManagedPtr<NativeModule>, OptionalMoveBaseCppGCManagedPtr>::new()
         );
-        Self::compile_and_run(this, TestSignatures::v_v(), code_a, &raw mut native_module);
-        rt::scoped!(MemoryTrace, memory_trace_a = MemoryTrace::new_move(&raw mut (*traces).memory_trace));
-        rt::scoped!(GlobalTrace, global_trace_a = GlobalTrace::new_move(&raw mut (*traces).global_trace));
-        MemoryTrace::clear(&raw mut (*traces).memory_trace);
-        GlobalTrace::clear(&raw mut (*traces).global_trace);
-        Self::compile_and_run(this, TestSignatures::v_v(), code_b, ptr::null_mut());
-        rt::scoped!(MemoryTrace, memory_trace_b = MemoryTrace::new_move(&raw mut (*traces).memory_trace));
-        rt::scoped!(GlobalTrace, global_trace_b = GlobalTrace::new_move(&raw mut (*traces).global_trace));
-        MemoryTrace::clear(&raw mut (*traces).memory_trace);
-        GlobalTrace::clear(&raw mut (*traces).global_trace);
+        self.compile_and_run(TestSignatures::v_v(), code_a, native_module.p());
+        rt::scoped!(MemoryTrace, memory_trace_a = MemoryTrace::new_move(traces.memory_trace.p()));
+        rt::scoped!(GlobalTrace, global_trace_a = GlobalTrace::new_move(traces.global_trace.p()));
+        traces.memory_trace.clear();
+        traces.global_trace.clear();
+        self.compile_and_run(TestSignatures::v_v(), code_b, Ptr::null());
+        rt::scoped!(MemoryTrace, memory_trace_b = MemoryTrace::new_move(traces.memory_trace.p()));
+        rt::scoped!(GlobalTrace, global_trace_b = GlobalTrace::new_move(traces.global_trace.p()));
+        traces.memory_trace.clear();
+        traces.global_trace.clear();
         if should_trace_memory {
             rt::object!(memory_ss = ostringstream::construct());
             compare_and_print_memory_traces(
-                &raw mut memory_trace_a,
-                &raw mut memory_trace_b,
-                CppGCManagedPtr::raw(
-                    optional_2::<CppGCManagedPtr<NativeModule>, OptionalMoveBaseCppGCManagedPtr>::arrow_mut_2(
-                        &raw mut native_module,
-                    ),
-                ),
-                memory_ss as *mut ostream,
+                memory_trace_a.p(),
+                memory_trace_b.p(),
+                (*native_module.arrow_mut_2()).raw(),
+                memory_ss.cast(),
             );
-            {
-                rt::temp!(t, string);
-                ostringstream::str(t.p(), memory_ss);
-                string::assign_move(&raw mut (*ret).memory_trace, t.live());
-            }
+            rt::object!(string, t = memory_ss.str());
+            ret.memory_trace.assign_move(t);
         }
         if should_trace_globals {
             rt::object!(global_ss = ostringstream::construct());
             compare_and_print_global_traces(
-                &raw mut global_trace_a,
-                &raw mut global_trace_b,
-                CppGCManagedPtr::raw(
-                    optional_2::<CppGCManagedPtr<NativeModule>, OptionalMoveBaseCppGCManagedPtr>::arrow_mut_2(
-                        &raw mut native_module,
-                    ),
-                ),
-                global_ss as *mut ostream,
+                global_trace_a.p(),
+                global_trace_b.p(),
+                (*native_module.arrow_mut_2()).raw(),
+                global_ss.cast(),
             );
-            {
-                rt::temp!(t, string);
-                ostringstream::str(t.p(), global_ss);
-                string::assign_move(&raw mut (*ret).global_trace, t.live());
-            }
+            rt::object!(string, t = global_ss.str());
+            ret.global_trace.assign_move(t);
         }
-        (*traces).should_store_trace = false;
+        traces.m().should_store_trace = false;
         core::mem::forget(_result);
     }
 
     #[inline]
     pub unsafe fn compile_and_run(
-        this: *mut Self,
-        sig: *const FunctionSig,
-        code: ConstVector<u8>,
-        native_module: *mut optional_2<CppGCManagedPtr<NativeModule>, OptionalMoveBaseCppGCManagedPtr>,
+        &self,
+        sig: Ptr<FunctionSig>,
+        code: Vector<u8>,
+        native_module: Ptr<optional<CppGCManagedPtr<NativeModule>, OptionalMoveBaseCppGCManagedPtr>>,
     ) -> DirectHandle<WasmInstanceObject> {
-        rt::object!(
-            builder = WasmModuleBuilder::construct(TestWithContextAndZone::zone(this as *mut TestWithContextAndZone))
-        );
-        WasmModuleBuilder::add_memory(builder, 1);
+        rt::object!(builder = WasmModuleBuilder::construct(self.zone()));
+        builder.add_memory(1);
         let i32_ = ValueType::primitive_value_kind(ValueKind::I32);
-        WasmModuleBuilder::add_global(builder, i32_, true, WasmInitExpr::default_value(i32_));
-        let mut type_builder = BuilderImpl::<StructType, ValueType, Zone>::new(
-            TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
-            1,
-            false,
-            SharedFlag::new(false),
-        );
-        BuilderImpl::add_field(&raw mut type_builder, i32_, true, 0);
-        let struct_type =
-            BuilderImpl::<StructType, ValueType, Zone>::build(&raw mut type_builder, ComputeOffsets::ComputeOffsets);
-        let struct_type_index = WasmModuleBuilder::add_struct_type(builder, struct_type, false, NO_SUPER_TYPE);
+        builder.add_global(i32_, true, WasmInitExpr::default_value(i32_));
+        let type_builder =
+            BuilderImpl::<StructType, ValueType, Zone>::new(self.zone(), 1, false, SharedFlag::new(false));
+        type_builder.add_field(i32_, true, 0);
+        let struct_type = type_builder.build(ComputeOffsets::ComputeOffsets);
+        let struct_type_index = builder.add_struct_type(struct_type, false, NO_SUPER_TYPE);
         let struct_ref =
             ValueType::ref_module_type_index(struct_type_index, SharedFlag::new(false), RefTypeKind::Struct);
-        WasmModuleBuilder::add_global(builder, struct_ref, true, WasmInitExpr::struct_new_default(struct_type_index));
-        let f = WasmModuleBuilder::add_function(builder, sig);
-        WasmFunctionBuilder::add_local(f, ValueType::primitive_value_kind(ValueKind::I32));
-        WasmModuleBuilder::add_export(WasmFunctionBuilder::builder(f), string_view::of(c"main"), f);
-        WasmFunctionBuilder::emit_code_str(f, code.data(), code.size() as u32);
-        let mut buffer = ZoneBuffer::new(
-            TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
-            ZoneBuffer::INITIAL_SIZE,
-        );
-        WasmModuleBuilder::write_to(builder, &raw mut buffer);
-        let v8_isolate = TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut Isolate;
-        rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(v8_isolate, c"CompileAndRun".as_ptr()));
-        let module = compile_for_testing(
-            v8_isolate,
-            &raw mut thrower,
-            vector_of_ref::<_, Vector<u8>, _>(&raw mut buffer).to_vector(),
-        )
-        .to_handle_checked();
+        builder.add_global(struct_ref, true, WasmInitExpr::struct_new_default(struct_type_index));
+        let f = builder.add_function(sig);
+        f.add_local(ValueType::primitive_value_kind(ValueKind::I32));
+        f.builder().add_export(string_view::of(c"main"), f);
+        f.emit_code_str(code.data(), code.size() as u32);
+        let mut buffer = ZoneBuffer::new(self.zone(), ZoneBuffer::INITIAL_SIZE);
+        builder.write_to(buffer.p());
+        let v8_isolate = TestWithIsolate::isolate(self).cast::<Isolate>();
+        rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(v8_isolate, c"CompileAndRun".p()));
+        let module =
+            compile_for_testing(v8_isolate, thrower.p(), vector_of(buffer.p()).to_vector()).to_handle_checked();
         check!(!module.is_null(), c"!module.is_null()");
         if !native_module.is_null() {
-            optional_2::<CppGCManagedPtr<NativeModule>, OptionalMoveBaseCppGCManagedPtr>::emplace(
-                native_module,
-                &mut rt::scoped(WasmModuleObject::native_module(module.arrow().arrow().arrow())).0,
+            native_module.emplace_with_arg::<CppGCManagedPtr<NativeModule>, CppGCManagedPtr<NativeModule>, ()>(
+                Ptr::to(&mut rt::scoped(module.native_module()).0),
             );
         }
-        let instance = WasmEngine::sync_instantiate(
-            get_wasm_engine(),
-            v8_isolate,
-            &raw mut thrower,
-            module,
-            MaybeDirectHandle::new(),
-            MaybeDirectHandle::new(),
-        )
-        .to_handle_checked();
+        let instance = get_wasm_engine()
+            .sync_instantiate(v8_isolate, thrower.p(), module, MaybeDirectHandle::new(), MaybeDirectHandle::new())
+            .to_handle_checked();
         check!(!instance.is_null(), c"!instance.is_null()");
-        call_wasm_function_for_testing(v8_isolate, instance, c"main".as_ptr(), ConstVector::new(), ptr::null_mut());
+        call_wasm_function_for_testing(v8_isolate, instance, c"main".p(), Vector::new(), Ptr::null());
         instance
     }
 }
@@ -290,15 +251,18 @@ pub static WASM_TRACING_TEST_VTABLE: rt::Const<(rt::VTable<WasmTracingTestVtable
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmTracingTestVtable {
-        destroy: WasmTracingTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmTracingTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
         test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -308,8 +272,10 @@ pub struct WasmTracingTestTestTracingNoDiffTest {
     pub base: WasmTracingTest,
 }
 
+rt::derives!(WasmTracingTestTestTracingNoDiffTest, base: WasmTracingTest);
+
 impl WasmTracingTestTestTracingNoDiffTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut code: [u8; 37] = [
             EXPR_I32_CONST as u8,
             (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
@@ -349,139 +315,46 @@ impl WasmTracingTestTestTracingNoDiffTest {
             EXPR_DROP as u8,
             EXPR_END as u8,
         ];
-        let mut result = rt::room!(WasmTracingTestResult);
-        WasmTracingTest::run_tracing_diff_test(
-            &raw mut result,
-            this as *mut WasmTracingTest,
-            vector_of_array_ref(&raw mut code).to_vector(),
-            vector_of_array_ref(&raw mut code).to_vector(),
+        rt::object!(WasmTracingTestResult, mut result = self.run_tracing_diff_test(vector_of_2(code.p()).to_vector(), vector_of_2(code.p()).to_vector()));
+        expect_false!(
+            result.rerun_with_tracing,
+            c"../../test/unittests/wasm/wasm-tracing-unittest.cc",
+            c"result.rerun_with_tracing",
+            180
         );
-        let _result = rt::guard(&raw mut result);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(result.rerun_with_tracing),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/wasm-tracing-unittest.cc"),
-                        180,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"result.rerun_with_tracing".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(string::empty(&raw const result.memory_trace)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/wasm-tracing-unittest.cc"),
-                        181,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"result.memory_trace.empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(string::empty(&raw const result.global_trace)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/wasm-tracing-unittest.cc"),
-                        182,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"result.global_trace.empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            result.memory_trace.empty(),
+            c"../../test/unittests/wasm/wasm-tracing-unittest.cc",
+            c"result.memory_trace.empty()",
+            181
+        );
+        expect_true_2!(
+            result.global_trace.empty(),
+            c"../../test/unittests/wasm/wasm-tracing-unittest.cc",
+            c"result.global_trace.empty()",
+            182
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmTracingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestTracingNoDiff".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 168)).0, get_type_id_wasm_tracing_test(), SuiteApiResolver::<WasmTracingTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(), 168), SuiteApiResolver::<WasmTracingTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(), 168), UniquePtrWasmTracingTestTestTracingNoDiffTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmTracingTestTestTracingNoDiffTest>(TestFactoryImpl::<WasmTracingTestTestTracingNoDiffTest>::new_wasm_tracing_test_test_tracing_no_diff_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmTracingTest".p(), rt::zeroed!(allocator<i8>))).0), c"TestTracingNoDiff".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 168)).0), get_type_id_wasm_tracing_test(), SuiteApiResolver::<WasmTracingTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(), 168), SuiteApiResolver::<WasmTracingTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(), 168), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmTracingTestTestTracingNoDiffTest>(TestFactoryImpl::<WasmTracingTestTestTracingNoDiffTest>::new_wasm_tracing_test_test_tracing_no_diff_test())).0).release().cast())
     };
 }
 
 impl WasmTracingTestTestTracingNoDiffTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmTracingTest::construct(this as *mut WasmTracingTest);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_TRACING_TEST_TEST_TRACING_NO_DIFF_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmTracingTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WASM_TRACING_TEST_TEST_TRACING_NO_DIFF_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmTracingTest::destroy(this as *mut WasmTracingTest); }
+    pub unsafe fn destroy(&self) { WasmTracingTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -501,15 +374,18 @@ pub static WASM_TRACING_TEST_TEST_TRACING_NO_DIFF_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmTracingTestTestTracingNoDiffTestVtable {
-        destroy: WasmTracingTestTestTracingNoDiffTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmTracingTestTestTracingNoDiffTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmTracingTestTestTracingNoDiffTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -519,8 +395,10 @@ pub struct WasmTracingTestTestTracingMemoryValueDiffTest {
     pub base: WasmTracingTest,
 }
 
+rt::derives!(WasmTracingTestTestTracingMemoryValueDiffTest, base: WasmTracingTest);
+
 impl WasmTracingTestTestTracingMemoryValueDiffTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // Test with both a store and a load, with the store value differing.
         let mut code_a: [u8; 26] = [
             EXPR_I32_CONST as u8,
@@ -578,207 +456,116 @@ impl WasmTracingTestTestTracingMemoryValueDiffTest {
             EXPR_DROP as u8,
             EXPR_END as u8,
         ];
-        let mut result = rt::room!(WasmTracingTestResult);
-        WasmTracingTest::run_tracing_diff_test(
-            &raw mut result,
-            this as *mut WasmTracingTest,
-            vector_of_array_ref(&raw mut code_a).to_vector(),
-            vector_of_array_ref(&raw mut code_b).to_vector(),
+        rt::object!(WasmTracingTestResult, mut result = self.run_tracing_diff_test(vector_of_2(code_a.p()).to_vector(), vector_of_2(code_b.p()).to_vector()));
+        expect_true!(
+            result.rerun_with_tracing,
+            c"../../test/unittests/wasm/wasm-tracing-unittest.cc",
+            c"result.rerun_with_tracing",
+            204
         );
-        let _result = rt::guard(&raw mut result);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(result.rerun_with_tracing),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/wasm-tracing-unittest.cc"),
-                        204,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"result.rerun_with_tracing".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, PolymorphicMatcher<HasSubstrMatcher>);
-                rt::temp!(t_2, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>);
-                make_predicate_formatter_from_matcher::<PolymorphicMatcher<HasSubstrMatcher>>(t_2.p(), {
-                    has_substr(t.p(), rt::literal(b"Found 2 mismatches in 2 entries\0"));
-                    t.live()
-                });
-                PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher>>::call_string::<false>(
-                    &raw mut gtest_ar,
-                    t_2.live(),
-                    c"result.memory_trace".as_ptr(),
-                    &raw const result.memory_trace,
+                rt::object!(
+                    PolymorphicMatcher<HasSubstrMatcher>,
+                    t = has_substr::<32>(Ptr::new(rt::literal(b"Found 2 mismatches in 2 entries\0")))
                 );
+                rt::object!(
+                    PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>,
+                    t_2 = make_predicate_formatter_from_matcher_2::<PolymorphicMatcher<HasSubstrMatcher>>(t)
+                );
+                t_2.call_string::<false>(gtest_ar.p(), c"result.memory_trace".p(), result.memory_trace.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(),
+                        c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(),
                         206,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, PolymorphicMatcher<HasSubstrMatcher>);
-                rt::temp!(t_2, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>);
-                make_predicate_formatter_from_matcher::<PolymorphicMatcher<HasSubstrMatcher>>(t_2.p(), {
-                    has_substr(t.p(), rt::literal(b"Reference: liftoff  func     0:0x61   mem 0 i32.store    to   0000000000000000 val:  i32:4 / 0x4\0"));
-                    t.live()
-                });
-                PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher>>::call_string::<false>(
-                    &raw mut gtest_ar,
-                    t_2.live(),
-                    c"result.memory_trace".as_ptr(),
-                    &raw const result.memory_trace,
+                rt::object!(PolymorphicMatcher<HasSubstrMatcher>, t = has_substr::<97>(Ptr::new(rt::literal(b"Reference: liftoff  func     0:0x61   mem 0 i32.store    to   0000000000000000 val:  i32:4 / 0x4\0"))));
+                rt::object!(
+                    PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>,
+                    t_2 = make_predicate_formatter_from_matcher_2::<PolymorphicMatcher<HasSubstrMatcher>>(t)
                 );
+                t_2.call_string::<false>(gtest_ar.p(), c"result.memory_trace".p(), result.memory_trace.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(),
+                        c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(),
                         210,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, PolymorphicMatcher<HasSubstrMatcher>);
-                rt::temp!(t_2, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>);
-                make_predicate_formatter_from_matcher::<PolymorphicMatcher<HasSubstrMatcher>>(t_2.p(), {
-                    has_substr(t.p(), rt::literal(b"Actual:    liftoff  func     0:0x61   mem 0 i32.store    to   0000000000000000 val:  i32:3 / 0x3\0"));
-                    t.live()
-                });
-                PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher>>::call_string::<false>(
-                    &raw mut gtest_ar,
-                    t_2.live(),
-                    c"result.memory_trace".as_ptr(),
-                    &raw const result.memory_trace,
+                rt::object!(PolymorphicMatcher<HasSubstrMatcher>, t = has_substr::<97>(Ptr::new(rt::literal(b"Actual:    liftoff  func     0:0x61   mem 0 i32.store    to   0000000000000000 val:  i32:3 / 0x3\0"))));
+                rt::object!(
+                    PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>,
+                    t_2 = make_predicate_formatter_from_matcher_2::<PolymorphicMatcher<HasSubstrMatcher>>(t)
                 );
+                t_2.call_string::<false>(gtest_ar.p(), c"result.memory_trace".p(), result.memory_trace.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(),
+                        c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(),
                         214,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(string::empty(&raw const result.global_trace)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/wasm-tracing-unittest.cc"),
-                        215,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"result.global_trace.empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true_2!(
+            result.global_trace.empty(),
+            c"../../test/unittests/wasm/wasm-tracing-unittest.cc",
+            c"result.global_trace.empty()",
+            215
+        );
     }
 }
 
-pub static WASM_TRACING_TEST_TEST_TRACING_MEMORY_VALUE_DIFF_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static WASM_TRACING_TEST_TEST_TRACING_MEMORY_VALUE_DIFF_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_wasm_tracing_test_test_tracing_memory_value_diff_test_test_info() {
-    *WASM_TRACING_TEST_TEST_TRACING_MEMORY_VALUE_DIFF_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmTracingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestTracingMemoryValueDiff".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 185)).0, get_type_id_wasm_tracing_test(), SuiteApiResolver::<WasmTracingTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(), 185), SuiteApiResolver::<WasmTracingTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(), 185), UniquePtrWasmTracingTestTestTracingMemoryValueDiffTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmTracingTestTestTracingMemoryValueDiffTest>(TestFactoryImpl::<WasmTracingTestTestTracingMemoryValueDiffTest>::new_wasm_tracing_test_test_tracing_memory_value_diff_test())).0) as *mut TestFactoryBase)
+    *WASM_TRACING_TEST_TEST_TRACING_MEMORY_VALUE_DIFF_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmTracingTest".p(), rt::zeroed!(allocator<i8>))).0), c"TestTracingMemoryValueDiff".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 185)).0), get_type_id_wasm_tracing_test(), SuiteApiResolver::<WasmTracingTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(), 185), SuiteApiResolver::<WasmTracingTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(), 185), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmTracingTestTestTracingMemoryValueDiffTest>(TestFactoryImpl::<WasmTracingTestTestTracingMemoryValueDiffTest>::new_wasm_tracing_test_test_tracing_memory_value_diff_test())).0).release().cast())
     };
 }
 
 impl WasmTracingTestTestTracingMemoryValueDiffTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmTracingTest::construct(this as *mut WasmTracingTest);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_TRACING_TEST_TEST_TRACING_MEMORY_VALUE_DIFF_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmTracingTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WASM_TRACING_TEST_TEST_TRACING_MEMORY_VALUE_DIFF_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmTracingTest::destroy(this as *mut WasmTracingTest); }
+    pub unsafe fn destroy(&self) { WasmTracingTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -798,15 +585,18 @@ pub static WASM_TRACING_TEST_TEST_TRACING_MEMORY_VALUE_DIFF_TEST_VTABLE: rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmTracingTestTestTracingMemoryValueDiffTestVtable {
-        destroy: WasmTracingTestTestTracingMemoryValueDiffTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmTracingTestTestTracingMemoryValueDiffTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmTracingTestTestTracingMemoryValueDiffTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -816,8 +606,10 @@ pub struct WasmTracingTestTestTracingMemoryAddressDiffTest {
     pub base: WasmTracingTest,
 }
 
+rt::derives!(WasmTracingTestTestTracingMemoryAddressDiffTest, base: WasmTracingTest);
+
 impl WasmTracingTestTestTracingMemoryAddressDiffTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // Test with both a store and a load, with the addresses differing.
         let mut code_a: [u8; 26] = [
             EXPR_I32_CONST as u8,
@@ -875,207 +667,116 @@ impl WasmTracingTestTestTracingMemoryAddressDiffTest {
             EXPR_DROP as u8,
             EXPR_END as u8,
         ];
-        let mut result = rt::room!(WasmTracingTestResult);
-        WasmTracingTest::run_tracing_diff_test(
-            &raw mut result,
-            this as *mut WasmTracingTest,
-            vector_of_array_ref(&raw mut code_a).to_vector(),
-            vector_of_array_ref(&raw mut code_b).to_vector(),
+        rt::object!(WasmTracingTestResult, mut result = self.run_tracing_diff_test(vector_of_2(code_a.p()).to_vector(), vector_of_2(code_b.p()).to_vector()));
+        expect_true!(
+            result.rerun_with_tracing,
+            c"../../test/unittests/wasm/wasm-tracing-unittest.cc",
+            c"result.rerun_with_tracing",
+            237
         );
-        let _result = rt::guard(&raw mut result);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(result.rerun_with_tracing),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/wasm-tracing-unittest.cc"),
-                        237,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"result.rerun_with_tracing".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, PolymorphicMatcher<HasSubstrMatcher>);
-                rt::temp!(t_2, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>);
-                make_predicate_formatter_from_matcher::<PolymorphicMatcher<HasSubstrMatcher>>(t_2.p(), {
-                    has_substr(t.p(), rt::literal(b"Found 2 mismatches in 2 entries\0"));
-                    t.live()
-                });
-                PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher>>::call_string::<false>(
-                    &raw mut gtest_ar,
-                    t_2.live(),
-                    c"result.memory_trace".as_ptr(),
-                    &raw const result.memory_trace,
+                rt::object!(
+                    PolymorphicMatcher<HasSubstrMatcher>,
+                    t = has_substr::<32>(Ptr::new(rt::literal(b"Found 2 mismatches in 2 entries\0")))
                 );
+                rt::object!(
+                    PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>,
+                    t_2 = make_predicate_formatter_from_matcher_2::<PolymorphicMatcher<HasSubstrMatcher>>(t)
+                );
+                t_2.call_string::<false>(gtest_ar.p(), c"result.memory_trace".p(), result.memory_trace.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(),
+                        c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(),
                         239,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, PolymorphicMatcher<HasSubstrMatcher>);
-                rt::temp!(t_2, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>);
-                make_predicate_formatter_from_matcher::<PolymorphicMatcher<HasSubstrMatcher>>(t_2.p(), {
-                    has_substr(t.p(), rt::literal(b"Reference: liftoff  func     0:0x61   mem 0 i32.store    to   0000000000000004 val:  i32:3 / 0x3\0"));
-                    t.live()
-                });
-                PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher>>::call_string::<false>(
-                    &raw mut gtest_ar,
-                    t_2.live(),
-                    c"result.memory_trace".as_ptr(),
-                    &raw const result.memory_trace,
+                rt::object!(PolymorphicMatcher<HasSubstrMatcher>, t = has_substr::<97>(Ptr::new(rt::literal(b"Reference: liftoff  func     0:0x61   mem 0 i32.store    to   0000000000000004 val:  i32:3 / 0x3\0"))));
+                rt::object!(
+                    PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>,
+                    t_2 = make_predicate_formatter_from_matcher_2::<PolymorphicMatcher<HasSubstrMatcher>>(t)
                 );
+                t_2.call_string::<false>(gtest_ar.p(), c"result.memory_trace".p(), result.memory_trace.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(),
+                        c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(),
                         243,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, PolymorphicMatcher<HasSubstrMatcher>);
-                rt::temp!(t_2, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>);
-                make_predicate_formatter_from_matcher::<PolymorphicMatcher<HasSubstrMatcher>>(t_2.p(), {
-                    has_substr(t.p(), rt::literal(b"Actual:    liftoff  func     0:0x61   mem 0 i32.store    to   0000000000000002 val:  i32:3 / 0x3\0"));
-                    t.live()
-                });
-                PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher>>::call_string::<false>(
-                    &raw mut gtest_ar,
-                    t_2.live(),
-                    c"result.memory_trace".as_ptr(),
-                    &raw const result.memory_trace,
+                rt::object!(PolymorphicMatcher<HasSubstrMatcher>, t = has_substr::<97>(Ptr::new(rt::literal(b"Actual:    liftoff  func     0:0x61   mem 0 i32.store    to   0000000000000002 val:  i32:3 / 0x3\0"))));
+                rt::object!(
+                    PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>,
+                    t_2 = make_predicate_formatter_from_matcher_2::<PolymorphicMatcher<HasSubstrMatcher>>(t)
                 );
+                t_2.call_string::<false>(gtest_ar.p(), c"result.memory_trace".p(), result.memory_trace.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(),
+                        c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(),
                         247,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(string::empty(&raw const result.global_trace)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/wasm-tracing-unittest.cc"),
-                        248,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"result.global_trace.empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true_2!(
+            result.global_trace.empty(),
+            c"../../test/unittests/wasm/wasm-tracing-unittest.cc",
+            c"result.global_trace.empty()",
+            248
+        );
     }
 }
 
-pub static WASM_TRACING_TEST_TEST_TRACING_MEMORY_ADDRESS_DIFF_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static WASM_TRACING_TEST_TEST_TRACING_MEMORY_ADDRESS_DIFF_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_wasm_tracing_test_test_tracing_memory_address_diff_test_test_info() {
-    *WASM_TRACING_TEST_TEST_TRACING_MEMORY_ADDRESS_DIFF_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmTracingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestTracingMemoryAddressDiff".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 218)).0, get_type_id_wasm_tracing_test(), SuiteApiResolver::<WasmTracingTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(), 218), SuiteApiResolver::<WasmTracingTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(), 218), UniquePtrWasmTracingTestTestTracingMemoryAddressDiffTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmTracingTestTestTracingMemoryAddressDiffTest>(TestFactoryImpl::<WasmTracingTestTestTracingMemoryAddressDiffTest>::new_wasm_tracing_test_test_tracing_memory_address_diff_test())).0) as *mut TestFactoryBase)
+    *WASM_TRACING_TEST_TEST_TRACING_MEMORY_ADDRESS_DIFF_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmTracingTest".p(), rt::zeroed!(allocator<i8>))).0), c"TestTracingMemoryAddressDiff".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 218)).0), get_type_id_wasm_tracing_test(), SuiteApiResolver::<WasmTracingTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(), 218), SuiteApiResolver::<WasmTracingTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(), 218), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmTracingTestTestTracingMemoryAddressDiffTest>(TestFactoryImpl::<WasmTracingTestTestTracingMemoryAddressDiffTest>::new_wasm_tracing_test_test_tracing_memory_address_diff_test())).0).release().cast())
     };
 }
 
 impl WasmTracingTestTestTracingMemoryAddressDiffTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmTracingTest::construct(this as *mut WasmTracingTest);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_TRACING_TEST_TEST_TRACING_MEMORY_ADDRESS_DIFF_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmTracingTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WASM_TRACING_TEST_TEST_TRACING_MEMORY_ADDRESS_DIFF_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmTracingTest::destroy(this as *mut WasmTracingTest); }
+    pub unsafe fn destroy(&self) { WasmTracingTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1095,15 +796,18 @@ pub static WASM_TRACING_TEST_TEST_TRACING_MEMORY_ADDRESS_DIFF_TEST_VTABLE: rt::C
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmTracingTestTestTracingMemoryAddressDiffTestVtable {
-        destroy: WasmTracingTestTestTracingMemoryAddressDiffTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmTracingTestTestTracingMemoryAddressDiffTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmTracingTestTestTracingMemoryAddressDiffTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1113,8 +817,10 @@ pub struct WasmTracingTestTestTracingGlobalValueDiffTest {
     pub base: WasmTracingTest,
 }
 
+rt::derives!(WasmTracingTestTestTracingGlobalValueDiffTest, base: WasmTracingTest);
+
 impl WasmTracingTestTestTracingGlobalValueDiffTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut code_a: [u8; 12] = [
             EXPR_I32_CONST as u8,
             (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
@@ -1143,207 +849,124 @@ impl WasmTracingTestTestTracingGlobalValueDiffTest {
             EXPR_DROP as u8,
             EXPR_END as u8,
         ];
-        let mut result = rt::room!(WasmTracingTestResult);
-        WasmTracingTest::run_tracing_diff_test(
-            &raw mut result,
-            this as *mut WasmTracingTest,
-            vector_of_array_ref(&raw mut code_a).to_vector(),
-            vector_of_array_ref(&raw mut code_b).to_vector(),
+        rt::object!(WasmTracingTestResult, mut result = self.run_tracing_diff_test(vector_of_2(code_a.p()).to_vector(), vector_of_2(code_b.p()).to_vector()));
+        expect_true!(
+            result.rerun_with_tracing,
+            c"../../test/unittests/wasm/wasm-tracing-unittest.cc",
+            c"result.rerun_with_tracing",
+            261
         );
-        let _result = rt::guard(&raw mut result);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(result.rerun_with_tracing),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/wasm-tracing-unittest.cc"),
-                        261,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"result.rerun_with_tracing".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(string::empty(&raw const result.memory_trace)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/wasm-tracing-unittest.cc"),
-                        262,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"result.memory_trace.empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            result.memory_trace.empty(),
+            c"../../test/unittests/wasm/wasm-tracing-unittest.cc",
+            c"result.memory_trace.empty()",
+            262
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, PolymorphicMatcher<HasSubstrMatcher>);
-                rt::temp!(t_2, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>);
-                make_predicate_formatter_from_matcher::<PolymorphicMatcher<HasSubstrMatcher>>(t_2.p(), {
-                    has_substr(t.p(), rt::literal(b"Found 2 mismatches in 2 entries\0"));
-                    t.live()
-                });
-                PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher>>::call_string::<false>(
-                    &raw mut gtest_ar,
-                    t_2.live(),
-                    c"result.global_trace".as_ptr(),
-                    &raw const result.global_trace,
+                rt::object!(
+                    PolymorphicMatcher<HasSubstrMatcher>,
+                    t = has_substr::<32>(Ptr::new(rt::literal(b"Found 2 mismatches in 2 entries\0")))
                 );
+                rt::object!(
+                    PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>,
+                    t_2 = make_predicate_formatter_from_matcher_2::<PolymorphicMatcher<HasSubstrMatcher>>(t)
+                );
+                t_2.call_string::<false>(gtest_ar.p(), c"result.global_trace".p(), result.global_trace.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(),
+                        c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(),
                         264,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, PolymorphicMatcher<HasSubstrMatcher>);
-                rt::temp!(t_2, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>);
-                make_predicate_formatter_from_matcher::<PolymorphicMatcher<HasSubstrMatcher>>(t_2.p(), {
-                    has_substr(t.p(), rt::literal(b"Reference: liftoff  func     0:0x5b   global.set 0 val: i32:8\0"));
-                    t.live()
-                });
-                PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher>>::call_string::<false>(
-                    &raw mut gtest_ar,
-                    t_2.live(),
-                    c"result.global_trace".as_ptr(),
-                    &raw const result.global_trace,
+                rt::object!(
+                    PolymorphicMatcher<HasSubstrMatcher>,
+                    t = has_substr::<62>(Ptr::new(rt::literal(
+                        b"Reference: liftoff  func     0:0x5b   global.set 0 val: i32:8\0"
+                    )))
                 );
+                rt::object!(
+                    PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>,
+                    t_2 = make_predicate_formatter_from_matcher_2::<PolymorphicMatcher<HasSubstrMatcher>>(t)
+                );
+                t_2.call_string::<false>(gtest_ar.p(), c"result.global_trace".p(), result.global_trace.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(),
+                        c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(),
                         268,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        let mut gtest_ar = rt::room!(AssertionResult);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, PolymorphicMatcher<HasSubstrMatcher>);
-                rt::temp!(t_2, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>);
-                make_predicate_formatter_from_matcher::<PolymorphicMatcher<HasSubstrMatcher>>(t_2.p(), {
-                    has_substr(t.p(), rt::literal(b"Actual:    liftoff  func     0:0x5b   global.set 0 val: i32:7\0"));
-                    t.live()
-                });
-                PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher>>::call_string::<false>(
-                    &raw mut gtest_ar,
-                    t_2.live(),
-                    c"result.global_trace".as_ptr(),
-                    &raw const result.global_trace,
-                );
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(),
-                        272,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            rt::object!(
+                PolymorphicMatcher<HasSubstrMatcher>,
+                t = has_substr::<62>(Ptr::new(rt::literal(
+                    b"Actual:    liftoff  func     0:0x5b   global.set 0 val: i32:7\0"
+                )))
+            );
+            rt::object!(
+                PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>,
+                t_2 = make_predicate_formatter_from_matcher_2::<PolymorphicMatcher<HasSubstrMatcher>>(t)
+            );
+            t_2.call_string::<false>(gtest_ar.p(), c"result.global_trace".p(), result.global_trace.p());
+        }
+        let _gtest_ar = rt::guard(gtest_ar.p());
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(),
+                    272,
+                    gtest_ar.failure_message()
+                )
+            );
+            t_2.assign(t);
         }
     }
 }
 
-pub static WASM_TRACING_TEST_TEST_TRACING_GLOBAL_VALUE_DIFF_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static WASM_TRACING_TEST_TEST_TRACING_GLOBAL_VALUE_DIFF_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_wasm_tracing_test_test_tracing_global_value_diff_test_test_info() {
-    *WASM_TRACING_TEST_TEST_TRACING_GLOBAL_VALUE_DIFF_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmTracingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestTracingGlobalValueDiff".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 251)).0, get_type_id_wasm_tracing_test(), SuiteApiResolver::<WasmTracingTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(), 251), SuiteApiResolver::<WasmTracingTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(), 251), UniquePtrWasmTracingTestTestTracingGlobalValueDiffTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmTracingTestTestTracingGlobalValueDiffTest>(TestFactoryImpl::<WasmTracingTestTestTracingGlobalValueDiffTest>::new_wasm_tracing_test_test_tracing_global_value_diff_test())).0) as *mut TestFactoryBase)
+    *WASM_TRACING_TEST_TEST_TRACING_GLOBAL_VALUE_DIFF_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmTracingTest".p(), rt::zeroed!(allocator<i8>))).0), c"TestTracingGlobalValueDiff".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 251)).0), get_type_id_wasm_tracing_test(), SuiteApiResolver::<WasmTracingTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(), 251), SuiteApiResolver::<WasmTracingTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(), 251), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmTracingTestTestTracingGlobalValueDiffTest>(TestFactoryImpl::<WasmTracingTestTestTracingGlobalValueDiffTest>::new_wasm_tracing_test_test_tracing_global_value_diff_test())).0).release().cast())
     };
 }
 
 impl WasmTracingTestTestTracingGlobalValueDiffTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmTracingTest::construct(this as *mut WasmTracingTest);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_TRACING_TEST_TEST_TRACING_GLOBAL_VALUE_DIFF_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmTracingTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WASM_TRACING_TEST_TEST_TRACING_GLOBAL_VALUE_DIFF_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmTracingTest::destroy(this as *mut WasmTracingTest); }
+    pub unsafe fn destroy(&self) { WasmTracingTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1363,15 +986,18 @@ pub static WASM_TRACING_TEST_TEST_TRACING_GLOBAL_VALUE_DIFF_TEST_VTABLE: rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmTracingTestTestTracingGlobalValueDiffTestVtable {
-        destroy: WasmTracingTestTestTracingGlobalValueDiffTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmTracingTestTestTracingGlobalValueDiffTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmTracingTestTestTracingGlobalValueDiffTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1381,8 +1007,10 @@ pub struct WasmTracingTestTestTracingGlobalRefValueDiffTest {
     pub base: WasmTracingTest,
 }
 
+rt::derives!(WasmTracingTestTestTracingGlobalRefValueDiffTest, base: WasmTracingTest);
+
 impl WasmTracingTestTestTracingGlobalRefValueDiffTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut code_a: [u8; 12] = [
             EXPR_I32_CONST as u8,
             (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
@@ -1411,173 +1039,93 @@ impl WasmTracingTestTestTracingGlobalRefValueDiffTest {
             1,
             EXPR_END as u8,
         ];
-        let mut result = rt::room!(WasmTracingTestResult);
-        WasmTracingTest::run_tracing_diff_test(
-            &raw mut result,
-            this as *mut WasmTracingTest,
-            vector_of_array_ref(&raw mut code_a).to_vector(),
-            vector_of_array_ref(&raw mut code_b).to_vector(),
+        rt::object!(WasmTracingTestResult, mut result = self.run_tracing_diff_test(vector_of_2(code_a.p()).to_vector(), vector_of_2(code_b.p()).to_vector()));
+        expect_true!(
+            result.rerun_with_tracing,
+            c"../../test/unittests/wasm/wasm-tracing-unittest.cc",
+            c"result.rerun_with_tracing",
+            288
         );
-        let _result = rt::guard(&raw mut result);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(result.rerun_with_tracing),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/wasm-tracing-unittest.cc"),
-                        288,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"result.rerun_with_tracing".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(string::empty(&raw const result.memory_trace)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/wasm-tracing-unittest.cc"),
-                        289,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"result.memory_trace.empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            result.memory_trace.empty(),
+            c"../../test/unittests/wasm/wasm-tracing-unittest.cc",
+            c"result.memory_trace.empty()",
+            289
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, PolymorphicMatcher<HasSubstrMatcher>);
-                rt::temp!(t_2, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>);
-                make_predicate_formatter_from_matcher::<PolymorphicMatcher<HasSubstrMatcher>>(t_2.p(), {
-                    has_substr(t.p(), rt::literal(b"Traces are identical (1 entries)\0"));
-                    t.live()
-                });
-                PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher>>::call_string::<false>(
-                    &raw mut gtest_ar,
-                    t_2.live(),
-                    c"result.global_trace".as_ptr(),
-                    &raw const result.global_trace,
+                rt::object!(
+                    PolymorphicMatcher<HasSubstrMatcher>,
+                    t = has_substr::<33>(Ptr::new(rt::literal(b"Traces are identical (1 entries)\0")))
                 );
+                rt::object!(
+                    PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>,
+                    t_2 = make_predicate_formatter_from_matcher_2::<PolymorphicMatcher<HasSubstrMatcher>>(t)
+                );
+                t_2.call_string::<false>(gtest_ar.p(), c"result.global_trace".p(), result.global_trace.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(),
+                        c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(),
                         291,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        let mut gtest_ar = rt::room!(AssertionResult);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, PolymorphicMatcher<HasSubstrMatcher>);
-                rt::temp!(t_2, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>);
-                make_predicate_formatter_from_matcher::<PolymorphicMatcher<HasSubstrMatcher>>(t_2.p(), {
-                    has_substr(t.p(), rt::literal(b"liftoff  func     0:0x5e   global.set 1 val: (ref 32)\0"));
-                    t.live()
-                });
-                PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher>>::call_string::<false>(
-                    &raw mut gtest_ar,
-                    t_2.live(),
-                    c"result.global_trace".as_ptr(),
-                    &raw const result.global_trace,
-                );
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(),
-                        294,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            rt::object!(
+                PolymorphicMatcher<HasSubstrMatcher>,
+                t = has_substr::<54>(Ptr::new(rt::literal(b"liftoff  func     0:0x5e   global.set 1 val: (ref 32)\0")))
+            );
+            rt::object!(
+                PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>,
+                t_2 = make_predicate_formatter_from_matcher_2::<PolymorphicMatcher<HasSubstrMatcher>>(t)
+            );
+            t_2.call_string::<false>(gtest_ar.p(), c"result.global_trace".p(), result.global_trace.p());
+        }
+        let _gtest_ar = rt::guard(gtest_ar.p());
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(),
+                    294,
+                    gtest_ar.failure_message()
+                )
+            );
+            t_2.assign(t);
         }
     }
 }
 
-pub static WASM_TRACING_TEST_TEST_TRACING_GLOBAL_REF_VALUE_DIFF_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static WASM_TRACING_TEST_TEST_TRACING_GLOBAL_REF_VALUE_DIFF_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_wasm_tracing_test_test_tracing_global_ref_value_diff_test_test_info() {
-    *WASM_TRACING_TEST_TEST_TRACING_GLOBAL_REF_VALUE_DIFF_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmTracingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestTracingGlobalRefValueDiff".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 275)).0, get_type_id_wasm_tracing_test(), SuiteApiResolver::<WasmTracingTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(), 275), SuiteApiResolver::<WasmTracingTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(), 275), UniquePtrWasmTracingTestTestTracingGlobalRefValueDiffTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmTracingTestTestTracingGlobalRefValueDiffTest>(TestFactoryImpl::<WasmTracingTestTestTracingGlobalRefValueDiffTest>::new_wasm_tracing_test_test_tracing_global_ref_value_diff_test())).0) as *mut TestFactoryBase)
+    *WASM_TRACING_TEST_TEST_TRACING_GLOBAL_REF_VALUE_DIFF_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmTracingTest".p(), rt::zeroed!(allocator<i8>))).0), c"TestTracingGlobalRefValueDiff".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 275)).0), get_type_id_wasm_tracing_test(), SuiteApiResolver::<WasmTracingTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(), 275), SuiteApiResolver::<WasmTracingTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(), 275), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmTracingTestTestTracingGlobalRefValueDiffTest>(TestFactoryImpl::<WasmTracingTestTestTracingGlobalRefValueDiffTest>::new_wasm_tracing_test_test_tracing_global_ref_value_diff_test())).0).release().cast())
     };
 }
 
 impl WasmTracingTestTestTracingGlobalRefValueDiffTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmTracingTest::construct(this as *mut WasmTracingTest);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_TRACING_TEST_TEST_TRACING_GLOBAL_REF_VALUE_DIFF_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmTracingTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WASM_TRACING_TEST_TEST_TRACING_GLOBAL_REF_VALUE_DIFF_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmTracingTest::destroy(this as *mut WasmTracingTest); }
+    pub unsafe fn destroy(&self) { WasmTracingTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1597,15 +1145,18 @@ pub static WASM_TRACING_TEST_TEST_TRACING_GLOBAL_REF_VALUE_DIFF_TEST_VTABLE: rt:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmTracingTestTestTracingGlobalRefValueDiffTestVtable {
-        destroy: WasmTracingTestTestTracingGlobalRefValueDiffTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmTracingTestTestTracingGlobalRefValueDiffTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmTracingTestTestTracingGlobalRefValueDiffTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1615,8 +1166,10 @@ pub struct WasmTracingTestTestTracingManyMismatchesTest {
     pub base: WasmTracingTest,
 }
 
+rt::derives!(WasmTracingTestTestTracingManyMismatchesTest, base: WasmTracingTest);
+
 impl WasmTracingTestTestTracingManyMismatchesTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // if i == 100, break
         // if i >= 5 && i <= 40, store 0, if i >= 70, store 1, else store i
         let mut code_a: [u8; 115] = [
@@ -1855,274 +1408,170 @@ impl WasmTracingTestTestTracingManyMismatchesTest {
             EXPR_END as u8,
             EXPR_END as u8,
         ];
-        let mut result = rt::room!(WasmTracingTestResult);
-        WasmTracingTest::run_tracing_diff_test(
-            &raw mut result,
-            this as *mut WasmTracingTest,
-            vector_of_array_ref(&raw mut code_a).to_vector(),
-            vector_of_array_ref(&raw mut code_b).to_vector(),
+        rt::object!(WasmTracingTestResult, mut result = self.run_tracing_diff_test(vector_of_2(code_a.p()).to_vector(), vector_of_2(code_b.p()).to_vector()));
+        expect_true!(
+            result.rerun_with_tracing,
+            c"../../test/unittests/wasm/wasm-tracing-unittest.cc",
+            c"result.rerun_with_tracing",
+            349
         );
-        let _result = rt::guard(&raw mut result);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(result.rerun_with_tracing),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/wasm-tracing-unittest.cc"),
-                        349,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"result.rerun_with_tracing".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(string::empty(&raw const result.global_trace)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/wasm-tracing-unittest.cc"),
-                        350,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"result.global_trace.empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            result.global_trace.empty(),
+            c"../../test/unittests/wasm/wasm-tracing-unittest.cc",
+            c"result.global_trace.empty()",
+            350
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, PolymorphicMatcher<HasSubstrMatcher>);
-                rt::temp!(t_2, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>);
-                make_predicate_formatter_from_matcher::<PolymorphicMatcher<HasSubstrMatcher>>(t_2.p(), {
-                    has_substr(t.p(), rt::literal(b"Found 65 mismatches in 100 entries.\0"));
-                    t.live()
-                });
-                PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher>>::call_string::<false>(
-                    &raw mut gtest_ar,
-                    t_2.live(),
-                    c"result.memory_trace".as_ptr(),
-                    &raw const result.memory_trace,
+                rt::object!(
+                    PolymorphicMatcher<HasSubstrMatcher>,
+                    t = has_substr::<36>(Ptr::new(rt::literal(b"Found 65 mismatches in 100 entries.\0")))
                 );
+                rt::object!(
+                    PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>,
+                    t_2 = make_predicate_formatter_from_matcher_2::<PolymorphicMatcher<HasSubstrMatcher>>(t)
+                );
+                t_2.call_string::<false>(gtest_ar.p(), c"result.memory_trace".p(), result.memory_trace.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(),
+                        c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(),
                         352,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, PolymorphicMatcher<HasSubstrMatcher>);
-                rt::temp!(t_2, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>);
-                make_predicate_formatter_from_matcher::<PolymorphicMatcher<HasSubstrMatcher>>(t_2.p(), {
-                    has_substr(t.p(), rt::literal(b"Context around the first mismatch at line 7\0"));
-                    t.live()
-                });
-                PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher>>::call_string::<false>(
-                    &raw mut gtest_ar,
-                    t_2.live(),
-                    c"result.memory_trace".as_ptr(),
-                    &raw const result.memory_trace,
+                rt::object!(
+                    PolymorphicMatcher<HasSubstrMatcher>,
+                    t = has_substr::<44>(Ptr::new(rt::literal(b"Context around the first mismatch at line 7\0")))
                 );
+                rt::object!(
+                    PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>,
+                    t_2 = make_predicate_formatter_from_matcher_2::<PolymorphicMatcher<HasSubstrMatcher>>(t)
+                );
+                t_2.call_string::<false>(gtest_ar.p(), c"result.memory_trace".p(), result.memory_trace.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(),
+                        c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(),
                         354,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, PolymorphicMatcher<HasSubstrMatcher>);
-                rt::temp!(t_2, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>);
-                make_predicate_formatter_from_matcher::<PolymorphicMatcher<HasSubstrMatcher>>(t_2.p(), {
-                    has_substr(t.p(), rt::literal(b"Match    at line 6: liftoff  func     0:0x75   mem 0 i32.store    to   0000000000000000 val:  i32:5 / 0x5\0"));
-                    t.live()
-                });
-                PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher>>::call_string::<false>(
-                    &raw mut gtest_ar,
-                    t_2.live(),
-                    c"result.memory_trace".as_ptr(),
-                    &raw const result.memory_trace,
+                rt::object!(PolymorphicMatcher<HasSubstrMatcher>, t = has_substr::<106>(Ptr::new(rt::literal(b"Match    at line 6: liftoff  func     0:0x75   mem 0 i32.store    to   0000000000000000 val:  i32:5 / 0x5\0"))));
+                rt::object!(
+                    PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>,
+                    t_2 = make_predicate_formatter_from_matcher_2::<PolymorphicMatcher<HasSubstrMatcher>>(t)
                 );
+                t_2.call_string::<false>(gtest_ar.p(), c"result.memory_trace".p(), result.memory_trace.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(),
+                        c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(),
                         360,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, PolymorphicMatcher<HasSubstrMatcher>);
-                rt::temp!(t_2, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>);
-                make_predicate_formatter_from_matcher::<PolymorphicMatcher<HasSubstrMatcher>>(t_2.p(), {
-                    has_substr(t.p(), rt::literal(b"[...]\nMismatch at line 71\0"));
-                    t.live()
-                });
-                PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher>>::call_string::<false>(
-                    &raw mut gtest_ar,
-                    t_2.live(),
-                    c"result.memory_trace".as_ptr(),
-                    &raw const result.memory_trace,
+                rt::object!(
+                    PolymorphicMatcher<HasSubstrMatcher>,
+                    t = has_substr::<26>(Ptr::new(rt::literal(b"[...]\nMismatch at line 71\0")))
                 );
+                rt::object!(
+                    PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>,
+                    t_2 = make_predicate_formatter_from_matcher_2::<PolymorphicMatcher<HasSubstrMatcher>>(t)
+                );
+                t_2.call_string::<false>(gtest_ar.p(), c"result.memory_trace".p(), result.memory_trace.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(),
+                        c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(),
                         361,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        let mut gtest_ar = rt::room!(AssertionResult);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, PolymorphicMatcher<HasSubstrMatcher>);
-                rt::temp!(t_2, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>);
-                make_predicate_formatter_from_matcher::<PolymorphicMatcher<HasSubstrMatcher>>(t_2.p(), {
-                    has_substr(t.p(), rt::literal(b"[... 15 more mismatches not shown]\0"));
-                    t.live()
-                });
-                PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher>>::call_string::<false>(
-                    &raw mut gtest_ar,
-                    t_2.live(),
-                    c"result.memory_trace".as_ptr(),
-                    &raw const result.memory_trace,
-                );
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(),
-                        363,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            rt::object!(
+                PolymorphicMatcher<HasSubstrMatcher>,
+                t = has_substr::<35>(Ptr::new(rt::literal(b"[... 15 more mismatches not shown]\0")))
+            );
+            rt::object!(
+                PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>,
+                t_2 = make_predicate_formatter_from_matcher_2::<PolymorphicMatcher<HasSubstrMatcher>>(t)
+            );
+            t_2.call_string::<false>(gtest_ar.p(), c"result.memory_trace".p(), result.memory_trace.p());
+        }
+        let _gtest_ar = rt::guard(gtest_ar.p());
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(),
+                    363,
+                    gtest_ar.failure_message()
+                )
+            );
+            t_2.assign(t);
         }
     }
 }
 
-pub static WASM_TRACING_TEST_TEST_TRACING_MANY_MISMATCHES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static WASM_TRACING_TEST_TEST_TRACING_MANY_MISMATCHES_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_wasm_tracing_test_test_tracing_many_mismatches_test_test_info() {
-    *WASM_TRACING_TEST_TEST_TRACING_MANY_MISMATCHES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmTracingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestTracingManyMismatches".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 297)).0, get_type_id_wasm_tracing_test(), SuiteApiResolver::<WasmTracingTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(), 297), SuiteApiResolver::<WasmTracingTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(), 297), UniquePtrWasmTracingTestTestTracingManyMismatchesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmTracingTestTestTracingManyMismatchesTest>(TestFactoryImpl::<WasmTracingTestTestTracingManyMismatchesTest>::new_wasm_tracing_test_test_tracing_many_mismatches_test())).0) as *mut TestFactoryBase)
+    *WASM_TRACING_TEST_TEST_TRACING_MANY_MISMATCHES_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmTracingTest".p(), rt::zeroed!(allocator<i8>))).0), c"TestTracingManyMismatches".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 297)).0), get_type_id_wasm_tracing_test(), SuiteApiResolver::<WasmTracingTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(), 297), SuiteApiResolver::<WasmTracingTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-tracing-unittest.cc".p(), 297), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmTracingTestTestTracingManyMismatchesTest>(TestFactoryImpl::<WasmTracingTestTestTracingManyMismatchesTest>::new_wasm_tracing_test_test_tracing_many_mismatches_test())).0).release().cast())
     };
 }
 
 impl WasmTracingTestTestTracingManyMismatchesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmTracingTest::construct(this as *mut WasmTracingTest);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_TRACING_TEST_TEST_TRACING_MANY_MISMATCHES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmTracingTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WASM_TRACING_TEST_TEST_TRACING_MANY_MISMATCHES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmTracingTest::destroy(this as *mut WasmTracingTest); }
+    pub unsafe fn destroy(&self) { WasmTracingTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2142,14 +1591,17 @@ pub static WASM_TRACING_TEST_TEST_TRACING_MANY_MISMATCHES_TEST_VTABLE: rt::Const
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmTracingTestTestTracingManyMismatchesTestVtable {
-        destroy: WasmTracingTestTestTracingManyMismatchesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmTracingTestTestTracingManyMismatchesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmTracingTestTestTracingManyMismatchesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

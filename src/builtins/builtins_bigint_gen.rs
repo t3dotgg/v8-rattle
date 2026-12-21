@@ -7,14 +7,14 @@
 
 use crate::builtin_definitions::builtin;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::optional::optional;
+use crate::lib::optional::optional_3;
 use crate::lib::source_location::source_location;
 use crate::lib::utility::make_pair;
 use crate::src::base::bit_field::{BIT_FIELD_MASK_8, BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_8, BitField};
 use crate::src::builtins::builtins::Generate;
 use crate::src::builtins::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_1113_VALUE, SOURCE_LOCATION_IMPL_1309_VALUE, SOURCE_LOCATION_IMPL_1379_VALUE,
-    SOURCE_LOCATION_IMPL_599_VALUE,
+    SOURCE_LOCATION_IMPL_1658_VALUE, SOURCE_LOCATION_IMPL_1928_VALUE, SOURCE_LOCATION_IMPL_603_VALUE,
+    SOURCE_LOCATION_IMPL_920_VALUE,
 };
 use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
 use crate::src::codegen::external_reference::ExternalReference;
@@ -28,6 +28,7 @@ use crate::src::compiler::code_assembler::{CodeAssembler, CodeAssemblerState, Ty
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::objects::Object;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -35,463 +36,426 @@ pub struct BigIntBuiltinsAssembler {
     pub base: CodeStubAssembler,
 }
 
+rt::derives!(BigIntBuiltinsAssembler, base: CodeStubAssembler);
+
 impl BigIntBuiltinsAssembler {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
+    pub unsafe fn destroy(&self) { CodeStubAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { CodeStubAssembler::construct(self, state); }
+
+    #[inline]
+    pub unsafe fn read_bigint_length(&self, value: TNode<BigInt>) -> TNode<IntPtrT> {
+        let bitfield = self.load_bigint_bitfield(value);
+        self.change_int32_to_int_ptr(TNode::from_t_node_int32_t(self.signed(TNode::from_t_node_uint32_t(
+            self.decode_word32::<{ BIT_FIELD_SHIFT_8 }, { BIT_FIELD_MASK_8 }>(bitfield),
+        ))))
     }
 
     #[inline]
-    pub unsafe fn read_bigint_length(this: *mut Self, value: TNode<BigInt>) -> TNode<IntPtrT> {
-        let bitfield = CodeStubAssembler::load_bigint_bitfield(this as *mut CodeStubAssembler, value);
-        CodeAssembler::change_int32_to_int_ptr(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node_int32_t(CodeAssembler::signed(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node_uint32_t(CodeStubAssembler::decode_word32::<
-                    { BIT_FIELD_SHIFT_8 },
-                    { BIT_FIELD_MASK_8 },
-                >(this as *mut CodeStubAssembler, bitfield)),
-            )),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn read_bigint_sign(this: *mut Self, value: TNode<BigInt>) -> TNode<Uint32T> {
-        let bitfield = CodeStubAssembler::load_bigint_bitfield(this as *mut CodeStubAssembler, value);
-        CodeStubAssembler::decode_word32::<{ BIT_FIELD_SHIFT_0 }, { <BitField<bool, 0, 1>>::MASK_BOOL }>(
-            this as *mut CodeStubAssembler,
-            bitfield,
-        )
+    pub unsafe fn read_bigint_sign(&self, value: TNode<BigInt>) -> TNode<Uint32T> {
+        let bitfield = self.load_bigint_bitfield(value);
+        self.decode_word32::<{ BIT_FIELD_SHIFT_0 }, { <BitField<bool, 0, 1>>::MASK_BOOL }>(bitfield)
     }
 
     #[inline]
     pub unsafe fn write_bigint_sign_and_length(
-        this: *mut Self,
+        &self,
         bigint: TNode<BigInt>,
         sign: TNode<Uint32T>,
         length: TNode<IntPtrT>,
     ) {
         const { assert!(BIT_FIELD_SHIFT_0 == 0) };
-        let bitfield = CodeAssembler::unsigned(
-            &raw mut (*this).base.base_code_assembler,
-            CodeAssembler::word32_or_word32_t(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node_int32_t(CodeAssembler::word32_shl(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeStubAssembler::truncate_int_ptr_to_int32(this as *mut CodeStubAssembler, length),
-                    CodeAssembler::int32_constant(&raw mut (*this).base.base_code_assembler, BIT_FIELD_SHIFT_8),
-                )),
-                CodeAssembler::word32_and_2_word32_ts(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::from_t_node_uint32_t(sign),
-                    TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
-                        &raw mut (*this).base.base_code_assembler,
-                        <BitField<bool, 0, 1>>::MASK_BOOL as i32,
-                    )),
-                ),
+        let bitfield = self.unsigned(self.word32_or_word32_t(
+            TNode::from_t_node_int32_t(
+                self.word32_shl(self.truncate_int_ptr_to_int32(length), self.int32_constant(BIT_FIELD_SHIFT_8)),
             ),
-        );
-        CodeStubAssembler::store_bigint_bitfield(
-            this as *mut CodeStubAssembler,
-            bigint,
-            TNode::from_t_node_uint32_t(bitfield),
-        );
+            self.word32_and_2_word32_ts(
+                TNode::from_t_node_uint32_t(sign),
+                TNode::from_t_node_int32_t(self.int32_constant(<BitField<bool, 0, 1>>::MASK_BOOL as i32)),
+            ),
+        ));
+        self.store_bigint_bitfield(bigint, TNode::from_t_node_uint32_t(bitfield));
     }
 
     #[inline]
-    pub unsafe fn cpp_absolute_add_and_canonicalize(
-        this: *mut Self,
-        result: TNode<BigInt>,
-        x: TNode<BigInt>,
-        y: TNode<BigInt>,
-    ) {
-        let mutable_big_int_absolute_add_and_canonicalize = CodeAssembler::external_constant(
-            &raw mut (*this).base.base_code_assembler,
-            ExternalReference::mutable_big_int_absolute_add_and_canonicalize_function(),
-        );
-        CodeAssembler::call_c_function_with_3_cargs(
-            &raw mut (*this).base.base_code_assembler,
+    pub unsafe fn cpp_absolute_add_and_canonicalize(&self, result: TNode<BigInt>, x: TNode<BigInt>, y: TNode<BigInt>) {
+        let mutable_big_int_absolute_add_and_canonicalize =
+            self.external_constant(ExternalReference::mutable_big_int_absolute_add_and_canonicalize_function());
+        self.call_c_function_with_3_cargs::<BigInt, BigInt, BigInt>(
             mutable_big_int_absolute_add_and_canonicalize.to_node_ptr(),
-            optional::from_value(MachineType::AnyTagged()),
-            make_pair(MachineType::AnyTagged(), result),
-            make_pair(MachineType::AnyTagged(), x),
-            make_pair(MachineType::AnyTagged(), y),
+            optional_3::from_value(MachineType::AnyTagged()),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(
+                MachineType::AnyTagged(),
+                result,
+            ),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
         );
     }
 
     #[inline]
-    pub unsafe fn cpp_absolute_sub_and_canonicalize(
-        this: *mut Self,
-        result: TNode<BigInt>,
-        x: TNode<BigInt>,
-        y: TNode<BigInt>,
-    ) {
-        let mutable_big_int_absolute_sub_and_canonicalize = CodeAssembler::external_constant(
-            &raw mut (*this).base.base_code_assembler,
-            ExternalReference::mutable_big_int_absolute_sub_and_canonicalize_function(),
-        );
-        CodeAssembler::call_c_function_with_3_cargs(
-            &raw mut (*this).base.base_code_assembler,
+    pub unsafe fn cpp_absolute_sub_and_canonicalize(&self, result: TNode<BigInt>, x: TNode<BigInt>, y: TNode<BigInt>) {
+        let mutable_big_int_absolute_sub_and_canonicalize =
+            self.external_constant(ExternalReference::mutable_big_int_absolute_sub_and_canonicalize_function());
+        self.call_c_function_with_3_cargs::<BigInt, BigInt, BigInt>(
             mutable_big_int_absolute_sub_and_canonicalize.to_node_ptr(),
-            optional::from_value(MachineType::AnyTagged()),
-            make_pair(MachineType::AnyTagged(), result),
-            make_pair(MachineType::AnyTagged(), x),
-            make_pair(MachineType::AnyTagged(), y),
+            optional_3::from_value(MachineType::AnyTagged()),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(
+                MachineType::AnyTagged(),
+                result,
+            ),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
         );
     }
 
     #[inline]
     pub unsafe fn cpp_absolute_mul_and_canonicalize(
-        this: *mut Self,
+        &self,
         result: TNode<BigInt>,
         x: TNode<BigInt>,
         y: TNode<BigInt>,
     ) -> TNode<Int32T> {
-        let fn_ = CodeAssembler::external_constant(
-            &raw mut (*this).base.base_code_assembler,
-            ExternalReference::mutable_big_int_absolute_mul_and_canonicalize_function(),
-        );
-        let isolate_ptr = CodeAssembler::external_constant(
-            &raw mut (*this).base.base_code_assembler,
-            ExternalReference::isolate_address(),
-        );
-        CodeAssembler::unchecked_cast::<Int32T>(
-            &raw mut (*this).base.base_code_assembler,
-            CodeAssembler::call_c_function_with_4_cargs(
-                &raw mut (*this).base.base_code_assembler,
-                fn_.to_node_ptr(),
-                optional::from_value(MachineType::Int32()),
-                make_pair(MachineType::AnyTagged(), result),
-                make_pair(MachineType::AnyTagged(), x),
-                make_pair(MachineType::AnyTagged(), y),
-                make_pair(MachineType::Pointer(), isolate_ptr),
+        let fn_ = self.external_constant(ExternalReference::mutable_big_int_absolute_mul_and_canonicalize_function());
+        let isolate_ptr = self.external_constant(ExternalReference::isolate_address());
+        self.unchecked_cast::<Int32T>(self.call_c_function_with_4_cargs::<BigInt, BigInt, BigInt, ExternalReference>(
+            fn_.to_node_ptr(),
+            optional_3::from_value(MachineType::Int32()),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(
+                MachineType::AnyTagged(),
+                result,
             ),
-        )
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
+            make_pair::<MachineType, Ptr<TNode<ExternalReference>>, _, _, MachineType, TNode<ExternalReference>>(
+                MachineType::Pointer(),
+                isolate_ptr,
+            ),
+        ))
     }
 
     #[inline]
     pub unsafe fn cpp_absolute_div_and_canonicalize(
-        this: *mut Self,
+        &self,
         result: TNode<BigInt>,
         x: TNode<BigInt>,
         y: TNode<BigInt>,
     ) -> TNode<Int32T> {
-        let fn_ = CodeAssembler::external_constant(
-            &raw mut (*this).base.base_code_assembler,
-            ExternalReference::mutable_big_int_absolute_div_and_canonicalize_function(),
-        );
-        let isolate_ptr = CodeAssembler::external_constant(
-            &raw mut (*this).base.base_code_assembler,
-            ExternalReference::isolate_address(),
-        );
-        CodeAssembler::unchecked_cast::<Int32T>(
-            &raw mut (*this).base.base_code_assembler,
-            CodeAssembler::call_c_function_with_4_cargs(
-                &raw mut (*this).base.base_code_assembler,
-                fn_.to_node_ptr(),
-                optional::from_value(MachineType::Int32()),
-                make_pair(MachineType::AnyTagged(), result),
-                make_pair(MachineType::AnyTagged(), x),
-                make_pair(MachineType::AnyTagged(), y),
-                make_pair(MachineType::Pointer(), isolate_ptr),
+        let fn_ = self.external_constant(ExternalReference::mutable_big_int_absolute_div_and_canonicalize_function());
+        let isolate_ptr = self.external_constant(ExternalReference::isolate_address());
+        self.unchecked_cast::<Int32T>(self.call_c_function_with_4_cargs::<BigInt, BigInt, BigInt, ExternalReference>(
+            fn_.to_node_ptr(),
+            optional_3::from_value(MachineType::Int32()),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(
+                MachineType::AnyTagged(),
+                result,
             ),
-        )
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
+            make_pair::<MachineType, Ptr<TNode<ExternalReference>>, _, _, MachineType, TNode<ExternalReference>>(
+                MachineType::Pointer(),
+                isolate_ptr,
+            ),
+        ))
     }
 
     #[inline]
     pub unsafe fn cpp_absolute_mod_and_canonicalize(
-        this: *mut Self,
+        &self,
         result: TNode<BigInt>,
         x: TNode<BigInt>,
         y: TNode<BigInt>,
     ) -> TNode<Int32T> {
-        let fn_ = CodeAssembler::external_constant(
-            &raw mut (*this).base.base_code_assembler,
-            ExternalReference::mutable_big_int_absolute_mod_and_canonicalize_function(),
-        );
-        let isolate_ptr = CodeAssembler::external_constant(
-            &raw mut (*this).base.base_code_assembler,
-            ExternalReference::isolate_address(),
-        );
-        CodeAssembler::unchecked_cast::<Int32T>(
-            &raw mut (*this).base.base_code_assembler,
-            CodeAssembler::call_c_function_with_4_cargs(
-                &raw mut (*this).base.base_code_assembler,
-                fn_.to_node_ptr(),
-                optional::from_value(MachineType::Int32()),
-                make_pair(MachineType::AnyTagged(), result),
-                make_pair(MachineType::AnyTagged(), x),
-                make_pair(MachineType::AnyTagged(), y),
-                make_pair(MachineType::Pointer(), isolate_ptr),
+        let fn_ = self.external_constant(ExternalReference::mutable_big_int_absolute_mod_and_canonicalize_function());
+        let isolate_ptr = self.external_constant(ExternalReference::isolate_address());
+        self.unchecked_cast::<Int32T>(self.call_c_function_with_4_cargs::<BigInt, BigInt, BigInt, ExternalReference>(
+            fn_.to_node_ptr(),
+            optional_3::from_value(MachineType::Int32()),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(
+                MachineType::AnyTagged(),
+                result,
             ),
-        )
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
+            make_pair::<MachineType, Ptr<TNode<ExternalReference>>, _, _, MachineType, TNode<ExternalReference>>(
+                MachineType::Pointer(),
+                isolate_ptr,
+            ),
+        ))
     }
 
     #[inline]
     pub unsafe fn cpp_bitwise_and_pos_pos_and_canonicalize(
-        this: *mut Self,
+        &self,
         result: TNode<BigInt>,
         x: TNode<BigInt>,
         y: TNode<BigInt>,
     ) {
-        let mutable_big_int_bitwise_and_pos_pos_and_canonicalize = CodeAssembler::external_constant(
-            &raw mut (*this).base.base_code_assembler,
-            ExternalReference::mutable_big_int_bitwise_and_pp_and_canonicalize_function(),
-        );
-        CodeAssembler::call_c_function_with_3_cargs(
-            &raw mut (*this).base.base_code_assembler,
+        let mutable_big_int_bitwise_and_pos_pos_and_canonicalize =
+            self.external_constant(ExternalReference::mutable_big_int_bitwise_and_pp_and_canonicalize_function());
+        self.call_c_function_with_3_cargs::<BigInt, BigInt, BigInt>(
             mutable_big_int_bitwise_and_pos_pos_and_canonicalize.to_node_ptr(),
-            optional::from_value(MachineType::AnyTagged()),
-            make_pair(MachineType::AnyTagged(), result),
-            make_pair(MachineType::AnyTagged(), x),
-            make_pair(MachineType::AnyTagged(), y),
+            optional_3::from_value(MachineType::AnyTagged()),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(
+                MachineType::AnyTagged(),
+                result,
+            ),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
         );
     }
 
     #[inline]
     pub unsafe fn cpp_bitwise_and_neg_neg_and_canonicalize(
-        this: *mut Self,
+        &self,
         result: TNode<BigInt>,
         x: TNode<BigInt>,
         y: TNode<BigInt>,
     ) {
-        let mutable_big_int_bitwise_and_neg_neg_and_canonicalize = CodeAssembler::external_constant(
-            &raw mut (*this).base.base_code_assembler,
-            ExternalReference::mutable_big_int_bitwise_and_nn_and_canonicalize_function(),
-        );
-        CodeAssembler::call_c_function_with_3_cargs(
-            &raw mut (*this).base.base_code_assembler,
+        let mutable_big_int_bitwise_and_neg_neg_and_canonicalize =
+            self.external_constant(ExternalReference::mutable_big_int_bitwise_and_nn_and_canonicalize_function());
+        self.call_c_function_with_3_cargs::<BigInt, BigInt, BigInt>(
             mutable_big_int_bitwise_and_neg_neg_and_canonicalize.to_node_ptr(),
-            optional::from_value(MachineType::AnyTagged()),
-            make_pair(MachineType::AnyTagged(), result),
-            make_pair(MachineType::AnyTagged(), x),
-            make_pair(MachineType::AnyTagged(), y),
+            optional_3::from_value(MachineType::AnyTagged()),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(
+                MachineType::AnyTagged(),
+                result,
+            ),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
         );
     }
 
     #[inline]
     pub unsafe fn cpp_bitwise_and_pos_neg_and_canonicalize(
-        this: *mut Self,
+        &self,
         result: TNode<BigInt>,
         x: TNode<BigInt>,
         y: TNode<BigInt>,
     ) {
-        let mutable_big_int_bitwise_and_pos_neg_and_canonicalize = CodeAssembler::external_constant(
-            &raw mut (*this).base.base_code_assembler,
-            ExternalReference::mutable_big_int_bitwise_and_pn_and_canonicalize_function(),
-        );
-        CodeAssembler::call_c_function_with_3_cargs(
-            &raw mut (*this).base.base_code_assembler,
+        let mutable_big_int_bitwise_and_pos_neg_and_canonicalize =
+            self.external_constant(ExternalReference::mutable_big_int_bitwise_and_pn_and_canonicalize_function());
+        self.call_c_function_with_3_cargs::<BigInt, BigInt, BigInt>(
             mutable_big_int_bitwise_and_pos_neg_and_canonicalize.to_node_ptr(),
-            optional::from_value(MachineType::AnyTagged()),
-            make_pair(MachineType::AnyTagged(), result),
-            make_pair(MachineType::AnyTagged(), x),
-            make_pair(MachineType::AnyTagged(), y),
+            optional_3::from_value(MachineType::AnyTagged()),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(
+                MachineType::AnyTagged(),
+                result,
+            ),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
         );
     }
 
     #[inline]
     pub unsafe fn cpp_bitwise_or_pos_pos_and_canonicalize(
-        this: *mut Self,
+        &self,
         result: TNode<BigInt>,
         x: TNode<BigInt>,
         y: TNode<BigInt>,
     ) {
-        let mutable_big_int_bitwise_or_pos_pos_and_canonicalize = CodeAssembler::external_constant(
-            &raw mut (*this).base.base_code_assembler,
-            ExternalReference::mutable_big_int_bitwise_or_pp_and_canonicalize_function(),
-        );
-        CodeAssembler::call_c_function_with_3_cargs(
-            &raw mut (*this).base.base_code_assembler,
+        let mutable_big_int_bitwise_or_pos_pos_and_canonicalize =
+            self.external_constant(ExternalReference::mutable_big_int_bitwise_or_pp_and_canonicalize_function());
+        self.call_c_function_with_3_cargs::<BigInt, BigInt, BigInt>(
             mutable_big_int_bitwise_or_pos_pos_and_canonicalize.to_node_ptr(),
-            optional::from_value(MachineType::AnyTagged()),
-            make_pair(MachineType::AnyTagged(), result),
-            make_pair(MachineType::AnyTagged(), x),
-            make_pair(MachineType::AnyTagged(), y),
+            optional_3::from_value(MachineType::AnyTagged()),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(
+                MachineType::AnyTagged(),
+                result,
+            ),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
         );
     }
 
     #[inline]
     pub unsafe fn cpp_bitwise_or_neg_neg_and_canonicalize(
-        this: *mut Self,
+        &self,
         result: TNode<BigInt>,
         x: TNode<BigInt>,
         y: TNode<BigInt>,
     ) {
-        let mutable_big_int_bitwise_or_neg_neg_and_canonicalize = CodeAssembler::external_constant(
-            &raw mut (*this).base.base_code_assembler,
-            ExternalReference::mutable_big_int_bitwise_or_nn_and_canonicalize_function(),
-        );
-        CodeAssembler::call_c_function_with_3_cargs(
-            &raw mut (*this).base.base_code_assembler,
+        let mutable_big_int_bitwise_or_neg_neg_and_canonicalize =
+            self.external_constant(ExternalReference::mutable_big_int_bitwise_or_nn_and_canonicalize_function());
+        self.call_c_function_with_3_cargs::<BigInt, BigInt, BigInt>(
             mutable_big_int_bitwise_or_neg_neg_and_canonicalize.to_node_ptr(),
-            optional::from_value(MachineType::AnyTagged()),
-            make_pair(MachineType::AnyTagged(), result),
-            make_pair(MachineType::AnyTagged(), x),
-            make_pair(MachineType::AnyTagged(), y),
+            optional_3::from_value(MachineType::AnyTagged()),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(
+                MachineType::AnyTagged(),
+                result,
+            ),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
         );
     }
 
     #[inline]
     pub unsafe fn cpp_bitwise_or_pos_neg_and_canonicalize(
-        this: *mut Self,
+        &self,
         result: TNode<BigInt>,
         x: TNode<BigInt>,
         y: TNode<BigInt>,
     ) {
-        let mutable_big_int_bitwise_or_pos_neg_and_canonicalize = CodeAssembler::external_constant(
-            &raw mut (*this).base.base_code_assembler,
-            ExternalReference::mutable_big_int_bitwise_or_pn_and_canonicalize_function(),
-        );
-        CodeAssembler::call_c_function_with_3_cargs(
-            &raw mut (*this).base.base_code_assembler,
+        let mutable_big_int_bitwise_or_pos_neg_and_canonicalize =
+            self.external_constant(ExternalReference::mutable_big_int_bitwise_or_pn_and_canonicalize_function());
+        self.call_c_function_with_3_cargs::<BigInt, BigInt, BigInt>(
             mutable_big_int_bitwise_or_pos_neg_and_canonicalize.to_node_ptr(),
-            optional::from_value(MachineType::AnyTagged()),
-            make_pair(MachineType::AnyTagged(), result),
-            make_pair(MachineType::AnyTagged(), x),
-            make_pair(MachineType::AnyTagged(), y),
+            optional_3::from_value(MachineType::AnyTagged()),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(
+                MachineType::AnyTagged(),
+                result,
+            ),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
         );
     }
 
     #[inline]
     pub unsafe fn cpp_bitwise_xor_pos_pos_and_canonicalize(
-        this: *mut Self,
+        &self,
         result: TNode<BigInt>,
         x: TNode<BigInt>,
         y: TNode<BigInt>,
     ) {
-        let mutable_big_int_bitwise_xor_pos_pos_and_canonicalize = CodeAssembler::external_constant(
-            &raw mut (*this).base.base_code_assembler,
-            ExternalReference::mutable_big_int_bitwise_xor_pp_and_canonicalize_function(),
-        );
-        CodeAssembler::call_c_function_with_3_cargs(
-            &raw mut (*this).base.base_code_assembler,
+        let mutable_big_int_bitwise_xor_pos_pos_and_canonicalize =
+            self.external_constant(ExternalReference::mutable_big_int_bitwise_xor_pp_and_canonicalize_function());
+        self.call_c_function_with_3_cargs::<BigInt, BigInt, BigInt>(
             mutable_big_int_bitwise_xor_pos_pos_and_canonicalize.to_node_ptr(),
-            optional::from_value(MachineType::AnyTagged()),
-            make_pair(MachineType::AnyTagged(), result),
-            make_pair(MachineType::AnyTagged(), x),
-            make_pair(MachineType::AnyTagged(), y),
+            optional_3::from_value(MachineType::AnyTagged()),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(
+                MachineType::AnyTagged(),
+                result,
+            ),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
         );
     }
 
     #[inline]
     pub unsafe fn cpp_bitwise_xor_neg_neg_and_canonicalize(
-        this: *mut Self,
+        &self,
         result: TNode<BigInt>,
         x: TNode<BigInt>,
         y: TNode<BigInt>,
     ) {
-        let mutable_big_int_bitwise_xor_neg_neg_and_canonicalize = CodeAssembler::external_constant(
-            &raw mut (*this).base.base_code_assembler,
-            ExternalReference::mutable_big_int_bitwise_xor_nn_and_canonicalize_function(),
-        );
-        CodeAssembler::call_c_function_with_3_cargs(
-            &raw mut (*this).base.base_code_assembler,
+        let mutable_big_int_bitwise_xor_neg_neg_and_canonicalize =
+            self.external_constant(ExternalReference::mutable_big_int_bitwise_xor_nn_and_canonicalize_function());
+        self.call_c_function_with_3_cargs::<BigInt, BigInt, BigInt>(
             mutable_big_int_bitwise_xor_neg_neg_and_canonicalize.to_node_ptr(),
-            optional::from_value(MachineType::AnyTagged()),
-            make_pair(MachineType::AnyTagged(), result),
-            make_pair(MachineType::AnyTagged(), x),
-            make_pair(MachineType::AnyTagged(), y),
+            optional_3::from_value(MachineType::AnyTagged()),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(
+                MachineType::AnyTagged(),
+                result,
+            ),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
         );
     }
 
     #[inline]
     pub unsafe fn cpp_bitwise_xor_pos_neg_and_canonicalize(
-        this: *mut Self,
+        &self,
         result: TNode<BigInt>,
         x: TNode<BigInt>,
         y: TNode<BigInt>,
     ) {
-        let mutable_big_int_bitwise_xor_pos_neg_and_canonicalize = CodeAssembler::external_constant(
-            &raw mut (*this).base.base_code_assembler,
-            ExternalReference::mutable_big_int_bitwise_xor_pn_and_canonicalize_function(),
-        );
-        CodeAssembler::call_c_function_with_3_cargs(
-            &raw mut (*this).base.base_code_assembler,
+        let mutable_big_int_bitwise_xor_pos_neg_and_canonicalize =
+            self.external_constant(ExternalReference::mutable_big_int_bitwise_xor_pn_and_canonicalize_function());
+        self.call_c_function_with_3_cargs::<BigInt, BigInt, BigInt>(
             mutable_big_int_bitwise_xor_pos_neg_and_canonicalize.to_node_ptr(),
-            optional::from_value(MachineType::AnyTagged()),
-            make_pair(MachineType::AnyTagged(), result),
-            make_pair(MachineType::AnyTagged(), x),
-            make_pair(MachineType::AnyTagged(), y),
+            optional_3::from_value(MachineType::AnyTagged()),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(
+                MachineType::AnyTagged(),
+                result,
+            ),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
         );
     }
 
     #[inline]
     pub unsafe fn cpp_left_shift_and_canonicalize(
-        this: *mut Self,
+        &self,
         result: TNode<BigInt>,
         x: TNode<BigInt>,
         shift: TNode<IntPtrT>,
     ) {
-        let mutable_big_int_left_shift_and_canonicalize = CodeAssembler::external_constant(
-            &raw mut (*this).base.base_code_assembler,
-            ExternalReference::mutable_big_int_left_shift_and_canonicalize_function(),
-        );
-        CodeAssembler::call_c_function_with_3_cargs(
-            &raw mut (*this).base.base_code_assembler,
+        let mutable_big_int_left_shift_and_canonicalize =
+            self.external_constant(ExternalReference::mutable_big_int_left_shift_and_canonicalize_function());
+        self.call_c_function_with_3_cargs::<BigInt, BigInt, IntPtrT>(
             mutable_big_int_left_shift_and_canonicalize.to_node_ptr(),
-            optional::from_value(MachineType::AnyTagged()),
-            make_pair(MachineType::AnyTagged(), result),
-            make_pair(MachineType::AnyTagged(), x),
-            make_pair(MachineType::IntPtr(), shift),
+            optional_3::from_value(MachineType::AnyTagged()),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(
+                MachineType::AnyTagged(),
+                result,
+            ),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+            make_pair::<MachineType, Ptr<TNode<IntPtrT>>, _, _, MachineType, TNode<IntPtrT>>(
+                MachineType::IntPtr(),
+                shift,
+            ),
         );
     }
 
     #[inline]
     pub unsafe fn cpp_right_shift_result_length(
-        this: *mut Self,
+        &self,
         x: TNode<BigInt>,
         x_sign: TNode<Uint32T>,
         shift: TNode<IntPtrT>,
     ) -> TNode<Uint32T> {
-        let big_int_right_shift_result_length = CodeAssembler::external_constant(
-            &raw mut (*this).base.base_code_assembler,
-            ExternalReference::big_int_right_shift_result_length_function(),
-        );
-        CodeAssembler::unchecked_cast::<Uint32T>(
-            &raw mut (*this).base.base_code_assembler,
-            CodeAssembler::call_c_function_with_3_cargs(
-                &raw mut (*this).base.base_code_assembler,
-                big_int_right_shift_result_length.to_node_ptr(),
-                optional::from_value(MachineType::Uint32()),
-                make_pair(MachineType::AnyTagged(), x),
-                make_pair(MachineType::Uint32(), x_sign),
-                make_pair(MachineType::IntPtr(), shift),
+        let big_int_right_shift_result_length =
+            self.external_constant(ExternalReference::big_int_right_shift_result_length_function());
+        self.unchecked_cast::<Uint32T>(self.call_c_function_with_3_cargs::<BigInt, Uint32T, IntPtrT>(
+            big_int_right_shift_result_length.to_node_ptr(),
+            optional_3::from_value(MachineType::Uint32()),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+            make_pair::<MachineType, Ptr<TNode<Uint32T>>, _, _, MachineType, TNode<Uint32T>>(
+                MachineType::Uint32(),
+                x_sign,
             ),
-        )
+            make_pair::<MachineType, Ptr<TNode<IntPtrT>>, _, _, MachineType, TNode<IntPtrT>>(
+                MachineType::IntPtr(),
+                shift,
+            ),
+        ))
     }
 
     #[inline]
     pub unsafe fn cpp_right_shift_and_canonicalize(
-        this: *mut Self,
+        &self,
         result: TNode<BigInt>,
         x: TNode<BigInt>,
         shift: TNode<IntPtrT>,
         must_round_down: TNode<Uint32T>,
     ) {
-        let mutable_big_int_right_shift_and_canonicalize = CodeAssembler::external_constant(
-            &raw mut (*this).base.base_code_assembler,
-            ExternalReference::mutable_big_int_right_shift_and_canonicalize_function(),
-        );
-        CodeAssembler::call_c_function_with_4_cargs(
-            &raw mut (*this).base.base_code_assembler,
+        let mutable_big_int_right_shift_and_canonicalize =
+            self.external_constant(ExternalReference::mutable_big_int_right_shift_and_canonicalize_function());
+        self.call_c_function_with_4_cargs::<BigInt, BigInt, IntPtrT, Uint32T>(
             mutable_big_int_right_shift_and_canonicalize.to_node_ptr(),
-            optional::from_value(MachineType::AnyTagged()),
-            make_pair(MachineType::AnyTagged(), result),
-            make_pair(MachineType::AnyTagged(), x),
-            make_pair(MachineType::IntPtr(), shift),
-            make_pair(MachineType::Uint32(), must_round_down),
+            optional_3::from_value(MachineType::AnyTagged()),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(
+                MachineType::AnyTagged(),
+                result,
+            ),
+            make_pair::<MachineType, Ptr<TNode<BigInt>>, _, _, MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+            make_pair::<MachineType, Ptr<TNode<IntPtrT>>, _, _, MachineType, TNode<IntPtrT>>(
+                MachineType::IntPtr(),
+                shift,
+            ),
+            make_pair::<MachineType, Ptr<TNode<Uint32T>>, _, _, MachineType, TNode<Uint32T>>(
+                MachineType::Uint32(),
+                must_round_down,
+            ),
         );
     }
 }
 
 impl rt::Destroy for BigIntBuiltinsAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BigIntBuiltinsAssembler) { BigIntBuiltinsAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut BigIntBuiltinsAssembler) { BigIntBuiltinsAssembler::destroy(&*this) }
 }
 
 /// https://tc39.es/proposal-bigint/#sec-to-big-int64
@@ -501,82 +465,75 @@ pub struct BigIntToI64Assembler {
     pub base: CodeStubAssembler,
 }
 
+rt::derives!(BigIntToI64Assembler, base: CodeStubAssembler);
+
 impl BigIntToI64Assembler {
-    pub unsafe fn generate_bigint_to_i64_impl(this: *mut Self) {
-        if !CodeAssembler::is64(&raw const (*this).base.base_code_assembler) {
-            CodeAssembler::unreachable(&raw mut (*this).base.base_code_assembler);
+    pub unsafe fn generate_bigint_to_i64_impl(&self) {
+        if !self.is64() {
+            self.unreachable();
             return;
         }
-        let value = Self::parameter::<Object>(
-            this,
+        let value = self.parameter::<Object>(
             BigIntToI64DescriptorParameterIndices::Argument,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1379_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_920_VALUE.p() }),
         );
-        let context = Self::parameter::<Context>(
-            this,
+        let context = self.parameter::<Context>(
             BigIntToI64DescriptorParameterIndices::CONTEXT,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1113_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1928_VALUE.p() }),
         );
-        let n = CodeStubAssembler::to_bigint(this as *mut CodeStubAssembler, context, value);
+        let n = self.to_bigint(context, value);
         rt::object!(
             TypedCodeAssemblerVariable<UintPtrT>,
             var_low = TypedCodeAssemblerVariable::<UintPtrT>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T as u8 },
-            >(&raw mut (*this).base.base_code_assembler)
+            >(self.base_code_assembler.p())
         );
         rt::object!(
             TypedCodeAssemblerVariable<UintPtrT>,
             var_high = TypedCodeAssemblerVariable::<UintPtrT>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T as u8 },
-            >(&raw mut (*this).base.base_code_assembler)
+            >(self.base_code_assembler.p())
         );
-        CodeStubAssembler::bigint_to_raw_bytes_with_var_low(this as *mut CodeStubAssembler, n, var_low, var_high);
-        CodeAssembler::return_word_t(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node_uint_ptr_t(TypedCodeAssemblerVariable::value(var_low)),
-        );
+        self.bigint_to_raw_bytes_with_var_low(n, var_low, var_high);
+        self.return_word_t(TNode::from_t_node_uint_ptr_t(var_low.value()));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
+    pub unsafe fn destroy(&self) { CodeStubAssembler::destroy(self); }
 }
 
 impl Generate {
     pub unsafe fn BigIntToI64(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         // https://tc39.es/proposal-bigint/#sec-to-big-int64
         rt::object!(assembler = BigIntToI64Assembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"BigIntToI64".as_ptr(),
-            c"../../src/builtins/builtins-bigint-gen.cc".as_ptr(),
-            18,
-        );
-        CodeStubAssembler::emit_builtin_prolog(assembler as *mut CodeStubAssembler, builtin::BigIntToI64);
-        BigIntToI64Assembler::generate_bigint_to_i64_impl(assembler);
+        state.set_initial_debug_information(c"BigIntToI64".p(), c"../../src/builtins/builtins-bigint-gen.cc".p(), 18);
+        assembler.emit_builtin_prolog(builtin::BigIntToI64);
+        assembler.generate_bigint_to_i64_impl();
     }
 }
 
 impl BigIntToI64Assembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        CodeStubAssembler::construct(self, state);
         // https://tc39.es/proposal-bigint/#sec-to-big-int64
     }
 
     #[inline]
     pub unsafe fn parameter<T: Copy>(
-        this: *mut Self,
+        &self,
         index: BigIntToI64DescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<T> {
         // https://tc39.es/proposal-bigint/#sec-to-big-int64
-        CodeAssembler::parameter::<T>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(self, index as i32, loc)
     }
 }
 
 impl rt::Destroy for BigIntToI64Assembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BigIntToI64Assembler) { BigIntToI64Assembler::destroy(this) }
+    unsafe fn destroy(this: *mut BigIntToI64Assembler) { BigIntToI64Assembler::destroy(&*this) }
 }
 
 /// https://tc39.es/proposal-bigint/#sec-to-big-int64
@@ -586,98 +543,93 @@ pub struct BigIntToI32PairAssembler {
     pub base: CodeStubAssembler,
 }
 
+rt::derives!(BigIntToI32PairAssembler, base: CodeStubAssembler);
+
 impl BigIntToI32PairAssembler {
-    pub unsafe fn generate_bigint_to_i32_pair_impl(this: *mut Self) {
-        if !CodeAssembler::is32(&raw const (*this).base.base_code_assembler) {
-            CodeAssembler::unreachable(&raw mut (*this).base.base_code_assembler);
+    pub unsafe fn generate_bigint_to_i32_pair_impl(&self) {
+        if !self.is32() {
+            self.unreachable();
             return;
         }
-        let value = Self::parameter::<Object>(
-            this,
+        let value = self.parameter::<Object>(
             BigIntToI32PairDescriptorParameterIndices::Argument,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1309_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1658_VALUE.p() }),
         );
-        let context = Self::parameter::<Context>(
-            this,
+        let context = self.parameter::<Context>(
             BigIntToI32PairDescriptorParameterIndices::CONTEXT,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_599_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_603_VALUE.p() }),
         );
-        let bigint = CodeStubAssembler::to_bigint(this as *mut CodeStubAssembler, context, value);
+        let bigint = self.to_bigint(context, value);
         rt::object!(
             TypedCodeAssemblerVariable<UintPtrT>,
             var_low = TypedCodeAssemblerVariable::<UintPtrT>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T as u8 },
-            >(&raw mut (*this).base.base_code_assembler)
+            >(self.base_code_assembler.p())
         );
         rt::object!(
             TypedCodeAssemblerVariable<UintPtrT>,
             var_high = TypedCodeAssemblerVariable::<UintPtrT>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T as u8 },
-            >(&raw mut (*this).base.base_code_assembler)
+            >(self.base_code_assembler.p())
         );
-        CodeStubAssembler::bigint_to_raw_bytes_with_var_low(this as *mut CodeStubAssembler, bigint, var_low, var_high);
-        CodeAssembler::return_word_t_with_value2(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node_uint_ptr_t(TypedCodeAssemblerVariable::value(var_low)),
-            TNode::from_t_node_uint_ptr_t(TypedCodeAssemblerVariable::value(var_high)),
+        self.bigint_to_raw_bytes_with_var_low(bigint, var_low, var_high);
+        self.return_word_t_with_value2(
+            TNode::from_t_node_uint_ptr_t(var_low.value()),
+            TNode::from_t_node_uint_ptr_t(var_high.value()),
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
+    pub unsafe fn destroy(&self) { CodeStubAssembler::destroy(self); }
 }
 
 impl Generate {
     pub unsafe fn BigIntToI32Pair(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         // https://tc39.es/proposal-bigint/#sec-to-big-int64
         rt::object!(assembler = BigIntToI32PairAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"BigIntToI32Pair".as_ptr(),
-            c"../../src/builtins/builtins-bigint-gen.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"BigIntToI32Pair".p(),
+            c"../../src/builtins/builtins-bigint-gen.cc".p(),
             36,
         );
-        CodeStubAssembler::emit_builtin_prolog(assembler as *mut CodeStubAssembler, builtin::BigIntToI32Pair);
-        BigIntToI32PairAssembler::generate_bigint_to_i32_pair_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::BigIntToI32Pair);
+        assembler.generate_bigint_to_i32_pair_impl();
     }
 }
 
 impl BigIntToI32PairAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        CodeStubAssembler::construct(self, state);
         // https://tc39.es/proposal-bigint/#sec-to-big-int64
     }
 
     #[inline]
     pub unsafe fn parameter<T: Copy>(
-        this: *mut Self,
+        &self,
         index: BigIntToI32PairDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<T> {
         // https://tc39.es/proposal-bigint/#sec-to-big-int64
-        CodeAssembler::parameter::<T>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(self, index as i32, loc)
     }
 }
 
 impl rt::Destroy for BigIntToI32PairAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BigIntToI32PairAssembler) { BigIntToI32PairAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut BigIntToI32PairAssembler) { BigIntToI32PairAssembler::destroy(&*this) }
 }
 
 impl Generate {
     /// https://tc39.es/proposal-bigint/#sec-bigint-constructor-number-value
     pub unsafe fn I64ToBigInt(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         // https://tc39.es/proposal-bigint/#sec-bigint-constructor-number-value
         rt::object!(assembler = I64ToBigIntAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"I64ToBigInt".as_ptr(),
-            c"../../src/builtins/builtins-bigint-gen.cc".as_ptr(),
-            54,
-        );
-        CodeStubAssembler::emit_builtin_prolog(assembler as *mut CodeStubAssembler, builtin::I64ToBigInt);
-        I64ToBigIntAssembler::generate_i64_to_bigint_impl(assembler);
+        state.set_initial_debug_information(c"I64ToBigInt".p(), c"../../src/builtins/builtins-bigint-gen.cc".p(), 54);
+        assembler.emit_builtin_prolog(builtin::I64ToBigInt);
+        assembler.generate_i64_to_bigint_impl();
     }
 }
 
@@ -687,53 +639,52 @@ pub struct I64ToBigIntAssembler {
     pub base: CodeStubAssembler,
 }
 
+rt::derives!(I64ToBigIntAssembler, base: CodeStubAssembler);
+
 impl I64ToBigIntAssembler {
-    pub unsafe fn generate_i64_to_bigint_impl(this: *mut Self) {
-        if !CodeAssembler::is64(&raw const (*this).base.base_code_assembler) {
-            CodeAssembler::unreachable(&raw mut (*this).base.base_code_assembler);
+    pub unsafe fn generate_i64_to_bigint_impl(&self) {
+        if !self.is64() {
+            self.unreachable();
             return;
         }
-        let argument = Self::unchecked_parameter(this, I64ToBigIntDescriptorParameterIndices::Argument);
-        CodeAssembler::return_(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node_bigint(CodeStubAssembler::bigint_from_int64(this as *mut CodeStubAssembler, argument)),
-        );
+        let argument = self.unchecked_parameter(I64ToBigIntDescriptorParameterIndices::Argument);
+        self.return_(TNode::from_t_node_bigint(self.bigint_from_int64(argument)));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
+    pub unsafe fn destroy(&self) { CodeStubAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        CodeStubAssembler::construct(self, state);
         // https://tc39.es/proposal-bigint/#sec-bigint-constructor-number-value
     }
 
     #[inline]
-    pub unsafe fn unchecked_parameter(this: *mut Self, index: I64ToBigIntDescriptorParameterIndices) -> TNode<IntPtrT> {
+    pub unsafe fn unchecked_parameter(&self, index: I64ToBigIntDescriptorParameterIndices) -> TNode<IntPtrT> {
         // https://tc39.es/proposal-bigint/#sec-bigint-constructor-number-value
-        CodeAssembler::unchecked_parameter::<IntPtrT>(&raw mut (*this).base.base_code_assembler, index as i32)
+        CodeAssembler::unchecked_parameter::<IntPtrT>(self, index as i32)
     }
 }
 
 impl rt::Destroy for I64ToBigIntAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut I64ToBigIntAssembler) { I64ToBigIntAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut I64ToBigIntAssembler) { I64ToBigIntAssembler::destroy(&*this) }
 }
 
 impl Generate {
     /// https://tc39.es/proposal-bigint/#sec-bigint-constructor-number-value
     pub unsafe fn I32PairToBigInt(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         // https://tc39.es/proposal-bigint/#sec-bigint-constructor-number-value
         rt::object!(assembler = I32PairToBigIntAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"I32PairToBigInt".as_ptr(),
-            c"../../src/builtins/builtins-bigint-gen.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"I32PairToBigInt".p(),
+            c"../../src/builtins/builtins-bigint-gen.cc".p(),
             66,
         );
-        CodeStubAssembler::emit_builtin_prolog(assembler as *mut CodeStubAssembler, builtin::I32PairToBigInt);
-        I32PairToBigIntAssembler::generate_i32_pair_to_bigint_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::I32PairToBigInt);
+        assembler.generate_i32_pair_to_bigint_impl();
     }
 }
 
@@ -743,44 +694,36 @@ pub struct I32PairToBigIntAssembler {
     pub base: CodeStubAssembler,
 }
 
+rt::derives!(I32PairToBigIntAssembler, base: CodeStubAssembler);
+
 impl I32PairToBigIntAssembler {
-    pub unsafe fn generate_i32_pair_to_bigint_impl(this: *mut Self) {
-        if !CodeAssembler::is32(&raw const (*this).base.base_code_assembler) {
-            CodeAssembler::unreachable(&raw mut (*this).base.base_code_assembler);
+    pub unsafe fn generate_i32_pair_to_bigint_impl(&self) {
+        if !self.is32() {
+            self.unreachable();
             return;
         }
-        let low = Self::unchecked_parameter(this, I32PairToBigIntDescriptorParameterIndices::Low);
-        let high = Self::unchecked_parameter(this, I32PairToBigIntDescriptorParameterIndices::High);
-        CodeAssembler::return_(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node_bigint(CodeStubAssembler::bigint_from_int32_pair(
-                this as *mut CodeStubAssembler,
-                low,
-                high,
-            )),
-        );
+        let low = self.unchecked_parameter(I32PairToBigIntDescriptorParameterIndices::Low);
+        let high = self.unchecked_parameter(I32PairToBigIntDescriptorParameterIndices::High);
+        self.return_(TNode::from_t_node_bigint(self.bigint_from_int32_pair(low, high)));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
+    pub unsafe fn destroy(&self) { CodeStubAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        CodeStubAssembler::construct(self, state);
         // https://tc39.es/proposal-bigint/#sec-bigint-constructor-number-value
     }
 
     #[inline]
-    pub unsafe fn unchecked_parameter(
-        this: *mut Self,
-        index: I32PairToBigIntDescriptorParameterIndices,
-    ) -> TNode<IntPtrT> {
+    pub unsafe fn unchecked_parameter(&self, index: I32PairToBigIntDescriptorParameterIndices) -> TNode<IntPtrT> {
         // https://tc39.es/proposal-bigint/#sec-bigint-constructor-number-value
-        CodeAssembler::unchecked_parameter::<IntPtrT>(&raw mut (*this).base.base_code_assembler, index as i32)
+        CodeAssembler::unchecked_parameter::<IntPtrT>(self, index as i32)
     }
 }
 
 impl rt::Destroy for I32PairToBigIntAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut I32PairToBigIntAssembler) { I32PairToBigIntAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut I32PairToBigIntAssembler) { I32PairToBigIntAssembler::destroy(&*this) }
 }

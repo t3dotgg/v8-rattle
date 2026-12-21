@@ -11,53 +11,38 @@ use crate::gen_::src::inspector::protocol::Console::{
 };
 use crate::gen_::src::inspector::protocol::Protocol::{DictionaryValue, StringValue};
 use crate::gen_::src::inspector::protocol::Runtime::{
-    ASSERT, CLEAR, COUNT, DEBUG, DIR, DIRXML, END_GROUP, ERROR, ExceptionDetails, ExceptionDetailsBuilder, INFO, LOG,
+    ASSERT, CLEAR, COUNT, DEBUG, DIR, DIRXML, END_GROUP, ERROR, ExceptionDetails, INFO, LOG,
     REMOTE_OBJECT_TYPE_ENUM_STRING, RemoteObject, RemoteObjectBuilder, START_GROUP, START_GROUP_COLLAPSED, StackTrace,
     TABLE, TIME_END, TRACE, WARNING,
 };
 use crate::include::v8_container::Array;
 use crate::include::v8_context::Context;
 use crate::include::v8_exception::TryCatch;
-use crate::include::v8_inspector::{StringView, V8StackFrame, V8StackTrace};
-use crate::include::v8_internal::WrappedIteratorArray;
+use crate::include::v8_inspector::V8StackFrame;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local, LocalVector, MaybeLocal};
-use crate::include::v8_maybe::Dtor;
-use crate::include::v8_message::ScriptOrigin;
-use crate::include::v8_object::Object;
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
 use crate::include::v8_primitive::{BigInt, Boolean, Number, String, Symbol};
-use crate::include::v8_primitive_object::{BigIntObject, BooleanObject, NumberObject, StringObject, SymbolObject};
 use crate::include::v8_value::Value;
 use crate::lib::deque::deque;
-use crate::lib::functional::{LessVoid, __policy_storage, function};
-use crate::lib::map::{MapF64, MapI32I32Pair, MapIteratorPerContextData, MapPerContextData, __map_iterator, eq, ne};
-use crate::lib::memory::{
-    Construct_2, allocator, default_delete, make_shared_with_2_args, make_unique, shared_ptr, unique_ptr, unique_ptr_2,
-};
-use crate::lib::optional::{NULLOPT, OptionalScriptOrigin, OptionalString16, optional};
+use crate::lib::functional::{__policy_storage, function};
+use crate::lib::map::{MapF64, MapI32I32Pair, MapPerContextData, __map_iterator, eq, ne};
+use crate::lib::memory::{allocator, default_delete, make_shared_with_2_args, make_unique, shared_ptr, unique_ptr};
+use crate::lib::optional::{NULLOPT, OptionalString16, optional_2};
 use crate::lib::set::SetString16;
 use crate::lib::span::span;
-use crate::lib::tree::{
-    TreeIteratorF64, TreeNodeI32I32Pair, TreeNodePerContextData, __tree_node, __tree_node_destructor,
-    ne_tree_const_iterator,
-};
-use crate::lib::type_traits::CallWithArgs;
-use crate::lib::utility::{__lazy_synth_three_way_comparator_2, make_pair_ref, pair};
+use crate::lib::tree::{TreeIteratorF64, __tree_node, ne_tree_const_iterator};
+use crate::lib::utility::{make_pair_2, pair};
 use crate::lib::vector::{VectorRemoteObject, VectorValueGlobal, vector};
 use crate::src::base::logging::unreachable;
 use crate::src::debug::debug_interface::{PostponeInterruptsScope, estimated_value_size, get_script_origin};
 use crate::src::inspector::inspected_context::InspectedContext;
 use crate::src::inspector::string_16::{String16, String16Builder};
 use crate::src::inspector::string_util::{to_protocol_string, to_string16, to_string_view};
-use crate::src::inspector::v8_console_agent_impl::V8ConsoleAgentImpl;
 use crate::src::inspector::v8_inspector_impl::V8InspectorImpl;
 use crate::src::inspector::v8_inspector_session_impl::V8InspectorSessionImpl;
-use crate::src::inspector::v8_runtime_agent_impl::V8RuntimeAgentImpl;
 use crate::src::inspector::v8_stack_trace_impl::V8StackTraceImpl;
-use std::ptr;
-#[cfg(not(feature = "libv8.so"))]
-use crate::include::v8_inspector::V8InspectorClient;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -113,45 +98,43 @@ pub struct V8ConsoleMessage {
 
 impl V8ConsoleMessage {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        (*this).m_origin = (*other).m_origin;
-        (*this).m_timestamp = (*other).m_timestamp;
-        (*this).m_message = String16::new_copy(&raw const (*other).m_message);
-        (*this).m_url = String16::new_copy(&raw const (*other).m_url);
-        (*this).m_line_number = (*other).m_line_number;
-        (*this).m_column_number = (*other).m_column_number;
-        (*this).m_stack_trace = shared_ptr::new_copy((*other).m_stack_trace);
-        (*this).m_script_id = (*other).m_script_id;
-        (*this).m_context_id = (*other).m_context_id;
-        (*this).m_type = (*other).m_type;
-        (*this).m_exception_id = (*other).m_exception_id;
-        (*this).m_revoked_exception_id = (*other).m_revoked_exception_id;
-        (*this).m_v8_size = (*other).m_v8_size;
-        (*this).m_arguments = VectorValueGlobal::new_copy_vector_5(&raw const (*other).m_arguments);
-        (*this).m_detailed_message = String16::new_copy(&raw const (*other).m_detailed_message);
-        (*this).m_console_context = String16::new_copy(&raw const (*other).m_console_context);
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        self.m().m_origin = other.m_origin;
+        self.m().m_timestamp = other.m_timestamp;
+        self.m().m_message = String16::new_copy(other.m_message.p());
+        self.m().m_url = String16::new_copy(other.m_url.p());
+        self.m().m_line_number = other.m_line_number;
+        self.m().m_column_number = other.m_column_number;
+        self.m().m_stack_trace = shared_ptr::new_copy(other.m_stack_trace);
+        self.m().m_script_id = other.m_script_id;
+        self.m().m_context_id = other.m_context_id;
+        self.m().m_type = other.m_type;
+        self.m().m_exception_id = other.m_exception_id;
+        self.m().m_revoked_exception_id = other.m_revoked_exception_id;
+        self.m().m_v8_size = other.m_v8_size;
+        self.m().m_arguments = VectorValueGlobal::new_copy_vector_3(other.m_arguments.p());
+        self.m().m_detailed_message = String16::new_copy(other.m_detailed_message.p());
+        self.m().m_console_context = String16::new_copy(other.m_console_context.p());
     }
 
     #[inline]
-    pub unsafe fn context_id(this: *const Self) -> i32 { (*this).m_context_id }
+    pub unsafe fn context_id(&self) -> i32 { self.m_context_id }
 
     #[inline]
-    pub unsafe fn estimated_size(this: *const Self) -> i32 {
-        (*this)
-            .m_v8_size
-            .wrapping_add(String16::length(&raw const (*this).m_message).wrapping_mul(size_of::<u16>()) as i32)
+    pub unsafe fn estimated_size(&self) -> i32 {
+        self.m_v8_size.wrapping_add(self.m_message.length().wrapping_mul(size_of::<u16>()) as i32)
     }
 }
 
 impl rt::Destroy for V8ConsoleMessage {
     #[inline(always)]
-    unsafe fn destroy(this: *mut V8ConsoleMessage) { V8ConsoleMessage::destroy(this) }
+    unsafe fn destroy(this: *mut V8ConsoleMessage) { V8ConsoleMessage::destroy(&*this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct V8ConsoleMessageStorage {
-    pub m_inspector: *mut V8InspectorImpl,
+    pub m_inspector: Ptr<V8InspectorImpl>,
     pub m_context_group_id: i32,
     pub m_id: usize,
     pub m_estimated_size: i32,
@@ -173,84 +156,79 @@ impl V8ConsoleMessageStorage {
     /// A monotonically increasing id assigned by V8InspectorImpl when this
     /// storage instance was created.
     #[inline]
-    pub unsafe fn id(this: *const Self) -> usize { (*this).m_id }
+    pub unsafe fn id(&self) -> usize { self.m_id }
 
     #[inline]
-    pub unsafe fn messages(
-        this: *const Self,
-    ) -> *const deque<unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>> {
-        &raw const (*this).m_messages
+    pub unsafe fn messages(&self) -> Ptr<deque<unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>> {
+        self.m_messages.p()
     }
 }
 
 impl V8ConsoleMessageStoragePerContextData {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        SetString16::construct(&raw mut (*this).m_reported_deprecation_messages);
-        MapI32I32Pair::construct(&raw mut (*this).m_counters);
-        MapF64::construct(&raw mut (*this).m_timers);
+    pub unsafe fn construct(&self) {
+        self.m_reported_deprecation_messages.construct();
+        self.m_counters.construct();
+        self.m_timers.construct();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        MapF64::destroy_3(&raw mut (*this).m_timers);
-        MapI32I32Pair::destroy_3(&raw mut (*this).m_counters);
-        SetString16::destroy_3(&raw mut (*this).m_reported_deprecation_messages);
+    pub unsafe fn destroy(&self) {
+        self.m_timers.destroy();
+        self.m_counters.destroy();
+        self.m_reported_deprecation_messages.destroy_3();
     }
 }
 
-rt::forward!(V8ConsoleMessageStoragePerContextData as Construct_2<0>: construct(this: *mut Self) = Self::construct);
-rt::forward!(V8ConsoleMessageStoragePerContextData as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-pub unsafe fn console_api_type_value(ret: *mut String16, type_: ConsoleAPIType) {
+pub unsafe fn console_api_type_value(ret: Ptr<String16>, type_: ConsoleAPIType) {
     match type_ {
         ConsoleAPIType::Log => {
-            String16::construct_from_str(ret, *LOG.p());
+            ret.construct_from_str(*LOG.p());
         }
         ConsoleAPIType::Debug => {
-            String16::construct_from_str(ret, *DEBUG.p());
+            ret.construct_from_str(*DEBUG.p());
         }
         ConsoleAPIType::Info => {
-            String16::construct_from_str(ret, *INFO.p());
+            ret.construct_from_str(*INFO.p());
         }
         ConsoleAPIType::Error => {
-            String16::construct_from_str(ret, *ERROR.p());
+            ret.construct_from_str(*ERROR.p());
         }
         ConsoleAPIType::Warning => {
-            String16::construct_from_str(ret, *WARNING.p());
+            ret.construct_from_str(*WARNING.p());
         }
         ConsoleAPIType::Clear => {
-            String16::construct_from_str(ret, *CLEAR.p());
+            ret.construct_from_str(*CLEAR.p());
         }
         ConsoleAPIType::Dir => {
-            String16::construct_from_str(ret, *DIR.p());
+            ret.construct_from_str(*DIR.p());
         }
         ConsoleAPIType::DirXML => {
-            String16::construct_from_str(ret, *DIRXML.p());
+            ret.construct_from_str(*DIRXML.p());
         }
         ConsoleAPIType::Table => {
-            String16::construct_from_str(ret, *TABLE.p());
+            ret.construct_from_str(*TABLE.p());
         }
         ConsoleAPIType::Trace => {
-            String16::construct_from_str(ret, *TRACE.p());
+            ret.construct_from_str(*TRACE.p());
         }
         ConsoleAPIType::StartGroup => {
-            String16::construct_from_str(ret, *START_GROUP.p());
+            ret.construct_from_str(*START_GROUP.p());
         }
         ConsoleAPIType::StartGroupCollapsed => {
-            String16::construct_from_str(ret, *START_GROUP_COLLAPSED.p());
+            ret.construct_from_str(*START_GROUP_COLLAPSED.p());
         }
         ConsoleAPIType::EndGroup => {
-            String16::construct_from_str(ret, *END_GROUP.p());
+            ret.construct_from_str(*END_GROUP.p());
         }
         ConsoleAPIType::Assert => {
-            String16::construct_from_str(ret, *ASSERT.p());
+            ret.construct_from_str(*ASSERT.p());
         }
         ConsoleAPIType::TimeEnd => {
-            String16::construct_from_str(ret, *TIME_END.p());
+            ret.construct_from_str(*TIME_END.p());
         }
         ConsoleAPIType::Count => {
-            String16::construct_from_str(ret, *COUNT.p());
+            ret.construct_from_str(*COUNT.p());
         }
     }
 }
@@ -269,7 +247,7 @@ pub const MAX_STACK_DEPTH_LIMIT: u32 = 32;
 #[derive(Clone, Copy)]
 pub struct V8ValueStringBuilder {
     pub m_array_limit: u32,
-    pub m_isolate: *mut Isolate,
+    pub m_isolate: Ptr<Isolate>,
     pub m_builder: String16Builder,
     pub m_visited_arrays: LocalVector<Array>,
     pub m_try_catch: TryCatch,
@@ -278,10 +256,10 @@ pub struct V8ValueStringBuilder {
 
 impl V8ValueStringBuilder {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TryCatch::destroy(&raw mut (*this).m_try_catch);
-        LocalVector::destroy(&raw mut (*this).m_visited_arrays);
-        String16Builder::destroy(&raw mut (*this).m_builder);
+    pub unsafe fn destroy(&self) {
+        self.m_try_catch.destroy();
+        self.m_visited_arrays.destroy();
+        self.m_builder.destroy();
     }
 }
 
@@ -291,610 +269,506 @@ impl V8ValueStringBuilder {
     pub const IGNORE_UNDEFINED: V8ValueStringBuilderEnum = 1 << 1;
 
     #[inline]
-    pub unsafe fn to_string_with_value(ret: *mut String16, value: Local<Value>, context: Local<Context>) {
+    pub unsafe fn to_string_with_value(ret: Ptr<String16>, value: Local<Value>, context: Local<Context>) {
         rt::object!(builder = Self::construct(context));
-        if !Self::append_value(builder, value, 0) {
-            *ret = String16::new();
+        if !builder.append_value(value, 0) {
+            *ret.m() = String16::new();
             return;
         }
-        Self::to_string(ret, builder);
+        builder.to_string(ret);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, context: Local<Context>) {
-        (*this).m_array_limit = MAX_ARRAY_ITEMS_LIMIT;
-        (*this).m_isolate = Isolate::get_current();
-        String16Builder::construct(&raw mut (*this).m_builder);
-        (*this).m_visited_arrays = LocalVector::new(Isolate::get_current());
-        TryCatch::construct(&raw mut (*this).m_try_catch, Isolate::get_current());
-        (*this).m_context = context;
+    pub unsafe fn construct(&self, context: Local<Context>) {
+        self.m().m_array_limit = MAX_ARRAY_ITEMS_LIMIT;
+        self.m().m_isolate = Isolate::get_current();
+        self.m_builder.construct();
+        self.m().m_visited_arrays = LocalVector::<Array>::new(Isolate::get_current());
+        self.m_try_catch.construct(Isolate::get_current());
+        self.m().m_context = context;
     }
 
     #[inline]
-    pub unsafe fn append_value(this: *mut Self, mut value: Local<Value>, ignore_options: u32) -> bool {
-        if value.base.base.is_empty() {
+    pub unsafe fn append_value(&self, mut value: Local<Value>, ignore_options: u32) -> bool {
+        if value.base.is_empty() {
             return true;
         }
-        if (ignore_options & Self::IGNORE_NULL) != 0 && Value::is_null(Local::arrow(&raw const value)) {
+        if (ignore_options & Self::IGNORE_NULL) != 0 && (*value.arrow()).is_null() {
             return true;
         }
-        if (ignore_options & Self::IGNORE_UNDEFINED) != 0 && Value::is_undefined(Local::arrow(&raw const value)) {
+        if (ignore_options & Self::IGNORE_UNDEFINED) != 0 && value.is_undefined() {
             return true;
         }
-        if Value::is_bigint_object(Local::arrow(&raw const value)) {
-            value = Local::<Value>::from_local_bigint(BigIntObject::value_of(Local::arrow(&value.as_bigint_object())));
-        } else if Value::is_boolean_object(Local::arrow(&raw const value)) {
-            value = Local::<Value>::from_local_boolean(Boolean::make(
-                (*this).m_isolate,
-                BooleanObject::value_of(Local::arrow(&value.as_boolean_object())),
-            ));
-        } else if Value::is_number_object(Local::arrow(&raw const value)) {
+        if value.is_bigint_object() {
+            value = Local::<Value>::from_local_bigint(value.as_bigint_object().value_of());
+        } else if value.is_boolean_object() {
+            value =
+                Local::<Value>::from_local_boolean(Boolean::make(self.m_isolate, value.as_boolean_object().value_of()));
+        } else if value.is_number_object() {
             value = Local::<Value>::from_local_number(Number::make_f64(
-                (*this).m_isolate,
-                NumberObject::value_of(Local::arrow(&value.as_number_object())),
+                self.m_isolate,
+                value.as_number_object().value_of(),
             ));
-        } else if Value::is_string_object(Local::arrow(&raw const value)) {
-            value = Local::<Value>::from_local(StringObject::value_of(Local::arrow(&value.as_string_object())));
-        } else if Value::is_symbol_object(Local::arrow(&raw const value)) {
-            value = Local::<Value>::from_local_symbol(SymbolObject::value_of(Local::arrow(&value.as_symbol_object())));
+        } else if value.is_string_object() {
+            value = Local::<Value>::from_local(value.as_string_object().value_of());
+        } else if value.is_symbol_object() {
+            value = Local::<Value>::from_local_symbol(value.as_symbol_object().value_of());
         }
-        if Value::is_string(Local::arrow(&raw const value)) {
-            return Self::append_string(this, value.as_string());
+        if value.is_string() {
+            return self.append_string(value.as_string());
         }
-        if Value::is_bigint(Local::arrow(&raw const value)) {
-            return Self::append_bigint(this, value.as_bigint());
+        if value.is_bigint() {
+            return self.append_bigint(value.as_bigint());
         }
-        if Value::is_symbol(Local::arrow(&raw const value)) {
-            return Self::append_symbol(this, value.as_symbol());
+        if value.is_symbol() {
+            return self.append_symbol(value.as_symbol());
         }
-        if Value::is_array(Local::arrow(&raw const value)) {
-            return Self::append(this, value.as_array());
+        if value.is_array() {
+            return self.append(value.as_array_());
         }
-        if Value::is_proxy(Local::arrow(&raw const value)) {
+        if value.is_proxy() {
             {
-                rt::temp!(t, String16);
-                String16::construct_from_str(t.p(), c"[object Proxy]".as_ptr());
-                String16Builder::append(&raw mut (*this).m_builder, t.live());
+                rt::object!(t = String16::construct_from_str(c"[object Proxy]".p()));
+                self.m_builder.append(t);
             }
             return true;
         }
-        if Value::is_object(Local::arrow(&raw const value))
-            && !Value::is_date(Local::arrow(&raw const value))
-            && !Value::is_function(Local::arrow(&raw const value))
-            && !Value::is_native_error(Local::arrow(&raw const value))
-            && !Value::is_regexp(Local::arrow(&raw const value))
+        if value.is_object()
+            && !value.is_date()
+            && !value.is_function()
+            && !value.is_native_error()
+            && !value.is_regexp()
         {
             let object = value.as_();
             let mut string_value = Local::<String>::new();
-            if MaybeLocal::to_local(
-                &Object::object_proto_to_string(Local::arrow(&raw const object), (*this).m_context),
-                &raw mut string_value,
-            ) {
-                return Self::append_string(this, string_value);
+            if object.object_proto_to_string(self.m_context).to_local(string_value.p()) {
+                return self.append_string(string_value);
             }
-            if TryCatch::has_terminated(&raw const (*this).m_try_catch) {
+            if self.m_try_catch.has_terminated() {
                 return false;
             }
         }
         let mut string_value = Local::<String>::new();
-        if !MaybeLocal::to_local(
-            &Value::to_string(Local::arrow(&raw const value), (*this).m_context),
-            &raw mut string_value,
-        ) {
+        if !value.to_string(self.m_context).to_local(string_value.p()) {
             return false;
         }
-        Self::append_string(this, string_value)
+        self.append_string(string_value)
     }
 
     #[inline]
-    pub unsafe fn append(this: *mut Self, array: Local<Array>) -> bool {
-        let mut begin = LocalVector::begin(&raw mut (*this).m_visited_arrays);
-        let end = LocalVector::end(&raw mut (*this).m_visited_arrays);
-        while !WrappedIteratorArray::eq(&raw const begin, &raw const end) {
-            let it = begin.deref() as *const Local<Array>;
-            if Local::eq(it, &raw const array) {
+    pub unsafe fn append(&self, array: Local<Array>) -> bool {
+        let begin = self.m_visited_arrays.begin();
+        let end = self.m_visited_arrays.end();
+        while !begin.eq(end.p()) {
+            let it = begin.deref();
+            if (*it).eq(array.p()) {
                 return true;
             }
-            WrappedIteratorArray::inc(&raw mut begin);
+            begin.inc();
         }
-        let length = Array::length(Local::arrow(&raw const array));
-        if length > (*this).m_array_limit {
+        let length = array.length();
+        if length > self.m_array_limit {
             return false;
         }
-        if LocalVector::size(&raw const (*this).m_visited_arrays) > MAX_STACK_DEPTH_LIMIT as usize {
+        if self.m_visited_arrays.size() > MAX_STACK_DEPTH_LIMIT as usize {
             return false;
         }
         let mut result = true;
-        (*this).m_array_limit = (*this).m_array_limit.wrapping_sub(length);
-        LocalVector::push_back(&raw mut (*this).m_visited_arrays, array);
+        self.m().m_array_limit = self.m_array_limit.wrapping_sub(length);
+        self.m_visited_arrays.push_back(array);
         for i in 0..length {
             if i != 0 {
-                String16Builder::append_i8(&raw mut (*this).m_builder, b',' as i8);
+                self.m_builder.append_i8(b',' as i8);
             }
             let mut value = Local::<Value>::new();
-            if !MaybeLocal::to_local(
-                &Object::get_u32(Local::arrow(&raw const array) as *mut Object, (*this).m_context, i),
-                &raw mut value,
-            ) {
-                if TryCatch::has_terminated(&raw const (*this).m_try_catch) {
+            if !array.get_u32(self.m_context, i).to_local(value.p()) {
+                if self.m_try_catch.has_terminated() {
                     result = false;
                     break;
                 }
                 continue;
             }
-            if !Self::append_value(this, value, Self::IGNORE_NULL | Self::IGNORE_UNDEFINED)
-                || TryCatch::has_terminated(&raw const (*this).m_try_catch)
+            if !self.append_value(value, Self::IGNORE_NULL | Self::IGNORE_UNDEFINED)
+                || self.m_try_catch.has_terminated()
             {
                 result = false;
                 break;
             }
         }
-        LocalVector::<Array>::pop_back(&raw mut (*this).m_visited_arrays);
+        self.m_visited_arrays.pop_back();
         result
     }
 
     #[inline]
-    pub unsafe fn append_symbol(this: *mut Self, symbol: Local<Symbol>) -> bool {
+    pub unsafe fn append_symbol(&self, symbol: Local<Symbol>) -> bool {
         {
-            rt::temp!(t, String16);
-            String16::construct_from_str(t.p(), c"Symbol(".as_ptr());
-            String16Builder::append(&raw mut (*this).m_builder, t.live());
+            rt::object!(t = String16::construct_from_str(c"Symbol(".p()));
+            self.m_builder.append(t);
         }
-        let result = Self::append_value(
-            this,
-            Symbol::description(Local::arrow(&raw const symbol), (*this).m_isolate),
-            Self::IGNORE_UNDEFINED,
-        );
-        String16Builder::append_i8(&raw mut (*this).m_builder, b')' as i8);
+        let result = self.append_value(symbol.description(self.m_isolate), Self::IGNORE_UNDEFINED);
+        self.m_builder.append_i8(b')' as i8);
         result
     }
 
     #[inline]
-    pub unsafe fn append_bigint(this: *mut Self, bigint: Local<BigInt>) -> bool {
+    pub unsafe fn append_bigint(&self, bigint: Local<BigInt>) -> bool {
         let mut bigint_string = Local::<String>::new();
-        if !MaybeLocal::to_local(
-            &Value::to_string(Local::arrow(&raw const bigint) as *const Value, (*this).m_context),
-            &raw mut bigint_string,
-        ) {
+        if !bigint.to_string(self.m_context).to_local(bigint_string.p()) {
             return false;
         }
-        let result = Self::append_string(this, bigint_string);
-        if TryCatch::has_caught(&raw const (*this).m_try_catch) {
+        let result = self.append_string(bigint_string);
+        if self.m_try_catch.has_caught() {
             return false;
         }
-        String16Builder::append_i8(&raw mut (*this).m_builder, b'n' as i8);
+        self.m_builder.append_i8(b'n' as i8);
         result
     }
 
     #[inline]
-    pub unsafe fn append_string(this: *mut Self, string: Local<String>) -> bool {
-        if TryCatch::has_caught(&raw const (*this).m_try_catch) {
+    pub unsafe fn append_string(&self, string: Local<String>) -> bool {
+        if self.m_try_catch.has_caught() {
             return false;
         }
-        if !string.base.base.is_empty() {
-            {
-                rt::temp!(t, String16);
-                to_protocol_string(t.p(), (*this).m_isolate, string);
-                String16Builder::append(&raw mut (*this).m_builder, t.live());
-            }
+        if !string.base.is_empty() {
+            rt::object!(String16, t = to_protocol_string(self.m_isolate, string));
+            self.m_builder.append(t);
         }
         true
     }
 
     #[inline]
-    pub unsafe fn to_string(ret: *mut String16, this: *mut Self) {
-        if TryCatch::has_caught(&raw const (*this).m_try_catch) {
-            *ret = String16::new();
+    pub unsafe fn to_string(&self, ret: Ptr<String16>) {
+        if self.m_try_catch.has_caught() {
+            *ret.m() = String16::new();
             return;
         }
-        String16Builder::to_string(ret, &raw mut (*this).m_builder);
+        self.m_builder.to_string(ret);
     }
 }
 
 impl rt::Destroy for V8ValueStringBuilder {
     #[inline(always)]
-    unsafe fn destroy(this: *mut V8ValueStringBuilder) { V8ValueStringBuilder::destroy(this) }
+    unsafe fn destroy(this: *mut V8ValueStringBuilder) { V8ValueStringBuilder::destroy(&*this) }
 }
 
 impl V8ConsoleMessage {
-    pub unsafe fn construct(this: *mut Self, origin: V8MessageOrigin, timestamp: f64, message: *const String16) {
-        (*this).m_origin = origin;
-        (*this).m_timestamp = timestamp;
-        (*this).m_message = String16::new_copy(message);
-        (*this).m_url = String16::new();
-        (*this).m_line_number = 0;
-        (*this).m_column_number = 0;
-        (*this).m_stack_trace = <shared_ptr<V8StackTraceImpl>>::new();
-        (*this).m_script_id = 0;
-        (*this).m_context_id = 0;
-        (*this).m_type = ConsoleAPIType::Log;
-        (*this).m_exception_id = 0;
-        (*this).m_revoked_exception_id = 0;
-        (*this).m_v8_size = 0;
-        (*this).m_arguments = VectorValueGlobal::new();
-        (*this).m_detailed_message = String16::new();
-        (*this).m_console_context = String16::new();
+    pub unsafe fn construct(&self, origin: V8MessageOrigin, timestamp: f64, message: Ptr<String16>) {
+        self.m().m_origin = origin;
+        self.m().m_timestamp = timestamp;
+        self.m().m_message = String16::new_copy(message);
+        self.m().m_url = String16::new();
+        self.m().m_line_number = 0;
+        self.m().m_column_number = 0;
+        self.m().m_stack_trace = <shared_ptr<V8StackTraceImpl>>::new();
+        self.m().m_script_id = 0;
+        self.m().m_context_id = 0;
+        self.m().m_type = ConsoleAPIType::Log;
+        self.m().m_exception_id = 0;
+        self.m().m_revoked_exception_id = 0;
+        self.m().m_v8_size = 0;
+        self.m().m_arguments = VectorValueGlobal::new();
+        self.m().m_detailed_message = String16::new();
+        self.m().m_console_context = String16::new();
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        String16::destroy(&raw mut (*this).m_console_context);
-        String16::destroy(&raw mut (*this).m_detailed_message);
-        VectorValueGlobal::destroy_2(&raw mut (*this).m_arguments);
-        shared_ptr::destroy(&raw mut (*this).m_stack_trace);
-        String16::destroy(&raw mut (*this).m_url);
-        String16::destroy(&raw mut (*this).m_message);
+    pub unsafe fn destroy(&self) {
+        self.m_console_context.destroy();
+        self.m_detailed_message.destroy();
+        self.m_arguments.destroy_2();
+        self.m_stack_trace.destroy();
+        self.m_url.destroy();
+        self.m_message.destroy();
     }
-}
 
-rt::forward!(V8ConsoleMessage as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl V8ConsoleMessage {
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn set_location(
-        this: *mut Self,
-        url: *const String16,
+        &self,
+        url: Ptr<String16>,
         line_number: u32,
         column_number: u32,
         mut stack_trace: unique_ptr<V8StackTraceImpl, default_delete<V8StackTraceImpl>>,
         script_id: i32,
     ) {
-        let _stack_trace = rt::guard(&raw mut stack_trace);
-        let data_uri_prefix: *const i8 = c"data:".as_ptr();
+        let _stack_trace = rt::guard(stack_trace.p());
+        let data_uri_prefix = c"data:".p();
         if {
-            rt::temp!(t, String16);
+            rt::object!(String16, t = url.substring(0, rt::strlen(data_uri_prefix)));
             rt::temp!(t_2, String16);
-            String16::substring(t.p(), url, 0, rt::strlen(data_uri_prefix));
-            String16::eq(t.live(), {
-                String16::construct_from_str(t_2.p(), data_uri_prefix);
+            (*t).eq({
+                t_2.p().construct_from_str(data_uri_prefix);
                 t_2.live()
             })
         } {
-            String16::assign_move(&raw mut (*this).m_url, &mut rt::scoped(String16::new()).0);
+            self.m_url.assign_move(Ptr::to(&mut rt::scoped(String16::new()).0));
         } else {
-            String16::assign(&raw mut (*this).m_url, url);
+            self.m_url.assign(url);
         }
-        (*this).m_line_number = line_number;
-        (*this).m_column_number = column_number;
-        shared_ptr::assign_unique_ptr::<default_delete<V8StackTraceImpl>, _>(
-            &raw mut (*this).m_stack_trace,
-            &raw mut stack_trace,
-        );
-        (*this).m_script_id = script_id;
-        if {
+        self.m().m_line_number = line_number;
+        self.m().m_column_number = column_number;
+        self.m_stack_trace.assign_unique_ptr::<default_delete<V8StackTraceImpl>, _>(stack_trace.p());
+        self.m().m_script_id = script_id;
+        if self.m_script_id == 0 && self.m_stack_trace.to_bool() && {
             rt::temp!(t, vector<V8StackFrame, allocator<V8StackFrame>>);
-            (*this).m_script_id == 0
-                && (*this).m_stack_trace.to_bool()
-                && !vector::<V8StackFrame, allocator<V8StackFrame>>::empty({
-                    V8StackTraceImpl::frames(t.p(), (*this).m_stack_trace.arrow());
-                    t.live()
-                })
+            self.m_stack_trace.frames(t.p());
+            !t.live().empty()
         } {
-            {
-                rt::temp!(t, vector<V8StackFrame, allocator<V8StackFrame>>);
-                V8StackTraceImpl::frames(t.p(), (*this).m_stack_trace.arrow());
-                (*this).m_script_id =
-                    (*vector::<V8StackFrame, allocator<V8StackFrame>>::index_mut(t.live(), 0)).script_id;
-            }
+            rt::temp!(t, vector<V8StackFrame, allocator<V8StackFrame>>);
+            self.m_stack_trace.frames(t.p());
+            self.m().m_script_id = t.live().index_mut(0).script_id;
         }
     }
 
-    pub unsafe fn report_to_frontend(this: *const Self, frontend: *mut Frontend) {
-        rt::dcheck!(matches!((*this).m_origin, V8MessageOrigin::Console));
+    pub unsafe fn report_to_frontend(&self, frontend: Ptr<Frontend>) {
+        rt::dcheck!(matches!(self.m_origin, V8MessageOrigin::Console));
         rt::object!(level_ = String16::construct_from_str(*LEVEL_ENUM_LOG.p()));
-        if matches!((*this).m_type, ConsoleAPIType::Debug | ConsoleAPIType::Count | ConsoleAPIType::TimeEnd) {
-            {
-                rt::temp!(t, String16);
-                String16::construct_from_str(t.p(), *LEVEL_ENUM_DEBUG.p());
-                String16::assign_move(level_, t.live());
-            }
-        } else if matches!((*this).m_type, ConsoleAPIType::Error | ConsoleAPIType::Assert) {
-            {
-                rt::temp!(t, String16);
-                String16::construct_from_str(t.p(), *LEVEL_ENUM_ERROR.p());
-                String16::assign_move(level_, t.live());
-            }
-        } else if matches!((*this).m_type, ConsoleAPIType::Warning) {
-            {
-                rt::temp!(t, String16);
-                String16::construct_from_str(t.p(), *LEVEL_ENUM_WARNING.p());
-                String16::assign_move(level_, t.live());
-            }
-        } else if matches!((*this).m_type, ConsoleAPIType::Info) {
-            {
-                rt::temp!(t, String16);
-                String16::construct_from_str(t.p(), *LEVEL_ENUM_INFO.p());
-                String16::assign_move(level_, t.live());
-            }
+        if matches!(self.m_type, ConsoleAPIType::Debug | ConsoleAPIType::Count | ConsoleAPIType::TimeEnd) {
+            rt::object!(t = String16::construct_from_str(*LEVEL_ENUM_DEBUG.p()));
+            level_.assign_move(t);
+        } else if matches!(self.m_type, ConsoleAPIType::Error | ConsoleAPIType::Assert) {
+            rt::object!(t = String16::construct_from_str(*LEVEL_ENUM_ERROR.p()));
+            level_.assign_move(t);
+        } else if matches!(self.m_type, ConsoleAPIType::Warning) {
+            rt::object!(t = String16::construct_from_str(*LEVEL_ENUM_WARNING.p()));
+            level_.assign_move(t);
+        } else if matches!(self.m_type, ConsoleAPIType::Info) {
+            rt::object!(t = String16::construct_from_str(*LEVEL_ENUM_INFO.p()));
+            level_.assign_move(t);
         }
         rt::scoped!(unique_ptr<ConsoleMessage, default_delete<ConsoleMessage>>, result = {
-            rt::temp!(t, ConsoleMessageBuilder<0>);
+            rt::scoped!(ConsoleMessageBuilder<0>, t = ConsoleMessage::create());
             rt::temp!(t_2, String16);
-            *t.p() = ConsoleMessage::create();
-            ConsoleMessageBuilder::<14>::build(ConsoleMessageBuilder::<6>::set_text(ConsoleMessageBuilder::<2>::set_level(ConsoleMessageBuilder::<0>::set_source(t.live(), {
-                String16::construct_from_str(t_2.p(), *CONSOLE_API.p());
+            t.set_source({
+                t_2.p().construct_from_str(*CONSOLE_API.p());
                 t_2.live()
-            }), level_), &raw const (*this).m_message))
+            }).set_level(level_).set_text(self.m_message.p()).build()
         });
-        if (*this).m_line_number != 0 {
-            ConsoleMessage::set_line(result.arrow(), (*this).m_line_number as i32);
+        if self.m_line_number != 0 {
+            result.set_line(self.m_line_number as i32);
         }
-        if (*this).m_column_number != 0 {
-            ConsoleMessage::set_column(result.arrow(), (*this).m_column_number as i32);
+        if self.m_column_number != 0 {
+            result.set_column(self.m_column_number as i32);
         }
-        if !String16::is_empty(&raw const (*this).m_url) {
-            ConsoleMessage::set_url(result.arrow(), &raw const (*this).m_url);
+        if !self.m_url.is_empty() {
+            result.set_url(self.m_url.p());
         }
-        Frontend::message_added(frontend, unique_ptr::new_move(&raw mut result));
+        frontend.message_added(unique_ptr::new_move(result.p()));
     }
 
     pub unsafe fn wrap_arguments(
-        this: *const Self,
-        session: *mut V8InspectorSessionImpl,
+        &self,
+        session: Ptr<V8InspectorSessionImpl>,
         generate_preview: bool,
     ) -> unique_ptr<VectorRemoteObject, default_delete<VectorRemoteObject>> {
-        let inspector = V8InspectorSessionImpl::inspector(session);
-        let context_group_id = V8InspectorSessionImpl::context_group_id(session);
-        let context_id = (*this).m_context_id;
-        if VectorValueGlobal::empty(&raw const (*this).m_arguments) || context_id == 0 {
-            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+        let inspector = session.inspector();
+        let context_group_id = session.context_group_id();
+        let context_id = self.m_context_id;
+        if self.m_arguments.empty() || context_id == 0 {
+            return unique_ptr::from_ptrrtcvoid(Ptr::null());
         }
         rt::scoped!(
             shared_ptr<InspectedContext>,
-            inspected_context = V8InspectorImpl::get_context_with_context_id(inspector, context_group_id, context_id)
+            inspected_context = inspector.get_context_with_context_id(context_group_id, context_id)
         );
         if !inspected_context.to_bool() {
-            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+            return unique_ptr::from_ptrrtcvoid(Ptr::null());
         }
-        let isolate = InspectedContext::isolate(inspected_context.arrow());
+        let isolate = inspected_context.isolate();
         // Wrapping the arguments can run JavaScript (i.e. getters while building
         // previews or custom formatters), which might terminate execution. Don't
         // call into V8 anymore in that case, since the next V8 API call would clear
         // the pending termination exception.
-        if Isolate::is_execution_terminating(isolate) {
-            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+        if isolate.is_execution_terminating() {
+            return unique_ptr::from_ptrrtcvoid(Ptr::null());
         }
         let _handles = rt::scoped(HandleScope::new(isolate));
-        let context = InspectedContext::context(inspected_context.arrow());
+        let context = inspected_context.context();
         rt::scoped!(unique_ptr<VectorRemoteObject, default_delete<VectorRemoteObject>>, args = make_unique::<_, unique_ptr<VectorRemoteObject, default_delete<VectorRemoteObject>>>(VectorRemoteObject::new()));
-        let value = PersistentBase::get(
-            (*VectorValueGlobal::index(&raw const (*this).m_arguments, 0)).arrow() as *const PersistentBase<Value>,
-            isolate,
-        );
-        if Value::is_object(Local::arrow(&raw const value))
-            && matches!((*this).m_type, ConsoleAPIType::Table)
-            && generate_preview
-        {
+        let value = PersistentBase::<Value>::get(&self.m_arguments.index(0), isolate);
+        if value.is_object() && matches!(self.m_type, ConsoleAPIType::Table) && generate_preview {
             let mut columns = MaybeLocal::<Array>::new();
-            if VectorValueGlobal::size(&raw const (*this).m_arguments) > 1 {
-                let second_argument = PersistentBase::get(
-                    (*VectorValueGlobal::index(&raw const (*this).m_arguments, 1)).arrow()
-                        as *const PersistentBase<Value>,
-                    isolate,
-                );
-                if Value::is_array(Local::arrow(&raw const second_argument)) {
-                    columns = MaybeLocal::from_local(second_argument.as_array());
-                } else if Value::is_string(Local::arrow(&raw const second_argument)) {
+            if self.m_arguments.size() > 1 {
+                let second_argument = PersistentBase::<Value>::get(&self.m_arguments.index(1), isolate);
+                if second_argument.is_array() {
+                    columns = MaybeLocal::from_local(second_argument.as_array_());
+                } else if second_argument.is_string() {
                     rt::object!(try_catch = TryCatch::construct(isolate));
                     let array = Array::make(isolate, 0);
-                    if Object::set_u32(Local::arrow(&raw const array) as *mut Object, context, 0, second_argument)
-                        .is_just()
-                    {
+                    if array.set_u32(context, 0, second_argument).is_just() {
                         columns = MaybeLocal::from_local(array);
                     }
-                    if TryCatch::has_terminated(try_catch) {
-                        return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+                    if try_catch.has_terminated() {
+                        return unique_ptr::from_ptrrtcvoid(Ptr::null());
                     }
                 }
             }
-            rt::scoped!(unique_ptr<RemoteObject, default_delete<RemoteObject>>, wrapped = V8InspectorSessionImpl::wrap_table(session, context, value.as_(), columns));
-            shared_ptr::assign_move(
-                &raw mut inspected_context,
-                &mut rt::scoped(V8InspectorImpl::get_context_with_context_id(inspector, context_group_id, context_id))
-                    .0,
-            );
+            rt::scoped!(unique_ptr<RemoteObject, default_delete<RemoteObject>>, wrapped = session.wrap_table(context, value.as_(), columns));
+            inspected_context.assign_move(Ptr::to(
+                &mut rt::scoped(inspector.get_context_with_context_id(context_group_id, context_id)).0,
+            ));
             if !inspected_context.to_bool() {
-                return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+                return unique_ptr::from_ptrrtcvoid(Ptr::null());
             }
             if wrapped.to_bool() {
-                VectorRemoteObject::emplace_back_with_arg(args.arrow(), &raw mut wrapped);
+                args.emplace_back_with_arg::<unique_ptr<RemoteObject, default_delete<RemoteObject>>, _>(wrapped.p());
             } else {
-                unique_ptr::<VectorRemoteObject, default_delete<VectorRemoteObject>>::assign_mutrtcvoid_remote_object(
-                    &raw mut args,
-                    ptr::null_mut(),
-                );
+                args.assign_ptrrtcvoid(Ptr::null());
             }
         } else {
             let mut i: usize = 0;
-            while i < VectorValueGlobal::size(&raw const (*this).m_arguments) {
+            while i < self.m_arguments.size() {
                 {
                     rt::scoped!(unique_ptr<RemoteObject, default_delete<RemoteObject>>, wrapped = {
-                        rt::temp!(t, String16);
-                        V8InspectorSessionImpl::wrap_object_string16(session, context, PersistentBase::get((*VectorValueGlobal::index(&raw const (*this).m_arguments, i)).arrow() as *const PersistentBase<Value>, isolate), {
-                            String16::construct_from_str(t.p(), c"console".as_ptr());
-                            t.live()
-                        }, generate_preview)
+                        let a = PersistentBase::<Value>::get(&self.m_arguments.index(i), isolate);
+                        rt::object!(t = String16::construct_from_str(c"console".p()));
+                        session.wrap_object_string16(context, a, t, generate_preview)
                     });
-                    shared_ptr::assign_move(
-                        &raw mut inspected_context,
-                        &mut rt::scoped(V8InspectorImpl::get_context_with_context_id(
-                            inspector,
-                            context_group_id,
-                            context_id,
-                        ))
-                        .0,
-                    );
+                    inspected_context.assign_move(Ptr::to(
+                        &mut rt::scoped(inspector.get_context_with_context_id(context_group_id, context_id)).0,
+                    ));
                     if !inspected_context.to_bool() {
-                        return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+                        return unique_ptr::from_ptrrtcvoid(Ptr::null());
                     }
                     if !wrapped.to_bool() {
-                        unique_ptr::<VectorRemoteObject, default_delete<VectorRemoteObject>>::assign_mutrtcvoid_remote_object(&raw mut args, ptr::null_mut());
+                        args.assign_ptrrtcvoid(Ptr::null());
                         break;
                     }
-                    VectorRemoteObject::emplace_back_with_arg(args.arrow(), &raw mut wrapped);
+                    args.emplace_back_with_arg::<unique_ptr<RemoteObject, default_delete<RemoteObject>>, _>(
+                        wrapped.p(),
+                    );
                 }
                 i += 1;
             }
         }
-        unique_ptr::new_move(&raw mut args)
+        unique_ptr::new_move(args.p())
     }
 
     pub unsafe fn report_to_frontend_with_session(
-        this: *const Self,
-        frontend: *mut Runtime::Frontend,
-        session: *mut V8InspectorSessionImpl,
+        &self,
+        frontend: Ptr<Runtime::Frontend>,
+        session: Ptr<V8InspectorSessionImpl>,
         generate_preview: bool,
     ) {
-        let context_group_id = V8InspectorSessionImpl::context_group_id(session);
-        let inspector = V8InspectorSessionImpl::inspector(session);
+        let context_group_id = session.context_group_id();
+        let inspector = session.inspector();
         // Protect against reentrant debugger calls via interrupts.
-        rt::object!(no_interrupts = PostponeInterruptsScope::construct(V8InspectorImpl::isolate(inspector)));
-        let storage = V8InspectorImpl::console_message_storage(inspector, context_group_id);
+        rt::object!(no_interrupts = PostponeInterruptsScope::construct(inspector.isolate()));
+        let storage = inspector.console_message_storage(context_group_id);
         if storage.is_null() {
             return;
         }
-        let storage_id = V8ConsoleMessageStorage::id(storage);
-        if matches!((*this).m_origin, V8MessageOrigin::Exception) {
-            let _scope = rt::scoped(HandleScope::new(V8InspectorImpl::isolate(inspector)));
-            let mut maybe_script_origin = get_script_origin(V8InspectorImpl::isolate(inspector), (*this).m_script_id);
-            let is_shared_cross_origin: bool = if OptionalScriptOrigin::to_bool(&raw const maybe_script_origin) {
-                ScriptOrigin::options(OptionalScriptOrigin::arrow_mut(&raw mut maybe_script_origin))
-                    .is_shared_cross_origin()
+        let storage_id = storage.id();
+        if matches!(self.m_origin, V8MessageOrigin::Exception) {
+            let _scope = rt::scoped(HandleScope::new(inspector.isolate()));
+            let maybe_script_origin = get_script_origin(inspector.isolate(), self.m_script_id);
+            let is_shared_cross_origin: bool = if maybe_script_origin.to_bool() {
+                maybe_script_origin.arrow_mut().options().is_shared_cross_origin()
             } else {
                 false
             };
-            rt::scoped!(unique_ptr<RemoteObject, default_delete<RemoteObject>>, exception = if is_shared_cross_origin { Self::wrap_exception(this, session, generate_preview) } else { unique_ptr::<RemoteObject, default_delete<RemoteObject>>::from_mutrtcvoid(ptr::null_mut()) });
+            rt::scoped!(unique_ptr<RemoteObject, default_delete<RemoteObject>>, exception = if is_shared_cross_origin { self.wrap_exception(session, generate_preview) } else { unique_ptr::<RemoteObject, default_delete<RemoteObject>>::from_ptrrtcvoid(Ptr::null()) });
             let include_exception = is_shared_cross_origin && exception.to_bool();
-            rt::scoped!(unique_ptr<ExceptionDetails, default_delete<ExceptionDetails>>, exception_details = ExceptionDetailsBuilder::<30>::build(ExceptionDetailsBuilder::<14>::set_column_number(ExceptionDetailsBuilder::<6>::set_line_number(ExceptionDetailsBuilder::<2>::set_text(ExceptionDetailsBuilder::<0>::set_exception_id(&mut rt::scoped(ExceptionDetails::create()).0, (*this).m_exception_id as i32), if include_exception { &raw const (*this).m_message } else if String16::length(&raw const (*this).m_detailed_message) != 0 { &raw const (*this).m_detailed_message } else { &raw const (*this).m_message }), if (*this).m_line_number != 0 { (*this).m_line_number.wrapping_sub(1) } else { 0u32 } as i32), if (*this).m_column_number != 0 { (*this).m_column_number.wrapping_sub(1) } else { 0u32 } as i32)));
-            if (*this).m_script_id != 0 {
-                {
-                    rt::temp!(t, String16);
-                    ExceptionDetails::set_script_id(exception_details.arrow(), {
-                        String16::from_integer(t.p(), (*this).m_script_id);
-                        t.live()
-                    });
-                }
+            rt::scoped!(unique_ptr<ExceptionDetails, default_delete<ExceptionDetails>>, exception_details = Ptr::to(&mut rt::scoped(ExceptionDetails::create()).0).set_exception_id(self.m_exception_id as i32).set_text(if include_exception { self.m_message.p() } else if self.m_detailed_message.length() != 0 { self.m_detailed_message.p() } else { self.m_message.p() }).set_line_number(if self.m_line_number != 0 { self.m_line_number.wrapping_sub(1) } else { 0u32 } as i32).set_column_number(if self.m_column_number != 0 { self.m_column_number.wrapping_sub(1) } else { 0u32 } as i32).build());
+            if self.m_script_id != 0 {
+                rt::temp!(t, String16);
+                exception_details.set_script_id({
+                    String16::from_integer(t.p(), self.m_script_id);
+                    t.live()
+                });
             }
-            if !String16::is_empty(&raw const (*this).m_url) {
-                ExceptionDetails::set_url(exception_details.arrow(), &raw const (*this).m_url);
+            if !self.m_url.is_empty() {
+                exception_details.set_url(self.m_url.p());
             }
-            if (*this).m_stack_trace.to_bool() {
-                ExceptionDetails::set_stack_trace(
-                    exception_details.arrow(),
-                    V8StackTraceImpl::build_inspector_object_impl(
-                        (*this).m_stack_trace.arrow(),
-                        V8InspectorImpl::debugger(inspector),
-                    ),
-                );
+            if self.m_stack_trace.to_bool() {
+                exception_details.set_stack_trace(self.m_stack_trace.build_inspector_object_impl(inspector.debugger()));
             }
-            if (*this).m_context_id != 0 {
-                ExceptionDetails::set_execution_context_id(exception_details.arrow(), (*this).m_context_id);
+            if self.m_context_id != 0 {
+                exception_details.set_execution_context_id(self.m_context_id);
             }
             if include_exception {
-                ExceptionDetails::set_exception(exception_details.arrow(), unique_ptr::new_move(&raw mut exception));
+                exception_details.set_exception(unique_ptr::new_move(exception.p()));
             }
-            rt::scoped!(unique_ptr<DictionaryValue, default_delete<DictionaryValue>>, data = Self::get_associated_exception_data(this, inspector, session));
+            rt::scoped!(unique_ptr<DictionaryValue, default_delete<DictionaryValue>>, data = self.get_associated_exception_data(inspector, session));
             if data.to_bool() {
-                ExceptionDetails::set_exception_meta_data(
-                    exception_details.arrow(),
-                    unique_ptr::new_move(&raw mut data),
-                );
+                exception_details.set_exception_meta_data(unique_ptr::new_move(data.p()));
             }
-            Runtime::Frontend::exception_thrown(
-                frontend,
-                (*this).m_timestamp,
-                unique_ptr::new_move(&raw mut exception_details),
-            );
+            frontend.exception_thrown(self.m_timestamp, unique_ptr::new_move(exception_details.p()));
             return;
         }
-        if matches!((*this).m_origin, V8MessageOrigin::RevokedException) {
-            Runtime::Frontend::exception_revoked(
-                frontend,
-                &raw const (*this).m_message,
-                (*this).m_revoked_exception_id as i32,
-            );
+        if matches!(self.m_origin, V8MessageOrigin::RevokedException) {
+            frontend.exception_revoked(self.m_message.p(), self.m_revoked_exception_id as i32);
             return;
         }
-        if matches!((*this).m_origin, V8MessageOrigin::Console) {
-            rt::scoped!(unique_ptr<VectorRemoteObject, default_delete<VectorRemoteObject>>, arguments = Self::wrap_arguments(this, session, generate_preview));
-            let inspector_storage = V8InspectorImpl::console_message_storage(inspector, context_group_id);
-            if inspector_storage.is_null() || V8ConsoleMessageStorage::id(inspector_storage) != storage_id {
+        if matches!(self.m_origin, V8MessageOrigin::Console) {
+            rt::scoped!(unique_ptr<VectorRemoteObject, default_delete<VectorRemoteObject>>, arguments = self.wrap_arguments(session, generate_preview));
+            let inspector_storage = inspector.console_message_storage(context_group_id);
+            if inspector_storage.is_null() || inspector_storage.id() != storage_id {
                 return;
             }
             if !arguments.to_bool() {
-                unique_ptr::assign_move_vector(
-                    &raw mut arguments,
+                arguments.assign_move::<(), (), ()>(Ptr::to(
                     &mut rt::scoped(
                         make_unique::<_, unique_ptr<VectorRemoteObject, default_delete<VectorRemoteObject>>>(
                             VectorRemoteObject::new(),
                         ),
                     )
                     .0,
-                );
-                if !String16::is_empty(&raw const (*this).m_message) {
+                ));
+                if !self.m_message.is_empty() {
                     rt::scoped!(unique_ptr<RemoteObject, default_delete<RemoteObject>>, message_arg = {
-                        rt::temp!(t, RemoteObjectBuilder<0>);
+                        rt::scoped!(RemoteObjectBuilder<0>, t = RemoteObject::create());
                         rt::temp!(t_2, String16);
-                        *t.p() = RemoteObject::create();
-                        RemoteObjectBuilder::<2>::build(RemoteObjectBuilder::<0>::set_type(t.live(), {
-                            String16::construct_from_str(t_2.p(), *REMOTE_OBJECT_TYPE_ENUM_STRING.p());
+                        t.set_type({
+                            t_2.p().construct_from_str(*REMOTE_OBJECT_TYPE_ENUM_STRING.p());
                             t_2.live()
-                        }))
+                        }).build()
                     });
-                    RemoteObject::set_value(
-                        message_arg.arrow(),
-                        unique_ptr::<Protocol::Value, default_delete<Protocol::Value>>::from_unique_ptr(
-                            &mut rt::scoped(StringValue::create(&raw const (*this).m_message)).0,
-                        ),
+                    message_arg.set_value(
+                        unique_ptr::<Protocol::Value, default_delete<Protocol::Value>>::from_unique_ptr(Ptr::to(
+                            &mut rt::scoped(StringValue::create(self.m_message.p())).0,
+                        )),
                     );
-                    VectorRemoteObject::emplace_back_with_arg(arguments.arrow(), &raw mut message_arg);
+                    arguments.emplace_back_with_arg::<unique_ptr<RemoteObject, default_delete<RemoteObject>>, _>(
+                        message_arg.p(),
+                    );
                 }
             }
             rt::scoped!(OptionalString16, console_context = OptionalString16::new());
-            if !String16::is_empty(&raw const (*this).m_console_context) {
-                OptionalString16::assign_value(&raw mut console_context, &raw const (*this).m_console_context);
+            if !self.m_console_context.is_empty() {
+                console_context.assign_value(self.m_console_context.p());
             }
             rt::scoped!(unique_ptr<StackTrace, default_delete<StackTrace>>, stack_trace = unique_ptr::<StackTrace, default_delete<StackTrace>>::new());
-            if (*this).m_stack_trace.to_bool() {
-                match (*this).m_type {
+            if self.m_stack_trace.to_bool() {
+                match self.m_type {
                     ConsoleAPIType::Assert
                     | ConsoleAPIType::Error
                     | ConsoleAPIType::Trace
                     | ConsoleAPIType::Warning => {
-                        unique_ptr::assign_move::<(), (), ()>(
-                            &raw mut stack_trace,
-                            &mut rt::scoped(V8StackTraceImpl::build_inspector_object_impl(
-                                (*this).m_stack_trace.arrow(),
-                                V8InspectorImpl::debugger(inspector),
-                            ))
-                            .0,
-                        );
+                        stack_trace.assign_move::<(), (), ()>(Ptr::to(
+                            &mut rt::scoped(self.m_stack_trace.build_inspector_object_impl(inspector.debugger())).0,
+                        ));
                     }
                     _ => {
-                        unique_ptr::assign_move::<(), (), ()>(
-                            &raw mut stack_trace,
-                            &mut rt::scoped(V8StackTraceImpl::build_inspector_object_impl_with_max_async_depth(
-                                (*this).m_stack_trace.arrow(),
-                                V8InspectorImpl::debugger(inspector),
-                                0,
-                            ))
+                        stack_trace.assign_move::<(), (), ()>(Ptr::to(
+                            &mut rt::scoped(
+                                self.m_stack_trace
+                                    .build_inspector_object_impl_with_max_async_depth(inspector.debugger(), 0),
+                            )
                             .0,
-                        );
+                        ));
                     }
                 }
             }
             {
-                rt::temp!(t, String16);
+                rt::object!(String16, t = console_api_type_value(self.m_type));
                 rt::temp!(t_2, OptionalString16);
-                console_api_type_value(t.p(), (*this).m_type);
-                Runtime::Frontend::console_api_called(
-                    frontend,
-                    t.live(),
-                    unique_ptr::new_move(&raw mut arguments),
-                    (*this).m_context_id,
-                    (*this).m_timestamp,
-                    unique_ptr::new_move(&raw mut stack_trace),
+                frontend.console_api_called(
+                    t,
+                    unique_ptr::new_move(arguments.p()),
+                    self.m_context_id,
+                    self.m_timestamp,
+                    unique_ptr::new_move(stack_trace.p()),
                     {
-                        OptionalString16::construct_move(t_2.p(), &raw mut console_context);
+                        t_2.p().construct_move(console_context.p());
                         t_2.live()
                     },
                 );
@@ -905,151 +779,112 @@ impl V8ConsoleMessage {
     }
 
     pub unsafe fn get_associated_exception_data(
-        this: *const Self,
-        inspector: *mut V8InspectorImpl,
-        session: *mut V8InspectorSessionImpl,
+        &self,
+        inspector: Ptr<V8InspectorImpl>,
+        session: Ptr<V8InspectorSessionImpl>,
     ) -> unique_ptr<DictionaryValue, default_delete<DictionaryValue>> {
-        if VectorValueGlobal::empty(&raw const (*this).m_arguments) || (*this).m_context_id == 0 {
-            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+        if self.m_arguments.empty() || self.m_context_id == 0 {
+            return unique_ptr::from_ptrrtcvoid(Ptr::null());
         }
         // DCHECK_EQ(1u, m_arguments.size());
-        let isolate = V8InspectorImpl::isolate(inspector);
+        let isolate = inspector.isolate();
         let _handles = rt::scoped(HandleScope::new(isolate));
-        let maybe_exception = MaybeLocal::from_local(PersistentBase::get(
-            (*VectorValueGlobal::index(&raw const (*this).m_arguments, 0)).arrow() as *const PersistentBase<Value>,
-            isolate,
-        ));
+        let maybe_exception = MaybeLocal::from_local(PersistentBase::<Value>::get(&self.m_arguments.index(0), isolate));
         let mut exception = Local::<Value>::new();
-        if !MaybeLocal::to_local(&raw const maybe_exception, &raw mut exception) {
-            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+        if !maybe_exception.to_local(exception.p()) {
+            return unique_ptr::from_ptrrtcvoid(Ptr::null());
         }
-        V8InspectorImpl::get_associated_exception_data_for_protocol(inspector, exception)
+        inspector.get_associated_exception_data_for_protocol(exception)
     }
 
     pub unsafe fn wrap_exception(
-        this: *const Self,
-        session: *mut V8InspectorSessionImpl,
+        &self,
+        session: Ptr<V8InspectorSessionImpl>,
         generate_preview: bool,
     ) -> unique_ptr<RemoteObject, default_delete<RemoteObject>> {
-        if VectorValueGlobal::empty(&raw const (*this).m_arguments) || (*this).m_context_id == 0 {
-            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+        if self.m_arguments.empty() || self.m_context_id == 0 {
+            return unique_ptr::from_ptrrtcvoid(Ptr::null());
         }
         // DCHECK_EQ(1u, m_arguments.size());
         rt::scoped!(
             shared_ptr<InspectedContext>,
-            inspected_context = V8InspectorImpl::get_context_with_context_id(
-                V8InspectorSessionImpl::inspector(session),
-                V8InspectorSessionImpl::context_group_id(session),
-                (*this).m_context_id
-            )
+            inspected_context =
+                session.inspector().get_context_with_context_id(session.context_group_id(), self.m_context_id)
         );
         if !inspected_context.to_bool() {
-            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+            return unique_ptr::from_ptrrtcvoid(Ptr::null());
         }
-        let isolate = InspectedContext::isolate(inspected_context.arrow());
+        let isolate = inspected_context.isolate();
         let _handles = rt::scoped(HandleScope::new(isolate));
         // TODO(dgozman): should we use different object group?
-        {
-            rt::temp!(t, String16);
-            V8InspectorSessionImpl::wrap_object_string16(
-                session,
-                InspectedContext::context(inspected_context.arrow()),
-                PersistentBase::get(
-                    (*VectorValueGlobal::index(&raw const (*this).m_arguments, 0)).arrow()
-                        as *const PersistentBase<Value>,
-                    isolate,
-                ),
-                {
-                    String16::construct_from_str(t.p(), c"console".as_ptr());
-                    t.live()
-                },
-                generate_preview,
-            )
-        }
+        let a = inspected_context.context();
+        let a_2 = PersistentBase::<Value>::get(&self.m_arguments.index(0), isolate);
+        rt::object!(t = String16::construct_from_str(c"console".p()));
+        session.wrap_object_string16(a, a_2, t, generate_preview)
     }
 
-    pub unsafe fn origin(this: *const Self) -> V8MessageOrigin { (*this).m_origin }
+    pub unsafe fn origin(&self) -> V8MessageOrigin { self.m_origin }
 
-    pub unsafe fn type_(this: *const Self) -> ConsoleAPIType { (*this).m_type }
+    pub unsafe fn type_(&self) -> ConsoleAPIType { self.m_type }
 
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn create_for_console_api(
         v8_context: Local<Context>,
         context_id: i32,
         group_id: i32,
-        inspector: *mut V8InspectorImpl,
+        inspector: Ptr<V8InspectorImpl>,
         timestamp: f64,
         type_: ConsoleAPIType,
-        arguments: span<Local<Value>, *const Local<Value>>,
-        console_context: *const String16,
+        arguments: span<Local<Value>>,
+        console_context: Ptr<String16>,
         mut stack_trace: unique_ptr<V8StackTraceImpl, default_delete<V8StackTraceImpl>>,
     ) -> unique_ptr<Self, default_delete<Self>> {
-        let _stack_trace = rt::guard(&raw mut stack_trace);
+        let _stack_trace = rt::guard(stack_trace.p());
         let isolate = Isolate::get_current();
         let mut message: unique_ptr<Self, default_delete<Self>> = {
-            rt::temp!(t, String16);
-            let p = rt::operator_new(size_of::<Self>()) as *mut Self;
-            *t.p() = String16::new();
-            Self::construct(p, V8MessageOrigin::Console, timestamp, t.live());
+            let p = rt::operator_new(size_of::<Self>()).cast::<Self>();
+            rt::scoped!(String16, t = String16::new());
+            p.construct(V8MessageOrigin::Console, timestamp, t.p());
             unique_ptr::<Self, default_delete<Self>>::with_ptr(p)
         };
-        let _message = rt::guard(&raw mut message);
-        if stack_trace.to_bool() && !V8StackTraceImpl::is_empty(stack_trace.arrow()) {
+        let _message = rt::guard(message.p());
+        if stack_trace.to_bool() && !stack_trace.is_empty() {
             {
-                let mut t = rt::room!(StringView);
-                rt::temp!(t_2, String16);
-                to_string16(t_2.p(), {
-                    t = V8StackTraceImpl::top_source_url(stack_trace.arrow());
-                    &raw const t
-                });
-                let a = t_2.live();
-                String16::assign_move(&raw mut (*message.arrow()).m_url, a);
+                let mut t = stack_trace.top_source_url();
+                rt::object!(String16, t_2 = to_string16(t.p()));
+                message.m_url.assign_move(t_2);
             }
-            (*message.arrow()).m_line_number = V8StackTraceImpl::top_line_number(stack_trace.arrow()) as u32;
-            (*message.arrow()).m_column_number = V8StackTraceImpl::top_column_number(stack_trace.arrow()) as u32;
+            message.m().m_line_number = stack_trace.top_line_number() as u32;
+            message.m().m_column_number = stack_trace.top_column_number() as u32;
         }
-        shared_ptr::assign_unique_ptr::<default_delete<V8StackTraceImpl>, _>(
-            &raw mut (*message.arrow()).m_stack_trace,
-            &raw mut stack_trace,
-        );
-        String16::assign(&raw mut (*message.arrow()).m_console_context, console_context);
-        (*message.arrow()).m_type = type_;
-        (*message.arrow()).m_context_id = context_id;
+        message.m_stack_trace.assign_unique_ptr::<default_delete<V8StackTraceImpl>, _>(stack_trace.p());
+        message.m_console_context.assign(console_context);
+        message.m().m_type = type_;
+        message.m().m_context_id = context_id;
         for arg in rt::values(arguments.begin().__i, arguments.end().__i) {
             rt::scoped!(
                 shared_ptr<Global<Value>>,
                 argument = make_shared_with_2_args::<Global<Value>, _, _, _, _>(isolate, arg)
             );
-            PersistentBase::annotate_strong_retainer(
-                argument.arrow() as *mut PersistentBase<Value>,
-                GLOBAL_CONSOLE_MESSAGE_HANDLE_LABEL.p() as *const i8,
-            );
-            VectorValueGlobal::push_back_copy_7(&raw mut (*message.arrow()).m_arguments, &raw const argument);
+            argument.annotate_strong_retainer(GLOBAL_CONSOLE_MESSAGE_HANDLE_LABEL.p().cast());
+            message.m_arguments.push_back_copy_7(argument.p());
             let v = estimated_value_size(isolate, arg);
-            let p = &raw mut (*message.arrow()).m_v8_size;
-            *p = (*p).wrapping_add(v);
+            let p = message.m_v8_size.p();
+            *p.m() = (*p).wrapping_add(v);
         }
         let mut sep = false;
         for arg in rt::values(arguments.begin().__i, arguments.end().__i) {
-            if Isolate::is_execution_terminating(isolate) {
+            if isolate.is_execution_terminating() {
                 break;
             }
             if sep {
-                {
-                    rt::temp!(t, String16);
-                    String16::construct_from_str(t.p(), c" ".as_ptr());
-                    let a = t.live() as *const String16;
-                    String16::add_assign(&raw mut (*message.arrow()).m_message, a);
-                }
+                rt::object!(t = String16::construct_from_str(c" ".p()));
+                message.m_message.add_assign(t);
             } else {
                 sep = true;
             }
-            {
-                rt::temp!(t, String16);
-                V8ValueStringBuilder::to_string_with_value(t.p(), arg, v8_context);
-                let a = t.live() as *const String16;
-                String16::add_assign(&raw mut (*message.arrow()).m_message, a);
-            }
+            rt::object!(String16, t = V8ValueStringBuilder::to_string_with_value(arg, v8_context));
+            message.m_message.add_assign(t);
         }
         let mut client_level = Isolate::MESSAGE_INFO;
         if matches!(type_, ConsoleAPIType::Debug | ConsoleAPIType::Count | ConsoleAPIType::TimeEnd) {
@@ -1064,16 +899,15 @@ impl V8ConsoleMessage {
             client_level = Isolate::MESSAGE_LOG;
         }
         if !matches!(type_, ConsoleAPIType::Clear) {
-            V8InspectorClient::dyn_console_api_message(
-                V8InspectorImpl::client(inspector),
+            inspector.client().dyn_console_api_message(
                 group_id,
                 context_id,
                 client_level,
-                &to_string_view(&raw const (*message.arrow()).m_message),
-                &to_string_view(&raw const (*message.arrow()).m_url),
-                (*message.arrow()).m_line_number,
-                (*message.arrow()).m_column_number,
-                (*message.arrow()).m_stack_trace.get() as *mut V8StackTrace,
+                Ptr::to(&mut to_string_view(message.m_message.p())),
+                Ptr::to(&mut to_string_view(message.m_url.p())),
+                message.m_line_number,
+                message.m_column_number,
+                message.m_stack_trace.get().cast(),
             );
         }
         core::mem::forget(_message);
@@ -1082,42 +916,34 @@ impl V8ConsoleMessage {
 
     pub unsafe fn create_for_exception(
         timestamp: f64,
-        detailed_message: *const String16,
-        url: *const String16,
+        detailed_message: Ptr<String16>,
+        url: Ptr<String16>,
         line_number: u32,
         column_number: u32,
         mut stack_trace: unique_ptr<V8StackTraceImpl, default_delete<V8StackTraceImpl>>,
         script_id: i32,
-        isolate: *mut Isolate,
-        message: *const String16,
+        isolate: Ptr<Isolate>,
+        message: Ptr<String16>,
         context_id: i32,
         exception: Local<Value>,
         exception_id: u32,
     ) -> unique_ptr<Self, default_delete<Self>> {
-        let _stack_trace = rt::guard(&raw mut stack_trace);
-        let p = rt::operator_new(size_of::<Self>()) as *mut Self;
-        Self::construct(p, V8MessageOrigin::Exception, timestamp, message);
+        let _stack_trace = rt::guard(stack_trace.p());
+        let p = rt::operator_new(size_of::<Self>()).cast::<Self>();
+        p.construct(V8MessageOrigin::Exception, timestamp, message);
         let mut console_message = unique_ptr::<Self, default_delete<Self>>::with_ptr(p);
-        let _console_message = rt::guard(&raw mut console_message);
-        Self::set_location(
-            console_message.arrow(),
-            url,
-            line_number,
-            column_number,
-            unique_ptr::new_move(&raw mut stack_trace),
-            script_id,
-        );
-        (*console_message.arrow()).m_exception_id = exception_id;
-        String16::assign(&raw mut (*console_message.arrow()).m_detailed_message, detailed_message);
-        if context_id != 0 && !exception.base.base.is_empty() {
-            (*console_message.arrow()).m_context_id = context_id;
-            VectorValueGlobal::push_back_move(
-                &raw mut (*console_message.arrow()).m_arguments,
+        let _console_message = rt::guard(console_message.p());
+        console_message.set_location(url, line_number, column_number, unique_ptr::new_move(stack_trace.p()), script_id);
+        console_message.m().m_exception_id = exception_id;
+        console_message.m_detailed_message.assign(detailed_message);
+        if context_id != 0 && !exception.base.is_empty() {
+            console_message.m().m_context_id = context_id;
+            console_message.m_arguments.push_back(Ptr::to(
                 &mut rt::scoped(make_shared_with_2_args::<Global<Value>, _, _, _, _>(isolate, exception)).0,
-            );
+            ));
             let v = estimated_value_size(isolate, exception);
-            let p_2 = &raw mut (*console_message.arrow()).m_v8_size;
-            *p_2 = (*p_2).wrapping_add(v);
+            let p_2 = console_message.m_v8_size.p();
+            *p_2.m() = (*p_2).wrapping_add(v);
         }
         core::mem::forget(_console_message);
         console_message
@@ -1125,32 +951,29 @@ impl V8ConsoleMessage {
 
     pub unsafe fn create_for_revoked_exception(
         timestamp: f64,
-        message_text: *const String16,
+        message_text: Ptr<String16>,
         revoked_exception_id: u32,
     ) -> unique_ptr<Self, default_delete<Self>> {
-        let p = rt::operator_new(size_of::<Self>()) as *mut Self;
-        Self::construct(p, V8MessageOrigin::RevokedException, timestamp, message_text);
+        let p = rt::operator_new(size_of::<Self>()).cast::<Self>();
+        p.construct(V8MessageOrigin::RevokedException, timestamp, message_text);
         let mut message = unique_ptr::<Self, default_delete<Self>>::with_ptr(p);
-        let _message = rt::guard(&raw mut message);
-        (*message.arrow()).m_revoked_exception_id = revoked_exception_id;
+        let _message = rt::guard(message.p());
+        message.m().m_revoked_exception_id = revoked_exception_id;
         core::mem::forget(_message);
         message
     }
 
-    pub unsafe fn context_destroyed(this: *mut Self, context_id: i32) {
-        if context_id != (*this).m_context_id {
+    pub unsafe fn context_destroyed(&self, context_id: i32) {
+        if context_id != self.m_context_id {
             return;
         }
-        (*this).m_context_id = 0;
-        if String16::is_empty(&raw const (*this).m_message) {
-            {
-                rt::temp!(t, String16);
-                String16::construct_from_str(t.p(), c"<message collected>".as_ptr());
-                String16::assign_move(&raw mut (*this).m_message, t.live());
-            }
+        self.m().m_context_id = 0;
+        if self.m_message.is_empty() {
+            rt::object!(t = String16::construct_from_str(c"<message collected>".p()));
+            self.m_message.assign_move(t);
         }
-        VectorValueGlobal::clear_2(&raw mut (*this).m_arguments);
-        (*this).m_v8_size = 0;
+        self.m_arguments.clear_2();
+        self.m().m_v8_size = 0;
     }
 }
 
@@ -1158,25 +981,21 @@ impl V8ConsoleMessageStorage {
     // ------------------------ V8ConsoleMessageStorage
     // ----------------------------
 
-    pub unsafe fn construct(this: *mut Self, inspector: *mut V8InspectorImpl, context_group_id: i32, id: usize) {
-        (*this).m_inspector = inspector;
-        (*this).m_context_group_id = context_group_id;
-        (*this).m_id = id;
-        (*this).m_estimated_size = 0;
-        (*this).m_messages = deque::new();
-        MapPerContextData::construct(&raw mut (*this).m_data);
+    pub unsafe fn construct(&self, inspector: Ptr<V8InspectorImpl>, context_group_id: i32, id: usize) {
+        self.m().m_inspector = inspector;
+        self.m().m_context_group_id = context_group_id;
+        self.m().m_id = id;
+        self.m().m_estimated_size = 0;
+        self.m().m_messages = deque::<unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>::new();
+        self.m_data.construct();
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        Self::clear(this);
-        MapPerContextData::destroy::<TreeNodePerContextData, ()>(&raw mut (*this).m_data);
-        deque::<unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>::destroy_v8_console_message(
-            &raw mut (*this).m_messages,
-        );
+    pub unsafe fn destroy(&self) {
+        self.clear();
+        self.m_data.destroy();
+        self.m_messages.destroy_2::<64, 64>();
     }
 }
-
-rt::forward!(V8ConsoleMessageStorage as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 pub unsafe fn trace_v8_console_message_event(origin: V8MessageOrigin, type_: ConsoleAPIType) {
     // Change in this function requires adjustment of Catapult/Telemetry metric
@@ -1184,35 +1003,35 @@ pub unsafe fn trace_v8_console_message_event(origin: V8MessageOrigin, type_: Con
     // See https://crbug.com/880432
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl V8ConsoleMessageStorage {
-    pub unsafe fn add_message(
-        this: *mut Self,
-        mut message: unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>,
-    ) {
-        let _message = rt::guard(&raw mut message);
-        let context_group_id = (*this).m_context_group_id;
-        let inspector = (*this).m_inspector;
+    pub unsafe fn add_message(&self, mut message: unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>) {
+        let _message = rt::guard(message.p());
+        let context_group_id = self.m_context_group_id;
+        let inspector = self.m_inspector;
         // Capture our own id before any reentrant code can run (see
         // forEachSession() below).
-        let current_id = Self::id(this);
-        if matches!(V8ConsoleMessage::type_(message.arrow()), ConsoleAPIType::Clear) {
-            Self::clear(this);
+        let current_id = self.id();
+        if matches!(message.type_(), ConsoleAPIType::Clear) {
+            self.clear();
         }
-        trace_v8_console_message_event(
-            V8ConsoleMessage::origin(message.arrow()),
-            V8ConsoleMessage::type_(message.arrow()),
+        trace_v8_console_message_event(message.origin(), message.type_());
+        inspector.for_each_session(
+            context_group_id,
+            Ptr::to(
+                &mut rt::scoped::<function<*const __policy_storage, *mut V8InspectorSessionImpl>>(rt::function!({
+                    let message = message.p();
+                    move |session: Ptr<V8InspectorSessionImpl>| {
+                        if matches!(message.origin(), V8MessageOrigin::Console) {
+                            session.console_agent().message_added(message.get());
+                        }
+                        session.runtime_agent().message_added(message.get());
+                    }
+                }))
+                .0,
+            ),
         );
-        {
-            rt::temp!(t, function<*const __policy_storage, *mut V8InspectorSessionImpl>);
-            function::<*const __policy_storage, *mut V8InspectorSessionImpl>::construct(
-                t.p(),
-                AddMessageClosure { message: &raw mut message },
-            );
-            V8InspectorImpl::for_each_session(inspector, context_group_id, t.live());
-        }
-        let inspector_storage = V8InspectorImpl::console_message_storage(inspector, context_group_id);
-        if inspector_storage.is_null() || Self::id(inspector_storage) != current_id {
+        let inspector_storage = inspector.console_message_storage(context_group_id);
+        if inspector_storage.is_null() || inspector_storage.id() != current_id {
             return;
         }
         // Notifying the sessions above can run arbitrary JavaScript (i.e. custom
@@ -1222,227 +1041,143 @@ impl V8ConsoleMessageStorage {
         // message is not yet in m_messages, its arguments were not released, and
         // would keep objects from the destroyed context alive. So we release them
         // here, just like contextDestroyed() would have done.
-        let context_id = V8ConsoleMessage::context_id(message.arrow());
-        if context_id != 0 && V8InspectorImpl::context_group_id_i32(inspector, context_id) != context_group_id {
-            V8ConsoleMessage::context_destroyed(message.arrow(), context_id);
+        let context_id = message.context_id();
+        if context_id != 0 && inspector.context_group_id_i32(context_id) != context_group_id {
+            message.context_destroyed(context_id);
         }
         // DCHECK(m_messages.size() <= maxConsoleMessageCount);
-        if deque::size(&raw const (*this).m_messages) == MAX_CONSOLE_MESSAGE_COUNT as usize {
-            (*this).m_estimated_size = (*this).m_estimated_size.wrapping_sub(V8ConsoleMessage::estimated_size(
-                (*deque::front::<64>(&raw mut (*this).m_messages)).arrow(),
-            ));
-            deque::<unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>::pop_front_v8_console_message(
-                &raw mut (*this).m_messages,
-            );
+        if self.m_messages.size() == MAX_CONSOLE_MESSAGE_COUNT as usize {
+            self.m().m_estimated_size =
+                self.m_estimated_size.wrapping_sub(self.m_messages.front::<64>().estimated_size());
+            self.m_messages.pop_front::<64>();
         }
-        while (*this).m_estimated_size.wrapping_add(V8ConsoleMessage::estimated_size(message.arrow()))
-            > MAX_CONSOLE_MESSAGE_V8_SIZE
-            && !deque::empty(&raw const (*this).m_messages)
+        while self.m_estimated_size.wrapping_add(message.estimated_size()) > MAX_CONSOLE_MESSAGE_V8_SIZE
+            && !self.m_messages.empty()
         {
-            (*this).m_estimated_size = (*this).m_estimated_size.wrapping_sub(V8ConsoleMessage::estimated_size(
-                (*deque::front::<64>(&raw mut (*this).m_messages)).arrow(),
-            ));
-            deque::<unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>::pop_front_v8_console_message(
-                &raw mut (*this).m_messages,
-            );
+            self.m().m_estimated_size =
+                self.m_estimated_size.wrapping_sub(self.m_messages.front::<64>().estimated_size());
+            self.m_messages.pop_front::<64>();
         }
-        deque::push_back::<64>(&raw mut (*this).m_messages, &raw mut message);
-        (*this).m_estimated_size = (*this).m_estimated_size.wrapping_add(V8ConsoleMessage::estimated_size(
-            (*deque::back_mut::<64>(&raw mut (*this).m_messages)).arrow(),
-        ));
+        self.m_messages.push_back::<64>(message.p());
+        self.m().m_estimated_size =
+            self.m_estimated_size.wrapping_add(self.m_messages.back_mut::<64>().estimated_size());
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AddMessageClosure {
-    pub message: *mut unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>,
-}
-
-impl AddMessageClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, session: *mut V8InspectorSessionImpl) {
-        if matches!(V8ConsoleMessage::origin((*(*this).message).arrow()), V8MessageOrigin::Console) {
-            V8ConsoleAgentImpl::message_added(V8InspectorSessionImpl::console_agent(session), (*(*this).message).get());
-        }
-        V8RuntimeAgentImpl::message_added(V8InspectorSessionImpl::runtime_agent(session), (*(*this).message).get());
-    }
-}
-
-rt::forward!(AddMessageClosure as CallWithArgs<*mut V8InspectorSessionImpl, ()>: call(this: *const Self, session: *mut V8InspectorSessionImpl) = Self::call);
-
-#[cfg(not(feature = "libv8.so"))]
-impl V8ConsoleMessageStorage {
-    pub unsafe fn clear(this: *mut Self) {
-        deque::<unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>::clear_v8_console_message(
-            &raw mut (*this).m_messages,
+    pub unsafe fn clear(&self) {
+        self.m_messages.clear::<64, 64>();
+        self.m().m_estimated_size = 0;
+        self.m_inspector.for_each_session(
+            self.m_context_group_id,
+            Ptr::to(
+                &mut rt::scoped::<function<*const __policy_storage, *mut V8InspectorSessionImpl>>(rt::function!(
+                    |session: Ptr<V8InspectorSessionImpl>| {
+                        rt::object!(t = String16::construct_from_str(c"console".p()));
+                        session.release_object_group_string16(t);
+                    }
+                ))
+                .0,
+            ),
         );
-        (*this).m_estimated_size = 0;
-        {
-            rt::temp!(t, function<*const __policy_storage, *mut V8InspectorSessionImpl>);
-            V8InspectorImpl::for_each_session((*this).m_inspector, (*this).m_context_group_id, {
-                function::<*const __policy_storage, *mut V8InspectorSessionImpl>::construct(
-                    t.p(),
-                    ClearClosure { _empty: 0 },
-                );
-                t.live()
-            });
-        }
-        let mut begin = MapPerContextData::begin_mut(&raw mut (*this).m_data);
-        let end = MapPerContextData::end_mut(&raw mut (*this).m_data);
+        let begin = self.m_data.begin_mut();
+        let end = self.m_data.end_mut();
         while ne(begin, end) {
-            let data = MapIteratorPerContextData::deref(&raw const begin);
-            MapI32I32Pair::clear_3(&raw mut (*data).second.m_counters);
-            SetString16::clear::<__tree_node<String16, String16>>(
-                &raw mut (*data).second.m_reported_deprecation_messages,
-            );
-            MapIteratorPerContextData::inc(&raw mut begin);
+            let data = begin.deref();
+            data.second.m_counters.clear();
+            data.second.m_reported_deprecation_messages.clear::<__tree_node<String16, String16>>();
+            begin.inc();
         }
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ClearClosure {
-    pub _empty: u8,
-}
-
-impl ClearClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, session: *mut V8InspectorSessionImpl) {
-        {
-            rt::temp!(t, String16);
-            String16::construct_from_str(t.p(), c"console".as_ptr());
-            V8InspectorSessionImpl::release_object_group_string16(session, t.live());
-        }
-    }
-}
-
-rt::forward!(ClearClosure as CallWithArgs<*mut V8InspectorSessionImpl, ()>: call(this: *const Self, session: *mut V8InspectorSessionImpl) = Self::call);
-
-impl V8ConsoleMessageStorage {
-    pub unsafe fn should_report_deprecation_message(this: *mut Self, context_id: i32, method: *const String16) -> bool {
-        let reported_deprecation_messages =
-            &raw mut (*MapPerContextData::index_copy(&raw mut (*this).m_data, &raw const context_id))
-                .m_reported_deprecation_messages;
-        let it = SetString16::find_mut::<
-            __tree_node<String16, String16>,
-            LessVoid,
-            __lazy_synth_three_way_comparator_2<LessVoid, String16>,
-        >(reported_deprecation_messages, method);
-        if ne_tree_const_iterator(it, SetString16::end_mut(reported_deprecation_messages)) {
+    pub unsafe fn should_report_deprecation_message(&self, context_id: i32, method: Ptr<String16>) -> bool {
+        let reported_deprecation_messages = self.m_data.index_copy(context_id.p()).m_reported_deprecation_messages.p();
+        let it = reported_deprecation_messages.find_mut(method);
+        if ne_tree_const_iterator(it, reported_deprecation_messages.end_mut()) {
             return false;
         }
-        SetString16::insert_tree_const_iterator_copy_string16(reported_deprecation_messages, it, method);
+        reported_deprecation_messages.insert_tree_const_iterator_copy_string16(it, method);
         true
     }
 
-    pub unsafe fn count(this: *mut Self, context_id: i32, console_context_id: i32, label: *const String16) -> i32 {
+    pub unsafe fn count(&self, context_id: i32, console_context_id: i32, label: Ptr<String16>) -> i32 {
         rt::temp!(t, pair<i32, String16>);
-        let p = MapI32I32Pair::index::<
-            unique_ptr_2<TreeNodeI32I32Pair, __tree_node_destructor<allocator<TreeNodeI32I32Pair>>>,
-            (),
-            (),
-        >(
-            &raw mut (*MapPerContextData::index_copy(&raw mut (*this).m_data, &raw const context_id)).m_counters,
-            {
-                *t.p() = pair::with_u1_4::<_, (), false, (), ()>(console_context_id, label);
-                t.live()
-            },
-        );
-        *p = (*p).wrapping_add(1);
+        let p = self.m_data.index_copy(context_id.p()).m_counters.index_2({
+            *t.p().m() = pair::with_u1_4::<_, false, (), (), ()>(console_context_id, label);
+            t.live()
+        });
+        *p.m() = (*p).wrapping_add(1);
         *p
     }
 
-    pub unsafe fn count_reset(
-        this: *mut Self,
-        context_id: i32,
-        console_context_id: i32,
-        label: *const String16,
-    ) -> bool {
-        let counters =
-            &raw mut (*MapPerContextData::index_copy(&raw mut (*this).m_data, &raw const context_id)).m_counters;
-        let it = MapI32I32Pair::find_mut(
-            counters,
-            &mut rt::scoped(pair::<i32, String16>::with_u1_4::<_, (), false, (), ()>(console_context_id, label)).0,
-        );
-        if eq(it, MapI32I32Pair::end_mut(counters)) {
+    pub unsafe fn count_reset(&self, context_id: i32, console_context_id: i32, label: Ptr<String16>) -> bool {
+        let counters = self.m_data.index_copy(context_id.p()).m_counters.p();
+        let it = counters.find_mut(Ptr::to(
+            &mut rt::scoped(pair::<i32, String16>::with_u1_4::<_, false, (), (), ()>(console_context_id, label)).0,
+        ));
+        if eq(it, counters.end_mut()) {
             return false;
         }
-        MapI32I32Pair::erase_tree_iterator_value_type___tree_iterator___map_iterator_2(counters, it);
+        counters.erase_tree_iterator(it);
         true
     }
 
     #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn time(this: *mut Self, context_id: i32, console_context_id: i32, label: *const String16) -> bool {
-        MapF64::try_emplace(
-            &raw mut (*MapPerContextData::index_copy(&raw mut (*this).m_data, &raw const context_id)).m_timers,
-            &mut rt::scoped(pair::<i32, String16>::with_u1_4::<_, (), false, (), ()>(console_context_id, label)).0,
-            &mut V8InspectorClient::dyn_current_time_ms(V8InspectorImpl::client((*this).m_inspector)),
-        )
-        .second
+    pub unsafe fn time(&self, context_id: i32, console_context_id: i32, label: Ptr<String16>) -> bool {
+        self.m_data
+            .index_copy(context_id.p())
+            .m_timers
+            .try_emplace(
+                Ptr::to(
+                    &mut rt::scoped(pair::<i32, String16>::with_u1_4::<_, false, (), (), ()>(
+                        console_context_id,
+                        label,
+                    ))
+                    .0,
+                ),
+                Ptr::to(&mut self.m_inspector.client().dyn_current_time_ms()),
+            )
+            .second
     }
 
     #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn time_log(
-        this: *mut Self,
-        context_id: i32,
-        console_context_id: i32,
-        label: *const String16,
-    ) -> optional<f64> {
-        let timers = &raw mut (*MapPerContextData::index_copy(&raw mut (*this).m_data, &raw const context_id)).m_timers;
+    pub unsafe fn time_log(&self, context_id: i32, console_context_id: i32, label: Ptr<String16>) -> optional_2<f64> {
+        let timers = self.m_data.index_copy(context_id.p()).m_timers.p();
         let it: __map_iterator<TreeIteratorF64> = {
-            rt::temp!(t, pair<i32, String16>);
-            make_pair_ref(t.p(), console_context_id, label);
-            MapF64::find_mut(timers, t.live())
+            rt::object!(pair<i32, String16>, t = make_pair_2::<Ptr<i32>, Ptr<String16>, i32, String16, i32>(console_context_id, label));
+            timers.find_mut(t)
         };
-        if eq(it, MapF64::end_mut(timers)) {
-            return optional::<f64>::from_nullopt_t_f64(NULLOPT);
+        if eq(it, timers.end_mut()) {
+            return optional_2::from_nullopt_t(NULLOPT);
         }
-        optional::from_value(
-            V8InspectorClient::dyn_current_time_ms(V8InspectorImpl::client((*this).m_inspector))
-                - (*__map_iterator::arrow(&raw const it)).second,
-        )
+        optional_2::from_value(self.m_inspector.client().dyn_current_time_ms() - it.second)
     }
 
     #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn time_end(
-        this: *mut Self,
-        context_id: i32,
-        console_context_id: i32,
-        label: *const String16,
-    ) -> optional<f64> {
-        let timers = &raw mut (*MapPerContextData::index_copy(&raw mut (*this).m_data, &raw const context_id)).m_timers;
+    pub unsafe fn time_end(&self, context_id: i32, console_context_id: i32, label: Ptr<String16>) -> optional_2<f64> {
+        let timers = self.m_data.index_copy(context_id.p()).m_timers.p();
         let it: __map_iterator<TreeIteratorF64> = {
-            rt::temp!(t, pair<i32, String16>);
-            make_pair_ref(t.p(), console_context_id, label);
-            MapF64::find_mut(timers, t.live())
+            rt::object!(pair<i32, String16>, t = make_pair_2::<Ptr<i32>, Ptr<String16>, i32, String16, i32>(console_context_id, label));
+            timers.find_mut(t)
         };
-        if eq(it, MapF64::end_mut(timers)) {
-            return optional::<f64>::from_nullopt_t_f64(NULLOPT);
+        if eq(it, timers.end_mut()) {
+            return optional_2::from_nullopt_t(NULLOPT);
         }
-        let result = V8InspectorClient::dyn_current_time_ms(V8InspectorImpl::client((*this).m_inspector))
-            - (*__map_iterator::arrow(&raw const it)).second;
-        MapF64::erase_tree_iterator_value_type___tree_iterator___map_iterator_2(timers, it);
-        optional::from_value(result)
+        let result = self.m_inspector.client().dyn_current_time_ms() - it.second;
+        timers.erase_tree_iterator(it);
+        optional_2::from_value(result)
     }
 
-    pub unsafe fn context_destroyed(this: *mut Self, context_id: i32) {
-        (*this).m_estimated_size = 0;
+    pub unsafe fn context_destroyed(&self, context_id: i32) {
+        self.m().m_estimated_size = 0;
         let mut i: usize = 0;
-        while i < deque::size(&raw const (*this).m_messages) {
-            V8ConsoleMessage::context_destroyed(
-                (*deque::index_mut::<64>(&raw mut (*this).m_messages, i)).arrow(),
-                context_id,
-            );
-            (*this).m_estimated_size = (*this).m_estimated_size.wrapping_add(V8ConsoleMessage::estimated_size(
-                (*deque::index_mut::<64>(&raw mut (*this).m_messages, i)).arrow(),
-            ));
+        while i < self.m_messages.size() {
+            self.m_messages.index_mut::<64>(i).context_destroyed(context_id);
+            self.m().m_estimated_size =
+                self.m_estimated_size.wrapping_add(self.m_messages.index_mut::<64>(i).estimated_size());
             i += 1;
         }
-        let it = MapPerContextData::find_mut(&raw mut (*this).m_data, &raw const context_id);
-        if ne(it, MapPerContextData::end_mut(&raw mut (*this).m_data)) {
-            MapPerContextData::erase_value_3(&raw mut (*this).m_data, &raw const context_id);
+        let it = self.m_data.find_mut(context_id.p());
+        if ne(it, self.m_data.end_mut()) {
+            self.m_data.erase_value_2(context_id.p());
         }
     }
 }

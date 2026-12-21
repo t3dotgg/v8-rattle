@@ -5,7 +5,7 @@
 // From src/heap/cppgc-internal/metric-recorder.h
 
 use std::ptr;
-use crate::lib::memory::Delete;
+use rt::{Place as _, Ptr, Text as _};
 
 #[cfg(not(feature = "libv8.so"))]
 /// Base class used for reporting GC statistics histograms. Embedders interested
@@ -15,12 +15,12 @@ use crate::lib::memory::Delete;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MetricRecorder {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl MetricRecorder {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(METRIC_RECORDER_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(METRIC_RECORDER_VTABLE)) } }
 }
 
 #[repr(C)]
@@ -59,6 +59,8 @@ pub struct GCCyclePhases {
     pub weak_duration_us: isize,
     pub compact_duration_us: isize,
 }
+
+rt::derives!(GCCyclePhases, base: IncrementalPhases);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -99,61 +101,50 @@ pub struct MainThreadIncrementalSweep {
 
 impl GCCycle {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).type_ = GCCycleType::Major;
-        (*this).total = GCCyclePhases::new();
-        (*this).main_thread = GCCyclePhases::new();
-        (*this).main_thread_atomic = GCCyclePhases::new();
-        (*this).main_thread_incremental = IncrementalPhases::new();
-        (*this).objects = GCCycleSizes::new();
-        (*this).memory = GCCycleSizes::new();
+    pub unsafe fn construct(&self) {
+        self.m().type_ = GCCycleType::Major;
+        self.m().total = GCCyclePhases::new();
+        self.m().main_thread = GCCyclePhases::new();
+        self.m().main_thread_atomic = GCCyclePhases::new();
+        self.m().main_thread_incremental = IncrementalPhases::new();
+        self.m().objects = GCCycleSizes::new();
+        self.m().memory = GCCycleSizes::new();
     }
 }
 
 impl MetricRecorder {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const MetricRecorderVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<MetricRecorderVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[inline(always)]
-    pub unsafe fn dyn_add_main_thread_event(this: *mut Self, event: *const GCCycle) {
-        ((**(this as *const *const MetricRecorderVtable)).add_main_thread_event)(this, event)
+    pub unsafe fn dyn_add_main_thread_event(&self, event: Ptr<GCCycle>) {
+        ((*self.p().cast::<Ptr<MetricRecorderVtable>>()).add_main_thread_event)(self.p().raw(), event.raw())
     }
 
     #[inline]
-    pub unsafe fn add_main_thread_event(this: *mut Self, event: *const GCCycle) {}
+    pub unsafe fn add_main_thread_event(&self, event: Ptr<GCCycle>) {}
 
     #[inline(always)]
-    pub unsafe fn dyn_add_main_thread_event_main_thread_incremental_mark(
-        this: *mut Self,
-        event: *const MainThreadIncrementalMark,
-    ) {
-        ((**(this as *const *const MetricRecorderVtable)).add_main_thread_event_2)(this, event)
+    pub unsafe fn dyn_add_main_thread_event_main_thread_incremental_mark(&self, event: Ptr<MainThreadIncrementalMark>) {
+        ((*self.p().cast::<Ptr<MetricRecorderVtable>>()).add_main_thread_event_2)(self.p().raw(), event.raw())
     }
 
     #[inline]
-    pub unsafe fn add_main_thread_event_main_thread_incremental_mark(
-        this: *mut Self,
-        event: *const MainThreadIncrementalMark,
-    ) {
-    }
+    pub unsafe fn add_main_thread_event_main_thread_incremental_mark(&self, event: Ptr<MainThreadIncrementalMark>) {}
 
     #[inline(always)]
     pub unsafe fn dyn_add_main_thread_event_main_thread_incremental_sweep(
-        this: *mut Self,
-        event: *const MainThreadIncrementalSweep,
+        &self,
+        event: Ptr<MainThreadIncrementalSweep>,
     ) {
-        ((**(this as *const *const MetricRecorderVtable)).add_main_thread_event_3)(this, event)
+        ((*self.p().cast::<Ptr<MetricRecorderVtable>>()).add_main_thread_event_3)(self.p().raw(), event.raw())
     }
 
     #[inline]
-    pub unsafe fn add_main_thread_event_main_thread_incremental_sweep(
-        this: *mut Self,
-        event: *const MainThreadIncrementalSweep,
-    ) {
-    }
+    pub unsafe fn add_main_thread_event_main_thread_incremental_sweep(&self, event: Ptr<MainThreadIncrementalSweep>) {}
 }
 
 #[repr(C)]
@@ -170,18 +161,20 @@ pub static METRIC_RECORDER_VTABLE: rt::Const<(rt::VTable<MetricRecorderVtable>,)
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MetricRecorderVtable {
-        destroy: MetricRecorder::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MetricRecorder::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        add_main_thread_event: MetricRecorder::add_main_thread_event,
-        add_main_thread_event_2: MetricRecorder::add_main_thread_event_main_thread_incremental_mark,
-        add_main_thread_event_3: MetricRecorder::add_main_thread_event_main_thread_incremental_sweep,
+        add_main_thread_event: |p0, p1| unsafe { (*p0).add_main_thread_event(Ptr::new(p1)) },
+        add_main_thread_event_2: |p0, p1| unsafe {
+            (*p0).add_main_thread_event_main_thread_incremental_mark(Ptr::new(p1))
+        },
+        add_main_thread_event_3: |p0, p1| unsafe {
+            (*p0).add_main_thread_event_main_thread_incremental_sweep(Ptr::new(p1))
+        },
     },
 },));
-
-rt::forward!(MetricRecorder as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[cfg(feature = "libv8.so")]
 #[path = "../../../embed/src/heap/cppgc_internal/metric_recorder.rs"]

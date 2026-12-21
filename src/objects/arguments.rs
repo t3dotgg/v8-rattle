@@ -6,7 +6,6 @@
 
 use crate::src::codegen::code_stub_assembler::OffsetOfDataStart;
 use crate::src::common::globals::{RelaxedLoadTag, TAGGED_SIZE};
-use crate::src::heap::factory_base::ConstructWithIndex;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::dictionary::NumberDictionary;
 use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
@@ -20,12 +19,15 @@ use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
 use crate::src::objects::tagged_field::TaggedMember;
 use crate::src::objects::union::Union;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSArgumentsObject {
     pub base: JSObject,
 }
+
+rt::derives!(JSArgumentsObject, base: JSObject);
 
 impl JSArgumentsObject {
     pub const HEADER_SIZE: i32 = size_of::<Self>() as i32;
@@ -41,6 +43,8 @@ impl JSArgumentsObject {
 pub struct JSSloppyArgumentsObject {
     pub base: JSArgumentsObject,
 }
+
+rt::derives!(JSSloppyArgumentsObject, base: JSArgumentsObject);
 
 impl JSSloppyArgumentsObject {
     /// Slot indices of the in-object properties, relative to the parent's
@@ -66,6 +70,8 @@ pub struct JSStrictArgumentsObject {
     pub base: JSArgumentsObject,
 }
 
+rt::derives!(JSStrictArgumentsObject, base: JSArgumentsObject);
+
 impl JSStrictArgumentsObject {
     pub const LENGTH_SLOT_INDEX: i32 = 0;
 
@@ -83,6 +89,8 @@ pub struct AliasedArgumentsEntry {
     pub aliased_context_slot: TaggedMember<Smi>,
 }
 
+rt::derives!(AliasedArgumentsEntry, base: Struct);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SloppyArgumentsElements {
@@ -93,19 +101,17 @@ pub struct SloppyArgumentsElements {
     pub flexible_array_member_data: [TaggedMember<Union<Smi, Hole>>; 0],
 }
 
+rt::derives!(SloppyArgumentsElements, base: TaggedArrayBase<SloppyArgumentsElements, Union<Smi, Hole>>);
+
 impl SloppyArgumentsElements {
     #[inline]
     pub unsafe fn offset_of_data_start() -> i32 { offset_of!(Self, flexible_array_member_data) as i32 }
 
     #[inline]
-    pub unsafe fn objects(this: *const Self) -> *const [TaggedMember<Union<Smi, Hole>>; 0] {
-        &raw const (*this).flexible_array_member_data
-    }
+    pub unsafe fn objects(&self) -> Ptr<[TaggedMember<Union<Smi, Hole>>; 0]> { self.flexible_array_member_data.p() }
 
     #[inline]
-    pub unsafe fn objects_mut(this: *mut Self) -> *mut [TaggedMember<Union<Smi, Hole>>; 0] {
-        &raw mut (*this).flexible_array_member_data
-    }
+    pub unsafe fn objects_mut(&self) -> Ptr<[TaggedMember<Union<Smi, Hole>>; 0]> { self.flexible_array_member_data.p() }
 }
 
 rt::forward!(SloppyArgumentsElements as OffsetOfDataStart: offset_of_data_start() -> i32 = Self::offset_of_data_start);
@@ -116,64 +122,55 @@ impl AliasedArgumentsEntry {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, witness: *const AllocationWitness, aliased_context_slot: i32) {
-        Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).aliased_arguments_entry_map());
-        <TaggedMember<Smi>>::construct_from_smi(
-            &raw mut (*this).aliased_context_slot,
-            Smi::from_int(aliased_context_slot),
-        );
+    pub unsafe fn construct(&self, witness: Ptr<AllocationWitness>, aliased_context_slot: i32) {
+        Struct::construct(self, witness.roots().aliased_arguments_entry_map());
+        self.aliased_context_slot.construct_from_smi(Smi::from_int(aliased_context_slot));
     }
-}
 
-rt::forward!(AliasedArgumentsEntry as ConstructWithIndex<i32>: construct(this: *mut Self, witness: *const AllocationWitness, aliased_context_slot: i32) = Self::construct);
-
-impl AliasedArgumentsEntry {
     #[inline]
-    pub unsafe fn aliased_context_slot(this: *const Self) -> i32 { (*this).aliased_context_slot.load_smi().value() }
+    pub unsafe fn aliased_context_slot(&self) -> i32 { self.aliased_context_slot.load_smi().value() }
 }
 
 impl SloppyArgumentsElements {
     #[inline]
-    pub unsafe fn context(this: *const Self) -> Tagged<Context> { (*this).context.load() }
+    pub unsafe fn context(&self) -> Tagged<Context> { self.context.load() }
 
     #[inline]
-    pub unsafe fn set_context(this: *mut Self, value: Tagged<Context>, mode: WriteBarrierMode) {
-        TaggedMember::store(&raw mut (*this).context, &raw mut (*this).base.base.base, value, mode);
+    pub unsafe fn set_context(&self, value: Tagged<Context>, mode: WriteBarrierMode) {
+        self.context.store(self.base.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn arguments(this: *const Self) -> TaggedUnion<Union<FixedArray, NumberDictionary>> {
-        (*this).arguments.load_2()
-    }
+    pub unsafe fn arguments(&self) -> TaggedUnion<Union<FixedArray, NumberDictionary>> { self.arguments.load_2() }
 
     #[inline]
     pub unsafe fn set_arguments(
-        this: *mut Self,
+        &self,
         value: TaggedUnion<Union<FixedArray, NumberDictionary>>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember::store_heap_object_ptr(&raw mut (*this).arguments, &raw mut (*this).base.base.base, value, mode);
+        self.arguments.store_heap_object_ptr(self.base.base.base.p(), value, mode);
     }
 
     /// Returns: Smi|TheHole.
     #[inline]
     // DCHECK_LT(index, ulength().value());
     pub unsafe fn mapped_entries(
-        this: *const Self,
+        &self,
         index: u32,
         tag: RelaxedLoadTag,
     ) -> TaggedUnion<Union<Smi, Hole>, TaggedObject> {
-        TaggedMember::relaxed_load(
-            (Self::objects(this) as *const TaggedMember<Union<Smi, Hole>>).offset(index as isize),
-        )
+        self.objects()
+            .cast::<TaggedMember<Union<Smi, Hole>>>()
+            .offset(index as isize)
+            .relaxed_load::<TaggedUnion<Union<Smi, Hole>, TaggedObject>>()
     }
 
     #[inline]
-    pub unsafe fn set_mapped_entries(this: *mut Self, index: u32, value: TaggedUnion<Union<Smi, Hole>, TaggedObject>) {
+    pub unsafe fn set_mapped_entries(&self, index: u32, value: TaggedUnion<Union<Smi, Hole>, TaggedObject>) {
         // DCHECK_LT(index, ulength().value());
-        TaggedMember::store_heap_object_ptr_2(
-            (Self::objects_mut(this) as *mut TaggedMember<Union<Smi, Hole>>).offset(index as isize),
-            &raw mut (*this).base.base.base,
+        self.objects_mut().cast::<TaggedMember<Union<Smi, Hole>>>().offset(index as isize).store_heap_object_ptr_2(
+            self.base.base.base.p(),
             value,
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );

@@ -14,37 +14,36 @@
 //
 // From third_party/google_benchmark_chrome/src/src/commandlineflags.cc
 
-use std::ptr;
 use crate::imports::{cerr, getenv, strncmp, strtod, strtol};
 use crate::lib::ctype::{isalnum, tolower, toupper};
-use crate::lib::map::{LazySynthThreeWayComparatorStringConst, MapStringBasicStringString};
+use crate::lib::map::MapStringBasicStringString;
 use crate::lib::memory::{UniquePtrStringValueTypeString, allocator};
 use crate::lib::ostream::{print_str, print_string};
 use crate::lib::string::{add_str_copy, add_string, add_string_string, add_string_string_copy, eq_str, string};
-use crate::lib::tree::TreeNodeStringConst;
 use crate::lib::vector::vector;
 use crate::test_::benchmarks::cpp::copies::lib::algorithm::transform;
 use crate::third_party::google_benchmark_chrome::src::src::string_util::str_split;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Parses 'str' for a 32-bit signed integer.  If successful, writes
 /// the result to *value and returns true; otherwise leaves *value
 /// unchanged and returns false.
-pub unsafe fn parse_int32(src_text: *const string, str_: *const i8, value: *mut i32) -> bool {
+pub unsafe fn parse_int32(src_text: Ptr<string>, str_: Ptr<i8>, value: Ptr<i32>) -> bool {
     // Parses the environment variable as a decimal integer.
-    let mut end: *mut i8 = ptr::null_mut();
-    let long_value = strtol(str_, &raw mut end, 10); // NOLINT
+    let mut end: Ptr<i8> = Ptr::null();
+    let long_value = strtol(str_.raw(), end.p().raw(), 10); // NOLINT
     // Has strtol() consumed all characters in the string?
     if *end != 0 {
         // No - an invalid character was encountered.
         print_str(
             print_str(
                 print_str(
-                    print_str(print_string(cerr.p(), src_text), c" is expected to be a 32-bit integer, ".as_ptr()),
-                    c"but actually has value \"".as_ptr(),
+                    print_str(print_string(cerr.p(), src_text), c" is expected to be a 32-bit integer, ".p()),
+                    c"but actually has value \"".p(),
                 ),
                 str_,
             ),
-            c"\".\n".as_ptr(),
+            c"\".\n".p(),
         );
         return false;
     }
@@ -58,215 +57,168 @@ pub unsafe fn parse_int32(src_text: *const string, str_: *const i8, value: *mut 
             print_str(
                 print_str(
                     print_str(
-                        print_str(print_string(cerr.p(), src_text), c" is expected to be a 32-bit integer, ".as_ptr()),
-                        c"but actually has value \"".as_ptr(),
+                        print_str(print_string(cerr.p(), src_text), c" is expected to be a 32-bit integer, ".p()),
+                        c"but actually has value \"".p(),
                     ),
                     str_,
                 ),
-                c"\", ".as_ptr(),
+                c"\", ".p(),
             ),
-            c"which overflows.\n".as_ptr(),
+            c"which overflows.\n".p(),
         );
         return false;
     }
-    *value = result;
+    *value.m() = result;
     true
 }
 
 /// Parses 'str' for a double.  If successful, writes the result to *value and
 /// returns true; otherwise leaves *value unchanged and returns false.
-pub unsafe fn parse_double(src_text: *const string, str_: *const i8, value: *mut f64) -> bool {
+pub unsafe fn parse_double(src_text: Ptr<string>, str_: Ptr<i8>, value: Ptr<f64>) -> bool {
     // Parses the environment variable as a decimal integer.
-    let mut end: *mut i8 = ptr::null_mut();
-    let double_value = strtod(str_, &raw mut end); // NOLINT
+    let mut end: Ptr<i8> = Ptr::null();
+    let double_value = strtod(str_.raw(), end.p().raw()); // NOLINT
     // Has strtol() consumed all characters in the string?
     if *end != 0 {
         // No - an invalid character was encountered.
         print_str(
             print_str(
                 print_str(
-                    print_str(print_string(cerr.p(), src_text), c" is expected to be a double, ".as_ptr()),
-                    c"but actually has value \"".as_ptr(),
+                    print_str(print_string(cerr.p(), src_text), c" is expected to be a double, ".p()),
+                    c"but actually has value \"".p(),
                 ),
                 str_,
             ),
-            c"\".\n".as_ptr(),
+            c"\".\n".p(),
         );
         return false;
     }
-    *value = double_value;
+    *value.m() = double_value;
     true
 }
 
 /// Parses 'str' into KV pairs. If successful, writes the result to *value and
 /// returns true; otherwise leaves *value unchanged and returns false.
-pub unsafe fn parse_kv_pairs(src_text: *const string, str_: *const i8, value: *mut MapStringBasicStringString) -> bool {
+pub unsafe fn parse_kv_pairs(src_text: Ptr<string>, str_: Ptr<i8>, value: Ptr<MapStringBasicStringString>) -> bool {
     rt::object!(kvs = MapStringBasicStringString::construct());
     {
-        rt::object!(vector<string, allocator<string>>, range = str_split(&rt::scoped(string::with_value(str_, rt::zeroed!(allocator<i8>))).0, b',' as i8));
-        for kvpair in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
+        rt::object!(vector<string, allocator<string>>, range = str_split(Ptr::to(&mut rt::scoped(string::with_value(str_, rt::zeroed!(allocator<i8>))).0), b',' as i8));
+        for kvpair in rt::each(range.begin_mut().__i, range.end_mut().__i) {
             rt::object!(vector<string, allocator<string>>, kv = str_split(kvpair, b'=' as i8));
-            if vector::<string, allocator<string>>::size_string(kv) != 2 {
+            if kv.size() != 2 {
                 print_str(
                     print_str(
                         print_str(
                             print_str(
                                 print_string(cerr.p(), src_text),
-                                c" is expected to be a comma-separated list of ".as_ptr(),
+                                c" is expected to be a comma-separated list of ".p(),
                             ),
-                            c"<key>=<value> strings, but actually has value \"".as_ptr(),
+                            c"<key>=<value> strings, but actually has value \"".p(),
                         ),
                         str_,
                     ),
-                    c"\".\n".as_ptr(),
+                    c"\".\n".p(),
                 );
                 return false;
             }
-            if !MapStringBasicStringString::emplace::<
-                *const string,
-                *const string,
-                _,
-                _,
-                TreeNodeStringConst,
-                (),
-                (),
-                UniquePtrStringValueTypeString,
-                LazySynthThreeWayComparatorStringConst,
-            >(
-                kvs,
-                vector::<string, allocator<string>>::index_string(kv, 0),
-                vector::<string, allocator<string>>::index_string(kv, 1),
-            )
-            .second
-            {
+            if !kvs.emplace_string::<Ptr<string>>(kv.index(0), kv.index(1)).second {
                 print_str(
                     print_string(
                         print_str(
                             print_string(cerr.p(), src_text),
-                            c" is expected to contain unique keys but key \"".as_ptr(),
+                            c" is expected to contain unique keys but key \"".p(),
                         ),
-                        vector::<string, allocator<string>>::index_string(kv, 0),
+                        kv.index(0),
                     ),
-                    c"\" was repeated.\n".as_ptr(),
+                    c"\" was repeated.\n".p(),
                 );
                 return false;
             }
         }
     }
-    MapStringBasicStringString::assign::<UniquePtrStringValueTypeString>(value, kvs);
+    value.assign::<UniquePtrStringValueTypeString>(kvs);
     true
 }
 
 /// Returns the name of the environment variable corresponding to the
 /// given flag.  For example, flag_to_env_var("foo") will return
 /// "BENCHMARK_FOO" in the open-source version.
-pub unsafe fn flag_to_env_var(ret: *mut string, flag: *const i8) {
+pub unsafe fn flag_to_env_var(ret: Ptr<string>, flag: Ptr<i8>) {
     rt::scoped!(string, flag_str = string::with_value(flag, rt::zeroed!(allocator<i8>)));
-    *ret = string::new();
+    *ret.m() = string::new();
     let _env_var = rt::guard(ret);
     let mut i: usize = 0;
-    while i != string::length(&raw const flag_str) {
-        string::add_assign_i8(ret, toupper(*string::c_str_i8(&raw const flag_str).add(i) as i32) as i8);
+    while i != flag_str.length() {
+        ret.add_assign_i8(toupper(*flag_str.c_str().add(i) as i32) as i8);
         i = i.wrapping_add(1);
     }
     core::mem::forget(_env_var);
 }
 
-pub unsafe fn bool_from_env(flag: *const i8, default_val: bool) -> bool {
+pub unsafe fn bool_from_env(flag: Ptr<i8>, default_val: bool) -> bool {
     rt::object!(string, env_var = flag_to_env_var(flag));
-    let value_str = getenv(string::c_str_i8(env_var)) as *const i8;
+    let value_str = Ptr::new(getenv(env_var.c_str().raw()));
     if value_str.is_null() {
         default_val
     } else {
-        is_truthy_flag_value(&rt::scoped(string::with_value(value_str, rt::zeroed!(allocator<i8>))).0)
+        is_truthy_flag_value(Ptr::to(&mut rt::scoped(string::with_value(value_str, rt::zeroed!(allocator<i8>))).0))
     }
 }
 
-pub unsafe fn int32_from_env(flag: *const i8, default_val: i32) -> i32 {
+pub unsafe fn int32_from_env(flag: Ptr<i8>, default_val: i32) -> i32 {
     rt::object!(string, env_var = flag_to_env_var(flag));
-    let value_str = getenv(string::c_str_i8(env_var)) as *const i8;
+    let value_str = Ptr::new(getenv(env_var.c_str().raw()));
     let mut value = default_val;
-    if {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        value_str.is_null()
-            || !parse_int32(
-                {
-                    add_string_string_copy(
-                        t_2.p(),
-                        {
-                            *t.p() = string::with_value(c"Environment variable ".as_ptr(), rt::zeroed!(allocator<i8>));
-                            t.live()
-                        },
-                        env_var,
-                    );
-                    t_2.live()
-                },
-                value_str,
-                &raw mut value,
-            )
+    if value_str.is_null() || {
+        rt::scoped!(string, t = string::with_value(c"Environment variable ".p(), rt::zeroed!(allocator<i8>)));
+        rt::object!(string, t_2 = add_string_string_copy(t.p(), env_var));
+        !parse_int32(t_2, value_str, value.p())
     } {
         return default_val;
     }
     value
 }
 
-pub unsafe fn double_from_env(flag: *const i8, default_val: f64) -> f64 {
+pub unsafe fn double_from_env(flag: Ptr<i8>, default_val: f64) -> f64 {
     rt::object!(string, env_var = flag_to_env_var(flag));
-    let value_str = getenv(string::c_str_i8(env_var)) as *const i8;
+    let value_str = Ptr::new(getenv(env_var.c_str().raw()));
     let mut value = default_val;
-    if {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        value_str.is_null()
-            || !parse_double(
-                {
-                    add_string_string_copy(
-                        t_2.p(),
-                        {
-                            *t.p() = string::with_value(c"Environment variable ".as_ptr(), rt::zeroed!(allocator<i8>));
-                            t.live()
-                        },
-                        env_var,
-                    );
-                    t_2.live()
-                },
-                value_str,
-                &raw mut value,
-            )
+    if value_str.is_null() || {
+        rt::scoped!(string, t = string::with_value(c"Environment variable ".p(), rt::zeroed!(allocator<i8>)));
+        rt::object!(string, t_2 = add_string_string_copy(t.p(), env_var));
+        !parse_double(t_2, value_str, value.p())
     } {
         return default_val;
     }
     value
 }
 
-pub unsafe fn string_from_env(flag: *const i8, default_val: *const i8) -> *const i8 {
+pub unsafe fn string_from_env(flag: Ptr<i8>, default_val: Ptr<i8>) -> Ptr<i8> {
     rt::object!(string, env_var = flag_to_env_var(flag));
-    let value = getenv(string::c_str_i8(env_var)) as *const i8;
+    let value = Ptr::new(getenv(env_var.c_str().raw()));
     if value.is_null() { default_val } else { value }
 }
 
 pub unsafe fn kv_pairs_from_env(
-    ret: *mut MapStringBasicStringString,
-    flag: *const i8,
-    default_val: *mut MapStringBasicStringString,
+    ret: Ptr<MapStringBasicStringString>,
+    flag: Ptr<i8>,
+    default_val: Ptr<MapStringBasicStringString>,
 ) {
     rt::object!(string, env_var = flag_to_env_var(flag));
-    let value_str = getenv(string::c_str_i8(env_var)) as *const i8;
+    let value_str = Ptr::new(getenv(env_var.c_str().raw()));
     if value_str.is_null() {
-        MapStringBasicStringString::construct_move(ret, default_val);
+        ret.construct_move(default_val);
         return;
     }
     rt::object!(value = MapStringBasicStringString::construct());
     if {
-        rt::temp!(t, string);
-        add_str_copy(t.p(), c"Environment variable ".as_ptr(), env_var);
-        !parse_kv_pairs(t.live(), value_str, value)
+        rt::object!(string, t = add_str_copy(c"Environment variable ".p(), env_var));
+        !parse_kv_pairs(t, value_str, value)
     } {
-        MapStringBasicStringString::construct_move(ret, default_val);
+        ret.construct_move(default_val);
         return;
     }
-    MapStringBasicStringString::construct_move(ret, value);
+    ret.construct_move(value);
 }
 
 /// Parses a string as a command line flag.  The string should have
@@ -274,22 +226,16 @@ pub unsafe fn kv_pairs_from_env(
 /// part can be omitted.
 ///
 /// Returns the value of the flag, or nullptr if the parsing failed.
-pub unsafe fn parse_flag_value(str_: *const i8, flag: *const i8, def_optional: bool) -> *const i8 {
+pub unsafe fn parse_flag_value(str_: Ptr<i8>, flag: Ptr<i8>, def_optional: bool) -> Ptr<i8> {
     // str and flag must not be nullptr.
     if str_.is_null() || flag.is_null() {
-        return ptr::null();
+        return Ptr::null();
     }
     // The flag must start with "--".
-    let mut flag_str = rt::room!(string);
-    add_string_string(
-        &raw mut flag_str,
-        &mut rt::scoped(string::with_value(c"--".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-        &mut rt::scoped(string::with_value(flag, rt::zeroed!(allocator<i8>))).0,
-    );
-    let _flag_str = rt::guard(&raw mut flag_str);
-    let flag_len = string::length(&raw const flag_str);
-    if strncmp(str_, string::c_str_i8(&raw const flag_str), flag_len) != 0 {
-        return ptr::null();
+    rt::object!(string, mut flag_str = add_string_string(Ptr::to(&mut rt::scoped(string::with_value(c"--".p(), rt::zeroed!(allocator<i8>))).0), Ptr::to(&mut rt::scoped(string::with_value(flag, rt::zeroed!(allocator<i8>))).0)));
+    let flag_len = flag_str.length();
+    if strncmp(str_.raw(), flag_str.c_str().raw(), flag_len) != 0 {
+        return Ptr::null();
     }
     // Skips the flag name.
     let flag_end = str_.add(flag_len);
@@ -301,13 +247,13 @@ pub unsafe fn parse_flag_value(str_: *const i8, flag: *const i8, def_optional: b
     // flag name, or if def_optional is false, there must be a '=' after
     // the flag name.
     if *flag_end.add(0) as u8 != b'=' {
-        return ptr::null();
+        return Ptr::null();
     }
     // Returns the string after "=".
     flag_end.add(1)
 }
 
-pub unsafe fn parse_bool_flag(str_: *const i8, flag: *const i8, value: *mut bool) -> bool {
+pub unsafe fn parse_bool_flag(str_: Ptr<i8>, flag: Ptr<i8>, value: Ptr<bool>) -> bool {
     // Gets the value of the flag as a string.
     let value_str = parse_flag_value(str_, flag, true);
     // Aborts if the parsing failed.
@@ -315,11 +261,12 @@ pub unsafe fn parse_bool_flag(str_: *const i8, flag: *const i8, value: *mut bool
         return false;
     }
     // Converts the string value to a bool.
-    *value = is_truthy_flag_value(&rt::scoped(string::with_value(value_str, rt::zeroed!(allocator<i8>))).0);
+    *value.m() =
+        is_truthy_flag_value(Ptr::to(&mut rt::scoped(string::with_value(value_str, rt::zeroed!(allocator<i8>))).0));
     true
 }
 
-pub unsafe fn parse_int32_flag(str_: *const i8, flag: *const i8, value: *mut i32) -> bool {
+pub unsafe fn parse_int32_flag(str_: Ptr<i8>, flag: Ptr<i8>, value: Ptr<i32>) -> bool {
     // Gets the value of the flag as a string.
     let value_str = parse_flag_value(str_, flag, false);
     // Aborts if the parsing failed.
@@ -327,22 +274,12 @@ pub unsafe fn parse_int32_flag(str_: *const i8, flag: *const i8, value: *mut i32
         return false;
     }
     // Sets *value to the value of the flag.
-    {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        add_string(
-            t_2.p(),
-            {
-                *t.p() = string::with_value(c"The value of flag --".as_ptr(), rt::zeroed!(allocator<i8>));
-                t.live()
-            },
-            flag,
-        );
-        parse_int32(t_2.live(), value_str, value)
-    }
+    rt::scoped!(string, t = string::with_value(c"The value of flag --".p(), rt::zeroed!(allocator<i8>)));
+    rt::object!(string, t_2 = add_string(t.p(), flag));
+    parse_int32(t_2, value_str, value)
 }
 
-pub unsafe fn parse_double_flag(str_: *const i8, flag: *const i8, value: *mut f64) -> bool {
+pub unsafe fn parse_double_flag(str_: Ptr<i8>, flag: Ptr<i8>, value: Ptr<f64>) -> bool {
     // Gets the value of the flag as a string.
     let value_str = parse_flag_value(str_, flag, false);
     // Aborts if the parsing failed.
@@ -350,83 +287,56 @@ pub unsafe fn parse_double_flag(str_: *const i8, flag: *const i8, value: *mut f6
         return false;
     }
     // Sets *value to the value of the flag.
-    {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        add_string(
-            t_2.p(),
-            {
-                *t.p() = string::with_value(c"The value of flag --".as_ptr(), rt::zeroed!(allocator<i8>));
-                t.live()
-            },
-            flag,
-        );
-        parse_double(t_2.live(), value_str, value)
-    }
+    rt::scoped!(string, t = string::with_value(c"The value of flag --".p(), rt::zeroed!(allocator<i8>)));
+    rt::object!(string, t_2 = add_string(t.p(), flag));
+    parse_double(t_2, value_str, value)
 }
 
-pub unsafe fn parse_string_flag(str_: *const i8, flag: *const i8, value: *mut string) -> bool {
+pub unsafe fn parse_string_flag(str_: Ptr<i8>, flag: Ptr<i8>, value: Ptr<string>) -> bool {
     // Gets the value of the flag as a string.
     let value_str = parse_flag_value(str_, flag, false);
     // Aborts if the parsing failed.
     if value_str.is_null() {
         return false;
     }
-    string::assign_str_2(value, value_str);
+    value.assign_str_2(value_str);
     true
 }
 
-pub unsafe fn parse_key_value_flag(str_: *const i8, flag: *const i8, value: *mut MapStringBasicStringString) -> bool {
+pub unsafe fn parse_key_value_flag(str_: Ptr<i8>, flag: Ptr<i8>, value: Ptr<MapStringBasicStringString>) -> bool {
     let value_str = parse_flag_value(str_, flag, false);
     if value_str.is_null() {
         return false;
     }
     {
-        rt::object!(vector<string, allocator<string>>, range = str_split(&rt::scoped(string::with_value(value_str, rt::zeroed!(allocator<i8>))).0, b',' as i8));
-        for kvpair in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
+        rt::object!(vector<string, allocator<string>>, range = str_split(Ptr::to(&mut rt::scoped(string::with_value(value_str, rt::zeroed!(allocator<i8>))).0), b',' as i8));
+        for kvpair in rt::each(range.begin_mut().__i, range.end_mut().__i) {
             rt::object!(vector<string, allocator<string>>, kv = str_split(kvpair, b'=' as i8));
-            if vector::<string, allocator<string>>::size_string(kv) != 2 {
+            if kv.size() != 2 {
                 return false;
             }
-            MapStringBasicStringString::emplace::<
-                *const string,
-                *const string,
-                _,
-                _,
-                TreeNodeStringConst,
-                (),
-                (),
-                UniquePtrStringValueTypeString,
-                LazySynthThreeWayComparatorStringConst,
-            >(
-                value,
-                vector::<string, allocator<string>>::index_string(kv, 0),
-                vector::<string, allocator<string>>::index_string(kv, 1),
-            );
+            value.emplace_string::<Ptr<string>>(kv.index(0), kv.index(1));
         }
     }
     true
 }
 
-pub unsafe fn is_flag(str_: *const i8, flag: *const i8) -> bool { !parse_flag_value(str_, flag, true).is_null() }
+pub unsafe fn is_flag(str_: Ptr<i8>, flag: Ptr<i8>) -> bool { !parse_flag_value(str_, flag, true).is_null() }
 
-pub unsafe fn is_truthy_flag_value(value: *const string) -> bool {
-    if string::size(value) == 1 {
-        let v = *string::index(value, 0);
+pub unsafe fn is_truthy_flag_value(value: Ptr<string>) -> bool {
+    if value.size() == 1 {
+        let v = *value.index(0);
         return isalnum(v as i32) != 0
             && !(v as u8 == b'0' || v as u8 == b'f' || v as u8 == b'F' || v as u8 == b'n' || v as u8 == b'N');
     }
-    if !string::empty(value) {
+    if !value.empty() {
         rt::scoped!(string, value_lower = string::new_copy(value));
-        transform(
-            string::begin_mut(&raw mut value_lower),
-            string::end_mut(&raw mut value_lower),
-            string::begin_mut(&raw mut value_lower),
-            |c: i8| tolower(c as i32) as i8,
-        );
-        return !(eq_str(&raw const value_lower, c"false".as_ptr())
-            || eq_str(&raw const value_lower, c"no".as_ptr())
-            || eq_str(&raw const value_lower, c"off".as_ptr()));
+        transform(value_lower.begin_mut(), value_lower.end_mut(), value_lower.begin_mut(), |c: i8| {
+            tolower(c as i32) as i8
+        });
+        return !(eq_str(value_lower.p(), c"false".p())
+            || eq_str(value_lower.p(), c"no".p())
+            || eq_str(value_lower.p(), c"off".p()));
     }
     true
 }

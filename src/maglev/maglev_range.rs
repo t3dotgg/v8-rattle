@@ -7,7 +7,7 @@
 use crate::lib::algorithm::{MAX_ELEMENT, MIN_ELEMENT};
 use crate::lib::functional::{RangesLess, identity};
 use crate::lib::math::isfinite_f64;
-use crate::lib::optional::optional;
+use crate::lib::optional::optional_2;
 use crate::lib::ostream::{ostream, print_str};
 use crate::src::base::bits::signed_mul_overflow64;
 use crate::src::base::logging::unreachable;
@@ -15,6 +15,7 @@ use crate::src::common::globals::{MAX_SAFE_INTEGER, MIN_SAFE_INTEGER};
 use crate::src::compiler::operator::OpShl;
 use crate::src::copies::lib::math::abs;
 use crate::src::objects::smi::Smi;
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
 pub unsafe fn is_safe_integer(value: isize) -> bool {
@@ -62,19 +63,19 @@ impl Range {
     pub unsafe fn new(value: isize) -> Self { Self::with_max(value, value) }
 
     #[inline]
-    pub unsafe fn min(this: *const Self) -> optional<isize> {
-        if (*this).min == Self::INF_MIN {
-            return optional::<isize>::new_isize();
+    pub unsafe fn min(&self) -> optional_2<isize> {
+        if self.min == Self::INF_MIN {
+            return optional_2::new();
         }
-        optional::from_value_2((*this).min)
+        optional_2::from_value_2(self.min)
     }
 
     #[inline]
-    pub unsafe fn max(this: *const Self) -> optional<isize> {
-        if (*this).max == Self::INF_MAX {
-            return optional::<isize>::new_isize();
+    pub unsafe fn max(&self) -> optional_2<isize> {
+        if self.max == Self::INF_MAX {
+            return optional_2::new();
         }
-        optional::from_value_2((*this).max)
+        optional_2::from_value_2(self.max)
     }
 
     #[inline]
@@ -90,6 +91,9 @@ impl Range {
     pub unsafe fn is_int32(self) -> bool { Self::int32().contains_range(self) }
 
     #[inline]
+    pub unsafe fn is_non_negative_int32(self) -> bool { Self::non_negative_int32().contains_range(self) }
+
+    #[inline]
     pub unsafe fn is_safe_int(self) -> bool { Self::safe_int().contains_range(self) }
 
     #[inline]
@@ -97,6 +101,9 @@ impl Range {
 
     #[inline]
     pub unsafe fn is_uint32(self) -> bool { Self::uint32().contains_range(self) }
+
+    #[inline]
+    pub unsafe fn non_negative_int32() -> Self { Self::with_max(0, 2147483647) }
 
     #[inline]
     pub unsafe fn non_negative_smi() -> Self { Self::with_max(0, Smi::MAX_VALUE as isize) }
@@ -279,20 +286,20 @@ impl Range {
             return Self::all();
         }
         let mut results = rt::room!([isize; 4]);
-        if signed_mul_overflow64(r1.min, r2.min, &raw mut results[0]) {
+        if signed_mul_overflow64(r1.min, r2.min, results[0].p()) {
             return Self::all();
         }
-        if signed_mul_overflow64(r1.min, r2.max, &raw mut results[1]) {
+        if signed_mul_overflow64(r1.min, r2.max, results[1].p()) {
             return Self::all();
         }
-        if signed_mul_overflow64(r1.max, r2.min, &raw mut results[2]) {
+        if signed_mul_overflow64(r1.max, r2.min, results[2].p()) {
             return Self::all();
         }
-        if signed_mul_overflow64(r1.max, r2.max, &raw mut results[3]) {
+        if signed_mul_overflow64(r1.max, r2.max, results[3].p()) {
             return Self::all();
         }
-        let mut min = *MIN_ELEMENT.call(&raw mut results, RangesLess { _empty: 0 }, identity { _empty: 0 });
-        let mut max = *MAX_ELEMENT.call(&raw mut results, RangesLess { _empty: 0 }, identity { _empty: 0 });
+        let mut min = *MIN_ELEMENT.call(results.p(), RangesLess { _empty: 0 }, identity { _empty: 0 });
+        let mut max = *MAX_ELEMENT.call(results.p(), RangesLess { _empty: 0 }, identity { _empty: 0 });
         if !is_safe_integer(min) {
             min = Self::INF_MIN;
         }
@@ -556,25 +563,25 @@ impl Range {
 }
 
 #[inline]
-pub unsafe fn print_range(os: *mut ostream, r: *const Range) -> *mut ostream {
-    if (*r).is_empty() {
-        print_str(os, c"[]".as_ptr());
+pub unsafe fn print_range(os: Ptr<ostream>, r: Ptr<Range>) -> Ptr<ostream> {
+    if r.is_empty() {
+        print_str(os, c"[]".p());
         return os;
     }
-    print_str(os, c"[".as_ptr());
-    if (*r).min == Range::INF_MIN {
-        print_str(os, c"-∞".as_ptr());
+    print_str(os, c"[".p());
+    if r.min == Range::INF_MIN {
+        print_str(os, c"-∞".p());
     } else {
-        ostream::shl_isize(os, (*r).min);
+        os.shl_isize(r.min);
     }
-    print_str(os, c", ".as_ptr());
-    if (*r).max == Range::INF_MAX {
-        print_str(os, c"+∞".as_ptr());
+    print_str(os, c", ".p());
+    if r.max == Range::INF_MAX {
+        print_str(os, c"+∞".p());
     } else {
-        ostream::shl_isize(os, (*r).max);
+        os.shl_isize(r.max);
     }
-    print_str(os, c"]".as_ptr());
+    print_str(os, c"]".p());
     os
 }
 
-rt::forward!(*mut ostream as OpShl<*const Range>: op_shl(os: Self, r: *const Range) -> Self = print_range);
+rt::forward!(Ptr<ostream> as OpShl<Ptr<Range>>: op_shl(os: Self, r: Ptr<Range>) -> Self = print_range);

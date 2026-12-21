@@ -5,7 +5,6 @@
 // From src/objects/struct-inl.h, src/objects/struct.h
 
 use crate::src::common::globals::{AcquireLoadTag, RelaxedLoadTag, RelaxedStoreTag, ReleaseStoreTag};
-use crate::src::heap::factory_base::{Construct, ConstructWithInternal, ConstructWithOldScript};
 use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::heap_object::{AllocationWitness, HeapObject};
 use crate::src::objects::map::Map;
@@ -15,12 +14,15 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{ReadOnly, Tagged, TaggedObject, TaggedReadOnly, TaggedSmi};
 use crate::src::objects::tagged_field::TaggedMember;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Struct {
     pub base: HeapObject,
 }
+
+rt::derives!(Struct, base: HeapObject);
 
 const _: () = assert!(size_of::<Struct>() == size_of::<HeapObject>());
 
@@ -32,6 +34,8 @@ pub struct Tuple2 {
     pub value2: TaggedMember<Object>,
 }
 
+rt::derives!(Tuple2, base: Struct);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessorPair {
@@ -40,6 +44,8 @@ pub struct AccessorPair {
     pub setter: TaggedMember<Object>,
 }
 
+rt::derives!(AccessorPair, base: Struct);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClassPositions {
@@ -47,6 +53,8 @@ pub struct ClassPositions {
     pub start: TaggedMember<Smi>,
     pub end: TaggedMember<Smi>,
 }
+
+rt::derives!(ClassPositions, base: Struct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -57,6 +65,8 @@ pub struct ForInEnumeratorHolder {
     pub elements_length: TaggedMember<Smi>,
     pub cache_length: TaggedMember<Smi>,
 }
+
+rt::derives!(ForInEnumeratorHolder, base: Struct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -80,201 +90,178 @@ impl Struct {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, map: TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>) {
-        HeapObject::construct(this as *mut HeapObject, map);
+    pub unsafe fn construct(&self, map: TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>) {
+        HeapObject::construct(self, map);
     }
 }
 
 impl Tuple2 {
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        witness: *const AllocationWitness,
-        value1: TaggedObject,
-        value2: TaggedObject,
-    ) {
-        Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).tuple2_map());
-        TaggedMember::construct_with_witness(&raw mut (*this).value1, witness, value1);
-        TaggedMember::construct_with_witness(&raw mut (*this).value2, witness, value2);
+    pub unsafe fn construct(&self, witness: Ptr<AllocationWitness>, value1: TaggedObject, value2: TaggedObject) {
+        Struct::construct(self, witness.roots().tuple2_map());
+        self.value1.construct_with_witness(witness, value1);
+        self.value2.construct_with_witness(witness, value2);
     }
-}
 
-rt::forward!(Tuple2 as ConstructWithInternal<TaggedObject, TaggedObject>: construct(this: *mut Self, witness: *const AllocationWitness, value1: TaggedObject, value2: TaggedObject) = Self::construct);
-
-impl Tuple2 {
     #[inline]
     pub unsafe fn construct_with_tag(
-        this: *mut Self,
-        witness: *const AllocationWitness,
+        &self,
+        witness: Ptr<AllocationWitness>,
         value1: TaggedObject,
         value2: TaggedObject,
         tag: RelaxedStoreTag,
     ) {
-        Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).tuple2_map());
-        <TaggedMember<Object>>::construct_with_witness_object(&raw mut (*this).value1, witness, value1, tag);
-        <TaggedMember<Object>>::construct_with_witness_object(&raw mut (*this).value2, witness, value2, tag);
-    }
-}
-
-rt::forward!(Tuple2 as ConstructWithOldScript<TaggedObject, TaggedObject, RelaxedStoreTag>: construct(this: *mut Self, witness: *const AllocationWitness, value1: TaggedObject, value2: TaggedObject, tag: RelaxedStoreTag) = Self::construct_with_tag);
-
-impl Tuple2 {
-    #[inline]
-    pub unsafe fn value1(this: *const Self) -> TaggedObject { (*this).value1.load_object() }
-
-    #[inline]
-    pub unsafe fn value1_with_relaxed_load_tag(this: *const Self, p1: RelaxedLoadTag) -> TaggedObject {
-        TaggedMember::relaxed_load(&raw const (*this).value1)
+        Struct::construct(self, witness.roots().tuple2_map());
+        self.value1.construct_with_witness_object(witness, value1, tag);
+        self.value2.construct_with_witness_object(witness, value2, tag);
     }
 
     #[inline]
-    pub unsafe fn value1_with_acquire_load_tag(this: *const Self, p1: AcquireLoadTag) -> TaggedObject {
-        TaggedMember::acquire_load(&raw const (*this).value1)
+    pub unsafe fn value1(&self) -> TaggedObject { self.value1.load_object() }
+
+    #[inline]
+    pub unsafe fn value1_with_relaxed_load_tag(&self, p1: RelaxedLoadTag) -> TaggedObject {
+        self.value1.relaxed_load::<TaggedObject>()
     }
 
     #[inline]
-    pub unsafe fn set_value1(this: *mut Self, value: TaggedObject, p2: ReleaseStoreTag, mode: WriteBarrierMode) {
-        TaggedMember::release_store(&raw mut (*this).value1, &raw mut (*this).base.base, value, mode);
+    pub unsafe fn value1_with_acquire_load_tag(&self, p1: AcquireLoadTag) -> TaggedObject {
+        self.value1.acquire_load::<TaggedObject>()
     }
 
     #[inline]
-    pub unsafe fn value2(this: *const Self) -> TaggedObject { (*this).value2.load_object() }
-
-    #[inline]
-    pub unsafe fn value2_with_relaxed_load_tag(this: *const Self, p1: RelaxedLoadTag) -> TaggedObject {
-        TaggedMember::relaxed_load(&raw const (*this).value2)
+    pub unsafe fn set_value1(&self, value: TaggedObject, p2: ReleaseStoreTag, mode: WriteBarrierMode) {
+        self.value1.release_store(self.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn set_value2(this: *mut Self, value: TaggedObject, p2: RelaxedStoreTag, mode: WriteBarrierMode) {
-        TaggedMember::relaxed_store(&raw mut (*this).value2, &raw mut (*this).base.base, value, mode);
+    pub unsafe fn value2(&self) -> TaggedObject { self.value2.load_object() }
+
+    #[inline]
+    pub unsafe fn value2_with_relaxed_load_tag(&self, p1: RelaxedLoadTag) -> TaggedObject {
+        self.value2.relaxed_load::<TaggedObject>()
+    }
+
+    #[inline]
+    pub unsafe fn set_value2(&self, value: TaggedObject, p2: RelaxedStoreTag, mode: WriteBarrierMode) {
+        self.value2.relaxed_store(self.base.base.p(), value, mode);
     }
 }
 
 impl AccessorPair {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, witness: *const AllocationWitness) {
-        Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).accessor_pair_map());
-        TaggedMember::construct_from_read_only_2(
-            &raw mut (*this).getter,
-            AllocationWitness::roots(witness).null_value(),
-        );
-        TaggedMember::construct_from_read_only_2(
-            &raw mut (*this).setter,
-            AllocationWitness::roots(witness).null_value(),
-        );
-    }
-}
-
-rt::forward!(AccessorPair as Construct: construct(this: *mut Self, witness: *const AllocationWitness) = Self::construct);
-
-impl AccessorPair {
-    #[inline]
-    pub unsafe fn get(this: *mut Self, component: AccessorComponent) -> TaggedObject {
-        if matches!(component, AccessorComponent::ACCESSOR_GETTER) { Self::getter(this) } else { Self::setter(this) }
+    pub unsafe fn construct(&self, witness: Ptr<AllocationWitness>) {
+        Struct::construct(self, witness.roots().accessor_pair_map());
+        self.getter.construct_from_read_only_2(witness.roots().null_value());
+        self.setter.construct_from_read_only_2(witness.roots().null_value());
     }
 
     #[inline]
-    pub unsafe fn set(this: *mut Self, component: AccessorComponent, value: TaggedObject, tag: ReleaseStoreTag) {
+    pub unsafe fn get(&self, component: AccessorComponent) -> TaggedObject {
+        if matches!(component, AccessorComponent::ACCESSOR_GETTER) { self.getter() } else { self.setter() }
+    }
+
+    #[inline]
+    pub unsafe fn set(&self, component: AccessorComponent, value: TaggedObject, tag: ReleaseStoreTag) {
         if matches!(component, AccessorComponent::ACCESSOR_GETTER) {
-            Self::set_getter_release_store_tag(this, value, tag, WriteBarrierMode::UPDATE_WRITE_BARRIER);
+            self.set_getter_release_store_tag(value, tag, WriteBarrierMode::UPDATE_WRITE_BARRIER);
         } else {
-            Self::set_setter_release_store_tag(this, value, tag, WriteBarrierMode::UPDATE_WRITE_BARRIER);
+            self.set_setter_release_store_tag(value, tag, WriteBarrierMode::UPDATE_WRITE_BARRIER);
         }
     }
 
     #[inline]
-    pub unsafe fn getter(this: *const Self) -> TaggedObject { (*this).getter.load_object() }
+    pub unsafe fn getter(&self) -> TaggedObject { self.getter.load_object() }
 
     #[inline]
-    pub unsafe fn set_getter(this: *mut Self, value: TaggedObject, mode: WriteBarrierMode) {
-        <TaggedMember<Object>>::store_object(&raw mut (*this).getter, &raw mut (*this).base.base, value, mode);
+    pub unsafe fn set_getter(&self, value: TaggedObject, mode: WriteBarrierMode) {
+        self.getter.store_object(self.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn getter_with_acquire_load_tag(this: *const Self, p1: AcquireLoadTag) -> TaggedObject {
-        TaggedMember::acquire_load(&raw const (*this).getter)
+    pub unsafe fn getter_with_acquire_load_tag(&self, p1: AcquireLoadTag) -> TaggedObject {
+        self.getter.acquire_load::<TaggedObject>()
     }
 
     #[inline]
     pub unsafe fn set_getter_release_store_tag(
-        this: *mut Self,
+        &self,
         value: TaggedObject,
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember::release_store(&raw mut (*this).getter, &raw mut (*this).base.base, value, mode);
+        self.getter.release_store(self.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn setter(this: *const Self) -> TaggedObject { (*this).setter.load_object() }
+    pub unsafe fn setter(&self) -> TaggedObject { self.setter.load_object() }
 
     #[inline]
-    pub unsafe fn set_setter(this: *mut Self, value: TaggedObject, mode: WriteBarrierMode) {
-        <TaggedMember<Object>>::store_object(&raw mut (*this).setter, &raw mut (*this).base.base, value, mode);
+    pub unsafe fn set_setter(&self, value: TaggedObject, mode: WriteBarrierMode) {
+        self.setter.store_object(self.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn setter_with_acquire_load_tag(this: *const Self, p1: AcquireLoadTag) -> TaggedObject {
-        TaggedMember::acquire_load(&raw const (*this).setter)
+    pub unsafe fn setter_with_acquire_load_tag(&self, p1: AcquireLoadTag) -> TaggedObject {
+        self.setter.acquire_load::<TaggedObject>()
     }
 
     #[inline]
     pub unsafe fn set_setter_release_store_tag(
-        this: *mut Self,
+        &self,
         value: TaggedObject,
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember::release_store(&raw mut (*this).setter, &raw mut (*this).base.base, value, mode);
+        self.setter.release_store(self.base.base.p(), value, mode);
     }
 
     /// Set both components, skipping arguments which are a JavaScript null.
     #[inline]
-    pub unsafe fn set_components(this: *mut Self, getter: TaggedObject, setter: TaggedObject) {
+    pub unsafe fn set_components(&self, getter: TaggedObject, setter: TaggedObject) {
         if !is_null_object(getter) {
-            Self::set_getter(this, getter, WriteBarrierMode::UPDATE_WRITE_BARRIER);
+            self.set_getter(getter, WriteBarrierMode::UPDATE_WRITE_BARRIER);
         }
         if !is_null_object(setter) {
-            Self::set_setter(this, setter, WriteBarrierMode::UPDATE_WRITE_BARRIER);
+            self.set_setter(setter, WriteBarrierMode::UPDATE_WRITE_BARRIER);
         }
     }
 
     #[inline]
-    pub unsafe fn equals(this: *mut Self, getter_value: TaggedObject, setter_value: TaggedObject) -> bool {
-        Self::getter(this).base.eq(getter_value.base) && Self::setter(this).base.eq(setter_value.base)
+    pub unsafe fn equals(&self, getter_value: TaggedObject, setter_value: TaggedObject) -> bool {
+        self.getter().eq(getter_value.base) && self.setter().eq(setter_value.base)
     }
 }
 
 impl ClassPositions {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, witness: *const AllocationWitness, start: i32, end: i32) {
-        Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).class_positions_map());
-        <TaggedMember<Smi>>::construct_from_smi(&raw mut (*this).start, Smi::from_int(start));
-        <TaggedMember<Smi>>::construct_from_smi(&raw mut (*this).end, Smi::from_int(end));
+    pub unsafe fn construct(&self, witness: Ptr<AllocationWitness>, start: i32, end: i32) {
+        Struct::construct(self, witness.roots().class_positions_map());
+        self.start.construct_from_smi(Smi::from_int(start));
+        self.end.construct_from_smi(Smi::from_int(end));
     }
 
     #[inline]
-    pub unsafe fn start(this: *const Self) -> i32 { (*this).start.load_smi().value() }
+    pub unsafe fn start(&self) -> i32 { self.start.load_smi().value() }
 
     #[inline]
-    pub unsafe fn end(this: *const Self) -> i32 { (*this).end.load_smi().value() }
+    pub unsafe fn end(&self) -> i32 { self.end.load_smi().value() }
 }
 
 impl ForInEnumeratorHolder {
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        witness: *const AllocationWitness,
+        &self,
+        witness: Ptr<AllocationWitness>,
         enum_cache_map: Tagged<Map>,
         named_keys: Tagged<FixedArray>,
         elements_length: TaggedSmi,
         cache_length: TaggedSmi,
     ) {
-        Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).for_in_enumerator_holder_map());
-        TaggedMember::construct_with_witness(&raw mut (*this).enum_cache_map, witness, enum_cache_map);
-        TaggedMember::construct_with_witness(&raw mut (*this).named_keys, witness, named_keys);
-        <TaggedMember<Smi>>::construct_from_smi(&raw mut (*this).elements_length, elements_length);
-        <TaggedMember<Smi>>::construct_from_smi(&raw mut (*this).cache_length, cache_length);
+        Struct::construct(self, witness.roots().for_in_enumerator_holder_map());
+        self.enum_cache_map.construct_with_witness(witness, enum_cache_map);
+        self.named_keys.construct_with_witness(witness, named_keys);
+        self.elements_length.construct_from_smi(elements_length);
+        self.cache_length.construct_from_smi(cache_length);
     }
 }

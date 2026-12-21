@@ -7,7 +7,10 @@
 //
 // From src/base/numerics/safe_conversions_impl.h
 
+use rt::{Place as _, Text as _};
 use std::marker::PhantomData;
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 // Slightly adapted for inclusion in V8.
 // Copyright 2025 the V8 project authors. All rights reserved.

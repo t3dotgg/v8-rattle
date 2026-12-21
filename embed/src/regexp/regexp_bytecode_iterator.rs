@@ -8,30 +8,25 @@
 use super::*;
 
 impl BytecodeIterator {
-    pub unsafe extern "C" fn update_pointers_callback_c(p0: *mut rt::c_void) { Self::update_pointers_callback(p0) }
+    pub unsafe extern "C" fn update_pointers_callback_c(p0: *mut rt::c_void) {
+        Self::update_pointers_callback(Ptr::new(p0))
+    }
 
-    pub unsafe fn construct_with_offset(this: *mut Self, bytecode: DirectHandle<TrustedByteArray>, offset: u32) {
-        (*this).bytecode = bytecode;
-        (*this).start =
-            PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(bytecode.arrow().arrow().arrow()
-                as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>);
-        (*this).end =
-            PrimitiveArrayBase::end(bytecode.arrow().arrow().arrow()
-                as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>);
-        (*this).cursor = (*this).start.offset(offset as isize);
-        LocalHeap::add_gc_epilogue_callback(
-            Isolate::main_thread_local_heap(Isolate::Current()),
+    pub unsafe fn construct_with_offset(&self, bytecode: DirectHandle<TrustedByteArray>, offset: u32) {
+        self.m().bytecode = bytecode;
+        self.m().start = bytecode.begin();
+        self.m().end = bytecode.end();
+        self.m().cursor = self.start.offset(offset as isize);
+        Isolate::Current().main_thread_local_heap().add_gc_epilogue_callback(
             Some(Self::update_pointers_callback_c),
-            this as *mut rt::c_void,
+            self.p().cast(),
             GCCallbacksInSafepoint::ALL,
         );
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        LocalHeap::remove_gc_epilogue_callback(
-            Isolate::main_thread_local_heap(Isolate::Current()),
-            Some(Self::update_pointers_callback_c),
-            this as *mut rt::c_void,
-        );
+    pub unsafe fn destroy(&self) {
+        Isolate::Current()
+            .main_thread_local_heap()
+            .remove_gc_epilogue_callback(Some(Self::update_pointers_callback_c), self.p().cast());
     }
 }

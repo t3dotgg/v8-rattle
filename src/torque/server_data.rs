@@ -4,17 +4,18 @@
 //
 // From src/torque/server-data.cc, src/torque/server-data.h
 
-use crate::include::v8_maybe::Dtor;
 use crate::lib::map::{MapDeclarable, MapIteratorSourcePositionPair, MapSourcePositionPair, eq};
-use crate::lib::memory::{allocator, default_delete, make_unique_with_args_3, unique_ptr};
-use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::vector::{VectorDeclarable, VectorSourcePosition, vector};
-use crate::src::base::contextual::{Construct, ContextualVariable, ContextualVariableScope};
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
+use crate::lib::optional::{NULLOPT, optional_3};
+use crate::lib::vector::vector;
+use crate::src::base::contextual::{ContextualVariable, ContextualVariableScope};
+use crate::src::torque::copies::lib::memory::{make_unique_global_context, make_unique_type_oracle};
 use crate::src::torque::copies::src::base::contextual::CONTEXTUAL_VARIABLE_TOP_LANGUAGE_SERVER_DATA;
 use crate::src::torque::declarable::Declarable;
 use crate::src::torque::global_context::GlobalContext;
 use crate::src::torque::source_positions::{LineAndColumn, SourceId, SourcePosition};
 use crate::src::torque::type_oracle::TypeOracle;
+use rt::{Place as _, Ptr, Text as _};
 
 /// This contextual class holds all the necessary data to answer incoming
 /// LSP requests. It is reset for each compilation step and all information
@@ -30,135 +31,117 @@ pub struct LanguageServerData {
 
 impl LanguageServerData {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        MapSourcePositionPair::construct_move(&raw mut (*this).definitions_map, &raw mut (*other).definitions_map);
-        MapDeclarable::construct_move(&raw mut (*this).symbols_map, &raw mut (*other).symbols_map);
-        (*this).global_context = unique_ptr::new_move(&raw mut (*other).global_context);
-        (*this).type_oracle = unique_ptr::new_move(&raw mut (*other).type_oracle);
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        self.definitions_map.construct_move(other.definitions_map.p());
+        self.symbols_map.construct_move(other.symbols_map.p());
+        self.m().global_context = unique_ptr::new_move(other.global_context.p());
+        self.m().type_oracle = unique_ptr::new_move(other.type_oracle.p());
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        MapSourcePositionPair::assign_move(&raw mut (*this).definitions_map, &raw mut (*other).definitions_map);
-        MapDeclarable::assign_move(&raw mut (*this).symbols_map, &raw mut (*other).symbols_map);
-        unique_ptr::assign_move_unique_ptr(&raw mut (*this).global_context, &raw mut (*other).global_context);
-        unique_ptr::assign_move_unique_ptr(&raw mut (*this).type_oracle, &raw mut (*other).type_oracle);
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.definitions_map.assign_move::<()>(other.definitions_map.p());
+        self.symbols_map.assign_move::<()>(other.symbols_map.p());
+        self.global_context.assign_move::<(), (), ()>(other.global_context.p());
+        self.type_oracle.assign_move::<(), (), ()>(other.type_oracle.p());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<TypeOracle, default_delete<TypeOracle>>::destroy_2::<()>(&raw mut (*this).type_oracle);
-        unique_ptr::<GlobalContext, default_delete<GlobalContext>>::destroy_2::<()>(&raw mut (*this).global_context);
-        MapDeclarable::destroy_4(&raw mut (*this).symbols_map);
-        MapSourcePositionPair::destroy_4(&raw mut (*this).definitions_map);
-    }
-}
-
-rt::forward!(LanguageServerData as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl LanguageServerData {
-    #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        MapSourcePositionPair::construct(&raw mut (*this).definitions_map);
-        MapDeclarable::construct(&raw mut (*this).symbols_map);
-        (*this).global_context = unique_ptr::new();
-        (*this).type_oracle = unique_ptr::new();
+    pub unsafe fn destroy(&self) {
+        self.type_oracle.destroy::<(), (), (), ()>();
+        self.global_context.destroy::<(), (), (), ()>();
+        self.symbols_map.destroy_2();
+        self.definitions_map.destroy_2();
     }
 
     #[inline]
-    pub unsafe fn set_global_context(global_context: *mut GlobalContext) {
+    pub unsafe fn construct(&self) {
+        self.definitions_map.construct();
+        self.symbols_map.construct();
+        self.m().global_context = unique_ptr::<GlobalContext, default_delete<GlobalContext>>::new();
+        self.m().type_oracle = unique_ptr::<TypeOracle, default_delete<TypeOracle>>::new();
+    }
+
+    #[inline]
+    pub unsafe fn set_global_context(global_context: Ptr<GlobalContext>) {
         {
             rt::temp!(t, unique_ptr<GlobalContext, default_delete<GlobalContext>>);
-            *t.p() = make_unique_with_args_3(global_context);
+            *t.p().m() = make_unique_global_context(global_context);
             let a = t.live();
-            unique_ptr::assign_move_unique_ptr(&raw mut (*ContextualVariable::<Self, Self>::get()).global_context, a);
+            ContextualVariable::<Self, Self>::get().global_context.assign_move::<(), (), ()>(a);
         }
-        Self::prepare_all_declarable_symbols(ContextualVariable::<Self, Self>::get());
+        ContextualVariable::<Self, Self>::get().prepare_all_declarable_symbols();
     }
 
     #[inline]
-    pub unsafe fn set_type_oracle(type_oracle: *mut TypeOracle) {
+    pub unsafe fn set_type_oracle(type_oracle: Ptr<TypeOracle>) {
         {
             rt::temp!(t, unique_ptr<TypeOracle, default_delete<TypeOracle>>);
-            *t.p() = make_unique_with_args_3(type_oracle);
+            *t.p().m() = make_unique_type_oracle(type_oracle);
             let a = t.live();
-            unique_ptr::assign_move_unique_ptr(&raw mut (*ContextualVariable::<Self, Self>::get()).type_oracle, a);
+            ContextualVariable::<Self, Self>::get().type_oracle.assign_move::<(), (), ()>(a);
         }
     }
 
     #[inline]
-    pub unsafe fn symbols_for_source_id(id: SourceId) -> *const vector<*mut Declarable, allocator<*mut Declarable>> {
-        MapDeclarable::index_copy_4(&raw mut (*ContextualVariable::<Self, Self>::get()).symbols_map, &raw const id)
+    pub unsafe fn symbols_for_source_id(id: SourceId) -> Ptr<vector<Ptr<Declarable>, allocator<Ptr<Declarable>>>> {
+        ContextualVariable::<Self, Self>::get().symbols_map.index_copy_4(id.p())
     }
 }
 
 impl rt::Destroy for LanguageServerData {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LanguageServerData) { LanguageServerData::destroy(this) }
+    unsafe fn destroy(this: *mut LanguageServerData) { LanguageServerData::destroy(&*this) }
 }
-
-rt::forward!(LanguageServerData as Construct: construct(this: *mut Self) = Self::construct);
 
 impl ContextualVariable<LanguageServerData, LanguageServerData> {
     /// Same as `Top()`, but non-inline and exported to DLLs/libraries.
     /// If there is a linking error for `exported_top()`, then the contextual
     /// variable probably needs to be exported using EXPORT_CONTEXTUAL_VARIABLE.
-    pub unsafe fn exported_top() -> *mut *mut ContextualVariableScope<LanguageServerData, LanguageServerData> {
+    pub unsafe fn exported_top() -> Ptr<Ptr<ContextualVariableScope<LanguageServerData, LanguageServerData>>> {
         CONTEXTUAL_VARIABLE_TOP_LANGUAGE_SERVER_DATA.p()
     }
 }
 
 impl LanguageServerData {
     pub unsafe fn add_definition(mut token: SourcePosition, mut definition: SourcePosition) {
-        VectorSourcePosition::emplace_back_source_position_ref(
-            MapSourcePositionPair::index_copy_4(
-                &raw mut (*ContextualVariable::<Self, Self>::get()).definitions_map,
-                &raw const token.source,
-            ),
-            &raw mut token,
-            &raw mut definition,
-        );
+        ContextualVariable::<Self, Self>::get()
+            .definitions_map
+            .index_copy_4(token.source.p())
+            .emplace_back_source_position(token.p(), definition.p());
     }
 
-    pub unsafe fn find_definition(source: SourceId, pos: LineAndColumn) -> optional<SourcePosition> {
+    pub unsafe fn find_definition(source: SourceId, pos: LineAndColumn) -> optional_3<SourcePosition> {
         if !source.is_valid() {
-            return optional::from_nullopt_t(NULLOPT);
+            return optional_3::from_nullopt_t(NULLOPT);
         }
-        let iter: MapIteratorSourcePositionPair = MapSourcePositionPair::find_mut(
-            &raw mut (*ContextualVariable::<Self, Self>::get()).definitions_map,
-            &raw const source,
-        );
-        if eq(iter, MapSourcePositionPair::end_mut(&raw mut (*ContextualVariable::<Self, Self>::get()).definitions_map))
-        {
-            return optional::from_nullopt_t(NULLOPT);
+        let iter: MapIteratorSourcePositionPair =
+            ContextualVariable::<Self, Self>::get().definitions_map.find_mut(source.p());
+        if eq(iter, ContextualVariable::<Self, Self>::get().definitions_map.end_mut()) {
+            return optional_3::from_nullopt_t(NULLOPT);
         }
-        let range = &raw mut (*MapIteratorSourcePositionPair::arrow(&raw const iter)).second;
-        for mapping in rt::each(VectorSourcePosition::begin_mut(range).__i, VectorSourcePosition::end_mut(range).__i) {
-            let current = (*mapping).first;
-            if SourcePosition::contains(&raw const current, pos) {
-                return optional::from_value_6(&raw const (*mapping).second);
+        let range = iter.arrow().second.p();
+        for mapping in rt::each(range.begin_mut().__i, range.end_mut().__i) {
+            let current = mapping.first;
+            if current.contains(pos) {
+                return optional_3::from_value_4(mapping.second.p());
             }
         }
-        optional::from_nullopt_t(NULLOPT)
+        optional_3::from_nullopt_t(NULLOPT)
     }
 
     /// Splits all declarables up by SourceId and filters out auto-generated ones.
-    pub unsafe fn prepare_all_declarable_symbols(this: *mut Self) {
-        let all_declarables = &raw const (*(*this).global_context.arrow()).declarables;
-        for declarable in
-            rt::each(VectorDeclarable::begin(all_declarables).__i, VectorDeclarable::end(all_declarables).__i)
-        {
+    pub unsafe fn prepare_all_declarable_symbols(&self) {
+        let all_declarables = self.global_context.arrow().declarables.p();
+        for declarable in rt::each(all_declarables.begin().__i, all_declarables.end().__i) {
             // Class field accessors and implicit specializations are
             // auto-generated and should not show up.
-            if !Declarable::is_user_defined((*declarable).arrow()) {
+            if !declarable.arrow().is_user_defined() {
                 continue;
             }
-            let source = Declarable::position((*declarable).arrow()).source;
-            vector::<*mut Declarable, allocator<*mut Declarable>>::push_back_move_6(
-                MapDeclarable::index_copy_4(&raw mut (*this).symbols_map, &raw const source),
-                (*declarable).get(),
-            );
+            let source = declarable.arrow().position().source;
+            self.symbols_map.index_copy_4(source.p()).push_back_move_4(declarable.get());
         }
     }
 }

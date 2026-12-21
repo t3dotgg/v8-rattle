@@ -11,9 +11,9 @@ pub unsafe extern "C" fn no_external_references_callback_c() { no_external_refer
 
 impl ObjectPostProcessor {
     #[inline]
-    pub unsafe fn get_any_external_reference_at(this: *const Self, index: i32, is_api_reference: bool) -> usize {
+    pub unsafe fn get_any_external_reference_at(&self, index: i32, is_api_reference: bool) -> usize {
         if is_api_reference {
-            let refs = Isolate::api_external_references((*this).isolate);
+            let refs = self.isolate.api_external_references();
             let address: usize = if refs.is_null() {
                 rt::fn_address(no_external_references_callback_c as unsafe extern "C" fn())
             } else {
@@ -23,6 +23,6 @@ impl ObjectPostProcessor {
         }
         // Note we allow `address` to be NULL_ADDRESS since some of our tests
         // rely on this (e.g. when testing an incompletely initialized ER table).
-        ExternalReferenceTable::address(Isolate::external_reference_table_unsafe((*this).isolate), index as u32)
+        self.isolate.external_reference_table_unsafe().address(index as u32)
     }
 }

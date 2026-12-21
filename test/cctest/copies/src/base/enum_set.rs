@@ -8,6 +8,7 @@ use std::marker::PhantomData;
 use crate::lib::initializer_list::initializer_list;
 use crate::src::base::enum_set::CcTestExtensionFlags;
 use crate::test_::cctest::cctest::CcTestExtensionId;
+use rt::{Place as _, Ptr, Text as _};
 
 impl CcTestExtensionFlags {
     #[inline]

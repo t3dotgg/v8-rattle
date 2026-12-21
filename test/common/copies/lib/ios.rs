@@ -10,8 +10,9 @@
 // From third_party/libc++/src/include/ios
 
 use crate::lib::ios::{ios, ios_base};
+use rt::{Place as _, Ptr, Text as _};
 
 impl ios {
     #[inline]
-    pub unsafe fn rdstate(this: *const Self) -> u32 { ios_base::rdstate(this as *const ios_base) }
+    pub unsafe fn rdstate(&self) -> u32 { ios_base::rdstate(self) }
 }

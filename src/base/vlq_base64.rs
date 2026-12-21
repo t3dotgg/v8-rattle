@@ -4,6 +4,8 @@
 //
 // From src/base/vlq-base64.cc
 
+use rt::{Place as _, Ptr, Text as _};
+
 pub static CHAR_TO_DIGIT: rt::Const<[i8; 128]> = rt::Const::new([
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0x3e, -1, -1, -1, 0x3f, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39,
@@ -20,12 +22,12 @@ pub const CONTINUE_MASK: u32 = (1i32 << CONTINUE_SHIFT) as u32;
 pub const DATA_MASK: u32 = CONTINUE_MASK - 1;
 
 pub unsafe fn char_to_digit_decode(c: u8) -> i8 {
-    (if c < 128 { *(CHAR_TO_DIGIT.p() as *const i8).offset(c as isize) as i32 } else { -1i32 }) as i8
+    (if c < 128 { *CHAR_TO_DIGIT.p().cast::<i8>().offset(c as isize) as i32 } else { -1i32 }) as i8
 }
 
 pub unsafe fn char_to_digit_decode_for_testing(c: u8) -> i8 { char_to_digit_decode(c) }
 
-pub unsafe fn vlq_base64_decode(start: *const i8, sz: usize, pos: *mut usize) -> i32 {
+pub unsafe fn vlq_base64_decode(start: Ptr<i8>, sz: usize, pos: Ptr<usize>) -> i32 {
     let mut res: u32 = 0;
     let mut shift: usize = 0;
     let mut digit: i32 = 0;
@@ -40,7 +42,7 @@ pub unsafe fn vlq_base64_decode(start: *const i8, sz: usize, pos: *mut usize) ->
         }
         res = res.wrapping_add((digit as u32 & DATA_MASK).wrapping_shl(shift as u32));
         shift = shift.wrapping_add(CONTINUE_SHIFT as usize);
-        *pos = (*pos).wrapping_add(1);
+        *pos.m() = (*pos).wrapping_add(1);
         if (digit as u32 & CONTINUE_MASK) == 0 {
             break;
         }

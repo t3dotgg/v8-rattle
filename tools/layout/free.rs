@@ -53,13 +53,15 @@ pub fn free(function: &mut Function, thread: i32) -> Option<usize> {
     Some(changes.len())
 }
 
-/// The same for a definition that stays where it is, after `change`, which says whether it did anything. Gives its new form, or nothing if it is as it was.
-pub fn free_definition(it: &Definition, thread: i32, change: impl FnOnce(&mut Function) -> bool) -> Option<Option<Vec<u8>>> {
+/// The same for a definition that stays where it is, after `change`, which says whether it did anything. Without `thread`, in a library, r14 and r15 stay what they are, and so do tests for
+/// more than `untested` bytes. Gives its new form, or nothing if it is as it was.
+pub fn free_definition(it: &Definition, thread: Option<i32>, untested: u32, change: impl FnOnce(&mut Function) -> bool) -> Option<Option<Vec<u8>>> {
     let (code, relocations) = it.code.as_ref()?;
     let mut function = study(code, relocations)?;
-    let tests = function.drop_tests(u32::MAX);
+    let tests = function.drop_tests(untested);
     let is_changed = change(&mut function);
-    if tests + free(&mut function, thread)? == 0 && !is_changed {
+    let freed = thread.map_or(Some(0), |it| free(&mut function, it))?;
+    if tests + freed == 0 && !is_changed {
         return Some(None);
     }
     let order: Vec<u32> = (0..function.blocks.len() as u32).collect();

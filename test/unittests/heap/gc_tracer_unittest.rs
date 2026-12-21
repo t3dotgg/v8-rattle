@@ -6,11 +6,9 @@
 
 use std::ptr;
 use crate::imports::exp2;
-use crate::include::v8_isolate;
 use crate::include::cppgc::heap::{HeapMarkingType, HeapSweepingType};
 use crate::include::v8_isolate::IsolatePriority;
-use crate::include::v8_maybe::Dtor;
-use crate::lib::map::{LazySynthThreeWayComparatorGcHistogram, MapGcHistogram};
+use crate::lib::map::MapGcHistogram;
 use crate::lib::memory::{
     UniquePtrGCTracerTestBackgroundMajorMCScopeTest, UniquePtrGCTracerTestBackgroundMinorMSScopeTest,
     UniquePtrGCTracerTestBackgroundScavengerScopeTest, UniquePtrGCTracerTestCyclePrioritiesTest,
@@ -19,52 +17,43 @@ use crate::lib::memory::{
     UniquePtrGCTracerTestIncrementalScopeTest, UniquePtrGCTracerTestLowAllocationRateWithZeroEmbedderAllocationTest,
     UniquePtrGCTracerTestMultithreadedBackgroundScopeTest, UniquePtrGCTracerTestMutatorUtilizationTest,
     UniquePtrGCTracerTestPerGenerationAllocationThroughputTest, UniquePtrGCTracerTestRecordMarkCompactHistogramsTest,
-    UniquePtrGCTracerTestRecordScavengerHistogramsTest, UniquePtrGCTracerTestRegularScopeTest,
-    UniquePtrStringValueTypeGcHistogram, allocator, default_delete, make_unique, unique_ptr,
+    UniquePtrGCTracerTestRecordScavengerHistogramsTest, UniquePtrGCTracerTestRegularScopeTest, allocator,
+    default_delete, make_unique, unique_ptr,
 };
-use crate::lib::optional::optional;
+use crate::lib::optional::optional_3;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
 use crate::lib::vector::vector;
 use crate::src::base::logging::{check, v8_fatal};
 use crate::src::base::platform::platform::{Thread, ThreadOptions};
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
 use crate::src::common::globals::{GarbageCollectionReason, GarbageCollector, ThreadKind};
-use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_config::{CollectionType, IsForcedGC};
-use crate::src::heap::cppgc_internal::object_allocator::ObjectAllocator;
-use crate::src::heap::cppgc_internal::stats_collector::StatsCollector;
 use crate::src::heap::cppgc_js::cpp_heap::CppHeap;
 use crate::src::heap::gc_tracer::{GCTracer, GCTracerMarkingType, GCTracerScope, RecordGCPhasesInfoMode, ScopeId};
 use crate::src::heap::heap::Heap;
-use crate::test_::unittests::copies::src::base::logging::cmp_eq_impl_isolate_priority;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
-    cmp_helper_ge_usize_usize, cmp_helper_gt_f64, cmp_helper_gt_usize_f64, cmp_helper_le_time_delta,
-    cmp_helper_le_usize, cmp_helper_lt_usize_usize,
+    cmp_helper_gt_f64, cmp_helper_gt_usize_f64, cmp_helper_le_time_delta,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_context;
 use crate::test_::unittests::test_utils::{TestWithContext, TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_floating_point_eq,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_double_eq, expect_double_eq_2,
+    expect_eq, expect_eq_2, expect_false, expect_false_2, expect_ge_3, expect_le, expect_lt, expect_true,
+    expect_true_2,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
-pub unsafe fn sample_allocation(tracer: *mut GCTracer, time: TimeTicks, per_space_counter_bytes: usize) {
+pub unsafe fn sample_allocation(tracer: Ptr<GCTracer>, time: TimeTicks, per_space_counter_bytes: usize) {
     // Increment counters of all spaces.
-    GCTracer::sample_allocation(
-        tracer,
+    tracer.sample_allocation(
         time,
         per_space_counter_bytes,
         per_space_counter_bytes,
@@ -83,19 +72,18 @@ pub enum StartTracingMode {
 }
 
 pub unsafe fn start_tracing(
-    tracer: *mut GCTracer,
+    tracer: Ptr<GCTracer>,
     collector: GarbageCollector,
     mode: StartTracingMode,
-    time: optional<TimeTicks>,
+    time: optional_3<TimeTicks>,
 ) {
     rt::dcheck!(!!matches!(mode, StartTracingMode::Atomic) || !Heap::is_young_generation_collector(collector));
     // Start the cycle for incremental marking.
     if matches!(mode, StartTracingMode::Incremental | StartTracingMode::IncrementalStart) {
-        GCTracer::start_cycle(
-            tracer,
+        tracer.start_cycle(
             collector,
             GarbageCollectionReason::Testing,
-            c"collector unittest".as_ptr(),
+            c"collector unittest".p(),
             GCTracerMarkingType::Incremental,
         );
     }
@@ -104,46 +92,44 @@ pub unsafe fn start_tracing(
         return;
     }
     // Else, we enter the observable pause.
-    GCTracer::start_observable_pause(tracer, optional::value_or(&raw const time, &mut TimeTicks::now()));
+    tracer.start_observable_pause(time.value_or(Ptr::to(&mut TimeTicks::now())));
     // Start an atomic GC cycle.
     if matches!(mode, StartTracingMode::Atomic) {
-        GCTracer::start_cycle(
-            tracer,
+        tracer.start_cycle(
             collector,
             GarbageCollectionReason::Testing,
-            c"collector unittest".as_ptr(),
+            c"collector unittest".p(),
             GCTracerMarkingType::Atomic,
         );
     }
     // We enter the atomic pause.
-    GCTracer::start_atomic_pause(tracer);
+    tracer.start_atomic_pause();
     // Update the current event for an incremental GC cycle.
     if !matches!(mode, StartTracingMode::Atomic) {
-        GCTracer::update_current_event(tracer, GarbageCollectionReason::Testing, c"collector unittest".as_ptr());
+        tracer.update_current_event(GarbageCollectionReason::Testing, c"collector unittest".p());
     }
 }
 
-pub unsafe fn stop_tracing(heap: *mut Heap, collector: GarbageCollector, time: optional<TimeTicks>) {
-    let tracer = Heap::tracer(heap);
-    GCTracer::stop_atomic_pause(tracer);
-    GCTracer::stop_observable_pause(tracer, collector, optional::value_or(&raw const time, &mut TimeTicks::now()));
+pub unsafe fn stop_tracing(heap: Ptr<Heap>, collector: GarbageCollector, time: optional_3<TimeTicks>) {
+    let tracer = heap.tracer();
+    tracer.stop_atomic_pause();
+    tracer.stop_observable_pause(collector, time.value_or(Ptr::to(&mut TimeTicks::now())));
     match collector {
         GarbageCollector::SCAVENGER | GarbageCollector::MINOR_MARK_SWEEPER => {
-            GCTracer::notify_young_sweeping_completed_and_stop_cycle_if_finished(tracer);
+            tracer.notify_young_sweeping_completed_and_stop_cycle_if_finished();
         }
         GarbageCollector::MARK_COMPACTOR => {
-            let cpp_heap = CppHeap::from(Heap::cpp_heap(heap));
-            ObjectAllocator::reset_linear_allocation_buffers(HeapBase::object_allocator(cpp_heap as *mut HeapBase));
-            let stats_collector = HeapBase::stats_collector(cpp_heap as *mut HeapBase);
-            StatsCollector::notify_marking_started(
-                stats_collector,
+            let cpp_heap = CppHeap::from(heap.cpp_heap());
+            cpp_heap.object_allocator().reset_linear_allocation_buffers();
+            let stats_collector = cpp_heap.stats_collector();
+            stats_collector.notify_marking_started(
                 CollectionType::Major,
                 HeapMarkingType::Atomic,
                 IsForcedGC::NotForced,
             );
-            StatsCollector::notify_marking_completed(stats_collector, 0);
-            StatsCollector::notify_sweeping_completed(stats_collector, HeapSweepingType::Atomic);
-            GCTracer::notify_full_sweeping_completed_and_stop_cycle_if_finished(tracer);
+            stats_collector.notify_marking_completed(0);
+            stats_collector.notify_sweeping_completed(HeapSweepingType::Atomic);
+            tracer.notify_full_sweeping_completed_and_stop_cycle_if_finished();
         }
     }
 }
@@ -154,14 +140,16 @@ pub struct GCTracerTestPerGenerationAllocationThroughputTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(GCTracerTestPerGenerationAllocationThroughputTest, base: TestWithContext);
+
 impl GCTracerTestPerGenerationAllocationThroughputTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         if V8_FLAGS.stress_incremental_marking.to_value() {
             return;
         }
-        let tracer = Heap::tracer(Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        GCTracer::reset_for_testing(tracer);
-        (*tracer).allocation_time = TimeTicks::new();
+        let tracer = TestWithIsolate::i_isolate(self).heap_mut().tracer();
+        tracer.reset_for_testing();
+        tracer.m().allocation_time = TimeTicks::new();
         let time1: i32 = 100;
         let counter1: usize = 1000;
         sample_allocation(tracer, TimeTicks::from_ms_ticks_for_testing(time1 as isize), counter1);
@@ -169,114 +157,46 @@ impl GCTracerTestPerGenerationAllocationThroughputTest {
         let counter2: usize = 2000;
         sample_allocation(tracer, TimeTicks::from_ms_ticks_for_testing(time2 as isize), counter2);
         let expected_throughput1: usize = rt::f64_to_usize((counter2 / time2 as usize) as f64 * (1.0 - exp2(-2.0)));
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"expected_throughput1".as_ptr(),
-                c"static_cast<size_t>( tracer->NewSpaceAllocationThroughputInBytesPerMillisecond())".as_ptr(),
-                &raw const expected_throughput1,
-                &rt::f64_to_usize(GCTracer::new_space_allocation_throughput_in_bytes_per_millisecond(tracer)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        120,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"expected_throughput1".as_ptr(),
-                c"static_cast<size_t>( tracer->OldGenerationAllocationThroughputInBytesPerMillisecond())".as_ptr(),
-                &raw const expected_throughput1,
-                &rt::f64_to_usize(GCTracer::old_generation_allocation_throughput_in_bytes_per_millisecond(tracer)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        124,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"expected_throughput1".as_ptr(),
-                c"static_cast<size_t>( tracer->EmbedderAllocationThroughputInBytesPerMillisecond())".as_ptr(),
-                &raw const expected_throughput1,
-                &rt::f64_to_usize(GCTracer::embedder_allocation_throughput_in_bytes_per_millisecond(tracer)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        127,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"expected_throughput1".as_ptr(),
-                c"static_cast<size_t>( tracer->ExternalAllocationThroughputInBytesPerMillisecond())".as_ptr(),
-                &raw const expected_throughput1,
-                &rt::f64_to_usize(GCTracer::external_allocation_throughput_in_bytes_per_millisecond(tracer)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        130,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            expected_throughput1.p(),
+            Ptr::to(&mut rt::f64_to_usize(tracer.new_space_allocation_throughput_in_bytes_per_millisecond())),
+            usize,
+            usize,
+            c"expected_throughput1",
+            c"static_cast<size_t>( tracer->NewSpaceAllocationThroughputInBytesPerMillisecond())",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            120
+        );
+        expect_eq!(
+            expected_throughput1.p(),
+            Ptr::to(&mut rt::f64_to_usize(tracer.old_generation_allocation_throughput_in_bytes_per_millisecond())),
+            usize,
+            usize,
+            c"expected_throughput1",
+            c"static_cast<size_t>( tracer->OldGenerationAllocationThroughputInBytesPerMillisecond())",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            124
+        );
+        expect_eq!(
+            expected_throughput1.p(),
+            Ptr::to(&mut rt::f64_to_usize(tracer.embedder_allocation_throughput_in_bytes_per_millisecond())),
+            usize,
+            usize,
+            c"expected_throughput1",
+            c"static_cast<size_t>( tracer->EmbedderAllocationThroughputInBytesPerMillisecond())",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            127
+        );
+        expect_eq!(
+            expected_throughput1.p(),
+            Ptr::to(&mut rt::f64_to_usize(tracer.external_allocation_throughput_in_bytes_per_millisecond())),
+            usize,
+            usize,
+            c"expected_throughput1",
+            c"static_cast<size_t>( tracer->ExternalAllocationThroughputInBytesPerMillisecond())",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            130
+        );
         let time3: i32 = 1000;
         let counter3: usize = 30000;
         sample_allocation(tracer, TimeTicks::from_ms_ticks_for_testing(time3 as isize), counter3);
@@ -284,168 +204,62 @@ impl GCTracerTestPerGenerationAllocationThroughputTest {
             ((counter3 - counter2) / (time3 - time2) as usize) as f64 * (1.0 - exp2(-8.0))
                 + exp2(-8.0) * expected_throughput1 as f64,
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ge_usize_usize(
-                &raw mut gtest_ar,
-                c"expected_throughput2".as_ptr(),
-                c"expected_throughput1".as_ptr(),
-                &raw const expected_throughput2,
-                &raw const expected_throughput1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        138,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_le_usize(
-                &raw mut gtest_ar,
-                c"expected_throughput2".as_ptr(),
-                c"(counter3 - counter2) / (time3 - time2)".as_ptr(),
-                &raw const expected_throughput2,
-                &((counter3 - counter2) / (time3 - time2) as usize),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        139,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"expected_throughput2".as_ptr(),
-                c"static_cast<size_t>( tracer->NewSpaceAllocationThroughputInBytesPerMillisecond())".as_ptr(),
-                &raw const expected_throughput2,
-                &rt::f64_to_usize(GCTracer::new_space_allocation_throughput_in_bytes_per_millisecond(tracer)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        142,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"expected_throughput2".as_ptr(),
-                c"static_cast<size_t>( tracer->OldGenerationAllocationThroughputInBytesPerMillisecond())".as_ptr(),
-                &raw const expected_throughput2,
-                &rt::f64_to_usize(GCTracer::old_generation_allocation_throughput_in_bytes_per_millisecond(tracer)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        146,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"expected_throughput2".as_ptr(),
-                c"static_cast<size_t>( tracer->EmbedderAllocationThroughputInBytesPerMillisecond())".as_ptr(),
-                &raw const expected_throughput2,
-                &rt::f64_to_usize(GCTracer::embedder_allocation_throughput_in_bytes_per_millisecond(tracer)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        149,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"expected_throughput2".as_ptr(),
-                c"static_cast<size_t>( tracer->ExternalAllocationThroughputInBytesPerMillisecond())".as_ptr(),
-                &raw const expected_throughput2,
-                &rt::f64_to_usize(GCTracer::external_allocation_throughput_in_bytes_per_millisecond(tracer)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        152,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_ge_3!(
+            expected_throughput2.p(),
+            expected_throughput1.p(),
+            c"expected_throughput2",
+            c"expected_throughput1",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            138
+        );
+        expect_le!(
+            expected_throughput2.p(),
+            Ptr::to(&mut ((counter3 - counter2) / (time3 - time2) as usize)),
+            c"expected_throughput2",
+            c"(counter3 - counter2) / (time3 - time2)",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            139
+        );
+        expect_eq!(
+            expected_throughput2.p(),
+            Ptr::to(&mut rt::f64_to_usize(tracer.new_space_allocation_throughput_in_bytes_per_millisecond())),
+            usize,
+            usize,
+            c"expected_throughput2",
+            c"static_cast<size_t>( tracer->NewSpaceAllocationThroughputInBytesPerMillisecond())",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            142
+        );
+        expect_eq!(
+            expected_throughput2.p(),
+            Ptr::to(&mut rt::f64_to_usize(tracer.old_generation_allocation_throughput_in_bytes_per_millisecond())),
+            usize,
+            usize,
+            c"expected_throughput2",
+            c"static_cast<size_t>( tracer->OldGenerationAllocationThroughputInBytesPerMillisecond())",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            146
+        );
+        expect_eq!(
+            expected_throughput2.p(),
+            Ptr::to(&mut rt::f64_to_usize(tracer.embedder_allocation_throughput_in_bytes_per_millisecond())),
+            usize,
+            usize,
+            c"expected_throughput2",
+            c"static_cast<size_t>( tracer->EmbedderAllocationThroughputInBytesPerMillisecond())",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            149
+        );
+        expect_eq!(
+            expected_throughput2.p(),
+            Ptr::to(&mut rt::f64_to_usize(tracer.external_allocation_throughput_in_bytes_per_millisecond())),
+            usize,
+            usize,
+            c"expected_throughput2",
+            c"static_cast<size_t>( tracer->ExternalAllocationThroughputInBytesPerMillisecond())",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            152
+        );
         let time4: i32 = 2000;
         let counter4: usize = 31000;
         sample_allocation(tracer, TimeTicks::from_ms_ticks_for_testing(time4 as isize), counter4);
@@ -454,214 +268,103 @@ impl GCTracerTestPerGenerationAllocationThroughputTest {
         // decay_exponent = -1000/1000 = -1.0
         let rate4 = (counter4 - counter3) as f64 / (time4 - time3) as f64;
         // Decrease allocation throughput now to 1 byte/ms.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, f64>(&raw mut gtest_ar, c"rate4".as_ptr(), c"1.0".as_ptr(), &raw const rate4, &1.0);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        164,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            rate4.p(),
+            Ptr::to(&mut 1.0),
+            f64,
+            f64,
+            c"rate4",
+            c"1.0",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            164
+        );
         // Decrease decay is 1s, so exponent is -1s/1s = -1.0.
         let expected_throughput3: usize =
             rt::f64_to_usize(rate4 * (1.0 - exp2(-1.0)) + exp2(-1.0) * expected_throughput2 as f64);
+        expect_lt!(
+            expected_throughput3.p(),
+            expected_throughput2.p(),
+            c"expected_throughput3",
+            c"expected_throughput2",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            168
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_lt_usize_usize(
-                &raw mut gtest_ar,
-                c"expected_throughput3".as_ptr(),
-                c"expected_throughput2".as_ptr(),
-                &raw const expected_throughput3,
-                &raw const expected_throughput2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = cmp_helper_gt_usize_f64(c"expected_throughput3".p(), c"rate4".p(), expected_throughput3.p(), rate4.p()));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        168,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_gt_usize_f64(
-                &raw mut gtest_ar,
-                c"expected_throughput3".as_ptr(),
-                c"rate4".as_ptr(),
-                &raw const expected_throughput3,
-                &raw const rate4,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
+                        c"../../test/unittests/heap/gc-tracer-unittest.cc".p(),
                         169,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"expected_throughput3".as_ptr(),
-                c"static_cast<size_t>( tracer->NewSpaceAllocationThroughputInBytesPerMillisecond())".as_ptr(),
-                &raw const expected_throughput3,
-                &rt::f64_to_usize(GCTracer::new_space_allocation_throughput_in_bytes_per_millisecond(tracer)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        172,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"expected_throughput3".as_ptr(),
-                c"static_cast<size_t>( tracer->OldGenerationAllocationThroughputInBytesPerMillisecond())".as_ptr(),
-                &raw const expected_throughput3,
-                &rt::f64_to_usize(GCTracer::old_generation_allocation_throughput_in_bytes_per_millisecond(tracer)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        176,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"expected_throughput3".as_ptr(),
-                c"static_cast<size_t>( tracer->EmbedderAllocationThroughputInBytesPerMillisecond())".as_ptr(),
-                &raw const expected_throughput3,
-                &rt::f64_to_usize(GCTracer::embedder_allocation_throughput_in_bytes_per_millisecond(tracer)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        179,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"expected_throughput3".as_ptr(),
-                c"static_cast<size_t>( tracer->ExternalAllocationThroughputInBytesPerMillisecond())".as_ptr(),
-                &raw const expected_throughput3,
-                &rt::f64_to_usize(GCTracer::external_allocation_throughput_in_bytes_per_millisecond(tracer)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        182,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            expected_throughput3.p(),
+            Ptr::to(&mut rt::f64_to_usize(tracer.new_space_allocation_throughput_in_bytes_per_millisecond())),
+            usize,
+            usize,
+            c"expected_throughput3",
+            c"static_cast<size_t>( tracer->NewSpaceAllocationThroughputInBytesPerMillisecond())",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            172
+        );
+        expect_eq!(
+            expected_throughput3.p(),
+            Ptr::to(&mut rt::f64_to_usize(tracer.old_generation_allocation_throughput_in_bytes_per_millisecond())),
+            usize,
+            usize,
+            c"expected_throughput3",
+            c"static_cast<size_t>( tracer->OldGenerationAllocationThroughputInBytesPerMillisecond())",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            176
+        );
+        expect_eq!(
+            expected_throughput3.p(),
+            Ptr::to(&mut rt::f64_to_usize(tracer.embedder_allocation_throughput_in_bytes_per_millisecond())),
+            usize,
+            usize,
+            c"expected_throughput3",
+            c"static_cast<size_t>( tracer->EmbedderAllocationThroughputInBytesPerMillisecond())",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            179
+        );
+        expect_eq_2!(
+            expected_throughput3.p(),
+            Ptr::to(&mut rt::f64_to_usize(tracer.external_allocation_throughput_in_bytes_per_millisecond())),
+            usize,
+            usize,
+            c"expected_throughput3",
+            c"static_cast<size_t>( tracer->ExternalAllocationThroughputInBytesPerMillisecond())",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            182
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCTracerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PerGenerationAllocationThroughput".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 103)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), 103), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), 103), UniquePtrGCTracerTestPerGenerationAllocationThroughputTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCTracerTestPerGenerationAllocationThroughputTest>(TestFactoryImpl::<GCTracerTestPerGenerationAllocationThroughputTest>::new_gc_tracer_test_per_generation_allocation_throughput_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GCTracerTest".p(), rt::zeroed!(allocator<i8>))).0), c"PerGenerationAllocationThroughput".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 103)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), 103), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), 103), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGCTracerTestPerGenerationAllocationThroughputTest>(TestFactoryImpl::<GCTracerTestPerGenerationAllocationThroughputTest>::new_gc_tracer_test_per_generation_allocation_throughput_test())).0).release().cast())
     };
 }
 
 impl GCTracerTestPerGenerationAllocationThroughputTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(GC_TRACER_TEST_PER_GENERATION_ALLOCATION_THROUGHPUT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GC_TRACER_TEST_PER_GENERATION_ALLOCATION_THROUGHPUT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -681,15 +384,18 @@ pub static GC_TRACER_TEST_PER_GENERATION_ALLOCATION_THROUGHPUT_TEST_VTABLE: rt::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCTracerTestPerGenerationAllocationThroughputTestVtable {
-        destroy: GCTracerTestPerGenerationAllocationThroughputTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCTracerTestPerGenerationAllocationThroughputTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCTracerTestPerGenerationAllocationThroughputTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -699,106 +405,58 @@ pub struct GCTracerTestLowAllocationRateWithZeroEmbedderAllocationTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(GCTracerTestLowAllocationRateWithZeroEmbedderAllocationTest, base: TestWithContext);
+
 impl GCTracerTestLowAllocationRateWithZeroEmbedderAllocationTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         if V8_FLAGS.stress_incremental_marking.to_value() {
             return;
         }
-        let heap = Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let tracer = Heap::tracer(heap);
-        GCTracer::reset_for_testing(tracer);
-        (*tracer).allocation_time = TimeTicks::new();
+        let heap = TestWithIsolate::i_isolate(self).heap_mut();
+        let tracer = heap.tracer();
+        tracer.reset_for_testing();
+        tracer.m().allocation_time = TimeTicks::new();
         // Two samples 100 ms apart. Young and old generation allocate a little;
         // the embedder (CppHeap) and external memory allocate nothing at all, as
         // in an embedder that never uses cppgc (e.g. Node.js without node:vm).
-        GCTracer::sample_allocation(tracer, TimeTicks::from_ms_ticks_for_testing(0), 0, 0, 0, 0);
-        GCTracer::sample_allocation(tracer, TimeTicks::from_ms_ticks_for_testing(100), 100, 100, 0, 0);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq::<_, usize, 15>(
-                &raw mut gtest_ar,
-                c"0.0".as_ptr(),
-                c"tracer->EmbedderAllocationThroughputInBytesPerMillisecond()".as_ptr(),
-                0.0,
-                GCTracer::embedder_allocation_throughput_in_bytes_per_millisecond(tracer),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        201,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Heap::has_low_allocation_rate(heap)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/gc-tracer-unittest.cc"),
-                        202,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"heap->HasLowAllocationRate()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        tracer.sample_allocation(TimeTicks::from_ms_ticks_for_testing(0), 0, 0, 0, 0);
+        tracer.sample_allocation(TimeTicks::from_ms_ticks_for_testing(100), 100, 100, 0, 0);
+        expect_double_eq!(
+            0.0,
+            tracer.embedder_allocation_throughput_in_bytes_per_millisecond(),
+            c"0.0",
+            c"tracer->EmbedderAllocationThroughputInBytesPerMillisecond()",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            201
+        );
+        expect_true_2!(
+            heap.has_low_allocation_rate(),
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            c"heap->HasLowAllocationRate()",
+            202
+        );
     }
 }
 
-pub static GC_TRACER_TEST_LOW_ALLOCATION_RATE_WITH_ZERO_EMBEDDER_ALLOCATION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static GC_TRACER_TEST_LOW_ALLOCATION_RATE_WITH_ZERO_EMBEDDER_ALLOCATION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_gc_tracer_test_low_allocation_rate_with_zero_embedder_allocation_test_test_info() {
-    *GC_TRACER_TEST_LOW_ALLOCATION_RATE_WITH_ZERO_EMBEDDER_ALLOCATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCTracerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LowAllocationRateWithZeroEmbedderAllocation".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 185)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), 185), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), 185), UniquePtrGCTracerTestLowAllocationRateWithZeroEmbedderAllocationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCTracerTestLowAllocationRateWithZeroEmbedderAllocationTest>(TestFactoryImpl::<GCTracerTestLowAllocationRateWithZeroEmbedderAllocationTest>::new_gc_tracer_test_low_allocation_rate_with_zero_embedder_allocation_test())).0) as *mut TestFactoryBase)
+    *GC_TRACER_TEST_LOW_ALLOCATION_RATE_WITH_ZERO_EMBEDDER_ALLOCATION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GCTracerTest".p(), rt::zeroed!(allocator<i8>))).0), c"LowAllocationRateWithZeroEmbedderAllocation".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 185)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), 185), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), 185), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGCTracerTestLowAllocationRateWithZeroEmbedderAllocationTest>(TestFactoryImpl::<GCTracerTestLowAllocationRateWithZeroEmbedderAllocationTest>::new_gc_tracer_test_low_allocation_rate_with_zero_embedder_allocation_test())).0).release().cast())
     };
 }
 
 impl GCTracerTestLowAllocationRateWithZeroEmbedderAllocationTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) =
-            rt::table!(GC_TRACER_TEST_LOW_ALLOCATION_RATE_WITH_ZERO_EMBEDDER_ALLOCATION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GC_TRACER_TEST_LOW_ALLOCATION_RATE_WITH_ZERO_EMBEDDER_ALLOCATION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -820,15 +478,18 @@ pub static GC_TRACER_TEST_LOW_ALLOCATION_RATE_WITH_ZERO_EMBEDDER_ALLOCATION_TEST
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCTracerTestLowAllocationRateWithZeroEmbedderAllocationTestVtable {
-        destroy: GCTracerTestLowAllocationRateWithZeroEmbedderAllocationTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCTracerTestLowAllocationRateWithZeroEmbedderAllocationTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCTracerTestLowAllocationRateWithZeroEmbedderAllocationTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -838,106 +499,65 @@ pub struct GCTracerTestHighAllocationRateWithEmbedderAllocationTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(GCTracerTestHighAllocationRateWithEmbedderAllocationTest, base: TestWithContext);
+
 impl GCTracerTestHighAllocationRateWithEmbedderAllocationTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         if V8_FLAGS.stress_incremental_marking.to_value() {
             return;
         }
-        let heap = Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let tracer = Heap::tracer(heap);
-        GCTracer::reset_for_testing(tracer);
-        (*tracer).allocation_time = TimeTicks::new();
+        let heap = TestWithIsolate::i_isolate(self).heap_mut();
+        let tracer = heap.tracer();
+        tracer.reset_for_testing();
+        tracer.m().allocation_time = TimeTicks::new();
         // Same as above, but the embedder allocates heavily: 1 GB over 100 ms is
         // ~10^7 B/ms, so the embedder term must still report a high allocation
         // rate (mu = 200000 / (10^7 + 200000) < 0.993).
-        GCTracer::sample_allocation(tracer, TimeTicks::from_ms_ticks_for_testing(0), 0, 0, 0, 0);
-        GCTracer::sample_allocation(tracer, TimeTicks::from_ms_ticks_for_testing(100), 100, 100, 1 << 30, 0);
+        tracer.sample_allocation(TimeTicks::from_ms_ticks_for_testing(0), 0, 0, 0, 0);
+        tracer.sample_allocation(TimeTicks::from_ms_ticks_for_testing(100), 100, 100, 1 << 30, 0);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_gt_f64(
-                &raw mut gtest_ar,
-                c"tracer->EmbedderAllocationThroughputInBytesPerMillisecond()".as_ptr(),
-                c"0.0".as_ptr(),
-                &GCTracer::embedder_allocation_throughput_in_bytes_per_millisecond(tracer),
-                &0.0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = cmp_helper_gt_f64(c"tracer->EmbedderAllocationThroughputInBytesPerMillisecond()".p(), c"0.0".p(), Ptr::to(&mut tracer.embedder_allocation_throughput_in_bytes_per_millisecond()), Ptr::to(&mut 0.0)));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
+                        c"../../test/unittests/heap/gc-tracer-unittest.cc".p(),
                         220,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Heap::has_low_allocation_rate(heap)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/gc-tracer-unittest.cc"),
-                        221,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"heap->HasLowAllocationRate()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_false_2!(
+            heap.has_low_allocation_rate(),
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            c"heap->HasLowAllocationRate()",
+            221
+        );
     }
 }
 
-pub static GC_TRACER_TEST_HIGH_ALLOCATION_RATE_WITH_EMBEDDER_ALLOCATION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static GC_TRACER_TEST_HIGH_ALLOCATION_RATE_WITH_EMBEDDER_ALLOCATION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_gc_tracer_test_high_allocation_rate_with_embedder_allocation_test_test_info() {
-    *GC_TRACER_TEST_HIGH_ALLOCATION_RATE_WITH_EMBEDDER_ALLOCATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCTracerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HighAllocationRateWithEmbedderAllocation".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 205)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), 205), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), 205), UniquePtrGCTracerTestHighAllocationRateWithEmbedderAllocationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCTracerTestHighAllocationRateWithEmbedderAllocationTest>(TestFactoryImpl::<GCTracerTestHighAllocationRateWithEmbedderAllocationTest>::new_gc_tracer_test_high_allocation_rate_with_embedder_allocation_test())).0) as *mut TestFactoryBase)
+    *GC_TRACER_TEST_HIGH_ALLOCATION_RATE_WITH_EMBEDDER_ALLOCATION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GCTracerTest".p(), rt::zeroed!(allocator<i8>))).0), c"HighAllocationRateWithEmbedderAllocation".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 205)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), 205), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), 205), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGCTracerTestHighAllocationRateWithEmbedderAllocationTest>(TestFactoryImpl::<GCTracerTestHighAllocationRateWithEmbedderAllocationTest>::new_gc_tracer_test_high_allocation_rate_with_embedder_allocation_test())).0).release().cast())
     };
 }
 
 impl GCTracerTestHighAllocationRateWithEmbedderAllocationTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) =
-            rt::table!(GC_TRACER_TEST_HIGH_ALLOCATION_RATE_WITH_EMBEDDER_ALLOCATION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GC_TRACER_TEST_HIGH_ALLOCATION_RATE_WITH_EMBEDDER_ALLOCATION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -958,15 +578,18 @@ pub static GC_TRACER_TEST_HIGH_ALLOCATION_RATE_WITH_EMBEDDER_ALLOCATION_TEST_VTA
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCTracerTestHighAllocationRateWithEmbedderAllocationTestVtable {
-        destroy: GCTracerTestHighAllocationRateWithEmbedderAllocationTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCTracerTestHighAllocationRateWithEmbedderAllocationTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCTracerTestHighAllocationRateWithEmbedderAllocationTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -976,127 +599,95 @@ pub struct GCTracerTestRegularScopeTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(GCTracerTestRegularScopeTest, base: TestWithContext);
+
 impl GCTracerTestRegularScopeTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         if V8_FLAGS.stress_incremental_marking.to_value() {
             return;
         }
-        let tracer = Heap::tracer(Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        GCTracer::reset_for_testing(tracer);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_3(
-                &raw mut gtest_ar,
-                c"base::TimeDelta()".as_ptr(),
-                c"tracer->current_.scopes[GCTracer::Scope::MC_MARK]".as_ptr(),
-                &TimeDelta::new(),
-                &raw const (*tracer).current.scopes[ScopeId::MC_MARK as usize],
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        230,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        // Sample not added because the cycle has not started.
-        GCTracer::add_scope_sample(tracer, ScopeId::MC_MARK, TimeDelta::from_milliseconds(10));
-        start_tracing(tracer, GarbageCollector::MARK_COMPACTOR, StartTracingMode::Atomic, optional::new());
-        GCTracer::add_scope_sample(tracer, ScopeId::MC_MARK, TimeDelta::from_milliseconds(100));
-        stop_tracing(
-            Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
-            GarbageCollector::MARK_COMPACTOR,
-            optional::new(),
+        let tracer = TestWithIsolate::i_isolate(self).heap_mut().tracer();
+        tracer.reset_for_testing();
+        expect_eq!(
+            Ptr::to(&mut TimeDelta::new()),
+            tracer.current.scopes[ScopeId::MC_MARK as usize].p(),
+            TimeDelta,
+            TimeDelta,
+            c"base::TimeDelta()",
+            c"tracer->current_.scopes[GCTracer::Scope::MC_MARK]",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            230
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_3(
-                &raw mut gtest_ar,
-                c"base::TimeDelta::FromMilliseconds(100)".as_ptr(),
-                c"tracer->current_.scopes[GCTracer::Scope::MC_MARK]".as_ptr(),
-                &TimeDelta::from_milliseconds(100),
-                &raw const (*tracer).current.scopes[ScopeId::MC_MARK as usize],
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        240,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        // Sample not added because the cycle has not started.
+        tracer.add_scope_sample(ScopeId::MC_MARK, TimeDelta::from_milliseconds(10));
+        start_tracing(tracer, GarbageCollector::MARK_COMPACTOR, StartTracingMode::Atomic, optional_3::new());
+        tracer.add_scope_sample(ScopeId::MC_MARK, TimeDelta::from_milliseconds(100));
+        stop_tracing(TestWithIsolate::i_isolate(self).heap_mut(), GarbageCollector::MARK_COMPACTOR, optional_3::new());
+        expect_eq_2!(
+            Ptr::to(&mut TimeDelta::from_milliseconds(100)),
+            tracer.current.scopes[ScopeId::MC_MARK as usize].p(),
+            TimeDelta,
+            TimeDelta,
+            c"base::TimeDelta::FromMilliseconds(100)",
+            c"tracer->current_.scopes[GCTracer::Scope::MC_MARK]",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            240
+        );
     }
 }
 
-pub static GC_TRACER_TEST_REGULAR_SCOPE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GC_TRACER_TEST_REGULAR_SCOPE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_gc_tracer_test_regular_scope_test_test_info() {
-    *GC_TRACER_TEST_REGULAR_SCOPE_TEST_TEST_INFO.start() = {
+    *GC_TRACER_TEST_REGULAR_SCOPE_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"GCTracerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RegularScope".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"GCTracerTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"RegularScope".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/heap/gc-tracer-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    224,
                 ))
                 .0,
-                224,
-            ))
-            .0,
+            ),
             get_type_id_test_with_context(),
             SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/gc-tracer-unittest.cc".p(),
                 224,
             ),
             SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/gc-tracer-unittest.cc".p(),
                 224,
             ),
-            UniquePtrGCTracerTestRegularScopeTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrGCTracerTestRegularScopeTest>(
                     TestFactoryImpl::<GCTracerTestRegularScopeTest>::new_gc_tracer_test_regular_scope_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl GCTracerTestRegularScopeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(GC_TRACER_TEST_REGULAR_SCOPE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(GC_TRACER_TEST_REGULAR_SCOPE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -1115,15 +706,18 @@ pub static GC_TRACER_TEST_REGULAR_SCOPE_TEST_VTABLE: rt::Const<(rt::VTable<GCTra
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: GCTracerTestRegularScopeTestVtable {
-            destroy: GCTracerTestRegularScopeTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GCTracerTestRegularScopeTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: GCTracerTestRegularScopeTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -1133,127 +727,95 @@ pub struct GCTracerTestIncrementalScopeTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(GCTracerTestIncrementalScopeTest, base: TestWithContext);
+
 impl GCTracerTestIncrementalScopeTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         if V8_FLAGS.stress_incremental_marking.to_value() {
             return;
         }
-        let tracer = Heap::tracer(Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        GCTracer::reset_for_testing(tracer);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_3(
-                &raw mut gtest_ar,
-                c"base::TimeDelta()".as_ptr(),
-                c"tracer->current_.scopes[GCTracer::Scope::MC_INCREMENTAL]".as_ptr(),
-                &TimeDelta::new(),
-                &raw const (*tracer).current.scopes[ScopeId::MC_INCREMENTAL as usize],
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        249,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        // Sample is added because its ScopeId is listed as incremental sample.
-        GCTracer::add_scope_sample(tracer, ScopeId::MC_INCREMENTAL, TimeDelta::from_milliseconds(100));
-        start_tracing(tracer, GarbageCollector::MARK_COMPACTOR, StartTracingMode::Incremental, optional::new());
-        GCTracer::add_scope_sample(tracer, ScopeId::MC_INCREMENTAL, TimeDelta::from_milliseconds(100));
-        stop_tracing(
-            Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
-            GarbageCollector::MARK_COMPACTOR,
-            optional::new(),
+        let tracer = TestWithIsolate::i_isolate(self).heap_mut().tracer();
+        tracer.reset_for_testing();
+        expect_eq!(
+            Ptr::to(&mut TimeDelta::new()),
+            tracer.current.scopes[ScopeId::MC_INCREMENTAL as usize].p(),
+            TimeDelta,
+            TimeDelta,
+            c"base::TimeDelta()",
+            c"tracer->current_.scopes[GCTracer::Scope::MC_INCREMENTAL]",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            249
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_3(
-                &raw mut gtest_ar,
-                c"base::TimeDelta::FromMilliseconds(200)".as_ptr(),
-                c"tracer->current_.scopes[GCTracer::Scope::MC_INCREMENTAL]".as_ptr(),
-                &TimeDelta::from_milliseconds(200),
-                &raw const (*tracer).current.scopes[ScopeId::MC_INCREMENTAL as usize],
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        259,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        // Sample is added because its ScopeId is listed as incremental sample.
+        tracer.add_scope_sample(ScopeId::MC_INCREMENTAL, TimeDelta::from_milliseconds(100));
+        start_tracing(tracer, GarbageCollector::MARK_COMPACTOR, StartTracingMode::Incremental, optional_3::new());
+        tracer.add_scope_sample(ScopeId::MC_INCREMENTAL, TimeDelta::from_milliseconds(100));
+        stop_tracing(TestWithIsolate::i_isolate(self).heap_mut(), GarbageCollector::MARK_COMPACTOR, optional_3::new());
+        expect_eq_2!(
+            Ptr::to(&mut TimeDelta::from_milliseconds(200)),
+            tracer.current.scopes[ScopeId::MC_INCREMENTAL as usize].p(),
+            TimeDelta,
+            TimeDelta,
+            c"base::TimeDelta::FromMilliseconds(200)",
+            c"tracer->current_.scopes[GCTracer::Scope::MC_INCREMENTAL]",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            259
+        );
     }
 }
 
-pub static GC_TRACER_TEST_INCREMENTAL_SCOPE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GC_TRACER_TEST_INCREMENTAL_SCOPE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_gc_tracer_test_incremental_scope_test_test_info() {
-    *GC_TRACER_TEST_INCREMENTAL_SCOPE_TEST_TEST_INFO.start() = {
+    *GC_TRACER_TEST_INCREMENTAL_SCOPE_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"GCTracerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IncrementalScope".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"GCTracerTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"IncrementalScope".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/heap/gc-tracer-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    243,
                 ))
                 .0,
-                243,
-            ))
-            .0,
+            ),
             get_type_id_test_with_context(),
             SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/gc-tracer-unittest.cc".p(),
                 243,
             ),
             SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/gc-tracer-unittest.cc".p(),
                 243,
             ),
-            UniquePtrGCTracerTestIncrementalScopeTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrGCTracerTestIncrementalScopeTest>(
                     TestFactoryImpl::<GCTracerTestIncrementalScopeTest>::new_gc_tracer_test_incremental_scope_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl GCTracerTestIncrementalScopeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(GC_TRACER_TEST_INCREMENTAL_SCOPE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(GC_TRACER_TEST_INCREMENTAL_SCOPE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -1273,15 +835,18 @@ pub static GC_TRACER_TEST_INCREMENTAL_SCOPE_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCTracerTestIncrementalScopeTestVtable {
-        destroy: GCTracerTestIncrementalScopeTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCTracerTestIncrementalScopeTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCTracerTestIncrementalScopeTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1291,277 +856,130 @@ pub struct GCTracerTestIncrementalMarkingDetailsTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(GCTracerTestIncrementalMarkingDetailsTest, base: TestWithContext);
+
 impl GCTracerTestIncrementalMarkingDetailsTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         if V8_FLAGS.stress_incremental_marking.to_value() {
             return;
         }
-        let tracer = Heap::tracer(Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        GCTracer::reset_for_testing(tracer);
+        let tracer = TestWithIsolate::i_isolate(self).heap_mut().tracer();
+        tracer.reset_for_testing();
         // Round 1.
-        GCTracer::add_scope_sample(tracer, ScopeId::MC_INCREMENTAL, TimeDelta::from_milliseconds(50));
+        tracer.add_scope_sample(ScopeId::MC_INCREMENTAL, TimeDelta::from_milliseconds(50));
         // Scavenger has no impact on incremental marking details.
-        start_tracing(tracer, GarbageCollector::SCAVENGER, StartTracingMode::Atomic, optional::new());
-        stop_tracing(
-            Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
-            GarbageCollector::SCAVENGER,
-            optional::new(),
+        start_tracing(tracer, GarbageCollector::SCAVENGER, StartTracingMode::Atomic, optional_3::new());
+        stop_tracing(TestWithIsolate::i_isolate(self).heap_mut(), GarbageCollector::SCAVENGER, optional_3::new());
+        start_tracing(tracer, GarbageCollector::MARK_COMPACTOR, StartTracingMode::Incremental, optional_3::new());
+        tracer.add_scope_sample(ScopeId::MC_INCREMENTAL, TimeDelta::from_milliseconds(100));
+        stop_tracing(TestWithIsolate::i_isolate(self).heap_mut(), GarbageCollector::MARK_COMPACTOR, optional_3::new());
+        expect_eq!(
+            Ptr::to(&mut TimeDelta::from_milliseconds(100)),
+            tracer.current.incremental_scopes[ScopeId::MC_INCREMENTAL as usize].longest_step.p(),
+            TimeDelta,
+            TimeDelta,
+            c"base::TimeDelta::FromMilliseconds(100)",
+            c"tracer->current_.incremental_scopes[GCTracer::Scope::MC_INCREMENTAL] .longest_step",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            280
         );
-        start_tracing(tracer, GarbageCollector::MARK_COMPACTOR, StartTracingMode::Incremental, optional::new());
-        GCTracer::add_scope_sample(tracer, ScopeId::MC_INCREMENTAL, TimeDelta::from_milliseconds(100));
-        stop_tracing(
-            Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
-            GarbageCollector::MARK_COMPACTOR,
-            optional::new(),
+        expect_eq!(
+            Ptr::to(&mut 2),
+            tracer.current.incremental_scopes[ScopeId::MC_INCREMENTAL as usize].steps.p(),
+            i32,
+            i32,
+            c"2",
+            c"tracer->current_.incremental_scopes[GCTracer::Scope::MC_INCREMENTAL] .steps",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            283
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_3(
-                &raw mut gtest_ar,
-                c"base::TimeDelta::FromMilliseconds(100)".as_ptr(),
-                c"tracer->current_.incremental_scopes[GCTracer::Scope::MC_INCREMENTAL] .longest_step".as_ptr(),
-                &TimeDelta::from_milliseconds(100),
-                &raw const (*tracer).current.incremental_scopes[ScopeId::MC_INCREMENTAL as usize].longest_step,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        280,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"2".as_ptr(),
-                c"tracer->current_.incremental_scopes[GCTracer::Scope::MC_INCREMENTAL] .steps".as_ptr(),
-                &2,
-                &raw const (*tracer).current.incremental_scopes[ScopeId::MC_INCREMENTAL as usize].steps,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        283,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_3(
-                &raw mut gtest_ar,
-                c"base::TimeDelta::FromMilliseconds(150)".as_ptr(),
-                c"tracer->current_.incremental_scopes[GCTracer::Scope::MC_INCREMENTAL] .duration".as_ptr(),
-                &TimeDelta::from_milliseconds(150),
-                &raw const (*tracer).current.incremental_scopes[ScopeId::MC_INCREMENTAL as usize].duration,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        286,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_3(
-                &raw mut gtest_ar,
-                c"base::TimeDelta::FromMilliseconds(150)".as_ptr(),
-                c"tracer->current_.scopes[GCTracer::Scope::MC_INCREMENTAL]".as_ptr(),
-                &TimeDelta::from_milliseconds(150),
-                &raw const (*tracer).current.scopes[ScopeId::MC_INCREMENTAL as usize],
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        288,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut TimeDelta::from_milliseconds(150)),
+            tracer.current.incremental_scopes[ScopeId::MC_INCREMENTAL as usize].duration.p(),
+            TimeDelta,
+            TimeDelta,
+            c"base::TimeDelta::FromMilliseconds(150)",
+            c"tracer->current_.incremental_scopes[GCTracer::Scope::MC_INCREMENTAL] .duration",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            286
+        );
+        expect_eq!(
+            Ptr::to(&mut TimeDelta::from_milliseconds(150)),
+            tracer.current.scopes[ScopeId::MC_INCREMENTAL as usize].p(),
+            TimeDelta,
+            TimeDelta,
+            c"base::TimeDelta::FromMilliseconds(150)",
+            c"tracer->current_.scopes[GCTracer::Scope::MC_INCREMENTAL]",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            288
+        );
         // Round 2. Numbers should be reset.
-        GCTracer::add_scope_sample(tracer, ScopeId::MC_INCREMENTAL, TimeDelta::from_milliseconds(13));
-        GCTracer::add_scope_sample(tracer, ScopeId::MC_INCREMENTAL, TimeDelta::from_milliseconds(15));
-        start_tracing(tracer, GarbageCollector::MARK_COMPACTOR, StartTracingMode::Incremental, optional::new());
-        GCTracer::add_scope_sample(tracer, ScopeId::MC_INCREMENTAL, TimeDelta::from_milliseconds(122));
-        stop_tracing(
-            Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
-            GarbageCollector::MARK_COMPACTOR,
-            optional::new(),
+        tracer.add_scope_sample(ScopeId::MC_INCREMENTAL, TimeDelta::from_milliseconds(13));
+        tracer.add_scope_sample(ScopeId::MC_INCREMENTAL, TimeDelta::from_milliseconds(15));
+        start_tracing(tracer, GarbageCollector::MARK_COMPACTOR, StartTracingMode::Incremental, optional_3::new());
+        tracer.add_scope_sample(ScopeId::MC_INCREMENTAL, TimeDelta::from_milliseconds(122));
+        stop_tracing(TestWithIsolate::i_isolate(self).heap_mut(), GarbageCollector::MARK_COMPACTOR, optional_3::new());
+        expect_eq!(
+            Ptr::to(&mut TimeDelta::from_milliseconds(122)),
+            tracer.current.incremental_scopes[ScopeId::MC_INCREMENTAL as usize].longest_step.p(),
+            TimeDelta,
+            TimeDelta,
+            c"base::TimeDelta::FromMilliseconds(122)",
+            c"tracer->current_.incremental_scopes[GCTracer::Scope::MC_INCREMENTAL] .longest_step",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            302
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_3(
-                &raw mut gtest_ar,
-                c"base::TimeDelta::FromMilliseconds(122)".as_ptr(),
-                c"tracer->current_.incremental_scopes[GCTracer::Scope::MC_INCREMENTAL] .longest_step".as_ptr(),
-                &TimeDelta::from_milliseconds(122),
-                &raw const (*tracer).current.incremental_scopes[ScopeId::MC_INCREMENTAL as usize].longest_step,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        302,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"3".as_ptr(),
-                c"tracer->current_.incremental_scopes[GCTracer::Scope::MC_INCREMENTAL] .steps".as_ptr(),
-                &3,
-                &raw const (*tracer).current.incremental_scopes[ScopeId::MC_INCREMENTAL as usize].steps,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        305,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_3(
-                &raw mut gtest_ar,
-                c"base::TimeDelta::FromMilliseconds(150)".as_ptr(),
-                c"tracer->current_.incremental_scopes[GCTracer::Scope::MC_INCREMENTAL] .duration".as_ptr(),
-                &TimeDelta::from_milliseconds(150),
-                &raw const (*tracer).current.incremental_scopes[ScopeId::MC_INCREMENTAL as usize].duration,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        308,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_3(
-                &raw mut gtest_ar,
-                c"base::TimeDelta::FromMilliseconds(150)".as_ptr(),
-                c"tracer->current_.scopes[GCTracer::Scope::MC_INCREMENTAL]".as_ptr(),
-                &TimeDelta::from_milliseconds(150),
-                &raw const (*tracer).current.scopes[ScopeId::MC_INCREMENTAL as usize],
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        310,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut 3),
+            tracer.current.incremental_scopes[ScopeId::MC_INCREMENTAL as usize].steps.p(),
+            i32,
+            i32,
+            c"3",
+            c"tracer->current_.incremental_scopes[GCTracer::Scope::MC_INCREMENTAL] .steps",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            305
+        );
+        expect_eq!(
+            Ptr::to(&mut TimeDelta::from_milliseconds(150)),
+            tracer.current.incremental_scopes[ScopeId::MC_INCREMENTAL as usize].duration.p(),
+            TimeDelta,
+            TimeDelta,
+            c"base::TimeDelta::FromMilliseconds(150)",
+            c"tracer->current_.incremental_scopes[GCTracer::Scope::MC_INCREMENTAL] .duration",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            308
+        );
+        expect_eq_2!(
+            Ptr::to(&mut TimeDelta::from_milliseconds(150)),
+            tracer.current.scopes[ScopeId::MC_INCREMENTAL as usize].p(),
+            TimeDelta,
+            TimeDelta,
+            c"base::TimeDelta::FromMilliseconds(150)",
+            c"tracer->current_.scopes[GCTracer::Scope::MC_INCREMENTAL]",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            310
+        );
     }
 }
 
-pub static GC_TRACER_TEST_INCREMENTAL_MARKING_DETAILS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GC_TRACER_TEST_INCREMENTAL_MARKING_DETAILS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_gc_tracer_test_incremental_marking_details_test_test_info() {
-    *GC_TRACER_TEST_INCREMENTAL_MARKING_DETAILS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCTracerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IncrementalMarkingDetails".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 262)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), 262), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), 262), UniquePtrGCTracerTestIncrementalMarkingDetailsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCTracerTestIncrementalMarkingDetailsTest>(TestFactoryImpl::<GCTracerTestIncrementalMarkingDetailsTest>::new_gc_tracer_test_incremental_marking_details_test())).0) as *mut TestFactoryBase)
+    *GC_TRACER_TEST_INCREMENTAL_MARKING_DETAILS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GCTracerTest".p(), rt::zeroed!(allocator<i8>))).0), c"IncrementalMarkingDetails".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 262)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), 262), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), 262), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGCTracerTestIncrementalMarkingDetailsTest>(TestFactoryImpl::<GCTracerTestIncrementalMarkingDetailsTest>::new_gc_tracer_test_incremental_marking_details_test())).0).release().cast())
     };
 }
 
 impl GCTracerTestIncrementalMarkingDetailsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(GC_TRACER_TEST_INCREMENTAL_MARKING_DETAILS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GC_TRACER_TEST_INCREMENTAL_MARKING_DETAILS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -1581,15 +999,18 @@ pub static GC_TRACER_TEST_INCREMENTAL_MARKING_DETAILS_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCTracerTestIncrementalMarkingDetailsTestVtable {
-        destroy: GCTracerTestIncrementalMarkingDetailsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCTracerTestIncrementalMarkingDetailsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCTracerTestIncrementalMarkingDetailsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1599,378 +1020,190 @@ pub struct GCTracerTestIncrementalMarkingSpeedTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(GCTracerTestIncrementalMarkingSpeedTest, base: TestWithContext);
+
 impl GCTracerTestIncrementalMarkingSpeedTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         if V8_FLAGS.stress_incremental_marking.to_value() {
             return;
         }
-        let tracer = Heap::tracer(Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        GCTracer::reset_for_testing(tracer);
-        (*tracer).previous_mark_compact_end_time = TimeTicks::new();
+        let tracer = TestWithIsolate::i_isolate(self).heap_mut().tracer();
+        tracer.reset_for_testing();
+        tracer.m().previous_mark_compact_end_time = TimeTicks::new();
         // Round 1.
         start_tracing(
             tracer,
             GarbageCollector::MARK_COMPACTOR,
             StartTracingMode::IncrementalStart,
-            optional::from_value(TimeTicks::from_ms_ticks_for_testing(0)),
+            optional_3::from_value(TimeTicks::from_ms_ticks_for_testing(0)),
         );
         // 1000000 bytes in 100ms.
-        GCTracer::add_incremental_marking_step(tracer, 1e02, 1000000);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"1000000 / 100".as_ptr(),
-                c"tracer->IncrementalMarkingSpeedInBytesPerMillisecond()".as_ptr(),
-                &(1000000 / 100),
-                &GCTracer::incremental_marking_speed_in_bytes_per_millisecond(tracer),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        326,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        tracer.add_incremental_marking_step(1e02, 1000000);
+        expect_eq!(
+            Ptr::to(&mut (1000000 / 100)),
+            Ptr::to(&mut tracer.incremental_marking_speed_in_bytes_per_millisecond()),
+            i32,
+            f64,
+            c"1000000 / 100",
+            c"tracer->IncrementalMarkingSpeedInBytesPerMillisecond()",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            326
+        );
         // 1000000 bytes in 100ms.
-        GCTracer::add_incremental_marking_step(tracer, 1e02, 1000000);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"1000000 / 100".as_ptr(),
-                c"tracer->IncrementalMarkingSpeedInBytesPerMillisecond()".as_ptr(),
-                &(1000000 / 100),
-                &GCTracer::incremental_marking_speed_in_bytes_per_millisecond(tracer),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        330,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        tracer.add_incremental_marking_step(1e02, 1000000);
+        expect_eq!(
+            Ptr::to(&mut (1000000 / 100)),
+            Ptr::to(&mut tracer.incremental_marking_speed_in_bytes_per_millisecond()),
+            i32,
+            f64,
+            c"1000000 / 100",
+            c"tracer->IncrementalMarkingSpeedInBytesPerMillisecond()",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            330
+        );
         // 1000000 bytes in 100ms.
-        GCTracer::add_incremental_marking_step(tracer, 1e02, 1000000);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_3(
-                &raw mut gtest_ar,
-                c"base::TimeDelta::FromMilliseconds(300)".as_ptr(),
-                c"tracer->current_.incremental_marking_duration".as_ptr(),
-                &TimeDelta::from_milliseconds(300),
-                &raw const (*tracer).current.incremental_marking_duration,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        334,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"3000000u".as_ptr(),
-                c"tracer->current_.incremental_marking_bytes".as_ptr(),
-                &3000000,
-                &raw const (*tracer).current.incremental_marking_bytes,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        335,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"1000000 / 100".as_ptr(),
-                c"tracer->IncrementalMarkingSpeedInBytesPerMillisecond()".as_ptr(),
-                &(1000000 / 100),
-                &GCTracer::incremental_marking_speed_in_bytes_per_millisecond(tracer),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        337,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        tracer.add_incremental_marking_step(1e02, 1000000);
+        expect_eq!(
+            Ptr::to(&mut TimeDelta::from_milliseconds(300)),
+            tracer.current.incremental_marking_duration.p(),
+            TimeDelta,
+            TimeDelta,
+            c"base::TimeDelta::FromMilliseconds(300)",
+            c"tracer->current_.incremental_marking_duration",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            334
+        );
+        expect_eq!(
+            Ptr::to(&mut 3000000),
+            tracer.current.incremental_marking_bytes.p(),
+            u32,
+            usize,
+            c"3000000u",
+            c"tracer->current_.incremental_marking_bytes",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            335
+        );
+        expect_eq!(
+            Ptr::to(&mut (1000000 / 100)),
+            Ptr::to(&mut tracer.incremental_marking_speed_in_bytes_per_millisecond()),
+            i32,
+            f64,
+            c"1000000 / 100",
+            c"tracer->IncrementalMarkingSpeedInBytesPerMillisecond()",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            337
+        );
         // 1000000 bytes in 100ms.
-        GCTracer::add_incremental_marking_step(tracer, 1e02, 1000000);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_3(
-                &raw mut gtest_ar,
-                c"base::TimeDelta::FromMilliseconds(400)".as_ptr(),
-                c"tracer->current_.incremental_marking_duration".as_ptr(),
-                &TimeDelta::from_milliseconds(400),
-                &raw const (*tracer).current.incremental_marking_duration,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        341,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"4000000u".as_ptr(),
-                c"tracer->current_.incremental_marking_bytes".as_ptr(),
-                &4000000,
-                &raw const (*tracer).current.incremental_marking_bytes,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        342,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        tracer.add_incremental_marking_step(1e02, 1000000);
+        expect_eq!(
+            Ptr::to(&mut TimeDelta::from_milliseconds(400)),
+            tracer.current.incremental_marking_duration.p(),
+            TimeDelta,
+            TimeDelta,
+            c"base::TimeDelta::FromMilliseconds(400)",
+            c"tracer->current_.incremental_marking_duration",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            341
+        );
+        expect_eq!(
+            Ptr::to(&mut 4000000),
+            tracer.current.incremental_marking_bytes.p(),
+            u32,
+            usize,
+            c"4000000u",
+            c"tracer->current_.incremental_marking_bytes",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            342
+        );
         start_tracing(
             tracer,
             GarbageCollector::MARK_COMPACTOR,
             StartTracingMode::IncrementalEnterPause,
-            optional::from_value(TimeTicks::from_ms_ticks_for_testing(500)),
+            optional_3::from_value(TimeTicks::from_ms_ticks_for_testing(500)),
         );
         stop_tracing(
-            Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+            TestWithIsolate::i_isolate(self).heap_mut(),
             GarbageCollector::MARK_COMPACTOR,
-            optional::from_value(TimeTicks::from_ms_ticks_for_testing(600)),
+            optional_3::from_value(TimeTicks::from_ms_ticks_for_testing(600)),
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_3(
-                &raw mut gtest_ar,
-                c"base::TimeDelta::FromMilliseconds(400)".as_ptr(),
-                c"tracer->current_.incremental_marking_duration".as_ptr(),
-                &TimeDelta::from_milliseconds(400),
-                &raw const (*tracer).current.incremental_marking_duration,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        349,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"4000000u".as_ptr(),
-                c"tracer->current_.incremental_marking_bytes".as_ptr(),
-                &4000000,
-                &raw const (*tracer).current.incremental_marking_bytes,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        350,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"1000000 / 100".as_ptr(),
-                c"tracer->IncrementalMarkingSpeedInBytesPerMillisecond()".as_ptr(),
-                &(1000000 / 100),
-                &GCTracer::incremental_marking_speed_in_bytes_per_millisecond(tracer),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        352,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut TimeDelta::from_milliseconds(400)),
+            tracer.current.incremental_marking_duration.p(),
+            TimeDelta,
+            TimeDelta,
+            c"base::TimeDelta::FromMilliseconds(400)",
+            c"tracer->current_.incremental_marking_duration",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            349
+        );
+        expect_eq!(
+            Ptr::to(&mut 4000000),
+            tracer.current.incremental_marking_bytes.p(),
+            u32,
+            usize,
+            c"4000000u",
+            c"tracer->current_.incremental_marking_bytes",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            350
+        );
+        expect_eq!(
+            Ptr::to(&mut (1000000 / 100)),
+            Ptr::to(&mut tracer.incremental_marking_speed_in_bytes_per_millisecond()),
+            i32,
+            f64,
+            c"1000000 / 100",
+            c"tracer->IncrementalMarkingSpeedInBytesPerMillisecond()",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            352
+        );
         // Round 2.
         start_tracing(
             tracer,
             GarbageCollector::MARK_COMPACTOR,
             StartTracingMode::IncrementalStart,
-            optional::from_value(TimeTicks::from_ms_ticks_for_testing(700)),
+            optional_3::from_value(TimeTicks::from_ms_ticks_for_testing(700)),
         );
-        GCTracer::add_incremental_marking_step(tracer, 2e03, 1000);
+        tracer.add_incremental_marking_step(2e03, 1000);
         start_tracing(
             tracer,
             GarbageCollector::MARK_COMPACTOR,
             StartTracingMode::IncrementalEnterPause,
-            optional::from_value(TimeTicks::from_ms_ticks_for_testing(3000)),
+            optional_3::from_value(TimeTicks::from_ms_ticks_for_testing(3000)),
         );
         stop_tracing(
-            Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+            TestWithIsolate::i_isolate(self).heap_mut(),
             GarbageCollector::MARK_COMPACTOR,
-            optional::from_value(TimeTicks::from_ms_ticks_for_testing(3100)),
+            optional_3::from_value(TimeTicks::from_ms_ticks_for_testing(3100)),
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq::<_, usize, 15>(
-                &raw mut gtest_ar,
-                c"(4000000.0 / 400 + 1000.0 / 2000) / 2".as_ptr(),
-                c"static_cast<double>( tracer->IncrementalMarkingSpeedInBytesPerMillisecond())".as_ptr(),
-                (4000000.0 / 4e02 + 1000.0 / 2e03) / 2.0,
-                GCTracer::incremental_marking_speed_in_bytes_per_millisecond(tracer),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        366,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_double_eq_2!(
+            (4000000.0 / 4e02 + 1000.0 / 2e03) / 2.0,
+            tracer.incremental_marking_speed_in_bytes_per_millisecond(),
+            c"(4000000.0 / 400 + 1000.0 / 2000) / 2",
+            c"static_cast<double>( tracer->IncrementalMarkingSpeedInBytesPerMillisecond())",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            366
+        );
     }
 }
 
-pub static GC_TRACER_TEST_INCREMENTAL_MARKING_SPEED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GC_TRACER_TEST_INCREMENTAL_MARKING_SPEED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_gc_tracer_test_incremental_marking_speed_test_test_info() {
-    *GC_TRACER_TEST_INCREMENTAL_MARKING_SPEED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCTracerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IncrementalMarkingSpeed".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 313)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), 313), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), 313), UniquePtrGCTracerTestIncrementalMarkingSpeedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCTracerTestIncrementalMarkingSpeedTest>(TestFactoryImpl::<GCTracerTestIncrementalMarkingSpeedTest>::new_gc_tracer_test_incremental_marking_speed_test())).0) as *mut TestFactoryBase)
+    *GC_TRACER_TEST_INCREMENTAL_MARKING_SPEED_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GCTracerTest".p(), rt::zeroed!(allocator<i8>))).0), c"IncrementalMarkingSpeed".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 313)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), 313), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), 313), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGCTracerTestIncrementalMarkingSpeedTest>(TestFactoryImpl::<GCTracerTestIncrementalMarkingSpeedTest>::new_gc_tracer_test_incremental_marking_speed_test())).0).release().cast())
     };
 }
 
 impl GCTracerTestIncrementalMarkingSpeedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(GC_TRACER_TEST_INCREMENTAL_MARKING_SPEED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GC_TRACER_TEST_INCREMENTAL_MARKING_SPEED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -1990,15 +1223,18 @@ pub static GC_TRACER_TEST_INCREMENTAL_MARKING_SPEED_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCTracerTestIncrementalMarkingSpeedTestVtable {
-        destroy: GCTracerTestIncrementalMarkingSpeedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCTracerTestIncrementalMarkingSpeedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCTracerTestIncrementalMarkingSpeedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2008,310 +1244,152 @@ pub struct GCTracerTestMutatorUtilizationTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(GCTracerTestMutatorUtilizationTest, base: TestWithContext);
+
 impl GCTracerTestMutatorUtilizationTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         if V8_FLAGS.stress_incremental_marking.to_value() {
             return;
         }
-        let tracer = Heap::tracer(Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        GCTracer::reset_for_testing(tracer);
-        (*tracer).previous_mark_compact_end_time = TimeTicks::new();
+        let tracer = TestWithIsolate::i_isolate(self).heap_mut().tracer();
+        tracer.reset_for_testing();
+        tracer.m().previous_mark_compact_end_time = TimeTicks::new();
         // Mark-compact #1 ended at 200ms and took 100ms.
-        GCTracer::record_mutator_utilization(
-            tracer,
-            TimeTicks::from_ms_ticks_for_testing(200),
-            TimeDelta::from_milliseconds(100),
-        );
+        tracer.record_mutator_utilization(TimeTicks::from_ms_ticks_for_testing(200), TimeDelta::from_milliseconds(100));
         // Average mark-compact time = 100ms.
         // Average mutator time = 100ms.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq::<_, usize, 15>(
-                &raw mut gtest_ar,
-                c"0.5".as_ptr(),
-                c"tracer->CurrentMarkCompactMutatorUtilization()".as_ptr(),
-                0.5,
-                GCTracer::current_mark_compact_mutator_utilization(tracer),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        380,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq::<_, usize, 15>(
-                &raw mut gtest_ar,
-                c"0.5".as_ptr(),
-                c"tracer->AverageMarkCompactMutatorUtilization()".as_ptr(),
-                0.5,
-                GCTracer::average_mark_compact_mutator_utilization(tracer),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        381,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        // Mark-compact #2 ended at 400ms and took 100ms.
-        GCTracer::record_mutator_utilization(
-            tracer,
-            TimeTicks::from_ms_ticks_for_testing(400),
-            TimeDelta::from_milliseconds(100),
+        expect_double_eq!(
+            0.5,
+            tracer.current_mark_compact_mutator_utilization(),
+            c"0.5",
+            c"tracer->CurrentMarkCompactMutatorUtilization()",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            380
         );
+        expect_double_eq!(
+            0.5,
+            tracer.average_mark_compact_mutator_utilization(),
+            c"0.5",
+            c"tracer->AverageMarkCompactMutatorUtilization()",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            381
+        );
+        // Mark-compact #2 ended at 400ms and took 100ms.
+        tracer.record_mutator_utilization(TimeTicks::from_ms_ticks_for_testing(400), TimeDelta::from_milliseconds(100));
         // Average mark-compact time = 100ms * 0.5 + 100ms * 0.5.
         // Average mutator time = 100ms * 0.5 + 100ms * 0.5.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq::<_, usize, 15>(
-                &raw mut gtest_ar,
-                c"0.5".as_ptr(),
-                c"tracer->CurrentMarkCompactMutatorUtilization()".as_ptr(),
-                0.5,
-                GCTracer::current_mark_compact_mutator_utilization(tracer),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        388,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq::<_, usize, 15>(
-                &raw mut gtest_ar,
-                c"0.5".as_ptr(),
-                c"tracer->AverageMarkCompactMutatorUtilization()".as_ptr(),
-                0.5,
-                GCTracer::average_mark_compact_mutator_utilization(tracer),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        389,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        // Mark-compact #3 ended at 600ms and took 200ms.
-        GCTracer::record_mutator_utilization(
-            tracer,
-            TimeTicks::from_ms_ticks_for_testing(600),
-            TimeDelta::from_milliseconds(200),
+        expect_double_eq!(
+            0.5,
+            tracer.current_mark_compact_mutator_utilization(),
+            c"0.5",
+            c"tracer->CurrentMarkCompactMutatorUtilization()",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            388
         );
+        expect_double_eq!(
+            0.5,
+            tracer.average_mark_compact_mutator_utilization(),
+            c"0.5",
+            c"tracer->AverageMarkCompactMutatorUtilization()",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            389
+        );
+        // Mark-compact #3 ended at 600ms and took 200ms.
+        tracer.record_mutator_utilization(TimeTicks::from_ms_ticks_for_testing(600), TimeDelta::from_milliseconds(200));
         // Average mark-compact time = 100ms * 0.5 + 200ms * 0.5.
         // Average mutator time = 100ms * 0.5 + 0ms * 0.5.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq::<_, usize, 15>(
-                &raw mut gtest_ar,
-                c"0.0".as_ptr(),
-                c"tracer->CurrentMarkCompactMutatorUtilization()".as_ptr(),
-                0.0,
-                GCTracer::current_mark_compact_mutator_utilization(tracer),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        396,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq::<_, usize, 15>(
-                &raw mut gtest_ar,
-                c"50.0 / 200.0".as_ptr(),
-                c"tracer->AverageMarkCompactMutatorUtilization()".as_ptr(),
-                50.0 / 200.0,
-                GCTracer::average_mark_compact_mutator_utilization(tracer),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        398,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_double_eq!(
+            0.0,
+            tracer.current_mark_compact_mutator_utilization(),
+            c"0.0",
+            c"tracer->CurrentMarkCompactMutatorUtilization()",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            396
+        );
+        expect_double_eq!(
+            50.0 / 200.0,
+            tracer.average_mark_compact_mutator_utilization(),
+            c"50.0 / 200.0",
+            c"tracer->AverageMarkCompactMutatorUtilization()",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            398
+        );
         // Mark-compact #4 ended at 800ms and took 0ms.
-        GCTracer::record_mutator_utilization(tracer, TimeTicks::from_ms_ticks_for_testing(800), TimeDelta::new());
+        tracer.record_mutator_utilization(TimeTicks::from_ms_ticks_for_testing(800), TimeDelta::new());
         // Average mark-compact time = 150ms * 0.5 + 0ms * 0.5.
         // Average mutator time = 50ms * 0.5 + 200ms * 0.5.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq::<_, usize, 15>(
-                &raw mut gtest_ar,
-                c"1.0".as_ptr(),
-                c"tracer->CurrentMarkCompactMutatorUtilization()".as_ptr(),
-                1.0,
-                GCTracer::current_mark_compact_mutator_utilization(tracer),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        405,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq::<_, usize, 15>(
-                &raw mut gtest_ar,
-                c"125.0 / 200.0".as_ptr(),
-                c"tracer->AverageMarkCompactMutatorUtilization()".as_ptr(),
-                125.0 / 200.0,
-                GCTracer::average_mark_compact_mutator_utilization(tracer),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        407,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_double_eq!(
+            1.0,
+            tracer.current_mark_compact_mutator_utilization(),
+            c"1.0",
+            c"tracer->CurrentMarkCompactMutatorUtilization()",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            405
+        );
+        expect_double_eq_2!(
+            125.0 / 200.0,
+            tracer.average_mark_compact_mutator_utilization(),
+            c"125.0 / 200.0",
+            c"tracer->AverageMarkCompactMutatorUtilization()",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            407
+        );
     }
 }
 
-pub static GC_TRACER_TEST_MUTATOR_UTILIZATION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GC_TRACER_TEST_MUTATOR_UTILIZATION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_gc_tracer_test_mutator_utilization_test_test_info() {
-    *GC_TRACER_TEST_MUTATOR_UTILIZATION_TEST_TEST_INFO.start() = {
+    *GC_TRACER_TEST_MUTATOR_UTILIZATION_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"GCTracerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"MutatorUtilization".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"GCTracerTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"MutatorUtilization".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/heap/gc-tracer-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    369,
                 ))
                 .0,
-                369,
-            ))
-            .0,
+            ),
             get_type_id_test_with_context(),
             SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/gc-tracer-unittest.cc".p(),
                 369,
             ),
             SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/gc-tracer-unittest.cc".p(),
                 369,
             ),
-            UniquePtrGCTracerTestMutatorUtilizationTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrGCTracerTestMutatorUtilizationTest>(
                     TestFactoryImpl::<GCTracerTestMutatorUtilizationTest>::new_gc_tracer_test_mutator_utilization_test(
                     ),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl GCTracerTestMutatorUtilizationTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(GC_TRACER_TEST_MUTATOR_UTILIZATION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(GC_TRACER_TEST_MUTATOR_UTILIZATION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -2331,15 +1409,18 @@ pub static GC_TRACER_TEST_MUTATOR_UTILIZATION_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCTracerTestMutatorUtilizationTestVtable {
-        destroy: GCTracerTestMutatorUtilizationTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCTracerTestMutatorUtilizationTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCTracerTestMutatorUtilizationTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2349,78 +1430,50 @@ pub struct GCTracerTestBackgroundScavengerScopeTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(GCTracerTestBackgroundScavengerScopeTest, base: TestWithContext);
+
 impl GCTracerTestBackgroundScavengerScopeTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         if V8_FLAGS.stress_incremental_marking.to_value() {
             return;
         }
-        let tracer = Heap::tracer(Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        GCTracer::reset_for_testing(tracer);
-        start_tracing(tracer, GarbageCollector::SCAVENGER, StartTracingMode::Atomic, optional::new());
-        GCTracer::add_scope_sample(
-            tracer,
-            ScopeId::SCAVENGER_BACKGROUND_SCAVENGE_PARALLEL,
-            TimeDelta::from_milliseconds(10),
+        let tracer = TestWithIsolate::i_isolate(self).heap_mut().tracer();
+        tracer.reset_for_testing();
+        start_tracing(tracer, GarbageCollector::SCAVENGER, StartTracingMode::Atomic, optional_3::new());
+        tracer.add_scope_sample(ScopeId::SCAVENGER_BACKGROUND_SCAVENGE_PARALLEL, TimeDelta::from_milliseconds(10));
+        tracer.add_scope_sample(ScopeId::SCAVENGER_BACKGROUND_SCAVENGE_PARALLEL, TimeDelta::from_milliseconds(1));
+        stop_tracing(TestWithIsolate::i_isolate(self).heap_mut(), GarbageCollector::SCAVENGER, optional_3::new());
+        expect_eq_2!(
+            Ptr::to(&mut TimeDelta::from_milliseconds(11)),
+            tracer.current.scopes[ScopeId::SCAVENGER_BACKGROUND_SCAVENGE_PARALLEL as usize].p(),
+            TimeDelta,
+            TimeDelta,
+            c"base::TimeDelta::FromMilliseconds(11)",
+            c"tracer->current_ .scopes[GCTracer::Scope::SCAVENGER_BACKGROUND_SCAVENGE_PARALLEL]",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            425
         );
-        GCTracer::add_scope_sample(
-            tracer,
-            ScopeId::SCAVENGER_BACKGROUND_SCAVENGE_PARALLEL,
-            TimeDelta::from_milliseconds(1),
-        );
-        stop_tracing(
-            Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
-            GarbageCollector::SCAVENGER,
-            optional::new(),
-        );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_3(
-                &raw mut gtest_ar,
-                c"base::TimeDelta::FromMilliseconds(11)".as_ptr(),
-                c"tracer->current_ .scopes[GCTracer::Scope::SCAVENGER_BACKGROUND_SCAVENGE_PARALLEL]".as_ptr(),
-                &TimeDelta::from_milliseconds(11),
-                &raw const (*tracer).current.scopes[ScopeId::SCAVENGER_BACKGROUND_SCAVENGE_PARALLEL as usize],
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        425,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
     }
 }
 
-pub static GC_TRACER_TEST_BACKGROUND_SCAVENGER_SCOPE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GC_TRACER_TEST_BACKGROUND_SCAVENGER_SCOPE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_gc_tracer_test_background_scavenger_scope_test_test_info() {
-    *GC_TRACER_TEST_BACKGROUND_SCAVENGER_SCOPE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCTracerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BackgroundScavengerScope".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 410)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), 410), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), 410), UniquePtrGCTracerTestBackgroundScavengerScopeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCTracerTestBackgroundScavengerScopeTest>(TestFactoryImpl::<GCTracerTestBackgroundScavengerScopeTest>::new_gc_tracer_test_background_scavenger_scope_test())).0) as *mut TestFactoryBase)
+    *GC_TRACER_TEST_BACKGROUND_SCAVENGER_SCOPE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GCTracerTest".p(), rt::zeroed!(allocator<i8>))).0), c"BackgroundScavengerScope".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 410)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), 410), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), 410), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGCTracerTestBackgroundScavengerScopeTest>(TestFactoryImpl::<GCTracerTestBackgroundScavengerScopeTest>::new_gc_tracer_test_background_scavenger_scope_test())).0).release().cast())
     };
 }
 
 impl GCTracerTestBackgroundScavengerScopeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(GC_TRACER_TEST_BACKGROUND_SCAVENGER_SCOPE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GC_TRACER_TEST_BACKGROUND_SCAVENGER_SCOPE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -2440,15 +1493,18 @@ pub static GC_TRACER_TEST_BACKGROUND_SCAVENGER_SCOPE_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCTracerTestBackgroundScavengerScopeTestVtable {
-        destroy: GCTracerTestBackgroundScavengerScopeTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCTracerTestBackgroundScavengerScopeTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCTracerTestBackgroundScavengerScopeTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2458,70 +1514,54 @@ pub struct GCTracerTestBackgroundMinorMSScopeTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(GCTracerTestBackgroundMinorMSScopeTest, base: TestWithContext);
+
 impl GCTracerTestBackgroundMinorMSScopeTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         if V8_FLAGS.stress_incremental_marking.to_value() {
             return;
         }
-        let tracer = Heap::tracer(Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        GCTracer::reset_for_testing(tracer);
-        start_tracing(tracer, GarbageCollector::MINOR_MARK_SWEEPER, StartTracingMode::Atomic, optional::new());
-        GCTracer::add_scope_sample(tracer, ScopeId::MINOR_MS_BACKGROUND_MARKING, TimeDelta::from_milliseconds(10));
-        GCTracer::add_scope_sample(tracer, ScopeId::MINOR_MS_BACKGROUND_MARKING, TimeDelta::from_milliseconds(1));
+        let tracer = TestWithIsolate::i_isolate(self).heap_mut().tracer();
+        tracer.reset_for_testing();
+        start_tracing(tracer, GarbageCollector::MINOR_MARK_SWEEPER, StartTracingMode::Atomic, optional_3::new());
+        tracer.add_scope_sample(ScopeId::MINOR_MS_BACKGROUND_MARKING, TimeDelta::from_milliseconds(10));
+        tracer.add_scope_sample(ScopeId::MINOR_MS_BACKGROUND_MARKING, TimeDelta::from_milliseconds(1));
         stop_tracing(
-            Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+            TestWithIsolate::i_isolate(self).heap_mut(),
             GarbageCollector::MINOR_MARK_SWEEPER,
-            optional::new(),
+            optional_3::new(),
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_3(
-                &raw mut gtest_ar,
-                c"base::TimeDelta::FromMilliseconds(11)".as_ptr(),
-                c"tracer->current_.scopes[GCTracer::Scope::MINOR_MS_BACKGROUND_MARKING]".as_ptr(),
-                &TimeDelta::from_milliseconds(11),
-                &raw const (*tracer).current.scopes[ScopeId::MINOR_MS_BACKGROUND_MARKING as usize],
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        441,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq_2!(
+            Ptr::to(&mut TimeDelta::from_milliseconds(11)),
+            tracer.current.scopes[ScopeId::MINOR_MS_BACKGROUND_MARKING as usize].p(),
+            TimeDelta,
+            TimeDelta,
+            c"base::TimeDelta::FromMilliseconds(11)",
+            c"tracer->current_.scopes[GCTracer::Scope::MINOR_MS_BACKGROUND_MARKING]",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            441
+        );
     }
 }
 
-pub static GC_TRACER_TEST_BACKGROUND_MINOR_MS_SCOPE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GC_TRACER_TEST_BACKGROUND_MINOR_MS_SCOPE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_gc_tracer_test_background_minor_ms_scope_test_test_info() {
-    *GC_TRACER_TEST_BACKGROUND_MINOR_MS_SCOPE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCTracerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BackgroundMinorMSScope".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 428)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), 428), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), 428), UniquePtrGCTracerTestBackgroundMinorMSScopeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCTracerTestBackgroundMinorMSScopeTest>(TestFactoryImpl::<GCTracerTestBackgroundMinorMSScopeTest>::new_gc_tracer_test_background_minor_ms_scope_test())).0) as *mut TestFactoryBase)
+    *GC_TRACER_TEST_BACKGROUND_MINOR_MS_SCOPE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GCTracerTest".p(), rt::zeroed!(allocator<i8>))).0), c"BackgroundMinorMSScope".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 428)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), 428), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), 428), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGCTracerTestBackgroundMinorMSScopeTest>(TestFactoryImpl::<GCTracerTestBackgroundMinorMSScopeTest>::new_gc_tracer_test_background_minor_ms_scope_test())).0).release().cast())
     };
 }
 
 impl GCTracerTestBackgroundMinorMSScopeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(GC_TRACER_TEST_BACKGROUND_MINOR_MS_SCOPE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GC_TRACER_TEST_BACKGROUND_MINOR_MS_SCOPE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -2541,15 +1581,18 @@ pub static GC_TRACER_TEST_BACKGROUND_MINOR_MS_SCOPE_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCTracerTestBackgroundMinorMSScopeTestVtable {
-        destroy: GCTracerTestBackgroundMinorMSScopeTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCTracerTestBackgroundMinorMSScopeTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCTracerTestBackgroundMinorMSScopeTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2559,173 +1602,94 @@ pub struct GCTracerTestBackgroundMajorMCScopeTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(GCTracerTestBackgroundMajorMCScopeTest, base: TestWithContext);
+
 impl GCTracerTestBackgroundMajorMCScopeTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         if V8_FLAGS.stress_incremental_marking.to_value() {
             return;
         }
-        let tracer = Heap::tracer(Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        GCTracer::reset_for_testing(tracer);
-        start_tracing(tracer, GarbageCollector::MARK_COMPACTOR, StartTracingMode::IncrementalStart, optional::new());
-        GCTracer::add_scope_sample(tracer, ScopeId::MC_BACKGROUND_MARKING, TimeDelta::from_milliseconds(100));
-        GCTracer::add_scope_sample(tracer, ScopeId::MC_BACKGROUND_SWEEPING, TimeDelta::from_milliseconds(200));
-        GCTracer::add_scope_sample(tracer, ScopeId::MC_BACKGROUND_MARKING, TimeDelta::from_milliseconds(10));
-        GCTracer::add_scope_sample(tracer, ScopeId::MC_BACKGROUND_SWEEPING, TimeDelta::from_milliseconds(20));
-        GCTracer::add_scope_sample(tracer, ScopeId::MC_BACKGROUND_MARKING, TimeDelta::from_milliseconds(1));
-        GCTracer::add_scope_sample(tracer, ScopeId::MC_BACKGROUND_SWEEPING, TimeDelta::from_milliseconds(2));
+        let tracer = TestWithIsolate::i_isolate(self).heap_mut().tracer();
+        tracer.reset_for_testing();
+        start_tracing(tracer, GarbageCollector::MARK_COMPACTOR, StartTracingMode::IncrementalStart, optional_3::new());
+        tracer.add_scope_sample(ScopeId::MC_BACKGROUND_MARKING, TimeDelta::from_milliseconds(100));
+        tracer.add_scope_sample(ScopeId::MC_BACKGROUND_SWEEPING, TimeDelta::from_milliseconds(200));
+        tracer.add_scope_sample(ScopeId::MC_BACKGROUND_MARKING, TimeDelta::from_milliseconds(10));
+        tracer.add_scope_sample(ScopeId::MC_BACKGROUND_SWEEPING, TimeDelta::from_milliseconds(20));
+        tracer.add_scope_sample(ScopeId::MC_BACKGROUND_MARKING, TimeDelta::from_milliseconds(1));
+        tracer.add_scope_sample(ScopeId::MC_BACKGROUND_SWEEPING, TimeDelta::from_milliseconds(2));
         start_tracing(
             tracer,
             GarbageCollector::MARK_COMPACTOR,
             StartTracingMode::IncrementalEnterPause,
-            optional::new(),
+            optional_3::new(),
         );
-        GCTracer::add_scope_sample(tracer, ScopeId::MC_BACKGROUND_EVACUATE_COPY, TimeDelta::from_milliseconds(30));
-        GCTracer::add_scope_sample(tracer, ScopeId::MC_BACKGROUND_EVACUATE_COPY, TimeDelta::from_milliseconds(3));
-        GCTracer::add_scope_sample(
-            tracer,
-            ScopeId::MC_BACKGROUND_EVACUATE_UPDATE_POINTERS,
-            TimeDelta::from_milliseconds(40),
+        tracer.add_scope_sample(ScopeId::MC_BACKGROUND_EVACUATE_COPY, TimeDelta::from_milliseconds(30));
+        tracer.add_scope_sample(ScopeId::MC_BACKGROUND_EVACUATE_COPY, TimeDelta::from_milliseconds(3));
+        tracer.add_scope_sample(ScopeId::MC_BACKGROUND_EVACUATE_UPDATE_POINTERS, TimeDelta::from_milliseconds(40));
+        tracer.add_scope_sample(ScopeId::MC_BACKGROUND_EVACUATE_UPDATE_POINTERS, TimeDelta::from_milliseconds(4));
+        stop_tracing(TestWithIsolate::i_isolate(self).heap_mut(), GarbageCollector::MARK_COMPACTOR, optional_3::new());
+        expect_eq!(
+            Ptr::to(&mut TimeDelta::from_milliseconds(111)),
+            tracer.current.scopes[ScopeId::MC_BACKGROUND_MARKING as usize].p(),
+            TimeDelta,
+            TimeDelta,
+            c"base::TimeDelta::FromMilliseconds(111)",
+            c"tracer->current_.scopes[GCTracer::Scope::MC_BACKGROUND_MARKING]",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            476
         );
-        GCTracer::add_scope_sample(
-            tracer,
-            ScopeId::MC_BACKGROUND_EVACUATE_UPDATE_POINTERS,
-            TimeDelta::from_milliseconds(4),
+        expect_eq!(
+            Ptr::to(&mut TimeDelta::from_milliseconds(222)),
+            tracer.current.scopes[ScopeId::MC_BACKGROUND_SWEEPING as usize].p(),
+            TimeDelta,
+            TimeDelta,
+            c"base::TimeDelta::FromMilliseconds(222)",
+            c"tracer->current_.scopes[GCTracer::Scope::MC_BACKGROUND_SWEEPING]",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            478
         );
-        stop_tracing(
-            Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
-            GarbageCollector::MARK_COMPACTOR,
-            optional::new(),
+        expect_eq!(
+            Ptr::to(&mut TimeDelta::from_milliseconds(33)),
+            tracer.current.scopes[ScopeId::MC_BACKGROUND_EVACUATE_COPY as usize].p(),
+            TimeDelta,
+            TimeDelta,
+            c"base::TimeDelta::FromMilliseconds(33)",
+            c"tracer->current_.scopes[GCTracer::Scope::MC_BACKGROUND_EVACUATE_COPY]",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            481
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_3(
-                &raw mut gtest_ar,
-                c"base::TimeDelta::FromMilliseconds(111)".as_ptr(),
-                c"tracer->current_.scopes[GCTracer::Scope::MC_BACKGROUND_MARKING]".as_ptr(),
-                &TimeDelta::from_milliseconds(111),
-                &raw const (*tracer).current.scopes[ScopeId::MC_BACKGROUND_MARKING as usize],
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        476,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_3(
-                &raw mut gtest_ar,
-                c"base::TimeDelta::FromMilliseconds(222)".as_ptr(),
-                c"tracer->current_.scopes[GCTracer::Scope::MC_BACKGROUND_SWEEPING]".as_ptr(),
-                &TimeDelta::from_milliseconds(222),
-                &raw const (*tracer).current.scopes[ScopeId::MC_BACKGROUND_SWEEPING as usize],
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        478,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_3(
-                &raw mut gtest_ar,
-                c"base::TimeDelta::FromMilliseconds(33)".as_ptr(),
-                c"tracer->current_.scopes[GCTracer::Scope::MC_BACKGROUND_EVACUATE_COPY]".as_ptr(),
-                &TimeDelta::from_milliseconds(33),
-                &raw const (*tracer).current.scopes[ScopeId::MC_BACKGROUND_EVACUATE_COPY as usize],
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        481,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_3(
-                &raw mut gtest_ar,
-                c"base::TimeDelta::FromMilliseconds(44)".as_ptr(),
-                c"tracer->current_ .scopes[GCTracer::Scope::MC_BACKGROUND_EVACUATE_UPDATE_POINTERS]".as_ptr(),
-                &TimeDelta::from_milliseconds(44),
-                &raw const (*tracer).current.scopes[ScopeId::MC_BACKGROUND_EVACUATE_UPDATE_POINTERS as usize],
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        485,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq_2!(
+            Ptr::to(&mut TimeDelta::from_milliseconds(44)),
+            tracer.current.scopes[ScopeId::MC_BACKGROUND_EVACUATE_UPDATE_POINTERS as usize].p(),
+            TimeDelta,
+            TimeDelta,
+            c"base::TimeDelta::FromMilliseconds(44)",
+            c"tracer->current_ .scopes[GCTracer::Scope::MC_BACKGROUND_EVACUATE_UPDATE_POINTERS]",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            485
+        );
     }
 }
 
-pub static GC_TRACER_TEST_BACKGROUND_MAJOR_MC_SCOPE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GC_TRACER_TEST_BACKGROUND_MAJOR_MC_SCOPE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_gc_tracer_test_background_major_mc_scope_test_test_info() {
-    *GC_TRACER_TEST_BACKGROUND_MAJOR_MC_SCOPE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCTracerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BackgroundMajorMCScope".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 444)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), 444), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), 444), UniquePtrGCTracerTestBackgroundMajorMCScopeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCTracerTestBackgroundMajorMCScopeTest>(TestFactoryImpl::<GCTracerTestBackgroundMajorMCScopeTest>::new_gc_tracer_test_background_major_mc_scope_test())).0) as *mut TestFactoryBase)
+    *GC_TRACER_TEST_BACKGROUND_MAJOR_MC_SCOPE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GCTracerTest".p(), rt::zeroed!(allocator<i8>))).0), c"BackgroundMajorMCScope".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 444)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), 444), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), 444), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGCTracerTestBackgroundMajorMCScopeTest>(TestFactoryImpl::<GCTracerTestBackgroundMajorMCScopeTest>::new_gc_tracer_test_background_major_mc_scope_test())).0).release().cast())
     };
 }
 
 impl GCTracerTestBackgroundMajorMCScopeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(GC_TRACER_TEST_BACKGROUND_MAJOR_MC_SCOPE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GC_TRACER_TEST_BACKGROUND_MAJOR_MC_SCOPE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -2745,15 +1709,18 @@ pub static GC_TRACER_TEST_BACKGROUND_MAJOR_MC_SCOPE_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCTracerTestBackgroundMajorMCScopeTestVtable {
-        destroy: GCTracerTestBackgroundMajorMCScopeTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCTracerTestBackgroundMajorMCScopeTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCTracerTestBackgroundMajorMCScopeTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2761,24 +1728,26 @@ pub static GC_TRACER_TEST_BACKGROUND_MAJOR_MC_SCOPE_TEST_VTABLE: rt::Const<(
 #[derive(Clone, Copy)]
 pub struct ThreadWithBackgroundScope {
     pub base: Thread,
-    pub tracer: *mut GCTracer,
+    pub tracer: Ptr<GCTracer>,
 }
+
+rt::derives!(ThreadWithBackgroundScope, base: Thread);
 
 impl ThreadWithBackgroundScope {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Thread::destroy(this as *mut Thread); }
+    pub unsafe fn destroy(&self) { Thread::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, tracer: *mut GCTracer) {
-        Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"ThreadWithBackgroundScope".as_ptr(), 0));
-        (*this).base.vptr = rt::table!(THREAD_WITH_BACKGROUND_SCOPE_VTABLE);
-        (*this).tracer = tracer;
+    pub unsafe fn construct(&self, tracer: Ptr<GCTracer>) {
+        Thread::construct(self, Ptr::to(&mut ThreadOptions::with_name(c"ThreadWithBackgroundScope".p(), 0)));
+        self.m().vptr = Ptr::new(rt::table!(THREAD_WITH_BACKGROUND_SCOPE_VTABLE));
+        self.m().tracer = tracer;
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
+    pub unsafe fn run(&self) {
         let _scope = rt::scoped(GCTracerScope::with_thread_kind(
-            (*this).tracer,
+            self.tracer,
             ScopeId::MC_BACKGROUND_MARKING,
             ThreadKind::Background,
         ));
@@ -2797,7 +1766,7 @@ pub struct ThreadWithBackgroundScopeVtable {
 
 impl rt::Destroy for ThreadWithBackgroundScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ThreadWithBackgroundScope) { ThreadWithBackgroundScope::destroy(this) }
+    unsafe fn destroy(this: *mut ThreadWithBackgroundScope) { ThreadWithBackgroundScope::destroy(&*this) }
 }
 
 pub static THREAD_WITH_BACKGROUND_SCOPE_VTABLE: rt::Const<(rt::VTable<ThreadWithBackgroundScopeVtable>,)> =
@@ -2805,14 +1774,14 @@ pub static THREAD_WITH_BACKGROUND_SCOPE_VTABLE: rt::Const<(rt::VTable<ThreadWith
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ThreadWithBackgroundScopeVtable {
-            destroy: ThreadWithBackgroundScope::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ThreadWithBackgroundScope::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            run: ThreadWithBackgroundScope::run,
-            notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
-            dispatch: |p0| unsafe { Thread::dispatch(p0 as *mut Thread) },
+            run: |p0| unsafe { (*p0).run() },
+            notify_started_and_dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).notify_started_and_dispatch() },
+            dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).dispatch() },
         },
     },));
 
@@ -2822,70 +1791,57 @@ pub struct GCTracerTestMultithreadedBackgroundScopeTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(GCTracerTestMultithreadedBackgroundScopeTest, base: TestWithContext);
+
 impl GCTracerTestMultithreadedBackgroundScopeTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         if V8_FLAGS.stress_incremental_marking.to_value() {
             return;
         }
-        let tracer = Heap::tracer(Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
+        let tracer = TestWithIsolate::i_isolate(self).heap_mut().tracer();
         rt::object!(thread1 = ThreadWithBackgroundScope::construct(tracer));
         rt::object!(thread2 = ThreadWithBackgroundScope::construct(tracer));
-        GCTracer::reset_for_testing(tracer);
-        check!(Thread::start(thread1 as *mut Thread), c"thread1.Start()");
-        check!(Thread::start(thread2 as *mut Thread), c"thread2.Start()");
-        GCTracer::fetch_background_counters(tracer);
-        Thread::join(thread1 as *mut Thread);
-        Thread::join(thread2 as *mut Thread);
-        GCTracer::fetch_background_counters(tracer);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_le_time_delta(
-                &raw mut gtest_ar,
-                c"base::TimeDelta()".as_ptr(),
-                c"tracer->current_.scopes[GCTracer::Scope::MC_BACKGROUND_MARKING]".as_ptr(),
-                &TimeDelta::new(),
-                &raw const (*tracer).current.scopes[ScopeId::MC_BACKGROUND_MARKING as usize],
+        tracer.reset_for_testing();
+        check!(thread1.start(), c"thread1.Start()");
+        check!(thread2.start(), c"thread2.Start()");
+        tracer.fetch_background_counters();
+        thread1.join();
+        thread2.join();
+        tracer.fetch_background_counters();
+        rt::object!(AssertionResult, mut gtest_ar = cmp_helper_le_time_delta(c"base::TimeDelta()".p(), c"tracer->current_.scopes[GCTracer::Scope::MC_BACKGROUND_MARKING]".p(), Ptr::to(&mut TimeDelta::new()), tracer.current.scopes[ScopeId::MC_BACKGROUND_MARKING as usize].p()));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/heap/gc-tracer-unittest.cc".p(),
+                    516,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        516,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static GC_TRACER_TEST_MULTITHREADED_BACKGROUND_SCOPE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GC_TRACER_TEST_MULTITHREADED_BACKGROUND_SCOPE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_gc_tracer_test_multithreaded_background_scope_test_test_info() {
-    *GC_TRACER_TEST_MULTITHREADED_BACKGROUND_SCOPE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCTracerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MultithreadedBackgroundScope".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 501)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), 501), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), 501), UniquePtrGCTracerTestMultithreadedBackgroundScopeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCTracerTestMultithreadedBackgroundScopeTest>(TestFactoryImpl::<GCTracerTestMultithreadedBackgroundScopeTest>::new_gc_tracer_test_multithreaded_background_scope_test())).0) as *mut TestFactoryBase)
+    *GC_TRACER_TEST_MULTITHREADED_BACKGROUND_SCOPE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GCTracerTest".p(), rt::zeroed!(allocator<i8>))).0), c"MultithreadedBackgroundScope".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 501)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), 501), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), 501), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGCTracerTestMultithreadedBackgroundScopeTest>(TestFactoryImpl::<GCTracerTestMultithreadedBackgroundScopeTest>::new_gc_tracer_test_multithreaded_background_scope_test())).0).release().cast())
     };
 }
 
 impl GCTracerTestMultithreadedBackgroundScopeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(GC_TRACER_TEST_MULTITHREADED_BACKGROUND_SCOPE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GC_TRACER_TEST_MULTITHREADED_BACKGROUND_SCOPE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -2905,15 +1861,18 @@ pub static GC_TRACER_TEST_MULTITHREADED_BACKGROUND_SCOPE_TEST_VTABLE: rt::Const<
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCTracerTestMultithreadedBackgroundScopeTestVtable {
-        destroy: GCTracerTestMultithreadedBackgroundScopeTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCTracerTestMultithreadedBackgroundScopeTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCTracerTestMultithreadedBackgroundScopeTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2928,67 +1887,53 @@ impl GcHistogram {
     pub unsafe fn new() -> Self { Self { samples: vector::new() } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).samples); }
-}
+    pub unsafe fn destroy(&self) { self.samples.destroy(); }
 
-rt::forward!(GcHistogram as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl GcHistogram {
     #[inline]
-    pub unsafe fn create_histogram(name: *const i8, min: i32, max: i32, buckets: usize) -> *mut rt::c_void {
+    pub unsafe fn create_histogram(name: Ptr<i8>, min: i32, max: i32, buckets: usize) -> Ptr<rt::c_void> {
         {
-            rt::temp!(t, unique_ptr<Self, default_delete<Self>>);
-            rt::temp!(t_2, string);
-            *t.p() = unique_ptr::with_ptr(rt::new_at(rt::operator_new(size_of::<Self>()) as *mut Self, Self::new()));
-            let a = t.live();
-            *t_2.p() = string::with_value(name, rt::zeroed!(allocator<i8>));
-            unique_ptr::assign_move_unique_ptr(
-                MapGcHistogram::index::<
-                    UniquePtrStringValueTypeGcHistogram,
-                    *mut string,
-                    LazySynthThreeWayComparatorGcHistogram,
-                >(GC_HISTOGRAM_HISTOGRAMS.p(), t_2.live()),
-                a,
-            );
+            rt::scoped!(unique_ptr<Self, default_delete<Self>>, t = unique_ptr::<Self, default_delete<Self>>::with_ptr(rt::new_at(rt::operator_new(size_of::<Self>()).cast::<Self>(), Self::new())));
+            rt::scoped!(string, t_2 = string::with_value(name, rt::zeroed!(allocator<i8>)));
+            GC_HISTOGRAM_HISTOGRAMS.p().index_2(t_2.p()).assign_move::<(), (), ()>(t.p());
         }
-        (*MapGcHistogram::index::<
-            UniquePtrStringValueTypeGcHistogram,
-            *mut string,
-            LazySynthThreeWayComparatorGcHistogram,
-        >(
-            GC_HISTOGRAM_HISTOGRAMS.p(), &mut rt::scoped(string::with_value(name, rt::zeroed!(allocator<i8>))).0
-        ))
-        .get() as *mut rt::c_void
+        GC_HISTOGRAM_HISTOGRAMS
+            .p()
+            .index_2(Ptr::to(&mut rt::scoped(string::with_value(name, rt::zeroed!(allocator<i8>))).0))
+            .get()
+            .cast()
+    }
+
+    pub unsafe fn create_histogram_plain(p0: *const i8, p1: i32, p2: i32, p3: usize) -> *mut rt::c_void {
+        Self::create_histogram(Ptr::new(p0), p1, p2, p3).raw()
     }
 
     #[inline]
-    pub unsafe fn add_histogram_sample(histogram: *mut rt::c_void, sample: i32) {
-        if MapGcHistogram::empty(GC_HISTOGRAM_HISTOGRAMS.p()) {
+    pub unsafe fn add_histogram_sample(histogram: Ptr<rt::c_void>, sample: i32) {
+        if GC_HISTOGRAM_HISTOGRAMS.p().empty() {
             return;
         }
-        vector::push_back_copy(&raw mut (*(histogram as *mut Self)).samples, sample);
+        histogram.cast::<Self>().samples.push_back_copy(sample);
+    }
+
+    pub unsafe fn add_histogram_sample_plain(p0: *mut rt::c_void, p1: i32) {
+        Self::add_histogram_sample(Ptr::new(p0), p1)
     }
 
     #[inline]
-    pub unsafe fn get(name: *const i8) -> *mut Self {
-        (*MapGcHistogram::index::<
-            UniquePtrStringValueTypeGcHistogram,
-            *mut string,
-            LazySynthThreeWayComparatorGcHistogram,
-        >(
-            GC_HISTOGRAM_HISTOGRAMS.p(), &mut rt::scoped(string::with_value(name, rt::zeroed!(allocator<i8>))).0
-        ))
-        .get()
+    pub unsafe fn get(name: Ptr<i8>) -> Ptr<Self> {
+        GC_HISTOGRAM_HISTOGRAMS
+            .p()
+            .index_2(Ptr::to(&mut rt::scoped(string::with_value(name, rt::zeroed!(allocator<i8>))).0))
+            .get()
     }
 
     #[inline]
-    pub unsafe fn clean_up() { MapGcHistogram::clear_4(GC_HISTOGRAM_HISTOGRAMS.p()); }
+    pub unsafe fn clean_up() { GC_HISTOGRAM_HISTOGRAMS.p().clear(); }
 
     #[inline]
-    pub unsafe fn total(this: *const Self) -> i32 {
+    pub unsafe fn total(&self) -> i32 {
         let mut result: i32 = 0;
-        for i in rt::values(vector::begin(&raw const (*this).samples).__i, vector::end(&raw const (*this).samples).__i)
-        {
+        for i in rt::values(self.samples.begin().__i, self.samples.end().__i) {
             result = result.wrapping_add(i);
         }
         result
@@ -2998,7 +1943,7 @@ impl GcHistogram {
 pub static GC_HISTOGRAM_HISTOGRAMS: rt::Global<MapGcHistogram> = rt::Global::zeroed();
 
 pub unsafe fn start_gc_histogram_histograms() {
-    MapGcHistogram::construct(GC_HISTOGRAM_HISTOGRAMS.p());
+    GC_HISTOGRAM_HISTOGRAMS.p().construct();
     rt::at_exit!(GC_HISTOGRAM_HISTOGRAMS.p());
 }
 
@@ -3008,241 +1953,117 @@ pub struct GCTracerTestRecordMarkCompactHistogramsTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(GCTracerTestRecordMarkCompactHistogramsTest, base: TestWithContext);
+
 impl GCTracerTestRecordMarkCompactHistogramsTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         if V8_FLAGS.stress_incremental_marking.to_value() {
             return;
         }
-        v8_isolate::Isolate::set_create_histogram_function(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Some(GcHistogram::create_histogram),
+        TestWithIsolate::isolate(self).set_create_histogram_function(Some(GcHistogram::create_histogram_plain));
+        TestWithIsolate::isolate(self).set_add_histogram_sample_function(Some(GcHistogram::add_histogram_sample_plain));
+        let tracer = TestWithIsolate::i_isolate(self).heap_mut().tracer();
+        tracer.reset_for_testing();
+        tracer.m().current.scopes[ScopeId::MC_CLEAR as usize] = TimeDelta::from_milliseconds(1);
+        tracer.m().current.scopes[ScopeId::MC_EPILOGUE as usize] = TimeDelta::from_milliseconds(2);
+        tracer.m().current.scopes[ScopeId::MC_EVACUATE as usize] = TimeDelta::from_milliseconds(3);
+        tracer.m().current.scopes[ScopeId::MC_FINISH as usize] = TimeDelta::from_milliseconds(4);
+        tracer.m().current.scopes[ScopeId::MC_MARK as usize] = TimeDelta::from_milliseconds(5);
+        tracer.m().current.scopes[ScopeId::MC_PROLOGUE as usize] = TimeDelta::from_milliseconds(6);
+        tracer.m().current.scopes[ScopeId::MC_SWEEP as usize] = TimeDelta::from_milliseconds(7);
+        tracer.record_gc_phases_histograms(RecordGCPhasesInfoMode::Finalize);
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut GcHistogram::get(c"V8.GCFinalizeMC.Clear".p()).total()),
+            i32,
+            i32,
+            c"1",
+            c"GcHistogram::Get(\"V8.GCFinalizeMC.Clear\")->Total()",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            576
         );
-        v8_isolate::Isolate::set_add_histogram_sample_function(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Some(GcHistogram::add_histogram_sample),
+        expect_eq!(
+            Ptr::to(&mut 2),
+            Ptr::to(&mut GcHistogram::get(c"V8.GCFinalizeMC.Epilogue".p()).total()),
+            i32,
+            i32,
+            c"2",
+            c"GcHistogram::Get(\"V8.GCFinalizeMC.Epilogue\")->Total()",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            577
         );
-        let tracer = Heap::tracer(Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        GCTracer::reset_for_testing(tracer);
-        (*tracer).current.scopes[ScopeId::MC_CLEAR as usize] = TimeDelta::from_milliseconds(1);
-        (*tracer).current.scopes[ScopeId::MC_EPILOGUE as usize] = TimeDelta::from_milliseconds(2);
-        (*tracer).current.scopes[ScopeId::MC_EVACUATE as usize] = TimeDelta::from_milliseconds(3);
-        (*tracer).current.scopes[ScopeId::MC_FINISH as usize] = TimeDelta::from_milliseconds(4);
-        (*tracer).current.scopes[ScopeId::MC_MARK as usize] = TimeDelta::from_milliseconds(5);
-        (*tracer).current.scopes[ScopeId::MC_PROLOGUE as usize] = TimeDelta::from_milliseconds(6);
-        (*tracer).current.scopes[ScopeId::MC_SWEEP as usize] = TimeDelta::from_milliseconds(7);
-        GCTracer::record_gc_phases_histograms(tracer, RecordGCPhasesInfoMode::Finalize);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"GcHistogram::Get(\"V8.GCFinalizeMC.Clear\")->Total()".as_ptr(),
-                &1,
-                &GcHistogram::total(GcHistogram::get(c"V8.GCFinalizeMC.Clear".as_ptr())),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        576,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"2".as_ptr(),
-                c"GcHistogram::Get(\"V8.GCFinalizeMC.Epilogue\")->Total()".as_ptr(),
-                &2,
-                &GcHistogram::total(GcHistogram::get(c"V8.GCFinalizeMC.Epilogue".as_ptr())),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        577,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"3".as_ptr(),
-                c"GcHistogram::Get(\"V8.GCFinalizeMC.Evacuate\")->Total()".as_ptr(),
-                &3,
-                &GcHistogram::total(GcHistogram::get(c"V8.GCFinalizeMC.Evacuate".as_ptr())),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        578,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"4".as_ptr(),
-                c"GcHistogram::Get(\"V8.GCFinalizeMC.Finish\")->Total()".as_ptr(),
-                &4,
-                &GcHistogram::total(GcHistogram::get(c"V8.GCFinalizeMC.Finish".as_ptr())),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        579,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"5".as_ptr(),
-                c"GcHistogram::Get(\"V8.GCFinalizeMC.Mark\")->Total()".as_ptr(),
-                &5,
-                &GcHistogram::total(GcHistogram::get(c"V8.GCFinalizeMC.Mark".as_ptr())),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        580,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"6".as_ptr(),
-                c"GcHistogram::Get(\"V8.GCFinalizeMC.Prologue\")->Total()".as_ptr(),
-                &6,
-                &GcHistogram::total(GcHistogram::get(c"V8.GCFinalizeMC.Prologue".as_ptr())),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        581,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"7".as_ptr(),
-                c"GcHistogram::Get(\"V8.GCFinalizeMC.Sweep\")->Total()".as_ptr(),
-                &7,
-                &GcHistogram::total(GcHistogram::get(c"V8.GCFinalizeMC.Sweep".as_ptr())),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        582,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut 3),
+            Ptr::to(&mut GcHistogram::get(c"V8.GCFinalizeMC.Evacuate".p()).total()),
+            i32,
+            i32,
+            c"3",
+            c"GcHistogram::Get(\"V8.GCFinalizeMC.Evacuate\")->Total()",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            578
+        );
+        expect_eq!(
+            Ptr::to(&mut 4),
+            Ptr::to(&mut GcHistogram::get(c"V8.GCFinalizeMC.Finish".p()).total()),
+            i32,
+            i32,
+            c"4",
+            c"GcHistogram::Get(\"V8.GCFinalizeMC.Finish\")->Total()",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            579
+        );
+        expect_eq!(
+            Ptr::to(&mut 5),
+            Ptr::to(&mut GcHistogram::get(c"V8.GCFinalizeMC.Mark".p()).total()),
+            i32,
+            i32,
+            c"5",
+            c"GcHistogram::Get(\"V8.GCFinalizeMC.Mark\")->Total()",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            580
+        );
+        expect_eq!(
+            Ptr::to(&mut 6),
+            Ptr::to(&mut GcHistogram::get(c"V8.GCFinalizeMC.Prologue".p()).total()),
+            i32,
+            i32,
+            c"6",
+            c"GcHistogram::Get(\"V8.GCFinalizeMC.Prologue\")->Total()",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            581
+        );
+        expect_eq!(
+            Ptr::to(&mut 7),
+            Ptr::to(&mut GcHistogram::get(c"V8.GCFinalizeMC.Sweep".p()).total()),
+            i32,
+            i32,
+            c"7",
+            c"GcHistogram::Get(\"V8.GCFinalizeMC.Sweep\")->Total()",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            582
+        );
         GcHistogram::clean_up();
     }
 }
 
-pub static GC_TRACER_TEST_RECORD_MARK_COMPACT_HISTOGRAMS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GC_TRACER_TEST_RECORD_MARK_COMPACT_HISTOGRAMS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_gc_tracer_test_record_mark_compact_histograms_test_test_info() {
-    *GC_TRACER_TEST_RECORD_MARK_COMPACT_HISTOGRAMS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCTracerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RecordMarkCompactHistograms".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 554)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), 554), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), 554), UniquePtrGCTracerTestRecordMarkCompactHistogramsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCTracerTestRecordMarkCompactHistogramsTest>(TestFactoryImpl::<GCTracerTestRecordMarkCompactHistogramsTest>::new_gc_tracer_test_record_mark_compact_histograms_test())).0) as *mut TestFactoryBase)
+    *GC_TRACER_TEST_RECORD_MARK_COMPACT_HISTOGRAMS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GCTracerTest".p(), rt::zeroed!(allocator<i8>))).0), c"RecordMarkCompactHistograms".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 554)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), 554), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), 554), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGCTracerTestRecordMarkCompactHistogramsTest>(TestFactoryImpl::<GCTracerTestRecordMarkCompactHistogramsTest>::new_gc_tracer_test_record_mark_compact_histograms_test())).0).release().cast())
     };
 }
 
 impl GCTracerTestRecordMarkCompactHistogramsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(GC_TRACER_TEST_RECORD_MARK_COMPACT_HISTOGRAMS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GC_TRACER_TEST_RECORD_MARK_COMPACT_HISTOGRAMS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -3262,15 +2083,18 @@ pub static GC_TRACER_TEST_RECORD_MARK_COMPACT_HISTOGRAMS_TEST_VTABLE: rt::Const<
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCTracerTestRecordMarkCompactHistogramsTestVtable {
-        destroy: GCTracerTestRecordMarkCompactHistogramsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCTracerTestRecordMarkCompactHistogramsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCTracerTestRecordMarkCompactHistogramsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3280,101 +2104,62 @@ pub struct GCTracerTestRecordScavengerHistogramsTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(GCTracerTestRecordScavengerHistogramsTest, base: TestWithContext);
+
 impl GCTracerTestRecordScavengerHistogramsTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         if V8_FLAGS.stress_incremental_marking.to_value() {
             return;
         }
-        v8_isolate::Isolate::set_create_histogram_function(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Some(GcHistogram::create_histogram),
+        TestWithIsolate::isolate(self).set_create_histogram_function(Some(GcHistogram::create_histogram_plain));
+        TestWithIsolate::isolate(self).set_add_histogram_sample_function(Some(GcHistogram::add_histogram_sample_plain));
+        let tracer = TestWithIsolate::i_isolate(self).heap_mut().tracer();
+        tracer.reset_for_testing();
+        tracer.m().current.scopes[ScopeId::SCAVENGER_SCAVENGE_ROOTS as usize] = TimeDelta::from_milliseconds(1);
+        tracer.m().current.scopes[ScopeId::SCAVENGER_SCAVENGE_PARALLEL as usize] = TimeDelta::from_milliseconds(2);
+        tracer.record_gc_phases_histograms(RecordGCPhasesInfoMode::Scavenger);
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut GcHistogram::get(c"V8.GCScavenger.ScavengeRoots".p()).total()),
+            i32,
+            i32,
+            c"1",
+            c"GcHistogram::Get(\"V8.GCScavenger.ScavengeRoots\")->Total()",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            598
         );
-        v8_isolate::Isolate::set_add_histogram_sample_function(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Some(GcHistogram::add_histogram_sample),
+        expect_eq!(
+            Ptr::to(&mut 2),
+            Ptr::to(&mut GcHistogram::get(c"V8.GCScavenger.ScavengeMain".p()).total()),
+            i32,
+            i32,
+            c"2",
+            c"GcHistogram::Get(\"V8.GCScavenger.ScavengeMain\")->Total()",
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            599
         );
-        let tracer = Heap::tracer(Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        GCTracer::reset_for_testing(tracer);
-        (*tracer).current.scopes[ScopeId::SCAVENGER_SCAVENGE_ROOTS as usize] = TimeDelta::from_milliseconds(1);
-        (*tracer).current.scopes[ScopeId::SCAVENGER_SCAVENGE_PARALLEL as usize] = TimeDelta::from_milliseconds(2);
-        GCTracer::record_gc_phases_histograms(tracer, RecordGCPhasesInfoMode::Scavenger);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"GcHistogram::Get(\"V8.GCScavenger.ScavengeRoots\")->Total()".as_ptr(),
-                &1,
-                &GcHistogram::total(GcHistogram::get(c"V8.GCScavenger.ScavengeRoots".as_ptr())),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        598,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"2".as_ptr(),
-                c"GcHistogram::Get(\"V8.GCScavenger.ScavengeMain\")->Total()".as_ptr(),
-                &2,
-                &GcHistogram::total(GcHistogram::get(c"V8.GCScavenger.ScavengeMain".as_ptr())),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                        599,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
         GcHistogram::clean_up();
     }
 }
 
-pub static GC_TRACER_TEST_RECORD_SCAVENGER_HISTOGRAMS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GC_TRACER_TEST_RECORD_SCAVENGER_HISTOGRAMS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_gc_tracer_test_record_scavenger_histograms_test_test_info() {
-    *GC_TRACER_TEST_RECORD_SCAVENGER_HISTOGRAMS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCTracerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RecordScavengerHistograms".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 586)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), 586), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(), 586), UniquePtrGCTracerTestRecordScavengerHistogramsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCTracerTestRecordScavengerHistogramsTest>(TestFactoryImpl::<GCTracerTestRecordScavengerHistogramsTest>::new_gc_tracer_test_record_scavenger_histograms_test())).0) as *mut TestFactoryBase)
+    *GC_TRACER_TEST_RECORD_SCAVENGER_HISTOGRAMS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GCTracerTest".p(), rt::zeroed!(allocator<i8>))).0), c"RecordScavengerHistograms".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 586)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), 586), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/gc-tracer-unittest.cc".p(), 586), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGCTracerTestRecordScavengerHistogramsTest>(TestFactoryImpl::<GCTracerTestRecordScavengerHistogramsTest>::new_gc_tracer_test_record_scavenger_histograms_test())).0).release().cast())
     };
 }
 
 impl GCTracerTestRecordScavengerHistogramsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(GC_TRACER_TEST_RECORD_SCAVENGER_HISTOGRAMS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GC_TRACER_TEST_RECORD_SCAVENGER_HISTOGRAMS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -3394,15 +2179,18 @@ pub static GC_TRACER_TEST_RECORD_SCAVENGER_HISTOGRAMS_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCTracerTestRecordScavengerHistogramsTestVtable {
-        destroy: GCTracerTestRecordScavengerHistogramsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCTracerTestRecordScavengerHistogramsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCTracerTestRecordScavengerHistogramsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3412,350 +2200,156 @@ pub struct GCTracerTestCyclePrioritiesTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(GCTracerTestCyclePrioritiesTest, base: TestWithContext);
+
 impl GCTracerTestCyclePrioritiesTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         if V8_FLAGS.stress_incremental_marking.to_value() {
             return;
         }
-        let tracer = Heap::tracer(Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        let _cmp = cmp_eq_impl_isolate_priority(
-            Isolate::priority(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
-            IsolatePriority::UserBlocking,
-        );
+        let tracer = TestWithIsolate::i_isolate(self).heap_mut().tracer();
+        let _cmp = matches!(TestWithIsolate::i_isolate(self).priority(), IsolatePriority::UserBlocking);
         rt::check!(_cmp, v8_fatal, c"i_isolate()->priority() == Priority::kUserBlocking");
-        GCTracer::reset_for_testing(tracer);
+        tracer.reset_for_testing();
+        expect_true!(
+            tracer.current.priority.has_value(),
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            c"tracer->current_.priority.has_value()",
+            609
+        );
         {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        (*tracer).current.priority.base.base.base.base.base.has_value()
-                    ),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_optional_2::<IsolatePriority>(c"tracer->current_.priority".p(), c"Priority::kUserBlocking".p(), tracer.current.priority.p(), Ptr::to(&mut IsolatePriority::UserBlocking)));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/gc-tracer-unittest.cc"),
-                        609,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"tracer->current_.priority.has_value()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_optional_2(
-                &raw mut gtest_ar,
-                c"tracer->current_.priority".as_ptr(),
-                c"Priority::kUserBlocking".as_ptr(),
-                &raw const (*tracer).current.priority,
-                &IsolatePriority::UserBlocking,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
+                        c"../../test/unittests/heap/gc-tracer-unittest.cc".p(),
                         610,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         // Setting the same priority again doesn't change the cycle priority.
-        Isolate::set_priority(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            IsolatePriority::UserBlocking,
+        TestWithIsolate::i_isolate(self).set_priority(IsolatePriority::UserBlocking);
+        expect_true!(
+            tracer.current.priority.has_value(),
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            c"tracer->current_.priority.has_value()",
+            613
         );
         {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        (*tracer).current.priority.base.base.base.base.base.has_value()
-                    ),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_optional_2::<IsolatePriority>(c"tracer->current_.priority".p(), c"Priority::kUserBlocking".p(), tracer.current.priority.p(), Ptr::to(&mut IsolatePriority::UserBlocking)));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/gc-tracer-unittest.cc"),
-                        613,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"tracer->current_.priority.has_value()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_optional_2(
-                &raw mut gtest_ar,
-                c"tracer->current_.priority".as_ptr(),
-                c"Priority::kUserBlocking".as_ptr(),
-                &raw const (*tracer).current.priority,
-                &IsolatePriority::UserBlocking,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
+                        c"../../test/unittests/heap/gc-tracer-unittest.cc".p(),
                         614,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         // Setting a different priority resets the cycle priority.
-        Isolate::set_priority(TestWithIsolate::i_isolate(this as *const TestWithIsolate), IsolatePriority::UserVisible);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        (*tracer).current.priority.base.base.base.base.base.has_value()
-                    ),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/gc-tracer-unittest.cc"),
-                        617,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"tracer->current_.priority.has_value()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        GCTracer::reset_for_testing(tracer);
+        TestWithIsolate::i_isolate(self).set_priority(IsolatePriority::UserVisible);
+        expect_false!(
+            tracer.current.priority.has_value(),
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            c"tracer->current_.priority.has_value()",
+            617
+        );
+        tracer.reset_for_testing();
         // Initial cycle priority is the same as the isolate priority.
+        expect_true!(
+            tracer.current.priority.has_value(),
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            c"tracer->current_.priority.has_value()",
+            620
+        );
         {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        (*tracer).current.priority.base.base.base.base.base.has_value()
-                    ),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_optional_2::<IsolatePriority>(c"tracer->current_.priority".p(), c"Priority::kUserVisible".p(), tracer.current.priority.p(), Ptr::to(&mut IsolatePriority::UserVisible)));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/gc-tracer-unittest.cc"),
-                        620,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"tracer->current_.priority.has_value()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_optional_2(
-                &raw mut gtest_ar,
-                c"tracer->current_.priority".as_ptr(),
-                c"Priority::kUserVisible".as_ptr(),
-                &raw const (*tracer).current.priority,
-                &IsolatePriority::UserVisible,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
+                        c"../../test/unittests/heap/gc-tracer-unittest.cc".p(),
                         621,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         // Undoing a priority change doesn't restore a cycle priority.
-        Isolate::set_priority(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            IsolatePriority::UserBlocking,
+        TestWithIsolate::i_isolate(self).set_priority(IsolatePriority::UserBlocking);
+        TestWithIsolate::i_isolate(self).set_priority(IsolatePriority::UserVisible);
+        expect_false_2!(
+            tracer.current.priority.has_value(),
+            c"../../test/unittests/heap/gc-tracer-unittest.cc",
+            c"tracer->current_.priority.has_value()",
+            625
         );
-        Isolate::set_priority(TestWithIsolate::i_isolate(this as *const TestWithIsolate), IsolatePriority::UserVisible);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        (*tracer).current.priority.base.base.base.base.base.has_value()
-                    ),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/gc-tracer-unittest.cc"),
-                        625,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"tracer->current_.priority.has_value()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
     }
 }
 
-pub static GC_TRACER_TEST_CYCLE_PRIORITIES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GC_TRACER_TEST_CYCLE_PRIORITIES_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_gc_tracer_test_cycle_priorities_test_test_info() {
-    *GC_TRACER_TEST_CYCLE_PRIORITIES_TEST_TEST_INFO.start() = {
+    *GC_TRACER_TEST_CYCLE_PRIORITIES_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"GCTracerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CyclePriorities".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"GCTracerTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"CyclePriorities".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/heap/gc-tracer-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    603,
                 ))
                 .0,
-                603,
-            ))
-            .0,
+            ),
             get_type_id_test_with_context(),
             SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/gc-tracer-unittest.cc".p(),
                 603,
             ),
             SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/gc-tracer-unittest.cc".p(),
                 603,
             ),
-            UniquePtrGCTracerTestCyclePrioritiesTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrGCTracerTestCyclePrioritiesTest>(
                     TestFactoryImpl::<GCTracerTestCyclePrioritiesTest>::new_gc_tracer_test_cycle_priorities_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl GCTracerTestCyclePrioritiesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(GC_TRACER_TEST_CYCLE_PRIORITIES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(GC_TRACER_TEST_CYCLE_PRIORITIES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -3775,14 +2369,17 @@ pub static GC_TRACER_TEST_CYCLE_PRIORITIES_TEST_VTABLE: rt::Const<
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCTracerTestCyclePrioritiesTestVtable {
-        destroy: GCTracerTestCyclePrioritiesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCTracerTestCyclePrioritiesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCTracerTestCyclePrioritiesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

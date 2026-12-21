@@ -5,53 +5,49 @@
 // From src/compiler/raw-machine-assembler.h
 
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::optional::optional;
+use crate::lib::optional::optional_3;
 use crate::lib::utility::pair;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::codegen::tnode::{Int32T, TNode};
 use crate::src::compiler::node::Node;
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::raw_machine_assembler::RawMachineAssembler;
+use rt::{Place as _, Ptr, Text as _};
 
 impl RawMachineAssembler {
     /// Call to a C function.
     #[inline]
-    pub unsafe fn call_c_function(
-        this: *mut Self,
-        function: *mut Node,
-        return_type: optional<MachineType>,
-    ) -> *mut Node {
-        Self::call_c_function_with_args(this, function, return_type, initializer_list::new())
+    pub unsafe fn call_c_function(&self, function: Ptr<Node>, return_type: optional_3<MachineType>) -> Ptr<Node> {
+        self.call_c_function_with_args(function, return_type, initializer_list::new())
     }
 
     #[inline]
     pub unsafe fn call_c_function_with_20_cargs(
-        this: *mut Self,
-        function: *mut Node,
-        return_type: optional<MachineType>,
-        cargs: pair<MachineType, *mut Node>,
-        cargs_2: pair<MachineType, *mut Node>,
-        cargs_3: pair<MachineType, *mut Node>,
-        cargs_4: pair<MachineType, *mut Node>,
-        cargs_5: pair<MachineType, *mut Node>,
-        cargs_6: pair<MachineType, *mut Node>,
-        cargs_7: pair<MachineType, *mut Node>,
-        cargs_8: pair<MachineType, *mut Node>,
-        cargs_9: pair<MachineType, *mut Node>,
-        cargs_10: pair<MachineType, *mut Node>,
-        cargs_11: pair<MachineType, *mut Node>,
-        cargs_12: pair<MachineType, *mut Node>,
-        cargs_13: pair<MachineType, *mut Node>,
-        cargs_14: pair<MachineType, *mut Node>,
-        cargs_15: pair<MachineType, *mut Node>,
-        cargs_16: pair<MachineType, *mut Node>,
-        cargs_17: pair<MachineType, *mut Node>,
-        cargs_18: pair<MachineType, *mut Node>,
-        cargs_19: pair<MachineType, *mut Node>,
-        cargs_20: pair<MachineType, *mut Node>,
-    ) -> *mut Node {
-        Self::call_c_function_with_args(
-            this,
+        &self,
+        function: Ptr<Node>,
+        return_type: optional_3<MachineType>,
+        cargs: pair<MachineType, Ptr<Node>>,
+        cargs_2: pair<MachineType, Ptr<Node>>,
+        cargs_3: pair<MachineType, Ptr<Node>>,
+        cargs_4: pair<MachineType, Ptr<Node>>,
+        cargs_5: pair<MachineType, Ptr<Node>>,
+        cargs_6: pair<MachineType, Ptr<Node>>,
+        cargs_7: pair<MachineType, Ptr<Node>>,
+        cargs_8: pair<MachineType, Ptr<Node>>,
+        cargs_9: pair<MachineType, Ptr<Node>>,
+        cargs_10: pair<MachineType, Ptr<Node>>,
+        cargs_11: pair<MachineType, Ptr<Node>>,
+        cargs_12: pair<MachineType, Ptr<Node>>,
+        cargs_13: pair<MachineType, Ptr<Node>>,
+        cargs_14: pair<MachineType, Ptr<Node>>,
+        cargs_15: pair<MachineType, Ptr<Node>>,
+        cargs_16: pair<MachineType, Ptr<Node>>,
+        cargs_17: pair<MachineType, Ptr<Node>>,
+        cargs_18: pair<MachineType, Ptr<Node>>,
+        cargs_19: pair<MachineType, Ptr<Node>>,
+        cargs_20: pair<MachineType, Ptr<Node>>,
+    ) -> Ptr<Node> {
+        self.call_c_function_with_args(
             function,
             return_type,
             initializer_list::of(&[
@@ -63,23 +59,22 @@ impl RawMachineAssembler {
 
     #[inline]
     pub unsafe fn call_c_function_with_11_cargs(
-        this: *mut Self,
-        function: *mut Node,
-        return_type: optional<MachineType>,
-        cargs: pair<MachineType, *mut Node>,
-        cargs_2: pair<MachineType, *mut Node>,
-        cargs_3: pair<MachineType, *mut Node>,
-        cargs_4: pair<MachineType, *mut Node>,
-        cargs_5: pair<MachineType, *mut Node>,
-        cargs_6: pair<MachineType, *mut Node>,
-        cargs_7: pair<MachineType, *mut Node>,
-        cargs_8: pair<MachineType, *mut Node>,
-        cargs_9: pair<MachineType, *mut Node>,
-        cargs_10: pair<MachineType, *mut Node>,
-        cargs_11: pair<MachineType, *mut Node>,
-    ) -> *mut Node {
-        Self::call_c_function_with_args(
-            this,
+        &self,
+        function: Ptr<Node>,
+        return_type: optional_3<MachineType>,
+        cargs: pair<MachineType, Ptr<Node>>,
+        cargs_2: pair<MachineType, Ptr<Node>>,
+        cargs_3: pair<MachineType, Ptr<Node>>,
+        cargs_4: pair<MachineType, Ptr<Node>>,
+        cargs_5: pair<MachineType, Ptr<Node>>,
+        cargs_6: pair<MachineType, Ptr<Node>>,
+        cargs_7: pair<MachineType, Ptr<Node>>,
+        cargs_8: pair<MachineType, Ptr<Node>>,
+        cargs_9: pair<MachineType, Ptr<Node>>,
+        cargs_10: pair<MachineType, Ptr<Node>>,
+        cargs_11: pair<MachineType, Ptr<Node>>,
+    ) -> Ptr<Node> {
+        self.call_c_function_with_args(
             function,
             return_type,
             initializer_list::of(&[
@@ -90,22 +85,21 @@ impl RawMachineAssembler {
 
     #[inline]
     pub unsafe fn call_c_function_with_10_cargs(
-        this: *mut Self,
-        function: *mut Node,
-        return_type: optional<MachineType>,
-        cargs: pair<MachineType, *mut Node>,
-        cargs_2: pair<MachineType, *mut Node>,
-        cargs_3: pair<MachineType, *mut Node>,
-        cargs_4: pair<MachineType, *mut Node>,
-        cargs_5: pair<MachineType, *mut Node>,
-        cargs_6: pair<MachineType, *mut Node>,
-        cargs_7: pair<MachineType, *mut Node>,
-        cargs_8: pair<MachineType, *mut Node>,
-        cargs_9: pair<MachineType, *mut Node>,
-        cargs_10: pair<MachineType, *mut Node>,
-    ) -> *mut Node {
-        Self::call_c_function_with_args(
-            this,
+        &self,
+        function: Ptr<Node>,
+        return_type: optional_3<MachineType>,
+        cargs: pair<MachineType, Ptr<Node>>,
+        cargs_2: pair<MachineType, Ptr<Node>>,
+        cargs_3: pair<MachineType, Ptr<Node>>,
+        cargs_4: pair<MachineType, Ptr<Node>>,
+        cargs_5: pair<MachineType, Ptr<Node>>,
+        cargs_6: pair<MachineType, Ptr<Node>>,
+        cargs_7: pair<MachineType, Ptr<Node>>,
+        cargs_8: pair<MachineType, Ptr<Node>>,
+        cargs_9: pair<MachineType, Ptr<Node>>,
+        cargs_10: pair<MachineType, Ptr<Node>>,
+    ) -> Ptr<Node> {
+        self.call_c_function_with_args(
             function,
             return_type,
             initializer_list::of(&[
@@ -116,21 +110,20 @@ impl RawMachineAssembler {
 
     #[inline]
     pub unsafe fn call_c_function_with_9_cargs(
-        this: *mut Self,
-        function: *mut Node,
-        return_type: optional<MachineType>,
-        cargs: pair<MachineType, *mut Node>,
-        cargs_2: pair<MachineType, *mut Node>,
-        cargs_3: pair<MachineType, *mut Node>,
-        cargs_4: pair<MachineType, *mut Node>,
-        cargs_5: pair<MachineType, *mut Node>,
-        cargs_6: pair<MachineType, *mut Node>,
-        cargs_7: pair<MachineType, *mut Node>,
-        cargs_8: pair<MachineType, *mut Node>,
-        cargs_9: pair<MachineType, *mut Node>,
-    ) -> *mut Node {
-        Self::call_c_function_with_args(
-            this,
+        &self,
+        function: Ptr<Node>,
+        return_type: optional_3<MachineType>,
+        cargs: pair<MachineType, Ptr<Node>>,
+        cargs_2: pair<MachineType, Ptr<Node>>,
+        cargs_3: pair<MachineType, Ptr<Node>>,
+        cargs_4: pair<MachineType, Ptr<Node>>,
+        cargs_5: pair<MachineType, Ptr<Node>>,
+        cargs_6: pair<MachineType, Ptr<Node>>,
+        cargs_7: pair<MachineType, Ptr<Node>>,
+        cargs_8: pair<MachineType, Ptr<Node>>,
+        cargs_9: pair<MachineType, Ptr<Node>>,
+    ) -> Ptr<Node> {
+        self.call_c_function_with_args(
             function,
             return_type,
             initializer_list::of(&[cargs, cargs_2, cargs_3, cargs_4, cargs_5, cargs_6, cargs_7, cargs_8, cargs_9]),
@@ -139,20 +132,19 @@ impl RawMachineAssembler {
 
     #[inline]
     pub unsafe fn call_c_function_with_8_cargs(
-        this: *mut Self,
-        function: *mut Node,
-        return_type: optional<MachineType>,
-        cargs: pair<MachineType, *mut Node>,
-        cargs_2: pair<MachineType, *mut Node>,
-        cargs_3: pair<MachineType, *mut Node>,
-        cargs_4: pair<MachineType, *mut Node>,
-        cargs_5: pair<MachineType, *mut Node>,
-        cargs_6: pair<MachineType, *mut Node>,
-        cargs_7: pair<MachineType, *mut Node>,
-        cargs_8: pair<MachineType, *mut Node>,
-    ) -> *mut Node {
-        Self::call_c_function_with_args(
-            this,
+        &self,
+        function: Ptr<Node>,
+        return_type: optional_3<MachineType>,
+        cargs: pair<MachineType, Ptr<Node>>,
+        cargs_2: pair<MachineType, Ptr<Node>>,
+        cargs_3: pair<MachineType, Ptr<Node>>,
+        cargs_4: pair<MachineType, Ptr<Node>>,
+        cargs_5: pair<MachineType, Ptr<Node>>,
+        cargs_6: pair<MachineType, Ptr<Node>>,
+        cargs_7: pair<MachineType, Ptr<Node>>,
+        cargs_8: pair<MachineType, Ptr<Node>>,
+    ) -> Ptr<Node> {
+        self.call_c_function_with_args(
             function,
             return_type,
             initializer_list::of(&[cargs, cargs_2, cargs_3, cargs_4, cargs_5, cargs_6, cargs_7, cargs_8]),
@@ -161,45 +153,40 @@ impl RawMachineAssembler {
 
     #[inline]
     pub unsafe fn call_c_function_with_3_cargs(
-        this: *mut Self,
-        function: *mut Node,
-        return_type: optional<MachineType>,
-        cargs: pair<MachineType, *mut Node>,
-        cargs_2: pair<MachineType, *mut Node>,
-        cargs_3: pair<MachineType, *mut Node>,
-    ) -> *mut Node {
-        Self::call_c_function_with_args(this, function, return_type, initializer_list::of(&[cargs, cargs_2, cargs_3]))
+        &self,
+        function: Ptr<Node>,
+        return_type: optional_3<MachineType>,
+        cargs: pair<MachineType, Ptr<Node>>,
+        cargs_2: pair<MachineType, Ptr<Node>>,
+        cargs_3: pair<MachineType, Ptr<Node>>,
+    ) -> Ptr<Node> {
+        self.call_c_function_with_args(function, return_type, initializer_list::of(&[cargs, cargs_2, cargs_3]))
     }
 
     #[inline]
     pub unsafe fn call_c_function_with_2_cargs(
-        this: *mut Self,
-        function: *mut Node,
-        return_type: optional<MachineType>,
-        cargs: pair<MachineType, *mut Node>,
-        cargs_2: pair<MachineType, *mut Node>,
-    ) -> *mut Node {
-        Self::call_c_function_with_args(this, function, return_type, initializer_list::of(&[cargs, cargs_2]))
+        &self,
+        function: Ptr<Node>,
+        return_type: optional_3<MachineType>,
+        cargs: pair<MachineType, Ptr<Node>>,
+        cargs_2: pair<MachineType, Ptr<Node>>,
+    ) -> Ptr<Node> {
+        self.call_c_function_with_args(function, return_type, initializer_list::of(&[cargs, cargs_2]))
     }
 
     #[inline]
     pub unsafe fn call_c_function_with_carg(
-        this: *mut Self,
-        function: *mut Node,
-        return_type: optional<MachineType>,
-        cargs: pair<MachineType, *mut Node>,
-    ) -> *mut Node {
-        Self::call_c_function_with_args(this, function, return_type, initializer_list::of(&[cargs]))
+        &self,
+        function: Ptr<Node>,
+        return_type: optional_3<MachineType>,
+        cargs: pair<MachineType, Ptr<Node>>,
+    ) -> Ptr<Node> {
+        self.call_c_function_with_args(function, return_type, initializer_list::of(&[cargs]))
     }
 
     #[inline]
-    pub unsafe fn add_node_with_n1_int32_t(
-        this: *mut Self,
-        op: *const Operator,
-        n1: *mut Node,
-        args: TNode<Int32T>,
-    ) -> *mut Node {
-        let mut buffer: [*mut Node; 2] = [n1, args.to_node_ptr()];
-        Self::add_node_with_input_count(this, op, (1usize + 1) as i32, &raw mut buffer as *const *mut Node)
+    pub unsafe fn add_node_with_n1_int32_t(&self, op: Ptr<Operator>, n1: Ptr<Node>, args: TNode<Int32T>) -> Ptr<Node> {
+        let mut buffer: [Ptr<Node>; 2] = [n1, args.to_node_ptr()];
+        self.add_node_with_input_count(op, (1usize + 1) as i32, buffer.p().cast())
     }
 }

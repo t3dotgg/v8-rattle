@@ -14,6 +14,10 @@
 //
 // From third_party/abseil-cpp/absl/base/log_severity.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 /// absl::LogSeverity
 ///
 /// Four severity levels are defined. Logging APIs should terminate the program

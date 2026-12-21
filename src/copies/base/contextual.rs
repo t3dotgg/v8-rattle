@@ -10,22 +10,23 @@ use crate::src::compiler::turboshaft::tracing::Tracing;
 use crate::src::compiler::turboshaft::type_inference_reducer::{
     InputGraphTyping, OutputGraphTyping, TypeInferenceReducerArgs,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 impl ContextualVariableScope<Tracing, Tracing> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, args: *mut OptimizedCompilationInfo) {
-        (*this).value = Tracing::new(args);
-        (*this).previous = *ContextualVariable::<Tracing, Tracing>::top();
-        *ContextualVariable::<Tracing, Tracing>::top() = this;
+    pub unsafe fn construct(&self, args: Ptr<OptimizedCompilationInfo>) {
+        self.m().value = Tracing::new(args);
+        self.m().previous = *ContextualVariable::<Tracing, Tracing>::top();
+        *ContextualVariable::<Tracing, Tracing>::top().m() = self.p();
     }
 }
 
 impl ContextualVariableScope<TypeInferenceReducerArgs, TypeInferenceReducerArgs> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, args: InputGraphTyping, args_2: OutputGraphTyping) {
-        (*this).value = TypeInferenceReducerArgs::new(args, args_2);
-        (*this).previous = *ContextualVariable::<TypeInferenceReducerArgs, TypeInferenceReducerArgs>::top();
-        *ContextualVariable::<TypeInferenceReducerArgs, TypeInferenceReducerArgs>::top() = this;
+    pub unsafe fn construct(&self, args: InputGraphTyping, args_2: OutputGraphTyping) {
+        self.m().value = TypeInferenceReducerArgs::new(args, args_2);
+        self.m().previous = *ContextualVariable::<TypeInferenceReducerArgs, TypeInferenceReducerArgs>::top();
+        *ContextualVariable::<TypeInferenceReducerArgs, TypeInferenceReducerArgs>::top().m() = self.p();
     }
 }
 
@@ -36,28 +37,30 @@ impl ContextualVariableScope<TypeInferenceReducerArgs, TypeInferenceReducerArgs>
 /// any older scope is destructed.
 impl rt::Destroy for ContextualVariableScope<Tracing, Tracing> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ContextualVariableScope<Tracing, Tracing>) { ContextualVariableScope::destroy_2(this) }
+    unsafe fn destroy(this: *mut ContextualVariableScope<Tracing, Tracing>) {
+        ContextualVariableScope::<Tracing, Tracing>::destroy(&*this)
+    }
 }
 
 impl rt::Destroy for ContextualVariableScope<TypeInferenceReducerArgs, TypeInferenceReducerArgs> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ContextualVariableScope<TypeInferenceReducerArgs, TypeInferenceReducerArgs>) {
-        ContextualVariableScope::destroy_2(this)
+        ContextualVariableScope::<TypeInferenceReducerArgs, TypeInferenceReducerArgs>::destroy(&*this)
     }
 }
 
-rt::thread_local! { pub static CONTEXTUAL_VARIABLE_TOP_TRACING: *mut ContextualVariableScope<Tracing, Tracing>; }
+rt::thread_local! { pub static CONTEXTUAL_VARIABLE_TOP_TRACING: Ptr<ContextualVariableScope<Tracing, Tracing>>; }
 
-rt::thread_local! { pub static CONTEXTUAL_VARIABLE_TOP_TYPE_INFERENCE_REDUCER_ARGS: *mut ContextualVariableScope<TypeInferenceReducerArgs, TypeInferenceReducerArgs>; }
+rt::thread_local! { pub static CONTEXTUAL_VARIABLE_TOP_TYPE_INFERENCE_REDUCER_ARGS: Ptr<ContextualVariableScope<TypeInferenceReducerArgs, TypeInferenceReducerArgs>>; }
 
 impl ContextualVariable<Tracing, Tracing> {
     #[inline]
-    pub unsafe fn top() -> *mut *mut ContextualVariableScope<Tracing, Tracing> { CONTEXTUAL_VARIABLE_TOP_TRACING.p() }
+    pub unsafe fn top() -> Ptr<Ptr<ContextualVariableScope<Tracing, Tracing>>> { CONTEXTUAL_VARIABLE_TOP_TRACING.p() }
 }
 
 impl ContextualVariable<TypeInferenceReducerArgs, TypeInferenceReducerArgs> {
     #[inline]
-    pub unsafe fn top() -> *mut *mut ContextualVariableScope<TypeInferenceReducerArgs, TypeInferenceReducerArgs> {
+    pub unsafe fn top() -> Ptr<Ptr<ContextualVariableScope<TypeInferenceReducerArgs, TypeInferenceReducerArgs>>> {
         CONTEXTUAL_VARIABLE_TOP_TYPE_INFERENCE_REDUCER_ARGS.p()
     }
 }

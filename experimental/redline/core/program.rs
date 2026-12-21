@@ -4,23 +4,21 @@
 //
 // From experimental/redline/core/program.cc, experimental/redline/core/program.h
 
-use std::ptr;
 use crate::experimental::redline::copies::lib::mutex::call_once_scopes_closure;
-use crate::experimental::redline::fast::ast::{Node, count_nodes};
+use crate::experimental::redline::fast::ast::count_nodes;
 use crate::experimental::redline::fast::parser::{ParseError, ParseOptions, Parser};
 use crate::experimental::redline::fast::printer::{PrintOptions, print};
 use crate::experimental::redline::fast::scope::ScopeAnalysis;
 use crate::experimental::redline::fast::tree::Tree;
-use crate::include::v8_maybe::Dtor;
-use crate::lib::atomic::{AtomicBaseTrue, atomic};
+use crate::lib::atomic::{__atomic_base, atomic};
 use crate::lib::memory::{
-    allocator, default_delete, eq_unique_ptr, shared_ptr, shared_ptr_shared_ptr_default_delete, unique_ptr,
+    ProgramPtr, allocator, default_delete, eq_unique_ptr, shared_ptr_shared_ptr_default_delete, unique_ptr,
 };
 use crate::lib::mutex::once_flag;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::lib::type_traits::Call_2;
 use crate::lib::vector::vector;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Where a program came from.
 #[repr(C)]
@@ -59,56 +57,56 @@ impl Lineage {
     }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
         Self {
-            origin: string::new_copy(&raw const (*other).origin),
-            detail: string::new_copy(&raw const (*other).detail),
-            parent_hash: (*other).parent_hash,
-            parent_id: (*other).parent_id,
-            chain: (*other).chain,
-            partner_hash: (*other).partner_hash,
-            generation: (*other).generation,
-            worker: (*other).worker,
+            origin: string::new_copy(other.origin.p()),
+            detail: string::new_copy(other.detail.p()),
+            parent_hash: other.parent_hash,
+            parent_id: other.parent_id,
+            chain: other.chain,
+            partner_hash: other.partner_hash,
+            generation: other.generation,
+            worker: other.worker,
         }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            origin: string::new_move(&raw mut (*other).origin),
-            detail: string::new_move(&raw mut (*other).detail),
-            parent_hash: (*other).parent_hash,
-            parent_id: (*other).parent_id,
-            chain: (*other).chain,
-            partner_hash: (*other).partner_hash,
-            generation: (*other).generation,
-            worker: (*other).worker,
+            origin: string::new_move(other.origin.p()),
+            detail: string::new_move(other.detail.p()),
+            parent_hash: other.parent_hash,
+            parent_id: other.parent_id,
+            chain: other.chain,
+            partner_hash: other.partner_hash,
+            generation: other.generation,
+            worker: other.worker,
         }
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        string::assign_move(&raw mut (*this).origin, &raw mut (*other).origin);
-        string::assign_move(&raw mut (*this).detail, &raw mut (*other).detail);
-        (*this).parent_hash = (*other).parent_hash;
-        (*this).parent_id = (*other).parent_id;
-        (*this).chain = (*other).chain;
-        (*this).partner_hash = (*other).partner_hash;
-        (*this).generation = (*other).generation;
-        (*this).worker = (*other).worker;
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.origin.assign_move(other.origin.p());
+        self.detail.assign_move(other.detail.p());
+        self.m().parent_hash = other.parent_hash;
+        self.m().parent_id = other.parent_id;
+        self.m().chain = other.chain;
+        self.m().partner_hash = other.partner_hash;
+        self.m().generation = other.generation;
+        self.m().worker = other.worker;
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        string::destroy(&raw mut (*this).detail);
-        string::destroy(&raw mut (*this).origin);
+    pub unsafe fn destroy(&self) {
+        self.detail.destroy();
+        self.origin.destroy();
     }
 }
 
 impl rt::Destroy for Lineage {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Lineage) { Lineage::destroy(this) }
+    unsafe fn destroy(this: *mut Lineage) { Lineage::destroy(&*this) }
 }
 
 /// A JavaScript program held by the fuzzer. Immutable once created: mutators
@@ -136,9 +134,9 @@ pub struct Program {
     pub age: f64,
     /// --- scheduler feedback (updated concurrently by workers) ---
     /// Times this program was picked as a parent for mutation.
-    pub picks: atomic<u32, AtomicBaseTrue<u32>>,
+    pub picks: atomic<u32, __atomic_base<u32>>,
     /// Mutations of this program that produced a new corpus program.
-    pub children: atomic<u32, AtomicBaseTrue<u32>>,
+    pub children: atomic<u32, __atomic_base<u32>>,
     pub tree: unique_ptr<Tree, default_delete<Tree>>,
     pub source: string,
     pub hash: usize,
@@ -150,60 +148,54 @@ pub struct Program {
 
 impl Program {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<ScopeAnalysis, default_delete<ScopeAnalysis>>::destroy_2::<()>(&raw mut (*this).scopes);
-        Lineage::destroy(&raw mut (*this).lineage);
-        string::destroy(&raw mut (*this).source);
-        unique_ptr::<Tree, default_delete<Tree>>::destroy_2::<()>(&raw mut (*this).tree);
-        vector::destroy(&raw mut (*this).rare_edges);
-        vector::destroy(&raw mut (*this).hit_edges);
-        vector::destroy(&raw mut (*this).edges);
+    pub unsafe fn destroy(&self) {
+        self.scopes.destroy::<(), (), (), ()>();
+        self.lineage.destroy();
+        self.source.destroy();
+        self.tree.destroy::<(), (), (), ()>();
+        self.rare_edges.destroy();
+        self.hit_edges.destroy();
+        self.edges.destroy();
     }
-}
-
-rt::forward!(Program as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl Program {
-    #[inline]
-    pub unsafe fn tree(this: *const Self) -> *const Tree { (*this).tree.deref() }
 
     #[inline]
-    pub unsafe fn source(this: *const Self) -> *const string { &raw const (*this).source }
+    pub unsafe fn tree(&self) -> Ptr<Tree> { self.tree.deref() }
 
     #[inline]
-    pub unsafe fn hash(this: *const Self) -> usize { (*this).hash }
+    pub unsafe fn source(&self) -> Ptr<string> { self.source.p() }
 
     #[inline]
-    pub unsafe fn node_count(this: *const Self) -> usize { (*this).node_count }
+    pub unsafe fn hash(&self) -> usize { self.hash }
 
     #[inline]
-    pub unsafe fn lineage(this: *const Self) -> *const Lineage { &raw const (*this).lineage }
+    pub unsafe fn node_count(&self) -> usize { self.node_count }
+
+    #[inline]
+    pub unsafe fn lineage(&self) -> Ptr<Lineage> { self.lineage.p() }
 
     /// A fresh mutable copy of the tree, for mutation.
     #[inline]
-    pub unsafe fn copy_tree(this: *const Self) -> unique_ptr<Tree, default_delete<Tree>> {
-        Tree::copy((*this).tree.arrow())
-    }
+    pub unsafe fn copy_tree(&self) -> unique_ptr<Tree, default_delete<Tree>> { self.tree.copy() }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).id = 0;
-        (*this).edges = vector::new();
-        (*this).edges_hit = 0;
-        (*this).exec_time_us = 0;
-        (*this).added_at_ms = 0;
-        (*this).hit_edges = vector::new();
-        (*this).rare_edges = vector::new();
-        (*this).age = 0.0;
-        (*this).picks = atomic::from_value(0);
-        (*this).children = atomic::from_value(0);
-        (*this).tree = unique_ptr::new();
-        (*this).source = string::new();
-        (*this).hash = 0;
-        (*this).node_count = 0;
-        (*this).lineage = Lineage::new();
-        (*this).scopes_once = once_flag::new();
-        (*this).scopes = unique_ptr::new();
+    pub unsafe fn construct(&self) {
+        self.m().id = 0;
+        self.m().edges = vector::<u32, allocator<u32>>::new();
+        self.m().edges_hit = 0;
+        self.m().exec_time_us = 0;
+        self.m().added_at_ms = 0;
+        self.m().hit_edges = vector::<u32, allocator<u32>>::new();
+        self.m().rare_edges = vector::<u32, allocator<u32>>::new();
+        self.m().age = 0.0;
+        self.m().picks = atomic::<u32, __atomic_base<u32>>::from_value(0);
+        self.m().children = atomic::<u32, __atomic_base<u32>>::from_value(0);
+        self.m().tree = unique_ptr::<Tree, default_delete<Tree>>::new();
+        self.m().source = string::new();
+        self.m().hash = 0;
+        self.m().node_count = 0;
+        self.m().lineage = Lineage::new();
+        self.m().scopes_once = once_flag::new();
+        self.m().scopes = unique_ptr::<ScopeAnalysis, default_delete<ScopeAnalysis>>::new();
     }
 
     pub unsafe fn hash_source(source: string_view) -> usize {
@@ -218,16 +210,13 @@ impl Program {
     }
 
     /// Takes ownership of `tree`; prints it once to obtain the canonical source.
-    pub unsafe fn from_tree(
-        mut tree: unique_ptr<Tree, default_delete<Tree>>,
-        lineage: *mut Lineage,
-    ) -> shared_ptr<Self> {
-        let _tree = rt::guard(&raw mut tree);
-        rt::object!(string, source = print(Tree::root(tree.arrow()) as *const Node, &PrintOptions::new()));
+    pub unsafe fn from_tree(mut tree: unique_ptr<Tree, default_delete<Tree>>, lineage: Ptr<Lineage>) -> ProgramPtr {
+        let _tree = rt::guard(tree.p());
+        rt::object!(string, source = print(tree.root().cast(), Ptr::to(&mut PrintOptions::new())));
         Self::from_tree_with_source(
-            unique_ptr::new_move(&raw mut tree),
-            &mut rt::scoped(Lineage::new_move(lineage)).0,
-            &mut rt::scoped(string::new_move(source)).0,
+            unique_ptr::new_move(tree.p()),
+            Ptr::to(&mut rt::scoped(Lineage::new_move(lineage)).0),
+            Ptr::to(&mut rt::scoped(string::new_move(source)).0),
         )
     }
 
@@ -235,61 +224,54 @@ impl Program {
     /// pretty form): saves printing the tree a second time.
     pub unsafe fn from_tree_with_source(
         mut tree: unique_ptr<Tree, default_delete<Tree>>,
-        lineage: *mut Lineage,
-        source: *mut string,
-    ) -> shared_ptr<Self> {
-        let _tree = rt::guard(&raw mut tree);
-        let p = rt::operator_new(size_of::<Self>()) as *mut Self;
-        Self::construct(p);
-        let mut program = <shared_ptr<Self>>::with_ptr::<
-            Self,
-            unique_ptr<Self, default_delete<Self>>,
-            shared_ptr_shared_ptr_default_delete<Self, Self>,
-        >(p);
-        let _program = rt::guard(&raw mut program);
-        unique_ptr::assign_move_unique_ptr(&raw mut (*program.arrow()).tree, &raw mut tree);
-        string::assign_move(&raw mut (*program.arrow()).source, source);
-        (*program.arrow()).hash = Self::hash_source(string::to_basic_string_view(&raw const (*program.arrow()).source));
-        (*program.arrow()).node_count = count_nodes(Tree::root((*program.arrow()).tree.arrow()) as *const Node);
-        Lineage::assign_move(&raw mut (*program.arrow()).lineage, lineage);
+        lineage: Ptr<Lineage>,
+        source: Ptr<string>,
+    ) -> ProgramPtr {
+        let _tree = rt::guard(tree.p());
+        let p = rt::operator_new(size_of::<Self>()).cast::<Self>();
+        p.construct();
+        let mut program = ProgramPtr::with_ptr::<shared_ptr_shared_ptr_default_delete<Self, Self>>(p);
+        let _program = rt::guard(program.p());
+        program.tree.assign_move::<(), (), ()>(tree.p());
+        program.source.assign_move(source);
+        program.m().hash = Self::hash_source(program.source.to_basic_string_view());
+        program.m().node_count = count_nodes(program.tree.root().cast());
+        program.lineage.assign_move(lineage);
         core::mem::forget(_program);
         program
     }
 
     /// Parses `source` (nullptr with `error` set on failure).
-    pub unsafe fn parse(source: string_view, lineage: *mut Lineage, error: *mut string) -> shared_ptr<Self> {
+    pub unsafe fn parse(source: string_view, lineage: Ptr<Lineage>, error: Ptr<string>) -> ProgramPtr {
         rt::scoped!(ParseError, parse_error = ParseError::new());
-        rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = Parser::parse_script(source, &ParseOptions::new(), &raw mut parse_error));
-        if eq_unique_ptr(tree, ptr::null_mut()) {
+        rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = Parser::parse_script(source, Ptr::to(&mut ParseOptions::new()), parse_error.p()));
+        if eq_unique_ptr(tree, Ptr::null()) {
             if !error.is_null() {
-                string::assign_str_str_2(error, &raw const parse_error.message);
+                error.assign_str_str_2(parse_error.message.p());
             }
-            return <shared_ptr<Self>>::from_mutrtcvoid(ptr::null_mut());
+            return ProgramPtr::from_ptrrtcvoid(Ptr::null());
         }
-        Self::from_tree(unique_ptr::new_move(&raw mut tree), &mut rt::scoped(Lineage::new_move(lineage)).0)
+        Self::from_tree(unique_ptr::new_move(tree.p()), Ptr::to(&mut rt::scoped(Lineage::new_move(lineage)).0))
     }
 
     /// Lazily computed scope analysis of the (immutable) tree.
-    pub unsafe fn scopes(this: *const Self) -> *const ScopeAnalysis {
-        call_once_scopes_closure(&raw mut (*(this as *mut Self)).scopes_once, &mut ScopesClosure { this_: this });
-        (*(this as *mut Self)).scopes.deref()
+    pub unsafe fn scopes(&self) -> Ptr<ScopeAnalysis> {
+        call_once_scopes_closure(self.scopes_once.p(), Ptr::to(&mut ScopesClosure { this_: self.p() }));
+        self.scopes.deref()
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScopesClosure {
-    pub this_: *const Program,
+    pub this_: Ptr<Program>,
 }
 
 impl ScopesClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self) {
-        unique_ptr::assign_move_unique_ptr(
-            &raw mut (*((*this).this_ as *mut Program)).scopes,
-            &mut rt::scoped(ScopeAnalysis::analyze((*(*this).this_).tree.get())).0,
-        );
+    pub unsafe fn call(&self) {
+        self.this_
+            .scopes
+            .assign_move::<(), (), ()>(Ptr::to(&mut rt::scoped(ScopeAnalysis::analyze(self.this_.tree.get())).0));
     }
 }
-
-rt::forward!(ScopesClosure as Call_2: call(this: *const Self) = Self::call);

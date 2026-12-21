@@ -27,27 +27,29 @@
 
 use super::*;
 
-impl __atomic_base<Option<unsafe extern "C" fn()>, CxxAtomicBaseImplFn> {
+impl AtomicBaseFalse<Option<unsafe extern "C" fn()>, CxxAtomicBaseImplFn> {
     #[inline]
-    pub unsafe fn store_fn(this: *mut Self, __d: Option<unsafe extern "C" fn()>, __m: memory_order) {
-        __cxx_atomic_store_fn(&raw mut (*this).__a as *mut CxxAtomicBaseImplFn, __d, __m);
+    pub unsafe fn store_fn(&self, __d: Option<unsafe extern "C" fn()>, __m: memory_order) {
+        __cxx_atomic_store_fn(self.__a.p().cast(), __d, __m);
     }
 
     #[inline]
-    pub unsafe fn load_fn(this: *const Self, __m: memory_order) -> Option<unsafe extern "C" fn()> {
-        __cxx_atomic_load_fn(&raw mut (*(this as *mut Self)).__a as *const CxxAtomicBaseImplFn, __m)
+    pub unsafe fn load_fn(&self, __m: memory_order) -> Option<unsafe extern "C" fn()> {
+        __cxx_atomic_load_fn(self.__a.p().cast(), __m)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AtomicPtr<_Tp, T> {
-    pub base: __atomic_base<_Tp, T>,
+    pub base: AtomicBaseFalse<_Tp, T>,
     pub _of: PhantomData<_Tp>,
 }
 
+rt::derives!([_Tp: Copy, T: Copy] AtomicPtr<_Tp, T>, base: AtomicBaseFalse<_Tp, T>);
+
 pub type AtomicPtrI32 =
-    AtomicPtr<*mut atomic<i32, AtomicBaseTrue<i32>>, __cxx_atomic_base_impl<*mut atomic<i32, AtomicBaseTrue<i32>>>>;
+    AtomicPtr<Ptr<atomic<i32, __atomic_base<i32>>>, __cxx_atomic_base_impl<Ptr<atomic<i32, __atomic_base<i32>>>>>;
 
 pub type AtomicPtrFn = AtomicPtr<
     Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>,
@@ -55,8 +57,8 @@ pub type AtomicPtrFn = AtomicPtr<
 >;
 
 pub type AtomicPtrMemoryRange = AtomicPtr<
-    *mut vector<MemoryRange, allocator<MemoryRange>>,
-    __cxx_atomic_base_impl<*mut vector<MemoryRange, allocator<MemoryRange>>>,
+    Ptr<vector<MemoryRange, allocator<MemoryRange>>>,
+    __cxx_atomic_base_impl<Ptr<vector<MemoryRange, allocator<MemoryRange>>>>,
 >;
 
 pub type AtomicPtrFn_2 = AtomicPtr<
@@ -67,24 +69,21 @@ pub type AtomicPtrFn_2 = AtomicPtr<
 pub type AtomicPtrFn_3 =
     AtomicPtr<Option<unsafe fn(*const i8, usize)>, __cxx_atomic_base_impl<Option<unsafe fn(*const i8, usize)>>>;
 
+impl<T: Copy> AtomicPtr<Ptr<T>, __cxx_atomic_base_impl<Ptr<T>>> {
+    #[inline]
+    pub unsafe fn new() -> Self { Self { base: AtomicBaseFalse::new_2(), _of: PhantomData } }
+
+    #[inline]
+    pub unsafe fn assign(&self, __d: Ptr<T>) -> Ptr<T> {
+        self.store(__d, MEMORY_ORDER_SEQ_CST);
+        __d
+    }
+}
+
 impl<_Tp: Copy> AtomicPtr<_Tp, __cxx_atomic_base_impl<_Tp>> {
     #[inline]
-    pub unsafe fn new() -> Self
-    where
-        __atomic_base<_Tp, __cxx_atomic_base_impl<_Tp>>: New_4,
-    {
-        Self { base: <__atomic_base<_Tp, __cxx_atomic_base_impl<_Tp>> as New_4>::new(), _of: PhantomData }
-    }
-
-    #[inline]
     pub unsafe fn from_value(__d: _Tp) -> Self {
-        Self { base: __atomic_base::<_Tp, __cxx_atomic_base_impl<_Tp>>::from_value(__d), _of: PhantomData }
-    }
-
-    #[inline]
-    pub unsafe fn assign(this: *mut Self, __d: _Tp) -> _Tp {
-        __atomic_base::store(this as *mut __atomic_base<_Tp, __cxx_atomic_base_impl<_Tp>>, __d, MEMORY_ORDER_SEQ_CST);
-        __d
+        Self { base: AtomicBaseFalse::<_Tp, __cxx_atomic_base_impl<_Tp>>::from_value(__d), _of: PhantomData }
     }
 }
 
@@ -95,16 +94,16 @@ pub struct CxxAtomicBaseImplFn {
 }
 
 pub unsafe fn __cxx_atomic_store_fn(
-    __a: *mut CxxAtomicBaseImplFn,
+    __a: Ptr<CxxAtomicBaseImplFn>,
     __val: Option<unsafe extern "C" fn()>,
     __order: memory_order,
 ) {
-    rt::atomic_store(&raw mut (*__a).__a_value, __val, __order as i32);
+    rt::atomic_store(__a.__a_value.p(), __val, __order as i32);
 }
 
 pub unsafe fn __cxx_atomic_load_fn(
-    __a: *const CxxAtomicBaseImplFn,
+    __a: Ptr<CxxAtomicBaseImplFn>,
     __order: memory_order,
 ) -> Option<unsafe extern "C" fn()> {
-    rt::atomic_load(&raw const (*__a).__a_value, __order as i32)
+    rt::atomic_load(__a.__a_value.p(), __order as i32)
 }

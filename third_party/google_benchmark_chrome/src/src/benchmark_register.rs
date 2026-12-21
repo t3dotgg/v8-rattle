@@ -18,17 +18,16 @@ use std::marker::PhantomData;
 use crate::lib::algorithm::{for_each, reverse};
 use crate::lib::functional::{__policy_storage, function, function_14};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::iterator::{__wrap_iter, begin_3, end_3};
-use crate::lib::memory::{Delete, allocator, default_delete, unique_ptr};
+use crate::lib::iterator::{__wrap_iter, begin_vector, end_vector};
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
 use crate::lib::ostream::{ostream, print_i8, print_str, print_string};
 use crate::lib::string::{eq_str, string};
-use crate::lib::type_traits::CallWithArgs;
+use crate::lib::type_traits::CallWithI32;
 use crate::lib::vector::{VectorBenchmark, VectorIsizePair, VectorIsizeVector, vector};
 use crate::test_::benchmarks::cpp::copies::lib::numeric::accumulate_isize;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::{
     BENCHMARK_VTABLE, Benchmark, BenchmarkVtable, FunctionBenchmark,
 };
-use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::BenchmarkName;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::State;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::statistics::{
     AggregationReportMode, BigO, StatisticUnit, Statistics,
@@ -37,30 +36,31 @@ use crate::third_party::google_benchmark_chrome::src::include::benchmark::sysinf
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::types::TimeUnit;
 use crate::third_party::google_benchmark_chrome::src::src::benchmark::get_default_time_unit;
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_api_internal::BenchmarkInstance;
-use crate::third_party::google_benchmark_chrome::src::src::log::{get_null_log_instance, shl_i8_array};
+use crate::third_party::google_benchmark_chrome::src::src::log::{get_null_log_instance, shl_i8};
 use crate::third_party::google_benchmark_chrome::src::src::mutex::{Mutex, MutexLock};
 use crate::third_party::google_benchmark_chrome::src::src::re::Regex;
 use crate::third_party::google_benchmark_chrome::src::src::statistics::{
-    statistics_cv, statistics_mean, statistics_median, statistics_std_dev,
+    statistics_cv_plain, statistics_mean_plain, statistics_median_plain, statistics_std_dev_plain,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 /// Append the powers of 'mult' in the closed interval [lo, hi].
 /// Returns iterator to the start of the inserted range.
 pub unsafe fn add_powers_i32(
-    dst: *mut vector<i32, allocator<i32>>,
+    dst: Ptr<vector<i32, allocator<i32>>>,
     lo: i32,
     hi: i32,
     mult: i32,
-) -> __wrap_iter<*mut i32> {
+) -> __wrap_iter<Ptr<i32>> {
     get_null_log_instance();
     get_null_log_instance();
     get_null_log_instance();
-    let start_offset = vector::size(dst);
+    let start_offset = dst.size();
     // Space out the values in multiples of "mult"
     let mut i: i32 = 1;
     while i <= hi {
         if i >= lo {
-            vector::push_back_copy(dst, i);
+            dst.push_back_copy(i);
         }
         // Break the loop here since multiplying by
         // 'mult' would move outside of the range of T
@@ -69,24 +69,24 @@ pub unsafe fn add_powers_i32(
         }
         i = i.wrapping_mul(mult);
     }
-    vector::begin_mut(dst).add(start_offset as i32 as isize)
+    dst.begin_mut().add(start_offset as i32 as isize)
 }
 
 pub unsafe fn add_powers_isize(
-    dst: *mut vector<isize, allocator<isize>>,
+    dst: Ptr<vector<isize, allocator<isize>>>,
     lo: isize,
     hi: isize,
     mult: i32,
-) -> __wrap_iter<*mut isize> {
+) -> __wrap_iter<Ptr<isize>> {
     get_null_log_instance();
     get_null_log_instance();
     get_null_log_instance();
-    let start_offset = vector::size(dst);
+    let start_offset = dst.size();
     // Space out the values in multiples of "mult"
     let mut i: isize = 1;
     while i <= hi {
         if i >= lo {
-            vector::push_back_copy(dst, i);
+            dst.push_back_copy(i);
         }
         // Break the loop here since multiplying by
         // 'mult' would move outside of the range of T
@@ -95,14 +95,14 @@ pub unsafe fn add_powers_isize(
         }
         i = i.wrapping_mul(mult as isize);
     }
-    vector::begin_mut(dst).add(start_offset as i32 as isize)
+    dst.begin_mut().add(start_offset as i32 as isize)
 }
 
 pub const ADD_POWERS_KMAX_I32: i32 = i32::MAX;
 
 pub const ADD_POWERS_KMAX_ISIZE: isize = isize::MAX;
 
-pub unsafe fn add_negated_powers_i32(dst: *mut vector<i32, allocator<i32>>, lo: i32, hi: i32, mult: i32) {
+pub unsafe fn add_negated_powers_i32(dst: Ptr<vector<i32, allocator<i32>>>, lo: i32, hi: i32, mult: i32) {
     // We negate lo and hi so we require that they cannot be equal to 'min'.
     get_null_log_instance();
     get_null_log_instance();
@@ -114,11 +114,11 @@ pub unsafe fn add_negated_powers_i32(dst: *mut vector<i32, allocator<i32>>, lo: 
     let lo_complement = lo.wrapping_neg();
     let hi_complement = hi.wrapping_neg();
     let it = add_powers_i32(dst, hi_complement, lo_complement, mult);
-    for_each(it, vector::end_mut(dst), AddNegatedPowersClosure::<i32> { _empty: 0, _of: PhantomData });
-    reverse(it, vector::end_mut(dst));
+    for_each(it, dst.end_mut(), AddNegatedPowersClosure::<i32> { _empty: 0, _of: PhantomData });
+    reverse(it, dst.end_mut());
 }
 
-pub unsafe fn add_negated_powers_isize(dst: *mut vector<isize, allocator<isize>>, lo: isize, hi: isize, mult: i32) {
+pub unsafe fn add_negated_powers_isize(dst: Ptr<vector<isize, allocator<isize>>>, lo: isize, hi: isize, mult: i32) {
     // We negate lo and hi so we require that they cannot be equal to 'min'.
     get_null_log_instance();
     get_null_log_instance();
@@ -130,8 +130,8 @@ pub unsafe fn add_negated_powers_isize(dst: *mut vector<isize, allocator<isize>>
     let lo_complement = lo.wrapping_neg();
     let hi_complement = hi.wrapping_neg();
     let it = add_powers_isize(dst, hi_complement, lo_complement, mult);
-    for_each(it, vector::end_mut(dst), AddNegatedPowersClosure::<isize> { _empty: 0, _of: PhantomData });
-    reverse(it, vector::end_mut(dst));
+    for_each(it, dst.end_mut(), AddNegatedPowersClosure::<isize> { _empty: 0, _of: PhantomData });
+    reverse(it, dst.end_mut());
 }
 
 #[repr(C)]
@@ -143,22 +143,22 @@ pub struct AddNegatedPowersClosure<T> {
 
 impl AddNegatedPowersClosure<i32> {
     #[inline]
-    pub unsafe fn call(this: *const Self, t: *mut i32) { *t = (*t).wrapping_mul(-1); }
+    pub unsafe fn call(&self, t: Ptr<i32>) { *t.m() = (*t).wrapping_mul(-1); }
 }
 
 impl AddNegatedPowersClosure<isize> {
     #[inline]
-    pub unsafe fn call(this: *const Self, t: *mut isize) { *t = (*t).wrapping_mul(-1); }
+    pub unsafe fn call(&self, t: Ptr<isize>) { *t.m() = (*t).wrapping_mul(-1); }
 }
 
-rt::forward!(AddNegatedPowersClosure<i32> as CallWithArgs<*mut i32, ()>: call(this: *const Self, t: *mut i32) = Self::call);
-rt::forward!(AddNegatedPowersClosure<isize> as CallWithArgs<*mut isize, ()>: call(this: *const Self, t: *mut isize) = Self::call);
+rt::forward!(AddNegatedPowersClosure<i32> as CallWithI32<i32>: call(&self, t: Ptr<i32>) = Self::call);
+rt::forward!(AddNegatedPowersClosure<isize> as CallWithI32<isize>: call(&self, t: Ptr<isize>) = Self::call);
 
-pub unsafe fn add_range_i32(dst: *mut vector<i32, allocator<i32>>, lo: i32, hi: i32, mult: i32) {
+pub unsafe fn add_range_i32(dst: Ptr<vector<i32, allocator<i32>>>, lo: i32, hi: i32, mult: i32) {
     get_null_log_instance();
     get_null_log_instance();
     // Add "lo"
-    vector::push_back_copy(dst, lo);
+    dst.push_back_copy(lo);
     // Handle lo == hi as a special case, so we then know
     // lo < hi and so it is safe to add 1 to lo and subtract 1
     // from hi without falling outside of the range of T.
@@ -167,7 +167,7 @@ pub unsafe fn add_range_i32(dst: *mut vector<i32, allocator<i32>>, lo: i32, hi: 
     }
     // Ensure that lo_inner <= hi_inner below.
     if lo.wrapping_add(1) == hi {
-        vector::push_back_copy(dst, hi);
+        dst.push_back_copy(hi);
         return;
     }
     // Add all powers of 'mult' in the range [lo+1, hi-1] (inclusive).
@@ -179,23 +179,23 @@ pub unsafe fn add_range_i32(dst: *mut vector<i32, allocator<i32>>, lo: i32, hi: 
     }
     // Treat 0 as a special case (see discussion on #762).
     if lo < 0 && hi >= 0 {
-        vector::push_back(dst, 0);
+        dst.push_back_move(0);
     }
     // Insert positive values
     if hi_inner > 0 {
         add_powers_i32(dst, lo_inner.max(1), hi_inner, mult);
     }
     // Add "hi" (if different from last value).
-    if hi != *vector::back_mut(dst) {
-        vector::push_back_copy(dst, hi);
+    if hi != *dst.back_mut() {
+        dst.push_back_copy(hi);
     }
 }
 
-pub unsafe fn add_range_isize(dst: *mut vector<isize, allocator<isize>>, lo: isize, hi: isize, mult: i32) {
+pub unsafe fn add_range_isize(dst: Ptr<vector<isize, allocator<isize>>>, lo: isize, hi: isize, mult: i32) {
     get_null_log_instance();
     get_null_log_instance();
     // Add "lo"
-    vector::push_back_copy(dst, lo);
+    dst.push_back_copy(lo);
     // Handle lo == hi as a special case, so we then know
     // lo < hi and so it is safe to add 1 to lo and subtract 1
     // from hi without falling outside of the range of T.
@@ -204,7 +204,7 @@ pub unsafe fn add_range_isize(dst: *mut vector<isize, allocator<isize>>, lo: isi
     }
     // Ensure that lo_inner <= hi_inner below.
     if lo.wrapping_add(1) == hi {
-        vector::push_back_copy(dst, hi);
+        dst.push_back_copy(hi);
         return;
     }
     // Add all powers of 'mult' in the range [lo+1, hi-1] (inclusive).
@@ -216,15 +216,15 @@ pub unsafe fn add_range_isize(dst: *mut vector<isize, allocator<isize>>, lo: isi
     }
     // Treat 0 as a special case (see discussion on #762).
     if lo < 0 && hi >= 0 {
-        vector::push_back(dst, 0);
+        dst.push_back_move(0);
     }
     // Insert positive values
     if hi_inner > 0 {
         add_powers_isize(dst, lo_inner.max(1), hi_inner, mult);
     }
     // Add "hi" (if different from last value).
-    if hi != *vector::back_mut(dst) {
-        vector::push_back_copy(dst, hi);
+    if hi != *dst.back_mut() {
+        dst.push_back_copy(hi);
     }
 }
 
@@ -252,7 +252,7 @@ pub struct BenchmarkFamilies {
 
 impl BenchmarkFamilies {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorBenchmark::destroy_2(&raw mut (*this).families); }
+    pub unsafe fn destroy(&self) { self.families.destroy_2(); }
 
     #[inline]
     pub unsafe fn new() -> Self { Self { families: VectorBenchmark::new(), mutex: Mutex::new() } }
@@ -260,13 +260,13 @@ impl BenchmarkFamilies {
 
 impl rt::Destroy for BenchmarkFamilies {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BenchmarkFamilies) { BenchmarkFamilies::destroy(this) }
+    unsafe fn destroy(this: *mut BenchmarkFamilies) { BenchmarkFamilies::destroy(&*this) }
 }
 
 impl BenchmarkFamilies {
-    pub unsafe fn get_instance() -> *mut Self {
+    pub unsafe fn get_instance() -> Ptr<Self> {
         if GET_INSTANCE_INSTANCE_GUARD.begin() {
-            *GET_INSTANCE_INSTANCE.p() = Self::new();
+            *GET_INSTANCE_INSTANCE.p().m() = Self::new();
             rt::at_exit!(GET_INSTANCE_INSTANCE.p());
             GET_INSTANCE_INSTANCE_GUARD.end();
         }
@@ -280,31 +280,28 @@ pub static GET_INSTANCE_INSTANCE_GUARD: rt::StaticGuard = rt::StaticGuard::new()
 
 impl BenchmarkFamilies {
     /// Registers a benchmark family and returns the index assigned to it.
-    pub unsafe fn add_benchmark(
-        this: *mut Self,
-        mut family: unique_ptr<Benchmark, default_delete<Benchmark>>,
-    ) -> usize {
-        let _family = rt::guard(&raw mut family);
-        let _l = rt::scoped(MutexLock::new(&raw mut (*this).mutex));
-        let index = VectorBenchmark::size(&raw const (*this).families);
-        VectorBenchmark::push_back_move(&raw mut (*this).families, &raw mut family);
+    pub unsafe fn add_benchmark(&self, mut family: unique_ptr<Benchmark, default_delete<Benchmark>>) -> usize {
+        let _family = rt::guard(family.p());
+        let _l = rt::scoped(MutexLock::new(self.mutex.p()));
+        let index = self.families.size();
+        self.families.push_back(family.p());
         index
     }
 
     /// Clear all registered benchmark families.
-    pub unsafe fn clear_benchmarks(this: *mut Self) {
-        let _l = rt::scoped(MutexLock::new(&raw mut (*this).mutex));
-        VectorBenchmark::clear_2(&raw mut (*this).families);
-        VectorBenchmark::shrink_to_fit(&raw mut (*this).families);
+    pub unsafe fn clear_benchmarks(&self) {
+        let _l = rt::scoped(MutexLock::new(self.mutex.p()));
+        self.families.clear_2();
+        self.families.shrink_to_fit();
     }
 
     /// Extract the list of benchmark instances that match the specified
     /// regular expression.
     pub unsafe fn find_benchmarks(
-        this: *mut Self,
-        spec_: *mut string,
-        benchmarks: *mut vector<BenchmarkInstance, allocator<BenchmarkInstance>>,
-        err_stream: *mut ostream,
+        &self,
+        spec_: Ptr<string>,
+        benchmarks: Ptr<vector<BenchmarkInstance, allocator<BenchmarkInstance>>>,
+        err_stream: Ptr<ostream>,
     ) -> bool {
         get_null_log_instance();
         let err = err_stream;
@@ -312,83 +309,67 @@ impl BenchmarkFamilies {
         rt::scoped!(string, error_msg = string::new());
         rt::object!(re = Regex::construct());
         let mut is_negative_filter = false;
-        if *string::index_mut(spec_, 0) as u8 == b'-' {
-            string::replace_value(spec_, 0, 1, rt::EMPTY.as_ptr());
+        if *spec_.index_mut(0) as u8 == b'-' {
+            spec_.replace_value(0, 1, Ptr::new(rt::EMPTY.as_ptr()));
             is_negative_filter = true;
         }
-        if !Regex::init(re, spec_, &raw mut error_msg) {
-            print_i8(
-                print_string(print_str(err, c"Could not compile benchmark re: ".as_ptr()), &raw const error_msg),
-                b'\n' as i8,
-            );
+        if !re.init(spec_, error_msg.p()) {
+            print_i8(print_string(print_str(err, c"Could not compile benchmark re: ".p()), error_msg.p()), b'\n' as i8);
             return false;
         }
         // Special list of thread counts to use when none are specified
         rt::scoped!(vector<i32, allocator<i32>>, one_thread = vector::from_initializer_list(initializer_list::<i32>::of(&[1])));
         let mut next_family_index: i32 = 0;
-        let _l = rt::scoped(MutexLock::new(&raw mut (*this).mutex));
-        for family in rt::each(
-            VectorBenchmark::begin_mut(&raw mut (*this).families).__i,
-            VectorBenchmark::end_mut(&raw mut (*this).families).__i,
-        ) {
+        let _l = rt::scoped(MutexLock::new(self.mutex.p()));
+        for family in rt::each(self.families.begin_mut().__i, self.families.end_mut().__i) {
             let family_index = next_family_index;
             let mut per_family_instance_index: i32 = 0;
             // Family was deleted or benchmark doesn't match
-            if !(*family).to_bool() {
+            if !family.to_bool() {
                 continue;
             }
-            if Benchmark::args_cnt((*family).arrow()) == -1 {
-                Benchmark::args((*family).arrow(), &rt::scoped(vector::<isize, allocator<isize>>::new()).0);
+            if family.args_cnt() == -1 {
+                family.args(Ptr::to(&mut rt::scoped(vector::<isize, allocator<isize>>::new()).0));
             }
-            let thread_counts: *const vector<i32, allocator<i32>> =
-                if vector::empty(&raw const (*(*family).arrow()).thread_counts) {
-                    &raw const one_thread
-                } else {
-                    &raw const (*(*family).arrow()).thread_counts
-                };
-            let family_size =
-                VectorIsizeVector::size(&raw const (*(*family).arrow()).args).wrapping_mul(vector::size(thread_counts));
+            let thread_counts: Ptr<vector<i32, allocator<i32>>> =
+                if family.thread_counts.empty() { one_thread.p() } else { family.thread_counts.p() };
+            let family_size = family.args.size().wrapping_mul(thread_counts.size());
             // The benchmark will be run at least 'family_size' different inputs.
             // If 'family_size' is very large warn the user.
             if family_size > MAX_FAMILY_SIZE {
                 print_str(
-                    ostream::shl_usize(
-                        print_str(
-                            print_string(
-                                print_str(err, c"The number of inputs is very large. ".as_ptr()),
-                                &raw const (*(*family).arrow()).name,
-                            ),
-                            c" will be repeated at least ".as_ptr(),
-                        ),
-                        family_size,
-                    ),
-                    c" times.\n".as_ptr(),
+                    print_str(
+                        print_string(print_str(err, c"The number of inputs is very large. ".p()), family.name.p()),
+                        c" will be repeated at least ".p(),
+                    )
+                    .shl_usize(family_size),
+                    c" times.\n".p(),
                 );
             }
             // reserve in the special case the regex ".", since we know the final
             // family size.  this doesn't take into account any disabled benchmarks
             // so worst case we reserve more than we need.
-            if eq_str(spec_, c".".as_ptr()) {
-                vector::reserve_3(benchmarks, vector::size(benchmarks).wrapping_add(family_size));
+            if eq_str(spec_, c".".p()) {
+                benchmarks.reserve_2(benchmarks.size().wrapping_add(family_size));
             }
-            let range = &raw mut (*(*family).arrow()).args;
-            for args in rt::each(VectorIsizeVector::begin_mut(range).__i, VectorIsizeVector::end_mut(range).__i) {
-                for num_threads in rt::values(vector::begin(thread_counts).__i, vector::end(thread_counts).__i) {
+            let range = family.args.p();
+            for args in rt::each(range.begin_mut().__i, range.end_mut().__i) {
+                for num_threads in rt::values(thread_counts.begin().__i, thread_counts.end().__i) {
                     rt::object!(
                         instance = BenchmarkInstance::construct(
-                            (*family).get(),
+                            family.get(),
                             family_index,
                             per_family_instance_index,
                             args,
                             num_threads
                         )
                     );
-                    rt::object!(string, full_name = BenchmarkName::str(BenchmarkInstance::name(instance)));
-                    if string::rfind_str(full_name, DISABLED_PREFIX.p() as *const i8, 0) != 0
-                        && ((Regex::match_(re, full_name) && !is_negative_filter)
-                            || (!Regex::match_(re, full_name) && is_negative_filter))
+                    rt::object!(string, full_name = instance.name().str());
+                    if full_name.rfind_str(DISABLED_PREFIX.p().cast(), 0) != 0
+                        && ((re.match_(full_name) && !is_negative_filter)
+                            || (!re.match_(full_name) && is_negative_filter))
                     {
-                        vector::push_back_move_2(benchmarks, instance);
+                        benchmarks.push_back_move_2(instance);
                         per_family_instance_index = per_family_instance_index.wrapping_add(1);
                         // Only bump the next family index once we've established that
                         // at least one instance of this family will be run.
@@ -405,27 +386,22 @@ impl BenchmarkFamilies {
 
 pub unsafe fn register_benchmark_internal(
     mut bench: unique_ptr<Benchmark, default_delete<Benchmark>>,
-) -> *mut Benchmark {
-    let _bench = rt::guard(&raw mut bench);
+) -> Ptr<Benchmark> {
+    let _bench = rt::guard(bench.p());
     let bench_ptr = bench.get();
     let families = BenchmarkFamilies::get_instance();
-    BenchmarkFamilies::add_benchmark(families, unique_ptr::new_move(&raw mut bench));
+    families.add_benchmark(unique_ptr::new_move(bench.p()));
     bench_ptr
 }
 
 /// FIXME: This function is a hack so that benchmark.cc can access
 /// `BenchmarkFamilies`
 pub unsafe fn find_benchmarks_internal(
-    re: *const string,
-    benchmarks: *mut vector<BenchmarkInstance, allocator<BenchmarkInstance>>,
-    err: *mut ostream,
+    re: Ptr<string>,
+    benchmarks: Ptr<vector<BenchmarkInstance, allocator<BenchmarkInstance>>>,
+    err: Ptr<ostream>,
 ) -> bool {
-    BenchmarkFamilies::find_benchmarks(
-        BenchmarkFamilies::get_instance(),
-        &mut rt::scoped(string::new_copy(re)).0,
-        benchmarks,
-        err,
-    )
+    BenchmarkFamilies::get_instance().find_benchmarks(Ptr::to(&mut rt::scoped(string::new_copy(re)).0), benchmarks, err)
 }
 
 impl Benchmark {
@@ -433,408 +409,370 @@ impl Benchmark {
     //                               Benchmark
     // =============================================================================//
 
-    pub unsafe fn construct(this: *mut Self, name: *const string) {
-        (*this).vptr = rt::table!(BENCHMARK_VTABLE);
-        (*this).name = string::new_copy(name);
-        (*this).aggregation_report_mode = AggregationReportMode::ARM_Unspecified;
-        (*this).arg_names = vector::new();
-        (*this).args = VectorIsizeVector::new();
-        (*this).time_unit = get_default_time_unit();
-        (*this).use_default_time_unit = true;
-        (*this).range_multiplier = RANGE_MULTIPLIER;
-        (*this).min_time = 0.0;
-        (*this).min_warmup_time = 0.0;
-        (*this).iterations = 0;
-        (*this).repetitions = 0;
-        (*this).measure_process_cpu_time = false;
-        (*this).use_real_time = false;
-        (*this).use_manual_time = false;
-        (*this).complexity = BigO::ONone;
-        (*this).complexity_lambda = None;
-        (*this).statistics = vector::new();
-        (*this).thread_counts = vector::new();
-        (*this).setup = function::new();
-        (*this).teardown = function::new();
-        (*this).threadrunner = function_14::new();
-        Self::compute_statistics(
-            this,
-            &rt::scoped(string::with_value(c"mean".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            Some(statistics_mean),
+    pub unsafe fn construct(&self, name: Ptr<string>) {
+        self.m().vptr = Ptr::new(rt::table!(BENCHMARK_VTABLE));
+        self.m().name = string::new_copy(name);
+        self.m().aggregation_report_mode = AggregationReportMode::ARM_Unspecified;
+        self.m().arg_names = vector::<string, allocator<string>>::new();
+        self.m().args = VectorIsizeVector::new();
+        self.m().time_unit = get_default_time_unit();
+        self.m().use_default_time_unit = true;
+        self.m().range_multiplier = RANGE_MULTIPLIER;
+        self.m().min_time = 0.0;
+        self.m().min_warmup_time = 0.0;
+        self.m().iterations = 0;
+        self.m().repetitions = 0;
+        self.m().measure_process_cpu_time = false;
+        self.m().use_real_time = false;
+        self.m().use_manual_time = false;
+        self.m().complexity = BigO::ONone;
+        self.m().complexity_lambda = None;
+        self.m().statistics = vector::<Statistics, allocator<Statistics>>::new();
+        self.m().thread_counts = vector::<i32, allocator<i32>>::new();
+        self.m().setup = function::<*const __policy_storage, *const State>::new();
+        self.m().teardown = function::<*const __policy_storage, *const State>::new();
+        self.m().threadrunner = function_14::new();
+        self.compute_statistics(
+            Ptr::to(&mut rt::scoped(string::with_value(c"mean".p(), rt::zeroed!(allocator<i8>))).0),
+            Some(statistics_mean_plain),
             StatisticUnit::Time,
         );
-        Self::compute_statistics(
-            this,
-            &rt::scoped(string::with_value(c"median".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            Some(statistics_median),
+        self.compute_statistics(
+            Ptr::to(&mut rt::scoped(string::with_value(c"median".p(), rt::zeroed!(allocator<i8>))).0),
+            Some(statistics_median_plain),
             StatisticUnit::Time,
         );
-        Self::compute_statistics(
-            this,
-            &rt::scoped(string::with_value(c"stddev".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            Some(statistics_std_dev),
+        self.compute_statistics(
+            Ptr::to(&mut rt::scoped(string::with_value(c"stddev".p(), rt::zeroed!(allocator<i8>))).0),
+            Some(statistics_std_dev_plain),
             StatisticUnit::Time,
         );
-        Self::compute_statistics(
-            this,
-            &rt::scoped(string::with_value(c"cv".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            Some(statistics_cv),
+        self.compute_statistics(
+            Ptr::to(&mut rt::scoped(string::with_value(c"cv".p(), rt::zeroed!(allocator<i8>))).0),
+            Some(statistics_cv_plain),
             StatisticUnit::Percentage,
         );
     }
 
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const BenchmarkVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<BenchmarkVtable>>()).delete)(self.p().raw()) }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = rt::table!(BENCHMARK_VTABLE);
-        function_14::destroy(&raw mut (*this).threadrunner);
-        function::destroy(&raw mut (*this).teardown);
-        function::destroy(&raw mut (*this).setup);
-        vector::destroy(&raw mut (*this).thread_counts);
-        vector::destroy_2(&raw mut (*this).statistics);
-        VectorIsizeVector::destroy_2(&raw mut (*this).args);
-        vector::destroy_2(&raw mut (*this).arg_names);
-        string::destroy(&raw mut (*this).name);
-    }
-}
-
-rt::forward!(Benchmark as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl Benchmark {
-    pub unsafe fn name(this: *mut Self, name: *const string) -> *mut Self {
-        Self::set_name(this, name);
-        this
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(BENCHMARK_VTABLE));
+        self.threadrunner.destroy();
+        self.teardown.destroy();
+        self.setup.destroy();
+        self.thread_counts.destroy();
+        self.statistics.destroy_2();
+        self.args.destroy_2();
+        self.arg_names.destroy_2();
+        self.name.destroy();
     }
 
-    pub unsafe fn arg(this: *mut Self, x: isize) -> *mut Self {
+    pub unsafe fn name(&self, name: Ptr<string>) -> Ptr<Self> {
+        self.set_name(name);
+        self.p()
+    }
+
+    pub unsafe fn arg(&self, x: isize) -> Ptr<Self> {
         get_null_log_instance();
-        VectorIsizeVector::push_back_move(
-            &raw mut (*this).args,
-            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[x]))).0,
-        );
-        this
+        self.args.push_back(Ptr::to(&mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[x]))).0));
+        self.p()
     }
 
-    pub unsafe fn unit(this: *mut Self, unit: TimeUnit) -> *mut Self {
-        (*this).time_unit = unit;
-        (*this).use_default_time_unit = false;
-        this
+    pub unsafe fn unit(&self, unit: TimeUnit) -> Ptr<Self> {
+        self.m().time_unit = unit;
+        self.m().use_default_time_unit = false;
+        self.p()
     }
 
-    pub unsafe fn range(this: *mut Self, start: isize, limit: isize) -> *mut Self {
+    pub unsafe fn range(&self, start: isize, limit: isize) -> Ptr<Self> {
         get_null_log_instance();
         rt::scoped!(vector<isize, allocator<isize>>, arglist = vector::<isize, allocator<isize>>::new());
-        add_range_isize(&raw mut arglist, start, limit, (*this).range_multiplier);
-        for i in rt::values(vector::begin_mut(&raw mut arglist).__i, vector::end_mut(&raw mut arglist).__i) {
-            VectorIsizeVector::push_back_move(
-                &raw mut (*this).args,
-                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[i]))).0,
-            );
+        add_range_isize(arglist.p(), start, limit, self.range_multiplier);
+        for i in rt::values(arglist.begin_mut().__i, arglist.end_mut().__i) {
+            self.args.push_back(Ptr::to(&mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[i]))).0));
         }
-        this
+        self.p()
     }
 
-    pub unsafe fn ranges(this: *mut Self, ranges: *const VectorIsizePair) -> *mut Self {
+    pub unsafe fn ranges(&self, ranges: Ptr<VectorIsizePair>) -> Ptr<Self> {
         get_null_log_instance();
-        rt::scoped!(VectorIsizeVector, arglists = VectorIsizeVector::with_n(VectorIsizePair::size(ranges)));
+        rt::scoped!(VectorIsizeVector, arglists = VectorIsizeVector::with_n(ranges.size()));
         let mut i: usize = 0;
-        while i < VectorIsizePair::size(ranges) {
+        while i < ranges.size() {
             add_range_isize(
-                VectorIsizeVector::index_mut(&raw mut arglists, i),
-                (*VectorIsizePair::index(ranges, i)).first,
-                (*VectorIsizePair::index(ranges, i)).second,
-                (*this).range_multiplier,
+                arglists.index_mut(i),
+                ranges.index(i).first,
+                ranges.index(i).second,
+                self.range_multiplier,
             );
             i += 1;
         }
-        Self::args_product(this, &raw const arglists);
-        this
+        self.args_product(arglists.p());
+        self.p()
     }
 
-    pub unsafe fn args_product(this: *mut Self, arglists: *const VectorIsizeVector) -> *mut Self {
+    pub unsafe fn args_product(&self, arglists: Ptr<VectorIsizeVector>) -> Ptr<Self> {
         get_null_log_instance();
-        rt::scoped!(vector<usize, allocator<usize>>, indices = vector::<usize, allocator<usize>>::with_n(VectorIsizeVector::size(arglists)));
+        rt::scoped!(vector<usize, allocator<usize>>, indices = vector::<usize, allocator<usize>>::with_n(arglists.size()));
         let total = accumulate_isize(
-            begin_3(arglists),
-            end_3(arglists),
+            begin_vector(arglists),
+            end_vector(arglists),
             1,
-            |res: usize, arglist: *const vector<isize, allocator<isize>>| res.wrapping_mul(vector::size(arglist)),
+            |res: usize, arglist: Ptr<vector<isize, allocator<isize>>>| res.wrapping_mul(arglist.size()),
         );
         rt::scoped!(vector<isize, allocator<isize>>, args = vector::<isize, allocator<isize>>::new());
-        vector::reserve(&raw mut args, VectorIsizeVector::size(arglists));
+        args.reserve(arglists.size());
         for _ in 0..total {
             let mut arg: usize = 0;
-            while arg < VectorIsizeVector::size(arglists) {
-                vector::push_back_copy(
-                    &raw mut args,
-                    *vector::index(VectorIsizeVector::index(arglists, arg), *vector::index_mut(&raw mut indices, arg)),
-                );
+            while arg < arglists.size() {
+                args.push_back_copy(*arglists.index(arg).index(*indices.index_mut(arg)));
                 arg += 1;
             }
-            VectorIsizeVector::push_back_copy_vector(&raw mut (*this).args, &raw const args);
-            vector::clear(&raw mut args);
+            self.args.push_back_copy_3(args.p());
+            args.clear();
             let mut arg: usize = 0;
             loop {
-                *vector::index_mut(&raw mut indices, arg) = rt::rem(
-                    (*vector::index_mut(&raw mut indices, arg)).wrapping_add(1),
-                    vector::size(VectorIsizeVector::index(arglists, arg)),
-                );
-                let v = arg;
-                arg = v.wrapping_add(1);
-                if !(*vector::index_mut(&raw mut indices, v) == 0 && arg < VectorIsizeVector::size(arglists)) {
+                *indices.index_mut(arg).m() =
+                    rt::rem((*indices.index_mut(arg)).wrapping_add(1), arglists.index(arg).size());
+                if !(*indices.index_mut({
+                    let v = arg;
+                    arg = v.wrapping_add(1);
+                    v
+                }) == 0
+                    && arg < arglists.size())
+                {
                     break;
                 }
             }
         }
-        this
+        self.p()
     }
 
-    pub unsafe fn arg_name(this: *mut Self, name: *const string) -> *mut Self {
+    pub unsafe fn arg_name(&self, name: Ptr<string>) -> Ptr<Self> {
         get_null_log_instance();
-        vector::<string, allocator<string>>::assign_initializer_list_string(
-            &raw mut (*this).arg_names,
-            initializer_list::<string>::of(&rt::scoped([string::new_copy(name)]).0),
-        );
-        this
+        self.arg_names.assign_initializer_list_initializer_list_2(initializer_list::<string>::of(
+            &rt::scoped([string::new_copy(name)]).0,
+        ));
+        self.p()
     }
 
-    pub unsafe fn arg_names(this: *mut Self, names: *const vector<string, allocator<string>>) -> *mut Self {
+    pub unsafe fn arg_names(&self, names: Ptr<vector<string, allocator<string>>>) -> Ptr<Self> {
         get_null_log_instance();
-        vector::<string, allocator<string>>::assign_value_string_basic_string(&raw mut (*this).arg_names, names);
-        this
+        self.arg_names.assign_value_vector(names);
+        self.p()
     }
 
-    pub unsafe fn dense_range(this: *mut Self, start: isize, limit: isize, step: i32) -> *mut Self {
+    pub unsafe fn dense_range(&self, start: isize, limit: isize, step: i32) -> Ptr<Self> {
         get_null_log_instance();
         get_null_log_instance();
         let mut arg = start;
         while arg <= limit {
-            VectorIsizeVector::push_back_move(
-                &raw mut (*this).args,
-                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[arg]))).0,
-            );
+            self.args
+                .push_back(Ptr::to(&mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[arg]))).0));
             arg = arg.wrapping_add(step as isize);
         }
-        this
+        self.p()
     }
 
-    pub unsafe fn args(this: *mut Self, args: *const vector<isize, allocator<isize>>) -> *mut Self {
+    pub unsafe fn args(&self, args: Ptr<vector<isize, allocator<isize>>>) -> Ptr<Self> {
         get_null_log_instance();
-        VectorIsizeVector::push_back_copy_vector(&raw mut (*this).args, args);
-        this
+        self.args.push_back_copy_3(args);
+        self.p()
     }
 
-    pub unsafe fn apply(
-        this: *mut Self,
-        custom_arguments: *const function<*const __policy_storage, *mut Self>,
-    ) -> *mut Self {
-        function::call_2(custom_arguments, this);
-        this
+    pub unsafe fn apply(&self, custom_arguments: Ptr<function<*const __policy_storage, *mut Self>>) -> Ptr<Self> {
+        custom_arguments.call(self.p());
+        self.p()
     }
 
-    pub unsafe fn setup(this: *mut Self, setup: *mut function<*const __policy_storage, *const State>) -> *mut Self {
+    pub unsafe fn setup(&self, setup: Ptr<function<*const __policy_storage, *const State>>) -> Ptr<Self> {
         get_null_log_instance();
-        function::<*const __policy_storage, *const State>::assign_move(&raw mut (*this).setup, setup);
-        this
+        self.setup.assign_move(setup);
+        self.p()
     }
 
-    pub unsafe fn setup_copy(
-        this: *mut Self,
-        setup: *const function<*const __policy_storage, *const State>,
-    ) -> *mut Self {
+    pub unsafe fn setup_copy(&self, setup: Ptr<function<*const __policy_storage, *const State>>) -> Ptr<Self> {
         get_null_log_instance();
-        function::assign(&raw mut (*this).setup, setup);
-        this
+        self.setup.assign(setup);
+        self.p()
     }
 
-    pub unsafe fn teardown(
-        this: *mut Self,
-        teardown: *mut function<*const __policy_storage, *const State>,
-    ) -> *mut Self {
+    pub unsafe fn teardown(&self, teardown: Ptr<function<*const __policy_storage, *const State>>) -> Ptr<Self> {
         get_null_log_instance();
-        function::<*const __policy_storage, *const State>::assign_move(&raw mut (*this).teardown, teardown);
-        this
+        self.teardown.assign_move(teardown);
+        self.p()
     }
 
-    pub unsafe fn teardown_copy(
-        this: *mut Self,
-        teardown: *const function<*const __policy_storage, *const State>,
-    ) -> *mut Self {
+    pub unsafe fn teardown_copy(&self, teardown: Ptr<function<*const __policy_storage, *const State>>) -> Ptr<Self> {
         get_null_log_instance();
-        function::assign(&raw mut (*this).teardown, teardown);
-        this
+        self.teardown.assign(teardown);
+        self.p()
     }
 
-    pub unsafe fn range_multiplier(this: *mut Self, multiplier: i32) -> *mut Self {
+    pub unsafe fn range_multiplier(&self, multiplier: i32) -> Ptr<Self> {
         get_null_log_instance();
-        (*this).range_multiplier = multiplier;
-        this
+        self.m().range_multiplier = multiplier;
+        self.p()
     }
 
-    pub unsafe fn min_time(this: *mut Self, t: f64) -> *mut Self {
+    pub unsafe fn min_time(&self, t: f64) -> Ptr<Self> {
         get_null_log_instance();
         get_null_log_instance();
-        (*this).min_time = t;
-        this
+        self.m().min_time = t;
+        self.p()
     }
 
-    pub unsafe fn min_warm_up_time(this: *mut Self, t: f64) -> *mut Self {
+    pub unsafe fn min_warm_up_time(&self, t: f64) -> Ptr<Self> {
         get_null_log_instance();
         get_null_log_instance();
-        (*this).min_warmup_time = t;
-        this
+        self.m().min_warmup_time = t;
+        self.p()
     }
 
-    pub unsafe fn iterations(this: *mut Self, n: isize) -> *mut Self {
+    pub unsafe fn iterations(&self, n: isize) -> Ptr<Self> {
         get_null_log_instance();
         get_null_log_instance();
         get_null_log_instance();
-        (*this).iterations = n;
-        this
+        self.m().iterations = n;
+        self.p()
     }
 
-    pub unsafe fn repetitions(this: *mut Self, n: i32) -> *mut Self {
+    pub unsafe fn repetitions(&self, n: i32) -> Ptr<Self> {
         get_null_log_instance();
-        (*this).repetitions = n;
-        this
+        self.m().repetitions = n;
+        self.p()
     }
 
-    pub unsafe fn report_aggregates_only(this: *mut Self, value: bool) -> *mut Self {
-        (*this).aggregation_report_mode =
+    pub unsafe fn report_aggregates_only(&self, value: bool) -> Ptr<Self> {
+        self.m().aggregation_report_mode =
             if value { AggregationReportMode::ARM_ReportAggregatesOnly } else { AggregationReportMode::ARM_Default };
-        this
+        self.p()
     }
 
-    pub unsafe fn display_aggregates_only(this: *mut Self, value: bool) -> *mut Self {
+    pub unsafe fn display_aggregates_only(&self, value: bool) -> Ptr<Self> {
         // If we were called, the report mode is no longer 'unspecified', in any case.
-        (*this).aggregation_report_mode = AggregationReportMode::from_raw(
-            (*this).aggregation_report_mode as u32 | AggregationReportMode::ARM_Default as u32,
+        self.m().aggregation_report_mode = AggregationReportMode::from_raw(
+            self.aggregation_report_mode as u32 | AggregationReportMode::ARM_Default as u32,
         );
         if value {
-            (*this).aggregation_report_mode = AggregationReportMode::from_raw(
-                (*this).aggregation_report_mode as u32 | AggregationReportMode::ARM_DisplayReportAggregatesOnly as u32,
+            self.m().aggregation_report_mode = AggregationReportMode::from_raw(
+                self.aggregation_report_mode as u32 | AggregationReportMode::ARM_DisplayReportAggregatesOnly as u32,
             );
         } else {
-            (*this).aggregation_report_mode = AggregationReportMode::from_raw(
-                (*this).aggregation_report_mode as u32
-                    & !(AggregationReportMode::ARM_DisplayReportAggregatesOnly as u32),
+            self.m().aggregation_report_mode = AggregationReportMode::from_raw(
+                self.aggregation_report_mode as u32 & !(AggregationReportMode::ARM_DisplayReportAggregatesOnly as u32),
             );
         }
-        this
+        self.p()
     }
 
-    pub unsafe fn measure_process_cpu_time(this: *mut Self) -> *mut Self {
+    pub unsafe fn measure_process_cpu_time(&self) -> Ptr<Self> {
         // Can be used together with use_real_time() / use_manual_time().
-        (*this).measure_process_cpu_time = true;
-        this
+        self.m().measure_process_cpu_time = true;
+        self.p()
     }
 
-    pub unsafe fn use_real_time(this: *mut Self) -> *mut Self {
-        shl_i8_array(
+    pub unsafe fn use_real_time(&self) -> Ptr<Self> {
+        shl_i8::<57>(
             get_null_log_instance(),
-            rt::literal(b"Cannot set UseRealTime and UseManualTime simultaneously.\0"),
+            Ptr::new(rt::literal(b"Cannot set UseRealTime and UseManualTime simultaneously.\0")),
         );
-        (*this).use_real_time = true;
-        this
+        self.m().use_real_time = true;
+        self.p()
     }
 
-    pub unsafe fn use_manual_time(this: *mut Self) -> *mut Self {
-        shl_i8_array(
+    pub unsafe fn use_manual_time(&self) -> Ptr<Self> {
+        shl_i8::<57>(
             get_null_log_instance(),
-            rt::literal(b"Cannot set UseRealTime and UseManualTime simultaneously.\0"),
+            Ptr::new(rt::literal(b"Cannot set UseRealTime and UseManualTime simultaneously.\0")),
         );
-        (*this).use_manual_time = true;
-        this
+        self.m().use_manual_time = true;
+        self.p()
     }
 
-    pub unsafe fn complexity(this: *mut Self, complexity: BigO) -> *mut Self {
-        (*this).complexity = complexity;
-        this
+    pub unsafe fn complexity(&self, complexity: BigO) -> Ptr<Self> {
+        self.m().complexity = complexity;
+        self.p()
     }
 
-    pub unsafe fn complexity_fn(this: *mut Self, complexity: Option<unsafe fn(isize) -> f64>) -> *mut Self {
-        (*this).complexity_lambda = complexity;
-        (*this).complexity = BigO::OLambda;
-        this
+    pub unsafe fn complexity_fn(&self, complexity: Option<unsafe fn(isize) -> f64>) -> Ptr<Self> {
+        self.m().complexity_lambda = complexity;
+        self.m().complexity = BigO::OLambda;
+        self.p()
     }
 
     pub unsafe fn compute_statistics(
-        this: *mut Self,
-        name: *const string,
+        &self,
+        name: Ptr<string>,
         mut statistics: Option<unsafe fn(*const vector<f64, allocator<f64>>) -> f64>,
         mut unit: StatisticUnit,
-    ) -> *mut Self {
-        vector::<Statistics, allocator<Statistics>>::emplace_back_string(
-            &raw mut (*this).statistics,
-            name,
-            &raw mut statistics,
-            &raw mut unit,
-        );
-        this
+    ) -> Ptr<Self> {
+        self.statistics.emplace_back_statistic_unit(name, statistics.p(), unit.p());
+        self.p()
     }
 
-    pub unsafe fn threads(this: *mut Self, t: i32) -> *mut Self {
+    pub unsafe fn threads(&self, t: i32) -> Ptr<Self> {
         get_null_log_instance();
-        vector::push_back_copy(&raw mut (*this).thread_counts, t);
-        this
+        self.thread_counts.push_back_copy(t);
+        self.p()
     }
 
-    pub unsafe fn thread_range(this: *mut Self, min_threads: i32, max_threads: i32, mult: i32) -> *mut Self {
+    pub unsafe fn thread_range(&self, min_threads: i32, max_threads: i32, mult: i32) -> Ptr<Self> {
         get_null_log_instance();
         get_null_log_instance();
         get_null_log_instance();
-        add_range_i32(&raw mut (*this).thread_counts, min_threads, max_threads, mult);
-        this
+        add_range_i32(self.thread_counts.p(), min_threads, max_threads, mult);
+        self.p()
     }
 
-    pub unsafe fn dense_thread_range(this: *mut Self, min_threads: i32, max_threads: i32, stride: i32) -> *mut Self {
+    pub unsafe fn dense_thread_range(&self, min_threads: i32, max_threads: i32, stride: i32) -> Ptr<Self> {
         get_null_log_instance();
         get_null_log_instance();
         get_null_log_instance();
         let mut i = min_threads;
         while i < max_threads {
-            vector::push_back_copy(&raw mut (*this).thread_counts, i);
+            self.thread_counts.push_back_copy(i);
             i = i.wrapping_add(stride);
         }
-        vector::push_back_copy(&raw mut (*this).thread_counts, max_threads);
-        this
+        self.thread_counts.push_back_copy(max_threads);
+        self.p()
     }
 
-    pub unsafe fn thread_per_cpu(this: *mut Self) -> *mut Self {
-        vector::push_back_copy(&raw mut (*this).thread_counts, (*CPUInfo::get()).num_cpus);
-        this
+    pub unsafe fn thread_per_cpu(&self) -> Ptr<Self> {
+        self.thread_counts.push_back_copy(CPUInfo::get().num_cpus);
+        self.p()
     }
 
-    pub unsafe fn thread_runner(this: *mut Self, factory: *mut function_14) -> *mut Self {
-        function_14::assign_move(&raw mut (*this).threadrunner, factory);
-        this
+    pub unsafe fn thread_runner(&self, factory: Ptr<function_14>) -> Ptr<Self> {
+        self.threadrunner.assign_move(factory);
+        self.p()
     }
 
-    pub unsafe fn set_name(this: *mut Self, name: *const string) {
-        string::assign_str_str_2(&raw mut (*this).name, name);
-    }
+    pub unsafe fn set_name(&self, name: Ptr<string>) { self.name.assign_str_str_2(name); }
 
-    pub unsafe fn get_name(this: *const Self) -> *const i8 { string::c_str_i8(&raw const (*this).name) }
+    pub unsafe fn get_name(&self) -> Ptr<i8> { self.name.c_str() }
 
-    pub unsafe fn args_cnt(this: *const Self) -> i32 {
-        if VectorIsizeVector::empty(&raw const (*this).args) {
-            if vector::<string, allocator<string>>::empty_string(&raw const (*this).arg_names) {
+    pub unsafe fn args_cnt(&self) -> i32 {
+        if self.args.empty() {
+            if self.arg_names.empty() {
                 return -1;
             }
-            return vector::<string, allocator<string>>::size_string(&raw const (*this).arg_names) as i32;
+            return self.arg_names.size() as i32;
         }
-        vector::size(VectorIsizeVector::front(&raw const (*this).args)) as i32
+        self.args.front().size() as i32
     }
 
-    pub unsafe fn get_arg_name(this: *const Self, arg: i32) -> *const i8 {
+    pub unsafe fn get_arg_name(&self, arg: i32) -> Ptr<i8> {
         get_null_log_instance();
         let uarg = arg as usize;
         get_null_log_instance();
-        string::c_str_i8(vector::<string, allocator<string>>::index_string(&raw const (*this).arg_names, uarg))
+        self.arg_names.index(uarg).c_str()
     }
 
-    pub unsafe fn get_time_unit(this: *const Self) -> TimeUnit {
-        if (*this).use_default_time_unit { get_default_time_unit() } else { (*this).time_unit }
+    pub unsafe fn get_time_unit(&self) -> TimeUnit {
+        if self.use_default_time_unit { get_default_time_unit() } else { self.time_unit }
     }
 }
 
@@ -843,25 +781,25 @@ impl FunctionBenchmark {
     //                            FunctionBenchmark
     // =============================================================================//
 
-    pub unsafe fn run(this: *mut Self, st: *mut State) { rt::known((*this).func)(st); }
+    pub unsafe fn run(&self, st: Ptr<State>) { rt::known(self.func)(st.raw()); }
 }
 
-pub unsafe fn clear_registered_benchmarks() { BenchmarkFamilies::clear_benchmarks(BenchmarkFamilies::get_instance()); }
+pub unsafe fn clear_registered_benchmarks() { BenchmarkFamilies::get_instance().clear_benchmarks(); }
 
-pub unsafe fn create_range(ret: *mut vector<isize, allocator<isize>>, lo: isize, hi: isize, multi: i32) {
-    *ret = vector::new();
+pub unsafe fn create_range(ret: Ptr<vector<isize, allocator<isize>>>, lo: isize, hi: isize, multi: i32) {
+    *ret.m() = vector::new();
     let _args = rt::guard(ret);
     add_range_isize(ret, lo, hi, multi);
     core::mem::forget(_args);
 }
 
-pub unsafe fn create_dense_range(ret: *mut vector<isize, allocator<isize>>, start: isize, limit: isize, step: i32) {
+pub unsafe fn create_dense_range(ret: Ptr<vector<isize, allocator<isize>>>, start: isize, limit: isize, step: i32) {
     get_null_log_instance();
-    *ret = vector::new();
+    *ret.m() = vector::new();
     let _args = rt::guard(ret);
     let mut arg = start;
     while arg <= limit {
-        vector::push_back_copy(ret, arg);
+        ret.push_back_copy(arg);
         arg = arg.wrapping_add(step as isize);
     }
     core::mem::forget(_args);

@@ -17,6 +17,9 @@ use crate::src::objects::js_disposable_stack::DisposableStackResourcesType;
 use crate::src::objects::js_regexp::RegExpDataType;
 use crate::src::objects::script::ScriptType;
 use crate::src::objects::tagged::{TaggedObject, TaggedSmi};
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 // Has to be the last include (doesn't have include guards):
 
@@ -39,7 +42,7 @@ impl Smi {
 
     /// Convert a Smi object to an int.
     #[inline]
-    pub unsafe fn to_int(object: TaggedObject) -> i32 { TaggedSmi::with_ptr(object.base.ptr()).value() }
+    pub unsafe fn to_int(object: TaggedObject) -> i32 { TaggedSmi::with_ptr(object.ptr()).value() }
 
     /// Convert a positive Smi object to an uint32_t.
     #[inline]

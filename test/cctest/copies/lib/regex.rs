@@ -9,30 +9,23 @@
 //
 // From third_party/libc++/src/include/regex
 
-use crate::lib::iterator::distance_2;
+use crate::lib::iterator::distance;
 use crate::lib::regex::{NO_UPDATE_POS, bitand_match_flag_type, cmatch, match_flag_type, regex, smatch, ssub_match};
 use crate::lib::string::string;
+use rt::{Place as _, Ptr, Text as _};
 
 impl ssub_match {
     #[inline]
-    pub unsafe fn length(this: *const Self) -> isize {
-        if (*this).matched { distance_2((*this).base.first, (*this).base.second) } else { 0 }
-    }
+    pub unsafe fn length(&self) -> isize { if self.matched { distance(self.first, self.second) } else { 0 } }
 
     #[inline]
-    pub unsafe fn to_string_type(ret: *mut string, this: *const Self) { Self::str(ret, this); }
+    pub unsafe fn to_string_type(&self, ret: Ptr<string>) { self.str(ret); }
 }
 
 #[inline]
-pub unsafe fn regex_search(__s: *const string, __m: *mut smatch, __e: *const regex, __flags: match_flag_type) -> bool {
+pub unsafe fn regex_search(__s: Ptr<string>, __m: Ptr<smatch>, __e: Ptr<regex>, __flags: match_flag_type) -> bool {
     rt::scoped!(cmatch, mc = cmatch::new());
-    let r = regex::__search(__e, string::data(__s), string::data(__s).add(string::size(__s)), &raw mut mc, __flags);
-    smatch::__assign(
-        __m,
-        string::begin(__s),
-        string::end(__s),
-        &raw const mc,
-        bitand_match_flag_type(__flags, NO_UPDATE_POS) != 0,
-    );
+    let r = __e.__search(__s.data(), __s.data().add(__s.size()), mc.p(), __flags);
+    __m.__assign(__s.begin(), __s.end(), mc.p(), bitand_match_flag_type(__flags, NO_UPDATE_POS) != 0);
     r
 }

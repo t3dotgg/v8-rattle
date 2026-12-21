@@ -8,6 +8,9 @@ use crate::src::common::globals::{
     BinaryOperationFeedback, BinaryOperationFeedbackFeedbackEncodeTable, BinaryOperationFeedbackTransitionMap,
     CompareOperationFeedback, CompareOperationFeedbackFeedbackEncodeTable, CompareOperationFeedbackTransitionMap,
 };
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 pub static TRANSITION_MAP: rt::Const<CompareOperationFeedbackTransitionMap> =
     rt::Const::new(CompareOperationFeedbackTransitionMap {
@@ -106,10 +109,10 @@ pub static FEEDBACK_ENCODE_TABLE: rt::Const<CompareOperationFeedbackFeedbackEnco
 impl CompareOperationFeedback {
     // clang-format on
 
-    pub unsafe fn get_transition_map_address() -> usize { &raw const (*TRANSITION_MAP.p()).map[0] as usize }
+    pub unsafe fn get_transition_map_address() -> usize { TRANSITION_MAP.p().map[0].p().raw() as usize }
 
     pub unsafe fn get_feedback_encode_table_address() -> usize {
-        &raw const (*FEEDBACK_ENCODE_TABLE.p()).lut as *const u8 as usize
+        FEEDBACK_ENCODE_TABLE.p().lut.p().cast::<u8>().raw() as usize
     }
 }
 
@@ -160,10 +163,10 @@ impl BinaryOperationFeedback {
     // clang-format on
 
     pub unsafe fn get_transition_map_address() -> usize {
-        &raw const (*BINARY_OPERATION_FEEDBACK_TRANSITION_MAP.p()).map[0] as usize
+        BINARY_OPERATION_FEEDBACK_TRANSITION_MAP.p().map[0].p().raw() as usize
     }
 
     pub unsafe fn get_feedback_encode_table_address() -> usize {
-        &raw const (*BINARY_OPERATION_FEEDBACK_FEEDBACK_ENCODE_TABLE.p()).lut as *const u8 as usize
+        BINARY_OPERATION_FEEDBACK_FEEDBACK_ENCODE_TABLE.p().lut.p().cast::<u8>().raw() as usize
     }
 }

@@ -5,6 +5,7 @@
 // From src/maglev/maglev-phase.h
 
 use crate::src::base::logging::unreachable;
+use rt::{Place as _, Ptr, Text as _};
 
 /// WARNING: Phases in this list should be sorted by when they appear in the
 /// pipeline. This is then used by the printer/verifier to print/verify
@@ -24,6 +25,7 @@ pub enum MaglevPhase {
     PrePhiUntagging,
     PhiUntagging,
     EscapeAnalysis,
+    BranchThreading,
     RangeAnalysis,
     AnyUseMarking,
     DeadNodeSweeping,
@@ -32,35 +34,25 @@ pub enum MaglevPhase {
     CodeGen,
 }
 
-impl MaglevPhase {
-    // The one with this number. There has to be one.
-    #[inline(always)]
-    pub const fn from_raw(number: u32) -> Self {
-        if number > Self::CodeGen as u32 {
-            rt::no_enumerator();
-        }
-        unsafe { std::mem::transmute(number) }
-    }
-}
-
 #[inline]
-pub unsafe fn phase_name(phase: MaglevPhase) -> *const i8 {
+pub unsafe fn phase_name(phase: MaglevPhase) -> Ptr<i8> {
     match phase {
         MaglevPhase::None => unreachable!(),
-        MaglevPhase::MaglevGraphBuilding => c"Maglev graph building".as_ptr(),
-        MaglevPhase::Inlining => c"Non-eager inlining".as_ptr(),
-        MaglevPhase::LoopPeeling => c"Non-eager loop peeling".as_ptr(),
-        MaglevPhase::TruncationPropagation => c"Truncation propagation".as_ptr(),
-        MaglevPhase::Truncation => c"Truncation".as_ptr(),
-        MaglevPhase::PostOptimizer => c"Post optimizer".as_ptr(),
-        MaglevPhase::PrePhiUntagging => c"Pre phi untagging".as_ptr(),
-        MaglevPhase::PhiUntagging => c"Phi untagging".as_ptr(),
-        MaglevPhase::EscapeAnalysis => c"Escape analysis".as_ptr(),
-        MaglevPhase::RangeAnalysis => c"Range analysis".as_ptr(),
-        MaglevPhase::AnyUseMarking => c"AnyUseMarking".as_ptr(),
-        MaglevPhase::DeadNodeSweeping => c"Dead nodes sweeping".as_ptr(),
-        MaglevPhase::DuringRegAlloc => c"During register allocation".as_ptr(),
-        MaglevPhase::RegAlloc => c"Register allocation".as_ptr(),
-        MaglevPhase::CodeGen => c"Code generation".as_ptr(),
+        MaglevPhase::MaglevGraphBuilding => c"Maglev graph building".p(),
+        MaglevPhase::Inlining => c"Non-eager inlining".p(),
+        MaglevPhase::LoopPeeling => c"Non-eager loop peeling".p(),
+        MaglevPhase::TruncationPropagation => c"Truncation propagation".p(),
+        MaglevPhase::Truncation => c"Truncation".p(),
+        MaglevPhase::PostOptimizer => c"Post optimizer".p(),
+        MaglevPhase::PrePhiUntagging => c"Pre phi untagging".p(),
+        MaglevPhase::PhiUntagging => c"Phi untagging".p(),
+        MaglevPhase::EscapeAnalysis => c"Escape analysis".p(),
+        MaglevPhase::BranchThreading => c"Branch threading".p(),
+        MaglevPhase::RangeAnalysis => c"Range analysis".p(),
+        MaglevPhase::AnyUseMarking => c"AnyUseMarking".p(),
+        MaglevPhase::DeadNodeSweeping => c"Dead nodes sweeping".p(),
+        MaglevPhase::DuringRegAlloc => c"During register allocation".p(),
+        MaglevPhase::RegAlloc => c"Register allocation".p(),
+        MaglevPhase::CodeGen => c"Code generation".p(),
     }
 }

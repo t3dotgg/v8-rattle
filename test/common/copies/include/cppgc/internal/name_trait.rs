@@ -7,11 +7,12 @@
 use crate::include::cppgc::internal::name_trait::{HeapObjectName, HeapObjectNameForUnnamedObject, NameBuffer, NameTrait};
 use crate::include::cppgc::name_provider::HIDDEN_NAME;
 use crate::test_::inspector::devtools_session::DevToolsSession;
+use rt::{Place as _, Ptr, Text as _};
 
-pub unsafe fn get_typename() -> *const i8 {
+pub unsafe fn get_typename() -> Ptr<i8> {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*GET_TYPENAME_BUFFER.p()).name as *const i8
+    GET_TYPENAME_BUFFER.p().name.p().cast()
 }
 
 /// NameBuffer is an indirection that is needed to make sure that only a
@@ -22,23 +23,23 @@ pub static GET_TYPENAME_BUFFER: rt::Const<NameBuffer<29, 30>> =
 impl NameTrait<DevToolsSession> {
     #[inline]
     pub unsafe fn get_name_dev_tools_session(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         Self::get_name_for_void_dev_tools_session(obj, name_retrieval_mode)
     }
 
     pub unsafe fn get_name_plain_dev_tools_session(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_dev_tools_session(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_dev_tools_session(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_dev_tools_session(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename(), name_was_hidden: false }
     }

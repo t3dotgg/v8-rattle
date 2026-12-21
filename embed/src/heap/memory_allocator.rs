@@ -9,41 +9,42 @@ use super::*;
 use crate::include::v8_platform::{PageAllocatorSharedMemoryVtable, PageAllocatorVtable};
 
 impl MemoryAllocator {
-    pub unsafe fn free_read_only_page(this: *mut Self, chunk: *mut ReadOnlyPage) {
-        log!((*this).isolate, delete_event(c"MemoryChunk".as_ptr(), chunk as *mut rt::c_void));
-        Self::unregister_shared_memory_chunk(this, chunk as *mut BasePage);
-        let allocator = Self::page_allocator(this, AllocationSpace::RO_SPACE);
-        let reservation = BasePage::reserved_memory(chunk as *mut BasePage);
-        if VirtualMemory::is_reserved(reservation) {
-            VirtualMemory::free(reservation);
+    pub unsafe fn free_read_only_page(&self, chunk: Ptr<ReadOnlyPage>) {
+        log!(self.isolate, delete_event(c"MemoryChunk".p(), chunk.cast()));
+        self.unregister_shared_memory_chunk(chunk.cast());
+        let allocator = self.page_allocator(AllocationSpace::RO_SPACE);
+        let reservation = chunk.reserved_memory();
+        if reservation.is_reserved() {
+            reservation.free();
         } else {
             // Only read-only pages can have a non-initialized reservation object. This
             // happens when the pages are remapped to multiple locations and where the
             // reservation would therefore be invalid.
-            Self::free_memory_region(
-                this,
+            self.free_memory_region(
                 allocator,
-                BasePage::chunk_address(chunk as *const BasePage),
+                chunk.chunk_address(),
                 round_up_usize(
-                    BasePage::size(chunk as *const BasePage),
-                    ((**(allocator as *const *const PageAllocatorVtable)).allocate_page_size)(allocator) as isize,
+                    chunk.size(),
+                    ((*allocator.cast::<Ptr<PageAllocatorVtable>>()).allocate_page_size)(allocator.raw()) as isize,
                 ),
             );
         }
         if !chunk.is_null() {
-            ReadOnlyPage::destroy(chunk);
-            rt::operator_delete(chunk as *mut rt::c_void);
+            chunk.destroy();
+            rt::operator_delete(chunk.cast::<rt::c_void>());
         }
     }
+}
 
+impl MemoryAllocator {
     pub unsafe fn remap_shared_page(
-        this: *mut Self,
-        shared_memory: *mut PageAllocatorSharedMemory,
+        &self,
+        shared_memory: Ptr<PageAllocatorSharedMemory>,
         new_address: usize,
     ) -> unique_ptr<PageAllocatorSharedMemoryMapping, default_delete<PageAllocatorSharedMemoryMapping>> {
-        rt::same_bytes(((**(shared_memory as *const *const PageAllocatorSharedMemoryVtable)).remap_to)(
-            shared_memory,
-            new_address as *mut rt::c_void,
+        rt::same_bytes(((*shared_memory.cast::<Ptr<PageAllocatorSharedMemoryVtable>>()).remap_to)(
+            shared_memory.raw(),
+            Ptr::new(new_address as *mut rt::c_void).raw(),
         ))
     }
 }

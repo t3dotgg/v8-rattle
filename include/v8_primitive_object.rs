@@ -4,7 +4,9 @@
 //
 // From include/v8-primitive-object.h
 
+use crate::include::v8_object::Object;
 use crate::include::v8_value::Value;
+use rt::{Place as _, Ptr, Text as _};
 
 /// A Number object (ECMA-262, 4.3.21).
 #[repr(C)]
@@ -27,6 +29,8 @@ pub struct BooleanObject {
     pub _empty: u8,
 }
 
+rt::derives!(BooleanObject as Object);
+
 /// A String object (ECMA-262, 4.3.18).
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -43,5 +47,7 @@ pub struct SymbolObject {
 
 impl SymbolObject {
     #[inline(always)]
-    pub unsafe fn cast(value: *mut Value) -> *mut Self { value as *mut Self }
+    pub unsafe fn cast(value: Ptr<Value>) -> Ptr<Self> { value.cast() }
 }
+
+rt::derives!(SymbolObject as Object);

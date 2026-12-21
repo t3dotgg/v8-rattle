@@ -52,6 +52,7 @@ pub mod marking_visitor_unittest;
 pub mod member_unittest;
 #[cfg(feature = "unittests")]
 pub mod metric_recorder_unittest;
+#[cfg(feature = "unittests")]
 pub mod minor_gc_unittest;
 #[cfg(feature = "unittests")]
 pub mod name_trait_unittest;
@@ -77,7 +78,6 @@ pub mod stack_unittest;
 pub mod stats_collector_unittest;
 #[cfg(feature = "unittests")]
 pub mod sweeper_unittest;
-#[cfg(feature = "tests")]
 pub mod test_platform;
 #[cfg(feature = "unittests")]
 pub mod testing_unittest;

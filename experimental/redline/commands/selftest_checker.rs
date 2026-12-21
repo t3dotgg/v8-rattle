@@ -6,6 +6,7 @@
 
 use crate::imports::{fflush, stdout};
 use crate::lib::string::string;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Counts and prints the PASS/FAIL lines of `redline selftest`. Shared by the
 /// target checks (selftest_command.cc) and the offline checks
@@ -22,29 +23,29 @@ impl Checker {
     pub unsafe fn new() -> Self { Self { passed: 0, failed: 0 } }
 
     #[inline]
-    pub unsafe fn check(this: *mut Self, name: *const i8, ok: bool, details: *const string) -> bool {
+    pub unsafe fn check(&self, name: Ptr<i8>, ok: bool, details: Ptr<string>) -> bool {
         rt::printf(
-            c"%s  %s%s%s\n".as_ptr(),
+            c"%s  %s%s%s\n".p(),
             rt::va!(
-                if ok { rt::literal(b"PASS\0") } else { rt::literal(b"FAIL\0") } as *const i8,
+                (if ok { Ptr::new(rt::literal(b"PASS\0")) } else { Ptr::new(rt::literal(b"FAIL\0")) }).cast::<i8>(),
                 name,
-                if string::empty(details) { rt::EMPTY.as_ptr() } else { c": ".as_ptr() },
-                string::c_str_i8(details)
+                if details.empty() { Ptr::new(rt::EMPTY.as_ptr()) } else { c": ".p() },
+                details.c_str()
             ),
         );
-        fflush(*stdout.p());
+        fflush((*stdout.p()).raw());
         if ok {
-            (*this).passed = (*this).passed.wrapping_add(1);
+            self.m().passed = self.passed.wrapping_add(1);
         } else {
-            (*this).failed = (*this).failed.wrapping_add(1);
+            self.m().failed = self.failed.wrapping_add(1);
         }
         ok
     }
 
     #[inline]
-    pub unsafe fn info(this: *mut Self, name: *const i8, details: *const string) {
-        rt::printf(c"INFO  %s: %s\n".as_ptr(), rt::va!(name, string::c_str_i8(details)));
-        fflush(*stdout.p());
+    pub unsafe fn info(&self, name: Ptr<i8>, details: Ptr<string>) {
+        rt::printf(c"INFO  %s: %s\n".p(), rt::va!(name, details.c_str()));
+        fflush((*stdout.p()).raw());
     }
 
     #[inline]

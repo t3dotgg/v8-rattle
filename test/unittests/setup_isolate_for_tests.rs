@@ -7,6 +7,7 @@
 use std::ptr;
 use crate::src::execution::isolate::Isolate;
 use crate::src::init::setup_isolate::SetupIsolateDelegate;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Almost identical to setup-isolate-full.cc. The difference is that while
 /// testing the embedded snapshot blob can be missing.
@@ -16,19 +17,21 @@ pub struct SetupIsolateDelegateForTests {
     pub base: SetupIsolateDelegate,
 }
 
+rt::derives!(SetupIsolateDelegateForTests, base: SetupIsolateDelegate);
+
 impl SetupIsolateDelegateForTests {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { SetupIsolateDelegate::destroy(this as *mut SetupIsolateDelegate); }
+    pub unsafe fn destroy(&self) { SetupIsolateDelegate::destroy(self); }
 
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: SetupIsolateDelegate::new() };
-        this.base.vptr = rt::table!(SETUP_ISOLATE_DELEGATE_FOR_TESTS_VTABLE);
+        this.vptr = Ptr::new(rt::table!(SETUP_ISOLATE_DELEGATE_FOR_TESTS_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn setup_heap(this: *mut Self, isolate: *mut Isolate, create_heap_objects: bool) -> bool {
+    pub unsafe fn setup_heap(&self, isolate: Ptr<Isolate>, create_heap_objects: bool) -> bool {
         if !create_heap_objects {
             return true;
         }
@@ -36,7 +39,7 @@ impl SetupIsolateDelegateForTests {
     }
 
     #[inline]
-    pub unsafe fn setup_builtins(this: *mut Self, isolate: *mut Isolate, compile_builtins: bool) {
+    pub unsafe fn setup_builtins(&self, isolate: Ptr<Isolate>, compile_builtins: bool) {
         if !compile_builtins {
             return;
         }
@@ -58,12 +61,12 @@ pub static SETUP_ISOLATE_DELEGATE_FOR_TESTS_VTABLE: rt::Const<(rt::VTable<SetupI
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: SetupIsolateDelegateForTestsVtable {
-            destroy: SetupIsolateDelegateForTests::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                SetupIsolateDelegateForTests::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            setup_heap: SetupIsolateDelegateForTests::setup_heap,
-            setup_builtins: SetupIsolateDelegateForTests::setup_builtins,
+            setup_heap: |p0, p1, p2| unsafe { (*p0).setup_heap(Ptr::new(p1), p2) },
+            setup_builtins: |p0, p1, p2| unsafe { (*p0).setup_builtins(Ptr::new(p1), p2) },
         },
     },));

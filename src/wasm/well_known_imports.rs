@@ -5,12 +5,12 @@
 // From src/wasm/well-known-imports.cc, src/wasm/well-known-imports.h
 
 use std::marker::PhantomData;
-use crate::lib::atomic::{AtomicWellKnownImport, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl};
-use crate::lib::memory::UniquePtrArray_2;
+use crate::lib::atomic::{AtomicBaseFalse, AtomicWellKnownImport, MEMORY_ORDER_RELAXED, __cxx_atomic_base_impl};
+use crate::lib::memory::{DefaultDeleteArray, UniquePtrArray, make_unique_with_n_2};
 use crate::opaque::UpdateResultTag;
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::vector::{ConstVector, Vector};
-use crate::src::copies::lib::memory::make_unique_usize_well_known_import;
+use crate::src::base::vector::Vector;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -132,12 +132,12 @@ pub struct WellKnownImportsList {
     /// NativeModule's {allocation_lock} for that purpose (which they will
     /// likely need anyway, due to WellKnownImport statuses and published
     /// code objects needing to stay in sync).
-    pub statuses: UniquePtrArray_2<[AtomicWellKnownImport; 0], *mut AtomicWellKnownImport>,
+    pub statuses: UniquePtrArray<DefaultDeleteArray<[AtomicWellKnownImport; 0]>, AtomicWellKnownImport>,
 }
 
 impl WellKnownImportsList {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { UniquePtrArray_2::destroy(&raw mut (*this).statuses); }
+    pub unsafe fn destroy(&self) { self.statuses.destroy(); }
 
     pub const FOUND_INCOMPATIBILITY: StrongAlias<UpdateResultTag, bool> =
         StrongAlias::<UpdateResultTag, bool> { value: false, _of: PhantomData };
@@ -146,135 +146,127 @@ impl WellKnownImportsList {
         StrongAlias::<UpdateResultTag, bool> { value: true, _of: PhantomData };
 
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { statuses: UniquePtrArray_2::<[AtomicWellKnownImport; 0], *mut AtomicWellKnownImport>::new() }
-    }
+    pub unsafe fn new() -> Self { Self { statuses: UniquePtrArray::new() } }
 
     /// Regular initialization. Allocates size-dependent internal data.
     #[inline]
-    pub unsafe fn initialize(this: *mut Self, size: i32) {
+    pub unsafe fn initialize(&self, size: i32) {
         const { assert!(WellKnownImport::Uninstantiated as i32 == 0) };
-        UniquePtrArray_2::assign_move(
-            &raw mut (*this).statuses,
-            &mut rt::scoped(make_unique_usize_well_known_import(size as usize)).0,
-        );
+        self.statuses
+            .assign_move(Ptr::to(&mut rt::scoped(make_unique_with_n_2::<AtomicWellKnownImport>(size as usize)).0));
     }
 
     #[inline]
     // DCHECK_LT(index, size);
     pub unsafe fn get(self, index: i32) -> WellKnownImport {
-        __atomic_base::load(
-            self.statuses.index(index as usize)
-                as *const __atomic_base<WellKnownImport, __cxx_atomic_base_impl<WellKnownImport>>,
+        AtomicBaseFalse::<WellKnownImport, __cxx_atomic_base_impl<WellKnownImport>>::load(
+            &*self.statuses.index(index as usize),
             MEMORY_ORDER_RELAXED,
         )
     }
 }
 
 /// For debugging/tracing.
-pub unsafe fn well_known_import_name(wki: WellKnownImport) -> *const i8 {
+pub unsafe fn well_known_import_name(wki: WellKnownImport) -> Ptr<i8> {
     match wki {
         // Generic:
-        WellKnownImport::Uninstantiated => c"uninstantiated".as_ptr(),
-        WellKnownImport::Generic => c"generic".as_ptr(),
-        WellKnownImport::LinkError => c"LinkError".as_ptr(),
+        WellKnownImport::Uninstantiated => c"uninstantiated".p(),
+        WellKnownImport::Generic => c"generic".p(),
+        WellKnownImport::LinkError => c"LinkError".p(),
         // DataView methods:
-        WellKnownImport::DataViewGetBigInt64 => c"DataView.getBigInt64".as_ptr(),
-        WellKnownImport::DataViewGetBigUint64 => c"DataView.getBigUint64".as_ptr(),
-        WellKnownImport::DataViewGetFloat32 => c"DataView.getFloat32".as_ptr(),
-        WellKnownImport::DataViewGetFloat64 => c"DataView.getFloat64".as_ptr(),
-        WellKnownImport::DataViewGetInt8 => c"DataView.getInt8".as_ptr(),
-        WellKnownImport::DataViewGetInt16 => c"DataView.getInt16".as_ptr(),
-        WellKnownImport::DataViewGetInt32 => c"DataView.getInt32".as_ptr(),
-        WellKnownImport::DataViewGetUint8 => c"DataView.getUint8".as_ptr(),
-        WellKnownImport::DataViewGetUint16 => c"DataView.getUint16".as_ptr(),
-        WellKnownImport::DataViewGetUint32 => c"DataView.getUint32".as_ptr(),
-        WellKnownImport::DataViewSetBigInt64 => c"DataView.setBigInt64".as_ptr(),
-        WellKnownImport::DataViewSetBigUint64 => c"DataView.setBigUint64".as_ptr(),
-        WellKnownImport::DataViewSetFloat32 => c"DataView.setFloat32".as_ptr(),
-        WellKnownImport::DataViewSetFloat64 => c"DataView.setFloat64".as_ptr(),
-        WellKnownImport::DataViewSetInt8 => c"DataView.setInt8".as_ptr(),
-        WellKnownImport::DataViewSetInt16 => c"DataView.setInt16".as_ptr(),
-        WellKnownImport::DataViewSetInt32 => c"DataView.setInt32".as_ptr(),
-        WellKnownImport::DataViewSetUint8 => c"DataView.setUint8".as_ptr(),
-        WellKnownImport::DataViewSetUint16 => c"DataView.setUint16".as_ptr(),
-        WellKnownImport::DataViewSetUint32 => c"DataView.setUint32".as_ptr(),
-        WellKnownImport::DataViewByteLength => c"DataView.byteLength".as_ptr(),
+        WellKnownImport::DataViewGetBigInt64 => c"DataView.getBigInt64".p(),
+        WellKnownImport::DataViewGetBigUint64 => c"DataView.getBigUint64".p(),
+        WellKnownImport::DataViewGetFloat32 => c"DataView.getFloat32".p(),
+        WellKnownImport::DataViewGetFloat64 => c"DataView.getFloat64".p(),
+        WellKnownImport::DataViewGetInt8 => c"DataView.getInt8".p(),
+        WellKnownImport::DataViewGetInt16 => c"DataView.getInt16".p(),
+        WellKnownImport::DataViewGetInt32 => c"DataView.getInt32".p(),
+        WellKnownImport::DataViewGetUint8 => c"DataView.getUint8".p(),
+        WellKnownImport::DataViewGetUint16 => c"DataView.getUint16".p(),
+        WellKnownImport::DataViewGetUint32 => c"DataView.getUint32".p(),
+        WellKnownImport::DataViewSetBigInt64 => c"DataView.setBigInt64".p(),
+        WellKnownImport::DataViewSetBigUint64 => c"DataView.setBigUint64".p(),
+        WellKnownImport::DataViewSetFloat32 => c"DataView.setFloat32".p(),
+        WellKnownImport::DataViewSetFloat64 => c"DataView.setFloat64".p(),
+        WellKnownImport::DataViewSetInt8 => c"DataView.setInt8".p(),
+        WellKnownImport::DataViewSetInt16 => c"DataView.setInt16".p(),
+        WellKnownImport::DataViewSetInt32 => c"DataView.setInt32".p(),
+        WellKnownImport::DataViewSetUint8 => c"DataView.setUint8".p(),
+        WellKnownImport::DataViewSetUint16 => c"DataView.setUint16".p(),
+        WellKnownImport::DataViewSetUint32 => c"DataView.setUint32".p(),
+        WellKnownImport::DataViewByteLength => c"DataView.byteLength".p(),
         // Math functions.
-        WellKnownImport::MathF64Acos => c"Math.acos".as_ptr(),
-        WellKnownImport::MathF64Asin => c"Math.asin".as_ptr(),
-        WellKnownImport::MathF64Atan => c"Math.atan".as_ptr(),
-        WellKnownImport::MathF64Atan2 => c"Math.atan2".as_ptr(),
-        WellKnownImport::MathF64Cos => c"Math.cos".as_ptr(),
-        WellKnownImport::MathF64Sin => c"Math.sin".as_ptr(),
-        WellKnownImport::MathF64Tan => c"Math.tan".as_ptr(),
-        WellKnownImport::MathF64Exp => c"Math.exp".as_ptr(),
-        WellKnownImport::MathF64Log => c"Math.log".as_ptr(),
-        WellKnownImport::MathF64Pow => c"Math.pow".as_ptr(),
-        WellKnownImport::MathF64Sqrt => c"Math.sqrt".as_ptr(),
+        WellKnownImport::MathF64Acos => c"Math.acos".p(),
+        WellKnownImport::MathF64Asin => c"Math.asin".p(),
+        WellKnownImport::MathF64Atan => c"Math.atan".p(),
+        WellKnownImport::MathF64Atan2 => c"Math.atan2".p(),
+        WellKnownImport::MathF64Cos => c"Math.cos".p(),
+        WellKnownImport::MathF64Sin => c"Math.sin".p(),
+        WellKnownImport::MathF64Tan => c"Math.tan".p(),
+        WellKnownImport::MathF64Exp => c"Math.exp".p(),
+        WellKnownImport::MathF64Log => c"Math.log".p(),
+        WellKnownImport::MathF64Pow => c"Math.pow".p(),
+        WellKnownImport::MathF64Sqrt => c"Math.sqrt".p(),
         // String-related functions:
-        WellKnownImport::DoubleToString => c"DoubleToString".as_ptr(),
-        WellKnownImport::IntToString => c"IntToString".as_ptr(),
-        WellKnownImport::ParseFloat => c"ParseFloat".as_ptr(),
-        WellKnownImport::StringIndexOf | WellKnownImport::StringIndexOfImported => c"String.indexOf".as_ptr(),
-        WellKnownImport::StringToLocaleLowerCaseStringref => c"String.toLocaleLowerCase".as_ptr(),
+        WellKnownImport::DoubleToString => c"DoubleToString".p(),
+        WellKnownImport::IntToString => c"IntToString".p(),
+        WellKnownImport::ParseFloat => c"ParseFloat".p(),
+        WellKnownImport::StringIndexOf | WellKnownImport::StringIndexOfImported => c"String.indexOf".p(),
+        WellKnownImport::StringToLocaleLowerCaseStringref => c"String.toLocaleLowerCase".p(),
         WellKnownImport::StringToLowerCaseStringref | WellKnownImport::StringToLowerCaseImported => {
-            c"String.toLowerCase".as_ptr()
+            c"String.toLowerCase".p()
         }
         // JS String Builtins:
-        WellKnownImport::StringCast | WellKnownImport::StringCastShared => c"js-string:cast".as_ptr(),
-        WellKnownImport::StringCharCodeAt | WellKnownImport::StringCharCodeAtShared => c"js-string:charCodeAt".as_ptr(),
-        WellKnownImport::StringCodePointAt | WellKnownImport::StringCodePointAtShared => {
-            c"js-string:codePointAt".as_ptr()
-        }
-        WellKnownImport::StringCompare | WellKnownImport::StringCompareShared => c"js-string:compare".as_ptr(),
-        WellKnownImport::StringConcat | WellKnownImport::StringConcatShared => c"js-string:concat".as_ptr(),
-        WellKnownImport::StringEquals | WellKnownImport::StringEqualsShared => c"js-string:equals".as_ptr(),
+        WellKnownImport::StringCast | WellKnownImport::StringCastShared => c"js-string:cast".p(),
+        WellKnownImport::StringCharCodeAt | WellKnownImport::StringCharCodeAtShared => c"js-string:charCodeAt".p(),
+        WellKnownImport::StringCodePointAt | WellKnownImport::StringCodePointAtShared => c"js-string:codePointAt".p(),
+        WellKnownImport::StringCompare | WellKnownImport::StringCompareShared => c"js-string:compare".p(),
+        WellKnownImport::StringConcat | WellKnownImport::StringConcatShared => c"js-string:concat".p(),
+        WellKnownImport::StringEquals | WellKnownImport::StringEqualsShared => c"js-string:equals".p(),
         WellKnownImport::StringFromCharCode | WellKnownImport::StringFromCharCodeShared => {
-            c"js-string:fromCharCode".as_ptr()
+            c"js-string:fromCharCode".p()
         }
         WellKnownImport::StringFromCodePoint | WellKnownImport::StringFromCodePointShared => {
-            c"js-string:fromCodePoint".as_ptr()
+            c"js-string:fromCodePoint".p()
         }
         WellKnownImport::StringFromUtf8Array | WellKnownImport::StringFromUtf8ArrayShared => {
-            c"text-decoder:decodeStringFromUTF8Array".as_ptr()
+            c"text-decoder:decodeStringFromUTF8Array".p()
         }
         WellKnownImport::StringFromWtf16Array | WellKnownImport::StringFromWtf16ArrayShared => {
-            c"js-string:fromCharCodeArray".as_ptr()
+            c"js-string:fromCharCodeArray".p()
         }
         WellKnownImport::StringIntoUtf8Array | WellKnownImport::StringIntoUtf8ArrayShared => {
-            c"text-encoder:encodeStringIntoUTF8Array".as_ptr()
+            c"text-encoder:encodeStringIntoUTF8Array".p()
         }
         WellKnownImport::StringToUtf8Array | WellKnownImport::StringToUtf8ArrayShared => {
-            c"text-encoder:encodeStringToUTF8Array".as_ptr()
+            c"text-encoder:encodeStringToUTF8Array".p()
         }
-        WellKnownImport::StringLength | WellKnownImport::StringLengthShared => c"js-string:length".as_ptr(),
+        WellKnownImport::StringLength | WellKnownImport::StringLengthShared => c"js-string:length".p(),
         WellKnownImport::StringMeasureUtf8 | WellKnownImport::StringMeasureUtf8Shared => {
-            c"text-encoder:measureStringAsUTF8".as_ptr()
+            c"text-encoder:measureStringAsUTF8".p()
         }
-        WellKnownImport::StringSubstring | WellKnownImport::StringSubstringShared => c"js-string:substring".as_ptr(),
-        WellKnownImport::StringTest | WellKnownImport::StringTestShared => c"js-string:test".as_ptr(),
+        WellKnownImport::StringSubstring | WellKnownImport::StringSubstringShared => c"js-string:substring".p(),
+        WellKnownImport::StringTest | WellKnownImport::StringTestShared => c"js-string:test".p(),
         WellKnownImport::StringToWtf16Array | WellKnownImport::StringToWtf16ArrayShared => {
-            c"js-string:intoCharCodeArray".as_ptr()
+            c"js-string:intoCharCodeArray".p()
         }
         // Custom Descriptors
-        WellKnownImport::ConfigureAllPrototypes => c"js-prototypes:configureAll".as_ptr(),
+        WellKnownImport::ConfigureAllPrototypes => c"js-prototypes:configureAll".p(),
         // Fast API Call:
-        WellKnownImport::FastAPICall => c"fast API call".as_ptr(),
+        WellKnownImport::FastAPICall => c"fast API call".p(),
     }
 }
 
 impl WellKnownImportsList {
     /// Note: you probably want to be holding the associated NativeModule's
     /// {allocation_lock} when calling this method.
-    pub unsafe fn update(this: *mut Self, entries: Vector<WellKnownImport>) -> StrongAlias<UpdateResultTag, bool> {
+    pub unsafe fn update(&self, entries: Vector<WellKnownImport>) -> StrongAlias<UpdateResultTag, bool> {
         // DCHECK_EQ(entries.size(), static_cast<size_t>(size));
         for i in 0..entries.size() {
             let entry = *entries.index(i);
             rt::dcheck!(!matches!(entry, WellKnownImport::Uninstantiated));
-            let old = __atomic_base::load(
-                (*this).statuses.index(i)
-                    as *const __atomic_base<WellKnownImport, __cxx_atomic_base_impl<WellKnownImport>>,
+            let old = AtomicBaseFalse::<WellKnownImport, __cxx_atomic_base_impl<WellKnownImport>>::load(
+                &*self.statuses.index(i),
                 MEMORY_ORDER_RELAXED,
             );
             if matches!(old, WellKnownImport::Generic) {
@@ -284,9 +276,8 @@ impl WellKnownImportsList {
                 continue;
             }
             if matches!(old, WellKnownImport::Uninstantiated) {
-                __atomic_base::store(
-                    (*this).statuses.index(i)
-                        as *mut __atomic_base<WellKnownImport, __cxx_atomic_base_impl<WellKnownImport>>,
+                AtomicBaseFalse::<WellKnownImport, __cxx_atomic_base_impl<WellKnownImport>>::store(
+                    &*self.statuses.index(i),
                     entry,
                     MEMORY_ORDER_RELAXED,
                 );
@@ -299,11 +290,12 @@ impl WellKnownImportsList {
                 // against pathological cases seems more important than being lenient
                 // towards almost-well-behaved modules.
                 for j in 0..entries.size() {
-                    if is_compile_time_import(__atomic_base::load(
-                        (*this).statuses.index(j)
-                            as *const __atomic_base<WellKnownImport, __cxx_atomic_base_impl<WellKnownImport>>,
-                        MEMORY_ORDER_RELAXED,
-                    )) {
+                    if is_compile_time_import(
+                        AtomicBaseFalse::<WellKnownImport, __cxx_atomic_base_impl<WellKnownImport>>::load(
+                            &*self.statuses.index(j),
+                            MEMORY_ORDER_RELAXED,
+                        ),
+                    ) {
                         // Since compile-time imports take precedence over provided imports,
                         // they cannot cause an invalidation of a well-known import and
                         // we can keep their status; and that is load-bearing so that
@@ -311,9 +303,8 @@ impl WellKnownImportsList {
                         rt::dcheck!(i != j);
                         continue;
                     }
-                    __atomic_base::store(
-                        (*this).statuses.index(j)
-                            as *mut __atomic_base<WellKnownImport, __cxx_atomic_base_impl<WellKnownImport>>,
+                    AtomicBaseFalse::<WellKnownImport, __cxx_atomic_base_impl<WellKnownImport>>::store(
+                        &*self.statuses.index(j),
                         WellKnownImport::Generic,
                         MEMORY_ORDER_RELAXED,
                     );
@@ -325,13 +316,12 @@ impl WellKnownImportsList {
     }
 
     /// Intended for deserialization. Does not check consistency with code.
-    pub unsafe fn initialize_well_known_import(this: *mut Self, entries: ConstVector<WellKnownImport>) {
+    pub unsafe fn initialize_well_known_import(&self, entries: Vector<WellKnownImport>) {
         // DCHECK_EQ(entries.size(), static_cast<size_t>(size));
         for i in 0..entries.size() {
             // DCHECK_EQ(WellKnownImport::Uninstantiated, statuses[i].load(std::memory_order_relaxed));
-            __atomic_base::store(
-                (*this).statuses.index(i)
-                    as *mut __atomic_base<WellKnownImport, __cxx_atomic_base_impl<WellKnownImport>>,
+            AtomicBaseFalse::<WellKnownImport, __cxx_atomic_base_impl<WellKnownImport>>::store(
+                &*self.statuses.index(i),
                 *entries.index(i),
                 MEMORY_ORDER_RELAXED,
             );

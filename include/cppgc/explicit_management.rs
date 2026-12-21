@@ -6,6 +6,7 @@
 
 use crate::include::cppgc::allocation::AdditionalBytes;
 use crate::include::cppgc::heap_handle::HeapHandle;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -28,13 +29,13 @@ pub struct ExplicitManagementImpl {
 /// \param heap_handle The corresponding heap.
 /// \param object Reference to an object that is of type `GarbageCollected` and
 ///  should be immediately reclaimed.
-pub unsafe fn free_unreferenced_object<T: Copy>(heap_handle: *mut HeapHandle, object: *mut T) {
-    ExplicitManagementImpl::free_unreferenced_object(heap_handle, object as *mut rt::c_void);
+pub unsafe fn free_unreferenced_object<T: Copy>(heap_handle: Ptr<HeapHandle>, object: Ptr<T>) {
+    ExplicitManagementImpl::free_unreferenced_object(heap_handle, object.cast());
 }
 
 /// Tries to resize `object` of type `T` with additional bytes on top of
 /// sizeof(T). Resizing is only useful with trailing inlined storage, see e.g.
-/// `MakeGarbageCollected(AllocationHandle&, AdditionalBytes)`.
+/// `make_garbage_collected(AllocationHandle&, AdditionalBytes)`.
 ///
 /// `Resize()` performs growing or shrinking as needed and may skip the operation
 /// for internal reasons, see return value.
@@ -51,7 +52,7 @@ pub unsafe fn free_unreferenced_object<T: Copy>(heap_handle: *mut HeapHandle, ob
 ///  provide.
 /// \returns true when the operation was successful and the result can be relied
 ///  on, and false otherwise.
-pub unsafe fn resize<T: Copy>(object: *mut T, additional_bytes: AdditionalBytes) -> bool {
+pub unsafe fn resize<T: Copy>(object: Ptr<T>, additional_bytes: AdditionalBytes) -> bool {
     let new_object_size: usize = size_of::<T>().wrapping_add(additional_bytes.value as usize);
-    ExplicitManagementImpl::resize(object as *mut rt::c_void, new_object_size)
+    ExplicitManagementImpl::resize(object.cast(), new_object_size)
 }

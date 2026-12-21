@@ -6,7 +6,7 @@
 
 use crate::lib::bit::bit_ceil;
 use crate::lib::memory::New;
-use crate::lib::optional::{NULLOPT, optional};
+use crate::lib::optional::{NULLOPT, optional_3};
 use crate::src::base::logging::check_le;
 use crate::src::base::vector::Vector;
 use crate::src::compiler::turboshaft::assembler::{
@@ -21,7 +21,7 @@ use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingRed
 use crate::src::compiler::turboshaft::wasm_code_coverage_reducer::WasmCodeCoverageReducer;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
-use std::ptr;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "unittests")]
 use crate::src::compiler::turboshaft::assembler::{
     AssemblerOpInterfaceBranchEliminationReducerGraphVisitor,
@@ -55,8 +55,8 @@ pub struct LayeredHashMap<Value> {
     pub mask: usize,
     pub entry_count: usize,
     pub table: Vector<LayeredHashMapEntry<Value>>,
-    pub depths_heads: ZoneVector<*mut LayeredHashMapEntry<Value>>,
-    pub zone: *mut Zone,
+    pub depths_heads: ZoneVector<Ptr<LayeredHashMapEntry<Value>>>,
+    pub zone: Ptr<Zone>,
 }
 
 #[repr(C)]
@@ -65,128 +65,119 @@ pub struct LayeredHashMapEntry<Value> {
     pub hash: usize,
     pub key: V<Word32>,
     pub value: Value,
-    pub depth_neighboring_entry: *mut LayeredHashMapEntry<Value>,
+    pub depth_neighboring_entry: Ptr<LayeredHashMapEntry<Value>>,
 }
 
 impl<T: Copy> LayeredHashMapEntry<KnownCondition<T>> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { hash: 0, key: V::new(), value: KnownCondition::new(), depth_neighboring_entry: ptr::null_mut() }
+        Self { hash: 0, key: V::new(), value: KnownCondition::new(), depth_neighboring_entry: Ptr::null() }
     }
 }
 
 impl<T: Copy> LayeredHashMap<KnownCondition<T>> {
     #[inline]
-    pub unsafe fn next_entry_index(this: *mut Self, index: usize) -> usize { index.wrapping_add(1) & (*this).mask }
+    pub unsafe fn next_entry_index(&self, index: usize) -> usize { index.wrapping_add(1) & self.mask }
 
     #[inline]
-    pub unsafe fn compute_hash(this: *mut Self, key: V<Word32>) -> usize {
-        let hash = rt::zeroed!(fast_hash<V<Word32>>).call(key);
+    pub unsafe fn compute_hash(&self, key: V<Word32>) -> usize {
+        let hash = rt::zeroed!(fast_hash<V<Word32>>).call_word32(key);
         if hash == 0 { 1 } else { hash }
     }
 
-    pub unsafe fn construct(this: *mut Self, zone: *mut Zone, mut initial_capacity: u32) {
-        (*this).entry_count = 0;
-        (*this).table = Vector::new();
-        (*this).depths_heads = ZoneVector::new(zone);
-        (*this).zone = zone;
+    pub unsafe fn construct(&self, zone: Ptr<Zone>, mut initial_capacity: u32) {
+        self.m().entry_count = 0;
+        self.m().table = Vector::<LayeredHashMapEntry<KnownCondition<T>>>::new();
+        self.m().depths_heads = ZoneVector::<Ptr<LayeredHashMapEntry<KnownCondition<T>>>>::new(zone);
+        self.m().zone = zone;
         // Setting the minimal capacity to 16
         initial_capacity = initial_capacity.max(16);
         // {initial_capacity} should be a power of 2, so that we can compute offset
         // in {table} with a mask rather than a modulo.
         initial_capacity = bit_ceil(initial_capacity);
-        (*this).mask = initial_capacity.wrapping_sub(1) as usize;
+        self.m().mask = initial_capacity.wrapping_sub(1) as usize;
         // Allocating the table
-        (*this).table =
-            Zone::new_vector::<LayeredHashMapEntry<KnownCondition<T>>>((*this).zone, initial_capacity as usize);
+        self.m().table = self.zone.new_vector::<LayeredHashMapEntry<KnownCondition<T>>>(initial_capacity as usize);
     }
 
-    pub unsafe fn start_layer(this: *mut Self) {
-        ZoneVector::push_back(
-            &raw mut (*this).depths_heads,
-            &mut ptr::null_mut::<LayeredHashMapEntry<KnownCondition<T>>>(),
-        );
-    }
+    pub unsafe fn start_layer(&self) { self.depths_heads.push_back(Ptr::to(&mut Ptr::null())); }
 
-    pub unsafe fn drop_last_layer(this: *mut Self) {
+    pub unsafe fn drop_last_layer(&self) {
         // DCHECK_GT(depths_heads.size(), 0);
-        let mut entry = *ZoneVector::back_mut(&raw mut (*this).depths_heads);
+        let mut entry = *self.depths_heads.back_mut();
         while !entry.is_null() {
-            (*this).entry_count = (*this).entry_count.wrapping_sub(1);
-            let next = (*entry).depth_neighboring_entry;
-            *entry = LayeredHashMapEntry::new();
+            self.m().entry_count = self.entry_count.wrapping_sub(1);
+            let next = entry.depth_neighboring_entry;
+            *entry.m() = LayeredHashMapEntry::new();
             entry = next;
         }
-        ZoneVector::pop_back(&raw mut (*this).depths_heads);
+        self.depths_heads.pop_back();
     }
 
     pub unsafe fn find_entry_for_key(
-        this: *mut Self,
+        &self,
         key: V<Word32>,
         hash: usize,
-    ) -> *mut LayeredHashMapEntry<KnownCondition<T>> {
-        let mut i = hash & (*this).mask;
+    ) -> Ptr<LayeredHashMapEntry<KnownCondition<T>>> {
+        let mut i = hash & self.mask;
         loop {
-            if (*(*this).table.index(i)).hash == 0 {
-                return (*this).table.index(i);
+            if self.table.index(i).hash == 0 {
+                return self.table.index(i);
             }
-            if (*(*this).table.index(i)).hash == hash && (*(*this).table.index(i)).key.base.eq(key.base) {
-                return (*this).table.index(i);
+            if self.table.index(i).hash == hash && self.table.index(i).key.eq(key.base) {
+                return self.table.index(i);
             }
-            i = Self::next_entry_index(this, i);
+            i = self.next_entry_index(i);
         }
     }
 
-    pub unsafe fn insert_new_key(this: *mut Self, key: V<Word32>, value: KnownCondition<T>)
+    pub unsafe fn insert_new_key(&self, key: V<Word32>, value: KnownCondition<T>)
     where
         Self: HasNeedResizePercentage,
     {
-        Self::resize_if_needed(this);
-        let hash = Self::compute_hash(this, key);
-        let destination = Self::find_entry_for_key(this, key, hash);
+        self.resize_if_needed();
+        let hash = self.compute_hash(key);
+        let destination = self.find_entry_for_key(key, hash);
         // DCHECK_EQ(destination->hash, 0);
-        *destination = LayeredHashMapEntry::<KnownCondition<T>> {
+        *destination.m() = LayeredHashMapEntry::<KnownCondition<T>> {
             hash,
             key,
             value,
-            depth_neighboring_entry: *ZoneVector::back_mut(&raw mut (*this).depths_heads),
+            depth_neighboring_entry: *self.depths_heads.back_mut(),
         };
-        *ZoneVector::back_mut(&raw mut (*this).depths_heads) = destination;
-        (*this).entry_count = (*this).entry_count.wrapping_add(1);
+        *self.depths_heads.back_mut().m() = destination;
+        self.m().entry_count = self.entry_count.wrapping_add(1);
     }
 
-    pub unsafe fn get(this: *mut Self, key: V<Word32>) -> optional<KnownCondition<T>> {
-        let destination = Self::find_entry_for_key(this, key, Self::compute_hash(this, key));
-        if (*destination).hash == 0 {
-            return optional::from_nullopt_t(NULLOPT);
+    pub unsafe fn get(&self, key: V<Word32>) -> optional_3<KnownCondition<T>> {
+        let destination = self.find_entry_for_key(key, self.compute_hash(key));
+        if destination.hash == 0 {
+            return optional_3::from_nullopt_t(NULLOPT);
         }
-        optional::from_value_ref((*destination).value)
+        optional_3::from_value_2(destination.value)
     }
 
-    pub unsafe fn contains(this: *mut Self, key: V<Word32>) -> bool {
-        Self::get(this, key).base.base.base.base.base.has_value()
-    }
+    pub unsafe fn contains(&self, key: V<Word32>) -> bool { self.get(key).base.has_value() }
 
-    pub unsafe fn resize_if_needed(this: *mut Self)
+    pub unsafe fn resize_if_needed(&self)
     where
         Self: HasNeedResizePercentage,
     {
-        if (*this).table.size() as f64 * <Self as HasNeedResizePercentage>::value() > (*this).entry_count as f64 {
+        if self.table.size() as f64 * <Self as HasNeedResizePercentage>::value() > self.entry_count as f64 {
             return;
         }
         check_le!(
-            (*this).table.size(),
+            self.table.size(),
             usize::MAX / GROWTH_FACTOR as usize,
             c"table_.size() <= std::numeric_limits<size_t>::max() / kGrowthFactor"
         );
-        (*this).table = Zone::new_vector::<LayeredHashMapEntry<KnownCondition<T>>>(
-            (*this).zone,
-            (*this).table.size().wrapping_mul(GROWTH_FACTOR as usize),
+        self.m().table = self.zone.new_vector::<LayeredHashMapEntry<KnownCondition<T>>>(
+            self.table.size().wrapping_mul(GROWTH_FACTOR as usize),
         );
-        (*this).mask = (*this).table.size().wrapping_sub(1);
+        self.m().mask = self.table.size().wrapping_sub(1);
         // DCHECK_EQ(base::bits::count_population(mask), sizeof(mask) * 8 - base::bits::count_leading_zeros(mask));
         let mut depth_idx: usize = 0;
-        while depth_idx < ZoneVector::size(&raw const (*this).depths_heads) {
+        while depth_idx < self.depths_heads.size() {
             // It's important to fill the new hash by inserting data in increasing
             // depth order, in order to avoid holes when later calling drop_last_layer.
             // Consider for instance:
@@ -219,15 +210,14 @@ impl<T: Copy> LayeredHashMap<KnownCondition<T>> {
             //  ---+------+------+------+----
             //
             // Where we can still find a1 and a2.
-            let mut entry = *ZoneVector::index_mut(&raw mut (*this).depths_heads, depth_idx);
-            *ZoneVector::index_mut(&raw mut (*this).depths_heads, depth_idx) = ptr::null_mut();
+            let mut entry = *self.depths_heads.index_mut(depth_idx);
+            *self.depths_heads.index_mut(depth_idx).m() = Ptr::null();
             while !entry.is_null() {
-                let new_entry_loc = Self::find_entry_for_key(this, (*entry).key, (*entry).hash);
-                *new_entry_loc = *entry;
-                let next_entry = (*entry).depth_neighboring_entry;
-                (*new_entry_loc).depth_neighboring_entry =
-                    *ZoneVector::index_mut(&raw mut (*this).depths_heads, depth_idx);
-                *ZoneVector::index_mut(&raw mut (*this).depths_heads, depth_idx) = new_entry_loc;
+                let new_entry_loc = self.find_entry_for_key(entry.key, entry.hash);
+                *new_entry_loc.m() = *entry;
+                let next_entry = entry.depth_neighboring_entry;
+                new_entry_loc.m().depth_neighboring_entry = *self.depths_heads.index_mut(depth_idx);
+                *self.depths_heads.index_mut(depth_idx).m() = new_entry_loc;
                 entry = next_entry;
             }
             depth_idx += 1;

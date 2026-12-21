@@ -4,6 +4,8 @@
 //
 // From experimental/redline/d8/cov.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 // The coverage interface of a d8 built with v8_redline=true. It has the layout
 // of the shared memory between d8 and Redline, and the functions that V8 and
 // d8 call.

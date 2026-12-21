@@ -31,16 +31,16 @@ use crate::lib::atomic::__cxx_atomic_base_impl;
 #[derive(Clone, Copy)]
 pub struct CordzInfo {
     pub base: CordzHandle,
-    pub list: *mut CordzInfoList,
+    pub list: Ptr<CordzInfoList>,
     /// ci_prev and ci_next require the global list mutex to be held.
     /// Unfortunately we can't use thread annotations such that the thread safety
     /// analysis understands that list and GlobalList() are one and the same.
-    pub ci_prev: AtomicPtr<*mut CordzInfo, __cxx_atomic_base_impl<*mut CordzInfo>>,
-    pub ci_next: AtomicPtr<*mut CordzInfo, __cxx_atomic_base_impl<*mut CordzInfo>>,
+    pub ci_prev: AtomicPtr<Ptr<CordzInfo>, __cxx_atomic_base_impl<Ptr<CordzInfo>>>,
+    pub ci_next: AtomicPtr<Ptr<CordzInfo>, __cxx_atomic_base_impl<Ptr<CordzInfo>>>,
     pub mutex: Mutex,
-    pub rep: *mut CordRep,
-    pub stack: [*mut rt::c_void; CordzInfo::MAX_STACK_DEPTH],
-    pub parent_stack: [*mut rt::c_void; CordzInfo::MAX_STACK_DEPTH],
+    pub rep: Ptr<CordRep>,
+    pub stack: [Ptr<rt::c_void>; CordzInfo::MAX_STACK_DEPTH],
+    pub parent_stack: [Ptr<rt::c_void>; CordzInfo::MAX_STACK_DEPTH],
     pub stack_depth: usize,
     pub parent_stack_depth: usize,
     pub method: MethodIdentifier,

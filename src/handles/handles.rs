@@ -6,124 +6,165 @@
 //
 // From src/handles/handles-inl.h, src/handles/handles.cc, src/handles/handles.h
 
+use crate::include::v8_maybe;
 use crate::include::v8_handle_base::{StackAllocated, no_checking_tag};
 use crate::include::v8_internal::{HandleScopeData, WrappedIterator};
-use crate::include::v8_maybe::{Dtor, New, NewWithZone, OpAssign};
-use crate::lib::absl::types::internal::span::Data;
+use crate::include::v8_maybe::NewWithZone;
+use crate::include::v8_wasm::WasmStreaming;
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::allocator;
 use crate::lib::ostream::ostream;
 use crate::lib::split_buffer::{SplitBufferConstructTransaction, __split_buffer};
-use crate::lib::utility::swap_mut;
-use crate::lib::vector::{
-    VectorAccessorPairDirectHandleUnchecked, VectorConstructTransaction, VectorInternalizedString, VectorJSPromise,
-    vector,
-};
-use crate::src::api::api;
+use crate::lib::third_party::icu::source::i18n::unicode::dtitvfmt::DateIntervalFormat;
+use crate::lib::utility::{pair, swap_mut};
+use crate::lib::vector::{VectorAccessorPairDirectHandleUnchecked, VectorConstructTransaction, vector};
 use crate::src::api::api::Utils;
-use crate::src::ast::{ast, modules};
-use crate::src::base::{hashing, small_vector};
+use crate::src::base::small_vector;
 use crate::src::base::hashing::hash;
-use crate::src::base::small_map::Call;
-use crate::src::base::small_vector::SmallVector;
+use crate::src::base::small_vector::{NewWithOther, SmallVector};
 use crate::src::base::string_format::OpShl;
-use crate::src::builtins::builtins_intl;
-use crate::src::builtins::builtins_intl::Deref;
-use crate::src::codegen::compiler;
+use crate::src::builtins::builtins_utils;
+use crate::src::codegen::source_position::InliningPosition;
+use crate::src::compiler::js_heap_broker;
+use crate::src::compiler::js_heap_broker::NewWithHandle;
+use crate::src::compiler::turboshaft::copying_phase::Construct_2;
 use crate::src::debug::debug_wasm_objects::WasmValueObject;
 use crate::src::execution::futex_emulation::FutexManagedObjectWaitList;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::handles::handle_scope_implementer::{HANDLE_BLOCK_SIZE, HandleScopeImplementer};
+use crate::src::handles::handle_scope_implementer::HANDLE_BLOCK_SIZE;
 use crate::src::handles::local_handles::LocalHandleScope;
 use crate::src::heap::factory_base;
-use crate::src::heap::factory_base::IndirectHandle;
+use crate::src::heap::factory_base::{DirectHandleAbstractCode, HandleCoverageInfo, IndirectHandle};
 use crate::src::heap::heap_layout::AllowFrom;
 use crate::src::heap::local_heap::LocalHeap;
-use crate::src::objects::casting;
+use crate::src::ic::handler_configuration::{LoadHandler, StoreHandler};
+use crate::src::objects::{casting, oddball};
+use crate::src::objects::abstract_code::AbstractCode;
+use crate::src::objects::allocation_site::AllocationSite;
 use crate::src::objects::api_callbacks::{AccessCheckInfo, AccessorInfo, InterceptorInfo};
-use crate::src::objects::arguments::AliasedArgumentsEntry;
-use crate::src::objects::bigint::BigInt;
+use crate::src::objects::arguments::{AliasedArgumentsEntry, SloppyArgumentsElements};
+use crate::src::objects::bigint::{BigInt, BigIntBase};
 use crate::src::objects::bytecode_array::{BytecodeArray, BytecodeWrapper};
 use crate::src::objects::call_site_info::CallSiteInfo;
-use crate::src::objects::casting::{AllowFromModule, UncheckedCast, is_union_tagged};
+use crate::src::objects::casting::{AllowFromModule, CastTraitsImpl, is_2, is_union_tagged};
 use crate::src::objects::cell::Cell;
-use crate::src::objects::code::Code;
-use crate::src::objects::contexts::{Context, NativeContext};
-use crate::src::objects::debug_objects::{BreakPointInfo, DebugScriptScopeInfo, ErrorStackData, StackFrameInfo};
+use crate::src::objects::code::{Code, CodeWrapper};
+use crate::src::objects::compilation_cache_table::CompilationCacheTable;
+use crate::src::objects::contexts::{Context, ContextCell, NativeContext, ScriptContextTable};
+use crate::src::objects::debug_objects::{
+    BreakPoint, BreakPointInfo, DebugInfo, DebugScriptScopeInfo, ErrorStackData, StackFrameInfo, StackTraceInfo,
+};
+use crate::src::objects::deoptimization_data::{DeoptimizationFrameTranslation, DeoptimizationLiteralArray};
+use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::dictionary::{
     GlobalDictionary, NameDictionary, NumberDictionary, SimpleNameDictionary, SimpleNumberDictionary,
 };
+use crate::src::objects::embedder_data_array::EmbedderDataArray;
 use crate::src::objects::feedback_cell::FeedbackCell;
-use crate::src::objects::feedback_vector::FeedbackVector;
+use crate::src::objects::feedback_vector::{ClosureFeedbackCellArray, FeedbackMetadata, FeedbackVector};
 use crate::src::objects::field_type::FieldType;
-use crate::src::objects::fixed_array::{ArrayList, FixedArray, WeakArrayList, WeakFixedArray};
+use crate::src::objects::fixed_array::{
+    ArrayList, FixedArray, ProtectedFixedArray, ProtectedWeakFixedArray, TrustedFixedArray, WeakArrayList,
+    WeakFixedArray, WeakHomomorphicFixedArray,
+};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::fixed_primitive_array::{ByteArray, TrustedByteArray};
+use crate::src::objects::fixed_primitive_array::{
+    ByteArray, FixedDoubleArray, FixedInt32Array, FixedUInt16Array, FixedUInt32Array, TrustedByteArray,
+    TrustedFixedAddressArray,
+};
 use crate::src::objects::foreign::Foreign;
-use crate::src::objects::hash_table::EphemeronHashTable;
+use crate::src::objects::hash_table::{
+    EphemeronHashTable, NameToIndexHashTable, ObjectHashSet, ObjectHashTable, ObjectTwoHashTable, RegisteredSymbolTable,
+};
 use crate::src::objects::heap_number::{HeapNumber, UninitializedHeapNumber};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::hole::{
-    ArgumentsMarker, PropertyCellHole, TdzHole, TerminationException, TheHole, UninitializedHole,
+    ArgumentsMarker, Hole, PropertyCellHole, TdzHole, TerminationException, TheHole, UninitializedHole,
 };
 use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::js_array::{JSArray, JSArrayIterator, TemplateLiteralObject};
-use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSArrayBufferView, JSDataViewOrRabGsabDataView, JSTypedArray};
+use crate::src::objects::js_array_buffer::{
+    JSArrayBuffer, JSArrayBufferView, JSDataView, JSDataViewOrRabGsabDataView, JSRabGsabDataView, JSTypedArray,
+};
 use crate::src::objects::js_break_iterator::JSV8BreakIterator;
 use crate::src::objects::js_collator::JSCollator;
-use crate::src::objects::js_collection::{JSMap, JSSet, JSWeakCollection, JSWeakMap};
+use crate::src::objects::js_collection::{JSMap, JSMapIterator, JSSet, JSSetIterator, JSWeakCollection, JSWeakMap};
 use crate::src::objects::js_date_time_format::JSDateTimeFormat;
+use crate::src::objects::js_display_names::JSDisplayNames;
 use crate::src::objects::js_disposable_stack::{JSAsyncDisposableStack, JSDisposableStackBase, JSSyncDisposableStack};
+use crate::src::objects::js_duration_format::JSDurationFormat;
 use crate::src::objects::js_function::{
     JSBoundFunction, JSFunction, JSFunctionOrBoundFunctionOrWrappedFunction, JSWrappedFunction,
 };
-use crate::src::objects::js_generator::{JSAsyncFunctionObject, JSGeneratorObject};
+use crate::src::objects::js_generator::{AsyncGeneratorRequest, JSAsyncFunctionObject, JSGeneratorObject};
 use crate::src::objects::js_interceptor_map::JSInterceptorMap;
+use crate::src::objects::js_list_format::JSListFormat;
+use crate::src::objects::js_locale::JSLocale;
 use crate::src::objects::js_number_format::JSNumberFormat;
 use crate::src::objects::js_objects::{
-    JSDate, JSGlobalObject, JSGlobalProxy, JSMessageObject, JSObject, JSPrimitiveWrapper, JSReceiver,
+    JSDate, JSGlobalObject, JSGlobalProxy, JSIteratorResult, JSMessageObject, JSObject, JSPrimitiveWrapper, JSReceiver,
 };
+use crate::src::objects::js_plural_rules::JSPluralRules;
 use crate::src::objects::js_promise::JSPromise;
 use crate::src::objects::js_proxy::JSProxy;
 use crate::src::objects::js_raw_json::JSRawJson;
 use crate::src::objects::js_regexp::{
     AtomRegExpData, IrRegExpData, JSRegExp, JSRegExpResultIndices, RegExpData, RegExpDataWrapper,
 };
-use crate::src::objects::js_segment_iterator::JSSegmentDataObject;
+use crate::src::objects::js_relative_time_format::JSRelativeTimeFormat;
+use crate::src::objects::js_segment_iterator::{JSSegmentDataObject, JSSegmentIterator};
+use crate::src::objects::js_segmenter::JSSegmenter;
+use crate::src::objects::js_segments::JSSegments;
+use crate::src::objects::js_shadow_realm::JSShadowRealm;
 use crate::src::objects::js_temporal_objects::{
     JSTemporalDuration, JSTemporalInstant, JSTemporalPlainDate, JSTemporalPlainDateTime, JSTemporalPlainMonthDay,
     JSTemporalPlainTime, JSTemporalPlainYearMonth, JSTemporalZonedDateTime,
 };
-use crate::src::objects::js_weak_refs::{JSFinalizationRegistry, WeakCell};
+use crate::src::objects::js_weak_refs::{JSFinalizationRegistry, JSWeakRef, WeakCell};
 use crate::src::objects::literal_objects::{
-    ArrayBoilerplateDescription, ObjectBoilerplateDescription, PrototypeSharedClosureInfo,
+    ArrayBoilerplateDescription, ClassBoilerplate, ObjectBoilerplateDescription, PrototypeSharedClosureInfo,
 };
 use crate::src::objects::managed::{CppGCManaged, Managed};
-use crate::src::objects::map::Map;
+use crate::src::objects::map::{ExtendedMap, Map, NormalizedMapCache};
 use crate::src::objects::megadom_handler::MegaDomHandler;
 use crate::src::objects::module::{
     CastTraitsInState, InState, InState2, InState3, InStateLinked, InState_2, JSDeferredModuleNamespace,
-    JSModuleNamespace, Module, ModuleStatus,
+    JSModuleNamespace, Module, ModuleStatus, ScriptOrModule,
 };
 use crate::src::objects::name::{Name, Symbol};
+use crate::src::objects::number_string_cache::{DoubleStringCache, SmiStringCache};
 use crate::src::objects::objects::{Brief, Object, print_brief};
-use crate::src::objects::oddball::{Boolean, False, Null, True, Undefined};
-use crate::src::objects::ordered_hash_table::{OrderedNameDictionary, SmallOrderedNameDictionary};
+use crate::src::objects::oddball::{Boolean, False, Oddball, True, Undefined};
+use crate::src::objects::ordered_hash_table::{
+    OrderedHashMap, OrderedHashSet, OrderedNameDictionary, SmallOrderedHashMap, SmallOrderedHashSet,
+    SmallOrderedNameDictionary,
+};
+use crate::src::objects::pod_array::{PodArray, TrustedPodArray};
 use crate::src::objects::primitive_heap_object::PrimitiveHeapObject;
-use crate::src::objects::promise::PromiseReaction;
+use crate::src::objects::promise::{
+    PromiseCapability, PromiseFulfillReactionJobTask, PromiseReaction, PromiseReactionJobTask,
+    PromiseRejectReactionJobTask, PromiseResolveThenableJobTask,
+};
 use crate::src::objects::property_array::PropertyArray;
 use crate::src::objects::property_cell::PropertyCell;
+use crate::src::objects::property_descriptor_object::PropertyDescriptorObject;
 use crate::src::objects::prototype_info::PrototypeInfo;
+use crate::src::objects::regexp_match_info::RegExpMatchInfo;
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::{
-    OnHeapBasicBlockProfilerData, SharedFunctionInfo, UncompiledData, UncompiledDataWithPreparseData,
+    InterpreterData, OnHeapBasicBlockProfilerData, SharedFunctionInfo, UncompiledData, UncompiledDataWithPreparseData,
     UncompiledDataWithPreparseDataAndJob, UncompiledDataWithoutPreparseData, UncompiledDataWithoutPreparseDataWithJob,
 };
 use crate::src::objects::smi::Smi;
-use crate::src::objects::source_text_module::{SourceTextModule, SourceTextModuleInfoEntry};
-use crate::src::objects::string::{InternalizedString, SeqOneByteString, SeqString, SeqTwoByteString, String};
+use crate::src::objects::source_text_module::{
+    ModuleRequest, SourceTextModule, SourceTextModuleInfo, SourceTextModuleInfoEntry,
+};
+use crate::src::objects::string::{
+    ConsString, ExternalOneByteString, ExternalString, ExternalTwoByteString, InternalizedString, SeqOneByteString,
+    SeqString, SeqTwoByteString, SlicedString, String, ThinString,
+};
 use crate::src::objects::string_set::StringSet;
 use crate::src::objects::struct_::{AccessorPair, ClassPositions, Tuple2};
 use crate::src::objects::swiss_name_dictionary::SwissNameDictionary;
@@ -131,26 +172,38 @@ use crate::src::objects::synthetic_module::SyntheticModule;
 use crate::src::objects::tagged::{
     ReadOnly, Tagged, TaggedHeapObject, TaggedObject, TaggedReadOnly, TaggedSmi, TaggedUnion,
 };
-use crate::src::objects::templates::{DictionaryTemplateInfo, FunctionTemplateInfo, ObjectTemplateInfo, TemplateInfo};
-use crate::src::objects::trusted_object::TrustedObject;
+use crate::src::objects::template_objects::TemplateObjectDescription;
+use crate::src::objects::templates::{
+    DictionaryTemplateInfo, FunctionTemplateInfo, ObjectTemplateInfo, TemplateInfo, TemplateInfoWithProperties,
+};
+use crate::src::objects::transitions::TransitionArray;
+use crate::src::objects::trusted_object::{ExposedTrustedObject, TrustedObject};
 use crate::src::objects::union::{
     JSAny, JSCallable, JSPrototype, Number, Numeric, Union, Union3, Union4, UnionContextCell, UnionJSFunction,
     UnionJSProxyJSGeneratorObject, UnionStringFunctionTemplateInfo, UnionStringSourceTextModule,
 };
 use crate::src::runtime::runtime_test::CodeCacheForTesting;
-use crate::src::utils::detachable_vector::{DetachableVector, DetachableVectorBase};
 use crate::src::wasm::wasm_objects::{
-    WasmArray, WasmCustomMap, WasmCustomMapWrapper, WasmExceptionPackage, WasmExceptionTag, WasmExportedFunction,
-    WasmFuncRef, WasmGlobalObject, WasmImportData, WasmInstanceObject, WasmMemoryObject, WasmModuleObject, WasmNull,
-    WasmStruct, WasmTagObject, WasmTrustedInstanceData,
+    WasmArray, WasmCapiFunction, WasmCapiFunctionData, WasmContinuationObject, WasmCustomMap, WasmCustomMapWrapper,
+    WasmDispatchTable, WasmExceptionPackage, WasmExceptionTag, WasmExportedFunction, WasmExportedFunctionData,
+    WasmFuncRef, WasmGlobalObject, WasmImportData, WasmInstanceObject, WasmInternalFunction, WasmMemoryObject,
+    WasmModuleObject, WasmNull, WasmObject, WasmStackObject, WasmStruct, WasmSuspenderObject, WasmSuspendingObject,
+    WasmTableObject, WasmTagObject, WasmTrustedInstanceData,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers::Size;
-use std::ptr;
+use rt::{Place as _, Ptr, Text as _};
 use std::marker::PhantomData;
+#[cfg(feature = "shell")]
+use crate::src::d8::async_hooks_wrapper::AsyncHooksWrap;
+#[cfg(feature = "shell")]
+use crate::src::d8::d8::{ModuleEmbedderData, Worker};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::objects::managed_unittest::{DeleteCounter, WithSharedManagedTag};
+#[cfg(feature = "wasm_api")]
+use crate::src::wasm::c_api::FuncData;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::interpreter::bytecode_generator;
+use crate::src::objects::managed::TrustedManaged;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::string::{ConsString, ExternalString};
+use crate::src::objects::union::JSAnyNotSmi;
 
 /// ----------------------------------------------------------------------------
 /// Base class for Handle instantiations. Don't use directly.
@@ -161,7 +214,7 @@ pub struct HandleBase {
     /// wrapper class, because it doesn't point to instances of such a
     /// wrapper class. Design overview:
     /// https://docs.google.com/document/d/1_w49sakC1XM1OptjTurBDqO86NE16FH8LwbeUAtrbCo
-    pub location: *mut usize,
+    pub location: Ptr<usize>,
 }
 
 impl HandleBase {
@@ -176,19 +229,19 @@ impl HandleBase {
     /// Returns the raw address where this handle is stored. This should only be
     /// used for hashing handles; do not ever try to dereference it.
     #[inline(always)]
-    pub unsafe fn address(self) -> usize { self.location as usize }
+    pub unsafe fn address(self) -> usize { self.location.raw() as usize }
 
     /// Returns the address to where the raw pointer is stored.
     /// TODO(leszeks): This should probably be a const Address*, to encourage using
-    /// PatchValue for modifying the handle's value.
+    /// patch_value for modifying the handle's value.
     #[inline(always)]
-    pub unsafe fn location(self) -> *mut usize { self.location }
+    pub unsafe fn location(self) -> Ptr<usize> { self.location }
 
     #[inline(always)]
-    pub unsafe fn repr(self) -> *mut usize { self.location }
+    pub unsafe fn repr(self) -> Ptr<usize> { self.location }
 
     #[inline(always)]
-    pub unsafe fn new(location: *mut usize) -> Self { Self { location } }
+    pub unsafe fn new(location: Ptr<usize>) -> Self { Self { location } }
 }
 
 /// ----------------------------------------------------------------------------
@@ -204,12 +257,12 @@ impl HandleBase {
 /// use either {is_identical_to} or {location} explicitly.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Handle<T> {
+pub struct Handle_2<T> {
     pub base: HandleBase,
     pub _of: PhantomData<T>,
 }
 
-pub type HandleLinked = Handle<
+pub type HandleLinked = Handle_2<
     InState3<
         Module,
         { ModuleStatus::Linked as i32 },
@@ -218,7 +271,7 @@ pub type HandleLinked = Handle<
     >,
 >;
 
-pub type HandleEvaluatingAsync = Handle<
+pub type HandleEvaluatingAsync = Handle_2<
     InState3<
         SourceTextModule,
         { ModuleStatus::EvaluatingAsync as i32 },
@@ -227,7 +280,7 @@ pub type HandleEvaluatingAsync = Handle<
     >,
 >;
 
-pub type HandleLinking = Handle<
+pub type HandleLinking = Handle_2<
     InState_2<
         SourceTextModule,
         { ModuleStatus::Linking as i32 },
@@ -236,7 +289,7 @@ pub type HandleLinking = Handle<
     >,
 >;
 
-pub type HandlePreLinkingSourceTextModule = Handle<
+pub type HandlePreLinkingSourceTextModule = Handle_2<
     InState_2<
         SourceTextModule,
         { ModuleStatus::PreLinking as i32 },
@@ -245,7 +298,7 @@ pub type HandlePreLinkingSourceTextModule = Handle<
     >,
 >;
 
-pub type HandlePreLinkingSyntheticModule = Handle<
+pub type HandlePreLinkingSyntheticModule = Handle_2<
     InState_2<
         SyntheticModule,
         { ModuleStatus::PreLinking as i32 },
@@ -253,6 +306,15 @@ pub type HandlePreLinkingSyntheticModule = Handle<
         { ModuleStatus::Linked as i32 },
     >,
 >;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Handle<T> {
+    pub base: HandleBase,
+    pub _of: PhantomData<T>,
+}
+
+rt::derives!([T: Copy] Handle<T>, base: HandleBase);
 
 pub type HandleMap = Handle<Union4<JSReceiver, Map, Tuple2, TheHole>>;
 
@@ -270,7 +332,7 @@ pub struct HandleEqualTo<T> {
 
 impl<T: Copy> HandleEqualTo<T> {
     #[inline(always)]
-    pub unsafe fn call(self, lhs: Handle<T>, rhs: Handle<T>) -> bool { lhs.equals(rhs) }
+    pub unsafe fn call(self, lhs: Handle_2<T>, rhs: Handle_2<T>) -> bool { lhs.equals(rhs) }
 }
 
 /// Provide function object for location hashing.
@@ -283,22 +345,34 @@ pub struct HandleHash<T> {
 
 impl<T: Copy> HandleHash<T> {
     #[inline(always)]
-    pub unsafe fn call(self, handle: Handle<T>) -> usize { rt::zeroed!(hash<usize>).call(handle.base.address()) }
+    pub unsafe fn call(self, handle: Handle_2<T>) -> usize { rt::zeroed!(hash<usize>).call(handle.base.address()) }
 }
 
-impl<T: Copy> Handle<T> {
+impl<T: Copy> Handle_2<T> {
     #[inline(always)]
-    pub unsafe fn new() -> Self { Self { base: HandleBase::new(ptr::null_mut()), _of: PhantomData } }
+    pub unsafe fn new() -> Self { Self { base: HandleBase::new(Ptr::null()), _of: PhantomData } }
 
     #[inline(always)]
-    pub unsafe fn with_location(location: *mut usize) -> Self {
+    pub unsafe fn with_location(location: Ptr<usize>) -> Self {
         Self { base: HandleBase::new(location), _of: PhantomData }
     }
 
     /// Constructor for handling automatic up casting.
     /// Ex. Handle<JSFunction> can be passed when Handle<Object> is expected.
     #[inline(always)]
-    pub unsafe fn from_handle<S: Copy>(handle: Handle<S>) -> Self { Self { base: handle.base, _of: PhantomData } }
+    pub unsafe fn from_handle_read_only(handle: Handle<ReadOnly<T>>) -> Self {
+        Self { base: handle.base, _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle<S: Copy>(handle: Handle_2<S>) -> Self { Self { base: handle.base, _of: PhantomData } }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_wasm_trusted_instance_data(
+        handle: Handle<Union<WasmTrustedInstanceData, WasmImportData>>,
+    ) -> Self {
+        Self { base: handle.base, _of: PhantomData }
+    }
 
     /// Access a member of the T object referenced by this handle.
     ///
@@ -317,16 +391,6 @@ impl<T: Copy> Handle<T> {
     }
 
     #[inline(always)]
-    pub unsafe fn arrow_2(self) -> TaggedUnion<T> {
-        // For non-HeapObjects, there's no on-heap object to dereference, so
-        // disallow using operator->.
-        //
-        // If you got an error here and want to access the Tagged<T>, use
-        // operator* -- e.g. for `Tagged<Smi>::value()`, use `(*handle).value()`.
-        self.deref_3()
-    }
-
-    #[inline(always)]
     pub unsafe fn deref(self) -> Tagged<T> {
         // This static type check also fails for forward class declarations. We
         // check on access instead of on construction to allow Handles to forward
@@ -335,28 +399,6 @@ impl<T: Copy> Handle<T> {
         // we rather trust Handle<T> to contain a T than include all the respective
         // -inl.h headers for SLOW_DCHECKs.
         Tagged::with_ptr(*self.base.location())
-    }
-
-    #[inline(always)]
-    pub unsafe fn deref_3(self) -> TaggedUnion<T> {
-        // This static type check also fails for forward class declarations. We
-        // check on access instead of on construction to allow Handles to forward
-        // declared types.
-        // Direct construction of Tagged from address, without a type check, because
-        // we rather trust Handle<T> to contain a T than include all the respective
-        // -inl.h headers for SLOW_DCHECKs.
-        TaggedUnion::with_ptr_2(*self.base.location())
-    }
-
-    #[inline(always)]
-    pub unsafe fn deref_2(self) -> TaggedUnion<T, TaggedObject> {
-        // This static type check also fails for forward class declarations. We
-        // check on access instead of on construction to allow Handles to forward
-        // declared types.
-        // Direct construction of Tagged from address, without a type check, because
-        // we rather trust Handle<T> to contain a T than include all the respective
-        // -inl.h headers for SLOW_DCHECKs.
-        TaggedUnion::with_ptr_2(*self.base.location())
     }
 
     /// Consider declaring values that contain empty handles as
@@ -371,44 +413,129 @@ impl<T: Copy> Handle<T> {
     /// Patches this Handle's value, in-place, with a new value. All indirect
     /// handles with the same location will see this update.
     #[inline]
-    pub unsafe fn patch_value(this: *mut Self, new_value: Tagged<T>) {
-        *(*this).base.location = new_value.base.base.ptr();
-    }
+    pub unsafe fn patch_value(&self, new_value: Tagged<T>) { *self.base.location.m() = new_value.base.base.ptr(); }
 
     /// Allocate a new handle for the object.
     /// Allocate a new handle for the object, do not canonicalize.
     #[inline(always)]
-    pub unsafe fn make(object: Tagged<T>, isolate: *mut Isolate) -> Self {
+    pub unsafe fn make(object: Tagged<T>, isolate: Ptr<Isolate>) -> Self {
         Self::with_location(HandleScope::create_handle(isolate, object.base.base.ptr()))
     }
 
     #[inline(always)]
-    pub unsafe fn with_object(object: Tagged<T>, isolate: *mut Isolate) -> Self {
+    pub unsafe fn with_object(object: Tagged<T>, isolate: Ptr<Isolate>) -> Self {
         Self { base: HandleBase::with_object(object.base.base.ptr(), isolate), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn with_object_tagged_2(object: TaggedUnion<T>, isolate: *mut Isolate) -> Self {
-        Self { base: HandleBase::with_object(object.base.base.ptr(), isolate), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn with_object_tagged(object: TaggedUnion<T, TaggedObject>, isolate: *mut Isolate) -> Self {
-        Self { base: HandleBase::with_object(object.base.base.ptr(), isolate), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn with_object_local_isolate(object: Tagged<T>, isolate: *mut LocalIsolate) -> Self {
+    pub unsafe fn with_object_local_isolate(object: Tagged<T>, isolate: Ptr<LocalIsolate>) -> Self {
         Self { base: HandleBase::with_object_local_isolate(object.base.base.ptr(), isolate), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn with_object_and_local_heap(object: Tagged<T>, local_heap: *mut LocalHeap) -> Self {
+    pub unsafe fn with_object_and_local_heap(object: Tagged<T>, local_heap: Ptr<LocalHeap>) -> Self {
         Self { base: HandleBase::with_object_and_local_heap(object.base.base.ptr(), local_heap), _of: PhantomData }
     }
 }
 
-impl Handle<HeapObject> {
+impl<T: Copy> Handle<T> {
+    #[inline(always)]
+    pub unsafe fn new() -> Self { Self { base: HandleBase::new(Ptr::null()), _of: PhantomData } }
+
+    #[inline(always)]
+    pub unsafe fn with_location(location: Ptr<usize>) -> Self {
+        Self { base: HandleBase::new(location), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle<S: Copy>(handle: Handle_2<S>) -> Self { Self { base: handle.base, _of: PhantomData } }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_smi(handle: Handle<Smi>) -> Self { Self { base: handle.base, _of: PhantomData } }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_js_callable(handle: Handle<JSCallable>) -> Self {
+        Self { base: handle.base, _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_js_prototype(handle: Handle<JSPrototype>) -> Self {
+        Self { base: handle.base, _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_js_any(handle: Handle<JSAny>) -> Self { Self { base: handle.base, _of: PhantomData } }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_number(handle: Handle<Number>) -> Self { Self { base: handle.base, _of: PhantomData } }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_undefined_union_undefined(handle: Handle<Union<Undefined, FixedArray>>) -> Self {
+        Self { base: handle.base, _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn arrow(self) -> TaggedUnion<T> {
+        // For non-HeapObjects, there's no on-heap object to dereference, so
+        // disallow using operator->.
+        //
+        // If you got an error here and want to access the Tagged<T>, use
+        // operator* -- e.g. for `Tagged<Smi>::value()`, use `(*handle).value()`.
+        self.deref_2()
+    }
+
+    #[inline(always)]
+    pub unsafe fn deref_2(self) -> TaggedUnion<T> {
+        // This static type check also fails for forward class declarations. We
+        // check on access instead of on construction to allow Handles to forward
+        // declared types.
+        // Direct construction of Tagged from address, without a type check, because
+        // we rather trust Handle<T> to contain a T than include all the respective
+        // -inl.h headers for SLOW_DCHECKs.
+        TaggedUnion::with_ptr_2(*self.location())
+    }
+
+    #[inline(always)]
+    pub unsafe fn deref(self) -> TaggedUnion<T, TaggedObject> {
+        // This static type check also fails for forward class declarations. We
+        // check on access instead of on construction to allow Handles to forward
+        // declared types.
+        // Direct construction of Tagged from address, without a type check, because
+        // we rather trust Handle<T> to contain a T than include all the respective
+        // -inl.h headers for SLOW_DCHECKs.
+        TaggedUnion::with_ptr_2(*self.location())
+    }
+
+    #[inline]
+    pub unsafe fn null() -> Self { Self::new() }
+
+    #[inline(always)]
+    pub unsafe fn with_object_tagged(object: TaggedUnion<T>, isolate: Ptr<Isolate>) -> Self {
+        Self { base: HandleBase::with_object(object.base.base.ptr(), isolate), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn with_object(object: TaggedUnion<T, TaggedObject>, isolate: Ptr<Isolate>) -> Self {
+        Self { base: HandleBase::with_object(object.ptr(), isolate), _of: PhantomData }
+    }
+}
+
+impl Handle_2<HeapObject> {
+    #[inline(always)]
+    pub unsafe fn from_handle_bytecode_array(handle: Handle<Union<BytecodeArray, InterpreterData>>) -> Self {
+        Self { base: handle.base, _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_js_prototype(handle: Handle<JSPrototype>) -> Self {
+        Self { base: handle.base, _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_js_receiver(handle: Handle<Union<JSReceiver, Undefined>>) -> Self {
+        Self { base: handle.base, _of: PhantomData }
+    }
+
     #[inline(always)]
     pub unsafe fn arrow_heap_object(self) -> TaggedHeapObject {
         // For non-HeapObjects, there's no on-heap object to dereference, so
@@ -431,32 +558,190 @@ impl Handle<HeapObject> {
     }
 
     #[inline]
-    pub unsafe fn patch_value_heap_object(this: *mut Self, new_value: TaggedHeapObject) {
-        *(*this).base.location = new_value.base.ptr();
+    pub unsafe fn patch_value_heap_object(&self, new_value: TaggedHeapObject) {
+        *self.base.location.m() = new_value.base.ptr();
     }
 
     #[inline(always)]
-    pub unsafe fn make_heap_object(object: TaggedHeapObject, isolate: *mut Isolate) -> Self {
+    pub unsafe fn make_heap_object(object: TaggedHeapObject, isolate: Ptr<Isolate>) -> Self {
         Self::with_location(HandleScope::create_handle(isolate, object.base.ptr()))
     }
 
     #[inline(always)]
-    pub unsafe fn with_object_heap_object(object: TaggedHeapObject, isolate: *mut Isolate) -> Self {
+    pub unsafe fn with_object_heap_object(object: TaggedHeapObject, isolate: Ptr<Isolate>) -> Self {
         Self { base: HandleBase::with_object(object.base.ptr(), isolate), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn with_object_local_isolate_heap_object(object: TaggedHeapObject, isolate: *mut LocalIsolate) -> Self {
+    pub unsafe fn with_object_local_isolate_heap_object(object: TaggedHeapObject, isolate: Ptr<LocalIsolate>) -> Self {
         Self { base: HandleBase::with_object_local_isolate(object.base.ptr(), isolate), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn with_object_and_local_heap_heap_object(object: TaggedHeapObject, local_heap: *mut LocalHeap) -> Self {
+    pub unsafe fn with_object_and_local_heap_heap_object(object: TaggedHeapObject, local_heap: Ptr<LocalHeap>) -> Self {
         Self { base: HandleBase::with_object_and_local_heap(object.base.ptr(), local_heap), _of: PhantomData }
     }
 }
 
-impl Handle<FieldType> {
+impl Handle_2<JSReceiver> {
+    #[inline(always)]
+    pub unsafe fn from_handle_js_callable(handle: Handle<JSCallable>) -> Self {
+        Self { base: handle.base, _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_js_object(handle: Handle<Union<JSObject, JSProxy>>) -> Self {
+        Self { base: handle.base, _of: PhantomData }
+    }
+}
+
+impl Handle<Object> {
+    #[inline(always)]
+    pub unsafe fn from_handle_null(handle: Handle<ReadOnly<oddball::Null>>) -> Self {
+        Self { base: handle.base, _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_undefined_read_only(handle: Handle<ReadOnly<Undefined>>) -> Self {
+        Self { base: handle.base, _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_js_receiver(handle: HandleMap) -> Self { Self { base: handle.base, _of: PhantomData } }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_smi_union(handle: Handle<Union<Smi, AllocationSite>>) -> Self {
+        Self { base: handle.base, _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_smi_union_2(handle: Handle<Union<Smi, Cell>>) -> Self {
+        Self { base: handle.base, _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_smi_union_3(handle: Handle<Union<Smi, Foreign>>) -> Self {
+        Self { base: handle.base, _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_smi_union_4(handle: Handle<UnionStringFunctionTemplateInfo>) -> Self {
+        Self { base: handle.base, _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_smi_union_6(handle: Handle<UnionStringSourceTextModule>) -> Self {
+        Self { base: handle.base, _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_numeric(handle: Handle<Numeric>) -> Self { Self { base: handle.base, _of: PhantomData } }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_smi_union_7(handle: Handle<Union<Smi, PromiseReaction>>) -> Self {
+        Self { base: handle.base, _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_smi_union_8(
+        handle: Handle<Union3<Smi, PrototypeInfo, PrototypeSharedClosureInfo>>,
+    ) -> Self {
+        Self { base: handle.base, _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_smi_union_9(handle: HandleSwissNameDictionary) -> Self {
+        Self { base: handle.base, _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_string(handle: Handle<Union<String, Undefined>>) -> Self {
+        Self { base: handle.base, _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_symbol(handle: Handle<Union3<Symbol, JSReceiver, Undefined>>) -> Self {
+        Self { base: handle.base, _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_the_hole(handle: Handle<Union<TheHole, JSObject>>) -> Self {
+        Self { base: handle.base, _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_undefined_union_object(
+        handle: Handle<Union3<Undefined, FeedbackVector, ClosureFeedbackCellArray>>,
+    ) -> Self {
+        Self { base: handle.base, _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn deref_object(self) -> TaggedObject {
+        // This static type check also fails for forward class declarations. We
+        // check on access instead of on construction to allow Handles to forward
+        // declared types.
+        // Direct construction of Tagged from address, without a type check, because
+        // we rather trust Handle<T> to contain a T than include all the respective
+        // -inl.h headers for SLOW_DCHECKs.
+        TaggedObject::with_usize(*self.location())
+    }
+
+    #[inline]
+    pub unsafe fn equals(self, other: Self) -> bool { self.address() == other.address() }
+
+    #[inline]
+    pub unsafe fn patch_value(&self, new_value: TaggedObject) { *self.location.m() = new_value.ptr(); }
+
+    #[inline(always)]
+    pub unsafe fn with_object_object(object: TaggedObject, isolate: Ptr<Isolate>) -> Self {
+        Self { base: HandleBase::with_object(object.ptr(), isolate), _of: PhantomData }
+    }
+
+    pub unsafe fn new_raw(p0: TaggedObject, p1: *mut Isolate) -> Self { Self::with_object_object(p0, Ptr::new(p1)) }
+
+    #[inline(always)]
+    pub unsafe fn with_object_local_isolate(object: TaggedObject, isolate: Ptr<LocalIsolate>) -> Self {
+        Self { base: HandleBase::with_object_local_isolate(object.ptr(), isolate), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn with_object_and_local_heap(object: TaggedObject, local_heap: Ptr<LocalHeap>) -> Self {
+        Self { base: HandleBase::with_object_and_local_heap(object.ptr(), local_heap), _of: PhantomData }
+    }
+}
+
+impl Handle<Union3<Code, BytecodeArray, Undefined>> {
+    #[inline(always)]
+    pub unsafe fn from_handle_code(handle: Handle<Union<Code, BytecodeArray>>) -> Self {
+        Self { base: handle.base, _of: PhantomData }
+    }
+}
+
+impl Handle<JSAny> {
+    #[inline(always)]
+    pub unsafe fn from_handle_undefined_union_js_any(handle: Handle<Union<Undefined, String>>) -> Self {
+        Self { base: handle.base, _of: PhantomData }
+    }
+}
+
+impl Handle<Union<UncompiledDataWithoutPreparseDataWithJob, UncompiledDataWithPreparseData>> {
+    #[inline(always)]
+    pub unsafe fn from_handle_uncompiled_data_with_preparse_data_and_job(
+        handle: Handle<Union<UncompiledDataWithPreparseDataAndJob, UncompiledDataWithoutPreparseDataWithJob>>,
+    ) -> Self {
+        Self { base: handle.base, _of: PhantomData }
+    }
+}
+
+impl Handle<UnionJSFunction> {
+    #[inline(always)]
+    pub unsafe fn from_handle_js_bound_function(handle: Handle<UnionJSProxyJSGeneratorObject>) -> Self {
+        Self { base: handle.base, _of: PhantomData }
+    }
+}
+
+impl Handle_2<FieldType> {
     #[inline(always)]
     pub unsafe fn deref_field_type(self) -> Tagged<FieldType, TaggedObject> {
         // This static type check also fails for forward class declarations. We
@@ -469,41 +754,8 @@ impl Handle<FieldType> {
     }
 
     #[inline(always)]
-    pub unsafe fn with_object_field_type(object: Tagged<FieldType, TaggedObject>, isolate: *mut Isolate) -> Self {
-        Self { base: HandleBase::with_object(object.base.base.ptr(), isolate), _of: PhantomData }
-    }
-}
-
-impl Handle<Object> {
-    #[inline(always)]
-    pub unsafe fn deref_object(self) -> TaggedObject {
-        // This static type check also fails for forward class declarations. We
-        // check on access instead of on construction to allow Handles to forward
-        // declared types.
-        // Direct construction of Tagged from address, without a type check, because
-        // we rather trust Handle<T> to contain a T than include all the respective
-        // -inl.h headers for SLOW_DCHECKs.
-        TaggedObject::with_usize(*self.base.location())
-    }
-
-    #[inline]
-    pub unsafe fn patch_value_object(this: *mut Self, new_value: TaggedObject) {
-        *(*this).base.location = new_value.base.ptr();
-    }
-
-    #[inline(always)]
-    pub unsafe fn with_object_object(object: TaggedObject, isolate: *mut Isolate) -> Self {
+    pub unsafe fn with_object_field_type(object: Tagged<FieldType, TaggedObject>, isolate: Ptr<Isolate>) -> Self {
         Self { base: HandleBase::with_object(object.base.ptr(), isolate), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn with_object_local_isolate_object(object: TaggedObject, isolate: *mut LocalIsolate) -> Self {
-        Self { base: HandleBase::with_object_local_isolate(object.base.ptr(), isolate), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn with_object_and_local_heap_object(object: TaggedObject, local_heap: *mut LocalHeap) -> Self {
-        Self { base: HandleBase::with_object_and_local_heap(object.base.ptr(), local_heap), _of: PhantomData }
     }
 }
 
@@ -516,58 +768,130 @@ impl Handle<Smi> {
         // Direct construction of Tagged from address, without a type check, because
         // we rather trust Handle<T> to contain a T than include all the respective
         // -inl.h headers for SLOW_DCHECKs.
-        TaggedSmi::with_ptr(*self.base.location())
+        TaggedSmi::with_ptr(*self.location())
     }
 
     #[inline(always)]
-    pub unsafe fn with_object_smi(object: TaggedSmi, isolate: *mut Isolate) -> Self {
-        Self { base: HandleBase::with_object(object.base.ptr(), isolate), _of: PhantomData }
+    pub unsafe fn with_object_smi(object: TaggedSmi, isolate: Ptr<Isolate>) -> Self {
+        Self { base: HandleBase::with_object(object.ptr(), isolate), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn with_object_local_isolate_smi(object: TaggedSmi, isolate: *mut LocalIsolate) -> Self {
-        Self { base: HandleBase::with_object_local_isolate(object.base.ptr(), isolate), _of: PhantomData }
+    pub unsafe fn with_object_local_isolate(object: TaggedSmi, isolate: Ptr<LocalIsolate>) -> Self {
+        Self { base: HandleBase::with_object_local_isolate(object.ptr(), isolate), _of: PhantomData }
     }
 }
 
-impl<T: Copy> New for Handle<T> {
+rt::leads!([T: Copy] Handle_2<T> => T, |this| this.arrow().arrow());
+
+impl<T: Copy> v8_maybe::New for Handle_2<T> {
+    #[inline(always)]
+    unsafe fn new() -> Self { Handle_2::<T>::new() }
+}
+
+impl<T: Copy> v8_maybe::New for Handle<T> {
     #[inline(always)]
     unsafe fn new() -> Self { Handle::<T>::new() }
 }
 
-impl<S: Copy, T: Copy> api::New<Handle<S>, S> for Handle<T> {
+impl<T: Copy> builtins_utils::New for Handle_2<T> {
     #[inline(always)]
-    unsafe fn new(handle: Handle<S>) -> Self { Handle::<T>::from_handle::<S>(handle) }
+    unsafe fn new(location: Ptr<usize>) -> Self { Handle_2::<T>::with_location(location) }
 }
 
-impl<T: Copy> Deref<Tagged<T>> for Handle<T> {
+impl<T: Copy> builtins_utils::New for Handle<T> {
     #[inline(always)]
-    unsafe fn deref(this: Self) -> Tagged<T> { Handle::<T>::deref(this) }
+    unsafe fn new(location: Ptr<usize>) -> Self { Handle::<T>::with_location(location) }
 }
 
-rt::forward!(Handle<HeapObject> as Deref<TaggedHeapObject>: deref(this: Self) -> TaggedHeapObject = Self::deref_heap_object);
-rt::forward!(Handle<Object> as Deref<TaggedObject>: deref(this: Self) -> TaggedObject = Self::deref_object);
-
-impl<T: Copy> Deref<TaggedUnion<T, TaggedObject>> for Handle<T> {
+impl<S: Copy, T: Copy> small_vector::New<Handle_2<S>, S> for Handle_2<T> {
     #[inline(always)]
-    unsafe fn deref(this: Self) -> TaggedUnion<T, TaggedObject> { Handle::<T>::deref_2(this) }
+    unsafe fn new(handle: Handle_2<S>) -> Self { Handle_2::<T>::from_handle::<S>(handle) }
 }
 
-impl<T: Copy> PatchValue<Tagged<T>> for Handle<T> {
+#[cfg(feature = "unittests")]
+rt::forward!(Handle_2<HeapObject> as New: new(handle: Handle<ReadOnly<Undefined>>) -> Self = Self::from_handle_undefined);
+#[cfg(feature = "cctest")]
+rt::forward!(Handle_2<HeapObject> as small_vector::New<Handle<JSAnyNotSmi>, JSAnyNotSmi>: new(handle: Handle<JSAnyNotSmi>) -> Self = Self::from_handle_js_any_not_smi);
+rt::forward!(Handle_2<HeapObject> as NewWithHandle<JSPrototype>: new(handle: Handle<JSPrototype>) -> Self = Self::from_handle_js_prototype);
+
+impl<T: Copy>
+    small_vector::New<
+        Handle<Union<WasmTrustedInstanceData, WasmImportData>>,
+        Union<WasmTrustedInstanceData, WasmImportData>,
+    > for Handle_2<T>
+{
     #[inline(always)]
-    unsafe fn patch_value(this: *mut Self, new_value: Tagged<T>) { Handle::<T>::patch_value(this, new_value) }
+    unsafe fn new(handle: Handle<Union<WasmTrustedInstanceData, WasmImportData>>) -> Self {
+        Handle_2::<T>::from_handle_wasm_trusted_instance_data(handle)
+    }
 }
 
-rt::forward!(Handle<Object> as PatchValue<TaggedObject>: patch_value(this: *mut Self, new_value: TaggedObject) = Self::patch_value_object);
+rt::forward!(Handle_2<JSReceiver> as NewWithHandle<JSCallable>: new(handle: Handle<JSCallable>) -> Self = Self::from_handle_js_callable);
 
-impl<T: Copy> Call<Handle<T>, Handle<T>> for HandleEqualTo<T> {
+impl<S: Copy, T: Copy> small_vector::New<Handle_2<S>, S> for Handle<T> {
     #[inline(always)]
-    unsafe fn call(this: Self, lhs: Handle<T>, rhs: Handle<T>) -> bool { HandleEqualTo::<T>::call(this, lhs, rhs) }
+    unsafe fn new(handle: Handle_2<S>) -> Self { Handle::<T>::from_handle::<S>(handle) }
 }
 
-impl<T: Copy> hashing::Call<Handle<T>, ()> for HandleHash<T> {
+rt::forward!(Handle<Object> as New: new(handle: Handle<ReadOnly<Undefined>>) -> Self = Self::from_handle_undefined_read_only);
+
+impl<T: Copy> small_vector::New<Handle<Smi>, Smi> for Handle<T> {
     #[inline(always)]
-    unsafe fn call(this: Self, handle: Handle<T>) -> usize { HandleHash::<T>::call(this, handle) }
+    unsafe fn new(handle: Handle<Smi>) -> Self { Handle::<T>::from_handle_smi(handle) }
+}
+
+impl<T: Copy> NewWithHandle<JSCallable> for Handle<T> {
+    #[inline(always)]
+    unsafe fn new(handle: Handle<JSCallable>) -> Self { Handle::<T>::from_handle_js_callable(handle) }
+}
+
+rt::forward!(Handle<Object> as NewWithHandle<Union4<JSReceiver, Map, Tuple2, TheHole>>: new(handle: HandleMap) -> Self = Self::from_handle_js_receiver);
+
+impl<T: Copy> NewWithHandle<JSPrototype> for Handle<T> {
+    #[inline(always)]
+    unsafe fn new(handle: Handle<JSPrototype>) -> Self { Handle::<T>::from_handle_js_prototype(handle) }
+}
+
+rt::forward!(Handle<Object> as small_vector::New<Handle<Union<Smi, AllocationSite>>, Union<Smi, AllocationSite>>: new(handle: Handle<Union<Smi, AllocationSite>>) -> Self = Self::from_handle_smi_union);
+rt::forward!(Handle<Object> as small_vector::New<Handle<UnionStringSourceTextModule>, UnionStringSourceTextModule>: new(handle: Handle<UnionStringSourceTextModule>) -> Self = Self::from_handle_smi_union_6);
+
+impl<T: Copy> small_vector::New<Handle<JSAny>, JSAny> for Handle<T> {
+    #[inline(always)]
+    unsafe fn new(handle: Handle<JSAny>) -> Self { Handle::<T>::from_handle_js_any(handle) }
+}
+
+impl<T: Copy> small_vector::New<Handle<Number>, Number> for Handle<T> {
+    #[inline(always)]
+    unsafe fn new(handle: Handle<Number>) -> Self { Handle::<T>::from_handle_number(handle) }
+}
+
+rt::forward!(Handle<Object> as small_vector::New<HandleSwissNameDictionary, Union4<Smi, SwissNameDictionary, FixedArrayBase, PropertyArray>>: new(handle: HandleSwissNameDictionary) -> Self = Self::from_handle_smi_union_9);
+rt::forward!(Handle<Object> as NewWithHandle<Union<TheHole, JSObject>>: new(handle: Handle<Union<TheHole, JSObject>>) -> Self = Self::from_handle_the_hole);
+rt::forward!(Handle<Object> as NewWithHandle<Union3<Undefined, FeedbackVector, ClosureFeedbackCellArray>>: new(handle: Handle<Union3<Undefined, FeedbackVector, ClosureFeedbackCellArray>>) -> Self = Self::from_handle_undefined_union_object);
+rt::forward!(Handle<Union<UncompiledDataWithoutPreparseDataWithJob, UncompiledDataWithPreparseData>> as small_vector::New<Handle<Union<UncompiledDataWithPreparseDataAndJob, UncompiledDataWithoutPreparseDataWithJob>>, Union<UncompiledDataWithPreparseDataAndJob, UncompiledDataWithoutPreparseDataWithJob>>: new(handle: Handle<Union<UncompiledDataWithPreparseDataAndJob, UncompiledDataWithoutPreparseDataWithJob>>) -> Self = Self::from_handle_uncompiled_data_with_preparse_data_and_job);
+
+impl<T: Copy> js_heap_broker::Deref<Tagged<T>> for Handle_2<T> {
+    #[inline(always)]
+    unsafe fn deref(&self) -> Tagged<T> { Handle_2::<T>::deref(*self) }
+}
+
+rt::forward!(Handle_2<HeapObject> as js_heap_broker::Deref<TaggedHeapObject>: deref(self) -> TaggedHeapObject = Self::deref_heap_object);
+rt::forward!(Handle<Object> as Deref_2<TaggedObject>: deref(self) -> TaggedObject = Self::deref_object);
+
+impl<T: Copy> Deref_2<TaggedUnion<T, TaggedObject>> for Handle<T> {
+    #[inline(always)]
+    unsafe fn deref(&self) -> TaggedUnion<T, TaggedObject> { Handle::<T>::deref(*self) }
+}
+
+impl<T: Copy> Null for Handle_2<T> {
+    #[inline(always)]
+    unsafe fn null() -> Self { Handle_2::<T>::null() }
+}
+
+impl<T: Copy> Null for Handle<T> {
+    #[inline(always)]
+    unsafe fn null() -> Self { Handle::<T>::null() }
 }
 
 /// ----------------------------------------------------------------------------
@@ -586,14 +910,16 @@ impl<T: Copy> hashing::Call<Handle<T>, ()> for HandleHash<T> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HandleScope {
-    pub isolate: *mut Isolate,
-    pub prev_next: *mut usize,
-    pub prev_limit: *mut usize,
+    pub isolate: Ptr<Isolate>,
+    pub prev_next: Ptr<usize>,
+    pub prev_limit: Ptr<usize>,
 }
 
 impl HandleScope {
+    pub unsafe fn delete_extensions_plain(p0: *mut Isolate) { Self::delete_extensions(Ptr::new(p0)) }
+
     #[inline]
-    pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate }
+    pub unsafe fn isolate(&self) -> Ptr<Isolate> { self.isolate }
 
     /// Limit for number of handles with --check-handle-count. This is
     /// large enough to compile natives and pass unit tests with some
@@ -603,7 +929,7 @@ impl HandleScope {
 
 impl rt::Destroy for HandleScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut HandleScope) { HandleScope::destroy(this) }
+    unsafe fn destroy(this: *mut HandleScope) { HandleScope::destroy(&*this) }
 }
 
 /// ----------------------------------------------------------------------------
@@ -613,10 +939,28 @@ impl rt::Destroy for HandleScope {
 /// does not implicitly convert to an IndirectHandle.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DirectHandle<T> {
-    pub handle: Handle<T>,
+pub struct DirectHandle<T, U = Handle_2<T>> {
+    pub handle: U,
     pub _of: PhantomData<T>,
 }
+
+#[cfg(feature = "shell")]
+pub type DirectHandleModuleEmbedderData =
+    DirectHandle<CppGCManaged<ModuleEmbedderData>, Handle_2<CppGCManaged<ModuleEmbedderData>>>;
+
+#[cfg(feature = "shell")]
+pub type DirectHandleAsyncHooksWrap =
+    DirectHandle<CppGCManaged<AsyncHooksWrap>, Handle_2<CppGCManaged<AsyncHooksWrap>>>;
+
+#[cfg(feature = "shell")]
+pub type DirectHandleWorker = DirectHandle<CppGCManaged<Worker>, Handle_2<CppGCManaged<Worker>>>;
+
+#[cfg(feature = "wasm_api")]
+pub type DirectHandleFuncData = DirectHandle<CppGCManaged<FuncData>, Handle_2<CppGCManaged<FuncData>>>;
+
+#[cfg(feature = "unittests")]
+pub type DirectHandleWithSharedManagedTag =
+    DirectHandle<Managed<WithSharedManagedTag>, Handle_2<Managed<WithSharedManagedTag>>>;
 
 pub type DirectHandleModule = DirectHandle<
     InState3<
@@ -654,605 +998,761 @@ pub type DirectHandleSyntheticModule = DirectHandle<
     >,
 >;
 
-pub type DirectHandleSmi = DirectHandle<Union4<Smi, Undefined, HeapNumber, BigInt>>;
+pub type DirectHandleFixedArray = DirectHandle<ReadOnly<FixedArray>, Handle<ReadOnly<FixedArray>>>;
 
-impl<T: Copy> DirectHandle<T> {
-    #[inline(always)]
-    pub unsafe fn null() -> Self { Self::from_handle(Handle::<T>::null()) }
+pub type DirectHandleInternalizedString =
+    DirectHandle<ReadOnly<InternalizedString>, Handle<ReadOnly<InternalizedString>>>;
 
-    #[inline(always)]
-    pub unsafe fn make(object: Tagged<T>, isolate: *mut Isolate) -> Self {
-        Self::from_handle(Handle::make(object, isolate))
-    }
+pub type DirectHandleNull = DirectHandle<ReadOnly<oddball::Null>, Handle<ReadOnly<oddball::Null>>>;
 
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { handle: Handle::new(), _of: PhantomData } }
+pub type DirectHandleUndefinedReadOnly = DirectHandle<ReadOnly<Undefined>, Handle<ReadOnly<Undefined>>>;
 
-    #[inline(always)]
-    pub unsafe fn with_object(object: Tagged<T>, isolate: *mut Isolate) -> Self {
-        Self { handle: Handle::with_object(object, isolate), _of: PhantomData }
-    }
+#[cfg(feature = "unittests")]
+pub type DirectHandleDeleteCounter =
+    DirectHandle<TrustedManaged<DeleteCounter>, Handle_2<TrustedManaged<DeleteCounter>>>;
 
-    #[inline(always)]
-    pub unsafe fn with_object_tagged_2(object: TaggedUnion<T>, isolate: *mut Isolate) -> Self {
-        Self { handle: Handle::with_object_tagged_2(object, isolate), _of: PhantomData }
-    }
+pub type DirectHandleByteArray = DirectHandle<Union<ByteArray, FixedArray>, Handle<Union<ByteArray, FixedArray>>>;
 
-    #[inline(always)]
-    pub unsafe fn with_object_tagged(object: TaggedUnion<T, TaggedObject>, isolate: *mut Isolate) -> Self {
-        Self { handle: Handle::with_object_tagged(object, isolate), _of: PhantomData }
-    }
+pub type DirectHandleCode =
+    DirectHandle<Union3<Code, BytecodeArray, Undefined>, Handle<Union3<Code, BytecodeArray, Undefined>>>;
 
+pub type DirectHandleFunctionTemplateInfo =
+    DirectHandle<Union<FunctionTemplateInfo, oddball::Null>, Handle<Union<FunctionTemplateInfo, oddball::Null>>>;
+
+pub type DirectHandleJSArrayBuffer =
+    DirectHandle<Union<JSArrayBuffer, Undefined>, Handle<Union<JSArrayBuffer, Undefined>>>;
+
+pub type DirectHandleJSObject = DirectHandle<Union<JSObject, JSProxy>, Handle<Union<JSObject, JSProxy>>>;
+
+pub type DirectHandleJSReceiverFixedArray = DirectHandle<
+    Union3<JSReceiver, FixedArray, NumberDictionary>,
+    Handle<Union3<JSReceiver, FixedArray, NumberDictionary>>,
+>;
+
+pub type DirectHandleJSReceiverNull =
+    DirectHandle<Union3<JSReceiver, oddball::Null, Hole>, Handle<Union3<JSReceiver, oddball::Null, Hole>>>;
+
+pub type DirectHandleJSReceiverUndefined =
+    DirectHandle<Union<JSReceiver, Undefined>, Handle<Union<JSReceiver, Undefined>>>;
+
+pub type DirectHandleJSTemporalZonedDateTime =
+    DirectHandle<Union<JSTemporalZonedDateTime, oddball::Null>, Handle<Union<JSTemporalZonedDateTime, oddball::Null>>>;
+
+pub type DirectHandleMap = DirectHandle<Union<Map, PropertyCell>, Handle<Union<Map, PropertyCell>>>;
+
+pub type DirectHandleSharedFunctionInfo =
+    DirectHandle<Union<SharedFunctionInfo, Script>, Handle<Union<SharedFunctionInfo, Script>>>;
+
+pub type DirectHandleSmiCell = DirectHandle<Union<Smi, Cell>, Handle<Union<Smi, Cell>>>;
+
+pub type DirectHandleSmiFixedArray = DirectHandle<Union<Smi, FixedArray>, Handle<Union<Smi, FixedArray>>>;
+
+pub type DirectHandleSmiForeign = DirectHandle<Union<Smi, Foreign>, Handle<Union<Smi, Foreign>>>;
+
+pub type DirectHandleSmiInternalizedString =
+    DirectHandle<Union3<Smi, InternalizedString, HeapNumber>, Handle<Union3<Smi, InternalizedString, HeapNumber>>>;
+
+pub type DirectHandleSmiJSFunction = DirectHandle<Union<Smi, JSFunction>, Handle<Union<Smi, JSFunction>>>;
+
+pub type DirectHandleSmiPromiseReaction =
+    DirectHandle<Union<Smi, PromiseReaction>, Handle<Union<Smi, PromiseReaction>>>;
+
+pub type DirectHandleSmiUndefined = DirectHandle<Union4<Smi, Undefined, HeapNumber, BigInt>, HandleUndefined>;
+
+pub type DirectHandleString = DirectHandle<Union<String, Undefined>, Handle<Union<String, Undefined>>>;
+
+pub type DirectHandleSymbol =
+    DirectHandle<Union3<Symbol, JSReceiver, Undefined>, Handle<Union3<Symbol, JSReceiver, Undefined>>>;
+
+pub type DirectHandleUndefinedUnionAccessCheckInfo =
+    DirectHandle<Union<Undefined, AccessCheckInfo>, Handle<Union<Undefined, AccessCheckInfo>>>;
+
+pub type DirectHandleUndefinedUnionFunctionTemplateInfo =
+    DirectHandle<Union<Undefined, FunctionTemplateInfo>, Handle<Union<Undefined, FunctionTemplateInfo>>>;
+
+pub type DirectHandleUndefinedUnionInterceptorInfo =
+    DirectHandle<Union<Undefined, InterceptorInfo>, Handle<Union<Undefined, InterceptorInfo>>>;
+
+pub type DirectHandleUndefinedUnionObjectTemplateInfo =
+    DirectHandle<Union<Undefined, ObjectTemplateInfo>, Handle<Union<Undefined, ObjectTemplateInfo>>>;
+
+pub type DirectHandleUndefinedUnionString = DirectHandle<Union<Undefined, String>, Handle<Union<Undefined, String>>>;
+
+pub type DirectHandleWasmTrustedInstanceData = DirectHandle<
+    Union<WasmTrustedInstanceData, WasmImportData>,
+    Handle<Union<WasmTrustedInstanceData, WasmImportData>>,
+>;
+
+impl<T: Copy, U: Copy> DirectHandle<T, U> {
     #[inline(always)]
-    pub unsafe fn with_object_local_isolate<U: Copy>(object: U, isolate: *mut LocalIsolate) -> Self
+    pub unsafe fn null() -> Self
     where
-        Handle<T>: compiler::New<U, *mut LocalIsolate>,
+        U: Null,
     {
-        Self { handle: <Handle<T> as compiler::New<U, *mut LocalIsolate>>::new(object, isolate), _of: PhantomData }
+        Self::from_handle(<U as Null>::null())
     }
 
     #[inline(always)]
-    pub unsafe fn with_object_and_local_heap<U: Copy>(object: U, local_heap: *mut LocalHeap) -> Self
+    pub unsafe fn new() -> Self
     where
-        Handle<T>: compiler::New<U, *mut LocalHeap>,
+        U: v8_maybe::New,
     {
-        Self { handle: <Handle<T> as compiler::New<U, *mut LocalHeap>>::new(object, local_heap), _of: PhantomData }
+        Self { handle: <U as v8_maybe::New>::new(), _of: PhantomData }
+    }
+
+    pub unsafe fn new_raw<V: Copy>(p0: V, p1: *mut Isolate) -> Self
+    where
+        Self: NewWithObject<V, Isolate>,
+    {
+        <Self as NewWithObject<V, Isolate>>::new(p0, Ptr::new(p1))
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_bigint(handle: DirectHandle<BigInt>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn with_object_local_isolate<V: Copy>(object: V, isolate: Ptr<LocalIsolate>) -> Self
+    where
+        U: small_vector::NewWithObject<V, Ptr<LocalIsolate>>,
+    {
+        Self {
+            handle: <U as small_vector::NewWithObject<V, Ptr<LocalIsolate>>>::new(object, isolate),
+            _of: PhantomData,
+        }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_native_context(handle: DirectHandle<NativeContext>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_bigint(handle: DirectHandle<BigInt>) -> Self
+    where
+        U: small_vector::New<Handle_2<BigInt>, BigInt>,
+    {
+        Self { handle: <U as small_vector::New<Handle_2<BigInt>, BigInt>>::new(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_name_dictionary(handle: DirectHandle<NameDictionary>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_native_context(handle: DirectHandle<NativeContext>) -> Self
+    where
+        U: small_vector::New<Handle_2<NativeContext>, NativeContext>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<NativeContext>, NativeContext>>::new(handle.handle),
+            _of: PhantomData,
+        }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_number_dictionary(handle: DirectHandle<NumberDictionary>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_number_dictionary(handle: DirectHandle<NumberDictionary>) -> Self
+    where
+        U: small_vector::New<Handle_2<NumberDictionary>, NumberDictionary>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<NumberDictionary>, NumberDictionary>>::new(handle.handle),
+            _of: PhantomData,
+        }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_fixed_array(handle: DirectHandle<FixedArray>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_fixed_array(handle: DirectHandle<FixedArray>) -> Self
+    where
+        U: small_vector::New<Handle_2<FixedArray>, FixedArray>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<FixedArray>, FixedArray>>::new(handle.handle),
+            _of: PhantomData,
+        }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_code(handle: DirectHandle<Code>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_code(handle: DirectHandle<Code>) -> Self
+    where
+        U: small_vector::New<Handle_2<Code>, Code>,
+    {
+        Self { handle: <U as small_vector::New<Handle_2<Code>, Code>>::new(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_interceptor_info(handle: DirectHandle<InterceptorInfo>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_interceptor_info(handle: DirectHandle<InterceptorInfo>) -> Self
+    where
+        U: small_vector::New<Handle_2<InterceptorInfo>, InterceptorInfo>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<InterceptorInfo>, InterceptorInfo>>::new(handle.handle),
+            _of: PhantomData,
+        }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_js_function(handle: DirectHandle<JSFunction>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_js_function(handle: DirectHandle<JSFunction>) -> Self
+    where
+        U: small_vector::New<Handle_2<JSFunction>, JSFunction>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<JSFunction>, JSFunction>>::new(handle.handle),
+            _of: PhantomData,
+        }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_js_global_proxy(handle: DirectHandle<JSGlobalProxy>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_js_global_proxy(handle: DirectHandle<JSGlobalProxy>) -> Self
+    where
+        U: small_vector::New<Handle_2<JSGlobalProxy>, JSGlobalProxy>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<JSGlobalProxy>, JSGlobalProxy>>::new(handle.handle),
+            _of: PhantomData,
+        }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_js_object(handle: DirectHandle<JSObject>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_js_object(handle: DirectHandle<JSObject>) -> Self
+    where
+        U: small_vector::New<Handle_2<JSObject>, JSObject>,
+    {
+        Self { handle: <U as small_vector::New<Handle_2<JSObject>, JSObject>>::new(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_js_receiver(handle: DirectHandle<JSReceiver>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_js_receiver(handle: DirectHandle<JSReceiver>) -> Self
+    where
+        U: small_vector::New<Handle_2<JSReceiver>, JSReceiver>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<JSReceiver>, JSReceiver>>::new(handle.handle),
+            _of: PhantomData,
+        }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_map(handle: DirectHandle<Map>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_map(handle: DirectHandle<Map>) -> Self
+    where
+        U: small_vector::New<Handle_2<Map>, Map>,
+    {
+        Self { handle: <U as small_vector::New<Handle_2<Map>, Map>>::new(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_name(handle: DirectHandle<Name>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_name(handle: DirectHandle<Name>) -> Self
+    where
+        U: small_vector::New<Handle_2<Name>, Name>,
+    {
+        Self { handle: <U as small_vector::New<Handle_2<Name>, Name>>::new(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_undefined_read_only(handle: DirectHandle<ReadOnly<Undefined>>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_undefined_read_only(handle: DirectHandleUndefinedReadOnly) -> Self
+    where
+        U: New,
+    {
+        Self { handle: <U as New>::new(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle(handle: DirectHandle<String>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle(handle: DirectHandle<String>) -> Self
+    where
+        U: small_vector::New<Handle_2<String>, String>,
+    {
+        Self { handle: <U as small_vector::New<Handle_2<String>, String>>::new(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_swiss_name_dictionary(handle: DirectHandle<SwissNameDictionary>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_swiss_name_dictionary(handle: DirectHandle<SwissNameDictionary>) -> Self
+    where
+        U: small_vector::New<Handle_2<SwissNameDictionary>, SwissNameDictionary>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<SwissNameDictionary>, SwissNameDictionary>>::new(handle.handle),
+            _of: PhantomData,
+        }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_js_prototype(handle: DirectHandle<JSPrototype>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_js_prototype(handle: DirectHandle<JSPrototype, Handle<JSPrototype>>) -> Self
+    where
+        U: NewWithHandle<JSPrototype>,
+    {
+        Self { handle: <U as NewWithHandle<JSPrototype>>::new(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_wasm_array(handle: DirectHandle<WasmArray>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_wasm_array(handle: DirectHandle<WasmArray>) -> Self
+    where
+        U: small_vector::New<Handle_2<WasmArray>, WasmArray>,
+    {
+        Self { handle: <U as small_vector::New<Handle_2<WasmArray>, WasmArray>>::new(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_wasm_custom_map(handle: DirectHandle<WasmCustomMap>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_wasm_exported_function(handle: DirectHandle<WasmExportedFunction>) -> Self
+    where
+        U: small_vector::New<Handle_2<WasmExportedFunction>, WasmExportedFunction>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<WasmExportedFunction>, WasmExportedFunction>>::new(handle.handle),
+            _of: PhantomData,
+        }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_wasm_exported_function(handle: DirectHandle<WasmExportedFunction>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_js_array(handle: DirectHandle<JSArray>) -> Self
+    where
+        U: small_vector::New<Handle_2<JSArray>, JSArray>,
+    {
+        Self { handle: <U as small_vector::New<Handle_2<JSArray>, JSArray>>::new(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_js_bound_function(handle: DirectHandle<JSBoundFunction>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_js_array_buffer_view(handle: DirectHandle<JSArrayBufferView>) -> Self
+    where
+        U: small_vector::New<Handle_2<JSArrayBufferView>, JSArrayBufferView>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<JSArrayBufferView>, JSArrayBufferView>>::new(handle.handle),
+            _of: PhantomData,
+        }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_js_array(handle: DirectHandle<JSArray>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_js_date_time_format(handle: DirectHandle<JSDateTimeFormat>) -> Self
+    where
+        U: small_vector::New<Handle_2<JSDateTimeFormat>, JSDateTimeFormat>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<JSDateTimeFormat>, JSDateTimeFormat>>::new(handle.handle),
+            _of: PhantomData,
+        }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_js_array_buffer_view(handle: DirectHandle<JSArrayBufferView>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_js_global_object(handle: DirectHandle<JSGlobalObject>) -> Self
+    where
+        U: small_vector::New<Handle_2<JSGlobalObject>, JSGlobalObject>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<JSGlobalObject>, JSGlobalObject>>::new(handle.handle),
+            _of: PhantomData,
+        }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_js_date_time_format(handle: DirectHandle<JSDateTimeFormat>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_js_module_namespace(handle: DirectHandle<JSModuleNamespace>) -> Self
+    where
+        U: small_vector::New<Handle_2<JSModuleNamespace>, JSModuleNamespace>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<JSModuleNamespace>, JSModuleNamespace>>::new(handle.handle),
+            _of: PhantomData,
+        }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_js_global_object(handle: DirectHandle<JSGlobalObject>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_js_number_format(handle: DirectHandle<JSNumberFormat>) -> Self
+    where
+        U: small_vector::New<Handle_2<JSNumberFormat>, JSNumberFormat>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<JSNumberFormat>, JSNumberFormat>>::new(handle.handle),
+            _of: PhantomData,
+        }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_js_module_namespace(handle: DirectHandle<JSModuleNamespace>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_js_primitive_wrapper(handle: DirectHandle<JSPrimitiveWrapper>) -> Self
+    where
+        U: small_vector::New<Handle_2<JSPrimitiveWrapper>, JSPrimitiveWrapper>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<JSPrimitiveWrapper>, JSPrimitiveWrapper>>::new(handle.handle),
+            _of: PhantomData,
+        }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_js_number_format(handle: DirectHandle<JSNumberFormat>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_js_typed_array(handle: DirectHandle<JSTypedArray>) -> Self
+    where
+        U: small_vector::New<Handle_2<JSTypedArray>, JSTypedArray>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<JSTypedArray>, JSTypedArray>>::new(handle.handle),
+            _of: PhantomData,
+        }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_js_primitive_wrapper(handle: DirectHandle<JSPrimitiveWrapper>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_wasm_tag_object(handle: DirectHandle<WasmTagObject>) -> Self
+    where
+        U: small_vector::New<Handle_2<WasmTagObject>, WasmTagObject>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<WasmTagObject>, WasmTagObject>>::new(handle.handle),
+            _of: PhantomData,
+        }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_js_typed_array(handle: DirectHandle<JSTypedArray>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_js_array_buffer(handle: DirectHandle<JSArrayBuffer>) -> Self
+    where
+        U: small_vector::New<Handle_2<JSArrayBuffer>, JSArrayBuffer>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<JSArrayBuffer>, JSArrayBuffer>>::new(handle.handle),
+            _of: PhantomData,
+        }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_wasm_exception_package(handle: DirectHandle<WasmExceptionPackage>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_js_map(handle: DirectHandle<JSMap>) -> Self
+    where
+        U: small_vector::New<Handle_2<JSMap>, JSMap>,
+    {
+        Self { handle: <U as small_vector::New<Handle_2<JSMap>, JSMap>>::new(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_wasm_tag_object(handle: DirectHandle<WasmTagObject>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_js_promise(handle: DirectHandle<JSPromise>) -> Self
+    where
+        U: small_vector::New<Handle_2<JSPromise>, JSPromise>,
+    {
+        Self { handle: <U as small_vector::New<Handle_2<JSPromise>, JSPromise>>::new(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_js_array_buffer(handle: DirectHandle<JSArrayBuffer>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_js_proxy(handle: DirectHandle<JSProxy>) -> Self
+    where
+        U: small_vector::New<Handle_2<JSProxy>, JSProxy>,
+    {
+        Self { handle: <U as small_vector::New<Handle_2<JSProxy>, JSProxy>>::new(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_js_map(handle: DirectHandle<JSMap>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_js_regexp(handle: DirectHandle<JSRegExp>) -> Self
+    where
+        U: small_vector::New<Handle_2<JSRegExp>, JSRegExp>,
+    {
+        Self { handle: <U as small_vector::New<Handle_2<JSRegExp>, JSRegExp>>::new(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_js_promise(handle: DirectHandle<JSPromise>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_js_set(handle: DirectHandle<JSSet>) -> Self
+    where
+        U: small_vector::New<Handle_2<JSSet>, JSSet>,
+    {
+        Self { handle: <U as small_vector::New<Handle_2<JSSet>, JSSet>>::new(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_js_proxy(handle: DirectHandle<JSProxy>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_js_temporal_instant(handle: DirectHandle<JSTemporalInstant>) -> Self
+    where
+        U: small_vector::New<Handle_2<JSTemporalInstant>, JSTemporalInstant>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<JSTemporalInstant>, JSTemporalInstant>>::new(handle.handle),
+            _of: PhantomData,
+        }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_js_regexp(handle: DirectHandle<JSRegExp>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_js_temporal_plain_date(handle: DirectHandle<JSTemporalPlainDate>) -> Self
+    where
+        U: small_vector::New<Handle_2<JSTemporalPlainDate>, JSTemporalPlainDate>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<JSTemporalPlainDate>, JSTemporalPlainDate>>::new(handle.handle),
+            _of: PhantomData,
+        }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_js_set(handle: DirectHandle<JSSet>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_js_temporal_plain_month_day(handle: DirectHandle<JSTemporalPlainMonthDay>) -> Self
+    where
+        U: small_vector::New<Handle_2<JSTemporalPlainMonthDay>, JSTemporalPlainMonthDay>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<JSTemporalPlainMonthDay>, JSTemporalPlainMonthDay>>::new(
+                handle.handle,
+            ),
+            _of: PhantomData,
+        }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_js_temporal_instant(handle: DirectHandle<JSTemporalInstant>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_direct_handle_js_temporal_plain_date(handle: DirectHandle<JSTemporalPlainDate>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_direct_handle_js_temporal_plain_month_day(
-        handle: DirectHandle<JSTemporalPlainMonthDay>,
-    ) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_direct_handle_js_temporal_plain_time(handle: DirectHandle<JSTemporalPlainTime>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_js_temporal_plain_time(handle: DirectHandle<JSTemporalPlainTime>) -> Self
+    where
+        U: small_vector::New<Handle_2<JSTemporalPlainTime>, JSTemporalPlainTime>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<JSTemporalPlainTime>, JSTemporalPlainTime>>::new(handle.handle),
+            _of: PhantomData,
+        }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_js_temporal_plain_year_month(
         handle: DirectHandle<JSTemporalPlainYearMonth>,
-    ) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    ) -> Self
+    where
+        U: small_vector::New<Handle_2<JSTemporalPlainYearMonth>, JSTemporalPlainYearMonth>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<JSTemporalPlainYearMonth>, JSTemporalPlainYearMonth>>::new(
+                handle.handle,
+            ),
+            _of: PhantomData,
+        }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_js_callable(handle: DirectHandle<JSCallable>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_js_callable(handle: DirectHandle<JSCallable, Handle<JSCallable>>) -> Self
+    where
+        U: NewWithHandle<JSCallable>,
+    {
+        Self { handle: <U as NewWithHandle<JSCallable>>::new(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_wasm_instance_object(handle: DirectHandle<WasmInstanceObject>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_wasm_instance_object(handle: DirectHandle<WasmInstanceObject>) -> Self
+    where
+        U: small_vector::New<Handle_2<WasmInstanceObject>, WasmInstanceObject>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<WasmInstanceObject>, WasmInstanceObject>>::new(handle.handle),
+            _of: PhantomData,
+        }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_wasm_memory_object(handle: DirectHandle<WasmMemoryObject>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_wasm_memory_object(handle: DirectHandle<WasmMemoryObject>) -> Self
+    where
+        U: small_vector::New<Handle_2<WasmMemoryObject>, WasmMemoryObject>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<WasmMemoryObject>, WasmMemoryObject>>::new(handle.handle),
+            _of: PhantomData,
+        }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_source_text_module_in_state_source_text_module_direct_handle(
         handle: DirectHandle<InState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>>,
-    ) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_direct_handle_internalized_string(handle: DirectHandle<InternalizedString>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_direct_handle_symbol(handle: DirectHandle<Symbol>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_direct_handle_function_template_info(handle: DirectHandle<FunctionTemplateInfo>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_direct_handle_js_finalization_registry(handle: DirectHandle<JSFinalizationRegistry>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_direct_handle_null(handle: DirectHandle<Null>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_direct_handle_script(handle: DirectHandle<Script>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_direct_handle_shared_function_info(handle: DirectHandle<SharedFunctionInfo>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_direct_handle_smi(handle: DirectHandle<Smi>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_direct_handle_undefined(handle: DirectHandle<Undefined>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_direct_handle_js_any(handle: DirectHandle<JSAny>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_direct_handle_seq_one_byte_string(handle: DirectHandle<SeqOneByteString>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_direct_handle_seq_two_byte_string(handle: DirectHandle<SeqTwoByteString>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_direct_handle_object_template_info(handle: DirectHandle<ObjectTemplateInfo>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle(handle: Handle<T>) -> Self { Self { handle, _of: PhantomData } }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_read_only(handle: Handle<ReadOnly<T>>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_true(handle: Handle<True>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_number_dictionary(handle: Handle<NumberDictionary>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_byte_array(handle: Handle<ByteArray>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_fixed_array(handle: Handle<FixedArray>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_internalized_string(handle: Handle<InternalizedString>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_name_dictionary(handle: Handle<NameDictionary>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_null(handle: Handle<Null>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_string(handle: Handle<String>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_the_hole(handle: Handle<TheHole>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_undefined(handle: Handle<Undefined>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_wasm_null(handle: Handle<WasmNull>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_js_array(handle: Handle<JSArray>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_js_function(handle: Handle<JSFunction>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_js_global_object(handle: Handle<JSGlobalObject>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_js_object(handle: Handle<JSObject>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_js_proxy(handle: Handle<JSProxy>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_js_typed_array(handle: Handle<JSTypedArray>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_module(handle: Handle<InState<Module, { ModuleStatus::Evaluated as i32 }>>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_module_2(
-        handle: Handle<InState<Module, { ModuleStatus::EvaluatedError as i32 }>>,
-    ) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_module_3(handle: Handle<InState<Module, { ModuleStatus::Linked as i32 }>>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_module_5(handle: Handle<InState<Module, { ModuleStatus::Linking as i32 }>>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_module_6(handle: Handle<InState<Module, { ModuleStatus::PreLinking as i32 }>>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_source_text_module_handle_3(
-        handle: Handle<InState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>>,
-    ) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_source_text_module_handle(
-        handle: Handle<InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>>,
-    ) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_source_text_module_handle_2(
-        handle: Handle<InState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>>,
-    ) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_symbol(handle: Handle<Symbol>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_bigint(handle: Handle<BigInt>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_code(handle: Handle<Code>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_foreign(handle: Handle<Foreign>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_heap_number(handle: Handle<HeapNumber>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_js_array_buffer(handle: Handle<JSArrayBuffer>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_js_receiver(handle: Handle<JSReceiver>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_property_cell(handle: Handle<PropertyCell>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_script(handle: Handle<Script>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_smi(handle: Handle<Smi>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_js_any(handle: Handle<JSAny>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_number(handle: Handle<Number>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_handle_undefined_union(handle: Handle<Union<Undefined, FixedArray>>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn from_slot(slot: *mut usize) -> Self { Self::from_handle(Handle::<T>::with_location(slot)) }
-
-    #[inline(always)]
-    pub unsafe fn arrow(self) -> Handle<T> { self.handle }
-
-    #[inline(always)]
-    pub unsafe fn deref(self) -> Tagged<T> { self.handle.deref() }
-
-    #[inline(always)]
-    pub unsafe fn deref_3(self) -> TaggedUnion<T> { self.handle.deref_3() }
-
-    #[inline(always)]
-    pub unsafe fn deref_2(self) -> TaggedUnion<T, TaggedObject> { self.handle.deref_2() }
-
-    #[inline(always)]
-    pub unsafe fn is_null(self) -> bool { self.handle.base.is_null() }
-
-    /// Sets this Handle's value, in place, with a new value. Notice that, for
-    /// efficiency reasons, this is implemented by calling method PatchValue of the
-    /// underlying indirect handle. However, it should be considered as equivalent
-    /// to a simple handle assignment, i.e., as if affecting only the specific
-    /// handle and not all other indirect handles with the same location.
-    /// TODO(42203211): Calls to this method will eventually be replaced by direct
-    /// handle assignments, when the migration to direct handles is complete.
-    #[inline(always)]
-    pub unsafe fn set_value<U: Copy>(this: *mut Self, new_value: U)
+    ) -> Self
     where
-        Handle<T>: PatchValue<U>,
+        U: small_vector::New<
+                Handle_2<InState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>>,
+                InState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>,
+            >,
     {
-        <Handle<T> as PatchValue<U>>::patch_value(&raw mut (*this).handle, new_value);
+        Self {
+            handle: <U as small_vector::New<
+                Handle_2<InState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>>,
+                InState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>,
+            >>::new(handle.handle),
+            _of: PhantomData,
+        }
     }
 
     #[inline(always)]
-    pub unsafe fn is_identical_to<S: Copy>(self, other: Handle<S>) -> bool {
-        self.handle.base.is_identical_to_handle_base(other.base)
+    pub unsafe fn from_direct_handle_internalized_string(handle: DirectHandle<InternalizedString>) -> Self
+    where
+        U: small_vector::New<Handle_2<InternalizedString>, InternalizedString>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<InternalizedString>, InternalizedString>>::new(handle.handle),
+            _of: PhantomData,
+        }
     }
 
     #[inline(always)]
-    pub unsafe fn is_identical_to_direct_handle<S: Copy>(self, other: DirectHandle<S>) -> bool {
-        self.handle.base.is_identical_to_handle_base(other.handle.base)
+    pub unsafe fn from_direct_handle_symbol(handle: DirectHandle<Symbol>) -> Self
+    where
+        U: small_vector::New<Handle_2<Symbol>, Symbol>,
+    {
+        Self { handle: <U as small_vector::New<Handle_2<Symbol>, Symbol>>::new(handle.handle), _of: PhantomData }
     }
+
+    #[inline(always)]
+    pub unsafe fn from_direct_handle_function_template_info(handle: DirectHandle<FunctionTemplateInfo>) -> Self
+    where
+        U: small_vector::New<Handle_2<FunctionTemplateInfo>, FunctionTemplateInfo>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<FunctionTemplateInfo>, FunctionTemplateInfo>>::new(handle.handle),
+            _of: PhantomData,
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_direct_handle_object_template_info(handle: DirectHandle<ObjectTemplateInfo>) -> Self
+    where
+        U: small_vector::New<Handle_2<ObjectTemplateInfo>, ObjectTemplateInfo>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<ObjectTemplateInfo>, ObjectTemplateInfo>>::new(handle.handle),
+            _of: PhantomData,
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle(handle: U) -> Self { Self { handle, _of: PhantomData } }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_true(handle: Handle_2<True>) -> Self
+    where
+        U: small_vector::New<Handle_2<True>, True>,
+    {
+        Self { handle: <U as small_vector::New<Handle_2<True>, True>>::new(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_byte_array(handle: Handle_2<ByteArray>) -> Self
+    where
+        U: small_vector::New<Handle_2<ByteArray>, ByteArray>,
+    {
+        Self { handle: <U as small_vector::New<Handle_2<ByteArray>, ByteArray>>::new(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_fixed_array(handle: Handle_2<FixedArray>) -> Self
+    where
+        U: small_vector::New<Handle_2<FixedArray>, FixedArray>,
+    {
+        Self { handle: <U as small_vector::New<Handle_2<FixedArray>, FixedArray>>::new(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_internalized_string(handle: Handle_2<InternalizedString>) -> Self
+    where
+        U: small_vector::New<Handle_2<InternalizedString>, InternalizedString>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<InternalizedString>, InternalizedString>>::new(handle),
+            _of: PhantomData,
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_name_dictionary(handle: Handle_2<NameDictionary>) -> Self
+    where
+        U: small_vector::New<Handle_2<NameDictionary>, NameDictionary>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<NameDictionary>, NameDictionary>>::new(handle),
+            _of: PhantomData,
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_null(handle: Handle_2<oddball::Null>) -> Self
+    where
+        U: small_vector::New<Handle_2<oddball::Null>, oddball::Null>,
+    {
+        Self { handle: <U as small_vector::New<Handle_2<oddball::Null>, oddball::Null>>::new(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_string(handle: Handle_2<String>) -> Self
+    where
+        U: small_vector::New<Handle_2<String>, String>,
+    {
+        Self { handle: <U as small_vector::New<Handle_2<String>, String>>::new(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_the_hole(handle: Handle_2<TheHole>) -> Self
+    where
+        U: small_vector::New<Handle_2<TheHole>, TheHole>,
+    {
+        Self { handle: <U as small_vector::New<Handle_2<TheHole>, TheHole>>::new(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_undefined(handle: Handle_2<Undefined>) -> Self
+    where
+        U: small_vector::New<Handle_2<Undefined>, Undefined>,
+    {
+        Self { handle: <U as small_vector::New<Handle_2<Undefined>, Undefined>>::new(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_wasm_null(handle: Handle_2<WasmNull>) -> Self
+    where
+        U: small_vector::New<Handle_2<WasmNull>, WasmNull>,
+    {
+        Self { handle: <U as small_vector::New<Handle_2<WasmNull>, WasmNull>>::new(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_js_array(handle: Handle_2<JSArray>) -> Self
+    where
+        U: small_vector::New<Handle_2<JSArray>, JSArray>,
+    {
+        Self { handle: <U as small_vector::New<Handle_2<JSArray>, JSArray>>::new(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_js_function(handle: Handle_2<JSFunction>) -> Self
+    where
+        U: small_vector::New<Handle_2<JSFunction>, JSFunction>,
+    {
+        Self { handle: <U as small_vector::New<Handle_2<JSFunction>, JSFunction>>::new(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_js_global_object(handle: Handle_2<JSGlobalObject>) -> Self
+    where
+        U: small_vector::New<Handle_2<JSGlobalObject>, JSGlobalObject>,
+    {
+        Self {
+            handle: <U as small_vector::New<Handle_2<JSGlobalObject>, JSGlobalObject>>::new(handle),
+            _of: PhantomData,
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_js_object(handle: Handle_2<JSObject>) -> Self
+    where
+        U: small_vector::New<Handle_2<JSObject>, JSObject>,
+    {
+        Self { handle: <U as small_vector::New<Handle_2<JSObject>, JSObject>>::new(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_js_proxy(handle: Handle_2<JSProxy>) -> Self
+    where
+        U: small_vector::New<Handle_2<JSProxy>, JSProxy>,
+    {
+        Self { handle: <U as small_vector::New<Handle_2<JSProxy>, JSProxy>>::new(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_js_typed_array(handle: Handle_2<JSTypedArray>) -> Self
+    where
+        U: small_vector::New<Handle_2<JSTypedArray>, JSTypedArray>,
+    {
+        Self { handle: <U as small_vector::New<Handle_2<JSTypedArray>, JSTypedArray>>::new(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_symbol(handle: Handle_2<Symbol>) -> Self
+    where
+        U: small_vector::New<Handle_2<Symbol>, Symbol>,
+    {
+        Self { handle: <U as small_vector::New<Handle_2<Symbol>, Symbol>>::new(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_slot(slot: Ptr<usize>) -> Self
+    where
+        U: builtins_utils::New,
+    {
+        Self::from_handle(<U as builtins_utils::New>::new(slot))
+    }
+
+    #[inline(always)]
+    pub unsafe fn arrow(self) -> U { self.handle }
 
     #[inline]
-    pub unsafe fn with_do_not_check(do_not_check: no_checking_tag) -> Self {
+    pub unsafe fn with_do_not_check(do_not_check: no_checking_tag) -> Self
+    where
+        U: v8_maybe::New,
+    {
         _ = StackAllocated::new(do_not_check);
-        Self { handle: Handle::new(), _of: PhantomData }
+        Self { handle: <U as v8_maybe::New>::new(), _of: PhantomData }
     }
 
     #[inline]
@@ -1262,10 +1762,154 @@ impl<T: Copy> DirectHandle<T> {
     }
 }
 
+impl<T: Copy> DirectHandle<T> {
+    #[inline(always)]
+    pub unsafe fn make(object: Tagged<T>, isolate: Ptr<Isolate>) -> Self {
+        Self::from_handle(Handle_2::make(object, isolate))
+    }
+
+    #[inline(always)]
+    pub unsafe fn with_object_and_local_heap<U: Copy>(object: U, local_heap: Ptr<LocalHeap>) -> Self
+    where
+        Handle_2<T>: small_vector::NewWithObject<U, Ptr<LocalHeap>>,
+    {
+        Self {
+            handle: <Handle_2<T> as small_vector::NewWithObject<U, Ptr<LocalHeap>>>::new(object, local_heap),
+            _of: PhantomData,
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_direct_handle_name_dictionary(handle: DirectHandle<NameDictionary>) -> Self {
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_direct_handle_wasm_custom_map(handle: DirectHandle<WasmCustomMap>) -> Self {
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_direct_handle_js_bound_function(handle: DirectHandle<JSBoundFunction>) -> Self {
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_direct_handle_wasm_exception_package(handle: DirectHandle<WasmExceptionPackage>) -> Self {
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_direct_handle_seq_one_byte_string(handle: DirectHandle<SeqOneByteString>) -> Self {
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_direct_handle_seq_two_byte_string(handle: DirectHandle<SeqTwoByteString>) -> Self {
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_read_only(handle: Handle<ReadOnly<T>>) -> Self {
+        Self { handle: Handle_2::from_handle_read_only(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_number_dictionary(handle: Handle_2<NumberDictionary>) -> Self {
+        Self { handle: Handle_2::from_handle(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_module(handle: Handle_2<InState<Module, { ModuleStatus::Evaluated as i32 }>>) -> Self {
+        Self { handle: Handle_2::from_handle(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_module_2(
+        handle: Handle_2<InState<Module, { ModuleStatus::EvaluatedError as i32 }>>,
+    ) -> Self {
+        Self { handle: Handle_2::from_handle(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_module_3(handle: Handle_2<InState<Module, { ModuleStatus::Linked as i32 }>>) -> Self {
+        Self { handle: Handle_2::from_handle(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_module_5(handle: Handle_2<InState<Module, { ModuleStatus::Linking as i32 }>>) -> Self {
+        Self { handle: Handle_2::from_handle(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_module_6(handle: Handle_2<InState<Module, { ModuleStatus::PreLinking as i32 }>>) -> Self {
+        Self { handle: Handle_2::from_handle(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_source_text_module_handle_3(
+        handle: Handle_2<InState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>>,
+    ) -> Self {
+        Self { handle: Handle_2::from_handle(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_source_text_module_handle(
+        handle: Handle_2<InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>>,
+    ) -> Self {
+        Self { handle: Handle_2::from_handle(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_source_text_module_handle_2(
+        handle: Handle_2<InState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>>,
+    ) -> Self {
+        Self { handle: Handle_2::from_handle(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn is_null(self) -> bool { self.handle.base.is_null() }
+
+    /// Sets this Handle's value, in place, with a new value. Notice that, for
+    /// efficiency reasons, this is implemented by calling method patch_value of the
+    /// underlying indirect handle. However, it should be considered as equivalent
+    /// to a simple handle assignment, i.e., as if affecting only the specific
+    /// handle and not all other indirect handles with the same location.
+    /// TODO(42203211): Calls to this method will eventually be replaced by direct
+    /// handle assignments, when the migration to direct handles is complete.
+    #[inline(always)]
+    pub unsafe fn set_value_(&self, new_value: Tagged<T>) { self.handle.patch_value(new_value); }
+
+    #[inline(always)]
+    pub unsafe fn is_identical_to<S: Copy>(self, other: Handle_2<S>) -> bool {
+        self.handle.base.is_identical_to_handle_base(other.base)
+    }
+
+    #[inline(always)]
+    pub unsafe fn is_identical_to_direct_handle<S: Copy>(self, other: DirectHandle<S>) -> bool {
+        self.handle.base.is_identical_to_handle_base(other.handle.base)
+    }
+
+    #[inline(always)]
+    pub unsafe fn is_identical_to_direct_handle_2<S: Copy>(self, other: DirectHandle<S, Handle<S>>) -> bool {
+        self.handle.base.is_identical_to_handle_base(other.handle.base)
+    }
+}
+
+impl<T: Copy> DirectHandle<T, Handle_2<T>> {
+    #[inline(always)]
+    pub unsafe fn with_object(object: Tagged<T>, isolate: Ptr<Isolate>) -> Self {
+        Self { handle: Handle_2::with_object(object, isolate), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn deref(self) -> Tagged<T> { self.handle.deref() }
+}
+
 impl DirectHandle<FieldType> {
     #[inline(always)]
-    pub unsafe fn with_object_field_type(object: Tagged<FieldType, TaggedObject>, isolate: *mut Isolate) -> Self {
-        Self { handle: Handle::<FieldType>::with_object_field_type(object, isolate), _of: PhantomData }
+    pub unsafe fn with_object_field_type(object: Tagged<FieldType, TaggedObject>, isolate: Ptr<Isolate>) -> Self {
+        Self { handle: Handle_2::<FieldType>::with_object_field_type(object, isolate), _of: PhantomData }
     }
 
     #[inline(always)]
@@ -1274,52 +1918,52 @@ impl DirectHandle<FieldType> {
 
 impl DirectHandle<HeapObject> {
     #[inline(always)]
-    pub unsafe fn with_object_heap_object(object: TaggedHeapObject, isolate: *mut Isolate) -> Self {
-        Self { handle: Handle::<HeapObject>::with_object_heap_object(object, isolate), _of: PhantomData }
+    pub unsafe fn with_object_heap_object(object: TaggedHeapObject, isolate: Ptr<Isolate>) -> Self {
+        Self { handle: Handle_2::<HeapObject>::with_object_heap_object(object, isolate), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_trusted_byte_array(handle: DirectHandle<TrustedByteArray>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_js_receiver_union(handle: DirectHandle<Union<JSReceiver, Undefined>>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_js_receiver_union(handle: DirectHandleJSReceiverUndefined) -> Self {
+        Self { handle: Handle_2::<HeapObject>::from_handle_js_receiver(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_wasm_exception_tag(handle: DirectHandle<WasmExceptionTag>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_wasm_struct(handle: DirectHandle<WasmStruct>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_ordered_name_dictionary(handle: Handle<OrderedNameDictionary>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
+    pub unsafe fn from_handle_ordered_name_dictionary(handle: Handle_2<OrderedNameDictionary>) -> Self {
+        Self { handle: Handle_2::from_handle(handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_small_ordered_name_dictionary(handle: Handle<SmallOrderedNameDictionary>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
+    pub unsafe fn from_handle_small_ordered_name_dictionary(handle: Handle_2<SmallOrderedNameDictionary>) -> Self {
+        Self { handle: Handle_2::from_handle(handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_wasm_struct(handle: Handle<WasmStruct>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
+    pub unsafe fn from_handle_wasm_struct(handle: Handle_2<WasmStruct>) -> Self {
+        Self { handle: Handle_2::from_handle(handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn deref_heap_object(self) -> TaggedHeapObject { self.handle.deref_heap_object() }
 }
 
-impl DirectHandle<Object> {
+impl DirectHandle<Object, Handle<Object>> {
     #[inline(always)]
-    pub unsafe fn with_object_object(object: TaggedObject, isolate: *mut Isolate) -> Self {
+    pub unsafe fn with_object_object(object: TaggedObject, isolate: Ptr<Isolate>) -> Self {
         Self { handle: Handle::<Object>::with_object_object(object, isolate), _of: PhantomData }
     }
 
@@ -1474,8 +2118,8 @@ impl DirectHandle<Object> {
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_null_read_only(handle: DirectHandle<ReadOnly<Null>>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_null_read_only(handle: DirectHandleNull) -> Self {
+        Self { handle: Handle::<Object>::from_handle_null(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
@@ -1521,43 +2165,47 @@ impl DirectHandle<Object> {
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_smi_union(handle: DirectHandle<Union<Smi, Foreign>>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_smi_union(handle: DirectHandleSmiForeign) -> Self {
+        Self { handle: Handle::<Object>::from_handle_smi_union_3(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_smi_union_2(handle: DirectHandle<UnionStringFunctionTemplateInfo>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_smi_union_2(
+        handle: DirectHandle<UnionStringFunctionTemplateInfo, Handle<UnionStringFunctionTemplateInfo>>,
+    ) -> Self {
+        Self { handle: Handle::<Object>::from_handle_smi_union_4(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_smi_union_3(handle: DirectHandle<UnionStringSourceTextModule>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_smi_union_3(
+        handle: DirectHandle<UnionStringSourceTextModule, Handle<UnionStringSourceTextModule>>,
+    ) -> Self {
+        Self { handle: Handle::<Object>::from_handle_smi_union_6(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_numeric(handle: DirectHandle<Numeric>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_numeric(handle: DirectHandle<Numeric, Handle<Numeric>>) -> Self {
+        Self { handle: Handle::<Object>::from_handle_numeric(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_number(handle: DirectHandle<Number>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_number(handle: DirectHandle<Number, Handle<Number>>) -> Self {
+        Self { handle: Handle::from_handle_number(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_smi_union_4(handle: DirectHandle<Union<Smi, PromiseReaction>>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_smi_union_4(handle: DirectHandleSmiPromiseReaction) -> Self {
+        Self { handle: Handle::<Object>::from_handle_smi_union_7(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_string(handle: DirectHandle<Union<String, Undefined>>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_string(handle: DirectHandleString) -> Self {
+        Self { handle: Handle::<Object>::from_handle_string(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_symbol_union(handle: DirectHandle<Union3<Symbol, JSReceiver, Undefined>>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_symbol_union(handle: DirectHandleSymbol) -> Self {
+        Self { handle: Handle::<Object>::from_handle_symbol(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
@@ -1596,137 +2244,140 @@ impl DirectHandle<Object> {
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_accessor_info(handle: Handle<AccessorInfo>) -> Self {
+    pub unsafe fn from_handle_accessor_info(handle: Handle_2<AccessorInfo>) -> Self {
         Self { handle: Handle::from_handle(handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_arguments_marker(handle: Handle<ArgumentsMarker>) -> Self {
+    pub unsafe fn from_handle_arguments_marker(handle: Handle_2<ArgumentsMarker>) -> Self {
         Self { handle: Handle::from_handle(handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_boolean(handle: Handle<Boolean>) -> Self {
+    pub unsafe fn from_handle_boolean(handle: Handle_2<Boolean>) -> Self {
         Self { handle: Handle::from_handle(handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_cell(handle: Handle<Cell>) -> Self {
+    pub unsafe fn from_handle_cell(handle: Handle_2<Cell>) -> Self {
         Self { handle: Handle::from_handle(handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_false(handle: Handle<False>) -> Self {
+    pub unsafe fn from_handle_false(handle: Handle_2<False>) -> Self {
         Self { handle: Handle::from_handle(handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_heap_object(handle: Handle<HeapObject>) -> Self {
+    pub unsafe fn from_handle_heap_object(handle: Handle_2<HeapObject>) -> Self {
         Self { handle: Handle::from_handle(handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_instruction_stream(handle: Handle<InstructionStream>) -> Self {
+    pub unsafe fn from_handle_instruction_stream(handle: Handle_2<InstructionStream>) -> Self {
         Self { handle: Handle::from_handle(handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_js_date(handle: Handle<JSDate>) -> Self {
+    pub unsafe fn from_handle_js_date(handle: Handle_2<JSDate>) -> Self {
         Self { handle: Handle::from_handle(handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_js_global_proxy(handle: Handle<JSGlobalProxy>) -> Self {
+    pub unsafe fn from_handle_js_global_proxy(handle: Handle_2<JSGlobalProxy>) -> Self {
         Self { handle: Handle::from_handle(handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_js_promise(handle: Handle<JSPromise>) -> Self {
+    pub unsafe fn from_handle_js_promise(handle: Handle_2<JSPromise>) -> Self {
         Self { handle: Handle::from_handle(handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_name(handle: Handle<Name>) -> Self {
+    pub unsafe fn from_handle_name(handle: Handle_2<Name>) -> Self {
         Self { handle: Handle::from_handle(handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_property_cell_hole(handle: Handle<PropertyCellHole>) -> Self {
+    pub unsafe fn from_handle_property_cell_hole(handle: Handle_2<PropertyCellHole>) -> Self {
         Self { handle: Handle::from_handle(handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_shared_function_info(handle: Handle<SharedFunctionInfo>) -> Self {
+    pub unsafe fn from_handle_shared_function_info(handle: Handle_2<SharedFunctionInfo>) -> Self {
         Self { handle: Handle::from_handle(handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_tdz_hole(handle: Handle<TdzHole>) -> Self {
+    pub unsafe fn from_handle_tdz_hole(handle: Handle_2<TdzHole>) -> Self {
         Self { handle: Handle::from_handle(handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_termination_exception(handle: Handle<TerminationException>) -> Self {
+    pub unsafe fn from_handle_termination_exception(handle: Handle_2<TerminationException>) -> Self {
         Self { handle: Handle::from_handle(handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_uninitialized_heap_number(handle: Handle<UninitializedHeapNumber>) -> Self {
+    pub unsafe fn from_handle_uninitialized_heap_number(handle: Handle_2<UninitializedHeapNumber>) -> Self {
         Self { handle: Handle::from_handle(handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_uninitialized_hole(handle: Handle<UninitializedHole>) -> Self {
+    pub unsafe fn from_handle_uninitialized_hole(handle: Handle_2<UninitializedHole>) -> Self {
         Self { handle: Handle::from_handle(handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_handle_smi_union(handle: Handle<Union<Smi, Cell>>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
+        Self { handle: Handle::<Object>::from_handle_smi_union_2(handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_handle_smi_union_2(handle: Handle<UnionStringFunctionTemplateInfo>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
+        Self { handle: Handle::<Object>::from_handle_smi_union_4(handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_handle_smi_union_4(
         handle: Handle<Union3<Smi, PrototypeInfo, PrototypeSharedClosureInfo>>,
     ) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
+        Self { handle: Handle::<Object>::from_handle_smi_union_8(handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn deref_object(self) -> TaggedObject { self.handle.deref_object() }
 
     #[inline(always)]
-    pub unsafe fn address(self) -> usize { self.handle.base.address() }
+    pub unsafe fn address(self) -> usize { self.handle.address() }
+
+    #[inline(always)]
+    pub unsafe fn set_value_(&self, new_value: TaggedObject) { self.handle.patch_value(new_value); }
 }
 
-impl DirectHandle<ReadOnly<Null>> {
+impl DirectHandleNull {
     #[inline(always)]
     pub unsafe fn with_object_null(
-        object: TaggedReadOnly<ReadOnly<Null>, Tagged<Null>>,
-        isolate: *mut Isolate,
+        object: TaggedReadOnly<ReadOnly<oddball::Null>, Tagged<oddball::Null>>,
+        isolate: Ptr<Isolate>,
     ) -> Self {
         Self { handle: Handle::with_object_read_only(object, isolate), _of: PhantomData }
     }
 }
 
-impl DirectHandle<ReadOnly<Undefined>> {
+impl DirectHandleUndefinedReadOnly {
     #[inline(always)]
     pub unsafe fn with_object_undefined(
         object: TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>,
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
     ) -> Self {
         Self { handle: Handle::with_object_read_only(object, isolate), _of: PhantomData }
     }
 }
 
-impl DirectHandle<Smi> {
+impl DirectHandle<Smi, Handle<Smi>> {
     #[inline(always)]
-    pub unsafe fn with_object_smi(object: TaggedSmi, isolate: *mut Isolate) -> Self {
+    pub unsafe fn with_object_smi(object: TaggedSmi, isolate: Ptr<Isolate>) -> Self {
         Self { handle: Handle::<Smi>::with_object_smi(object, isolate), _of: PhantomData }
     }
 
@@ -1734,61 +2385,192 @@ impl DirectHandle<Smi> {
     pub unsafe fn deref_smi(self) -> TaggedSmi { self.handle.deref_smi() }
 }
 
+impl<T: Copy> DirectHandle<T, Handle<T>> {
+    #[inline(always)]
+    pub unsafe fn with_object_tagged(object: TaggedUnion<T>, isolate: Ptr<Isolate>) -> Self {
+        Self { handle: Handle::with_object_tagged(object, isolate), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn with_object(object: TaggedUnion<T, TaggedObject>, isolate: Ptr<Isolate>) -> Self {
+        Self { handle: Handle::with_object(object, isolate), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_direct_handle_js_finalization_registry(handle: DirectHandle<JSFinalizationRegistry>) -> Self {
+        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_direct_handle_null(handle: DirectHandle<oddball::Null>) -> Self {
+        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_direct_handle_script(handle: DirectHandle<Script>) -> Self {
+        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_direct_handle_shared_function_info(handle: DirectHandle<SharedFunctionInfo>) -> Self {
+        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_direct_handle_smi(handle: DirectHandle<Smi, Handle<Smi>>) -> Self {
+        Self { handle: Handle::from_handle_smi(handle.handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_direct_handle_undefined(handle: DirectHandle<Undefined>) -> Self {
+        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_direct_handle_js_any(handle: DirectHandle<JSAny, Handle<JSAny>>) -> Self {
+        Self { handle: Handle::from_handle_js_any(handle.handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_bigint(handle: Handle_2<BigInt>) -> Self {
+        Self { handle: Handle::from_handle(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_code(handle: Handle_2<Code>) -> Self {
+        Self { handle: Handle::from_handle(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_foreign(handle: Handle_2<Foreign>) -> Self {
+        Self { handle: Handle::from_handle(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_heap_number(handle: Handle_2<HeapNumber>) -> Self {
+        Self { handle: Handle::from_handle(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_js_array_buffer(handle: Handle_2<JSArrayBuffer>) -> Self {
+        Self { handle: Handle::from_handle(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_js_receiver(handle: Handle_2<JSReceiver>) -> Self {
+        Self { handle: Handle::from_handle(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_property_cell(handle: Handle_2<PropertyCell>) -> Self {
+        Self { handle: Handle::from_handle(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_script(handle: Handle_2<Script>) -> Self {
+        Self { handle: Handle::from_handle(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_smi(handle: Handle<Smi>) -> Self {
+        Self { handle: Handle::from_handle_smi(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_js_any(handle: Handle<JSAny>) -> Self {
+        Self { handle: Handle::from_handle_js_any(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_number(handle: Handle<Number>) -> Self {
+        Self { handle: Handle::from_handle_number(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_handle_undefined_union(handle: Handle<Union<Undefined, FixedArray>>) -> Self {
+        Self { handle: Handle::from_handle_undefined_union_undefined(handle), _of: PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn deref_2(self) -> TaggedUnion<T> { self.handle.deref_2() }
+
+    #[inline(always)]
+    pub unsafe fn deref(self) -> TaggedUnion<T, TaggedObject> { self.handle.deref() }
+
+    #[inline(always)]
+    pub unsafe fn is_null(self) -> bool { self.handle.is_null() }
+
+    #[inline(always)]
+    pub unsafe fn is_identical_to(self, other: Handle<T>) -> bool {
+        self.handle.is_identical_to_handle_base(other.base)
+    }
+
+    #[inline(always)]
+    pub unsafe fn is_identical_to_direct_handle_2<S: Copy>(self, other: DirectHandle<S>) -> bool {
+        self.handle.is_identical_to_handle_base(other.handle.base)
+    }
+
+    #[inline(always)]
+    pub unsafe fn is_identical_to_direct_handle<S: Copy>(self, other: DirectHandle<S, Handle<S>>) -> bool {
+        self.handle.is_identical_to_handle_base(other.handle.base)
+    }
+}
+
 impl DirectHandle<FixedArray> {
     #[inline(always)]
     pub unsafe fn from_direct_handle_global_dictionary(handle: DirectHandle<GlobalDictionary>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_simple_name_dictionary(handle: DirectHandle<SimpleNameDictionary>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_simple_number_dictionary(handle: DirectHandle<SimpleNumberDictionary>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 }
 
 impl DirectHandle<JSArray> {
     #[inline(always)]
     pub unsafe fn from_direct_handle_js_regexp_result_indices(handle: DirectHandle<JSRegExpResultIndices>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_template_literal_object(handle: Handle<TemplateLiteralObject>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
+    pub unsafe fn from_handle_template_literal_object(handle: Handle_2<TemplateLiteralObject>) -> Self {
+        Self { handle: Handle_2::from_handle(handle), _of: PhantomData }
     }
 }
 
 impl DirectHandle<JSDisposableStackBase> {
     #[inline(always)]
     pub unsafe fn from_direct_handle_js_async_disposable_stack(handle: DirectHandle<JSAsyncDisposableStack>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_js_sync_disposable_stack(handle: DirectHandle<JSSyncDisposableStack>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_js_async_disposable_stack(handle: Handle<JSAsyncDisposableStack>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
+    pub unsafe fn from_handle_js_async_disposable_stack(handle: Handle_2<JSAsyncDisposableStack>) -> Self {
+        Self { handle: Handle_2::from_handle(handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_js_sync_disposable_stack(handle: Handle<JSSyncDisposableStack>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
+    pub unsafe fn from_handle_js_sync_disposable_stack(handle: Handle_2<JSSyncDisposableStack>) -> Self {
+        Self { handle: Handle_2::from_handle(handle), _of: PhantomData }
     }
 }
 
 impl DirectHandle<JSFunctionOrBoundFunctionOrWrappedFunction> {
     #[inline(always)]
     pub unsafe fn from_direct_handle_js_wrapped_function(handle: DirectHandle<JSWrappedFunction>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 }
 
@@ -1797,67 +2579,67 @@ impl DirectHandle<JSModuleNamespace> {
     pub unsafe fn from_direct_handle_js_deferred_module_namespace(
         handle: DirectHandle<JSDeferredModuleNamespace>,
     ) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 }
 
 impl DirectHandle<JSReceiver> {
     #[inline(always)]
     pub unsafe fn from_direct_handle_js_array_iterator(handle: DirectHandle<JSArrayIterator>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_js_data_view_or_rab_gsab_data_view(
         handle: DirectHandle<JSDataViewOrRabGsabDataView>,
     ) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_js_date(handle: DirectHandle<JSDate>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_js_raw_json(handle: DirectHandle<JSRawJson>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_js_temporal_duration(handle: DirectHandle<JSTemporalDuration>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_js_temporal_plain_date_time(
         handle: DirectHandle<JSTemporalPlainDateTime>,
     ) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_js_temporal_zoned_date_time(
         handle: DirectHandle<JSTemporalZonedDateTime>,
     ) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_js_object_union(handle: DirectHandle<Union<JSObject, JSProxy>>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_js_object_union(handle: DirectHandleJSObject) -> Self {
+        Self { handle: Handle_2::<JSReceiver>::from_handle_js_object(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_js_regexp(handle: Handle<JSRegExp>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
+    pub unsafe fn from_handle_js_regexp(handle: Handle_2<JSRegExp>) -> Self {
+        Self { handle: Handle_2::from_handle(handle), _of: PhantomData }
     }
 }
 
 impl DirectHandle<Map> {
     #[inline(always)]
     pub unsafe fn from_direct_handle_js_interceptor_map(handle: DirectHandle<JSInterceptorMap>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 }
 
@@ -1866,7 +2648,7 @@ impl<const N: i32, const M: i32> DirectHandle<InState2<SourceTextModule, N, M>> 
     pub unsafe fn from_direct_handle_source_text_module_in_state_source_text_module_direct_handle_2(
         handle: DirectHandle<InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>>,
     ) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 }
 
@@ -1879,7 +2661,7 @@ impl
     pub unsafe fn from_direct_handle_source_text_module_in_state_source_text_module_in_state_evaluating_async(
         handle: DirectHandle<InState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>>,
     ) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 }
 
@@ -1888,7 +2670,7 @@ impl DirectHandle<InState2<SourceTextModule, { ModuleStatus::Linked as i32 }, { 
     pub unsafe fn from_direct_handle_source_text_module_in_state_source_text_module_in_state_linked(
         handle: DirectHandle<InState<SourceTextModule, { ModuleStatus::Linked as i32 }>>,
     ) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 }
 
@@ -1897,31 +2679,31 @@ impl DirectHandle<Module> {
     pub unsafe fn from_direct_handle_source_text_module_in_state_module(
         handle: DirectHandle<InState<SourceTextModule, { ModuleStatus::PreLinking as i32 }>>,
     ) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_synthetic_module(
         handle: DirectHandle<InState<SyntheticModule, { ModuleStatus::Evaluating as i32 }>>,
     ) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_synthetic_module(handle: Handle<SyntheticModule>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
+    pub unsafe fn from_handle_synthetic_module(handle: Handle_2<SyntheticModule>) -> Self {
+        Self { handle: Handle_2::from_handle(handle), _of: PhantomData }
     }
 }
 
 impl DirectHandle<RegExpData> {
     #[inline(always)]
     pub unsafe fn from_direct_handle_atom_regexp_data(handle: DirectHandle<AtomRegExpData>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_ir_regexp_data(handle: DirectHandle<IrRegExpData>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 }
 
@@ -1930,50 +2712,50 @@ impl DirectHandle<SourceTextModule> {
     pub unsafe fn from_direct_handle_source_text_module_in_state_source_text_module(
         handle: DirectHandle<InState<SourceTextModule, { ModuleStatus::Linking as i32 }>>,
     ) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_handle_source_text_module(
-        handle: Handle<InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>>,
+        handle: Handle_2<InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>>,
     ) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle), _of: PhantomData }
     }
 }
 
 impl DirectHandle<String> {
     #[inline(always)]
     pub unsafe fn from_direct_handle_seq_string(handle: DirectHandle<SeqString>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_seq_one_byte_string(handle: Handle<SeqOneByteString>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
+    pub unsafe fn from_handle_seq_one_byte_string(handle: Handle_2<SeqOneByteString>) -> Self {
+        Self { handle: Handle_2::from_handle(handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_seq_two_byte_string(handle: Handle<SeqTwoByteString>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
+    pub unsafe fn from_handle_seq_two_byte_string(handle: Handle_2<SeqTwoByteString>) -> Self {
+        Self { handle: Handle_2::from_handle(handle), _of: PhantomData }
     }
 }
 
 impl DirectHandle<TemplateInfo> {
     #[inline(always)]
     pub unsafe fn from_direct_handle_dictionary_template_info(handle: DirectHandle<DictionaryTemplateInfo>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 }
 
 impl DirectHandle<TrustedObject> {
     #[inline(always)]
     pub unsafe fn from_direct_handle_wasm_import_data(handle: DirectHandle<WasmImportData>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_wasm_trusted_instance_data(handle: DirectHandle<WasmTrustedInstanceData>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 }
 
@@ -1982,56 +2764,56 @@ impl DirectHandle<UncompiledData> {
     pub unsafe fn from_direct_handle_uncompiled_data_with_preparse_data(
         handle: DirectHandle<UncompiledDataWithPreparseData>,
     ) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_uncompiled_data_with_preparse_data_and_job(
         handle: DirectHandle<UncompiledDataWithPreparseDataAndJob>,
     ) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_uncompiled_data_without_preparse_data(
         handle: DirectHandle<UncompiledDataWithoutPreparseData>,
     ) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_direct_handle_uncompiled_data_without_preparse_data_with_job(
         handle: DirectHandle<UncompiledDataWithoutPreparseDataWithJob>,
     ) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle.handle), _of: PhantomData }
     }
 }
 
-impl DirectHandle<Union<ByteArray, FixedArray>> {
+impl DirectHandleByteArray {
     #[inline(always)]
     pub unsafe fn from_direct_handle_byte_array(handle: DirectHandle<ByteArray>) -> Self {
         Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
     }
 }
 
-impl DirectHandle<Union3<Code, BytecodeArray, Undefined>> {
+impl DirectHandleCode {
     #[inline(always)]
     pub unsafe fn from_direct_handle_bytecode_array(handle: DirectHandle<BytecodeArray>) -> Self {
         Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_bytecode_array(handle: Handle<BytecodeArray>) -> Self {
+    pub unsafe fn from_handle_bytecode_array(handle: Handle_2<BytecodeArray>) -> Self {
         Self { handle: Handle::from_handle(handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_handle_code_union(handle: Handle<Union<Code, BytecodeArray>>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
+        Self { handle: Handle::<Union3<Code, BytecodeArray, Undefined>>::from_handle_code(handle), _of: PhantomData }
     }
 }
 
-impl DirectHandle<JSAny> {
+impl DirectHandle<JSAny, Handle<JSAny>> {
     #[inline(always)]
     pub unsafe fn from_direct_handle_js_function_or_bound_function_or_wrapped_function(
         handle: DirectHandle<JSFunctionOrBoundFunctionOrWrappedFunction>,
@@ -2040,8 +2822,8 @@ impl DirectHandle<JSAny> {
     }
 
     #[inline(always)]
-    pub unsafe fn from_direct_handle_undefined_union(handle: DirectHandle<Union<Undefined, String>>) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+    pub unsafe fn from_direct_handle_undefined_union(handle: DirectHandleUndefinedUnionString) -> Self {
+        Self { handle: Handle::<JSAny>::from_handle_undefined_union_js_any(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
@@ -2050,77 +2832,77 @@ impl DirectHandle<JSAny> {
     }
 }
 
-impl DirectHandle<Union<Undefined, AccessCheckInfo>> {
+impl DirectHandleUndefinedUnionAccessCheckInfo {
     #[inline(always)]
     pub unsafe fn from_direct_handle_access_check_info(handle: DirectHandle<AccessCheckInfo>) -> Self {
         Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
     }
 }
 
-impl DirectHandle<UnionJSFunction> {
+impl DirectHandle<UnionJSFunction, Handle<UnionJSFunction>> {
     #[inline(always)]
     pub unsafe fn from_direct_handle_js_bound_function_union(
-        handle: DirectHandle<UnionJSProxyJSGeneratorObject>,
+        handle: DirectHandle<UnionJSProxyJSGeneratorObject, Handle<UnionJSProxyJSGeneratorObject>>,
     ) -> Self {
-        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
+        Self { handle: Handle::<UnionJSFunction>::from_handle_js_bound_function(handle.handle), _of: PhantomData }
     }
 }
 
 impl DirectHandle<Context> {
     #[inline(always)]
-    pub unsafe fn from_handle_native_context(handle: Handle<NativeContext>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
+    pub unsafe fn from_handle_native_context(handle: Handle_2<NativeContext>) -> Self {
+        Self { handle: Handle_2::from_handle(handle), _of: PhantomData }
     }
 }
 
 impl DirectHandle<JSObject> {
     #[inline(always)]
-    pub unsafe fn from_handle_js_collator(handle: Handle<JSCollator>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
+    pub unsafe fn from_handle_js_collator(handle: Handle_2<JSCollator>) -> Self {
+        Self { handle: Handle_2::from_handle(handle), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_jsv8_break_iterator(handle: Handle<JSV8BreakIterator>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
+    pub unsafe fn from_handle_jsv8_break_iterator(handle: Handle_2<JSV8BreakIterator>) -> Self {
+        Self { handle: Handle_2::from_handle(handle), _of: PhantomData }
     }
 }
 
 impl DirectHandle<JSWeakCollection> {
     #[inline(always)]
-    pub unsafe fn from_handle_js_weak_map(handle: Handle<JSWeakMap>) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
+    pub unsafe fn from_handle_js_weak_map(handle: Handle_2<JSWeakMap>) -> Self {
+        Self { handle: Handle_2::from_handle(handle), _of: PhantomData }
     }
 }
 
 impl<const N: i32> DirectHandle<InStateLinked<N>> {
     #[inline(always)]
     pub unsafe fn from_handle_module_4(
-        handle: Handle<InState<Module, { ModuleStatus::EvaluatingAsync as i32 }>>,
+        handle: Handle_2<InState<Module, { ModuleStatus::EvaluatingAsync as i32 }>>,
     ) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle), _of: PhantomData }
     }
 }
 
 impl DirectHandle<InState2<SourceTextModule, { ModuleStatus::Linked as i32 }, { ModuleStatus::Evaluated as i32 }>> {
     #[inline(always)]
     pub unsafe fn from_handle_source_text_module_in_state_linked(
-        handle: Handle<InState<SourceTextModule, { ModuleStatus::Linked as i32 }>>,
+        handle: Handle_2<InState<SourceTextModule, { ModuleStatus::Linked as i32 }>>,
     ) -> Self {
-        Self { handle: Handle::from_handle(handle), _of: PhantomData }
+        Self { handle: Handle_2::from_handle(handle), _of: PhantomData }
     }
 }
 
 impl DirectHandleSourceTextModulePreLinking {
     #[inline(always)]
     pub unsafe fn from_handle_source_text_module_in_state_pre_linking(
-        handle: Handle<InState<SourceTextModule, { ModuleStatus::Linking as i32 }>>,
+        handle: Handle_2<InState<SourceTextModule, { ModuleStatus::Linking as i32 }>>,
     ) -> Self {
         Self { handle: HandlePreLinkingSourceTextModule::from_handle(handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_handle_source_text_module_in_state_pre_linking_2(
-        handle: Handle<
+        handle: Handle_2<
             InState2<SourceTextModule, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>,
         >,
     ) -> Self {
@@ -2128,282 +2910,619 @@ impl DirectHandleSourceTextModulePreLinking {
     }
 }
 
-impl DirectHandle<UnionStringFunctionTemplateInfo> {
+impl DirectHandle<UnionStringFunctionTemplateInfo, Handle<UnionStringFunctionTemplateInfo>> {
     #[inline(always)]
-    pub unsafe fn from_handle_function_template_info(handle: Handle<FunctionTemplateInfo>) -> Self {
+    pub unsafe fn from_handle_function_template_info(handle: Handle_2<FunctionTemplateInfo>) -> Self {
         Self { handle: Handle::from_handle(handle), _of: PhantomData }
     }
 }
 
-impl<T: Copy> New for DirectHandle<T> {
+impl DirectHandle<Object, Handle<Object>> {
     #[inline(always)]
-    unsafe fn new() -> Self { DirectHandle::<T>::new() }
-}
-
-impl<T: Copy> compiler::New<Tagged<T>, *mut Isolate> for DirectHandle<T> {
-    #[inline(always)]
-    unsafe fn new(object: Tagged<T>, isolate: *mut Isolate) -> Self { DirectHandle::<T>::with_object(object, isolate) }
-}
-
-rt::forward!(DirectHandle<FieldType> as compiler::New<Tagged<FieldType, TaggedObject>, *mut Isolate>: new(object: Tagged<FieldType, TaggedObject>, isolate: *mut Isolate) -> Self = Self::with_object_field_type);
-rt::forward!(DirectHandle<HeapObject> as compiler::New<TaggedHeapObject, *mut Isolate>: new(object: TaggedHeapObject, isolate: *mut Isolate) -> Self = Self::with_object_heap_object);
-rt::forward!(DirectHandle<Object> as compiler::New<TaggedObject, *mut Isolate>: new(object: TaggedObject, isolate: *mut Isolate) -> Self = Self::with_object_object);
-#[cfg(feature = "unittests")]
-rt::forward!(DirectHandle<ReadOnly<FixedArray>> as compiler::New<TaggedReadOnly<ReadOnly<FixedArray>, Tagged<FixedArray>>, *mut Isolate>: new(object: TaggedReadOnly<ReadOnly<FixedArray>, Tagged<FixedArray>>, isolate: *mut Isolate) -> Self = Self::with_object_fixed_array);
-#[cfg(feature = "unittests")]
-rt::forward!(DirectHandle<ReadOnly<InternalizedString>> as compiler::New<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>, *mut Isolate>: new(object: TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>, isolate: *mut Isolate) -> Self = Self::with_object_internalized_string);
-rt::forward!(DirectHandle<ReadOnly<Null>> as compiler::New<TaggedReadOnly<ReadOnly<Null>, Tagged<Null>>, *mut Isolate>: new(object: TaggedReadOnly<ReadOnly<Null>, Tagged<Null>>, isolate: *mut Isolate) -> Self = Self::with_object_null);
-rt::forward!(DirectHandle<ReadOnly<Undefined>> as compiler::New<TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>, *mut Isolate>: new(object: TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>, isolate: *mut Isolate) -> Self = Self::with_object_undefined);
-rt::forward!(DirectHandle<Smi> as compiler::New<TaggedSmi, *mut Isolate>: new(object: TaggedSmi, isolate: *mut Isolate) -> Self = Self::with_object_smi);
-
-impl<T: Copy> compiler::New<TaggedUnion<T>, *mut Isolate> for DirectHandle<T> {
-    #[inline(always)]
-    unsafe fn new(object: TaggedUnion<T>, isolate: *mut Isolate) -> Self {
-        DirectHandle::<T>::with_object_tagged_2(object, isolate)
+    pub unsafe fn is_identical_to_2<S: Copy>(self, other: Handle_2<S>) -> bool {
+        self.handle.is_identical_to_handle_base(other.base)
     }
 }
 
-impl<T: Copy> compiler::New<TaggedUnion<T, TaggedObject>, *mut Isolate> for DirectHandle<T> {
-    #[inline(always)]
-    unsafe fn new(object: TaggedUnion<T, TaggedObject>, isolate: *mut Isolate) -> Self {
-        DirectHandle::<T>::with_object_tagged(object, isolate)
-    }
+rt::leads!(DirectHandle<AbstractCode> => AbstractCode, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<AccessCheckInfo> => AccessCheckInfo, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<AccessorInfo> => AccessorInfo, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<AccessorPair> => AccessorPair, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<AllocationSite> => AllocationSite, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<ArrayBoilerplateDescription> => ArrayBoilerplateDescription, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<ArrayList> => ArrayList, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<AsyncGeneratorRequest> => AsyncGeneratorRequest, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<AtomRegExpData> => AtomRegExpData, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<BigInt> => BigInt, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<BigIntBase> => BigIntBase, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<BreakPoint> => BreakPoint, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<BreakPointInfo> => BreakPointInfo, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<ByteArray> => ByteArray, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<BytecodeArray> => BytecodeArray, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<BytecodeWrapper> => BytecodeWrapper, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<CallSiteInfo> => CallSiteInfo, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<Cell> => Cell, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<ClassBoilerplate> => ClassBoilerplate, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<ClosureFeedbackCellArray> => ClosureFeedbackCellArray, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<Code> => Code, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<CodeWrapper> => CodeWrapper, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<CompilationCacheTable> => CompilationCacheTable, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<ConsString> => ConsString, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<Context> => Context, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<ContextCell> => ContextCell, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<CppGCManaged<WasmStreaming>> => CppGCManaged<WasmStreaming>, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<DebugInfo> => DebugInfo, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<DebugScriptScopeInfo> => DebugScriptScopeInfo, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<DeoptimizationFrameTranslation> => DeoptimizationFrameTranslation, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<DeoptimizationLiteralArray> => DeoptimizationLiteralArray, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<DescriptorArray> => DescriptorArray, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<DictionaryTemplateInfo> => DictionaryTemplateInfo, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<DoubleStringCache> => DoubleStringCache, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<EmbedderDataArray> => EmbedderDataArray, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<EphemeronHashTable> => EphemeronHashTable, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<ExposedTrustedObject> => ExposedTrustedObject, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<ExtendedMap> => ExtendedMap, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<ExternalOneByteString> => ExternalOneByteString, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<ExternalString> => ExternalString, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<ExternalTwoByteString> => ExternalTwoByteString, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<FeedbackCell> => FeedbackCell, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<FeedbackMetadata> => FeedbackMetadata, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<FeedbackVector> => FeedbackVector, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<FixedArray> => FixedArray, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<FixedArrayBase> => FixedArrayBase, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<FixedDoubleArray> => FixedDoubleArray, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<FixedInt32Array> => FixedInt32Array, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<FixedUInt32Array> => FixedUInt32Array, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<FixedUInt16Array> => FixedUInt16Array, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<FunctionTemplateInfo> => FunctionTemplateInfo, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<GlobalDictionary> => GlobalDictionary, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<HeapNumber> => HeapNumber, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<HeapObject> => HeapObject, |this| this.arrow().arrow_heap_object().arrow());
+
+rt::leads!(DirectHandle<InstructionStream> => InstructionStream, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<InterceptorInfo> => InterceptorInfo, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<InternalizedString> => InternalizedString, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<IrRegExpData> => IrRegExpData, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSArray> => JSArray, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSArrayBuffer> => JSArrayBuffer, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSArrayBufferView> => JSArrayBufferView, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSArrayIterator> => JSArrayIterator, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSAsyncDisposableStack> => JSAsyncDisposableStack, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSAsyncFunctionObject> => JSAsyncFunctionObject, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSBoundFunction> => JSBoundFunction, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSCollator> => JSCollator, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSDataView> => JSDataView, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSDataViewOrRabGsabDataView> => JSDataViewOrRabGsabDataView, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSDate> => JSDate, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSDateTimeFormat> => JSDateTimeFormat, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSDeferredModuleNamespace> => JSDeferredModuleNamespace, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSDisplayNames> => JSDisplayNames, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSDisposableStackBase> => JSDisposableStackBase, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSDurationFormat> => JSDurationFormat, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSFinalizationRegistry> => JSFinalizationRegistry, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSFunction> => JSFunction, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSGeneratorObject> => JSGeneratorObject, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSGlobalObject> => JSGlobalObject, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSGlobalProxy> => JSGlobalProxy, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSInterceptorMap> => JSInterceptorMap, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSIteratorResult> => JSIteratorResult, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSListFormat> => JSListFormat, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSLocale> => JSLocale, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSMap> => JSMap, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSMapIterator> => JSMapIterator, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSMessageObject> => JSMessageObject, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSModuleNamespace> => JSModuleNamespace, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSNumberFormat> => JSNumberFormat, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSObject> => JSObject, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSPluralRules> => JSPluralRules, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSPrimitiveWrapper> => JSPrimitiveWrapper, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSPromise> => JSPromise, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSProxy> => JSProxy, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSRabGsabDataView> => JSRabGsabDataView, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSRawJson> => JSRawJson, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSReceiver> => JSReceiver, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSRegExp> => JSRegExp, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSRegExpResultIndices> => JSRegExpResultIndices, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSRelativeTimeFormat> => JSRelativeTimeFormat, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSSegmentIterator> => JSSegmentIterator, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSSegmenter> => JSSegmenter, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSSegments> => JSSegments, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSSet> => JSSet, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSSetIterator> => JSSetIterator, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSShadowRealm> => JSShadowRealm, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSSyncDisposableStack> => JSSyncDisposableStack, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSTemporalDuration> => JSTemporalDuration, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSTemporalInstant> => JSTemporalInstant, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSTemporalPlainDate> => JSTemporalPlainDate, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSTemporalPlainDateTime> => JSTemporalPlainDateTime, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSTemporalPlainMonthDay> => JSTemporalPlainMonthDay, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSTemporalPlainTime> => JSTemporalPlainTime, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSTemporalPlainYearMonth> => JSTemporalPlainYearMonth, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSTemporalZonedDateTime> => JSTemporalZonedDateTime, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSTypedArray> => JSTypedArray, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSV8BreakIterator> => JSV8BreakIterator, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSWeakCollection> => JSWeakCollection, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSWeakRef> => JSWeakRef, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<JSWrappedFunction> => JSWrappedFunction, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<LoadHandler> => LoadHandler, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<Managed<DateIntervalFormat>> => Managed<DateIntervalFormat>, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<Map> => Map, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<MegaDomHandler> => MegaDomHandler, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<InState<Module, { ModuleStatus::Evaluated as i32 }>> => InState<Module, { ModuleStatus::Evaluated as i32 }>, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<InState<Module, { ModuleStatus::EvaluatedError as i32 }>> => InState<Module, { ModuleStatus::EvaluatedError as i32 }>, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<InState<Module, { ModuleStatus::EvaluatingAsync as i32 }>> => InState<Module, { ModuleStatus::EvaluatingAsync as i32 }>, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<InState2<Module, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>> => InState2<Module, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<InState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>> => InState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<InState<SourceTextModule, { ModuleStatus::EvaluatedError as i32 }>> => InState<SourceTextModule, { ModuleStatus::EvaluatedError as i32 }>, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<InState2<SourceTextModule, { ModuleStatus::Evaluating as i32 }, { ModuleStatus::EvaluatingAsync as i32 }>> => InState2<SourceTextModule, { ModuleStatus::Evaluating as i32 }, { ModuleStatus::EvaluatingAsync as i32 }>, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<InState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>> => InState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<InState2<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }, { ModuleStatus::Evaluated as i32 }>> => InState2<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }, { ModuleStatus::Evaluated as i32 }>, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>> => InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<InState2<SourceTextModule, { ModuleStatus::Linked as i32 }, { ModuleStatus::Evaluated as i32 }>> => InState2<SourceTextModule, { ModuleStatus::Linked as i32 }, { ModuleStatus::Evaluated as i32 }>, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<InState<SourceTextModule, { ModuleStatus::Linking as i32 }>> => InState<SourceTextModule, { ModuleStatus::Linking as i32 }>, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandleSourceTextModulePreLinking => InState_2<SourceTextModule, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }, { ModuleStatus::Linked as i32 }>, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<InState2<SourceTextModule, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>> => InState2<SourceTextModule, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<InState<SourceTextModule, { ModuleStatus::PreLinking as i32 }>> => InState<SourceTextModule, { ModuleStatus::PreLinking as i32 }>, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<InState<SyntheticModule, { ModuleStatus::Evaluated as i32 }>> => InState<SyntheticModule, { ModuleStatus::Evaluated as i32 }>, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<InState<SyntheticModule, { ModuleStatus::Evaluating as i32 }>> => InState<SyntheticModule, { ModuleStatus::Evaluating as i32 }>, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<InState<SyntheticModule, { ModuleStatus::Linked as i32 }>> => InState<SyntheticModule, { ModuleStatus::Linked as i32 }>, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandleSyntheticModule => InState_2<SyntheticModule, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }, { ModuleStatus::Linked as i32 }>, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<InState<SyntheticModule, { ModuleStatus::PreLinking as i32 }>> => InState<SyntheticModule, { ModuleStatus::PreLinking as i32 }>, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<Module> => Module, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<ModuleRequest> => ModuleRequest, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<Name> => Name, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<NameDictionary> => NameDictionary, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<NameToIndexHashTable> => NameToIndexHashTable, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<NativeContext> => NativeContext, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<NormalizedMapCache> => NormalizedMapCache, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<NumberDictionary> => NumberDictionary, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<ObjectBoilerplateDescription> => ObjectBoilerplateDescription, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<ObjectHashSet> => ObjectHashSet, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<ObjectHashTable> => ObjectHashTable, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<ObjectTemplateInfo> => ObjectTemplateInfo, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<ObjectTwoHashTable> => ObjectTwoHashTable, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<Oddball> => Oddball, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<OnHeapBasicBlockProfilerData> => OnHeapBasicBlockProfilerData, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<OrderedHashMap> => OrderedHashMap, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<OrderedHashSet> => OrderedHashSet, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<OrderedNameDictionary> => OrderedNameDictionary, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<PodArray<pair<i32, i32>>> => PodArray<pair<i32, i32>>, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<PromiseCapability> => PromiseCapability, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<PromiseFulfillReactionJobTask> => PromiseFulfillReactionJobTask, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<PromiseReaction> => PromiseReaction, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<PromiseReactionJobTask> => PromiseReactionJobTask, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<PromiseRejectReactionJobTask> => PromiseRejectReactionJobTask, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<PromiseResolveThenableJobTask> => PromiseResolveThenableJobTask, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<PropertyArray> => PropertyArray, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<PropertyCell> => PropertyCell, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<PropertyDescriptorObject> => PropertyDescriptorObject, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<ProtectedFixedArray> => ProtectedFixedArray, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<ProtectedWeakFixedArray> => ProtectedWeakFixedArray, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<PrototypeInfo> => PrototypeInfo, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<RegExpData> => RegExpData, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<RegExpDataWrapper> => RegExpDataWrapper, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<RegExpMatchInfo> => RegExpMatchInfo, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<RegisteredSymbolTable> => RegisteredSymbolTable, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<ScopeInfo> => ScopeInfo, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<Script> => Script, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<ScriptContextTable> => ScriptContextTable, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<ScriptOrModule> => ScriptOrModule, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<SeqOneByteString> => SeqOneByteString, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<SeqTwoByteString> => SeqTwoByteString, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<SharedFunctionInfo> => SharedFunctionInfo, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<SimpleNameDictionary> => SimpleNameDictionary, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<SimpleNumberDictionary> => SimpleNumberDictionary, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<SlicedString> => SlicedString, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<SloppyArgumentsElements> => SloppyArgumentsElements, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<SmallOrderedHashMap> => SmallOrderedHashMap, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<SmallOrderedHashSet> => SmallOrderedHashSet, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<SmallOrderedNameDictionary> => SmallOrderedNameDictionary, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<SmiStringCache> => SmiStringCache, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<SourceTextModule> => SourceTextModule, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<SourceTextModuleInfo> => SourceTextModuleInfo, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<SourceTextModuleInfoEntry> => SourceTextModuleInfoEntry, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<StackFrameInfo> => StackFrameInfo, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<StackTraceInfo> => StackTraceInfo, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<StoreHandler> => StoreHandler, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<String> => String, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<StringSet> => StringSet, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<SwissNameDictionary> => SwissNameDictionary, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<Symbol> => Symbol, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<SyntheticModule> => SyntheticModule, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<TemplateInfo> => TemplateInfo, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<TemplateInfoWithProperties> => TemplateInfoWithProperties, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<TemplateObjectDescription> => TemplateObjectDescription, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<ThinString> => ThinString, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<TransitionArray> => TransitionArray, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<TrustedByteArray> => TrustedByteArray, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<TrustedFixedAddressArray> => TrustedFixedAddressArray, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<TrustedFixedArray> => TrustedFixedArray, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<TrustedPodArray<InliningPosition>> => TrustedPodArray<InliningPosition>, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<Tuple2> => Tuple2, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<UncompiledData> => UncompiledData, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<UncompiledDataWithPreparseDataAndJob> => UncompiledDataWithPreparseDataAndJob, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<UncompiledDataWithoutPreparseDataWithJob> => UncompiledDataWithoutPreparseDataWithJob, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<WasmArray> => WasmArray, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<WasmCapiFunction> => WasmCapiFunction, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<WasmCapiFunctionData> => WasmCapiFunctionData, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<WasmContinuationObject> => WasmContinuationObject, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<WasmCustomMap> => WasmCustomMap, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<WasmCustomMapWrapper> => WasmCustomMapWrapper, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<WasmDispatchTable> => WasmDispatchTable, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<WasmExportedFunction> => WasmExportedFunction, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<WasmExportedFunctionData> => WasmExportedFunctionData, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<WasmFuncRef> => WasmFuncRef, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<WasmGlobalObject> => WasmGlobalObject, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<WasmImportData> => WasmImportData, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<WasmInstanceObject> => WasmInstanceObject, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<WasmInternalFunction> => WasmInternalFunction, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<WasmMemoryObject> => WasmMemoryObject, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<WasmModuleObject> => WasmModuleObject, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<WasmObject> => WasmObject, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<WasmStackObject> => WasmStackObject, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<WasmStruct> => WasmStruct, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<WasmSuspenderObject> => WasmSuspenderObject, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<WasmSuspendingObject> => WasmSuspendingObject, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<WasmTableObject> => WasmTableObject, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<WasmTagObject> => WasmTagObject, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<WasmTrustedInstanceData> => WasmTrustedInstanceData, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<WasmValueObject> => WasmValueObject, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<WeakArrayList> => WeakArrayList, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<WeakCell> => WeakCell, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<WeakFixedArray> => WeakFixedArray, |this| this.arrow().arrow().arrow());
+
+rt::leads!(DirectHandle<WeakHomomorphicFixedArray> => WeakHomomorphicFixedArray, |this| this.arrow().arrow().arrow());
+
+pub trait Null: Sized {
+    unsafe fn null() -> Self;
 }
 
-impl<U: Copy, T: Copy> compiler::New<U, *mut LocalIsolate> for DirectHandle<T>
+impl<T: Copy, U: Copy> v8_maybe::New for DirectHandle<T, U>
 where
-    Handle<T>: compiler::New<U, *mut LocalIsolate>,
+    U: v8_maybe::New,
 {
     #[inline(always)]
-    unsafe fn new(object: U, isolate: *mut LocalIsolate) -> Self {
-        DirectHandle::<T>::with_object_local_isolate::<U>(object, isolate)
+    unsafe fn new() -> Self { DirectHandle::<T, U>::new() }
+}
+
+impl<T: Copy> NewWithObject<Tagged<T>, Isolate> for DirectHandle<T, Handle_2<T>> {
+    #[inline(always)]
+    unsafe fn new(object: Tagged<T>, isolate: Ptr<Isolate>) -> Self {
+        DirectHandle::<T, Handle_2<T>>::with_object(object, isolate)
     }
 }
 
-impl<U: Copy, T: Copy> compiler::New<U, *mut LocalHeap> for DirectHandle<T>
+rt::forward!(DirectHandle<FieldType> as NewWithObject<Tagged<FieldType, TaggedObject>, Isolate>: new(object: Tagged<FieldType, TaggedObject>, isolate: Ptr<Isolate>) -> Self = Self::with_object_field_type);
+rt::forward!(DirectHandle<HeapObject> as NewWithObject<TaggedHeapObject, Isolate>: new(object: TaggedHeapObject, isolate: Ptr<Isolate>) -> Self = Self::with_object_heap_object);
+rt::forward!(DirectHandle<Object, Handle<Object>> as NewWithObject<TaggedObject, Isolate>: new(object: TaggedObject, isolate: Ptr<Isolate>) -> Self = Self::with_object_object);
+#[cfg(feature = "unittests")]
+rt::forward!(DirectHandleFixedArray as NewWithObject<TaggedReadOnly<ReadOnly<FixedArray>, Tagged<FixedArray>>, Isolate>: new(object: TaggedReadOnly<ReadOnly<FixedArray>, Tagged<FixedArray>>, isolate: Ptr<Isolate>) -> Self = Self::with_object_fixed_array);
+#[cfg(feature = "unittests")]
+rt::forward!(DirectHandleInternalizedString as NewWithObject<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>, Isolate>: new(object: TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>, isolate: Ptr<Isolate>) -> Self = Self::with_object_internalized_string);
+rt::forward!(DirectHandleNull as NewWithObject<TaggedReadOnly<ReadOnly<oddball::Null>, Tagged<oddball::Null>>, Isolate>: new(object: TaggedReadOnly<ReadOnly<oddball::Null>, Tagged<oddball::Null>>, isolate: Ptr<Isolate>) -> Self = Self::with_object_null);
+rt::forward!(DirectHandleUndefinedReadOnly as NewWithObject<TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>, Isolate>: new(object: TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>, isolate: Ptr<Isolate>) -> Self = Self::with_object_undefined);
+rt::forward!(DirectHandle<Smi, Handle<Smi>> as NewWithObject<TaggedSmi, Isolate>: new(object: TaggedSmi, isolate: Ptr<Isolate>) -> Self = Self::with_object_smi);
+
+impl<T: Copy> NewWithObject<TaggedUnion<T>, Isolate> for DirectHandle<T, Handle<T>> {
+    #[inline(always)]
+    unsafe fn new(object: TaggedUnion<T>, isolate: Ptr<Isolate>) -> Self {
+        DirectHandle::<T, Handle<T>>::with_object_tagged(object, isolate)
+    }
+}
+
+impl<T: Copy> NewWithObject<TaggedUnion<T, TaggedObject>, Isolate> for DirectHandle<T, Handle<T>> {
+    #[inline(always)]
+    unsafe fn new(object: TaggedUnion<T, TaggedObject>, isolate: Ptr<Isolate>) -> Self {
+        DirectHandle::<T, Handle<T>>::with_object(object, isolate)
+    }
+}
+
+impl<V: Copy, T: Copy, U: Copy> NewWithObject<V, LocalIsolate> for DirectHandle<T, U>
 where
-    Handle<T>: compiler::New<U, *mut LocalHeap>,
+    U: small_vector::NewWithObject<V, Ptr<LocalIsolate>>,
 {
     #[inline(always)]
-    unsafe fn new(object: U, local_heap: *mut LocalHeap) -> Self {
-        DirectHandle::<T>::with_object_and_local_heap::<U>(object, local_heap)
+    unsafe fn new(object: V, isolate: Ptr<LocalIsolate>) -> Self {
+        DirectHandle::<T, U>::with_object_local_isolate::<V>(object, isolate)
     }
 }
 
-impl<T: Copy> api::New<DirectHandle<BigInt>, BigInt> for DirectHandle<T> {
-    #[inline(always)]
-    unsafe fn new(handle: DirectHandle<BigInt>) -> Self { DirectHandle::<T>::from_direct_handle_bigint(handle) }
+pub trait New: Sized {
+    unsafe fn new(handle: Handle<ReadOnly<Undefined>>) -> Self;
 }
 
-rt::forward!(DirectHandle<FixedArray> as api::New<DirectHandle<GlobalDictionary>, GlobalDictionary>: new(handle: DirectHandle<GlobalDictionary>) -> Self = Self::from_direct_handle_global_dictionary);
-
-impl<T: Copy> api::New<DirectHandle<NameDictionary>, NameDictionary> for DirectHandle<T> {
+impl<U: Copy, T: Copy> small_vector::New<U, T> for DirectHandle<T, U> {
     #[inline(always)]
-    unsafe fn new(handle: DirectHandle<NameDictionary>) -> Self {
-        DirectHandle::<T>::from_direct_handle_name_dictionary(handle)
-    }
+    unsafe fn new(handle: U) -> Self { DirectHandle::<T, U>::from_handle(handle) }
 }
 
-impl<T: Copy> api::New<DirectHandle<NumberDictionary>, NumberDictionary> for DirectHandle<T> {
+impl<T: Copy> Deref<Tagged<T>> for DirectHandle<T, Handle_2<T>> {
     #[inline(always)]
-    unsafe fn new(handle: DirectHandle<NumberDictionary>) -> Self {
-        DirectHandle::<T>::from_direct_handle_number_dictionary(handle)
-    }
+    unsafe fn deref(&self) -> Tagged<T> { DirectHandle::<T, Handle_2<T>>::deref(*self) }
 }
 
-rt::forward!(DirectHandle<FixedArray> as api::New<DirectHandle<SimpleNameDictionary>, SimpleNameDictionary>: new(handle: DirectHandle<SimpleNameDictionary>) -> Self = Self::from_direct_handle_simple_name_dictionary);
-rt::forward!(DirectHandle<FixedArray> as api::New<DirectHandle<SimpleNumberDictionary>, SimpleNumberDictionary>: new(handle: DirectHandle<SimpleNumberDictionary>) -> Self = Self::from_direct_handle_simple_number_dictionary);
+rt::forward!(DirectHandle<HeapObject> as Deref<TaggedHeapObject>: deref(self) -> TaggedHeapObject = Self::deref_heap_object);
+rt::forward!(DirectHandle<Object, Handle<Object>> as Deref<TaggedObject>: deref(self) -> TaggedObject = Self::deref_object);
 
-impl<T: Copy> api::New<DirectHandle<JSFunction>, JSFunction> for DirectHandle<T> {
+impl<T: Copy> Deref<TaggedUnion<T>> for DirectHandle<T, Handle<T>> {
     #[inline(always)]
-    unsafe fn new(handle: DirectHandle<JSFunction>) -> Self {
-        DirectHandle::<T>::from_direct_handle_js_function(handle)
-    }
+    unsafe fn deref(&self) -> TaggedUnion<T> { DirectHandle::<T, Handle<T>>::deref_2(*self) }
 }
 
-impl<T: Copy> api::New<DirectHandle<JSObject>, JSObject> for DirectHandle<T> {
+impl<T: Copy> Deref<TaggedUnion<T, TaggedObject>> for DirectHandle<T, Handle<T>> {
     #[inline(always)]
-    unsafe fn new(handle: DirectHandle<JSObject>) -> Self { DirectHandle::<T>::from_direct_handle_js_object(handle) }
-}
-
-impl<T: Copy> api::New<DirectHandle<JSReceiver>, JSReceiver> for DirectHandle<T> {
-    #[inline(always)]
-    unsafe fn new(handle: DirectHandle<JSReceiver>) -> Self {
-        DirectHandle::<T>::from_direct_handle_js_receiver(handle)
-    }
-}
-
-impl<T: Copy> api::New<DirectHandle<Name>, Name> for DirectHandle<T> {
-    #[inline(always)]
-    unsafe fn new(handle: DirectHandle<Name>) -> Self { DirectHandle::<T>::from_direct_handle_name(handle) }
-}
-
-impl<T: Copy> api::New<DirectHandle<String>, String> for DirectHandle<T> {
-    #[inline(always)]
-    unsafe fn new(handle: DirectHandle<String>) -> Self { DirectHandle::<T>::from_direct_handle(handle) }
-}
-
-impl<T: Copy> api::New<DirectHandle<SwissNameDictionary>, SwissNameDictionary> for DirectHandle<T> {
-    #[inline(always)]
-    unsafe fn new(handle: DirectHandle<SwissNameDictionary>) -> Self {
-        DirectHandle::<T>::from_direct_handle_swiss_name_dictionary(handle)
-    }
-}
-
-impl<T: Copy> api::New<DirectHandle<JSPrototype>, JSPrototype> for DirectHandle<T> {
-    #[inline(always)]
-    unsafe fn new(handle: DirectHandle<JSPrototype>) -> Self {
-        DirectHandle::<T>::from_direct_handle_js_prototype(handle)
-    }
-}
-
-impl<T: Copy> builtins_intl::New<JSDateTimeFormat> for DirectHandle<T> {
-    #[inline(always)]
-    unsafe fn new(handle: DirectHandle<JSDateTimeFormat>) -> Self {
-        DirectHandle::<T>::from_direct_handle_js_date_time_format(handle)
-    }
-}
-
-impl<T: Copy> api::New<DirectHandle<JSModuleNamespace>, JSModuleNamespace> for DirectHandle<T> {
-    #[inline(always)]
-    unsafe fn new(handle: DirectHandle<JSModuleNamespace>) -> Self {
-        DirectHandle::<T>::from_direct_handle_js_module_namespace(handle)
-    }
-}
-
-impl<T: Copy> builtins_intl::New<JSNumberFormat> for DirectHandle<T> {
-    #[inline(always)]
-    unsafe fn new(handle: DirectHandle<JSNumberFormat>) -> Self {
-        DirectHandle::<T>::from_direct_handle_js_number_format(handle)
-    }
-}
-
-impl<T: Copy> api::New<DirectHandle<JSArrayBuffer>, JSArrayBuffer> for DirectHandle<T> {
-    #[inline(always)]
-    unsafe fn new(handle: DirectHandle<JSArrayBuffer>) -> Self {
-        DirectHandle::<T>::from_direct_handle_js_array_buffer(handle)
-    }
-}
-
-impl<T: Copy> api::New<DirectHandle<JSPromise>, JSPromise> for DirectHandle<T> {
-    #[inline(always)]
-    unsafe fn new(handle: DirectHandle<JSPromise>) -> Self { DirectHandle::<T>::from_direct_handle_js_promise(handle) }
-}
-
-#[cfg(not(feature = "libv8.so"))]
-impl<T: Copy> bytecode_generator::New for DirectHandle<T> {
-    #[inline(always)]
-    unsafe fn new(handle: DirectHandle<InternalizedString>) -> Self {
-        DirectHandle::<T>::from_direct_handle_internalized_string(handle)
-    }
-}
-
-impl<T: Copy> api::New<DirectHandle<Symbol>, Symbol> for DirectHandle<T> {
-    #[inline(always)]
-    unsafe fn new(handle: DirectHandle<Symbol>) -> Self { DirectHandle::<T>::from_direct_handle_symbol(handle) }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(DirectHandle<Object> as api::New<DirectHandle<Boolean>, Boolean>: new(handle: DirectHandle<Boolean>) -> Self = Self::from_direct_handle_boolean);
-#[cfg(feature = "unittests")]
-rt::forward!(DirectHandle<Object> as api::New<DirectHandle<HeapNumber>, HeapNumber>: new(handle: DirectHandle<HeapNumber>) -> Self = Self::from_direct_handle_heap_number);
-
-impl<T: Copy> api::New<DirectHandle<Null>, Null> for DirectHandle<T> {
-    #[inline(always)]
-    unsafe fn new(handle: DirectHandle<Null>) -> Self { DirectHandle::<T>::from_direct_handle_null(handle) }
-}
-
-impl<T: Copy> api::New<DirectHandle<Smi>, Smi> for DirectHandle<T> {
-    #[inline(always)]
-    unsafe fn new(handle: DirectHandle<Smi>) -> Self { DirectHandle::<T>::from_direct_handle_smi(handle) }
-}
-
-impl<T: Copy> api::New<DirectHandle<Undefined>, Undefined> for DirectHandle<T> {
-    #[inline(always)]
-    unsafe fn new(handle: DirectHandle<Undefined>) -> Self { DirectHandle::<T>::from_direct_handle_undefined(handle) }
-}
-
-rt::forward!(DirectHandle<Object> as api::New<DirectHandle<UnionStringFunctionTemplateInfo>, UnionStringFunctionTemplateInfo>: new(handle: DirectHandle<UnionStringFunctionTemplateInfo>) -> Self = Self::from_direct_handle_smi_union_2);
-
-impl<T: Copy> api::New<DirectHandle<JSAny>, JSAny> for DirectHandle<T> {
-    #[inline(always)]
-    unsafe fn new(handle: DirectHandle<JSAny>) -> Self { DirectHandle::<T>::from_direct_handle_js_any(handle) }
-}
-
-rt::forward!(DirectHandle<Object> as api::New<DirectHandle<Number>, Number>: new(handle: DirectHandle<Number>) -> Self = Self::from_direct_handle_number);
-
-impl<T: Copy> api::New<DirectHandle<SeqOneByteString>, SeqOneByteString> for DirectHandle<T> {
-    #[inline(always)]
-    unsafe fn new(handle: DirectHandle<SeqOneByteString>) -> Self {
-        DirectHandle::<T>::from_direct_handle_seq_one_byte_string(handle)
-    }
-}
-
-impl<T: Copy> api::New<DirectHandle<SeqTwoByteString>, SeqTwoByteString> for DirectHandle<T> {
-    #[inline(always)]
-    unsafe fn new(handle: DirectHandle<SeqTwoByteString>) -> Self {
-        DirectHandle::<T>::from_direct_handle_seq_two_byte_string(handle)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(DirectHandle<String> as api::New<DirectHandle<ConsString>, ConsString>: new(handle: DirectHandle<ConsString>) -> Self = Self::from_direct_handle_cons_string);
-#[cfg(feature = "unittests")]
-rt::forward!(DirectHandle<String> as api::New<DirectHandle<ExternalString>, ExternalString>: new(handle: DirectHandle<ExternalString>) -> Self = Self::from_direct_handle_external_string);
-
-impl<T: Copy> api::New<Handle<T>, T> for DirectHandle<T> {
-    #[inline(always)]
-    unsafe fn new(handle: Handle<T>) -> Self { DirectHandle::<T>::from_handle(handle) }
-}
-
-impl<T: Copy> Deref<Tagged<T>> for DirectHandle<T> {
-    #[inline(always)]
-    unsafe fn deref(this: Self) -> Tagged<T> { DirectHandle::<T>::deref(this) }
-}
-
-rt::forward!(DirectHandle<HeapObject> as Deref<TaggedHeapObject>: deref(this: Self) -> TaggedHeapObject = Self::deref_heap_object);
-rt::forward!(DirectHandle<Object> as Deref<TaggedObject>: deref(this: Self) -> TaggedObject = Self::deref_object);
-
-impl<T: Copy> Deref<TaggedUnion<T>> for DirectHandle<T> {
-    #[inline(always)]
-    unsafe fn deref(this: Self) -> TaggedUnion<T> { DirectHandle::<T>::deref_3(this) }
-}
-
-impl<T: Copy> Deref<TaggedUnion<T, TaggedObject>> for DirectHandle<T> {
-    #[inline(always)]
-    unsafe fn deref(this: Self) -> TaggedUnion<T, TaggedObject> { DirectHandle::<T>::deref_2(this) }
-}
-
-pub trait PatchValue<T>: Sized {
-    unsafe fn patch_value(this: *mut Self, new_value: T);
+    unsafe fn deref(&self) -> TaggedUnion<T, TaggedObject> { DirectHandle::<T, Handle<T>>::deref(*self) }
 }
 
 #[inline(always)]
-pub unsafe fn indirect_handle<T: Copy>(handle: DirectHandle<T>) -> Handle<T> { handle.handle }
+pub unsafe fn indirect_handle<T: Copy, U: Copy>(handle: DirectHandle<T, U>) -> U { handle.handle }
 
 #[inline(always)]
-pub unsafe fn indirect_handle_with_isolate<T: Copy>(handle: DirectHandle<T>, isolate: *mut Isolate) -> Handle<T> {
+pub unsafe fn indirect_handle_with_isolate<T: Copy, U: Copy>(handle: DirectHandle<T, U>, isolate: Ptr<Isolate>) -> U {
     handle.handle
 }
 
-impl<T: Copy> IndirectHandle<Isolate, T> for DirectHandle<T> {
+impl<U: Copy, T: Copy> IndirectHandle<Isolate, U> for DirectHandle<T, U> {
     #[inline(always)]
-    unsafe fn indirect_handle(handle: Self, isolate: *mut Isolate) -> Handle<T> {
-        indirect_handle_with_isolate::<T>(handle, isolate)
+    unsafe fn indirect_handle(handle: Self, isolate: Ptr<Isolate>) -> U {
+        indirect_handle_with_isolate::<T, U>(handle, isolate)
     }
 }
 
 #[inline(always)]
 pub unsafe fn indirect_handle_with_isolate_local_isolate<T: Copy>(
     handle: DirectHandle<T>,
-    isolate: *mut LocalIsolate,
-) -> Handle<T> {
+    isolate: Ptr<LocalIsolate>,
+) -> Handle_2<T> {
     handle.handle
 }
 
-impl<T: Copy> IndirectHandle<LocalIsolate, T> for DirectHandle<T> {
+impl<T: Copy> IndirectHandle<LocalIsolate, Handle_2<T>> for DirectHandle<T> {
     #[inline(always)]
-    unsafe fn indirect_handle(handle: Self, isolate: *mut LocalIsolate) -> Handle<T> {
+    unsafe fn indirect_handle(handle: Self, isolate: Ptr<LocalIsolate>) -> Handle_2<T> {
         indirect_handle_with_isolate_local_isolate::<T>(handle, isolate)
     }
 }
@@ -2412,179 +3531,176 @@ impl<T: Copy> IndirectHandle<LocalIsolate, T> for DirectHandle<T> {
 /// Used internally by DirectHandleVector<T>. Not to be used directly!
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DirectHandleUnchecked<T> {
-    pub base: DirectHandle<T>,
+pub struct DirectHandleUnchecked<T, U = Handle_2<T>> {
+    pub base: DirectHandle<T, U>,
     pub _of: PhantomData<T>,
 }
 
-impl<T: Copy> DirectHandleUnchecked<T> {
+rt::derives!([T: Copy, U: Copy] DirectHandleUnchecked<T, U>, base: DirectHandle<T, U>);
+
+impl<T: Copy, U: Copy> DirectHandleUnchecked<T, U> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { base: DirectHandle::with_do_not_check(StackAllocated::DO_NOT_CHECK), _of: PhantomData }
+    pub unsafe fn new() -> Self
+    where
+        U: v8_maybe::New,
+    {
+        Self { base: DirectHandle::<T, U>::with_do_not_check(StackAllocated::DO_NOT_CHECK), _of: PhantomData }
     }
 
     /// Implicit conversion from handles.
     /// NOLINTNEXTLINE(runtime/explicit)
     #[inline]
-    pub unsafe fn from_direct_handle(other: DirectHandle<T>) -> Self {
+    pub unsafe fn from_direct_handle(other: DirectHandle<T, U>) -> Self {
         Self { base: DirectHandle::with_other(other, StackAllocated::DO_NOT_CHECK), _of: PhantomData }
     }
 }
 
-impl<T: Copy> New for DirectHandleUnchecked<T> {
+impl<T: Copy, U: Copy> v8_maybe::New for DirectHandleUnchecked<T, U>
+where
+    U: v8_maybe::New,
+{
     #[inline(always)]
-    unsafe fn new() -> Self { DirectHandleUnchecked::<T>::new() }
+    unsafe fn new() -> Self { DirectHandleUnchecked::<T, U>::new() }
 }
 
-impl<T: Copy> small_vector::New<DirectHandle<T>> for DirectHandleUnchecked<T> {
+impl<T: Copy, U: Copy> NewWithOther<DirectHandle<T, U>> for DirectHandleUnchecked<T, U> {
     #[inline(always)]
-    unsafe fn new(other: DirectHandle<T>) -> Self { DirectHandleUnchecked::<T>::from_direct_handle(other) }
+    unsafe fn new(other: DirectHandle<T, U>) -> Self { DirectHandleUnchecked::<T, U>::from_direct_handle(other) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DirectHandleVector<T> {
-    pub backing: vector<DirectHandleUnchecked<T>, allocator<DirectHandleUnchecked<T>>>,
+pub struct DirectHandleVector<T, U = Handle_2<T>> {
+    pub backing: vector<DirectHandleUnchecked<T, U>, allocator<DirectHandleUnchecked<T, U>>>,
     pub _of: PhantomData<T>,
 }
 
-impl<T: Copy> DirectHandleVector<T> {
+impl<T: Copy, U: Copy> DirectHandleVector<T, U> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).backing); }
+    pub unsafe fn destroy(&self) { self.backing.destroy(); }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self
+    pub unsafe fn new(isolate: Ptr<Isolate>) -> Self { Self { backing: vector::new(), _of: PhantomData } }
+
+    #[inline]
+    pub unsafe fn new_isolate(isolate: Ptr<Isolate>, n: usize) -> Self
     where
         VectorConstructTransaction<
-            DirectHandleUnchecked<T>,
-            allocator<DirectHandleUnchecked<T>>,
-            vector<DirectHandleUnchecked<T>, allocator<DirectHandleUnchecked<T>>>,
+            DirectHandleUnchecked<T, U>,
+            allocator<DirectHandleUnchecked<T, U>>,
+            vector<DirectHandleUnchecked<T, U>, allocator<DirectHandleUnchecked<T, U>>>,
         >: rt::Destroy,
+        U: v8_maybe::New,
     {
-        Self { backing: vector::new_copy(&raw const (*other).backing), _of: PhantomData }
+        Self {
+            backing: vector::<DirectHandleUnchecked<T, U>, allocator<DirectHandleUnchecked<T, U>>>::with_n(n),
+            _of: PhantomData,
+        }
     }
 
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate) -> Self { Self { backing: vector::new(), _of: PhantomData } }
-
-    #[inline]
-    pub unsafe fn from_local_isolate(isolate: *mut LocalIsolate) -> Self {
-        Self { backing: vector::new(), _of: PhantomData }
+    pub unsafe fn begin(&self) -> WrappedIterator<__wrap_iter<Ptr<DirectHandleUnchecked<T, U>>>, DirectHandle<T, U>> {
+        WrappedIterator::new(self.backing.begin_mut())
     }
 
     #[inline]
-    pub unsafe fn new_isolate(isolate: *mut Isolate, n: usize) -> Self
+    pub unsafe fn end(&self) -> WrappedIterator<__wrap_iter<Ptr<DirectHandleUnchecked<T, U>>>, DirectHandle<T, U>> {
+        WrappedIterator::new(self.backing.end_mut())
+    }
+
+    #[inline]
+    pub unsafe fn size(&self) -> usize { self.backing.size() }
+
+    #[inline]
+    pub unsafe fn reserve(&self, n: usize)
+    where
+        __split_buffer<DirectHandleUnchecked<T, U>>: rt::Destroy,
+    {
+        self.backing.reserve(n);
+    }
+
+    #[inline]
+    pub unsafe fn index_mut(&self, n: usize) -> Ptr<DirectHandle<T, U>> { self.backing.index_mut(n).cast() }
+
+    #[inline]
+    pub unsafe fn data_mut(&self) -> Ptr<DirectHandle<T, U>> { self.backing.data_mut().cast() }
+
+    #[inline]
+    pub unsafe fn push_back(&self, x: DirectHandle<T, U>)
+    where
+        __split_buffer<DirectHandleUnchecked<T, U>>: rt::Destroy,
+    {
+        self.backing.push_back_move(DirectHandleUnchecked::from_direct_handle(x));
+    }
+
+    #[inline]
+    pub unsafe fn emplace_back<V: Copy>(&self, args: V, args_2: Ptr<Isolate>)
+    where
+        __split_buffer<DirectHandleUnchecked<T, U>>: rt::Destroy,
+        DirectHandle<T, U>: NewWithObject<V, Isolate>,
+    {
+        self.backing.push_back_move(DirectHandleUnchecked::from_direct_handle(<DirectHandle<T, U> as NewWithObject<
+            V,
+            Isolate,
+        >>::new(args, args_2)));
+    }
+
+    #[inline]
+    pub unsafe fn resize(&self, n: usize)
     where
         VectorConstructTransaction<
-            DirectHandleUnchecked<T>,
-            allocator<DirectHandleUnchecked<T>>,
-            vector<DirectHandleUnchecked<T>, allocator<DirectHandleUnchecked<T>>>,
-        >: rt::Destroy,
-    {
-        Self { backing: vector::with_n(n), _of: PhantomData }
-    }
-
-    #[inline]
-    pub unsafe fn begin(
-        this: *mut Self,
-    ) -> WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<T>>, DirectHandle<T>> {
-        WrappedIterator::new(vector::begin_mut(&raw mut (*this).backing))
-    }
-
-    #[inline]
-    pub unsafe fn end(this: *mut Self) -> WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<T>>, DirectHandle<T>> {
-        WrappedIterator::new(vector::end_mut(&raw mut (*this).backing))
-    }
-
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { vector::size(&raw const (*this).backing) }
-
-    #[inline]
-    pub unsafe fn reserve(this: *mut Self, n: usize)
-    where
-        __split_buffer<DirectHandleUnchecked<T>>: rt::Destroy,
-    {
-        vector::reserve(&raw mut (*this).backing, n);
-    }
-
-    #[inline]
-    pub unsafe fn index_mut(this: *mut Self, n: usize) -> *mut DirectHandle<T> {
-        vector::index_mut(&raw mut (*this).backing, n) as *mut DirectHandle<T>
-    }
-
-    #[inline]
-    pub unsafe fn data_mut(this: *mut Self) -> *mut DirectHandle<T> {
-        vector::data_mut(&raw mut (*this).backing) as *mut DirectHandle<T>
-    }
-
-    #[inline]
-    pub unsafe fn data(this: *const Self) -> *const DirectHandle<T> {
-        vector::data(&raw const (*this).backing) as *const DirectHandle<T>
-    }
-
-    #[inline]
-    pub unsafe fn push_back(this: *mut Self, x: DirectHandle<T>)
-    where
-        __split_buffer<DirectHandleUnchecked<T>>: rt::Destroy,
-    {
-        vector::push_back(&raw mut (*this).backing, DirectHandleUnchecked::from_direct_handle(x));
-    }
-
-    #[inline]
-    pub unsafe fn emplace_back<U: Copy>(this: *mut Self, args: U, args_2: *mut Isolate)
-    where
-        __split_buffer<DirectHandleUnchecked<T>>: rt::Destroy,
-        DirectHandle<T>: compiler::New<U, *mut Isolate>,
-    {
-        vector::push_back(
-            &raw mut (*this).backing,
-            DirectHandleUnchecked::from_direct_handle(<DirectHandle<T> as compiler::New<U, *mut Isolate>>::new(
-                args, args_2,
-            )),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn resize(this: *mut Self, n: usize)
-    where
-        VectorConstructTransaction<
-            DirectHandleUnchecked<T>,
-            allocator<DirectHandleUnchecked<T>>,
-            vector<DirectHandleUnchecked<T>, allocator<DirectHandleUnchecked<T>>>,
+            DirectHandleUnchecked<T, U>,
+            allocator<DirectHandleUnchecked<T, U>>,
+            vector<DirectHandleUnchecked<T, U>, allocator<DirectHandleUnchecked<T, U>>>,
         >: rt::Destroy,
         SplitBufferConstructTransaction<
-            DirectHandleUnchecked<T>,
-            allocator<DirectHandleUnchecked<T>>,
-            __split_buffer<DirectHandleUnchecked<T>>,
+            DirectHandleUnchecked<T, U>,
+            allocator<DirectHandleUnchecked<T, U>>,
+            __split_buffer<DirectHandleUnchecked<T, U>>,
         >: rt::Destroy,
-        __split_buffer<DirectHandleUnchecked<T>>: rt::Destroy,
+        __split_buffer<DirectHandleUnchecked<T, U>>: rt::Destroy,
+        U: v8_maybe::New,
     {
-        vector::resize(&raw mut (*this).backing, n);
+        self.backing.resize(n);
     }
 }
 
 impl DirectHandleVector<AccessorPair> {
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { backing: VectorAccessorPairDirectHandleUnchecked::new_move(&raw mut (*other).backing), _of: PhantomData }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        Self { backing: VectorAccessorPairDirectHandleUnchecked::new_move(other.backing.p()), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        VectorAccessorPairDirectHandleUnchecked::assign_move(&raw mut (*this).backing, &raw mut (*other).backing);
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.backing.assign_move(other.backing.p());
+        self.p()
     }
 }
 
-impl<T: Copy> Dtor<(), (), (), 0, 0, 0> for DirectHandleVector<T> {
-    #[inline(always)]
-    unsafe fn dtor(this: *mut Self) { DirectHandleVector::<T>::destroy(this) }
+impl<T: Copy> DirectHandleVector<T> {
+    #[inline]
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self
+    where
+        VectorConstructTransaction<
+            DirectHandleUnchecked<T>,
+            allocator<DirectHandleUnchecked<T>>,
+            vector<DirectHandleUnchecked<T>, allocator<DirectHandleUnchecked<T>>>,
+        >: rt::Destroy,
+    {
+        Self { backing: vector::new_copy(other.backing.p()), _of: PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_local_isolate(isolate: Ptr<LocalIsolate>) -> Self {
+        Self { backing: vector::new(), _of: PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn data(&self) -> Ptr<DirectHandle<T>> { self.backing.data().cast() }
 }
 
-rt::forward!(DirectHandleVector<AccessorPair> as NewWithZone<*mut DirectHandleVector<AccessorPair>, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(DirectHandleVector<AccessorPair> as OpAssign<*mut DirectHandleVector<AccessorPair>, (), (), ()>: op_assign(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
-
-impl<T: Copy> NewWithZone<*const DirectHandleVector<T>, (), false, (), (), false> for DirectHandleVector<T>
+impl<T: Copy> NewWithZone<Ptr<DirectHandleVector<T>>, false, (), (), (), false> for DirectHandleVector<T>
 where
     VectorConstructTransaction<
         DirectHandleUnchecked<T>,
@@ -2593,158 +3709,133 @@ where
     >: rt::Destroy,
 {
     #[inline(always)]
-    unsafe fn new(other: *const Self) -> Self { DirectHandleVector::<T>::new_copy(other) }
+    unsafe fn new(other: Ptr<DirectHandleVector<T>>) -> Self { <DirectHandleVector<T>>::new_copy(other) }
 }
 
 impl DirectHandleVector<JSPromise> {
     #[inline]
-    pub unsafe fn index(this: *const Self, n: usize) -> *const DirectHandle<JSPromise> {
-        VectorJSPromise::index(&raw const (*this).backing, n) as *const DirectHandle<JSPromise>
-    }
+    pub unsafe fn index(&self, n: usize) -> Ptr<DirectHandle<JSPromise>> { self.backing.index(n).cast() }
 }
 
 impl DirectHandleVector<InternalizedString> {
     #[inline]
-    pub unsafe fn emplace_back_internalized_string(this: *mut Self, args: DirectHandle<InternalizedString>) {
-        VectorInternalizedString::push_back(&raw mut (*this).backing, DirectHandleUnchecked::from_direct_handle(args));
+    pub unsafe fn emplace_back_internalized_string(&self, args: DirectHandle<InternalizedString>) {
+        self.backing.push_back_move(DirectHandleUnchecked::from_direct_handle(args));
     }
 }
 
-impl<T: Copy> rt::Destroy for DirectHandleVector<T> {
+impl<T: Copy, U: Copy> rt::Destroy for DirectHandleVector<T, U> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DirectHandleVector<T>) { DirectHandleVector::destroy(this) }
+    unsafe fn destroy(this: *mut DirectHandleVector<T, U>) { DirectHandleVector::<T, U>::destroy(&*this) }
 }
 
-impl<T: Copy> api::New<*mut Isolate, Isolate> for DirectHandleVector<T> {
+impl<T: Copy, U: Copy> small_vector::New<Ptr<Isolate>, Isolate> for DirectHandleVector<T, U> {
     #[inline(always)]
-    unsafe fn new(isolate: *mut Isolate) -> Self { DirectHandleVector::<T>::new(isolate) }
+    unsafe fn new(isolate: Ptr<Isolate>) -> Self { DirectHandleVector::<T, U>::new(isolate) }
 }
 
-impl<T: Copy> api::New<*mut LocalIsolate, LocalIsolate> for DirectHandleVector<T> {
+impl<T: Copy> small_vector::New<Ptr<LocalIsolate>, LocalIsolate> for DirectHandleVector<T> {
     #[inline(always)]
-    unsafe fn new(isolate: *mut LocalIsolate) -> Self { DirectHandleVector::<T>::from_local_isolate(isolate) }
-}
-
-impl<T: Copy> Size for DirectHandleVector<T> {
-    #[inline(always)]
-    unsafe fn size(this: *const Self) -> usize { DirectHandleVector::<T>::size(this) }
-}
-
-impl<T: Copy> Data<*mut DirectHandleVector<T>, *mut DirectHandle<T>> for DirectHandleVector<T> {
-    #[inline(always)]
-    unsafe fn data(this: *mut Self) -> *mut DirectHandle<T> { DirectHandleVector::<T>::data_mut(this) }
+    unsafe fn new(isolate: Ptr<LocalIsolate>) -> Self { <DirectHandleVector<T>>::from_local_isolate(isolate) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DirectHandleSmallVector<T, const SIZE: usize> {
-    pub backing: SmallVector<DirectHandleUnchecked<T>, SIZE>,
+pub struct DirectHandleSmallVector<T, const SIZE: usize, U = Handle_2<T>> {
+    pub backing: SmallVector<DirectHandleUnchecked<T, U>, SIZE>,
     pub _of: PhantomData<T>,
 }
 
-impl<T: Copy, const SIZE: usize> DirectHandleSmallVector<T, SIZE> {
+impl<T: Copy, const SIZE: usize, U: Copy> DirectHandleSmallVector<T, SIZE, U> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { SmallVector::destroy(&raw mut (*this).backing); }
+    pub unsafe fn destroy(&self) { self.backing.destroy(); }
 
     #[inline]
-    pub unsafe fn construct<IsolateT: Copy, const N: usize>(this: *mut Self, isolate: *mut IsolateT) {
-        (*this).backing = rt::zeroed::<SmallVector<DirectHandleUnchecked<T>, SIZE>>();
-        SmallVector::construct::<N>(&raw mut (*this).backing);
+    pub unsafe fn construct<IsolateT: Copy>(&self, isolate: Ptr<IsolateT>)
+    where
+        SmallVector<DirectHandleUnchecked<T, U>, SIZE>: Construct_2,
+    {
+        self.m().backing = rt::zeroed::<SmallVector<DirectHandleUnchecked<T, U>, SIZE>>();
+        <SmallVector<DirectHandleUnchecked<T, U>, SIZE> as Construct_2>::construct(&self.backing);
     }
 
     #[inline]
-    pub unsafe fn data(this: *mut Self) -> *mut DirectHandle<T> {
-        SmallVector::data_mut(&raw mut (*this).backing) as *mut DirectHandle<T>
+    pub unsafe fn data(&self) -> Ptr<DirectHandle<T, U>> { self.backing.data_mut().cast() }
+
+    #[inline]
+    pub unsafe fn begin(&self) -> WrappedIterator<Ptr<DirectHandleUnchecked<T, U>>, DirectHandle<T, U>> {
+        WrappedIterator::new(self.backing.begin_mut())
     }
 
     #[inline]
-    pub unsafe fn begin(this: *mut Self) -> WrappedIterator<*mut DirectHandleUnchecked<T>, DirectHandle<T>> {
-        WrappedIterator::new(SmallVector::begin_mut(&raw mut (*this).backing))
+    pub unsafe fn end(&self) -> WrappedIterator<Ptr<DirectHandleUnchecked<T, U>>, DirectHandle<T, U>> {
+        WrappedIterator::new(self.backing.end_mut())
     }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> WrappedIterator<*mut DirectHandleUnchecked<T>, DirectHandle<T>> {
-        WrappedIterator::new(SmallVector::end_mut(&raw mut (*this).backing))
+    pub unsafe fn size(&self) -> usize { self.backing.size() }
+
+    #[inline]
+    pub unsafe fn index_mut(&self, n: usize) -> Ptr<DirectHandle<T, U>> { self.backing.index_mut(n).cast() }
+
+    #[inline]
+    pub unsafe fn push_back(&self, x: DirectHandle<T, U>) {
+        self.backing.push_back(DirectHandleUnchecked::from_direct_handle(x));
     }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { SmallVector::size(&raw const (*this).backing) }
-
-    #[inline]
-    pub unsafe fn index_mut(this: *mut Self, n: usize) -> *mut DirectHandle<T> {
-        SmallVector::index_mut(&raw mut (*this).backing, n) as *mut DirectHandle<T>
-    }
-
-    #[inline]
-    pub unsafe fn push_back(this: *mut Self, x: DirectHandle<T>) {
-        SmallVector::push_back(&raw mut (*this).backing, DirectHandleUnchecked::from_direct_handle(x));
-    }
-
-    #[inline]
-    pub unsafe fn reserve(this: *mut Self, n: usize) { SmallVector::reserve(&raw mut (*this).backing, n); }
+    pub unsafe fn reserve(&self, n: usize) { self.backing.reserve(n); }
 }
 
 pub type MapHandles = DirectHandleSmallVector<Map, 4>;
 
 impl MapHandles {
     #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { SmallVector::empty(&raw const (*this).backing) }
+    pub unsafe fn empty(&self) -> bool { self.backing.empty() }
 }
 
-impl<T: Copy> DirectHandleSmallVector<T, 4> {
+impl<T: Copy, U: Copy> DirectHandleSmallVector<T, 4, U> {
     #[inline]
-    pub unsafe fn index(this: *const Self, n: usize) -> *const DirectHandle<T> {
-        SmallVector::index(&raw const (*this).backing, n) as *const DirectHandle<T>
+    pub unsafe fn index(&self, n: usize) -> Ptr<DirectHandle<T, U>> { self.backing.index(n).cast() }
+}
+
+impl<T: Copy, U: Copy> DirectHandleSmallVector<T, 8, U> {
+    #[inline]
+    pub unsafe fn emplace_back<Args0: Copy>(&self, args: Ptr<DirectHandle<T, U>>) {
+        self.backing.emplace_back_4::<Args0, _>(args);
     }
 }
 
-impl<T: Copy> DirectHandleSmallVector<T, 8> {
+impl DirectHandleSmallVector<Object, 8, Handle<Object>> {
     #[inline]
-    pub unsafe fn emplace_back<Args0: Copy>(this: *mut Self, args: *mut DirectHandle<T>) {
-        SmallVector::emplace_back_4::<Args0, _>(&raw mut (*this).backing, args);
+    pub unsafe fn emplace_back_string(&self, args: Ptr<DirectHandle<String>>) {
+        self.backing.emplace_back_object(args);
     }
 }
 
-impl DirectHandleSmallVector<Object, 8> {
-    #[inline]
-    pub unsafe fn emplace_back_string(this: *mut Self, args: *mut DirectHandle<String>) {
-        <SmallVector<DirectHandleUnchecked<Object>, 8>>::emplace_back_object(&raw mut (*this).backing, args);
+impl<T: Copy, const SIZE: usize, U: Copy> rt::Destroy for DirectHandleSmallVector<T, SIZE, U> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut DirectHandleSmallVector<T, SIZE, U>) {
+        DirectHandleSmallVector::<T, SIZE, U>::destroy(&*this)
     }
-}
-
-impl<T: Copy, const SIZE: usize> rt::Destroy for DirectHandleSmallVector<T, SIZE> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut DirectHandleSmallVector<T, SIZE>) { DirectHandleSmallVector::destroy(this) }
-}
-
-impl<T: Copy, const SIZE: usize> Data<*mut DirectHandleSmallVector<T, SIZE>, *mut DirectHandle<T>>
-    for DirectHandleSmallVector<T, SIZE>
-{
-    #[inline(always)]
-    unsafe fn data(this: *mut Self) -> *mut DirectHandle<T> { DirectHandleSmallVector::<T, SIZE>::data(this) }
-}
-
-impl<T: Copy, const SIZE: usize> Size for DirectHandleSmallVector<T, SIZE> {
-    #[inline(always)]
-    unsafe fn size(this: *const Self) -> usize { DirectHandleSmallVector::<T, SIZE>::size(this) }
 }
 
 #[inline(always)]
-pub unsafe fn direct_handle<T: Copy>(handle: Handle<T>) -> DirectHandle<T> { DirectHandle::from_handle(handle) }
+pub unsafe fn direct_handle<T_2: Copy, T: Copy>(handle: T) -> DirectHandle<T_2, T> { DirectHandle::from_handle(handle) }
 
 impl HandleBase {
     #[inline(always)]
-    pub unsafe fn with_object(object: usize, isolate: *mut Isolate) -> Self {
+    pub unsafe fn with_object(object: usize, isolate: Ptr<Isolate>) -> Self {
         Self { location: HandleScope::create_handle(isolate, object) }
     }
 
     #[inline(always)]
-    pub unsafe fn with_object_local_isolate(object: usize, isolate: *mut LocalIsolate) -> Self {
-        Self { location: LocalHandleScope::get_handle(LocalIsolate::heap_mut(isolate), object) }
+    pub unsafe fn with_object_local_isolate(object: usize, isolate: Ptr<LocalIsolate>) -> Self {
+        Self { location: LocalHandleScope::get_handle(isolate.heap_mut(), object) }
     }
 
     #[inline(always)]
-    pub unsafe fn with_object_and_local_heap(object: usize, local_heap: *mut LocalHeap) -> Self {
+    pub unsafe fn with_object_and_local_heap(object: usize, local_heap: Ptr<LocalHeap>) -> Self {
         Self { location: LocalHandleScope::get_handle(local_heap, object) }
     }
 
@@ -2757,25 +3848,32 @@ impl HandleBase {
         if self.location.is_null() || that.location.is_null() {
             return false;
         }
-        TaggedObject::with_usize(*self.location).base.eq(TaggedObject::with_usize(*that.location).base)
+        TaggedObject::with_usize(*self.location).eq(TaggedObject::with_usize(*that.location).base)
     }
 }
 
 #[inline]
-pub unsafe fn is<T_2: Copy, U: Copy, T: Copy>(value: Handle<U>) -> bool
+pub unsafe fn is_heap_object<T: Copy, U: Copy>(value: Handle_2<HeapObject>) -> bool
 where
-    T: Is<T_2, U, (), (), (), (), (), (), false>,
-    Handle<U>: Deref<T>,
+    U: AllowFrom<TaggedHeapObject, ()>,
 {
-    <T as Is<T_2, U, (), (), (), (), (), (), false>>::is(<Handle<U> as Deref<T>>::deref(value))
+    casting::is::<HeapObject, _, CastTraitsImpl<T>, U, (), _, U, (), _, _, _, _>(value.deref_heap_object())
 }
 
 #[inline]
-pub unsafe fn is_2<T: Copy, U: Copy, V: Copy>(value: Handle<U>) -> bool
+pub unsafe fn is<T: Copy, U: Copy, V: Copy>(value: Handle_2<U>) -> bool
 where
     V: AllowFrom<TaggedHeapObject, ()>,
 {
-    casting::is_2::<T, _, _, V, ()>(value.deref())
+    is_2::<T, _, _, V, ()>(value.deref())
+}
+
+#[inline]
+pub unsafe fn is_object<T: Copy, U: Copy>(value: Handle<Object>) -> bool
+where
+    T: casting::AllowFrom<TaggedObject, Object, U, (), false, (), (), (), ()>,
+{
+    casting::is::<Object, _, T, U, (), false, U, (), (), (), (), ()>(value.deref_object())
 }
 
 #[inline]
@@ -2783,243 +3881,261 @@ pub unsafe fn is_js_any<T: Copy, U: Copy>(value: Handle<JSAny>) -> bool
 where
     U: AllowFrom<TaggedObject, ()>,
 {
-    is_union_tagged::<T, _, _, U, ()>(value.deref_2())
+    is_union_tagged::<T, _, _, U, ()>(value.deref())
 }
 
 #[inline]
-pub unsafe fn is_in_state<T: Copy, U: Copy>(value: Handle<U>) -> bool
+pub unsafe fn is_in_state<T: Copy, U: Copy>(value: Handle_2<U>) -> bool
 where
     CastTraitsInState<T>: AllowFromModule<U>,
 {
     casting::is_in_state::<T, _>(value.deref())
 }
 
-pub trait Is<T, U, V, W, X, Y, Z, T2, const N: bool>: Sized {
-    unsafe fn is(value: Self) -> bool;
+#[inline]
+pub unsafe fn unchecked_cast<From: Copy, T: Copy>(value: Handle_2<From>) -> T
+where
+    T: builtins_utils::New,
+{
+    <T as builtins_utils::New>::new(value.base.location())
 }
 
 #[inline]
-pub unsafe fn unchecked_cast<To: Copy, From: Copy>(value: Handle<From>) -> Handle<To> {
-    Handle::with_location(value.base.location())
+pub unsafe fn unchecked_cast_2<From: Copy, T: Copy>(value: Handle<From>) -> T
+where
+    T: builtins_utils::New,
+{
+    <T as builtins_utils::New>::new(value.location())
 }
 
-impl<To: Copy, From: Copy> UncheckedCast<Handle<To>, To, From> for Handle<From> {
+impl<T: Copy, U: Copy, From: Copy> UncheckedCast<T, U, From> for Handle_2<From>
+where
+    T: builtins_utils::New,
+{
     #[inline(always)]
-    unsafe fn unchecked_cast(value: Self) -> Handle<To> { unchecked_cast::<To, From>(value) }
+    unsafe fn unchecked_cast(value: Self) -> T { unchecked_cast::<From, T>(value) }
+}
+
+impl<T: Copy, U: Copy, From: Copy> UncheckedCast<T, U, From> for Handle<From>
+where
+    T: builtins_utils::New,
+{
+    #[inline(always)]
+    unsafe fn unchecked_cast(value: Self) -> T { unchecked_cast_2::<From, T>(value) }
 }
 
 impl<T: Copy> Handle<ReadOnly<T>> {
     #[inline(always)]
-    pub unsafe fn with_object_read_only(object: TaggedReadOnly<ReadOnly<T>, Tagged<T>>, isolate: *mut Isolate) -> Self {
+    pub unsafe fn with_object_read_only(object: TaggedReadOnly<ReadOnly<T>, Tagged<T>>, isolate: Ptr<Isolate>) -> Self {
         Self { base: HandleBase::with_object(object.base.base.base.ptr(), isolate), _of: PhantomData }
     }
 }
 
-impl<T: Copy> compiler::New<Tagged<T>, *mut Isolate> for Handle<T> {
+impl<T: Copy> small_vector::NewWithObject<Tagged<T>, Ptr<Isolate>> for Handle_2<T> {
     #[inline(always)]
-    unsafe fn new(object: Tagged<T>, isolate: *mut Isolate) -> Self { Handle::<T>::with_object(object, isolate) }
+    unsafe fn new(object: Tagged<T>, isolate: Ptr<Isolate>) -> Self { Handle_2::<T>::with_object(object, isolate) }
 }
 
-rt::forward!(Handle<HeapObject> as compiler::New<TaggedHeapObject, *mut Isolate>: new(object: TaggedHeapObject, isolate: *mut Isolate) -> Self = Self::with_object_heap_object);
-rt::forward!(Handle<Object> as compiler::New<TaggedObject, *mut Isolate>: new(object: TaggedObject, isolate: *mut Isolate) -> Self = Self::with_object_object);
+rt::forward!(Handle_2<HeapObject> as small_vector::NewWithObject<TaggedHeapObject, Ptr<Isolate>>: new(object: TaggedHeapObject, isolate: Ptr<Isolate>) -> Self = Self::with_object_heap_object);
+rt::forward!(Handle<Object> as small_vector::NewWithObject<TaggedObject, Ptr<Isolate>>: new(object: TaggedObject, isolate: Ptr<Isolate>) -> Self = Self::with_object_object);
 
-impl<T: Copy> compiler::New<TaggedReadOnly<ReadOnly<T>, Tagged<T>>, *mut Isolate> for Handle<ReadOnly<T>> {
+impl<T: Copy> small_vector::NewWithObject<TaggedReadOnly<ReadOnly<T>, Tagged<T>>, Ptr<Isolate>>
+    for Handle<ReadOnly<T>>
+{
     #[inline(always)]
-    unsafe fn new(object: TaggedReadOnly<ReadOnly<T>, Tagged<T>>, isolate: *mut Isolate) -> Self {
+    unsafe fn new(object: TaggedReadOnly<ReadOnly<T>, Tagged<T>>, isolate: Ptr<Isolate>) -> Self {
         Handle::<ReadOnly<T>>::with_object_read_only(object, isolate)
     }
 }
 
-rt::forward!(Handle<Smi> as compiler::New<TaggedSmi, *mut Isolate>: new(object: TaggedSmi, isolate: *mut Isolate) -> Self = Self::with_object_smi);
+rt::forward!(Handle<Smi> as small_vector::NewWithObject<TaggedSmi, Ptr<Isolate>>: new(object: TaggedSmi, isolate: Ptr<Isolate>) -> Self = Self::with_object_smi);
 
-impl<T: Copy> compiler::New<TaggedUnion<T>, *mut Isolate> for Handle<T> {
+impl<T: Copy> small_vector::NewWithObject<TaggedUnion<T>, Ptr<Isolate>> for Handle<T> {
     #[inline(always)]
-    unsafe fn new(object: TaggedUnion<T>, isolate: *mut Isolate) -> Self {
-        Handle::<T>::with_object_tagged_2(object, isolate)
+    unsafe fn new(object: TaggedUnion<T>, isolate: Ptr<Isolate>) -> Self {
+        Handle::<T>::with_object_tagged(object, isolate)
     }
 }
 
-impl<T: Copy> compiler::New<TaggedUnion<T, TaggedObject>, *mut Isolate> for Handle<T> {
+impl<T: Copy> small_vector::NewWithObject<TaggedUnion<T, TaggedObject>, Ptr<Isolate>> for Handle<T> {
     #[inline(always)]
-    unsafe fn new(object: TaggedUnion<T, TaggedObject>, isolate: *mut Isolate) -> Self {
-        Handle::<T>::with_object_tagged(object, isolate)
+    unsafe fn new(object: TaggedUnion<T, TaggedObject>, isolate: Ptr<Isolate>) -> Self {
+        Handle::<T>::with_object(object, isolate)
     }
 }
 
 impl Handle<ReadOnly<Undefined>> {
     #[inline(always)]
-    pub unsafe fn with_object_local_isolate_undefined(
+    pub unsafe fn with_object_local_isolate(
         object: TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>,
-        isolate: *mut LocalIsolate,
+        isolate: Ptr<LocalIsolate>,
     ) -> Self {
         Self { base: HandleBase::with_object_local_isolate(object.base.base.base.ptr(), isolate), _of: PhantomData }
     }
 }
 
-impl<T: Copy> compiler::New<Tagged<T>, *mut LocalIsolate> for Handle<T> {
+impl<T: Copy> small_vector::NewWithObject<Tagged<T>, Ptr<LocalIsolate>> for Handle_2<T> {
     #[inline(always)]
-    unsafe fn new(object: Tagged<T>, isolate: *mut LocalIsolate) -> Self {
-        Handle::<T>::with_object_local_isolate(object, isolate)
+    unsafe fn new(object: Tagged<T>, isolate: Ptr<LocalIsolate>) -> Self {
+        Handle_2::<T>::with_object_local_isolate(object, isolate)
     }
 }
 
-rt::forward!(Handle<HeapObject> as compiler::New<TaggedHeapObject, *mut LocalIsolate>: new(object: TaggedHeapObject, isolate: *mut LocalIsolate) -> Self = Self::with_object_local_isolate_heap_object);
-rt::forward!(Handle<Object> as compiler::New<TaggedObject, *mut LocalIsolate>: new(object: TaggedObject, isolate: *mut LocalIsolate) -> Self = Self::with_object_local_isolate_object);
-rt::forward!(Handle<ReadOnly<Undefined>> as compiler::New<TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>, *mut LocalIsolate>: new(object: TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>, isolate: *mut LocalIsolate) -> Self = Self::with_object_local_isolate_undefined);
-rt::forward!(Handle<Smi> as compiler::New<TaggedSmi, *mut LocalIsolate>: new(object: TaggedSmi, isolate: *mut LocalIsolate) -> Self = Self::with_object_local_isolate_smi);
+rt::forward!(Handle_2<HeapObject> as small_vector::NewWithObject<TaggedHeapObject, Ptr<LocalIsolate>>: new(object: TaggedHeapObject, isolate: Ptr<LocalIsolate>) -> Self = Self::with_object_local_isolate_heap_object);
+rt::forward!(Handle<Object> as small_vector::NewWithObject<TaggedObject, Ptr<LocalIsolate>>: new(object: TaggedObject, isolate: Ptr<LocalIsolate>) -> Self = Self::with_object_local_isolate);
+rt::forward!(Handle<ReadOnly<Undefined>> as small_vector::NewWithObject<TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>, Ptr<LocalIsolate>>: new(object: TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>, isolate: Ptr<LocalIsolate>) -> Self = Self::with_object_local_isolate);
+rt::forward!(Handle<Smi> as small_vector::NewWithObject<TaggedSmi, Ptr<LocalIsolate>>: new(object: TaggedSmi, isolate: Ptr<LocalIsolate>) -> Self = Self::with_object_local_isolate);
 
-impl<T: Copy> compiler::New<Tagged<T>, *mut LocalHeap> for Handle<T> {
+impl<T: Copy> small_vector::NewWithObject<Tagged<T>, Ptr<LocalHeap>> for Handle_2<T> {
     #[inline(always)]
-    unsafe fn new(object: Tagged<T>, local_heap: *mut LocalHeap) -> Self {
-        Handle::<T>::with_object_and_local_heap(object, local_heap)
+    unsafe fn new(object: Tagged<T>, local_heap: Ptr<LocalHeap>) -> Self {
+        Handle_2::<T>::with_object_and_local_heap(object, local_heap)
     }
 }
 
-rt::forward!(Handle<HeapObject> as compiler::New<TaggedHeapObject, *mut LocalHeap>: new(object: TaggedHeapObject, local_heap: *mut LocalHeap) -> Self = Self::with_object_and_local_heap_heap_object);
-rt::forward!(Handle<Object> as compiler::New<TaggedObject, *mut LocalHeap>: new(object: TaggedObject, local_heap: *mut LocalHeap) -> Self = Self::with_object_and_local_heap_object);
+rt::forward!(Handle_2<HeapObject> as small_vector::NewWithObject<TaggedHeapObject, Ptr<LocalHeap>>: new(object: TaggedHeapObject, local_heap: Ptr<LocalHeap>) -> Self = Self::with_object_and_local_heap_heap_object);
+rt::forward!(Handle<Object> as small_vector::NewWithObject<TaggedObject, Ptr<LocalHeap>>: new(object: TaggedObject, local_heap: Ptr<LocalHeap>) -> Self = Self::with_object_and_local_heap);
 #[cfg(feature = "unittests")]
-rt::forward!(Handle<Smi> as compiler::New<TaggedSmi, *mut LocalHeap>: new(object: TaggedSmi, local_heap: *mut LocalHeap) -> Self = Self::with_object_and_local_heap_smi);
+rt::forward!(Handle<Smi> as small_vector::NewWithObject<TaggedSmi, Ptr<LocalHeap>>: new(object: TaggedSmi, local_heap: Ptr<LocalHeap>) -> Self = Self::with_object_and_local_heap);
 
 #[inline(always)]
-pub unsafe fn handle<T_2: Copy, T: Copy>(object: T, isolate: *mut Isolate) -> Handle<T_2>
+pub unsafe fn handle<T: Copy, U: Copy>(object: T, isolate: Ptr<Isolate>) -> U
 where
-    Handle<T_2>: compiler::New<T, *mut Isolate>,
+    U: small_vector::NewWithObject<T, Ptr<Isolate>>,
 {
-    <Handle<T_2> as compiler::New<T, *mut Isolate>>::new(object, isolate)
+    <U as small_vector::NewWithObject<T, Ptr<Isolate>>>::new(object, isolate)
 }
 
-impl<T_2: Copy, T: Copy> modules::Handle<Isolate, T_2> for T
+impl<U: Copy, T: Copy, T_2: Copy> factory_base::Handle<Isolate, U, T> for T_2
 where
-    Handle<T_2>: compiler::New<Self, *mut Isolate>,
-{
-    #[inline(always)]
-    unsafe fn handle(object: Self, isolate: *mut Isolate) -> Handle<T_2> { handle::<T_2, T>(object, isolate) }
-}
-
-#[inline(always)]
-pub unsafe fn handle_local_isolate<T_2: Copy, T: Copy>(object: T, isolate: *mut LocalIsolate) -> Handle<T_2>
-where
-    Handle<T_2>: compiler::New<T, *mut LocalIsolate>,
-{
-    <Handle<T_2> as compiler::New<T, *mut LocalIsolate>>::new(object, isolate)
-}
-
-impl<T_2: Copy, T: Copy> modules::Handle<LocalIsolate, T_2> for T
-where
-    Handle<T_2>: compiler::New<Self, *mut LocalIsolate>,
+    U: small_vector::NewWithObject<Self, Ptr<Isolate>>,
 {
     #[inline(always)]
-    unsafe fn handle(object: Self, isolate: *mut LocalIsolate) -> Handle<T_2> {
-        handle_local_isolate::<T_2, T>(object, isolate)
-    }
+    unsafe fn handle(object: Self, isolate: Ptr<Isolate>) -> U { handle::<T_2, U>(object, isolate) }
 }
 
 #[inline(always)]
-pub unsafe fn handle_local_heap<T_2: Copy, T: Copy>(object: T, local_heap: *mut LocalHeap) -> Handle<T_2>
+pub unsafe fn handle_local_isolate<T: Copy, U: Copy>(object: T, isolate: Ptr<LocalIsolate>) -> U
 where
-    Handle<T_2>: compiler::New<T, *mut LocalHeap>,
+    U: small_vector::NewWithObject<T, Ptr<LocalIsolate>>,
 {
-    <Handle<T_2> as compiler::New<T, *mut LocalHeap>>::new(object, local_heap)
+    <U as small_vector::NewWithObject<T, Ptr<LocalIsolate>>>::new(object, isolate)
+}
+
+impl<U: Copy, T: Copy, T_2: Copy> factory_base::Handle<LocalIsolate, U, T> for T_2
+where
+    U: small_vector::NewWithObject<Self, Ptr<LocalIsolate>>,
+{
+    #[inline(always)]
+    unsafe fn handle(object: Self, isolate: Ptr<LocalIsolate>) -> U { handle_local_isolate::<T_2, U>(object, isolate) }
 }
 
 #[inline(always)]
-pub unsafe fn handle_ptr<T: Copy>(object: *const T, isolate: *mut Isolate) -> Handle<T> {
-    handle::<T, Tagged<T>>(Tagged::from_ptr(object), isolate)
-}
-
-impl<T: Copy> factory_base::Handle<Isolate, T> for *const T {
-    #[inline(always)]
-    unsafe fn handle(object: Self, isolate: *mut Isolate) -> Handle<T> { handle_ptr::<T>(object, isolate) }
+pub unsafe fn handle_local_heap<T: Copy, U: Copy>(object: T, local_heap: Ptr<LocalHeap>) -> U
+where
+    U: small_vector::NewWithObject<T, Ptr<LocalHeap>>,
+{
+    <U as small_vector::NewWithObject<T, Ptr<LocalHeap>>>::new(object, local_heap)
 }
 
 #[inline(always)]
-pub unsafe fn handle_ptr_local_isolate<T: Copy>(object: *const T, isolate: *mut LocalIsolate) -> Handle<T> {
-    handle_local_isolate::<T, Tagged<T>>(Tagged::from_ptr(object), isolate)
+pub unsafe fn handle_ptr<T: Copy>(object: Ptr<T>, isolate: Ptr<Isolate>) -> Handle_2<T> {
+    handle(Tagged::from_ptr(object), isolate)
 }
 
-impl<T: Copy> factory_base::Handle<LocalIsolate, T> for *const T {
+impl<T: Copy> HandleCoverageInfo<Isolate, T> for Ptr<T> {
     #[inline(always)]
-    unsafe fn handle(object: Self, isolate: *mut LocalIsolate) -> Handle<T> {
+    unsafe fn handle(object: Self, isolate: Ptr<Isolate>) -> Handle_2<T> { handle_ptr::<T>(object, isolate) }
+}
+
+#[inline(always)]
+pub unsafe fn handle_ptr_local_isolate<T: Copy>(object: Ptr<T>, isolate: Ptr<LocalIsolate>) -> Handle_2<T> {
+    handle_local_isolate(Tagged::from_ptr(object), isolate)
+}
+
+impl<T: Copy> HandleCoverageInfo<LocalIsolate, T> for Ptr<T> {
+    #[inline(always)]
+    unsafe fn handle(object: Self, isolate: Ptr<LocalIsolate>) -> Handle_2<T> {
         handle_ptr_local_isolate::<T>(object, isolate)
     }
 }
 
 #[inline]
-pub unsafe fn print_code(os: *mut ostream, handle: Handle<Code>) -> *mut ostream {
-    print_brief(os, &Brief::new(handle.deref().base.base))
+pub unsafe fn print_code(os: Ptr<ostream>, handle: Handle_2<Code>) -> Ptr<ostream> {
+    print_brief(os, Ptr::to(&mut Brief::new(handle.deref().base.base)))
 }
 
 #[inline]
-pub unsafe fn print_feedback_cell(os: *mut ostream, handle: Handle<FeedbackCell>) -> *mut ostream {
-    print_brief(os, &Brief::new(handle.deref().base.base))
+pub unsafe fn print_feedback_cell(os: Ptr<ostream>, handle: Handle_2<FeedbackCell>) -> Ptr<ostream> {
+    print_brief(os, Ptr::to(&mut Brief::new(handle.deref().base.base)))
 }
 
 #[inline]
-pub unsafe fn print_function_template_info(os: *mut ostream, handle: Handle<FunctionTemplateInfo>) -> *mut ostream {
-    print_brief(os, &Brief::new(handle.deref().base.base))
+pub unsafe fn print_function_template_info(os: Ptr<ostream>, handle: Handle_2<FunctionTemplateInfo>) -> Ptr<ostream> {
+    print_brief(os, Ptr::to(&mut Brief::new(handle.deref().base.base)))
 }
 
 #[inline]
-pub unsafe fn print_heap_object(os: *mut ostream, handle: Handle<HeapObject>) -> *mut ostream {
-    print_brief(os, &Brief::new(handle.deref_heap_object().base))
+pub unsafe fn print_heap_object(os: Ptr<ostream>, handle: Handle_2<HeapObject>) -> Ptr<ostream> {
+    print_brief(os, Ptr::to(&mut Brief::new(handle.deref_heap_object().base)))
 }
 
 #[inline]
-pub unsafe fn print_js_object(os: *mut ostream, handle: Handle<JSObject>) -> *mut ostream {
-    print_brief(os, &Brief::new(handle.deref().base.base))
+pub unsafe fn print_js_object(os: Ptr<ostream>, handle: Handle_2<JSObject>) -> Ptr<ostream> {
+    print_brief(os, Ptr::to(&mut Brief::new(handle.deref().base.base)))
 }
 
 #[inline]
-pub unsafe fn print_map(os: *mut ostream, handle: Handle<Map>) -> *mut ostream {
-    print_brief(os, &Brief::new(handle.deref().base.base))
+pub unsafe fn print_map(os: Ptr<ostream>, handle: Handle_2<Map>) -> Ptr<ostream> {
+    print_brief(os, Ptr::to(&mut Brief::new(handle.deref().base.base)))
 }
 
 #[inline]
-pub unsafe fn print_name(os: *mut ostream, handle: Handle<Name>) -> *mut ostream {
-    print_brief(os, &Brief::new(handle.deref().base.base))
+pub unsafe fn print_name(os: Ptr<ostream>, handle: Handle_2<Name>) -> Ptr<ostream> {
+    print_brief(os, Ptr::to(&mut Brief::new(handle.deref().base.base)))
 }
 
 #[inline]
-pub unsafe fn print_object(os: *mut ostream, handle: Handle<Object>) -> *mut ostream {
-    print_brief(os, &Brief::new(handle.deref_object().base))
+pub unsafe fn print_object(os: Ptr<ostream>, handle: Handle<Object>) -> Ptr<ostream> {
+    print_brief(os, Ptr::to(&mut Brief::new(handle.deref_object().base)))
 }
 
 #[inline]
-pub unsafe fn print_shared_function_info(os: *mut ostream, handle: Handle<SharedFunctionInfo>) -> *mut ostream {
-    print_brief(os, &Brief::new(handle.deref().base.base))
+pub unsafe fn print_shared_function_info(os: Ptr<ostream>, handle: Handle_2<SharedFunctionInfo>) -> Ptr<ostream> {
+    print_brief(os, Ptr::to(&mut Brief::new(handle.deref().base.base)))
 }
 
 #[inline]
-pub unsafe fn print_map_union(os: *mut ostream, handle: Handle<UnionContextCell>) -> *mut ostream {
-    print_brief(os, &Brief::new(handle.deref_3().base.base))
+pub unsafe fn print_map_union(os: Ptr<ostream>, handle: Handle<UnionContextCell>) -> Ptr<ostream> {
+    print_brief(os, Ptr::to(&mut Brief::new(handle.deref_2().base.base)))
 }
 
-rt::forward!(*mut ostream as OpShl<Handle<Code>, Code>: op_shl(os: Self, handle: Handle<Code>) -> Self = print_code);
-rt::forward!(*mut ostream as OpShl<Handle<FeedbackCell>, FeedbackCell>: op_shl(os: Self, handle: Handle<FeedbackCell>) -> Self = print_feedback_cell);
-rt::forward!(*mut ostream as OpShl<Handle<HeapObject>, HeapObject>: op_shl(os: Self, handle: Handle<HeapObject>) -> Self = print_heap_object);
-rt::forward!(*mut ostream as OpShl<Handle<JSObject>, JSObject>: op_shl(os: Self, handle: Handle<JSObject>) -> Self = print_js_object);
-rt::forward!(*mut ostream as OpShl<Handle<Map>, Map>: op_shl(os: Self, handle: Handle<Map>) -> Self = print_map);
-rt::forward!(*mut ostream as OpShl<Handle<SharedFunctionInfo>, SharedFunctionInfo>: op_shl(os: Self, handle: Handle<SharedFunctionInfo>) -> Self = print_shared_function_info);
-rt::forward!(*mut ostream as OpShl<Handle<UnionContextCell>, UnionContextCell>: op_shl(os: Self, handle: Handle<UnionContextCell>) -> Self = print_map_union);
+rt::forward!(Ptr<ostream> as OpShl<Handle_2<Code>, Code>: op_shl(os: Self, handle: Handle_2<Code>) -> Self = print_code);
+rt::forward!(Ptr<ostream> as OpShl<Handle_2<FeedbackCell>, FeedbackCell>: op_shl(os: Self, handle: Handle_2<FeedbackCell>) -> Self = print_feedback_cell);
+rt::forward!(Ptr<ostream> as OpShl<Handle_2<HeapObject>, HeapObject>: op_shl(os: Self, handle: Handle_2<HeapObject>) -> Self = print_heap_object);
+rt::forward!(Ptr<ostream> as OpShl<Handle_2<JSObject>, JSObject>: op_shl(os: Self, handle: Handle_2<JSObject>) -> Self = print_js_object);
+rt::forward!(Ptr<ostream> as OpShl<Handle_2<Map>, Map>: op_shl(os: Self, handle: Handle_2<Map>) -> Self = print_map);
+rt::forward!(Ptr<ostream> as OpShl<Handle_2<SharedFunctionInfo>, SharedFunctionInfo>: op_shl(os: Self, handle: Handle_2<SharedFunctionInfo>) -> Self = print_shared_function_info);
+rt::forward!(Ptr<ostream> as OpShl<Handle<UnionContextCell>, UnionContextCell>: op_shl(os: Self, handle: Handle<UnionContextCell>) -> Self = print_map_union);
 
 #[inline]
-pub unsafe fn is_direct_handle<T_2: Copy, U: Copy, T: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
-    value: DirectHandle<U>,
+pub unsafe fn is_direct_handle<U: Copy, T: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy, T2_2: Copy>(
+    value: DirectHandle<U, T>,
 ) -> bool
 where
-    T: Is<T_2, U, V, W, (), X, Y, (), false>,
-    DirectHandle<U>: Deref<T>,
+    W: casting::AllowFrom<V, U, Y, Z, false, (), T2, T2_2, ()>,
+    DirectHandle<U, T>: Deref<V>,
 {
-    <T as Is<T_2, U, V, W, (), X, Y, (), false>>::is(<DirectHandle<U> as Deref<T>>::deref(value))
+    casting::is::<U, _, W, X, (), false, Y, Z, (), T2, T2_2, ()>(<DirectHandle<U, T> as Deref<V>>::deref(&value))
 }
 
 #[inline]
-pub unsafe fn is_direct_handle_union<T_2: Copy, U: Copy, T: Copy, V: Copy>(value: DirectHandle<U>) -> bool
+pub unsafe fn is_direct_handle_union<T_2: Copy, U: Copy, T: Copy, V: Copy>(value: DirectHandle<U, Handle<U>>) -> bool
 where
     V: AllowFrom<T, ()>,
-    DirectHandle<U>: Deref<TaggedUnion<U, T>>,
+    DirectHandle<U, Handle<U>>: Deref<TaggedUnion<U, T>>,
 {
-    is_union_tagged::<T_2, _, _, V, ()>(<DirectHandle<U> as Deref<TaggedUnion<U, T>>>::deref(value))
+    is_union_tagged::<T_2, _, _, V, ()>(<DirectHandle<U, Handle<U>> as Deref<TaggedUnion<U, T>>>::deref(&value))
 }
 
 #[inline]
@@ -3027,7 +4143,7 @@ pub unsafe fn is_direct_handle_2<T: Copy, U: Copy, V: Copy>(value: DirectHandle<
 where
     V: AllowFrom<TaggedHeapObject, ()>,
 {
-    casting::is_2::<T, _, _, V, ()>(value.deref())
+    is_2::<T, _, _, V, ()>(value.deref())
 }
 
 #[inline]
@@ -3043,168 +4159,186 @@ where
     >(value.deref())
 }
 
-#[inline]
-pub unsafe fn unchecked_cast_direct_handle<To: Copy, From: Copy>(value: DirectHandle<From>) -> DirectHandle<To> {
-    DirectHandle::from_handle(unchecked_cast::<To, _>(value.handle))
+pub trait Deref<T>: Sized {
+    unsafe fn deref(&self) -> T;
 }
 
-impl<To: Copy, From: Copy> UncheckedCast<DirectHandle<To>, To, From> for DirectHandle<From> {
+pub trait UncheckedCast<T, To, From>: Sized {
+    unsafe fn unchecked_cast(value: Self) -> T;
+}
+
+#[inline]
+pub unsafe fn unchecked_cast_direct_handle<To: Copy, From: Copy, T: Copy, U: Copy>(
+    value: DirectHandle<From, T>,
+) -> DirectHandle<To, U>
+where
+    T: UncheckedCast<U, To, From>,
+{
+    DirectHandle::from_handle(<T as UncheckedCast<U, To, From>>::unchecked_cast(value.handle))
+}
+
+impl<To: Copy, U: Copy, From: Copy, T: Copy> UncheckedCast<DirectHandle<To, U>, To, From> for DirectHandle<From, T>
+where
+    T: UncheckedCast<U, To, From>,
+{
     #[inline(always)]
-    unsafe fn unchecked_cast(value: Self) -> DirectHandle<To> { unchecked_cast_direct_handle::<To, From>(value) }
+    unsafe fn unchecked_cast(value: Self) -> DirectHandle<To, U> {
+        unchecked_cast_direct_handle::<To, From, T, U>(value)
+    }
 }
 
 #[inline]
-pub unsafe fn print_property_cell(os: *mut ostream, handle: DirectHandle<PropertyCell>) -> *mut ostream {
-    print_brief(os, &Brief::new(handle.deref().base.base))
+pub unsafe fn print_property_cell(os: Ptr<ostream>, handle: DirectHandle<PropertyCell>) -> Ptr<ostream> {
+    print_brief(os, Ptr::to(&mut Brief::new(handle.deref().base.base)))
 }
 
 #[inline]
 pub unsafe fn print_shared_function_info_direct_handle(
-    os: *mut ostream,
+    os: Ptr<ostream>,
     handle: DirectHandle<SharedFunctionInfo>,
-) -> *mut ostream {
-    print_brief(os, &Brief::new(handle.deref().base.base))
+) -> Ptr<ostream> {
+    print_brief(os, Ptr::to(&mut Brief::new(handle.deref().base.base)))
 }
 
 #[inline]
-pub unsafe fn print_string(os: *mut ostream, handle: DirectHandle<String>) -> *mut ostream {
-    print_brief(os, &Brief::new(handle.deref().base.base))
+pub unsafe fn print_string(os: Ptr<ostream>, handle: DirectHandle<String>) -> Ptr<ostream> {
+    print_brief(os, Ptr::to(&mut Brief::new(handle.deref().base.base)))
 }
 
-rt::forward!(*mut ostream as OpShl<DirectHandle<PropertyCell>, PropertyCell>: op_shl(os: Self, handle: DirectHandle<PropertyCell>) -> Self = print_property_cell);
-rt::forward!(*mut ostream as OpShl<DirectHandle<String>, String>: op_shl(os: Self, handle: DirectHandle<String>) -> Self = print_string);
+rt::forward!(Ptr<ostream> as OpShl<DirectHandle<PropertyCell>, PropertyCell>: op_shl(os: Self, handle: DirectHandle<PropertyCell>) -> Self = print_property_cell);
+rt::forward!(Ptr<ostream> as OpShl<DirectHandle<String>, String>: op_shl(os: Self, handle: DirectHandle<String>) -> Self = print_string);
 
 #[inline(always)]
-pub unsafe fn direct_handle_tagged<T_2: Copy, T: Copy>(object: T, isolate: *mut Isolate) -> DirectHandle<T_2>
+pub unsafe fn direct_handle_tagged<T_2: Copy, T: Copy, U: Copy>(
+    object: T,
+    isolate: Ptr<Isolate>,
+) -> DirectHandle<T_2, U>
 where
-    DirectHandle<T_2>: compiler::New<T, *mut Isolate>,
+    DirectHandle<T_2, U>: NewWithObject<T, Isolate>,
 {
-    <DirectHandle<T_2> as compiler::New<T, *mut Isolate>>::new(object, isolate)
+    <DirectHandle<T_2, U> as NewWithObject<T, Isolate>>::new(object, isolate)
 }
 
-impl<T_2: Copy, T: Copy> ast::DirectHandle<Isolate, T_2> for T
+pub trait NewWithObject<T, U>: Sized {
+    unsafe fn new(object: T, isolate: Ptr<U>) -> Self;
+}
+
+impl<T_2: Copy, U: Copy, T: Copy> DirectHandleAbstractCode<Isolate, T_2, U> for T
 where
-    DirectHandle<T_2>: compiler::New<Self, *mut Isolate>,
+    DirectHandle<T_2, U>: NewWithObject<Self, Isolate>,
 {
     #[inline(always)]
-    unsafe fn direct_handle(object: Self, isolate: *mut Isolate) -> DirectHandle<T_2> {
-        direct_handle_tagged::<T_2, T>(object, isolate)
+    unsafe fn direct_handle(object: Self, isolate: Ptr<Isolate>) -> DirectHandle<T_2, U> {
+        direct_handle_tagged::<T_2, T, U>(object, isolate)
     }
 }
 
 #[inline(always)]
-pub unsafe fn direct_handle_tagged_local_isolate<T_2: Copy, T: Copy>(
+pub unsafe fn direct_handle_tagged_local_isolate<T_2: Copy, T: Copy, U: Copy>(
     object: T,
-    isolate: *mut LocalIsolate,
-) -> DirectHandle<T_2>
+    isolate: Ptr<LocalIsolate>,
+) -> DirectHandle<T_2, U>
 where
-    Handle<T_2>: compiler::New<T, *mut LocalIsolate>,
+    U: small_vector::NewWithObject<T, Ptr<LocalIsolate>>,
 {
-    DirectHandle::<T_2>::with_object_local_isolate::<T>(object, isolate)
+    DirectHandle::<T_2, U>::with_object_local_isolate::<T>(object, isolate)
 }
 
-impl<T_2: Copy, T: Copy> ast::DirectHandle<LocalIsolate, T_2> for T
+impl<T_2: Copy, U: Copy, T: Copy> DirectHandleAbstractCode<LocalIsolate, T_2, U> for T
 where
-    Handle<T_2>: compiler::New<Self, *mut LocalIsolate>,
+    U: small_vector::NewWithObject<Self, Ptr<LocalIsolate>>,
 {
     #[inline(always)]
-    unsafe fn direct_handle(object: Self, isolate: *mut LocalIsolate) -> DirectHandle<T_2> {
-        direct_handle_tagged_local_isolate::<T_2, T>(object, isolate)
+    unsafe fn direct_handle(object: Self, isolate: Ptr<LocalIsolate>) -> DirectHandle<T_2, U> {
+        direct_handle_tagged_local_isolate::<T_2, T, U>(object, isolate)
     }
 }
 
 #[inline(always)]
 pub unsafe fn direct_handle_tagged_local_heap<T: Copy>(
     object: Tagged<T>,
-    local_heap: *mut LocalHeap,
+    local_heap: Ptr<LocalHeap>,
 ) -> DirectHandle<T> {
-    DirectHandle::<T>::with_object_and_local_heap::<Tagged<T>>(object, local_heap)
+    DirectHandle::with_object_and_local_heap(object, local_heap)
 }
 
 #[inline(always)]
-pub unsafe fn direct_handle_ptr<T: Copy>(object: *const T, isolate: *mut Isolate) -> DirectHandle<T> {
-    direct_handle_tagged::<T, Tagged<T>>(Tagged::from_ptr(object), isolate)
+pub unsafe fn direct_handle_ptr<T: Copy>(object: Ptr<T>, isolate: Ptr<Isolate>) -> DirectHandle<T> {
+    direct_handle_tagged(Tagged::from_ptr(object), isolate)
 }
 
-impl<T: Copy> factory_base::DirectHandle<Isolate, T> for *const T {
+impl<T: Copy> factory_base::DirectHandle<Isolate, T> for Ptr<T> {
     #[inline(always)]
-    unsafe fn direct_handle(object: Self, isolate: *mut Isolate) -> DirectHandle<T> {
+    unsafe fn direct_handle(object: Self, isolate: Ptr<Isolate>) -> DirectHandle<T> {
         direct_handle_ptr::<T>(object, isolate)
     }
 }
 
 #[inline(always)]
-pub unsafe fn direct_handle_ptr_local_isolate<T: Copy>(
-    object: *const T,
-    isolate: *mut LocalIsolate,
-) -> DirectHandle<T> {
-    direct_handle_tagged_local_isolate::<T, Tagged<T>>(Tagged::from_ptr(object), isolate)
+pub unsafe fn direct_handle_ptr_local_isolate<T: Copy>(object: Ptr<T>, isolate: Ptr<LocalIsolate>) -> DirectHandle<T> {
+    direct_handle_tagged_local_isolate(Tagged::from_ptr(object), isolate)
 }
 
-impl<T: Copy> factory_base::DirectHandle<LocalIsolate, T> for *const T {
+impl<T: Copy> factory_base::DirectHandle<LocalIsolate, T> for Ptr<T> {
     #[inline(always)]
-    unsafe fn direct_handle(object: Self, isolate: *mut LocalIsolate) -> DirectHandle<T> {
+    unsafe fn direct_handle(object: Self, isolate: Ptr<LocalIsolate>) -> DirectHandle<T> {
         direct_handle_ptr_local_isolate::<T>(object, isolate)
     }
 }
 
 impl HandleScope {
     #[inline(always)]
-    pub unsafe fn new(isolate: *mut Isolate) -> Self {
-        rt::dcheck!(LocalHeap::is_main_thread(LocalHeap::current()));
-        let data = Isolate::handle_scope_data(isolate);
-        let this = Self { isolate, prev_next: (*data).next, prev_limit: (*data).limit };
-        (*data).level_ = (*data).level_.wrapping_add(1);
+    pub unsafe fn new(isolate: Ptr<Isolate>) -> Self {
+        rt::dcheck!(LocalHeap::current().is_main_thread());
+        let data = isolate.handle_scope_data();
+        let this = Self { isolate, prev_next: data.next, prev_limit: data.limit };
+        data.m().level_ = data.level_.wrapping_add(1);
         this
     }
 }
 
-rt::forward!(HandleScope as NewWithZone<*mut Isolate, (), false, (), (), false>: new(isolate: *mut Isolate) -> Self = Self::new);
+rt::forward!(HandleScope as NewWithZone<Ptr<Isolate>, false, (), (), (), false>: new(isolate: Ptr<Isolate>) -> Self = Self::new);
 
 impl HandleScope {
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        let this = Self { isolate: (*other).isolate, prev_next: (*other).prev_next, prev_limit: (*other).prev_limit };
-        (*other).isolate = ptr::null_mut();
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        let this = Self { isolate: other.isolate, prev_next: other.prev_next, prev_limit: other.prev_limit };
+        other.m().isolate = Ptr::null();
         this
     }
 
     #[inline(always)]
-    pub unsafe fn destroy(this: *mut Self) {
-        if (*this).isolate.is_null() {
+    pub unsafe fn destroy(&self) {
+        if self.isolate.is_null() {
             return;
         }
-        Self::close_scope((*this).isolate, (*this).prev_next, (*this).prev_limit);
+        Self::close_scope(self.isolate, self.prev_next, self.prev_limit);
     }
-}
 
-rt::forward!(HandleScope as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl HandleScope {
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        if (*this).isolate.is_null() {
-            (*this).isolate = (*other).isolate;
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        if self.isolate.is_null() {
+            self.m().isolate = other.isolate;
         } else {
-            rt::dcheck!((*this).isolate == (*other).isolate);
-            Self::close_scope((*this).isolate, (*this).prev_next, (*this).prev_limit);
+            rt::dcheck!(self.isolate == other.isolate);
+            Self::close_scope(self.isolate, self.prev_next, self.prev_limit);
         }
-        (*this).prev_next = (*other).prev_next;
-        (*this).prev_limit = (*other).prev_limit;
-        (*other).isolate = ptr::null_mut();
-        this
+        self.m().prev_next = other.prev_next;
+        self.m().prev_limit = other.prev_limit;
+        other.m().isolate = Ptr::null();
+        self.p()
     }
 
     /// Close the handle scope resetting limits to a previous state.
     #[inline(always)]
-    pub unsafe fn close_scope(isolate: *mut Isolate, mut prev_next: *mut usize, prev_limit: *mut usize) {
+    pub unsafe fn close_scope(isolate: Ptr<Isolate>, mut prev_next: Ptr<usize>, prev_limit: Ptr<usize>) {
         rt::dcheck!(!isolate.is_null());
-        let current = Isolate::handle_scope_data(isolate);
-        swap_mut(&raw mut (*current).next, &raw mut prev_next);
-        (*current).level_ = (*current).level_.wrapping_sub(1);
+        let current = isolate.handle_scope_data();
+        swap_mut(current.next.p(), prev_next.p());
+        current.m().level_ = current.level_.wrapping_sub(1);
         let mut limit = prev_next;
-        if (*current).limit != prev_limit {
-            (*current).limit = prev_limit;
+        if current.limit != prev_limit {
+            current.m().limit = prev_limit;
             limit = prev_limit;
             Self::delete_extensions(isolate);
         }
@@ -3220,117 +4354,159 @@ impl HandleScope {
     /// closes the scope (which is done by the scope's destructor anyway)
     /// and returns its parameter. This will be cleaned up after direct
     /// handles ship.
-    pub unsafe fn close_and_escape<T: Copy, U: Copy>(this: *mut Self, handle_value: T) -> T
-    where
-        T: Deref<U> + compiler::New<U, *mut Isolate>,
-    {
-        let current = Isolate::handle_scope_data((*this).isolate);
-        let value = <T as Deref<U>>::deref(handle_value);
+    pub unsafe fn close_and_escape<T: Copy>(&self, handle_value: Handle_2<T>) -> Handle_2<T> {
+        let current = self.isolate.handle_scope_data();
+        let value = handle_value.deref();
         // Throw away all handles in the current scope.
-        Self::close_scope((*this).isolate, (*this).prev_next, (*this).prev_limit);
+        Self::close_scope(self.isolate, self.prev_next, self.prev_limit);
         // Allocate one handle in the parent scope.
         // DCHECK(current->level > current->sealed_level);
-        let result = <T as compiler::New<U, *mut Isolate>>::new(value, (*this).isolate);
+        let result = Handle_2::with_object(value, self.isolate);
         // Reinitialize the current scope (so that it's ready
         // to be used or closed again).
-        (*this).prev_next = (*current).next;
-        (*this).prev_limit = (*current).limit;
-        (*current).level_ = (*current).level_.wrapping_add(1);
+        self.m().prev_next = current.next;
+        self.m().prev_limit = current.limit;
+        current.m().level_ = current.level_.wrapping_add(1);
         result
     }
 
+    pub unsafe fn close_and_escape_direct_handle<T: Copy, U: Copy, V: Copy>(
+        &self,
+        handle_value: DirectHandle<T, U>,
+    ) -> DirectHandle<T, U>
+    where
+        DirectHandle<T, U>: Deref<V> + NewWithObject<V, Isolate>,
+    {
+        let current = self.isolate.handle_scope_data();
+        let value = <DirectHandle<T, U> as Deref<V>>::deref(&handle_value);
+        // Throw away all handles in the current scope.
+        Self::close_scope(self.isolate, self.prev_next, self.prev_limit);
+        // Allocate one handle in the parent scope.
+        // DCHECK(current->level > current->sealed_level);
+        let result = <DirectHandle<T, U> as NewWithObject<V, Isolate>>::new(value, self.isolate);
+        // Reinitialize the current scope (so that it's ready
+        // to be used or closed again).
+        self.m().prev_next = current.next;
+        self.m().prev_limit = current.limit;
+        current.m().level_ = current.level_.wrapping_add(1);
+        result
+    }
+
+    pub unsafe fn close_and_escape_handle<T: Copy, U: Copy>(&self, handle_value: Handle<T>) -> Handle<T>
+    where
+        Handle<T>: Deref_2<U> + small_vector::NewWithObject<U, Ptr<Isolate>>,
+    {
+        let current = self.isolate.handle_scope_data();
+        let value = <Handle<T> as Deref_2<U>>::deref(&handle_value);
+        // Throw away all handles in the current scope.
+        Self::close_scope(self.isolate, self.prev_next, self.prev_limit);
+        // Allocate one handle in the parent scope.
+        // DCHECK(current->level > current->sealed_level);
+        let result = <Handle<T> as small_vector::NewWithObject<U, Ptr<Isolate>>>::new(value, self.isolate);
+        // Reinitialize the current scope (so that it's ready
+        // to be used or closed again).
+        self.m().prev_next = current.next;
+        self.m().prev_limit = current.limit;
+        current.m().level_ = current.level_.wrapping_add(1);
+        result
+    }
+}
+
+pub trait Deref_2<T>: Sized {
+    unsafe fn deref(&self) -> T;
+}
+
+impl HandleScope {
     /// Creates a new handle with the given value.
     #[inline(always)]
-    pub unsafe fn create_handle(isolate: *mut Isolate, value: usize) -> *mut usize {
+    pub unsafe fn create_handle(isolate: Ptr<Isolate>, value: usize) -> Ptr<usize> {
         // DCHECK(AllowHandleAllocation::is_allowed());
         rt::dcheck!(isolate == Isolate::try_get_current());
-        let data = Isolate::handle_scope_data(isolate);
-        let result = (*data).next;
-        if result == (*data).limit {
+        let data = isolate.handle_scope_data();
+        let result = data.next;
+        if result == data.limit {
             return Self::extend_and_create_handle(isolate, value);
         }
         Self::create_handle_unchecked(data, result, value)
     }
 
     #[inline(always)]
-    pub unsafe fn create_handle_unchecked(data: *mut HandleScopeData, result: *mut usize, value: usize) -> *mut usize {
-        rt::dcheck!((result as usize) < (*data).limit as usize);
-        (*data).next = (result as usize).wrapping_add(size_of::<usize>()) as *mut usize;
-        *result = value;
+    pub unsafe fn create_handle_unchecked(data: Ptr<HandleScopeData>, result: Ptr<usize>, value: usize) -> Ptr<usize> {
+        rt::dcheck!((result.raw() as usize) < data.limit.raw() as usize);
+        data.m().next = Ptr::new((result.raw() as usize).wrapping_add(size_of::<usize>()) as *mut usize);
+        *result.m() = value;
         result
     }
 
-    pub unsafe fn number_of_handles(isolate: *mut Isolate) -> i32 {
-        let impl_ = Isolate::handle_scope_implementer(isolate);
-        let n = DetachableVectorBase::size(HandleScopeImplementer::blocks(impl_) as *const DetachableVectorBase) as i32;
+    pub unsafe fn number_of_handles(isolate: Ptr<Isolate>) -> i32 {
+        let impl_ = isolate.handle_scope_implementer();
+        let n = impl_.blocks().size() as i32;
         if n == 0 {
             return 0;
         }
-        n.wrapping_sub(1).wrapping_mul(HANDLE_BLOCK_SIZE).wrapping_add(rt::ptr_diff(
-            (*Isolate::handle_scope_data(isolate)).next,
-            *DetachableVector::back(HandleScopeImplementer::blocks(impl_)),
-        ) as i32)
+        n.wrapping_sub(1)
+            .wrapping_mul(HANDLE_BLOCK_SIZE)
+            .wrapping_add(rt::ptr_diff(isolate.handle_scope_data().next, *impl_.blocks().back()) as i32)
     }
 
     #[inline(never)]
-    pub unsafe fn extend(isolate: *mut Isolate) -> *mut usize {
-        let current = Isolate::handle_scope_data(isolate);
-        let mut result = (*current).next;
-        rt::dcheck!(result == (*current).limit);
+    pub unsafe fn extend(isolate: Ptr<Isolate>) -> Ptr<usize> {
+        let current = isolate.handle_scope_data();
+        let mut result = current.next;
+        rt::dcheck!(result == current.limit);
         // Make sure there's at least one scope on the stack and that the
         // top of the scope stack isn't a barrier.
         if !Utils::api_check(
-            (*current).level_ != (*current).sealed_level,
-            c"v8::HandleScope::CreateHandle()".as_ptr(),
-            c"Cannot create a handle without a HandleScope".as_ptr(),
+            current.level_ != current.sealed_level,
+            c"v8::HandleScope::CreateHandle()".p(),
+            c"Cannot create a handle without a HandleScope".p(),
         ) {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        let impl_ = Isolate::handle_scope_implementer(isolate);
+        let impl_ = isolate.handle_scope_implementer();
         // If there's more room in the last block, we use that. This is used
         // for fast creation of scopes after scope barriers.
-        if !DetachableVectorBase::empty(HandleScopeImplementer::blocks(impl_) as *const DetachableVectorBase) {
-            let limit =
-                (*DetachableVector::back(HandleScopeImplementer::blocks(impl_))).offset(HANDLE_BLOCK_SIZE as isize);
-            if (*current).limit != limit {
-                (*current).limit = limit;
-                rt::dcheck!(rt::ptr_diff(limit, (*current).next) < HANDLE_BLOCK_SIZE as isize);
+        if !impl_.blocks().empty() {
+            let limit = (*impl_.blocks().back()).offset(HANDLE_BLOCK_SIZE as isize);
+            if current.limit != limit {
+                current.m().limit = limit;
+                rt::dcheck!(rt::ptr_diff(limit, current.next) < HANDLE_BLOCK_SIZE as isize);
             }
         }
         // If we still haven't found a slot for the handle, we extend the
         // current handle scope by allocating a new handle block.
-        if result == (*current).limit {
+        if result == current.limit {
             // If there's a spare block, use it for growing the current scope.
-            result = HandleScopeImplementer::get_spare_or_new_block(impl_);
+            result = impl_.get_spare_or_new_block();
             // Add the extension to the global list of blocks, but count the
             // extension as part of the current scope.
-            DetachableVector::push_back(HandleScopeImplementer::blocks(impl_), &raw const result);
-            (*current).limit = result.offset(HANDLE_BLOCK_SIZE as isize);
+            impl_.blocks().push_back(result.p());
+            current.m().limit = result.offset(HANDLE_BLOCK_SIZE as isize);
         }
         result
     }
 
     #[inline(never)]
-    pub unsafe fn extend_and_create_handle(isolate: *mut Isolate, value: usize) -> *mut usize {
+    pub unsafe fn extend_and_create_handle(isolate: Ptr<Isolate>, value: usize) -> Ptr<usize> {
         let result = Self::extend(isolate);
-        let data = Isolate::handle_scope_data(isolate);
+        let data = isolate.handle_scope_data();
         Self::create_handle_unchecked(data, result, value)
     }
 
-    pub unsafe fn delete_extensions(isolate: *mut Isolate) {
-        let current = Isolate::handle_scope_data(isolate);
-        HandleScopeImplementer::delete_extensions(Isolate::handle_scope_implementer(isolate), (*current).limit);
+    pub unsafe fn delete_extensions(isolate: Ptr<Isolate>) {
+        let current = isolate.handle_scope_data();
+        isolate.handle_scope_implementer().delete_extensions(current.limit);
     }
 
-    pub unsafe fn current_level_address(isolate: *mut Isolate) -> usize {
-        &raw mut (*Isolate::handle_scope_data(isolate)).level_ as usize
+    pub unsafe fn current_level_address(isolate: Ptr<Isolate>) -> usize {
+        isolate.handle_scope_data().level_.p().raw() as usize
     }
 
-    pub unsafe fn current_next_address(isolate: *mut Isolate) -> usize {
-        &raw mut (*Isolate::handle_scope_data(isolate)).next as usize
+    pub unsafe fn current_next_address(isolate: Ptr<Isolate>) -> usize {
+        isolate.handle_scope_data().next.p().raw() as usize
     }
 
-    pub unsafe fn current_limit_address(isolate: *mut Isolate) -> usize {
-        &raw mut (*Isolate::handle_scope_data(isolate)).limit as usize
+    pub unsafe fn current_limit_address(isolate: Ptr<Isolate>) -> usize {
+        isolate.handle_scope_data().limit.p().raw() as usize
     }
 }

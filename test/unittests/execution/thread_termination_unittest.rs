@@ -28,21 +28,19 @@
 // From test/unittests/execution/thread-termination-unittest.cc
 
 use std::ptr;
-use crate::include::cppgc::allocation::{AllocationDispatcher, CanContainMixins, New, make_garbage_collected};
+use crate::include::cppgc::allocation::{New, make_garbage_collected};
 use crate::include::cppgc::garbage_collected::GarbageCollected;
-use crate::include::cppgc::internal::finalizer_trait::Dtor;
+use crate::include::cppgc::trace_trait::Trace;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_context::{Context, ContextScope};
-use crate::include::v8_cppgc::CppHeap;
 use crate::include::v8_data::Data;
 use crate::include::v8_exception::{Exception, TryCatch};
 use crate::include::v8_external::{EXTERNAL_POINTER_TYPE_TAG_DEFAULT, External};
 use crate::include::v8_function::Function;
-use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
+use crate::include::v8_function_callback::FunctionCallbackInfo;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_locker::Locker;
-use crate::include::v8_maybe::Maybe;
 use crate::include::v8_microtask::MicrotasksPolicy;
 use crate::include::v8_object::{NONE, Object, SideEffectType};
 use crate::include::v8_persistent_handle::Persistent;
@@ -51,7 +49,7 @@ use crate::include::v8_script::Script;
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Template};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate};
 use crate::include::v8_value::Value;
 use crate::lib::memory::{
     UniquePtrThreadTerminationTestErrorObjectAfterTerminationTest,
@@ -83,7 +81,7 @@ use crate::src::base::logging::{check, check_eq, check_gt, unreachable};
 use crate::src::base::platform::platform::{OS, Thread, ThreadOptions};
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::base::platform::time::TimeDelta;
-use crate::src::base::vector::ConstVector;
+use crate::src::base::vector::Vector;
 use crate::src::debug::debug_interface::{get_bigint_description, get_bigint_string_value, set_console_delegate};
 use crate::src::debug::interface_types::{ConsoleCallArguments, ConsoleContext, ConsoleDelegate};
 use crate::src::execution::isolate;
@@ -91,55 +89,53 @@ use crate::src::execution::execution::{Execution, MessageHandling};
 use crate::src::execution::interrupts_scope::PostponeInterruptsScope;
 use crate::src::execution::microtask_queue::MicrotaskQueue;
 use crate::src::execution::stack_guard::StackGuard;
-use crate::src::flags::flags::{FlagValue, V8_FLAGS};
+use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::objects::objects;
 use crate::test_::unittests::api::api_test_utils::compile_run_context;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_thread_termination_test;
 use crate::test_::unittests::test_utils::TestWithIsolate;
-use crate::testing::gmock_support::{IsStringMatcherP, is_string};
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    PredicateFormatterFromMatcher, make_predicate_formatter_from_matcher_2,
-};
+use crate::testing::gmock_support::is_string;
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::expect_that_5;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
-pub static SEMAPHORE: rt::Global<*mut Semaphore> = rt::Global::new(ptr::null_mut());
+pub static SEMAPHORE: rt::Global<Ptr<Semaphore>> = rt::Global::new(Ptr::null());
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TerminatorThread {
     pub base: Thread,
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
 }
+
+rt::derives!(TerminatorThread, base: Thread);
 
 impl TerminatorThread {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Thread::destroy(this as *mut Thread); }
+    pub unsafe fn destroy(&self) { Thread::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut isolate::Isolate) {
-        Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"TerminatorThread".as_ptr(), 0));
-        (*this).base.vptr = rt::table!(TERMINATOR_THREAD_VTABLE);
-        (*this).isolate = isolate as *mut Isolate;
+    pub unsafe fn construct(&self, isolate: Ptr<isolate::Isolate>) {
+        Thread::construct(self, Ptr::to(&mut ThreadOptions::with_name(c"TerminatorThread".p(), 0)));
+        self.m().vptr = Ptr::new(rt::table!(TERMINATOR_THREAD_VTABLE));
+        self.m().isolate = isolate.cast();
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
-        Semaphore::wait(*SEMAPHORE.p());
+    pub unsafe fn run(&self) {
+        (*SEMAPHORE.p()).wait();
         // We need this because is_execution_terminating accesses the main pointer
         // cage base through ReadOnlyRoots::address_at.
-        check!(!Isolate::is_execution_terminating((*this).isolate), c"!isolate_->IsExecutionTerminating()");
-        Isolate::terminate_execution((*this).isolate);
+        check!(!self.isolate.is_execution_terminating(), c"!isolate_->IsExecutionTerminating()");
+        self.isolate.terminate_execution();
     }
 }
 
@@ -155,79 +151,76 @@ pub struct TerminatorThreadVtable {
 
 impl rt::Destroy for TerminatorThread {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TerminatorThread) { TerminatorThread::destroy(this) }
+    unsafe fn destroy(this: *mut TerminatorThread) { TerminatorThread::destroy(&*this) }
 }
 
 pub static TERMINATOR_THREAD_VTABLE: rt::Const<(rt::VTable<TerminatorThreadVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TerminatorThreadVtable {
-        destroy: TerminatorThread::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TerminatorThread::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        run: TerminatorThread::run,
-        notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
-        dispatch: |p0| unsafe { Thread::dispatch(p0 as *mut Thread) },
+        run: |p0| unsafe { (*p0).run() },
+        notify_started_and_dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).notify_started_and_dispatch() },
+        dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).dispatch() },
     },
 },));
 
-pub unsafe fn signal(info: *const FunctionCallbackInfo<Value>) {
+pub unsafe fn signal(info: Ptr<FunctionCallbackInfo<Value>>) {
     check!(validate_callback_info_value(info), c"i::ValidateCallbackInfo(info)");
-    Semaphore::signal(*SEMAPHORE.p());
+    (*SEMAPHORE.p()).signal();
 }
+
+pub unsafe fn signal_plain(p0: *const FunctionCallbackInfo<Value>) { signal(Ptr::new(p0)) }
 
 pub unsafe fn compile_run(context: Local<Context>, source: Local<String>) -> MaybeLocal<Value> {
-    let script = MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(context, source, ptr::null_mut()));
-    Script::run(Local::arrow(&raw const script), context)
+    let script = Ptr::to(&mut Script::compile(context, source, Ptr::null())).to_local_checked();
+    script.run(context)
 }
 
-pub unsafe fn do_loop(info: *const FunctionCallbackInfo<Value>) {
+pub unsafe fn do_loop(info: Ptr<FunctionCallbackInfo<Value>>) {
     check!(validate_callback_info_value(info), c"i::ValidateCallbackInfo(info)");
-    rt::object!(try_catch = TryCatch::construct(FunctionCallbackInfo::<Value>::get_isolate(info)));
-    check!(
-        !Isolate::is_execution_terminating(FunctionCallbackInfo::<Value>::get_isolate(info)),
-        c"!info.GetIsolate()->IsExecutionTerminating()"
-    );
-    let result = compile_run_context(Isolate::get_current_context(FunctionCallbackInfo::<Value>::get_isolate(info)), c"function f() {  var term = true;  try {    while(true) {      if (term) terminate();      term = false;    }    fail();  } catch(e) {    fail();  }}f()".as_ptr());
+    rt::object!(try_catch = TryCatch::construct(info.get_isolate()));
+    check!(!info.get_isolate().is_execution_terminating(), c"!info.GetIsolate()->IsExecutionTerminating()");
+    let result = compile_run_context(info.get_isolate().get_current_context(), c"function f() {  var term = true;  try {    while(true) {      if (term) terminate();      term = false;    }    fail();  } catch(e) {    fail();  }}f()".p());
     check!(result.is_empty(), c"result.IsEmpty()");
-    check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
-    check!(Value::is_null(Local::arrow(&TryCatch::exception(try_catch))), c"try_catch.Exception()->IsNull()");
-    check!(TryCatch::message(try_catch).base.base.is_empty(), c"try_catch.Message().IsEmpty()");
-    check!(!TryCatch::can_continue(try_catch), c"!try_catch.CanContinue()");
-    check!(
-        Isolate::is_execution_terminating(FunctionCallbackInfo::<Value>::get_isolate(info)),
-        c"info.GetIsolate()->IsExecutionTerminating()"
-    );
+    check!(try_catch.has_caught(), c"try_catch.HasCaught()");
+    check!((*try_catch.exception().arrow()).is_null(), c"try_catch.Exception()->IsNull()");
+    check!(try_catch.message().base.is_empty(), c"try_catch.Message().IsEmpty()");
+    check!(!try_catch.can_continue(), c"!try_catch.CanContinue()");
+    check!(info.get_isolate().is_execution_terminating(), c"info.GetIsolate()->IsExecutionTerminating()");
 }
 
-pub unsafe fn fail(info: *const FunctionCallbackInfo<Value>) { unreachable!() }
+pub unsafe fn do_loop_plain(p0: *const FunctionCallbackInfo<Value>) { do_loop(Ptr::new(p0)) }
 
-pub unsafe fn loop_(info: *const FunctionCallbackInfo<Value>) {
+pub unsafe fn fail(info: Ptr<FunctionCallbackInfo<Value>>) { unreachable!() }
+
+pub unsafe fn fail_plain(p0: *const FunctionCallbackInfo<Value>) { fail(Ptr::new(p0)) }
+
+pub unsafe fn loop_(info: Ptr<FunctionCallbackInfo<Value>>) {
     check!(validate_callback_info_value(info), c"i::ValidateCallbackInfo(info)");
-    check!(
-        !Isolate::is_execution_terminating(FunctionCallbackInfo::<Value>::get_isolate(info)),
-        c"!info.GetIsolate()->IsExecutionTerminating()"
-    );
+    check!(!info.get_isolate().is_execution_terminating(), c"!info.GetIsolate()->IsExecutionTerminating()");
     let result = compile_run_context(
-        Isolate::get_current_context(FunctionCallbackInfo::<Value>::get_isolate(info)),
-        c"try { doloop(); fail(); } catch(e) { fail(); }".as_ptr(),
+        info.get_isolate().get_current_context(),
+        c"try { doloop(); fail(); } catch(e) { fail(); }".p(),
     );
     check!(result.is_empty(), c"result.IsEmpty()");
-    check!(
-        Isolate::is_execution_terminating(FunctionCallbackInfo::<Value>::get_isolate(info)),
-        c"info.GetIsolate()->IsExecutionTerminating()"
-    );
+    check!(info.get_isolate().is_execution_terminating(), c"info.GetIsolate()->IsExecutionTerminating()");
 }
 
-pub unsafe fn terminate_current_thread(info: *const FunctionCallbackInfo<Value>) {
+pub unsafe fn loop_plain(p0: *const FunctionCallbackInfo<Value>) { loop_(Ptr::new(p0)) }
+
+pub unsafe fn terminate_current_thread(info: Ptr<FunctionCallbackInfo<Value>>) {
     check!(validate_callback_info_value(info), c"i::ValidateCallbackInfo(info)");
-    check!(
-        !Isolate::is_execution_terminating(FunctionCallbackInfo::<Value>::get_isolate(info)),
-        c"!info.GetIsolate()->IsExecutionTerminating()"
-    );
-    Isolate::terminate_execution(FunctionCallbackInfo::<Value>::get_isolate(info));
+    check!(!info.get_isolate().is_execution_terminating(), c"!info.GetIsolate()->IsExecutionTerminating()");
+    info.get_isolate().terminate_execution();
+}
+
+pub unsafe fn terminate_current_thread_plain(p0: *const FunctionCallbackInfo<Value>) {
+    terminate_current_thread(Ptr::new(p0))
 }
 
 #[repr(C)]
@@ -236,97 +229,81 @@ pub struct ThreadTerminationTest {
     pub base: TestWithIsolate,
 }
 
+rt::derives!(ThreadTerminationTest, base: TestWithIsolate);
+
 impl ThreadTerminationTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
-        *(this as *mut *const rt::Table) = rt::table!(THREAD_TERMINATION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(THREAD_TERMINATION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
-    }
+    pub unsafe fn destroy(&self) { TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(self); }
 
     #[inline]
-    pub unsafe fn test_terminating_from_other_thread(this: *mut Self, source: *const i8) {
-        let p = rt::operator_new(size_of::<Semaphore>()) as *mut Semaphore;
-        Semaphore::construct(p, 0);
-        *SEMAPHORE.p() = p;
-        rt::object!(thread = TerminatorThread::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        check!(Thread::start(thread as *mut Thread), c"thread.Start()");
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let global = Self::create_global_template(
-            this,
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Some(signal),
-            Some(do_loop),
-        );
+    pub unsafe fn test_terminating_from_other_thread(&self, source: Ptr<i8>) {
+        let p = rt::operator_new(size_of::<Semaphore>()).cast::<Semaphore>();
+        p.construct(0);
+        *SEMAPHORE.p().m() = p;
+        rt::object!(thread = TerminatorThread::construct(self.i_isolate()));
+        check!(thread.start(), c"thread.Start()");
+        let _scope = rt::scoped(HandleScope::new(self.isolate()));
+        let global = self.create_global_template(self.isolate(), Some(signal_plain), Some(do_loop_plain));
         let context = Context::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            ptr::null_mut(),
+            self.isolate(),
+            Ptr::null(),
             MaybeLocal::from_local(global),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
-        check!(
-            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-            c"!isolate()->IsExecutionTerminating()"
-        );
-        let result = TestWithIsolate::try_run_js(this as *mut TestWithIsolate, source);
+        check!(!self.isolate().is_execution_terminating(), c"!isolate()->IsExecutionTerminating()");
+        let result = self.try_run_js(source);
         check!(result.is_empty(), c"result.IsEmpty()");
-        Thread::join(thread as *mut Thread);
+        thread.join();
         let p_2 = *SEMAPHORE.p();
         if !p_2.is_null() {
-            Semaphore::destroy(p_2);
-            rt::operator_delete(p_2 as *mut rt::c_void);
+            p_2.destroy();
+            rt::operator_delete(p_2.cast::<rt::c_void>());
         }
-        *SEMAPHORE.p() = ptr::null_mut();
+        *SEMAPHORE.p().m() = Ptr::null();
     }
 
     #[inline]
-    pub unsafe fn test_terminating_from_current_thread(this: *mut Self, source: *const i8) {
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let global = Self::create_global_template(
-            this,
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Some(terminate_current_thread),
-            Some(do_loop),
-        );
+    pub unsafe fn test_terminating_from_current_thread(&self, source: Ptr<i8>) {
+        let _scope = rt::scoped(HandleScope::new(self.isolate()));
+        let global =
+            self.create_global_template(self.isolate(), Some(terminate_current_thread_plain), Some(do_loop_plain));
         let context = Context::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            ptr::null_mut(),
+            self.isolate(),
+            Ptr::null(),
             MaybeLocal::from_local(global),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
-        check!(
-            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-            c"!isolate()->IsExecutionTerminating()"
-        );
-        let result = TestWithIsolate::try_run_js(this as *mut TestWithIsolate, source);
+        check!(!self.isolate().is_execution_terminating(), c"!isolate()->IsExecutionTerminating()");
+        let result = self.try_run_js(source);
         check!(result.is_empty(), c"result.IsEmpty()");
     }
 
     #[inline]
     pub unsafe fn create_global_template(
-        this: *mut Self,
-        isolate: *mut Isolate,
+        &self,
+        isolate: Ptr<Isolate>,
         terminate: Option<unsafe fn(*const FunctionCallbackInfo<Value>)>,
         doloop: Option<unsafe fn(*const FunctionCallbackInfo<Value>)>,
     ) -> Local<ObjectTemplate> {
         let global = ObjectTemplate::make(isolate, Local::new());
-        Template::set(
-            Local::arrow(&raw const global) as *mut Template,
-            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"terminate".as_ptr())),
+        global.set(
+            Local::from_local(self.new_string(c"terminate".p())),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 terminate,
@@ -335,52 +312,49 @@ impl ThreadTerminationTest {
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                ptr::null(),
+                Ptr::null(),
                 0,
                 0,
                 0,
             )),
             NONE,
         );
-        Template::set(
-            Local::arrow(&raw const global) as *mut Template,
-            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"fail".as_ptr())),
+        global.set(
+            Local::from_local(self.new_string(c"fail".p())),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
-                Some(fail),
+                Some(fail_plain),
                 Local::new(),
                 Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                ptr::null(),
+                Ptr::null(),
                 0,
                 0,
                 0,
             )),
             NONE,
         );
-        Template::set(
-            Local::arrow(&raw const global) as *mut Template,
-            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"loop".as_ptr())),
+        global.set(
+            Local::from_local(self.new_string(c"loop".p())),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
-                Some(loop_),
+                Some(loop_plain),
                 Local::new(),
                 Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                ptr::null(),
+                Ptr::null(),
                 0,
                 0,
                 0,
             )),
             NONE,
         );
-        Template::set(
-            Local::arrow(&raw const global) as *mut Template,
-            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"doloop".as_ptr())),
+        global.set(
+            Local::from_local(self.new_string(c"doloop".p())),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 doloop,
@@ -389,7 +363,7 @@ impl ThreadTerminationTest {
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                ptr::null(),
+                Ptr::null(),
                 0,
                 0,
                 0,
@@ -416,39 +390,38 @@ pub static THREAD_TERMINATION_TEST_VTABLE: rt::Const<(rt::VTable<ThreadTerminati
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ThreadTerminationTestVtable {
-            destroy: ThreadTerminationTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ThreadTerminationTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
-pub unsafe fn do_loop_no_call(info: *const FunctionCallbackInfo<Value>) {
+pub unsafe fn do_loop_no_call(info: Ptr<FunctionCallbackInfo<Value>>) {
     check!(validate_callback_info_value(info), c"i::ValidateCallbackInfo(info)");
-    rt::object!(try_catch = TryCatch::construct(FunctionCallbackInfo::<Value>::get_isolate(info)));
-    check!(
-        !Isolate::is_execution_terminating(FunctionCallbackInfo::<Value>::get_isolate(info)),
-        c"!info.GetIsolate()->IsExecutionTerminating()"
-    );
+    rt::object!(try_catch = TryCatch::construct(info.get_isolate()));
+    check!(!info.get_isolate().is_execution_terminating(), c"!info.GetIsolate()->IsExecutionTerminating()");
     let result = compile_run_context(
-        Isolate::get_current_context(FunctionCallbackInfo::<Value>::get_isolate(info)),
-        c"var term = true;while(true) {  if (term) terminate();  term = false;}".as_ptr(),
+        info.get_isolate().get_current_context(),
+        c"var term = true;while(true) {  if (term) terminate();  term = false;}".p(),
     );
     check!(result.is_empty(), c"result.IsEmpty()");
-    check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
-    check!(Value::is_null(Local::arrow(&TryCatch::exception(try_catch))), c"try_catch.Exception()->IsNull()");
-    check!(TryCatch::message(try_catch).base.base.is_empty(), c"try_catch.Message().IsEmpty()");
-    check!(!TryCatch::can_continue(try_catch), c"!try_catch.CanContinue()");
-    check!(
-        Isolate::is_execution_terminating(FunctionCallbackInfo::<Value>::get_isolate(info)),
-        c"info.GetIsolate()->IsExecutionTerminating()"
-    );
+    check!(try_catch.has_caught(), c"try_catch.HasCaught()");
+    check!((*try_catch.exception().arrow()).is_null(), c"try_catch.Exception()->IsNull()");
+    check!(try_catch.message().base.is_empty(), c"try_catch.Message().IsEmpty()");
+    check!(!try_catch.can_continue(), c"!try_catch.CanContinue()");
+    check!(info.get_isolate().is_execution_terminating(), c"info.GetIsolate()->IsExecutionTerminating()");
 }
+
+pub unsafe fn do_loop_no_call_plain(p0: *const FunctionCallbackInfo<Value>) { do_loop_no_call(Ptr::new(p0)) }
 
 /// Test that a single thread of JavaScript execution can terminate
 /// itself.
@@ -458,69 +431,55 @@ pub struct ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfTest {
     pub base: ThreadTerminationTest,
 }
 
+rt::derives!(ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfTest, base: ThreadTerminationTest);
+
 impl ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let global = ThreadTerminationTest::create_global_template(
-            this as *mut ThreadTerminationTest,
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Some(terminate_current_thread),
-            Some(do_loop),
-        );
+    pub unsafe fn test_body(&self) {
+        let _scope = rt::scoped(HandleScope::new(self.isolate()));
+        let global =
+            self.create_global_template(self.isolate(), Some(terminate_current_thread_plain), Some(do_loop_plain));
         let context = Context::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            ptr::null_mut(),
+            self.isolate(),
+            Ptr::null(),
             MaybeLocal::from_local(global),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
-        check!(
-            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-            c"!isolate()->IsExecutionTerminating()"
-        );
+        check!(!self.isolate().is_execution_terminating(), c"!isolate()->IsExecutionTerminating()");
         // Run a loop that will be infinite if thread termination does not work.
-        let mut result = TestWithIsolate::try_run_js(
-            this as *mut TestWithIsolate,
-            c"try { loop(); fail(); } catch(e) { fail(); }".as_ptr(),
-        );
+        let mut result = self.try_run_js(c"try { loop(); fail(); } catch(e) { fail(); }".p());
         check!(result.is_empty(), c"result.IsEmpty()");
         // Test that we can run the code again after thread termination.
-        check!(
-            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-            c"!isolate()->IsExecutionTerminating()"
-        );
-        result = TestWithIsolate::try_run_js(
-            this as *mut TestWithIsolate,
-            c"try { loop(); fail(); } catch(e) { fail(); }".as_ptr(),
-        );
+        check!(!self.isolate().is_execution_terminating(), c"!isolate()->IsExecutionTerminating()");
+        result = self.try_run_js(c"try { loop(); fail(); } catch(e) { fail(); }".p());
         check!(result.is_empty(), c"result.IsEmpty()");
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateOnlyV8ThreadFromThreadItself".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 191)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 191), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 191), UniquePtrThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfTest::release(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfTest>(TestFactoryImpl::<ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfTest>::new_thread_termination_test_terminate_only_v8_thread_from_thread_itself_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".p(), rt::zeroed!(allocator<i8>))).0), c"TerminateOnlyV8ThreadFromThreadItself".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 191)).0), get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 191), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 191), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfTest>(TestFactoryImpl::<ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfTest>::new_thread_termination_test_terminate_only_v8_thread_from_thread_itself_test())).0).release().cast())
     };
 }
 
 impl ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(THREAD_TERMINATION_TEST_TERMINATE_ONLY_V8_THREAD_FROM_THREAD_ITSELF_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ThreadTerminationTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(THREAD_TERMINATION_TEST_TERMINATE_ONLY_V8_THREAD_FROM_THREAD_ITSELF_TEST_VTABLE));
         // Test that a single thread of JavaScript execution can terminate
         // itself.
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ThreadTerminationTest::destroy(this as *mut ThreadTerminationTest); }
+    pub unsafe fn destroy(&self) { ThreadTerminationTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -542,15 +501,18 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_ONLY_V8_THREAD_FROM_THREAD_ITSELF_T
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfTestVtable {
-        destroy: ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -562,69 +524,65 @@ pub struct ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfNoLoopTest 
     pub base: ThreadTerminationTest,
 }
 
+rt::derives!(ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfNoLoopTest, base: ThreadTerminationTest);
+
 impl ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfNoLoopTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let global = ThreadTerminationTest::create_global_template(
-            this as *mut ThreadTerminationTest,
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Some(terminate_current_thread),
-            Some(do_loop_no_call),
+    pub unsafe fn test_body(&self) {
+        let _scope = rt::scoped(HandleScope::new(self.isolate()));
+        let global = self.create_global_template(
+            self.isolate(),
+            Some(terminate_current_thread_plain),
+            Some(do_loop_no_call_plain),
         );
         let context = Context::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            ptr::null_mut(),
+            self.isolate(),
+            Ptr::null(),
             MaybeLocal::from_local(global),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
-        check!(
-            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-            c"!isolate()->IsExecutionTerminating()"
-        );
+        check!(!self.isolate().is_execution_terminating(), c"!isolate()->IsExecutionTerminating()");
         // Run a loop that will be infinite if thread termination does not work.
-        let mut result = TestWithIsolate::try_run_js(this as *mut TestWithIsolate, *TEST_BODY_SOURCE.p());
+        let mut result = self.try_run_js(*TEST_BODY_SOURCE.p());
         check!(result.is_empty(), c"result.IsEmpty()");
-        check!(
-            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-            c"!isolate()->IsExecutionTerminating()"
-        );
+        check!(!self.isolate().is_execution_terminating(), c"!isolate()->IsExecutionTerminating()");
         // Test that we can run the code again after thread termination.
-        result = TestWithIsolate::try_run_js(this as *mut TestWithIsolate, *TEST_BODY_SOURCE.p());
+        result = self.try_run_js(*TEST_BODY_SOURCE.p());
         check!(result.is_empty(), c"result.IsEmpty()");
     }
 }
 
 pub static THREAD_TERMINATION_TEST_TERMINATE_ONLY_V8_THREAD_FROM_THREAD_ITSELF_NO_LOOP_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_thread_termination_test_terminate_only_v8_thread_from_thread_itself_no_loop_test_test_info() {
-    *THREAD_TERMINATION_TEST_TERMINATE_ONLY_V8_THREAD_FROM_THREAD_ITSELF_NO_LOOP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateOnlyV8ThreadFromThreadItselfNoLoop".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 210)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 210), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 210), UniquePtrThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfNoLoopTest::release(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfNoLoopTest>(TestFactoryImpl::<ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfNoLoopTest>::new_thread_termination_test_terminate_only_v8_thread_from_thread_itself_no_loop_test())).0) as *mut TestFactoryBase)
+    *THREAD_TERMINATION_TEST_TERMINATE_ONLY_V8_THREAD_FROM_THREAD_ITSELF_NO_LOOP_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".p(), rt::zeroed!(allocator<i8>))).0), c"TerminateOnlyV8ThreadFromThreadItselfNoLoop".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 210)).0), get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 210), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 210), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfNoLoopTest>(TestFactoryImpl::<ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfNoLoopTest>::new_thread_termination_test_terminate_only_v8_thread_from_thread_itself_no_loop_test())).0).release().cast())
     };
 }
 
 /// Run a loop that will be infinite if thread termination does not work.
-pub static TEST_BODY_SOURCE: rt::Global<*const i8> =
-    rt::Global::new(c"try { loop(); fail(); } catch(e) { fail(); }".as_ptr());
+pub static TEST_BODY_SOURCE: rt::Global<Ptr<i8>> =
+    rt::Global::new(Ptr::new(c"try { loop(); fail(); } catch(e) { fail(); }".as_ptr()));
 
 impl ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfNoLoopTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(THREAD_TERMINATION_TEST_TERMINATE_ONLY_V8_THREAD_FROM_THREAD_ITSELF_NO_LOOP_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ThreadTerminationTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(
+            THREAD_TERMINATION_TEST_TERMINATE_ONLY_V8_THREAD_FROM_THREAD_ITSELF_NO_LOOP_TEST_VTABLE
+        ));
         // Test that a single thread of JavaScript execution can terminate
         // itself in a loop that performs no calls.
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ThreadTerminationTest::destroy(this as *mut ThreadTerminationTest); }
+    pub unsafe fn destroy(&self) { ThreadTerminationTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -646,15 +604,18 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_ONLY_V8_THREAD_FROM_THREAD_ITSELF_N
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfNoLoopTestVtable {
-        destroy: ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfNoLoopTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfNoLoopTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfNoLoopTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -666,37 +627,36 @@ pub struct ThreadTerminationTestTerminateOnlyV8ThreadFromOtherThreadTest {
     pub base: ThreadTerminationTest,
 }
 
+rt::derives!(ThreadTerminationTestTerminateOnlyV8ThreadFromOtherThreadTest, base: ThreadTerminationTest);
+
 impl ThreadTerminationTestTerminateOnlyV8ThreadFromOtherThreadTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // Run a loop that will be infinite if thread termination does not work.
-        ThreadTerminationTest::test_terminating_from_other_thread(
-            this as *mut ThreadTerminationTest,
-            c"try { loop(); fail(); } catch(e) { fail(); }".as_ptr(),
-        );
+        self.test_terminating_from_other_thread(c"try { loop(); fail(); } catch(e) { fail(); }".p());
     }
 }
 
-pub static THREAD_TERMINATION_TEST_TERMINATE_ONLY_V8_THREAD_FROM_OTHER_THREAD_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static THREAD_TERMINATION_TEST_TERMINATE_ONLY_V8_THREAD_FROM_OTHER_THREAD_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_thread_termination_test_terminate_only_v8_thread_from_other_thread_test_test_info() {
-    *THREAD_TERMINATION_TEST_TERMINATE_ONLY_V8_THREAD_FROM_OTHER_THREAD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateOnlyV8ThreadFromOtherThread".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 229)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 229), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 229), UniquePtrThreadTerminationTestTerminateOnlyV8ThreadFromOtherThreadTest::release(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateOnlyV8ThreadFromOtherThreadTest>(TestFactoryImpl::<ThreadTerminationTestTerminateOnlyV8ThreadFromOtherThreadTest>::new_thread_termination_test_terminate_only_v8_thread_from_other_thread_test())).0) as *mut TestFactoryBase)
+    *THREAD_TERMINATION_TEST_TERMINATE_ONLY_V8_THREAD_FROM_OTHER_THREAD_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".p(), rt::zeroed!(allocator<i8>))).0), c"TerminateOnlyV8ThreadFromOtherThread".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 229)).0), get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 229), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 229), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateOnlyV8ThreadFromOtherThreadTest>(TestFactoryImpl::<ThreadTerminationTestTerminateOnlyV8ThreadFromOtherThreadTest>::new_thread_termination_test_terminate_only_v8_thread_from_other_thread_test())).0).release().cast())
     };
 }
 
 impl ThreadTerminationTestTerminateOnlyV8ThreadFromOtherThreadTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(THREAD_TERMINATION_TEST_TERMINATE_ONLY_V8_THREAD_FROM_OTHER_THREAD_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ThreadTerminationTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(THREAD_TERMINATION_TEST_TERMINATE_ONLY_V8_THREAD_FROM_OTHER_THREAD_TEST_VTABLE));
         // Test that a single thread of JavaScript execution can be terminated
         // from the side by another thread.
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ThreadTerminationTest::destroy(this as *mut ThreadTerminationTest); }
+    pub unsafe fn destroy(&self) { ThreadTerminationTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -718,15 +678,18 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_ONLY_V8_THREAD_FROM_OTHER_THREAD_TE
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ThreadTerminationTestTerminateOnlyV8ThreadFromOtherThreadTestVtable {
-        destroy: ThreadTerminationTestTerminateOnlyV8ThreadFromOtherThreadTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ThreadTerminationTestTerminateOnlyV8ThreadFromOtherThreadTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ThreadTerminationTestTerminateOnlyV8ThreadFromOtherThreadTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -737,34 +700,34 @@ pub struct ThreadTerminationTestTerminateJsonStringifyTest {
     pub base: ThreadTerminationTest,
 }
 
+rt::derives!(ThreadTerminationTestTerminateJsonStringifyTest, base: ThreadTerminationTest);
+
 impl ThreadTerminationTestTerminateJsonStringifyTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        ThreadTerminationTest::test_terminating_from_current_thread(
-            this as *mut ThreadTerminationTest,
-            c"var x = [];x[2**31]=1;terminate();JSON.stringify(x);fail();".as_ptr(),
-        );
+    pub unsafe fn test_body(&self) {
+        self.test_terminating_from_current_thread(c"var x = [];x[2**31]=1;terminate();JSON.stringify(x);fail();".p());
     }
 }
 
-pub static THREAD_TERMINATION_TEST_TERMINATE_JSON_STRINGIFY_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static THREAD_TERMINATION_TEST_TERMINATE_JSON_STRINGIFY_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_thread_termination_test_terminate_json_stringify_test_test_info() {
-    *THREAD_TERMINATION_TEST_TERMINATE_JSON_STRINGIFY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateJsonStringify".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 236)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 236), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 236), UniquePtrThreadTerminationTestTerminateJsonStringifyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateJsonStringifyTest>(TestFactoryImpl::<ThreadTerminationTestTerminateJsonStringifyTest>::new_thread_termination_test_terminate_json_stringify_test())).0) as *mut TestFactoryBase)
+    *THREAD_TERMINATION_TEST_TERMINATE_JSON_STRINGIFY_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".p(), rt::zeroed!(allocator<i8>))).0), c"TerminateJsonStringify".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 236)).0), get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 236), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 236), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateJsonStringifyTest>(TestFactoryImpl::<ThreadTerminationTestTerminateJsonStringifyTest>::new_thread_termination_test_terminate_json_stringify_test())).0).release().cast())
     };
 }
 
 impl ThreadTerminationTestTerminateJsonStringifyTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) = rt::table!(THREAD_TERMINATION_TEST_TERMINATE_JSON_STRINGIFY_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ThreadTerminationTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(THREAD_TERMINATION_TEST_TERMINATE_JSON_STRINGIFY_TEST_VTABLE));
         // Test that execution can be terminated from within JSON.stringify.
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ThreadTerminationTest::destroy(this as *mut ThreadTerminationTest); }
+    pub unsafe fn destroy(&self) { ThreadTerminationTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -784,15 +747,18 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_JSON_STRINGIFY_TEST_VTABLE: rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ThreadTerminationTestTerminateJsonStringifyTestVtable {
-        destroy: ThreadTerminationTestTerminateJsonStringifyTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ThreadTerminationTestTerminateJsonStringifyTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ThreadTerminationTestTerminateJsonStringifyTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -802,34 +768,35 @@ pub struct ThreadTerminationTestTerminateBigIntMultiplicationTest {
     pub base: ThreadTerminationTest,
 }
 
+rt::derives!(ThreadTerminationTestTerminateBigIntMultiplicationTest, base: ThreadTerminationTest);
+
 impl ThreadTerminationTestTerminateBigIntMultiplicationTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        ThreadTerminationTest::test_terminating_from_current_thread(
-            this as *mut ThreadTerminationTest,
-            c"terminate();var a = 5n ** 555555n;var b = 3n ** 3333333n;a * b;fail();".as_ptr(),
+    pub unsafe fn test_body(&self) {
+        self.test_terminating_from_current_thread(
+            c"terminate();var a = 5n ** 555555n;var b = 3n ** 3333333n;a * b;fail();".p(),
         );
     }
 }
 
-pub static THREAD_TERMINATION_TEST_TERMINATE_BIGINT_MULTIPLICATION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static THREAD_TERMINATION_TEST_TERMINATE_BIGINT_MULTIPLICATION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_thread_termination_test_terminate_bigint_multiplication_test_test_info() {
-    *THREAD_TERMINATION_TEST_TERMINATE_BIGINT_MULTIPLICATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateBigIntMultiplication".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 245)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 245), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 245), UniquePtrThreadTerminationTestTerminateBigIntMultiplicationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateBigIntMultiplicationTest>(TestFactoryImpl::<ThreadTerminationTestTerminateBigIntMultiplicationTest>::new_thread_termination_test_terminate_bigint_multiplication_test())).0) as *mut TestFactoryBase)
+    *THREAD_TERMINATION_TEST_TERMINATE_BIGINT_MULTIPLICATION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".p(), rt::zeroed!(allocator<i8>))).0), c"TerminateBigIntMultiplication".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 245)).0), get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 245), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 245), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateBigIntMultiplicationTest>(TestFactoryImpl::<ThreadTerminationTestTerminateBigIntMultiplicationTest>::new_thread_termination_test_terminate_bigint_multiplication_test())).0).release().cast())
     };
 }
 
 impl ThreadTerminationTestTerminateBigIntMultiplicationTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(THREAD_TERMINATION_TEST_TERMINATE_BIGINT_MULTIPLICATION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ThreadTerminationTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(THREAD_TERMINATION_TEST_TERMINATE_BIGINT_MULTIPLICATION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ThreadTerminationTest::destroy(this as *mut ThreadTerminationTest); }
+    pub unsafe fn destroy(&self) { ThreadTerminationTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -850,15 +817,18 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_BIGINT_MULTIPLICATION_TEST_VTABLE: 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ThreadTerminationTestTerminateBigIntMultiplicationTestVtable {
-        destroy: ThreadTerminationTestTerminateBigIntMultiplicationTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ThreadTerminationTestTerminateBigIntMultiplicationTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ThreadTerminationTestTerminateBigIntMultiplicationTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -868,32 +838,34 @@ pub struct ThreadTerminationTestTerminateOptimizedBigIntMultiplicationTest {
     pub base: ThreadTerminationTest,
 }
 
+rt::derives!(ThreadTerminationTestTerminateOptimizedBigIntMultiplicationTest, base: ThreadTerminationTest);
+
 impl ThreadTerminationTestTerminateOptimizedBigIntMultiplicationTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
-        ThreadTerminationTest::test_terminating_from_current_thread(this as *mut ThreadTerminationTest, c"function foo(a, b) { return a * b; }%PrepareFunctionForOptimization(foo);foo(1n, 2n);foo(1n, 2n);%OptimizeFunctionOnNextCall(foo);foo(1n, 2n);var a = 5n ** 555555n;var b = 3n ** 3333333n;terminate();foo(a, b);fail();".as_ptr());
+    pub unsafe fn test_body(&self) {
+        V8_FLAGS.allow_natives_syntax.set(true);
+        self.test_terminating_from_current_thread(c"function foo(a, b) { return a * b; }%PrepareFunctionForOptimization(foo);foo(1n, 2n);foo(1n, 2n);%OptimizeFunctionOnNextCall(foo);foo(1n, 2n);var a = 5n ** 555555n;var b = 3n ** 3333333n;terminate();foo(a, b);fail();".p());
     }
 }
 
-pub static THREAD_TERMINATION_TEST_TERMINATE_OPTIMIZED_BIGINT_MULTIPLICATION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static THREAD_TERMINATION_TEST_TERMINATE_OPTIMIZED_BIGINT_MULTIPLICATION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_thread_termination_test_terminate_optimized_bigint_multiplication_test_test_info() {
-    *THREAD_TERMINATION_TEST_TERMINATE_OPTIMIZED_BIGINT_MULTIPLICATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateOptimizedBigIntMultiplication".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 254)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 254), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 254), UniquePtrThreadTerminationTestTerminateOptimizedBigIntMultiplicationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateOptimizedBigIntMultiplicationTest>(TestFactoryImpl::<ThreadTerminationTestTerminateOptimizedBigIntMultiplicationTest>::new_thread_termination_test_terminate_optimized_bigint_multiplication_test())).0) as *mut TestFactoryBase)
+    *THREAD_TERMINATION_TEST_TERMINATE_OPTIMIZED_BIGINT_MULTIPLICATION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".p(), rt::zeroed!(allocator<i8>))).0), c"TerminateOptimizedBigIntMultiplication".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 254)).0), get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 254), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 254), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateOptimizedBigIntMultiplicationTest>(TestFactoryImpl::<ThreadTerminationTestTerminateOptimizedBigIntMultiplicationTest>::new_thread_termination_test_terminate_optimized_bigint_multiplication_test())).0).release().cast())
     };
 }
 
 impl ThreadTerminationTestTerminateOptimizedBigIntMultiplicationTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(THREAD_TERMINATION_TEST_TERMINATE_OPTIMIZED_BIGINT_MULTIPLICATION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ThreadTerminationTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(THREAD_TERMINATION_TEST_TERMINATE_OPTIMIZED_BIGINT_MULTIPLICATION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ThreadTerminationTest::destroy(this as *mut ThreadTerminationTest); }
+    pub unsafe fn destroy(&self) { ThreadTerminationTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -915,15 +887,18 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_OPTIMIZED_BIGINT_MULTIPLICATION_TES
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ThreadTerminationTestTerminateOptimizedBigIntMultiplicationTestVtable {
-        destroy: ThreadTerminationTestTerminateOptimizedBigIntMultiplicationTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ThreadTerminationTestTerminateOptimizedBigIntMultiplicationTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ThreadTerminationTestTerminateOptimizedBigIntMultiplicationTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -933,33 +908,35 @@ pub struct ThreadTerminationTestTerminateBigIntDivisionTest {
     pub base: ThreadTerminationTest,
 }
 
+rt::derives!(ThreadTerminationTestTerminateBigIntDivisionTest, base: ThreadTerminationTest);
+
 impl ThreadTerminationTestTerminateBigIntDivisionTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        ThreadTerminationTest::test_terminating_from_current_thread(
-            this as *mut ThreadTerminationTest,
-            c"var a = 2n ** 2222222n;var b = 3n ** 333333n;terminate();a / b;fail();".as_ptr(),
+    pub unsafe fn test_body(&self) {
+        self.test_terminating_from_current_thread(
+            c"var a = 2n ** 2222222n;var b = 3n ** 333333n;terminate();a / b;fail();".p(),
         );
     }
 }
 
-pub static THREAD_TERMINATION_TEST_TERMINATE_BIGINT_DIVISION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static THREAD_TERMINATION_TEST_TERMINATE_BIGINT_DIVISION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_thread_termination_test_terminate_bigint_division_test_test_info() {
-    *THREAD_TERMINATION_TEST_TERMINATE_BIGINT_DIVISION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateBigIntDivision".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 270)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 270), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 270), UniquePtrThreadTerminationTestTerminateBigIntDivisionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateBigIntDivisionTest>(TestFactoryImpl::<ThreadTerminationTestTerminateBigIntDivisionTest>::new_thread_termination_test_terminate_bigint_division_test())).0) as *mut TestFactoryBase)
+    *THREAD_TERMINATION_TEST_TERMINATE_BIGINT_DIVISION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".p(), rt::zeroed!(allocator<i8>))).0), c"TerminateBigIntDivision".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 270)).0), get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 270), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 270), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateBigIntDivisionTest>(TestFactoryImpl::<ThreadTerminationTestTerminateBigIntDivisionTest>::new_thread_termination_test_terminate_bigint_division_test())).0).release().cast())
     };
 }
 
 impl ThreadTerminationTestTerminateBigIntDivisionTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) = rt::table!(THREAD_TERMINATION_TEST_TERMINATE_BIGINT_DIVISION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ThreadTerminationTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(THREAD_TERMINATION_TEST_TERMINATE_BIGINT_DIVISION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ThreadTerminationTest::destroy(this as *mut ThreadTerminationTest); }
+    pub unsafe fn destroy(&self) { ThreadTerminationTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -979,15 +956,18 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_BIGINT_DIVISION_TEST_VTABLE: rt::Co
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ThreadTerminationTestTerminateBigIntDivisionTestVtable {
-        destroy: ThreadTerminationTestTerminateBigIntDivisionTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ThreadTerminationTestTerminateBigIntDivisionTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ThreadTerminationTestTerminateBigIntDivisionTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -997,32 +977,34 @@ pub struct ThreadTerminationTestTerminateOptimizedBigIntDivisionTest {
     pub base: ThreadTerminationTest,
 }
 
+rt::derives!(ThreadTerminationTestTerminateOptimizedBigIntDivisionTest, base: ThreadTerminationTest);
+
 impl ThreadTerminationTestTerminateOptimizedBigIntDivisionTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
-        ThreadTerminationTest::test_terminating_from_current_thread(this as *mut ThreadTerminationTest, c"function foo(a, b) { return a / b; }%PrepareFunctionForOptimization(foo);foo(3n, 2n);foo(3n, 2n);%OptimizeFunctionOnNextCall(foo);foo(3n, 2n);var a = 2n ** 2222222n;var b = 3n ** 333333n;terminate();foo(a, b);fail();".as_ptr());
+    pub unsafe fn test_body(&self) {
+        V8_FLAGS.allow_natives_syntax.set(true);
+        self.test_terminating_from_current_thread(c"function foo(a, b) { return a / b; }%PrepareFunctionForOptimization(foo);foo(3n, 2n);foo(3n, 2n);%OptimizeFunctionOnNextCall(foo);foo(3n, 2n);var a = 2n ** 2222222n;var b = 3n ** 333333n;terminate();foo(a, b);fail();".p());
     }
 }
 
-pub static THREAD_TERMINATION_TEST_TERMINATE_OPTIMIZED_BIGINT_DIVISION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static THREAD_TERMINATION_TEST_TERMINATE_OPTIMIZED_BIGINT_DIVISION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_thread_termination_test_terminate_optimized_bigint_division_test_test_info() {
-    *THREAD_TERMINATION_TEST_TERMINATE_OPTIMIZED_BIGINT_DIVISION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateOptimizedBigIntDivision".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 279)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 279), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 279), UniquePtrThreadTerminationTestTerminateOptimizedBigIntDivisionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateOptimizedBigIntDivisionTest>(TestFactoryImpl::<ThreadTerminationTestTerminateOptimizedBigIntDivisionTest>::new_thread_termination_test_terminate_optimized_bigint_division_test())).0) as *mut TestFactoryBase)
+    *THREAD_TERMINATION_TEST_TERMINATE_OPTIMIZED_BIGINT_DIVISION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".p(), rt::zeroed!(allocator<i8>))).0), c"TerminateOptimizedBigIntDivision".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 279)).0), get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 279), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 279), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateOptimizedBigIntDivisionTest>(TestFactoryImpl::<ThreadTerminationTestTerminateOptimizedBigIntDivisionTest>::new_thread_termination_test_terminate_optimized_bigint_division_test())).0).release().cast())
     };
 }
 
 impl ThreadTerminationTestTerminateOptimizedBigIntDivisionTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(THREAD_TERMINATION_TEST_TERMINATE_OPTIMIZED_BIGINT_DIVISION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ThreadTerminationTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(THREAD_TERMINATION_TEST_TERMINATE_OPTIMIZED_BIGINT_DIVISION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ThreadTerminationTest::destroy(this as *mut ThreadTerminationTest); }
+    pub unsafe fn destroy(&self) { ThreadTerminationTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1043,15 +1025,18 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_OPTIMIZED_BIGINT_DIVISION_TEST_VTAB
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ThreadTerminationTestTerminateOptimizedBigIntDivisionTestVtable {
-        destroy: ThreadTerminationTestTerminateOptimizedBigIntDivisionTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ThreadTerminationTestTerminateOptimizedBigIntDivisionTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ThreadTerminationTestTerminateOptimizedBigIntDivisionTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1061,33 +1046,33 @@ pub struct ThreadTerminationTestTerminateBigIntToStringTest {
     pub base: ThreadTerminationTest,
 }
 
+rt::derives!(ThreadTerminationTestTerminateBigIntToStringTest, base: ThreadTerminationTest);
+
 impl ThreadTerminationTestTerminateBigIntToStringTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        ThreadTerminationTest::test_terminating_from_current_thread(
-            this as *mut ThreadTerminationTest,
-            c"var a = 2n ** 2222222n;terminate();a.toString();fail();".as_ptr(),
-        );
+    pub unsafe fn test_body(&self) {
+        self.test_terminating_from_current_thread(c"var a = 2n ** 2222222n;terminate();a.toString();fail();".p());
     }
 }
 
-pub static THREAD_TERMINATION_TEST_TERMINATE_BIGINT_TO_STRING_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static THREAD_TERMINATION_TEST_TERMINATE_BIGINT_TO_STRING_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_thread_termination_test_terminate_bigint_to_string_test_test_info() {
-    *THREAD_TERMINATION_TEST_TERMINATE_BIGINT_TO_STRING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateBigIntToString".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 295)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 295), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 295), UniquePtrThreadTerminationTestTerminateBigIntToStringTest::release(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateBigIntToStringTest>(TestFactoryImpl::<ThreadTerminationTestTerminateBigIntToStringTest>::new_thread_termination_test_terminate_bigint_to_string_test())).0) as *mut TestFactoryBase)
+    *THREAD_TERMINATION_TEST_TERMINATE_BIGINT_TO_STRING_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".p(), rt::zeroed!(allocator<i8>))).0), c"TerminateBigIntToString".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 295)).0), get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 295), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 295), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateBigIntToStringTest>(TestFactoryImpl::<ThreadTerminationTestTerminateBigIntToStringTest>::new_thread_termination_test_terminate_bigint_to_string_test())).0).release().cast())
     };
 }
 
 impl ThreadTerminationTestTerminateBigIntToStringTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) = rt::table!(THREAD_TERMINATION_TEST_TERMINATE_BIGINT_TO_STRING_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ThreadTerminationTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(THREAD_TERMINATION_TEST_TERMINATE_BIGINT_TO_STRING_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ThreadTerminationTest::destroy(this as *mut ThreadTerminationTest); }
+    pub unsafe fn destroy(&self) { ThreadTerminationTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1107,15 +1092,18 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_BIGINT_TO_STRING_TEST_VTABLE: rt::C
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ThreadTerminationTestTerminateBigIntToStringTestVtable {
-        destroy: ThreadTerminationTestTerminateBigIntToStringTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ThreadTerminationTestTerminateBigIntToStringTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ThreadTerminationTestTerminateBigIntToStringTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1125,33 +1113,35 @@ pub struct ThreadTerminationTestTerminateBigIntFromStringTest {
     pub base: ThreadTerminationTest,
 }
 
+rt::derives!(ThreadTerminationTestTerminateBigIntFromStringTest, base: ThreadTerminationTest);
+
 impl ThreadTerminationTestTerminateBigIntFromStringTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        ThreadTerminationTest::test_terminating_from_current_thread(
-            this as *mut ThreadTerminationTest,
-            c"var a = '12344567890'.repeat(100000);\nterminate();\nBigInt(a);\nfail();\n".as_ptr(),
+    pub unsafe fn test_body(&self) {
+        self.test_terminating_from_current_thread(
+            c"var a = '12344567890'.repeat(100000);\nterminate();\nBigInt(a);\nfail();\n".p(),
         );
     }
 }
 
-pub static THREAD_TERMINATION_TEST_TERMINATE_BIGINT_FROM_STRING_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static THREAD_TERMINATION_TEST_TERMINATE_BIGINT_FROM_STRING_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_thread_termination_test_terminate_bigint_from_string_test_test_info() {
-    *THREAD_TERMINATION_TEST_TERMINATE_BIGINT_FROM_STRING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateBigIntFromString".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 303)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 303), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 303), UniquePtrThreadTerminationTestTerminateBigIntFromStringTest::release(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateBigIntFromStringTest>(TestFactoryImpl::<ThreadTerminationTestTerminateBigIntFromStringTest>::new_thread_termination_test_terminate_bigint_from_string_test())).0) as *mut TestFactoryBase)
+    *THREAD_TERMINATION_TEST_TERMINATE_BIGINT_FROM_STRING_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".p(), rt::zeroed!(allocator<i8>))).0), c"TerminateBigIntFromString".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 303)).0), get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 303), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 303), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateBigIntFromStringTest>(TestFactoryImpl::<ThreadTerminationTestTerminateBigIntFromStringTest>::new_thread_termination_test_terminate_bigint_from_string_test())).0).release().cast())
     };
 }
 
 impl ThreadTerminationTestTerminateBigIntFromStringTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) = rt::table!(THREAD_TERMINATION_TEST_TERMINATE_BIGINT_FROM_STRING_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ThreadTerminationTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(THREAD_TERMINATION_TEST_TERMINATE_BIGINT_FROM_STRING_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ThreadTerminationTest::destroy(this as *mut ThreadTerminationTest); }
+    pub unsafe fn destroy(&self) { ThreadTerminationTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1171,15 +1161,18 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_BIGINT_FROM_STRING_TEST_VTABLE: rt:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ThreadTerminationTestTerminateBigIntFromStringTestVtable {
-        destroy: ThreadTerminationTestTerminateBigIntFromStringTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ThreadTerminationTestTerminateBigIntFromStringTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ThreadTerminationTestTerminateBigIntFromStringTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1189,152 +1182,108 @@ pub struct ThreadTerminationTestTerminateGetBigIntDescriptionTest {
     pub base: ThreadTerminationTest,
 }
 
+rt::derives!(ThreadTerminationTestTerminateGetBigIntDescriptionTest, base: ThreadTerminationTest);
+
 impl ThreadTerminationTestTerminateGetBigIntDescriptionTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+    pub unsafe fn test_body(&self) {
+        let _scope = rt::scoped(HandleScope::new(self.isolate()));
         let context = Context::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            ptr::null_mut(),
+            self.isolate(),
+            Ptr::null(),
             MaybeLocal::new(),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
-        let mut val = TestWithIsolate::run_js(this as *mut TestWithIsolate, c"1n << (64n * 20000n)".as_ptr());
-        check!(Value::is_bigint(Local::arrow(&raw const val)), c"val->IsBigInt()");
+        let mut val = self.run_js(c"1n << (64n * 20000n)".p());
+        check!(val.is_bigint(), c"val->IsBigInt()");
         let mut bigint = val.as_bigint();
-        check!(
-            !isolate::Isolate::has_exception(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
-            c"!i_isolate()->has_exception()"
-        );
-        Isolate::terminate_execution(TestWithIsolate::isolate(this as *const TestWithIsolate));
-        let mut desc = get_bigint_description(TestWithIsolate::isolate(this as *const TestWithIsolate), bigint);
-        check!(!desc.base.base.is_empty(), c"!desc.IsEmpty()");
-        check_gt!(String::length(Local::arrow(&raw const desc)), 0, c"desc->Length() > 0");
-        check!(
-            !isolate::Isolate::has_exception(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
-            c"!i_isolate()->has_exception()"
-        );
+        check!(!self.i_isolate().has_exception(), c"!i_isolate()->has_exception()");
+        self.isolate().terminate_execution();
+        let mut desc = get_bigint_description(self.isolate(), bigint);
+        check!(!desc.base.is_empty(), c"!desc.IsEmpty()");
+        check_gt!(desc.length(), 0, c"desc->Length() > 0");
+        check!(!self.i_isolate().has_exception(), c"!i_isolate()->has_exception()");
         // Subsequent JS execution must be terminated, proving termination was
         // preserved.
         {
-            rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-            let res = TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"1 + 1".as_ptr());
+            rt::object!(try_catch = TryCatch::construct(self.isolate()));
+            let res = self.try_run_js(c"1 + 1".p());
             check!(res.is_empty(), c"res.IsEmpty()");
-            check!(TryCatch::has_terminated(try_catch), c"try_catch.HasTerminated()");
+            check!(try_catch.has_terminated(), c"try_catch.HasTerminated()");
         }
         // Cancel termination for cleanup and value verification.
-        Isolate::cancel_terminate_execution(TestWithIsolate::isolate(this as *const TestWithIsolate));
-        check!(
-            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-            c"!isolate()->IsExecutionTerminating()"
-        );
-        check!(
-            !isolate::Isolate::has_exception(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
-            c"!i_isolate()->has_exception()"
-        );
+        self.isolate().cancel_terminate_execution();
+        check!(!self.isolate().is_execution_terminating(), c"!isolate()->IsExecutionTerminating()");
+        check!(!self.i_isolate().has_exception(), c"!i_isolate()->has_exception()");
         // Verify that the description matches the BigInt value.
-        Object::set(
-            Local::arrow(&Context::global(Local::arrow(&raw const context))),
-            context,
-            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"bigint".as_ptr())),
-            Local::from_local_bigint(bigint),
-        )
-        .check();
-        Object::set(
-            Local::arrow(&Context::global(Local::arrow(&raw const context))),
-            context,
-            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"desc".as_ptr())),
-            Local::from_local(desc),
-        )
-        .check();
-        let mut check = TestWithIsolate::run_js(
-            this as *mut TestWithIsolate,
-            c"desc === '0x' + bigint.toString(16) + 'n'".as_ptr(),
-        );
-        check!(Value::is_true(Local::arrow(&raw const check)), c"check->IsTrue()");
-        let mut parsed =
-            TestWithIsolate::run_js(this as *mut TestWithIsolate, c"BigInt(desc.slice(0, -1)) === bigint".as_ptr());
-        check!(Value::is_true(Local::arrow(&raw const parsed)), c"parsed->IsTrue()");
-        val = TestWithIsolate::run_js(this as *mut TestWithIsolate, c"-(1n << (64n * 20000n))".as_ptr());
-        check!(Value::is_bigint(Local::arrow(&raw const val)), c"val->IsBigInt()");
+        context
+            .global()
+            .set(context, Local::from_local(self.new_string(c"bigint".p())), Local::from_local_bigint(bigint))
+            .check();
+        context.global().set(context, Local::from_local(self.new_string(c"desc".p())), Local::from_local(desc)).check();
+        let mut check = self.run_js(c"desc === '0x' + bigint.toString(16) + 'n'".p());
+        check!(check.is_true(), c"check->IsTrue()");
+        let mut parsed = self.run_js(c"BigInt(desc.slice(0, -1)) === bigint".p());
+        check!(parsed.is_true(), c"parsed->IsTrue()");
+        val = self.run_js(c"-(1n << (64n * 20000n))".p());
+        check!(val.is_bigint(), c"val->IsBigInt()");
         bigint = val.as_bigint();
-        Isolate::terminate_execution(TestWithIsolate::isolate(this as *const TestWithIsolate));
-        desc = get_bigint_description(TestWithIsolate::isolate(this as *const TestWithIsolate), bigint);
-        check!(!desc.base.base.is_empty(), c"!desc.IsEmpty()");
-        check!(
-            !isolate::Isolate::has_exception(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
-            c"!i_isolate()->has_exception()"
-        );
-        Isolate::cancel_terminate_execution(TestWithIsolate::isolate(this as *const TestWithIsolate));
-        Object::set(
-            Local::arrow(&Context::global(Local::arrow(&raw const context))),
-            context,
-            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"bigint".as_ptr())),
-            Local::from_local_bigint(bigint),
-        )
-        .check();
-        Object::set(
-            Local::arrow(&Context::global(Local::arrow(&raw const context))),
-            context,
-            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"desc".as_ptr())),
-            Local::from_local(desc),
-        )
-        .check();
-        check = TestWithIsolate::run_js(
-            this as *mut TestWithIsolate,
-            c"desc === '-0x' + (-bigint).toString(16) + 'n'".as_ptr(),
-        );
-        check!(Value::is_true(Local::arrow(&raw const check)), c"check->IsTrue()");
-        parsed =
-            TestWithIsolate::run_js(this as *mut TestWithIsolate, c"-BigInt(desc.slice(1, -1)) === bigint".as_ptr());
-        check!(Value::is_true(Local::arrow(&raw const parsed)), c"parsed->IsTrue()");
+        self.isolate().terminate_execution();
+        desc = get_bigint_description(self.isolate(), bigint);
+        check!(!desc.base.is_empty(), c"!desc.IsEmpty()");
+        check!(!self.i_isolate().has_exception(), c"!i_isolate()->has_exception()");
+        self.isolate().cancel_terminate_execution();
+        context
+            .global()
+            .set(context, Local::from_local(self.new_string(c"bigint".p())), Local::from_local_bigint(bigint))
+            .check();
+        context.global().set(context, Local::from_local(self.new_string(c"desc".p())), Local::from_local(desc)).check();
+        check = self.run_js(c"desc === '-0x' + (-bigint).toString(16) + 'n'".p());
+        check!(check.is_true(), c"check->IsTrue()");
+        parsed = self.run_js(c"-BigInt(desc.slice(1, -1)) === bigint".p());
+        check!(parsed.is_true(), c"parsed->IsTrue()");
         // When an external TryCatch is active during an interrupted
         // get_bigint_description call, it should not be left in a terminated state,
         // while subsequent JS execution should still terminate.
-        {
-            rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-            Isolate::terminate_execution(TestWithIsolate::isolate(this as *const TestWithIsolate));
-            desc = get_bigint_description(TestWithIsolate::isolate(this as *const TestWithIsolate), bigint);
-            check!(!desc.base.base.is_empty(), c"!desc.IsEmpty()");
-            check!(
-                !isolate::Isolate::has_exception(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
-                c"!i_isolate()->has_exception()"
-            );
-            check!(!TryCatch::has_terminated(try_catch), c"!try_catch.HasTerminated()");
-            check!(!TryCatch::has_caught(try_catch), c"!try_catch.HasCaught()");
-            check!(TryCatch::can_continue(try_catch), c"try_catch.CanContinue()");
-            let res = TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"1 + 1".as_ptr());
-            check!(res.is_empty(), c"res.IsEmpty()");
-            check!(TryCatch::has_terminated(try_catch), c"try_catch.HasTerminated()");
-            TryCatch::reset(try_catch);
-            Isolate::cancel_terminate_execution(TestWithIsolate::isolate(this as *const TestWithIsolate));
-        }
+        rt::object!(try_catch = TryCatch::construct(self.isolate()));
+        self.isolate().terminate_execution();
+        desc = get_bigint_description(self.isolate(), bigint);
+        check!(!desc.base.is_empty(), c"!desc.IsEmpty()");
+        check!(!self.i_isolate().has_exception(), c"!i_isolate()->has_exception()");
+        check!(!try_catch.has_terminated(), c"!try_catch.HasTerminated()");
+        check!(!try_catch.has_caught(), c"!try_catch.HasCaught()");
+        check!(try_catch.can_continue(), c"try_catch.CanContinue()");
+        let res = self.try_run_js(c"1 + 1".p());
+        check!(res.is_empty(), c"res.IsEmpty()");
+        check!(try_catch.has_terminated(), c"try_catch.HasTerminated()");
+        try_catch.reset();
+        self.isolate().cancel_terminate_execution();
     }
 }
 
-pub static THREAD_TERMINATION_TEST_TERMINATE_GET_BIGINT_DESCRIPTION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static THREAD_TERMINATION_TEST_TERMINATE_GET_BIGINT_DESCRIPTION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_thread_termination_test_terminate_get_bigint_description_test_test_info() {
-    *THREAD_TERMINATION_TEST_TERMINATE_GET_BIGINT_DESCRIPTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateGetBigIntDescription".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 311)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 311), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 311), UniquePtrThreadTerminationTestTerminateGetBigIntDescriptionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateGetBigIntDescriptionTest>(TestFactoryImpl::<ThreadTerminationTestTerminateGetBigIntDescriptionTest>::new_thread_termination_test_terminate_get_bigint_description_test())).0) as *mut TestFactoryBase)
+    *THREAD_TERMINATION_TEST_TERMINATE_GET_BIGINT_DESCRIPTION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".p(), rt::zeroed!(allocator<i8>))).0), c"TerminateGetBigIntDescription".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 311)).0), get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 311), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 311), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateGetBigIntDescriptionTest>(TestFactoryImpl::<ThreadTerminationTestTerminateGetBigIntDescriptionTest>::new_thread_termination_test_terminate_get_bigint_description_test())).0).release().cast())
     };
 }
 
 impl ThreadTerminationTestTerminateGetBigIntDescriptionTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(THREAD_TERMINATION_TEST_TERMINATE_GET_BIGINT_DESCRIPTION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ThreadTerminationTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(THREAD_TERMINATION_TEST_TERMINATE_GET_BIGINT_DESCRIPTION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ThreadTerminationTest::destroy(this as *mut ThreadTerminationTest); }
+    pub unsafe fn destroy(&self) { ThreadTerminationTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1355,15 +1304,18 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_GET_BIGINT_DESCRIPTION_TEST_VTABLE:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ThreadTerminationTestTerminateGetBigIntDescriptionTestVtable {
-        destroy: ThreadTerminationTestTerminateGetBigIntDescriptionTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ThreadTerminationTestTerminateGetBigIntDescriptionTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ThreadTerminationTestTerminateGetBigIntDescriptionTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1373,125 +1325,92 @@ pub struct ThreadTerminationTestTerminateGetBigIntStringValueTest {
     pub base: ThreadTerminationTest,
 }
 
+rt::derives!(ThreadTerminationTestTerminateGetBigIntStringValueTest, base: ThreadTerminationTest);
+
 impl ThreadTerminationTestTerminateGetBigIntStringValueTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+    pub unsafe fn test_body(&self) {
+        let _scope = rt::scoped(HandleScope::new(self.isolate()));
         let context = Context::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            ptr::null_mut(),
+            self.isolate(),
+            Ptr::null(),
             MaybeLocal::new(),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
-        let mut val = TestWithIsolate::run_js(this as *mut TestWithIsolate, c"1n << (64n * 20000n)".as_ptr());
-        check!(Value::is_bigint(Local::arrow(&raw const val)), c"val->IsBigInt()");
+        let mut val = self.run_js(c"1n << (64n * 20000n)".p());
+        check!(val.is_bigint(), c"val->IsBigInt()");
         let mut bigint = val.as_bigint();
-        check!(
-            !isolate::Isolate::has_exception(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
-            c"!i_isolate()->has_exception()"
-        );
-        Isolate::terminate_execution(TestWithIsolate::isolate(this as *const TestWithIsolate));
-        let mut str_ = get_bigint_string_value(TestWithIsolate::isolate(this as *const TestWithIsolate), bigint);
-        check!(!str_.base.base.is_empty(), c"!str.IsEmpty()");
-        check_gt!(String::length(Local::arrow(&raw const str_)), 0, c"str->Length() > 0");
-        check!(
-            !isolate::Isolate::has_exception(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
-            c"!i_isolate()->has_exception()"
-        );
+        check!(!self.i_isolate().has_exception(), c"!i_isolate()->has_exception()");
+        self.isolate().terminate_execution();
+        let mut str_ = get_bigint_string_value(self.isolate(), bigint);
+        check!(!str_.base.is_empty(), c"!str.IsEmpty()");
+        check_gt!(str_.length(), 0, c"str->Length() > 0");
+        check!(!self.i_isolate().has_exception(), c"!i_isolate()->has_exception()");
         // Subsequent JS execution must be terminated, proving termination was
         // preserved.
         {
-            rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-            let res = TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"1 + 1".as_ptr());
+            rt::object!(try_catch = TryCatch::construct(self.isolate()));
+            let res = self.try_run_js(c"1 + 1".p());
             check!(res.is_empty(), c"res.IsEmpty()");
-            check!(TryCatch::has_terminated(try_catch), c"try_catch.HasTerminated()");
+            check!(try_catch.has_terminated(), c"try_catch.HasTerminated()");
         }
         // Cancel termination for cleanup and value verification.
-        Isolate::cancel_terminate_execution(TestWithIsolate::isolate(this as *const TestWithIsolate));
-        check!(
-            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-            c"!isolate()->IsExecutionTerminating()"
-        );
-        check!(
-            !isolate::Isolate::has_exception(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
-            c"!i_isolate()->has_exception()"
-        );
+        self.isolate().cancel_terminate_execution();
+        check!(!self.isolate().is_execution_terminating(), c"!isolate()->IsExecutionTerminating()");
+        check!(!self.i_isolate().has_exception(), c"!i_isolate()->has_exception()");
         // Verify that the string value matches the BigInt value.
-        Object::set(
-            Local::arrow(&Context::global(Local::arrow(&raw const context))),
-            context,
-            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"bigint".as_ptr())),
-            Local::from_local_bigint(bigint),
-        )
-        .check();
-        Object::set(
-            Local::arrow(&Context::global(Local::arrow(&raw const context))),
-            context,
-            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"str".as_ptr())),
-            Local::from_local(str_),
-        )
-        .check();
-        let mut check =
-            TestWithIsolate::run_js(this as *mut TestWithIsolate, c"str === '0x' + bigint.toString(16)".as_ptr());
-        check!(Value::is_true(Local::arrow(&raw const check)), c"check->IsTrue()");
-        let mut parsed = TestWithIsolate::run_js(this as *mut TestWithIsolate, c"BigInt(str) === bigint".as_ptr());
-        check!(Value::is_true(Local::arrow(&raw const parsed)), c"parsed->IsTrue()");
-        val = TestWithIsolate::run_js(this as *mut TestWithIsolate, c"-(1n << (64n * 20000n))".as_ptr());
-        check!(Value::is_bigint(Local::arrow(&raw const val)), c"val->IsBigInt()");
+        context
+            .global()
+            .set(context, Local::from_local(self.new_string(c"bigint".p())), Local::from_local_bigint(bigint))
+            .check();
+        context.global().set(context, Local::from_local(self.new_string(c"str".p())), Local::from_local(str_)).check();
+        let mut check = self.run_js(c"str === '0x' + bigint.toString(16)".p());
+        check!(check.is_true(), c"check->IsTrue()");
+        let mut parsed = self.run_js(c"BigInt(str) === bigint".p());
+        check!(parsed.is_true(), c"parsed->IsTrue()");
+        val = self.run_js(c"-(1n << (64n * 20000n))".p());
+        check!(val.is_bigint(), c"val->IsBigInt()");
         bigint = val.as_bigint();
-        Isolate::terminate_execution(TestWithIsolate::isolate(this as *const TestWithIsolate));
-        str_ = get_bigint_string_value(TestWithIsolate::isolate(this as *const TestWithIsolate), bigint);
-        check!(!str_.base.base.is_empty(), c"!str.IsEmpty()");
-        check!(
-            !isolate::Isolate::has_exception(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
-            c"!i_isolate()->has_exception()"
-        );
-        Isolate::cancel_terminate_execution(TestWithIsolate::isolate(this as *const TestWithIsolate));
-        Object::set(
-            Local::arrow(&Context::global(Local::arrow(&raw const context))),
-            context,
-            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"bigint".as_ptr())),
-            Local::from_local_bigint(bigint),
-        )
-        .check();
-        Object::set(
-            Local::arrow(&Context::global(Local::arrow(&raw const context))),
-            context,
-            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"str".as_ptr())),
-            Local::from_local(str_),
-        )
-        .check();
-        check =
-            TestWithIsolate::run_js(this as *mut TestWithIsolate, c"str === '-0x' + (-bigint).toString(16)".as_ptr());
-        check!(Value::is_true(Local::arrow(&raw const check)), c"check->IsTrue()");
-        parsed = TestWithIsolate::run_js(this as *mut TestWithIsolate, c"-BigInt(str.slice(1)) === bigint".as_ptr());
-        check!(Value::is_true(Local::arrow(&raw const parsed)), c"parsed->IsTrue()");
+        self.isolate().terminate_execution();
+        str_ = get_bigint_string_value(self.isolate(), bigint);
+        check!(!str_.base.is_empty(), c"!str.IsEmpty()");
+        check!(!self.i_isolate().has_exception(), c"!i_isolate()->has_exception()");
+        self.isolate().cancel_terminate_execution();
+        context
+            .global()
+            .set(context, Local::from_local(self.new_string(c"bigint".p())), Local::from_local_bigint(bigint))
+            .check();
+        context.global().set(context, Local::from_local(self.new_string(c"str".p())), Local::from_local(str_)).check();
+        check = self.run_js(c"str === '-0x' + (-bigint).toString(16)".p());
+        check!(check.is_true(), c"check->IsTrue()");
+        parsed = self.run_js(c"-BigInt(str.slice(1)) === bigint".p());
+        check!(parsed.is_true(), c"parsed->IsTrue()");
     }
 }
 
-pub static THREAD_TERMINATION_TEST_TERMINATE_GET_BIGINT_STRING_VALUE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static THREAD_TERMINATION_TEST_TERMINATE_GET_BIGINT_STRING_VALUE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_thread_termination_test_terminate_get_bigint_string_value_test_test_info() {
-    *THREAD_TERMINATION_TEST_TERMINATE_GET_BIGINT_STRING_VALUE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateGetBigIntStringValue".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 386)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 386), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 386), UniquePtrThreadTerminationTestTerminateGetBigIntStringValueTest::release(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateGetBigIntStringValueTest>(TestFactoryImpl::<ThreadTerminationTestTerminateGetBigIntStringValueTest>::new_thread_termination_test_terminate_get_bigint_string_value_test())).0) as *mut TestFactoryBase)
+    *THREAD_TERMINATION_TEST_TERMINATE_GET_BIGINT_STRING_VALUE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".p(), rt::zeroed!(allocator<i8>))).0), c"TerminateGetBigIntStringValue".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 386)).0), get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 386), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 386), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateGetBigIntStringValueTest>(TestFactoryImpl::<ThreadTerminationTestTerminateGetBigIntStringValueTest>::new_thread_termination_test_terminate_get_bigint_string_value_test())).0).release().cast())
     };
 }
 
 impl ThreadTerminationTestTerminateGetBigIntStringValueTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(THREAD_TERMINATION_TEST_TERMINATE_GET_BIGINT_STRING_VALUE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ThreadTerminationTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(THREAD_TERMINATION_TEST_TERMINATE_GET_BIGINT_STRING_VALUE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ThreadTerminationTest::destroy(this as *mut ThreadTerminationTest); }
+    pub unsafe fn destroy(&self) { ThreadTerminationTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1512,66 +1431,63 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_GET_BIGINT_STRING_VALUE_TEST_VTABLE
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ThreadTerminationTestTerminateGetBigIntStringValueTestVtable {
-        destroy: ThreadTerminationTestTerminateGetBigIntStringValueTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ThreadTerminationTestTerminateGetBigIntStringValueTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ThreadTerminationTestTerminateGetBigIntStringValueTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
-pub unsafe fn loop_get_property(info: *const FunctionCallbackInfo<Value>) {
+pub unsafe fn loop_get_property(info: Ptr<FunctionCallbackInfo<Value>>) {
     check!(validate_callback_info_value(info), c"i::ValidateCallbackInfo(info)");
-    rt::object!(try_catch = TryCatch::construct(FunctionCallbackInfo::<Value>::get_isolate(info)));
-    check!(
-        !Isolate::is_execution_terminating(FunctionCallbackInfo::<Value>::get_isolate(info)),
-        c"!info.GetIsolate()->IsExecutionTerminating()"
-    );
+    rt::object!(try_catch = TryCatch::construct(info.get_isolate()));
+    check!(!info.get_isolate().is_execution_terminating(), c"!info.GetIsolate()->IsExecutionTerminating()");
     // trigger stack check.
-    let result = compile_run_context(Isolate::get_current_context(FunctionCallbackInfo::<Value>::get_isolate(info)), c"function f() {  try {    while(true) {      terminate_or_return_object().x;    }    fail();  } catch(e) {    (function() {})();    fail();  }}f()".as_ptr());
+    let result = compile_run_context(info.get_isolate().get_current_context(), c"function f() {  try {    while(true) {      terminate_or_return_object().x;    }    fail();  } catch(e) {    (function() {})();    fail();  }}f()".p());
     check!(result.is_empty(), c"result.IsEmpty()");
-    check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
-    check!(Value::is_null(Local::arrow(&TryCatch::exception(try_catch))), c"try_catch.Exception()->IsNull()");
-    check!(TryCatch::message(try_catch).base.base.is_empty(), c"try_catch.Message().IsEmpty()");
-    check!(!TryCatch::can_continue(try_catch), c"!try_catch.CanContinue()");
-    check!(
-        Isolate::is_execution_terminating(FunctionCallbackInfo::<Value>::get_isolate(info)),
-        c"info.GetIsolate()->IsExecutionTerminating()"
-    );
+    check!(try_catch.has_caught(), c"try_catch.HasCaught()");
+    check!((*try_catch.exception().arrow()).is_null(), c"try_catch.Exception()->IsNull()");
+    check!(try_catch.message().base.is_empty(), c"try_catch.Message().IsEmpty()");
+    check!(!try_catch.can_continue(), c"!try_catch.CanContinue()");
+    check!(info.get_isolate().is_execution_terminating(), c"info.GetIsolate()->IsExecutionTerminating()");
 }
+
+pub unsafe fn loop_get_property_plain(p0: *const FunctionCallbackInfo<Value>) { loop_get_property(Ptr::new(p0)) }
 
 pub static CALL_COUNT: rt::Global<i32> = rt::Global::new(0);
 
-pub unsafe fn terminate_or_return_object(info: *const FunctionCallbackInfo<Value>) {
+pub unsafe fn terminate_or_return_object(info: Ptr<FunctionCallbackInfo<Value>>) {
     check!(validate_callback_info_value(info), c"i::ValidateCallbackInfo(info)");
-    *CALL_COUNT.p() = (*CALL_COUNT.p()).wrapping_add(1);
+    *CALL_COUNT.p().m() = (*CALL_COUNT.p()).wrapping_add(1);
     if *CALL_COUNT.p() == 10 {
-        check!(
-            !Isolate::is_execution_terminating(FunctionCallbackInfo::<Value>::get_isolate(info)),
-            c"!info.GetIsolate()->IsExecutionTerminating()"
-        );
-        Isolate::terminate_execution(FunctionCallbackInfo::<Value>::get_isolate(info));
+        check!(!info.get_isolate().is_execution_terminating(), c"!info.GetIsolate()->IsExecutionTerminating()");
+        info.get_isolate().terminate_execution();
         return;
     }
-    let result = Object::make(FunctionCallbackInfo::<Value>::get_isolate(info));
-    let context = Isolate::get_current_context(FunctionCallbackInfo::<Value>::get_isolate(info));
-    let val = Object::set(
-        Local::arrow(&raw const result),
+    let result = Object::make(info.get_isolate());
+    let context = info.get_isolate().get_current_context();
+    let val = result.set(
         context,
-        Local::from_local(MaybeLocal::to_local_checked(&mut String::new_from_utf8(
-            FunctionCallbackInfo::<Value>::get_isolate(info),
-            c"x".as_ptr(),
-            NewStringType::Normal,
-            -1,
-        ))),
-        Local::from_local_integer(Integer::make(FunctionCallbackInfo::<Value>::get_isolate(info), 42)),
+        Local::from_local(
+            Ptr::to(&mut String::new_from_utf8(info.get_isolate(), c"x".p(), NewStringType::Normal, -1))
+                .to_local_checked(),
+        ),
+        Local::from_local_integer(Integer::make(info.get_isolate(), 42)),
     );
-    check!(Maybe::from_just(&raw const val), c"val.FromJust()");
-    ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), result);
+    check!(val.from_just(), c"val.FromJust()");
+    Ptr::to(&mut info.get_return_value()).set_local(result);
+}
+
+pub unsafe fn terminate_or_return_object_plain(p0: *const FunctionCallbackInfo<Value>) {
+    terminate_or_return_object(Ptr::new(p0))
 }
 
 /// Test that we correctly handle termination exceptions if they are
@@ -1582,61 +1498,57 @@ pub struct ThreadTerminationTestTerminateLoadICExceptionTest {
     pub base: ThreadTerminationTest,
 }
 
+rt::derives!(ThreadTerminationTestTerminateLoadICExceptionTest, base: ThreadTerminationTest);
+
 impl ThreadTerminationTestTerminateLoadICExceptionTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let global = ObjectTemplate::make(TestWithIsolate::isolate(this as *const TestWithIsolate), Local::new());
-        Template::set(
-            Local::arrow(&raw const global) as *mut Template,
-            Local::from_local(TestWithIsolate::new_string(
-                this as *mut TestWithIsolate,
-                c"terminate_or_return_object".as_ptr(),
-            )),
+    pub unsafe fn test_body(&self) {
+        let _scope = rt::scoped(HandleScope::new(self.isolate()));
+        let global = ObjectTemplate::make(self.isolate(), Local::new());
+        global.set(
+            Local::from_local(self.new_string(c"terminate_or_return_object".p())),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
-                TestWithIsolate::isolate(this as *const TestWithIsolate),
-                Some(terminate_or_return_object),
+                self.isolate(),
+                Some(terminate_or_return_object_plain),
                 Local::new(),
                 Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                ptr::null(),
+                Ptr::null(),
                 0,
                 0,
                 0,
             )),
             NONE,
         );
-        Template::set(
-            Local::arrow(&raw const global) as *mut Template,
-            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"fail".as_ptr())),
+        global.set(
+            Local::from_local(self.new_string(c"fail".p())),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
-                TestWithIsolate::isolate(this as *const TestWithIsolate),
-                Some(fail),
+                self.isolate(),
+                Some(fail_plain),
                 Local::new(),
                 Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                ptr::null(),
+                Ptr::null(),
                 0,
                 0,
                 0,
             )),
             NONE,
         );
-        Template::set(
-            Local::arrow(&raw const global) as *mut Template,
-            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"loop".as_ptr())),
+        global.set(
+            Local::from_local(self.new_string(c"loop".p())),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
-                TestWithIsolate::isolate(this as *const TestWithIsolate),
-                Some(loop_get_property),
+                self.isolate(),
+                Some(loop_get_property_plain),
                 Local::new(),
                 Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                ptr::null(),
+                Ptr::null(),
                 0,
                 0,
                 0,
@@ -1644,65 +1556,60 @@ impl ThreadTerminationTestTerminateLoadICExceptionTest {
             NONE,
         );
         let context = Context::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            ptr::null_mut(),
+            self.isolate(),
+            Ptr::null(),
             MaybeLocal::from_local(global),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
-        check!(
-            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-            c"!isolate()->IsExecutionTerminating()"
-        );
+        check!(!self.isolate().is_execution_terminating(), c"!isolate()->IsExecutionTerminating()");
         // Run a loop that will be infinite if thread termination does not work.
-        *CALL_COUNT.p() = 0;
+        *CALL_COUNT.p().m() = 0;
         let mut result = compile_run_context(
-            Isolate::get_current_context(TestWithIsolate::isolate(this as *const TestWithIsolate)),
+            self.isolate().get_current_context(),
             *THREAD_TERMINATION_TEST_TERMINATE_LOAD_IC_EXCEPTION_TEST_TEST_BODY_SOURCE.p(),
         );
         check!(result.is_empty(), c"result.IsEmpty()");
         // Test that we can run the code again after thread termination.
-        check!(
-            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-            c"!isolate()->IsExecutionTerminating()"
-        );
-        *CALL_COUNT.p() = 0;
+        check!(!self.isolate().is_execution_terminating(), c"!isolate()->IsExecutionTerminating()");
+        *CALL_COUNT.p().m() = 0;
         result = compile_run_context(
-            Isolate::get_current_context(TestWithIsolate::isolate(this as *const TestWithIsolate)),
+            self.isolate().get_current_context(),
             *THREAD_TERMINATION_TEST_TERMINATE_LOAD_IC_EXCEPTION_TEST_TEST_BODY_SOURCE.p(),
         );
         check!(result.is_empty(), c"result.IsEmpty()");
     }
 }
 
-pub static THREAD_TERMINATION_TEST_TERMINATE_LOAD_IC_EXCEPTION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static THREAD_TERMINATION_TEST_TERMINATE_LOAD_IC_EXCEPTION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_thread_termination_test_terminate_load_ic_exception_test_test_info() {
-    *THREAD_TERMINATION_TEST_TERMINATE_LOAD_IC_EXCEPTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateLoadICException".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 487)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 487), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 487), UniquePtrThreadTerminationTestTerminateLoadICExceptionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateLoadICExceptionTest>(TestFactoryImpl::<ThreadTerminationTestTerminateLoadICExceptionTest>::new_thread_termination_test_terminate_load_ic_exception_test())).0) as *mut TestFactoryBase)
+    *THREAD_TERMINATION_TEST_TERMINATE_LOAD_IC_EXCEPTION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".p(), rt::zeroed!(allocator<i8>))).0), c"TerminateLoadICException".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 487)).0), get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 487), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 487), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateLoadICExceptionTest>(TestFactoryImpl::<ThreadTerminationTestTerminateLoadICExceptionTest>::new_thread_termination_test_terminate_load_ic_exception_test())).0).release().cast())
     };
 }
 
 /// Run a loop that will be infinite if thread termination does not work.
-pub static THREAD_TERMINATION_TEST_TERMINATE_LOAD_IC_EXCEPTION_TEST_TEST_BODY_SOURCE: rt::Global<*const i8> =
-    rt::Global::new(c"try { loop(); fail(); } catch(e) { fail(); }".as_ptr());
+pub static THREAD_TERMINATION_TEST_TERMINATE_LOAD_IC_EXCEPTION_TEST_TEST_BODY_SOURCE: rt::Global<Ptr<i8>> =
+    rt::Global::new(Ptr::new(c"try { loop(); fail(); } catch(e) { fail(); }".as_ptr()));
 
 impl ThreadTerminationTestTerminateLoadICExceptionTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) = rt::table!(THREAD_TERMINATION_TEST_TERMINATE_LOAD_IC_EXCEPTION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ThreadTerminationTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(THREAD_TERMINATION_TEST_TERMINATE_LOAD_IC_EXCEPTION_TEST_VTABLE));
         // Test that we correctly handle termination exceptions if they are
         // triggered by the creation of error objects in connection with ICs.
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ThreadTerminationTest::destroy(this as *mut ThreadTerminationTest); }
+    pub unsafe fn destroy(&self) { ThreadTerminationTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1722,15 +1629,18 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_LOAD_IC_EXCEPTION_TEST_VTABLE: rt::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ThreadTerminationTestTerminateLoadICExceptionTestVtable {
-        destroy: ThreadTerminationTestTerminateLoadICExceptionTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ThreadTerminationTestTerminateLoadICExceptionTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ThreadTerminationTestTerminateLoadICExceptionTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1746,24 +1656,28 @@ pub unsafe fn start_reenter_script_2() {
     rt::at_exit!(REENTER_SCRIPT_2.p());
 }
 
-pub unsafe fn do_loop_cancel_terminate(info: *const FunctionCallbackInfo<Value>) {
+pub unsafe fn do_loop_cancel_terminate(info: Ptr<FunctionCallbackInfo<Value>>) {
     check!(validate_callback_info_value(info), c"i::ValidateCallbackInfo(info)");
-    let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
+    let isolate = info.get_isolate();
     rt::object!(try_catch = TryCatch::construct(isolate));
-    check!(!Isolate::is_execution_terminating(isolate), c"!isolate->IsExecutionTerminating()");
+    check!(!isolate.is_execution_terminating(), c"!isolate->IsExecutionTerminating()");
     let result = compile_run_context(
-        Isolate::get_current_context(isolate),
-        c"var term = true;while(true) {  if (term) terminate();  term = false;}fail();".as_ptr(),
+        isolate.get_current_context(),
+        c"var term = true;while(true) {  if (term) terminate();  term = false;}fail();".p(),
     );
     check!(result.is_empty(), c"result.IsEmpty()");
-    check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
-    check!(Value::is_null(Local::arrow(&TryCatch::exception(try_catch))), c"try_catch.Exception()->IsNull()");
-    check!(TryCatch::message(try_catch).base.base.is_empty(), c"try_catch.Message().IsEmpty()");
-    check!(!TryCatch::can_continue(try_catch), c"!try_catch.CanContinue()");
-    check!(Isolate::is_execution_terminating(isolate), c"isolate->IsExecutionTerminating()");
-    check!(TryCatch::has_terminated(try_catch), c"try_catch.HasTerminated()");
-    Isolate::cancel_terminate_execution(isolate);
-    check!(!Isolate::is_execution_terminating(isolate), c"!isolate->IsExecutionTerminating()");
+    check!(try_catch.has_caught(), c"try_catch.HasCaught()");
+    check!((*try_catch.exception().arrow()).is_null(), c"try_catch.Exception()->IsNull()");
+    check!(try_catch.message().base.is_empty(), c"try_catch.Message().IsEmpty()");
+    check!(!try_catch.can_continue(), c"!try_catch.CanContinue()");
+    check!(isolate.is_execution_terminating(), c"isolate->IsExecutionTerminating()");
+    check!(try_catch.has_terminated(), c"try_catch.HasTerminated()");
+    isolate.cancel_terminate_execution();
+    check!(!isolate.is_execution_terminating(), c"!isolate->IsExecutionTerminating()");
+}
+
+pub unsafe fn do_loop_cancel_terminate_plain(p0: *const FunctionCallbackInfo<Value>) {
+    do_loop_cancel_terminate(Ptr::new(p0))
 }
 
 /// Test that a single thread of JavaScript execution can terminate
@@ -1774,68 +1688,67 @@ pub struct ThreadTerminationTestTerminateCancelTerminateFromThreadItselfTest {
     pub base: ThreadTerminationTest,
 }
 
+rt::derives!(ThreadTerminationTestTerminateCancelTerminateFromThreadItselfTest, base: ThreadTerminationTest);
+
 impl ThreadTerminationTestTerminateCancelTerminateFromThreadItselfTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let global = ThreadTerminationTest::create_global_template(
-            this as *mut ThreadTerminationTest,
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Some(terminate_current_thread),
-            Some(do_loop_cancel_terminate),
+    pub unsafe fn test_body(&self) {
+        let _scope = rt::scoped(HandleScope::new(self.isolate()));
+        let global = self.create_global_template(
+            self.isolate(),
+            Some(terminate_current_thread_plain),
+            Some(do_loop_cancel_terminate_plain),
         );
         let context = Context::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            ptr::null_mut(),
+            self.isolate(),
+            Ptr::null(),
             MaybeLocal::from_local(global),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
-        check!(
-            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-            c"!isolate()->IsExecutionTerminating()"
-        );
+        check!(!self.isolate().is_execution_terminating(), c"!isolate()->IsExecutionTerminating()");
         // Check that execution completed with correct return value.
-        let result = MaybeLocal::<Value>::to_local_checked_value(&mut compile_run_context(
-            Isolate::get_current_context(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-            c"try { doloop(); } catch(e) { fail(); } 'completed';".as_ptr(),
-        ));
+        let result = Ptr::to(&mut compile_run_context(
+            self.isolate().get_current_context(),
+            c"try { doloop(); } catch(e) { fail(); } 'completed';".p(),
+        ))
+        .to_local_checked();
         check!(
-            Maybe::from_just_move(&mut Value::equals(
-                Local::arrow(&raw const result),
-                Isolate::get_current_context(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"completed".as_ptr()))
-            )),
+            Ptr::to(
+                &mut result
+                    .equals(self.isolate().get_current_context(), Local::from_local(self.new_string(c"completed".p())))
+            )
+            .from_just_move(),
             c"result->Equals(isolate()->GetCurrentContext(), NewString(\"completed\")) .FromJust()"
         );
     }
 }
 
 pub static THREAD_TERMINATION_TEST_TERMINATE_CANCEL_TERMINATE_FROM_THREAD_ITSELF_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_thread_termination_test_terminate_cancel_terminate_from_thread_itself_test_test_info() {
-    *THREAD_TERMINATION_TEST_TERMINATE_CANCEL_TERMINATE_FROM_THREAD_ITSELF_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateCancelTerminateFromThreadItself".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 539)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 539), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 539), UniquePtrThreadTerminationTestTerminateCancelTerminateFromThreadItselfTest::release(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateCancelTerminateFromThreadItselfTest>(TestFactoryImpl::<ThreadTerminationTestTerminateCancelTerminateFromThreadItselfTest>::new_thread_termination_test_terminate_cancel_terminate_from_thread_itself_test())).0) as *mut TestFactoryBase)
+    *THREAD_TERMINATION_TEST_TERMINATE_CANCEL_TERMINATE_FROM_THREAD_ITSELF_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".p(), rt::zeroed!(allocator<i8>))).0), c"TerminateCancelTerminateFromThreadItself".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 539)).0), get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 539), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 539), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateCancelTerminateFromThreadItselfTest>(TestFactoryImpl::<ThreadTerminationTestTerminateCancelTerminateFromThreadItselfTest>::new_thread_termination_test_terminate_cancel_terminate_from_thread_itself_test())).0).release().cast())
     };
 }
 
 impl ThreadTerminationTestTerminateCancelTerminateFromThreadItselfTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(THREAD_TERMINATION_TEST_TERMINATE_CANCEL_TERMINATE_FROM_THREAD_ITSELF_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ThreadTerminationTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(THREAD_TERMINATION_TEST_TERMINATE_CANCEL_TERMINATE_FROM_THREAD_ITSELF_TEST_VTABLE));
         // Test that a single thread of JavaScript execution can terminate
         // itself and then resume execution.
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ThreadTerminationTest::destroy(this as *mut ThreadTerminationTest); }
+    pub unsafe fn destroy(&self) { ThreadTerminationTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1857,40 +1770,51 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_CANCEL_TERMINATE_FROM_THREAD_ITSELF
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ThreadTerminationTestTerminateCancelTerminateFromThreadItselfTestVtable {
-        destroy: ThreadTerminationTestTerminateCancelTerminateFromThreadItselfTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ThreadTerminationTestTerminateCancelTerminateFromThreadItselfTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ThreadTerminationTestTerminateCancelTerminateFromThreadItselfTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
-pub unsafe fn microtask_should_not_run(info: *const FunctionCallbackInfo<Value>) { unreachable!() }
+pub unsafe fn microtask_should_not_run(info: Ptr<FunctionCallbackInfo<Value>>) { unreachable!() }
 
-pub unsafe fn microtask_loop_forever(info: *const FunctionCallbackInfo<Value>) {
+pub unsafe fn microtask_should_not_run_plain(p0: *const FunctionCallbackInfo<Value>) {
+    microtask_should_not_run(Ptr::new(p0))
+}
+
+pub unsafe fn microtask_loop_forever(info: Ptr<FunctionCallbackInfo<Value>>) {
     check!(validate_callback_info_value(info), c"i::ValidateCallbackInfo(info)");
-    let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
+    let isolate = info.get_isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
     // Enqueue another should-not-run task to ensure we clean out the queue
     // when we terminate.
-    MicrotaskQueue::enqueue_microtask_isolate(
-        Context::get_microtask_queue(Local::arrow(&Isolate::get_current_context(isolate))) as *mut MicrotaskQueue,
+    isolate.get_current_context().get_microtask_queue().cast::<MicrotaskQueue>().enqueue_microtask_isolate(
         isolate,
-        MaybeLocal::to_local_checked(&mut Function::make(
-            Isolate::get_current_context(isolate),
-            Some(microtask_should_not_run),
+        Ptr::to(&mut Function::make(
+            isolate.get_current_context(),
+            Some(microtask_should_not_run_plain),
             Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-        )),
+        ))
+        .to_local_checked(),
     );
-    compile_run_context(Isolate::get_current_context(isolate), c"terminate(); while (true) { }".as_ptr());
-    check!(Isolate::is_execution_terminating(isolate), c"isolate->IsExecutionTerminating()");
+    compile_run_context(isolate.get_current_context(), c"terminate(); while (true) { }".p());
+    check!(isolate.is_execution_terminating(), c"isolate->IsExecutionTerminating()");
+}
+
+pub unsafe fn microtask_loop_forever_plain(p0: *const FunctionCallbackInfo<Value>) {
+    microtask_loop_forever(Ptr::new(p0))
 }
 
 #[repr(C)]
@@ -1899,96 +1823,91 @@ pub struct ThreadTerminationTestTerminateFromOtherThreadWhileMicrotaskRunningTes
     pub base: ThreadTerminationTest,
 }
 
+rt::derives!(ThreadTerminationTestTerminateFromOtherThreadWhileMicrotaskRunningTest, base: ThreadTerminationTest);
+
 impl ThreadTerminationTestTerminateFromOtherThreadWhileMicrotaskRunningTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let p = rt::operator_new(size_of::<Semaphore>()) as *mut Semaphore;
-        Semaphore::construct(p, 0);
-        *SEMAPHORE.p() = p;
-        rt::object!(thread = TerminatorThread::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        check!(Thread::start(thread as *mut Thread), c"thread.Start()");
-        Isolate::set_microtasks_policy(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            MicrotasksPolicy::Explicit,
-        );
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let global = ThreadTerminationTest::create_global_template(
-            this as *mut ThreadTerminationTest,
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Some(signal),
-            Some(do_loop),
-        );
+    pub unsafe fn test_body(&self) {
+        let p = rt::operator_new(size_of::<Semaphore>()).cast::<Semaphore>();
+        p.construct(0);
+        *SEMAPHORE.p().m() = p;
+        rt::object!(thread = TerminatorThread::construct(self.i_isolate()));
+        check!(thread.start(), c"thread.Start()");
+        self.isolate().set_microtasks_policy(MicrotasksPolicy::Explicit);
+        let _scope = rt::scoped(HandleScope::new(self.isolate()));
+        let global = self.create_global_template(self.isolate(), Some(signal_plain), Some(do_loop_plain));
         let context = Context::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            ptr::null_mut(),
+            self.isolate(),
+            Ptr::null(),
             MaybeLocal::from_local(global),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
-        let microtask_queue = Context::get_microtask_queue(Local::arrow(&raw const context));
-        MicrotaskQueue::enqueue_microtask_isolate(
-            microtask_queue as *mut MicrotaskQueue,
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            MaybeLocal::to_local_checked(&mut Function::make(
+        let microtask_queue = context.get_microtask_queue();
+        microtask_queue.cast::<MicrotaskQueue>().enqueue_microtask_isolate(
+            self.isolate(),
+            Ptr::to(&mut Function::make(
                 context,
-                Some(microtask_loop_forever),
+                Some(microtask_loop_forever_plain),
                 Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-            )),
+            ))
+            .to_local_checked(),
         );
         // The second task should never be run because we bail out if we're
         // terminating.
-        MicrotaskQueue::enqueue_microtask_isolate(
-            microtask_queue as *mut MicrotaskQueue,
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            MaybeLocal::to_local_checked(&mut Function::make(
+        microtask_queue.cast::<MicrotaskQueue>().enqueue_microtask_isolate(
+            self.isolate(),
+            Ptr::to(&mut Function::make(
                 context,
-                Some(microtask_should_not_run),
+                Some(microtask_should_not_run_plain),
                 Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-            )),
+            ))
+            .to_local_checked(),
         );
-        Isolate::perform_microtask_checkpoint(TestWithIsolate::isolate(this as *const TestWithIsolate));
-        Isolate::cancel_terminate_execution(TestWithIsolate::isolate(this as *const TestWithIsolate));
+        self.isolate().perform_microtask_checkpoint();
+        self.isolate().cancel_terminate_execution();
         // Should not run microtask_should_not_run.
-        Isolate::perform_microtask_checkpoint(TestWithIsolate::isolate(this as *const TestWithIsolate));
-        Thread::join(thread as *mut Thread);
+        self.isolate().perform_microtask_checkpoint();
+        thread.join();
         let p_2 = *SEMAPHORE.p();
         if !p_2.is_null() {
-            Semaphore::destroy(p_2);
-            rt::operator_delete(p_2 as *mut rt::c_void);
+            p_2.destroy();
+            rt::operator_delete(p_2.cast::<rt::c_void>());
         }
-        *SEMAPHORE.p() = ptr::null_mut();
+        *SEMAPHORE.p().m() = Ptr::null();
     }
 }
 
 pub static THREAD_TERMINATION_TEST_TERMINATE_FROM_OTHER_THREAD_WHILE_MICROTASK_RUNNING_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_thread_termination_test_terminate_from_other_thread_while_microtask_running_test_test_info() {
-    *THREAD_TERMINATION_TEST_TERMINATE_FROM_OTHER_THREAD_WHILE_MICROTASK_RUNNING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateFromOtherThreadWhileMicrotaskRunning".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 573)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 573), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 573), UniquePtrThreadTerminationTestTerminateFromOtherThreadWhileMicrotaskRunningTest::release(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateFromOtherThreadWhileMicrotaskRunningTest>(TestFactoryImpl::<ThreadTerminationTestTerminateFromOtherThreadWhileMicrotaskRunningTest>::new_thread_termination_test_terminate_from_other_thread_while_microtask_running_test())).0) as *mut TestFactoryBase)
+    *THREAD_TERMINATION_TEST_TERMINATE_FROM_OTHER_THREAD_WHILE_MICROTASK_RUNNING_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".p(), rt::zeroed!(allocator<i8>))).0), c"TerminateFromOtherThreadWhileMicrotaskRunning".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 573)).0), get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 573), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 573), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateFromOtherThreadWhileMicrotaskRunningTest>(TestFactoryImpl::<ThreadTerminationTestTerminateFromOtherThreadWhileMicrotaskRunningTest>::new_thread_termination_test_terminate_from_other_thread_while_microtask_running_test())).0).release().cast())
     };
 }
 
 impl ThreadTerminationTestTerminateFromOtherThreadWhileMicrotaskRunningTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(THREAD_TERMINATION_TEST_TERMINATE_FROM_OTHER_THREAD_WHILE_MICROTASK_RUNNING_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ThreadTerminationTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(
+            THREAD_TERMINATION_TEST_TERMINATE_FROM_OTHER_THREAD_WHILE_MICROTASK_RUNNING_TEST_VTABLE
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ThreadTerminationTest::destroy(this as *mut ThreadTerminationTest); }
+    pub unsafe fn destroy(&self) { ThreadTerminationTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2010,22 +1929,29 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_FROM_OTHER_THREAD_WHILE_MICROTASK_R
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ThreadTerminationTestTerminateFromOtherThreadWhileMicrotaskRunningTestVtable {
-        destroy: ThreadTerminationTestTerminateFromOtherThreadWhileMicrotaskRunningTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ThreadTerminationTestTerminateFromOtherThreadWhileMicrotaskRunningTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ThreadTerminationTestTerminateFromOtherThreadWhileMicrotaskRunningTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
 pub static CALLBACK_COUNTER: rt::Global<i32> = rt::Global::new(0);
 
-pub unsafe fn counter_callback(isolate: *mut Isolate, data: *mut rt::c_void) {
-    *CALLBACK_COUNTER.p() = (*CALLBACK_COUNTER.p()).wrapping_add(1);
+pub unsafe fn counter_callback(isolate: Ptr<Isolate>, data: Ptr<rt::c_void>) {
+    *CALLBACK_COUNTER.p().m() = (*CALLBACK_COUNTER.p()).wrapping_add(1);
+}
+
+pub unsafe fn counter_callback_plain(p0: *mut Isolate, p1: *mut rt::c_void) {
+    counter_callback(Ptr::new(p0), Ptr::new(p1))
 }
 
 #[repr(C)]
@@ -2034,96 +1960,77 @@ pub struct ThreadTerminationTestPostponeTerminateExceptionTest {
     pub base: ThreadTerminationTest,
 }
 
+rt::derives!(ThreadTerminationTestPostponeTerminateExceptionTest, base: ThreadTerminationTest);
+
 impl ThreadTerminationTestPostponeTerminateExceptionTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let global = ThreadTerminationTest::create_global_template(
-            this as *mut ThreadTerminationTest,
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Some(terminate_current_thread),
-            Some(do_loop),
-        );
+    pub unsafe fn test_body(&self) {
+        let _scope = rt::scoped(HandleScope::new(self.isolate()));
+        let global =
+            self.create_global_template(self.isolate(), Some(terminate_current_thread_plain), Some(do_loop_plain));
         let context = Context::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            ptr::null_mut(),
+            self.isolate(),
+            Ptr::null(),
             MaybeLocal::from_local(global),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
-        rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        rt::object!(try_catch = TryCatch::construct(self.isolate()));
         {
             // Postpone terminate execution interrupts.
-            rt::object!(
-                p1 = PostponeInterruptsScope::construct(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    StackGuard::TERMINATE_EXECUTION
-                )
-            );
+            rt::object!(p1 = PostponeInterruptsScope::construct(self.i_isolate(), StackGuard::TERMINATE_EXECUTION));
             // API interrupts should still be triggered.
-            Isolate::request_interrupt(
-                TestWithIsolate::isolate(this as *const TestWithIsolate),
-                Some(counter_callback),
-                ptr::null_mut(),
-            );
+            self.isolate().request_interrupt(Some(counter_callback_plain), Ptr::null());
             check_eq!(0, *CALLBACK_COUNTER.p(), c"0 == callback_counter");
-            TestWithIsolate::run_js(this as *mut TestWithIsolate, *TERMINATE_AND_LOOP.p());
-            check!(!TryCatch::has_terminated(try_catch), c"!try_catch.HasTerminated()");
+            self.run_js(*TERMINATE_AND_LOOP.p());
+            check!(!try_catch.has_terminated(), c"!try_catch.HasTerminated()");
             check_eq!(1, *CALLBACK_COUNTER.p(), c"1 == callback_counter");
             {
                 // Postpone API interrupts as well.
-                rt::object!(
-                    p2 = PostponeInterruptsScope::construct(
-                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                        StackGuard::API_INTERRUPT
-                    )
-                );
+                rt::object!(p2 = PostponeInterruptsScope::construct(self.i_isolate(), StackGuard::API_INTERRUPT));
                 // None of the two interrupts should trigger.
-                Isolate::request_interrupt(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    Some(counter_callback),
-                    ptr::null_mut(),
-                );
-                TestWithIsolate::run_js(this as *mut TestWithIsolate, *TERMINATE_AND_LOOP.p());
-                check!(!TryCatch::has_terminated(try_catch), c"!try_catch.HasTerminated()");
+                self.isolate().request_interrupt(Some(counter_callback_plain), Ptr::null());
+                self.run_js(*TERMINATE_AND_LOOP.p());
+                check!(!try_catch.has_terminated(), c"!try_catch.HasTerminated()");
                 check_eq!(1, *CALLBACK_COUNTER.p(), c"1 == callback_counter");
             }
             // Now the previously requested API interrupt should trigger.
-            TestWithIsolate::run_js(this as *mut TestWithIsolate, *TERMINATE_AND_LOOP.p());
-            check!(!TryCatch::has_terminated(try_catch), c"!try_catch.HasTerminated()");
+            self.run_js(*TERMINATE_AND_LOOP.p());
+            check!(!try_catch.has_terminated(), c"!try_catch.HasTerminated()");
             check_eq!(2, *CALLBACK_COUNTER.p(), c"2 == callback_counter");
         }
         // Now the previously requested terminate execution interrupt should trigger.
-        TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"for (var i = 0; i < 10000; i++);".as_ptr());
-        check!(TryCatch::has_terminated(try_catch), c"try_catch.HasTerminated()");
+        self.try_run_js(c"for (var i = 0; i < 10000; i++);".p());
+        check!(try_catch.has_terminated(), c"try_catch.HasTerminated()");
         check_eq!(2, *CALLBACK_COUNTER.p(), c"2 == callback_counter");
     }
 }
 
-pub static THREAD_TERMINATION_TEST_POSTPONE_TERMINATE_EXCEPTION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static THREAD_TERMINATION_TEST_POSTPONE_TERMINATE_EXCEPTION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_thread_termination_test_postpone_terminate_exception_test_test_info() {
-    *THREAD_TERMINATION_TEST_POSTPONE_TERMINATE_EXCEPTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PostponeTerminateException".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 609)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 609), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 609), UniquePtrThreadTerminationTestPostponeTerminateExceptionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestPostponeTerminateExceptionTest>(TestFactoryImpl::<ThreadTerminationTestPostponeTerminateExceptionTest>::new_thread_termination_test_postpone_terminate_exception_test())).0) as *mut TestFactoryBase)
+    *THREAD_TERMINATION_TEST_POSTPONE_TERMINATE_EXCEPTION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".p(), rt::zeroed!(allocator<i8>))).0), c"PostponeTerminateException".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 609)).0), get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 609), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 609), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestPostponeTerminateExceptionTest>(TestFactoryImpl::<ThreadTerminationTestPostponeTerminateExceptionTest>::new_thread_termination_test_postpone_terminate_exception_test())).0).release().cast())
     };
 }
 
-pub static TERMINATE_AND_LOOP: rt::Global<*const i8> =
-    rt::Global::new(c"terminate(); for (var i = 0; i < 10000; i++);".as_ptr());
+pub static TERMINATE_AND_LOOP: rt::Global<Ptr<i8>> =
+    rt::Global::new(Ptr::new(c"terminate(); for (var i = 0; i < 10000; i++);".as_ptr()));
 
 impl ThreadTerminationTestPostponeTerminateExceptionTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) = rt::table!(THREAD_TERMINATION_TEST_POSTPONE_TERMINATE_EXCEPTION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ThreadTerminationTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(THREAD_TERMINATION_TEST_POSTPONE_TERMINATE_EXCEPTION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ThreadTerminationTest::destroy(this as *mut ThreadTerminationTest); }
+    pub unsafe fn destroy(&self) { ThreadTerminationTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2144,28 +2051,31 @@ pub static THREAD_TERMINATION_TEST_POSTPONE_TERMINATE_EXCEPTION_TEST_VTABLE: rt:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ThreadTerminationTestPostponeTerminateExceptionTestVtable {
-        destroy: ThreadTerminationTestPostponeTerminateExceptionTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ThreadTerminationTestPostponeTerminateExceptionTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ThreadTerminationTestPostponeTerminateExceptionTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
-pub unsafe fn assert_finished_code_run(isolate: *mut Isolate) {
+pub unsafe fn assert_finished_code_run(isolate: Ptr<Isolate>) {
     rt::object!(try_catch = TryCatch::construct(isolate));
-    compile_run_context(Isolate::get_current_context(isolate), c"for (var i = 0; i < 10000; i++);".as_ptr());
-    check!(!TryCatch::has_terminated(try_catch), c"!try_catch.HasTerminated()");
+    compile_run_context(isolate.get_current_context(), c"for (var i = 0; i < 10000; i++);".p());
+    check!(!try_catch.has_terminated(), c"!try_catch.HasTerminated()");
 }
 
-pub unsafe fn request_termiante_and_call_api(info: *const FunctionCallbackInfo<Value>) {
+pub unsafe fn request_termiante_and_call_api(info: Ptr<FunctionCallbackInfo<Value>>) {
     check!(validate_callback_info_value(info), c"i::ValidateCallbackInfo(info)");
-    Isolate::terminate_execution(FunctionCallbackInfo::<Value>::get_isolate(info));
-    assert_finished_code_run(FunctionCallbackInfo::<Value>::get_isolate(info));
+    info.get_isolate().terminate_execution();
+    assert_finished_code_run(info.get_isolate());
 }
 
 #[repr(C)]
@@ -2174,48 +2084,47 @@ pub struct ThreadTerminationTestErrorObjectAfterTerminationTest {
     pub base: ThreadTerminationTest,
 }
 
+rt::derives!(ThreadTerminationTestErrorObjectAfterTerminationTest, base: ThreadTerminationTest);
+
 impl ThreadTerminationTestErrorObjectAfterTerminationTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+    pub unsafe fn test_body(&self) {
+        let _scope = rt::scoped(HandleScope::new(self.isolate()));
         let context = Context::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            ptr::null_mut(),
+            self.isolate(),
+            Ptr::null(),
             MaybeLocal::new(),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
-        Isolate::terminate_execution(TestWithIsolate::isolate(this as *const TestWithIsolate));
-        let error = Exception::error(
-            TestWithIsolate::new_string(this as *mut TestWithIsolate, c"error".as_ptr()),
-            Local::new(),
-        );
-        check!(Value::is_native_error(Local::arrow(&raw const error)), c"error->IsNativeError()");
+        self.isolate().terminate_execution();
+        let error = Exception::error(self.new_string(c"error".p()), Local::new());
+        check!(error.is_native_error(), c"error->IsNativeError()");
     }
 }
 
-pub static THREAD_TERMINATION_TEST_ERROR_OBJECT_AFTER_TERMINATION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static THREAD_TERMINATION_TEST_ERROR_OBJECT_AFTER_TERMINATION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_thread_termination_test_error_object_after_termination_test_test_info() {
-    *THREAD_TERMINATION_TEST_ERROR_OBJECT_AFTER_TERMINATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ErrorObjectAfterTermination".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 665)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 665), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 665), UniquePtrThreadTerminationTestErrorObjectAfterTerminationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestErrorObjectAfterTerminationTest>(TestFactoryImpl::<ThreadTerminationTestErrorObjectAfterTerminationTest>::new_thread_termination_test_error_object_after_termination_test())).0) as *mut TestFactoryBase)
+    *THREAD_TERMINATION_TEST_ERROR_OBJECT_AFTER_TERMINATION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".p(), rt::zeroed!(allocator<i8>))).0), c"ErrorObjectAfterTermination".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 665)).0), get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 665), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 665), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestErrorObjectAfterTerminationTest>(TestFactoryImpl::<ThreadTerminationTestErrorObjectAfterTerminationTest>::new_thread_termination_test_error_object_after_termination_test())).0).release().cast())
     };
 }
 
 impl ThreadTerminationTestErrorObjectAfterTerminationTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(THREAD_TERMINATION_TEST_ERROR_OBJECT_AFTER_TERMINATION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ThreadTerminationTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(THREAD_TERMINATION_TEST_ERROR_OBJECT_AFTER_TERMINATION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ThreadTerminationTest::destroy(this as *mut ThreadTerminationTest); }
+    pub unsafe fn destroy(&self) { ThreadTerminationTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2236,54 +2145,52 @@ pub static THREAD_TERMINATION_TEST_ERROR_OBJECT_AFTER_TERMINATION_TEST_VTABLE: r
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ThreadTerminationTestErrorObjectAfterTerminationTestVtable {
-        destroy: ThreadTerminationTestErrorObjectAfterTerminationTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ThreadTerminationTestErrorObjectAfterTerminationTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ThreadTerminationTestErrorObjectAfterTerminationTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
-pub unsafe fn inner_try_call_terminate(info: *const FunctionCallbackInfo<Value>) {
+pub unsafe fn inner_try_call_terminate(info: Ptr<FunctionCallbackInfo<Value>>) {
     check!(validate_callback_info_value(info), c"i::ValidateCallbackInfo(info)");
-    check!(
-        !Isolate::is_execution_terminating(FunctionCallbackInfo::<Value>::get_isolate(info)),
-        c"!info.GetIsolate()->IsExecutionTerminating()"
+    check!(!info.get_isolate().is_execution_terminating(), c"!info.GetIsolate()->IsExecutionTerminating()");
+    let isolate = info.get_isolate();
+    let global = isolate.get_current_context().global();
+    let loop_ = Local::<Function>::cast(
+        Ptr::to(&mut global.get(
+            isolate.get_current_context(),
+            Local::from_local(
+                Ptr::to(&mut String::new_from_utf8(isolate, c"loop".p(), NewStringType::Normal, -1)).to_local_checked(),
+            ),
+        ))
+        .to_local_checked(),
     );
-    let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
-    let global = Context::global(Local::arrow(&Isolate::get_current_context(isolate)));
-    let loop_ = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
-        Local::arrow(&raw const global),
-        Isolate::get_current_context(isolate),
-        Local::from_local(MaybeLocal::to_local_checked(&mut String::new_from_utf8(
-            isolate,
-            c"loop".as_ptr(),
-            NewStringType::Normal,
-            -1,
-        ))),
-    )));
     let mut exception = MaybeDirectHandle::<objects::Object>::new();
     let result = Execution::try_call(
-        isolate as *mut isolate::Isolate,
-        DirectHandle::from_direct_handle_js_receiver(Utils::open_direct_handle_function(Local::deref(
-            &raw const loop_,
-        ))),
-        DirectHandle::from_direct_handle_js_receiver(Utils::open_direct_handle_object(Local::deref(&raw const global))),
-        ConstVector::new(),
+        isolate.cast(),
+        DirectHandle::from_direct_handle_js_receiver(Utils::open_direct_handle_function(loop_.deref())),
+        DirectHandle::from_direct_handle_js_receiver(Utils::open_direct_handle_object(global.deref())),
+        Vector::new(),
         MessageHandling::Report,
-        &raw mut exception,
+        exception.p(),
     );
     check!(result.is_null(), c"result.is_null()");
     check!(exception.is_null(), c"exception.is_null()");
     // try_call reschedules the termination exception.
-    check!(
-        Isolate::is_execution_terminating(FunctionCallbackInfo::<Value>::get_isolate(info)),
-        c"info.GetIsolate()->IsExecutionTerminating()"
-    );
+    check!(info.get_isolate().is_execution_terminating(), c"info.GetIsolate()->IsExecutionTerminating()");
+}
+
+pub unsafe fn inner_try_call_terminate_plain(p0: *const FunctionCallbackInfo<Value>) {
+    inner_try_call_terminate(Ptr::new(p0))
 }
 
 #[repr(C)]
@@ -2292,30 +2199,27 @@ pub struct ThreadTerminationTestTerminationInInnerTryCallTest {
     pub base: ThreadTerminationTest,
 }
 
+rt::derives!(ThreadTerminationTestTerminationInInnerTryCallTest, base: ThreadTerminationTest);
+
 impl ThreadTerminationTestTerminationInInnerTryCallTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let global_template = ThreadTerminationTest::create_global_template(
-            this as *mut ThreadTerminationTest,
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Some(terminate_current_thread),
-            Some(do_loop_no_call),
+    pub unsafe fn test_body(&self) {
+        let _scope = rt::scoped(HandleScope::new(self.isolate()));
+        let global_template = self.create_global_template(
+            self.isolate(),
+            Some(terminate_current_thread_plain),
+            Some(do_loop_no_call_plain),
         );
-        Template::set(
-            Local::arrow(&raw const global_template) as *mut Template,
-            Local::from_local(TestWithIsolate::new_string(
-                this as *mut TestWithIsolate,
-                c"inner_try_call_terminate".as_ptr(),
-            )),
+        global_template.set(
+            Local::from_local(self.new_string(c"inner_try_call_terminate".p())),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
-                TestWithIsolate::isolate(this as *const TestWithIsolate),
-                Some(inner_try_call_terminate),
+                self.isolate(),
+                Some(inner_try_call_terminate_plain),
                 Local::new(),
                 Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                ptr::null(),
+                Ptr::null(),
                 0,
                 0,
                 0,
@@ -2323,58 +2227,49 @@ impl ThreadTerminationTestTerminationInInnerTryCallTest {
             NONE,
         );
         let context = Context::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            ptr::null_mut(),
+            self.isolate(),
+            Ptr::null(),
             MaybeLocal::from_local(global_template),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         {
-            rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-            TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"inner_try_call_terminate()".as_ptr());
-            check!(TryCatch::has_terminated(try_catch), c"try_catch.HasTerminated()");
+            rt::object!(try_catch = TryCatch::construct(self.isolate()));
+            self.try_run_js(c"inner_try_call_terminate()".p());
+            check!(try_catch.has_terminated(), c"try_catch.HasTerminated()");
             // Any further exectutions in this TryCatch scope would fail.
-            check!(
-                Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-                c"isolate()->IsExecutionTerminating()"
-            );
+            check!(self.isolate().is_execution_terminating(), c"isolate()->IsExecutionTerminating()");
         }
         // Leaving the TryCatch cleared the termination exception.
-        let result = Value::int32_value(
-            Local::arrow(&TestWithIsolate::run_js(this as *mut TestWithIsolate, c"2 + 2".as_ptr())),
-            Isolate::get_current_context(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-        );
-        check_eq!(4, Maybe::from_just(&raw const result), c"4 == result.FromJust()");
-        check!(
-            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-            c"!isolate()->IsExecutionTerminating()"
-        );
+        let result = self.run_js(c"2 + 2".p()).int32_value(self.isolate().get_current_context());
+        check_eq!(4, result.from_just(), c"4 == result.FromJust()");
+        check!(!self.isolate().is_execution_terminating(), c"!isolate()->IsExecutionTerminating()");
     }
 }
 
-pub static THREAD_TERMINATION_TEST_TERMINATION_IN_INNER_TRY_CALL_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static THREAD_TERMINATION_TEST_TERMINATION_IN_INNER_TRY_CALL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_thread_termination_test_termination_in_inner_try_call_test_test_info() {
-    *THREAD_TERMINATION_TEST_TERMINATION_IN_INNER_TRY_CALL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminationInInnerTryCall".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 695)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 695), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 695), UniquePtrThreadTerminationTestTerminationInInnerTryCallTest::release(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminationInInnerTryCallTest>(TestFactoryImpl::<ThreadTerminationTestTerminationInInnerTryCallTest>::new_thread_termination_test_termination_in_inner_try_call_test())).0) as *mut TestFactoryBase)
+    *THREAD_TERMINATION_TEST_TERMINATION_IN_INNER_TRY_CALL_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".p(), rt::zeroed!(allocator<i8>))).0), c"TerminationInInnerTryCall".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 695)).0), get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 695), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 695), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminationInInnerTryCallTest>(TestFactoryImpl::<ThreadTerminationTestTerminationInInnerTryCallTest>::new_thread_termination_test_termination_in_inner_try_call_test())).0).release().cast())
     };
 }
 
 impl ThreadTerminationTestTerminationInInnerTryCallTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(THREAD_TERMINATION_TEST_TERMINATION_IN_INNER_TRY_CALL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ThreadTerminationTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(THREAD_TERMINATION_TEST_TERMINATION_IN_INNER_TRY_CALL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ThreadTerminationTest::destroy(this as *mut ThreadTerminationTest); }
+    pub unsafe fn destroy(&self) { ThreadTerminationTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2394,15 +2289,18 @@ pub static THREAD_TERMINATION_TEST_TERMINATION_IN_INNER_TRY_CALL_TEST_VTABLE: rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ThreadTerminationTestTerminationInInnerTryCallTestVtable {
-        destroy: ThreadTerminationTestTerminationInInnerTryCallTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ThreadTerminationTestTerminationInInnerTryCallTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ThreadTerminationTestTerminationInInnerTryCallTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2412,99 +2310,77 @@ pub struct ThreadTerminationTestTerminateAndTryCallTest {
     pub base: ThreadTerminationTest,
 }
 
+rt::derives!(ThreadTerminationTestTerminateAndTryCallTest, base: ThreadTerminationTest);
+
 impl ThreadTerminationTestTerminateAndTryCallTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let global = ThreadTerminationTest::create_global_template(
-            this as *mut ThreadTerminationTest,
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Some(terminate_current_thread),
-            Some(do_loop_cancel_terminate),
+    pub unsafe fn test_body(&self) {
+        V8_FLAGS.allow_natives_syntax.set(true);
+        let _scope = rt::scoped(HandleScope::new(self.isolate()));
+        let global = self.create_global_template(
+            self.isolate(),
+            Some(terminate_current_thread_plain),
+            Some(do_loop_cancel_terminate_plain),
         );
         let context = Context::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            ptr::null_mut(),
+            self.isolate(),
+            Ptr::null(),
             MaybeLocal::from_local(global),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
-        check!(
-            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-            c"!isolate()->IsExecutionTerminating()"
-        );
+        check!(!self.isolate().is_execution_terminating(), c"!isolate()->IsExecutionTerminating()");
         {
-            rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-            check!(
-                !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-                c"!isolate()->IsExecutionTerminating()"
-            );
+            rt::object!(try_catch = TryCatch::construct(self.isolate()));
+            check!(!self.isolate().is_execution_terminating(), c"!isolate()->IsExecutionTerminating()");
             // Terminate execution has been triggered inside try_call, but re-requested
             // to trigger later.
             check!(
-                TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"terminate(); reference_error();".as_ptr())
-                    .is_empty(),
+                self.try_run_js(c"terminate(); reference_error();".p()).is_empty(),
                 c"TryRunJS(\"terminate(); reference_error();\").IsEmpty()"
             );
-            check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
-            check!(
-                !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-                c"!isolate()->IsExecutionTerminating()"
-            );
-            let value = MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
-                Local::arrow(&Context::global(Local::arrow(&raw const context))),
-                Isolate::get_current_context(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"terminate".as_ptr())),
-            ));
-            check!(Value::is_function(Local::arrow(&raw const value)), c"value->IsFunction()");
+            check!(try_catch.has_caught(), c"try_catch.HasCaught()");
+            check!(!self.isolate().is_execution_terminating(), c"!isolate()->IsExecutionTerminating()");
+            let value = Ptr::to(
+                &mut context
+                    .global()
+                    .get(self.isolate().get_current_context(), Local::from_local(self.new_string(c"terminate".p()))),
+            )
+            .to_local_checked();
+            check!(value.is_function(), c"value->IsFunction()");
             // Any further executions in this TryCatch scope fail.
-            check!(
-                !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-                c"!isolate()->IsExecutionTerminating()"
-            );
-            check!(
-                TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"1 + 1".as_ptr()).is_empty(),
-                c"TryRunJS(\"1 + 1\").IsEmpty()"
-            );
-            check!(
-                Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-                c"isolate()->IsExecutionTerminating()"
-            );
+            check!(!self.isolate().is_execution_terminating(), c"!isolate()->IsExecutionTerminating()");
+            check!(self.try_run_js(c"1 + 1".p()).is_empty(), c"TryRunJS(\"1 + 1\").IsEmpty()");
+            check!(self.isolate().is_execution_terminating(), c"isolate()->IsExecutionTerminating()");
         }
         // Leaving the TryCatch cleared the termination exception.
-        let result = Value::int32_value(
-            Local::arrow(&TestWithIsolate::run_js(this as *mut TestWithIsolate, c"2 + 2".as_ptr())),
-            Isolate::get_current_context(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-        );
-        check_eq!(4, Maybe::from_just(&raw const result), c"4 == result.FromJust()");
-        check!(
-            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-            c"!isolate()->IsExecutionTerminating()"
-        );
+        let result = self.run_js(c"2 + 2".p()).int32_value(self.isolate().get_current_context());
+        check_eq!(4, result.from_just(), c"4 == result.FromJust()");
+        check!(!self.isolate().is_execution_terminating(), c"!isolate()->IsExecutionTerminating()");
     }
 }
 
-pub static THREAD_TERMINATION_TEST_TERMINATE_AND_TRY_CALL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static THREAD_TERMINATION_TEST_TERMINATE_AND_TRY_CALL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_thread_termination_test_terminate_and_try_call_test_test_info() {
-    *THREAD_TERMINATION_TEST_TERMINATE_AND_TRY_CALL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateAndTryCall".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 717)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 717), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 717), UniquePtrThreadTerminationTestTerminateAndTryCallTest::release(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateAndTryCallTest>(TestFactoryImpl::<ThreadTerminationTestTerminateAndTryCallTest>::new_thread_termination_test_terminate_and_try_call_test())).0) as *mut TestFactoryBase)
+    *THREAD_TERMINATION_TEST_TERMINATE_AND_TRY_CALL_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".p(), rt::zeroed!(allocator<i8>))).0), c"TerminateAndTryCall".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 717)).0), get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 717), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 717), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateAndTryCallTest>(TestFactoryImpl::<ThreadTerminationTestTerminateAndTryCallTest>::new_thread_termination_test_terminate_and_try_call_test())).0).release().cast())
     };
 }
 
 impl ThreadTerminationTestTerminateAndTryCallTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) = rt::table!(THREAD_TERMINATION_TEST_TERMINATE_AND_TRY_CALL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ThreadTerminationTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(THREAD_TERMINATION_TEST_TERMINATE_AND_TRY_CALL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ThreadTerminationTest::destroy(this as *mut ThreadTerminationTest); }
+    pub unsafe fn destroy(&self) { ThreadTerminationTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2524,15 +2400,18 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_AND_TRY_CALL_TEST_VTABLE: rt::Const
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ThreadTerminationTestTerminateAndTryCallTestVtable {
-        destroy: ThreadTerminationTestTerminateAndTryCallTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ThreadTerminationTestTerminateAndTryCallTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ThreadTerminationTestTerminateAndTryCallTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2542,31 +2421,32 @@ pub struct ConsoleImpl {
     pub base: ConsoleDelegate,
 }
 
+rt::derives!(ConsoleImpl, base: ConsoleDelegate);
+
 impl ConsoleImpl {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: ConsoleDelegate::new() };
-        this.base.base.vptr = rt::table!(CONSOLE_IMPL_VTABLE);
+        this.vptr = Ptr::new(rt::table!(CONSOLE_IMPL_VTABLE));
         this
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_destroy(this: *mut Self) { ((**(this as *const *const ConsoleImplVtable)).destroy)(this) }
+    pub unsafe fn dyn_destroy(&self) { ((*self.p().cast::<Ptr<ConsoleImplVtable>>()).destroy)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ConsoleDelegate::destroy(this as *mut ConsoleDelegate); }
+    pub unsafe fn destroy(&self) { ConsoleDelegate::destroy(self); }
 }
 
 rt::forward!(ConsoleImpl as New: new() -> Self = Self::new);
-rt::forward!(ConsoleImpl as Dtor: dtor(this: *mut Self) = Self::dyn_destroy);
 
 impl ConsoleImpl {
     #[inline]
-    pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {}
+    pub unsafe fn trace(&self, visitor: Ptr<Visitor>) {}
 
     #[inline]
-    pub unsafe fn log(this: *mut Self, info: *const ConsoleCallArguments, p2: *const ConsoleContext) {
-        compile_run_context(Isolate::get_current_context(Isolate::get_current()), c"1 + 1".as_ptr());
+    pub unsafe fn log(&self, info: Ptr<ConsoleCallArguments>, p2: Ptr<ConsoleContext>) {
+        compile_run_context(Isolate::get_current().get_current_context(), c"1 + 1".p());
     }
 }
 
@@ -2604,38 +2484,46 @@ pub static CONSOLE_IMPL_VTABLE: rt::Const<(rt::VTable<ConsoleImplVtable>,)> = rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ConsoleImplVtable {
-        trace: ConsoleImpl::trace,
-        debug: |p0, p1, p2| unsafe { ConsoleDelegate::debug(p0 as *mut ConsoleDelegate, p1, p2) },
-        error: |p0, p1, p2| unsafe { ConsoleDelegate::error(p0 as *mut ConsoleDelegate, p1, p2) },
-        info: |p0, p1, p2| unsafe { ConsoleDelegate::info(p0 as *mut ConsoleDelegate, p1, p2) },
-        log: ConsoleImpl::log,
-        warn: |p0, p1, p2| unsafe { ConsoleDelegate::warn(p0 as *mut ConsoleDelegate, p1, p2) },
-        dir: |p0, p1, p2| unsafe { ConsoleDelegate::dir(p0 as *mut ConsoleDelegate, p1, p2) },
-        dir_xml: |p0, p1, p2| unsafe { ConsoleDelegate::dir_xml(p0 as *mut ConsoleDelegate, p1, p2) },
-        table: |p0, p1, p2| unsafe { ConsoleDelegate::table(p0 as *mut ConsoleDelegate, p1, p2) },
+        trace: |p0, p1| unsafe { (*p0).trace(Ptr::new(p1)) },
+        debug: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut ConsoleDelegate).debug(Ptr::new(p1), Ptr::new(p2)) },
+        error: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut ConsoleDelegate).error(Ptr::new(p1), Ptr::new(p2)) },
+        info: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut ConsoleDelegate).info(Ptr::new(p1), Ptr::new(p2)) },
+        log: |p0, p1, p2| unsafe { (*p0).log(Ptr::new(p1), Ptr::new(p2)) },
+        warn: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut ConsoleDelegate).warn(Ptr::new(p1), Ptr::new(p2)) },
+        dir: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut ConsoleDelegate).dir(Ptr::new(p1), Ptr::new(p2)) },
+        dir_xml: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut ConsoleDelegate).dir_xml(Ptr::new(p1), Ptr::new(p2)) },
+        table: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut ConsoleDelegate).table(Ptr::new(p1), Ptr::new(p2)) },
         trace_2: |p0, p1, p2| unsafe {
-            ConsoleDelegate::trace_console_call_arguments(p0 as *mut ConsoleDelegate, p1, p2)
+            Ptr::new(p0 as *mut ConsoleDelegate).trace_console_call_arguments(Ptr::new(p1), Ptr::new(p2))
         },
-        group: |p0, p1, p2| unsafe { ConsoleDelegate::group(p0 as *mut ConsoleDelegate, p1, p2) },
-        group_collapsed: |p0, p1, p2| unsafe { ConsoleDelegate::group_collapsed(p0 as *mut ConsoleDelegate, p1, p2) },
-        group_end: |p0, p1, p2| unsafe { ConsoleDelegate::group_end(p0 as *mut ConsoleDelegate, p1, p2) },
-        clear: |p0, p1, p2| unsafe { ConsoleDelegate::clear(p0 as *mut ConsoleDelegate, p1, p2) },
-        count: |p0, p1, p2| unsafe { ConsoleDelegate::count(p0 as *mut ConsoleDelegate, p1, p2) },
-        count_reset: |p0, p1, p2| unsafe { ConsoleDelegate::count_reset(p0 as *mut ConsoleDelegate, p1, p2) },
-        assert_: |p0, p1, p2| unsafe { ConsoleDelegate::assert(p0 as *mut ConsoleDelegate, p1, p2) },
-        profile: |p0, p1, p2| unsafe { ConsoleDelegate::profile(p0 as *mut ConsoleDelegate, p1, p2) },
-        profile_end: |p0, p1, p2| unsafe { ConsoleDelegate::profile_end(p0 as *mut ConsoleDelegate, p1, p2) },
-        time: |p0, p1, p2| unsafe { ConsoleDelegate::time(p0 as *mut ConsoleDelegate, p1, p2) },
-        time_log: |p0, p1, p2| unsafe { ConsoleDelegate::time_log(p0 as *mut ConsoleDelegate, p1, p2) },
-        time_end: |p0, p1, p2| unsafe { ConsoleDelegate::time_end(p0 as *mut ConsoleDelegate, p1, p2) },
-        time_stamp: |p0, p1, p2| unsafe { ConsoleDelegate::time_stamp(p0 as *mut ConsoleDelegate, p1, p2) },
-        destroy: ConsoleImpl::destroy,
+        group: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut ConsoleDelegate).group(Ptr::new(p1), Ptr::new(p2)) },
+        group_collapsed: |p0, p1, p2| unsafe {
+            Ptr::new(p0 as *mut ConsoleDelegate).group_collapsed(Ptr::new(p1), Ptr::new(p2))
+        },
+        group_end: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut ConsoleDelegate).group_end(Ptr::new(p1), Ptr::new(p2)) },
+        clear: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut ConsoleDelegate).clear(Ptr::new(p1), Ptr::new(p2)) },
+        count: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut ConsoleDelegate).count(Ptr::new(p1), Ptr::new(p2)) },
+        count_reset: |p0, p1, p2| unsafe {
+            Ptr::new(p0 as *mut ConsoleDelegate).count_reset(Ptr::new(p1), Ptr::new(p2))
+        },
+        assert_: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut ConsoleDelegate).assert(Ptr::new(p1), Ptr::new(p2)) },
+        profile: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut ConsoleDelegate).profile(Ptr::new(p1), Ptr::new(p2)) },
+        profile_end: |p0, p1, p2| unsafe {
+            Ptr::new(p0 as *mut ConsoleDelegate).profile_end(Ptr::new(p1), Ptr::new(p2))
+        },
+        time: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut ConsoleDelegate).time(Ptr::new(p1), Ptr::new(p2)) },
+        time_log: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut ConsoleDelegate).time_log(Ptr::new(p1), Ptr::new(p2)) },
+        time_end: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut ConsoleDelegate).time_end(Ptr::new(p1), Ptr::new(p2)) },
+        time_stamp: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut ConsoleDelegate).time_stamp(Ptr::new(p1), Ptr::new(p2)) },
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ConsoleImpl::destroy(p0);
-            GarbageCollected::<ConsoleImpl>::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            GarbageCollected::<ConsoleImpl>::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
+
+rt::forward!(ConsoleImpl as Trace: trace(&self, visitor: Ptr<Visitor>) = Self::trace);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2643,97 +2531,72 @@ pub struct ThreadTerminationTestTerminateConsoleTest {
     pub base: ThreadTerminationTest,
 }
 
+rt::derives!(ThreadTerminationTestTerminateConsoleTest, base: ThreadTerminationTest);
+
 impl ThreadTerminationTestTerminateConsoleTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
-        let console_impl = make_garbage_collected::<
-            ConsoleImpl,
-            AllocationDispatcher<ConsoleImpl, { CanContainMixins::Yes as i32 }>,
-            0,
-        >(CppHeap::get_allocation_handle(Isolate::get_cpp_heap(TestWithIsolate::isolate(
-            this as *const TestWithIsolate,
-        ))));
-        set_console_delegate(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            console_impl as *mut ConsoleDelegate,
-        );
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let global = ThreadTerminationTest::create_global_template(
-            this as *mut ThreadTerminationTest,
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Some(terminate_current_thread),
-            Some(do_loop_cancel_terminate),
+    pub unsafe fn test_body(&self) {
+        V8_FLAGS.allow_natives_syntax.set(true);
+        let console_impl = make_garbage_collected::<ConsoleImpl>(self.isolate().get_cpp_heap().get_allocation_handle());
+        set_console_delegate(self.isolate(), console_impl.cast());
+        let _scope = rt::scoped(HandleScope::new(self.isolate()));
+        let global = self.create_global_template(
+            self.isolate(),
+            Some(terminate_current_thread_plain),
+            Some(do_loop_cancel_terminate_plain),
         );
         let context = Context::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            ptr::null_mut(),
+            self.isolate(),
+            Ptr::null(),
             MaybeLocal::from_local(global),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         {
             // setup console global.
-            let _inner_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-            let name = String::new_from_utf8_literal_with_type::<8, _>(
-                TestWithIsolate::isolate(this as *const TestWithIsolate),
-                rt::literal(b"console\0"),
+            let _inner_scope = rt::scoped(HandleScope::new(self.isolate()));
+            let name = String::new_from_utf8_literal_with_type::<8, 8>(
+                self.isolate(),
+                Ptr::new(rt::literal(b"console\0")),
                 NewStringType::Internalized,
             );
-            let console = MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
-                Local::arrow(&Context::get_extras_binding_object(Local::arrow(&raw const context))),
-                context,
-                Local::from_local(name),
-            ));
-            Maybe::from_just_move(&mut Object::set(
-                Local::arrow(&Context::global(Local::arrow(&raw const context))),
-                context,
-                Local::from_local(name),
-                console,
-            ));
+            let console = Ptr::to(&mut context.get_extras_binding_object().get(context, Local::from_local(name)))
+                .to_local_checked();
+            Ptr::to(&mut context.global().set(context, Local::from_local(name), console)).from_just_move();
         }
+        check!(!self.isolate().is_execution_terminating(), c"!isolate()->IsExecutionTerminating()");
+        rt::object!(try_catch = TryCatch::construct(self.isolate()));
+        check!(!self.isolate().is_execution_terminating(), c"!isolate()->IsExecutionTerminating()");
         check!(
-            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-            c"!isolate()->IsExecutionTerminating()"
-        );
-        rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        check!(
-            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-            c"!isolate()->IsExecutionTerminating()"
-        );
-        check!(
-            TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"terminate(); console.log(); fail();".as_ptr())
-                .is_empty(),
+            self.try_run_js(c"terminate(); console.log(); fail();".p()).is_empty(),
             c"TryRunJS(\"terminate(); console.log(); fail();\").IsEmpty()"
         );
-        check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
-        check!(
-            Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-            c"isolate()->IsExecutionTerminating()"
-        );
+        check!(try_catch.has_caught(), c"try_catch.HasCaught()");
+        check!(self.isolate().is_execution_terminating(), c"isolate()->IsExecutionTerminating()");
     }
 }
 
-pub static THREAD_TERMINATION_TEST_TERMINATE_CONSOLE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static THREAD_TERMINATION_TEST_TERMINATE_CONSOLE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_thread_termination_test_terminate_console_test_test_info() {
-    *THREAD_TERMINATION_TEST_TERMINATE_CONSOLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateConsole".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 764)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 764), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 764), UniquePtrThreadTerminationTestTerminateConsoleTest::release(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateConsoleTest>(TestFactoryImpl::<ThreadTerminationTestTerminateConsoleTest>::new_thread_termination_test_terminate_console_test())).0) as *mut TestFactoryBase)
+    *THREAD_TERMINATION_TEST_TERMINATE_CONSOLE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".p(), rt::zeroed!(allocator<i8>))).0), c"TerminateConsole".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 764)).0), get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 764), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 764), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateConsoleTest>(TestFactoryImpl::<ThreadTerminationTestTerminateConsoleTest>::new_thread_termination_test_terminate_console_test())).0).release().cast())
     };
 }
 
 impl ThreadTerminationTestTerminateConsoleTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) = rt::table!(THREAD_TERMINATION_TEST_TERMINATE_CONSOLE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ThreadTerminationTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(THREAD_TERMINATION_TEST_TERMINATE_CONSOLE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ThreadTerminationTest::destroy(this as *mut ThreadTerminationTest); }
+    pub unsafe fn destroy(&self) { ThreadTerminationTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2753,15 +2616,18 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_CONSOLE_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ThreadTerminationTestTerminateConsoleTestVtable {
-        destroy: ThreadTerminationTestTerminateConsoleTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ThreadTerminationTestTerminateConsoleTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ThreadTerminationTestTerminateConsoleTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2771,226 +2637,135 @@ pub struct ThreadTerminationTestTerminationClearArrayJoinStackTest {
     pub base: ThreadTerminationTest,
 }
 
+rt::derives!(ThreadTerminationTestTerminationClearArrayJoinStackTest, base: ThreadTerminationTest);
+
 impl ThreadTerminationTestTerminationClearArrayJoinStackTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let global_template = ThreadTerminationTest::create_global_template(
-            this as *mut ThreadTerminationTest,
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Some(terminate_current_thread),
-            Some(do_loop_no_call),
+    pub unsafe fn test_body(&self) {
+        V8_FLAGS.allow_natives_syntax.set(true);
+        let _scope = rt::scoped(HandleScope::new(self.isolate()));
+        let global_template = self.create_global_template(
+            self.isolate(),
+            Some(terminate_current_thread_plain),
+            Some(do_loop_no_call_plain),
         );
         {
             let context = Context::make(
-                TestWithIsolate::isolate(this as *const TestWithIsolate),
-                ptr::null_mut(),
+                self.isolate(),
+                Ptr::null(),
                 MaybeLocal::from_local(global_template),
                 MaybeLocal::new(),
-                DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-                ptr::null_mut(),
-                DeserializeContextDataCallback::new(None, ptr::null_mut()),
-                DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+                DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+                Ptr::null(),
+                DeserializeContextDataCallback::new(None, Ptr::null()),
+                DeserializeAPIWrapperCallback::new(None, Ptr::null()),
             );
             rt::object!(context_scope = ContextScope::construct(context));
             {
-                rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-                TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"var error = false;var a = [{toString(){if(error)loop()}}];function Join(){ return a.join();}; %PrepareFunctionForOptimization(Join);Join();%OptimizeFunctionOnNextCall(Join);error = true;Join();".as_ptr());
-                check!(TryCatch::has_terminated(try_catch), c"try_catch.HasTerminated()");
-                check!(
-                    Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-                    c"isolate()->IsExecutionTerminating()"
-                );
+                rt::object!(try_catch = TryCatch::construct(self.isolate()));
+                self.try_run_js(c"var error = false;var a = [{toString(){if(error)loop()}}];function Join(){ return a.join();}; %PrepareFunctionForOptimization(Join);Join();%OptimizeFunctionOnNextCall(Join);error = true;Join();".p());
+                check!(try_catch.has_terminated(), c"try_catch.HasTerminated()");
+                check!(self.isolate().is_execution_terminating(), c"isolate()->IsExecutionTerminating()");
             }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsStringMatcherP>::call::<Local<Value>, IsStringMatcherP, (), 0, ()>(
-                    &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2(is_string(c"1".as_ptr())),
-                    c"RunJS(\"a[0] = 1; Join();\")".as_ptr(),
-                    &TestWithIsolate::run_js(this as *mut TestWithIsolate, c"a[0] = 1; Join();".as_ptr()),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                            814,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
+            expect_that_5!(
+                Ptr::to(&mut self.run_js(c"a[0] = 1; Join();".p())),
+                is_string(c"1".p()),
+                Local<Value>,
+                c"RunJS(\"a[0] = 1; Join();\")",
+                c"../../test/unittests/execution/thread-termination-unittest.cc",
+                814
+            );
         }
         {
             let context = Context::make(
-                TestWithIsolate::isolate(this as *const TestWithIsolate),
-                ptr::null_mut(),
+                self.isolate(),
+                Ptr::null(),
                 MaybeLocal::from_local(global_template),
                 MaybeLocal::new(),
-                DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-                ptr::null_mut(),
-                DeserializeContextDataCallback::new(None, ptr::null_mut()),
-                DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+                DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+                Ptr::null(),
+                DeserializeContextDataCallback::new(None, Ptr::null()),
+                DeserializeAPIWrapperCallback::new(None, Ptr::null()),
             );
             rt::object!(context_scope = ContextScope::construct(context));
             {
-                rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-                TestWithIsolate::try_run_js(
-                    this as *mut TestWithIsolate,
-                    c"var a = [{toString(){loop()}}];function Join(){ return a.join();}; Join();".as_ptr(),
-                );
-                check!(TryCatch::has_terminated(try_catch), c"try_catch.HasTerminated()");
-                check!(
-                    Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-                    c"isolate()->IsExecutionTerminating()"
-                );
+                rt::object!(try_catch = TryCatch::construct(self.isolate()));
+                self.try_run_js(c"var a = [{toString(){loop()}}];function Join(){ return a.join();}; Join();".p());
+                check!(try_catch.has_terminated(), c"try_catch.HasTerminated()");
+                check!(self.isolate().is_execution_terminating(), c"isolate()->IsExecutionTerminating()");
             }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsStringMatcherP>::call::<Local<Value>, IsStringMatcherP, (), 0, ()>(
-                    &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2(is_string(c"1".as_ptr())),
-                    c"RunJS(\"a[0] = 1; Join();\")".as_ptr(),
-                    &TestWithIsolate::run_js(this as *mut TestWithIsolate, c"a[0] = 1; Join();".as_ptr()),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                            828,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
+            expect_that_5!(
+                Ptr::to(&mut self.run_js(c"a[0] = 1; Join();".p())),
+                is_string(c"1".p()),
+                Local<Value>,
+                c"RunJS(\"a[0] = 1; Join();\")",
+                c"../../test/unittests/execution/thread-termination-unittest.cc",
+                828
+            );
         }
+        let console_impl = make_garbage_collected::<ConsoleImpl>(self.isolate().get_cpp_heap().get_allocation_handle());
+        set_console_delegate(self.isolate(), console_impl.cast());
+        let _middle_scope = rt::scoped(HandleScope::new(self.isolate()));
+        let context = Context::make(
+            self.isolate(),
+            Ptr::null(),
+            MaybeLocal::from_local(global_template),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
+        );
+        rt::object!(context_scope = ContextScope::construct(context));
         {
-            let console_impl = make_garbage_collected::<
-                ConsoleImpl,
-                AllocationDispatcher<ConsoleImpl, { CanContainMixins::Yes as i32 }>,
-                0,
-            >(CppHeap::get_allocation_handle(Isolate::get_cpp_heap(
-                TestWithIsolate::isolate(this as *const TestWithIsolate),
-            )));
-            set_console_delegate(
-                TestWithIsolate::isolate(this as *const TestWithIsolate),
-                console_impl as *mut ConsoleDelegate,
+            // setup console global.
+            let _inner_scope = rt::scoped(HandleScope::new(self.isolate()));
+            let name = String::new_from_utf8_literal_with_type::<8, 8>(
+                self.isolate(),
+                Ptr::new(rt::literal(b"console\0")),
+                NewStringType::Internalized,
             );
-            let _middle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-            let context = Context::make(
-                TestWithIsolate::isolate(this as *const TestWithIsolate),
-                ptr::null_mut(),
-                MaybeLocal::from_local(global_template),
-                MaybeLocal::new(),
-                DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-                ptr::null_mut(),
-                DeserializeContextDataCallback::new(None, ptr::null_mut()),
-                DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
-            );
-            rt::object!(context_scope = ContextScope::construct(context));
-            {
-                // setup console global.
-                let _inner_scope =
-                    rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-                let name = String::new_from_utf8_literal_with_type::<8, _>(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    rt::literal(b"console\0"),
-                    NewStringType::Internalized,
-                );
-                let console = MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
-                    Local::arrow(&Context::get_extras_binding_object(Local::arrow(&raw const context))),
-                    context,
-                    Local::from_local(name),
-                ));
-                Maybe::from_just_move(&mut Object::set(
-                    Local::arrow(&Context::global(Local::arrow(&raw const context))),
-                    context,
-                    Local::from_local(name),
-                    console,
-                ));
-            }
-            check!(
-                !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-                c"!isolate()->IsExecutionTerminating()"
-            );
-            {
-                rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-                check!(
-                    !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-                    c"!isolate()->IsExecutionTerminating()"
-                );
-                check!(TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"var a = [{toString(){terminate();console.log();fail()}}];function Join() {return a.join();}Join();".as_ptr()).is_empty(), c"TryRunJS(\"var a = [{toString(){terminate();console.log();fail()}}];\" \"function Join() {return a.join();}\" \"Join();\") .IsEmpty()");
-                check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
-                check!(
-                    Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-                    c"isolate()->IsExecutionTerminating()"
-                );
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsStringMatcherP>::call::<Local<Value>, IsStringMatcherP, (), 0, ()>(
-                    &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2(is_string(c"1".as_ptr())),
-                    c"RunJS(\"a[0] = 1; Join();\")".as_ptr(),
-                    &TestWithIsolate::run_js(this as *mut TestWithIsolate, c"a[0] = 1; Join();".as_ptr()),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                            858,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
+            let console = Ptr::to(&mut context.get_extras_binding_object().get(context, Local::from_local(name)))
+                .to_local_checked();
+            Ptr::to(&mut context.global().set(context, Local::from_local(name), console)).from_just_move();
         }
+        check!(!self.isolate().is_execution_terminating(), c"!isolate()->IsExecutionTerminating()");
+        {
+            rt::object!(try_catch = TryCatch::construct(self.isolate()));
+            check!(!self.isolate().is_execution_terminating(), c"!isolate()->IsExecutionTerminating()");
+            check!(self.try_run_js(c"var a = [{toString(){terminate();console.log();fail()}}];function Join() {return a.join();}Join();".p()).is_empty(), c"TryRunJS(\"var a = [{toString(){terminate();console.log();fail()}}];\" \"function Join() {return a.join();}\" \"Join();\") .IsEmpty()");
+            check!(try_catch.has_caught(), c"try_catch.HasCaught()");
+            check!(self.isolate().is_execution_terminating(), c"isolate()->IsExecutionTerminating()");
+        }
+        expect_that_5!(
+            Ptr::to(&mut self.run_js(c"a[0] = 1; Join();".p())),
+            is_string(c"1".p()),
+            Local<Value>,
+            c"RunJS(\"a[0] = 1; Join();\")",
+            c"../../test/unittests/execution/thread-termination-unittest.cc",
+            858
+        );
     }
 }
 
-pub static THREAD_TERMINATION_TEST_TERMINATION_CLEAR_ARRAY_JOIN_STACK_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static THREAD_TERMINATION_TEST_TERMINATION_CLEAR_ARRAY_JOIN_STACK_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_thread_termination_test_termination_clear_array_join_stack_test_test_info() {
-    *THREAD_TERMINATION_TEST_TERMINATION_CLEAR_ARRAY_JOIN_STACK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminationClearArrayJoinStack".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 792)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 792), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 792), UniquePtrThreadTerminationTestTerminationClearArrayJoinStackTest::release(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminationClearArrayJoinStackTest>(TestFactoryImpl::<ThreadTerminationTestTerminationClearArrayJoinStackTest>::new_thread_termination_test_termination_clear_array_join_stack_test())).0) as *mut TestFactoryBase)
+    *THREAD_TERMINATION_TEST_TERMINATION_CLEAR_ARRAY_JOIN_STACK_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".p(), rt::zeroed!(allocator<i8>))).0), c"TerminationClearArrayJoinStack".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 792)).0), get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 792), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 792), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminationClearArrayJoinStackTest>(TestFactoryImpl::<ThreadTerminationTestTerminationClearArrayJoinStackTest>::new_thread_termination_test_termination_clear_array_join_stack_test())).0).release().cast())
     };
 }
 
 impl ThreadTerminationTestTerminationClearArrayJoinStackTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(THREAD_TERMINATION_TEST_TERMINATION_CLEAR_ARRAY_JOIN_STACK_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ThreadTerminationTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(THREAD_TERMINATION_TEST_TERMINATION_CLEAR_ARRAY_JOIN_STACK_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ThreadTerminationTest::destroy(this as *mut ThreadTerminationTest); }
+    pub unsafe fn destroy(&self) { ThreadTerminationTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -3011,15 +2786,18 @@ pub static THREAD_TERMINATION_TEST_TERMINATION_CLEAR_ARRAY_JOIN_STACK_TEST_VTABL
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ThreadTerminationTestTerminationClearArrayJoinStackTestVtable {
-        destroy: ThreadTerminationTestTerminationClearArrayJoinStackTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ThreadTerminationTestTerminationClearArrayJoinStackTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ThreadTerminationTestTerminationClearArrayJoinStackTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3027,26 +2805,28 @@ pub static THREAD_TERMINATION_TEST_TERMINATION_CLEAR_ARRAY_JOIN_STACK_TEST_VTABL
 #[derive(Clone, Copy)]
 pub struct TerminatorSleeperThread {
     pub base: Thread,
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub sleep_ms: i32,
 }
 
+rt::derives!(TerminatorSleeperThread, base: Thread);
+
 impl TerminatorSleeperThread {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Thread::destroy(this as *mut Thread); }
+    pub unsafe fn destroy(&self) { Thread::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, sleep_ms: i32) {
-        Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"TerminatorSlepperThread".as_ptr(), 0));
-        (*this).base.vptr = rt::table!(TERMINATOR_SLEEPER_THREAD_VTABLE);
-        (*this).isolate = isolate;
-        (*this).sleep_ms = sleep_ms;
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>, sleep_ms: i32) {
+        Thread::construct(self, Ptr::to(&mut ThreadOptions::with_name(c"TerminatorSlepperThread".p(), 0)));
+        self.m().vptr = Ptr::new(rt::table!(TERMINATOR_SLEEPER_THREAD_VTABLE));
+        self.m().isolate = isolate;
+        self.m().sleep_ms = sleep_ms;
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
-        OS::sleep(TimeDelta::from_milliseconds((*this).sleep_ms as isize));
-        Isolate::terminate_execution((*this).isolate);
+    pub unsafe fn run(&self) {
+        OS::sleep(TimeDelta::from_milliseconds(self.sleep_ms as isize));
+        self.isolate.terminate_execution();
     }
 }
 
@@ -3062,7 +2842,7 @@ pub struct TerminatorSleeperThreadVtable {
 
 impl rt::Destroy for TerminatorSleeperThread {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TerminatorSleeperThread) { TerminatorSleeperThread::destroy(this) }
+    unsafe fn destroy(this: *mut TerminatorSleeperThread) { TerminatorSleeperThread::destroy(&*this) }
 }
 
 pub static TERMINATOR_SLEEPER_THREAD_VTABLE: rt::Const<(rt::VTable<TerminatorSleeperThreadVtable>,)> =
@@ -3070,14 +2850,14 @@ pub static TERMINATOR_SLEEPER_THREAD_VTABLE: rt::Const<(rt::VTable<TerminatorSle
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: TerminatorSleeperThreadVtable {
-            destroy: TerminatorSleeperThread::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TerminatorSleeperThread::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            run: TerminatorSleeperThread::run,
-            notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
-            dispatch: |p0| unsafe { Thread::dispatch(p0 as *mut Thread) },
+            run: |p0| unsafe { (*p0).run() },
+            notify_started_and_dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).notify_started_and_dispatch() },
+            dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).dispatch() },
         },
     },));
 
@@ -3087,93 +2867,70 @@ pub struct ThreadTerminationTestTerminateRegExpTest {
     pub base: ThreadTerminationTest,
 }
 
+rt::derives!(ThreadTerminationTestTerminateRegExpTest, base: ThreadTerminationTest);
+
 impl ThreadTerminationTestTerminateRegExpTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
+    pub unsafe fn test_body(&self) {
+        V8_FLAGS.allow_natives_syntax.set(true);
         // We want to be stuck regexp execution, so no fallback to linear-time
         // engine.
         // TODO(mbid,v8:10765): Find a way to test interrupt support of the
         // experimental engine.
-        FlagValue::<bool>::set(
-            &raw mut (*V8_FLAGS.p()).enable_experimental_regexp_engine_on_excessive_backtracks,
-            false,
-        );
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let global = ThreadTerminationTest::create_global_template(
-            this as *mut ThreadTerminationTest,
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Some(terminate_current_thread),
-            Some(do_loop_cancel_terminate),
+        V8_FLAGS.enable_experimental_regexp_engine_on_excessive_backtracks.set(false);
+        let _scope = rt::scoped(HandleScope::new(self.isolate()));
+        let global = self.create_global_template(
+            self.isolate(),
+            Some(terminate_current_thread_plain),
+            Some(do_loop_cancel_terminate_plain),
         );
         let context = Context::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            ptr::null_mut(),
+            self.isolate(),
+            Ptr::null(),
             MaybeLocal::from_local(global),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
+        check!(!self.isolate().is_execution_terminating(), c"!isolate()->IsExecutionTerminating()");
+        rt::object!(try_catch = TryCatch::construct(self.isolate()));
+        check!(!self.isolate().is_execution_terminating(), c"!isolate()->IsExecutionTerminating()");
         check!(
-            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-            c"!isolate()->IsExecutionTerminating()"
-        );
-        rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        check!(
-            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-            c"!isolate()->IsExecutionTerminating()"
-        );
-        check!(
-            !TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var re = /(x+)+y$/; re.test('x');".as_ptr())
-                .base
-                .base
-                .is_empty(),
+            !self.run_js(c"var re = /(x+)+y$/; re.test('x');".p()).base.is_empty(),
             c"!RunJS(\"var re = /(x+)+y$/; re.test('x');\").IsEmpty()"
         );
+        check!(!self.isolate().is_execution_terminating(), c"!isolate()->IsExecutionTerminating()");
+        rt::object!(terminator = TerminatorSleeperThread::construct(self.isolate(), 100));
+        check!(terminator.start(), c"terminator.Start()");
         check!(
-            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-            c"!isolate()->IsExecutionTerminating()"
-        );
-        rt::object!(
-            terminator =
-                TerminatorSleeperThread::construct(TestWithIsolate::isolate(this as *const TestWithIsolate), 100)
-        );
-        check!(Thread::start(terminator as *mut Thread), c"terminator.Start()");
-        check!(
-            TestWithIsolate::try_run_js(
-                this as *mut TestWithIsolate,
-                c"re.test('xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'); fail();".as_ptr()
-            )
-            .is_empty(),
+            self.try_run_js(c"re.test('xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'); fail();".p()).is_empty(),
             c"TryRunJS(\"re.test('xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'); fail();\") .IsEmpty()"
         );
-        check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
-        check!(
-            Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-            c"isolate()->IsExecutionTerminating()"
-        );
+        check!(try_catch.has_caught(), c"try_catch.HasCaught()");
+        check!(self.isolate().is_execution_terminating(), c"isolate()->IsExecutionTerminating()");
     }
 }
 
-pub static THREAD_TERMINATION_TEST_TERMINATE_REGEXP_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static THREAD_TERMINATION_TEST_TERMINATE_REGEXP_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_thread_termination_test_terminate_regexp_test_test_info() {
-    *THREAD_TERMINATION_TEST_TERMINATE_REGEXP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateRegExp".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 878)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 878), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 878), UniquePtrThreadTerminationTestTerminateRegExpTest::release(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateRegExpTest>(TestFactoryImpl::<ThreadTerminationTestTerminateRegExpTest>::new_thread_termination_test_terminate_regexp_test())).0) as *mut TestFactoryBase)
+    *THREAD_TERMINATION_TEST_TERMINATE_REGEXP_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".p(), rt::zeroed!(allocator<i8>))).0), c"TerminateRegExp".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 878)).0), get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 878), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 878), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateRegExpTest>(TestFactoryImpl::<ThreadTerminationTestTerminateRegExpTest>::new_thread_termination_test_terminate_regexp_test())).0).release().cast())
     };
 }
 
 impl ThreadTerminationTestTerminateRegExpTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) = rt::table!(THREAD_TERMINATION_TEST_TERMINATE_REGEXP_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ThreadTerminationTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(THREAD_TERMINATION_TEST_TERMINATE_REGEXP_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ThreadTerminationTest::destroy(this as *mut ThreadTerminationTest); }
+    pub unsafe fn destroy(&self) { ThreadTerminationTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -3193,15 +2950,18 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_REGEXP_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ThreadTerminationTestTerminateRegExpTestVtable {
-        destroy: ThreadTerminationTestTerminateRegExpTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ThreadTerminationTestTerminateRegExpTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ThreadTerminationTestTerminateRegExpTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3211,144 +2971,106 @@ pub struct ThreadTerminationTestTerminateInMicrotaskTest {
     pub base: ThreadTerminationTest,
 }
 
+rt::derives!(ThreadTerminationTestTerminateInMicrotaskTest, base: ThreadTerminationTest);
+
 impl ThreadTerminationTestTerminateInMicrotaskTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(locker = Locker::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        Isolate::set_microtasks_policy(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            MicrotasksPolicy::Explicit,
-        );
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let global = ThreadTerminationTest::create_global_template(
-            this as *mut ThreadTerminationTest,
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Some(terminate_current_thread),
-            Some(do_loop_cancel_terminate),
+    pub unsafe fn test_body(&self) {
+        rt::object!(locker = Locker::construct(self.isolate()));
+        self.isolate().set_microtasks_policy(MicrotasksPolicy::Explicit);
+        let _scope = rt::scoped(HandleScope::new(self.isolate()));
+        let global = self.create_global_template(
+            self.isolate(),
+            Some(terminate_current_thread_plain),
+            Some(do_loop_cancel_terminate_plain),
         );
         let context1 = Context::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            ptr::null_mut(),
+            self.isolate(),
+            Ptr::null(),
             MaybeLocal::from_local(global),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
         let context2 = Context::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            ptr::null_mut(),
+            self.isolate(),
+            Ptr::null(),
             MaybeLocal::from_local(global),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
         {
-            rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+            rt::object!(try_catch = TryCatch::construct(self.isolate()));
             {
                 rt::object!(context_scope = ContextScope::construct(context1));
+                check!(!self.isolate().is_execution_terminating(), c"!isolate()->IsExecutionTerminating()");
                 check!(
-                    !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-                    c"!isolate()->IsExecutionTerminating()"
-                );
-                check!(
-                    !TestWithIsolate::run_js(
-                        this as *mut TestWithIsolate,
-                        c"Promise.resolve().then(function() {terminate(); loop(); fail();})".as_ptr()
-                    )
-                    .base
-                    .base
-                    .is_empty(),
+                    !self
+                        .run_js(c"Promise.resolve().then(function() {terminate(); loop(); fail();})".p())
+                        .base
+                        .is_empty(),
                     c"!RunJS(\"Promise.resolve().then(function() {\" \"terminate(); loop(); fail();})\") .IsEmpty()"
                 );
-                check!(!TryCatch::has_caught(try_catch), c"!try_catch.HasCaught()");
+                check!(!try_catch.has_caught(), c"!try_catch.HasCaught()");
             }
-            {
-                rt::object!(context_scope = ContextScope::construct(context2));
-                check!(
-                    Local::eq(
-                        &raw const context2,
-                        &Isolate::get_current_context(TestWithIsolate::isolate(this as *const TestWithIsolate))
-                    ),
-                    c"context2 == isolate()->GetCurrentContext()"
-                );
-                check!(
-                    Local::eq(
-                        &raw const context2,
-                        &Isolate::get_entered_or_microtask_context(TestWithIsolate::isolate(
-                            this as *const TestWithIsolate
-                        ))
-                    ),
-                    c"context2 == isolate()->GetEnteredOrMicrotaskContext()"
-                );
-                check!(
-                    !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-                    c"!isolate()->IsExecutionTerminating()"
-                );
-                Isolate::perform_microtask_checkpoint(TestWithIsolate::isolate(this as *const TestWithIsolate));
-                check!(
-                    Local::eq(
-                        &raw const context2,
-                        &Isolate::get_current_context(TestWithIsolate::isolate(this as *const TestWithIsolate))
-                    ),
-                    c"context2 == isolate()->GetCurrentContext()"
-                );
-                check!(
-                    Local::eq(
-                        &raw const context2,
-                        &Isolate::get_entered_or_microtask_context(TestWithIsolate::isolate(
-                            this as *const TestWithIsolate
-                        ))
-                    ),
-                    c"context2 == isolate()->GetEnteredOrMicrotaskContext()"
-                );
-                check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
-                check!(TryCatch::has_terminated(try_catch), c"try_catch.HasTerminated()");
-                // Any further exectutions in this TryCatch scope would fail.
-                check!(
-                    Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-                    c"isolate()->IsExecutionTerminating()"
-                );
-                check!(
-                    !StackGuard::check_terminate_execution(isolate::Isolate::stack_guard(TestWithIsolate::i_isolate(
-                        this as *const TestWithIsolate
-                    ))),
-                    c"!i_isolate()->stack_guard()->CheckTerminateExecution()"
-                );
-            }
+            rt::object!(context_scope = ContextScope::construct(context2));
+            check!(
+                context2.eq(Ptr::to(&mut self.isolate().get_current_context())),
+                c"context2 == isolate()->GetCurrentContext()"
+            );
+            check!(
+                context2.eq(Ptr::to(&mut self.isolate().get_entered_or_microtask_context())),
+                c"context2 == isolate()->GetEnteredOrMicrotaskContext()"
+            );
+            check!(!self.isolate().is_execution_terminating(), c"!isolate()->IsExecutionTerminating()");
+            self.isolate().perform_microtask_checkpoint();
+            check!(
+                context2.eq(Ptr::to(&mut self.isolate().get_current_context())),
+                c"context2 == isolate()->GetCurrentContext()"
+            );
+            check!(
+                context2.eq(Ptr::to(&mut self.isolate().get_entered_or_microtask_context())),
+                c"context2 == isolate()->GetEnteredOrMicrotaskContext()"
+            );
+            check!(try_catch.has_caught(), c"try_catch.HasCaught()");
+            check!(try_catch.has_terminated(), c"try_catch.HasTerminated()");
+            // Any further exectutions in this TryCatch scope would fail.
+            check!(self.isolate().is_execution_terminating(), c"isolate()->IsExecutionTerminating()");
+            check!(
+                !self.i_isolate().stack_guard().check_terminate_execution(),
+                c"!i_isolate()->stack_guard()->CheckTerminateExecution()"
+            );
         }
         check!(
-            !StackGuard::check_terminate_execution(isolate::Isolate::stack_guard(TestWithIsolate::i_isolate(
-                this as *const TestWithIsolate
-            ))),
+            !self.i_isolate().stack_guard().check_terminate_execution(),
             c"!i_isolate()->stack_guard()->CheckTerminateExecution()"
         );
-        check!(
-            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-            c"!isolate()->IsExecutionTerminating()"
-        );
+        check!(!self.isolate().is_execution_terminating(), c"!isolate()->IsExecutionTerminating()");
     }
 }
 
-pub static THREAD_TERMINATION_TEST_TERMINATE_IN_MICROTASK_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static THREAD_TERMINATION_TEST_TERMINATE_IN_MICROTASK_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_thread_termination_test_terminate_in_microtask_test_test_info() {
-    *THREAD_TERMINATION_TEST_TERMINATE_IN_MICROTASK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateInMicrotask".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 905)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 905), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 905), UniquePtrThreadTerminationTestTerminateInMicrotaskTest::release(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateInMicrotaskTest>(TestFactoryImpl::<ThreadTerminationTestTerminateInMicrotaskTest>::new_thread_termination_test_terminate_in_microtask_test())).0) as *mut TestFactoryBase)
+    *THREAD_TERMINATION_TEST_TERMINATE_IN_MICROTASK_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".p(), rt::zeroed!(allocator<i8>))).0), c"TerminateInMicrotask".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 905)).0), get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 905), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 905), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateInMicrotaskTest>(TestFactoryImpl::<ThreadTerminationTestTerminateInMicrotaskTest>::new_thread_termination_test_terminate_in_microtask_test())).0).release().cast())
     };
 }
 
 impl ThreadTerminationTestTerminateInMicrotaskTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) = rt::table!(THREAD_TERMINATION_TEST_TERMINATE_IN_MICROTASK_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ThreadTerminationTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(THREAD_TERMINATION_TEST_TERMINATE_IN_MICROTASK_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ThreadTerminationTest::destroy(this as *mut ThreadTerminationTest); }
+    pub unsafe fn destroy(&self) { ThreadTerminationTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -3368,27 +3090,29 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_IN_MICROTASK_TEST_VTABLE: rt::Const
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ThreadTerminationTestTerminateInMicrotaskTestVtable {
-        destroy: ThreadTerminationTestTerminateInMicrotaskTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ThreadTerminationTestTerminateInMicrotaskTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ThreadTerminationTestTerminateInMicrotaskTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
 pub unsafe fn termination_microtask(data: Local<Data>) {
     let isolate = Isolate::get_current();
     // Make sure the C++ microtask executes code it the right context.
-    check!(Isolate::get_current_context(isolate).base.base.is_empty(), c"isolate->GetCurrentContext().IsEmpty()");
-    let context =
-        *(External::value(Local::arrow(&data.as_external()), EXTERNAL_POINTER_TYPE_TAG_DEFAULT) as *mut Local<Context>);
-    Isolate::terminate_execution(isolate);
+    check!(isolate.get_current_context().base.is_empty(), c"isolate->GetCurrentContext().IsEmpty()");
+    let context = *data.as_external().value(EXTERNAL_POINTER_TYPE_TAG_DEFAULT).cast::<Local<Context>>();
+    isolate.terminate_execution();
     rt::object!(context_scope = ContextScope::construct(context));
-    compile_run_context(context, rt::EMPTY.as_ptr());
+    compile_run_context(context, Ptr::new(rt::EMPTY.as_ptr()));
 }
 
 pub unsafe fn termination_microtask_plain(p0: usize) { termination_microtask(rt::same_bytes(p0)) }
@@ -3403,90 +3127,78 @@ pub struct ThreadTerminationTestTerminateInApiMicrotaskTest {
     pub base: ThreadTerminationTest,
 }
 
+rt::derives!(ThreadTerminationTestTerminateInApiMicrotaskTest, base: ThreadTerminationTest);
+
 impl ThreadTerminationTestTerminateInApiMicrotaskTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(locker = Locker::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        Isolate::set_microtasks_policy(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            MicrotasksPolicy::Explicit,
-        );
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let global = ThreadTerminationTest::create_global_template(
-            this as *mut ThreadTerminationTest,
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Some(terminate_current_thread),
-            Some(do_loop_cancel_terminate),
+    pub unsafe fn test_body(&self) {
+        rt::object!(locker = Locker::construct(self.isolate()));
+        self.isolate().set_microtasks_policy(MicrotasksPolicy::Explicit);
+        let _scope = rt::scoped(HandleScope::new(self.isolate()));
+        let global = self.create_global_template(
+            self.isolate(),
+            Some(terminate_current_thread_plain),
+            Some(do_loop_cancel_terminate_plain),
         );
         let mut context = Context::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            ptr::null_mut(),
+            self.isolate(),
+            Ptr::null(),
             MaybeLocal::from_local(global),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
         {
-            rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+            rt::object!(try_catch = TryCatch::construct(self.isolate()));
             {
                 rt::object!(context_scope = ContextScope::construct(context));
-                check!(
-                    !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-                    c"!isolate()->IsExecutionTerminating()"
-                );
-                let microtask_queue = Context::get_microtask_queue(Local::arrow(&raw const context));
-                MicrotaskQueue::enqueue_microtask_isolate_fn_data(
-                    microtask_queue as *mut MicrotaskQueue,
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
+                check!(!self.isolate().is_execution_terminating(), c"!isolate()->IsExecutionTerminating()");
+                let microtask_queue = context.get_microtask_queue();
+                microtask_queue.cast::<MicrotaskQueue>().enqueue_microtask_isolate_fn_data(
+                    self.isolate(),
                     Some(termination_microtask_plain),
                     Local::from_local_external(External::make(
-                        TestWithIsolate::isolate(this as *const TestWithIsolate),
-                        &raw mut context as *mut rt::c_void,
+                        self.isolate(),
+                        context.p().cast(),
                         EXTERNAL_POINTER_TYPE_TAG_DEFAULT,
                     )),
                 );
-                MicrotaskQueue::enqueue_microtask_isolate_fn_data(
-                    microtask_queue as *mut MicrotaskQueue,
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
+                microtask_queue.cast::<MicrotaskQueue>().enqueue_microtask_isolate_fn_data(
+                    self.isolate(),
                     Some(unreachable_microtask_plain),
-                    Local::from_local_primitive(undefined(TestWithIsolate::isolate(this as *const TestWithIsolate))),
+                    Local::from_local_primitive(undefined(self.isolate())),
                 );
             }
             // Trigger microtask checkpoint without active context.
-            Isolate::perform_microtask_checkpoint(TestWithIsolate::isolate(this as *const TestWithIsolate));
-            check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
-            check!(TryCatch::has_terminated(try_catch), c"try_catch.HasTerminated()");
-            check!(
-                Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-                c"isolate()->IsExecutionTerminating()"
-            );
+            self.isolate().perform_microtask_checkpoint();
+            check!(try_catch.has_caught(), c"try_catch.HasCaught()");
+            check!(try_catch.has_terminated(), c"try_catch.HasTerminated()");
+            check!(self.isolate().is_execution_terminating(), c"isolate()->IsExecutionTerminating()");
         }
-        check!(
-            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-            c"!isolate()->IsExecutionTerminating()"
-        );
+        check!(!self.isolate().is_execution_terminating(), c"!isolate()->IsExecutionTerminating()");
     }
 }
 
-pub static THREAD_TERMINATION_TEST_TERMINATE_IN_API_MICROTASK_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static THREAD_TERMINATION_TEST_TERMINATE_IN_API_MICROTASK_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_thread_termination_test_terminate_in_api_microtask_test_test_info() {
-    *THREAD_TERMINATION_TEST_TERMINATE_IN_API_MICROTASK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateInApiMicrotask".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 955)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 955), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 955), UniquePtrThreadTerminationTestTerminateInApiMicrotaskTest::release(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateInApiMicrotaskTest>(TestFactoryImpl::<ThreadTerminationTestTerminateInApiMicrotaskTest>::new_thread_termination_test_terminate_in_api_microtask_test())).0) as *mut TestFactoryBase)
+    *THREAD_TERMINATION_TEST_TERMINATE_IN_API_MICROTASK_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ThreadTerminationTest".p(), rt::zeroed!(allocator<i8>))).0), c"TerminateInApiMicrotask".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 955)).0), get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 955), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".p(), 955), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrThreadTerminationTestTerminateInApiMicrotaskTest>(TestFactoryImpl::<ThreadTerminationTestTerminateInApiMicrotaskTest>::new_thread_termination_test_terminate_in_api_microtask_test())).0).release().cast())
     };
 }
 
 impl ThreadTerminationTestTerminateInApiMicrotaskTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) = rt::table!(THREAD_TERMINATION_TEST_TERMINATE_IN_API_MICROTASK_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ThreadTerminationTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(THREAD_TERMINATION_TEST_TERMINATE_IN_API_MICROTASK_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ThreadTerminationTest::destroy(this as *mut ThreadTerminationTest); }
+    pub unsafe fn destroy(&self) { ThreadTerminationTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -3506,14 +3218,17 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_IN_API_MICROTASK_TEST_VTABLE: rt::C
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ThreadTerminationTestTerminateInApiMicrotaskTestVtable {
-        destroy: ThreadTerminationTestTerminateInApiMicrotaskTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ThreadTerminationTestTerminateInApiMicrotaskTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ThreadTerminationTestTerminateInApiMicrotaskTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

@@ -8,8 +8,9 @@ use crate::include::cppgc::internal::pointer_policies::DijkstraWriteBarrierPolic
 use crate::include::cppgc::member::BasicMember;
 use crate::opaque::StrongMemberTag;
 use crate::samples::cppgc::hello_world::Rope;
+use rt::{Place as _, Ptr, Text as _};
 
 impl BasicMember<Rope, StrongMemberTag, DijkstraWriteBarrierPolicy> {
     #[inline(always)]
-    pub unsafe fn deref(this: *const Self) -> *mut Rope { Self::get(this) }
+    pub unsafe fn deref(&self) -> Ptr<Rope> { self.get() }
 }

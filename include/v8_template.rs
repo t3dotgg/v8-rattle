@@ -8,10 +8,11 @@ use crate::include::v8_container::Array;
 use crate::include::v8_data::Data;
 use crate::include::v8_function_callback::PropertyCallbackInfo;
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{Local, MaybeLocal};
+use crate::include::v8_local_handle::Local;
 use crate::include::v8_object::{PropertyAttribute, PropertyDescriptor};
 use crate::include::v8_primitive::{Boolean, Integer, NewStringType, String};
 use crate::include::v8_value::Value;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -182,6 +183,8 @@ pub enum ConstructorBehavior {
 pub struct FunctionTemplate {
     pub _empty: u8,
 }
+
+rt::derives!(FunctionTemplate as Template);
 
 /// Configuration flags for v8::NamedPropertyHandlerConfiguration or
 /// v8::IndexedPropertyHandlerConfiguration.
@@ -407,6 +410,8 @@ pub struct ObjectTemplate {
     pub _empty: u8,
 }
 
+rt::derives!(ObjectTemplate as Template);
+
 /// A template to create dictionary objects at runtime.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -431,20 +436,16 @@ impl Template {
 
     #[inline(always)]
     pub unsafe fn set_isolate(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        name: *const i8,
+        &self,
+        isolate: Ptr<Isolate>,
+        name: Ptr<i8>,
         value: Local<Data>,
         attributes: PropertyAttribute,
     ) {
-        Self::set(
-            this,
-            Local::from_local(MaybeLocal::to_local_checked(&mut String::new_from_utf8(
-                isolate,
-                name,
-                NewStringType::Internalized,
-                -1,
-            ))),
+        self.set(
+            Local::from_local(
+                Ptr::to(&mut String::new_from_utf8(isolate, name, NewStringType::Internalized, -1)).to_local_checked(),
+            ),
             value,
             attributes,
         );

@@ -23,7 +23,9 @@
 // From third_party/abseil-cpp/absl/base/internal/hardening.h
 
 use crate::lib::absl::base::macros::hardening_abort;
-use crate::third_party::abseil_cpp::absl::container::internal::btree::btree_node;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[inline]
 pub unsafe fn hardening_assert_ge(val1: i32, val2: i32) {
@@ -35,20 +37,6 @@ pub unsafe fn hardening_assert_ge(val1: i32, val2: i32) {
 #[inline]
 pub unsafe fn hardening_assert_lt(val1: i32, val2: i32) {
     if !(val1 < val2) {
-        hardening_abort();
-    }
-}
-
-#[inline]
-pub unsafe fn hardening_assert_non_null(ptr: *mut btree_node) {
-    if ptr.is_null() {
-        hardening_abort();
-    }
-}
-
-#[inline]
-pub unsafe fn hardening_assert_non_null_2(ptr: *const btree_node) {
-    if ptr.is_null() {
         hardening_abort();
     }
 }

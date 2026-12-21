@@ -11,15 +11,16 @@
 
 use crate::lib::filesystem::path;
 use crate::lib::fstream::{filebuf, ifstream, ofstream};
+use rt::{Place as _, Ptr, Text as _};
 
 impl ifstream {
     #[inline]
-    pub unsafe fn rdbuf(this: *const Self) -> *mut filebuf { &raw const (*this).__sb as *mut filebuf }
+    pub unsafe fn rdbuf(&self) -> Ptr<filebuf> { self.__sb.p() }
 }
 
 impl ofstream {
     #[inline]
-    pub unsafe fn construct_with_path(this: *mut Self, __p: *const path, __mode: u32) {
-        Self::construct_with_c_str(this, path::c_str(__p), __mode);
+    pub unsafe fn construct_with_path(&self, __p: Ptr<path>, __mode: u32) {
+        self.construct_with_c_str(__p.c_str(), __mode);
     }
 }

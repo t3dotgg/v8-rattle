@@ -14,6 +14,9 @@
 
 use crate::lib::third_party::icu::source::common::unicode::unifunct::UnicodeFunctor;
 use crate::lib::third_party::icu::source::common::unicode::unimatch::UnicodeMatcher;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 // U_ETHER is used to represent character values for positions outside
 // a range.  For example, transliterator uses this to represent
@@ -52,3 +55,5 @@ pub struct UnicodeFilter {
     pub base_unicode_functor: UnicodeFunctor,
     pub base_unicode_matcher: UnicodeMatcher,
 }
+
+rt::derives!(UnicodeFilter, base_unicode_functor: UnicodeFunctor);

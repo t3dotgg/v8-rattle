@@ -19,7 +19,6 @@ use crate::experimental::redline::core_::program::{Lineage, Program};
 use crate::experimental::redline::core_::random::Random;
 use crate::experimental::redline::core_::selection::SelectorRegistry;
 use crate::experimental::redline::engine::prelude::default_prelude;
-use crate::experimental::redline::exec::coverage::CoverageMap;
 use crate::experimental::redline::exec::execution::{Execution, Outcome};
 use crate::experimental::redline::exec::runner::ScriptRunner;
 use crate::experimental::redline::exec::target_options::TargetOptions;
@@ -33,18 +32,17 @@ use crate::experimental::redline::minimizer::minimizer::{Minimizer, MinimizerOpt
 use crate::experimental::redline::mutators::mutator::{Mutator, MutatorSet};
 use crate::experimental::redline::mutators::mutators::apply_mutation;
 use crate::imports::{fflush, fputc, fputs, fwrite, getenv, isatty, stderr, stdin, stdout, strtol, strtoul, strtoull};
-use crate::include::v8_maybe::{Dtor, NewWithZone};
+use crate::include::v8_maybe::NewWithZone;
 use crate::lib::algorithm::set_intersection;
-use crate::lib::atomic::AtomicBaseTrue;
 use crate::lib::ctype::isspace;
-use crate::lib::functional::{NewMoveReduceClosure, function_3};
+use crate::lib::functional::{NewMoveReduceClosure, function_2};
 use crate::lib::iterator::back_inserter;
-use crate::lib::memory::{ProgramPtr, allocator, default_delete, eq_unique_ptr, eq_value, shared_ptr, unique_ptr};
+use crate::lib::memory::{ProgramPtr, allocator, default_delete, eq_unique_ptr, eq_value_ptrrtcvoid, unique_ptr};
 use crate::lib::string::{add_str_copy, add_string, add_string_copy, add_string_string_copy, eq, eq_str, string};
 use crate::lib::string_view::string_view;
-use crate::lib::type_traits::CallWithSeed;
-use crate::lib::vector::{VectorGenerator, VectorMutator, VectorReducer, VectorU16Vector, vector};
+use crate::lib::vector::{VectorU16Vector, vector};
 use crate::lib::x86_64_linux_gnu::bits::stdio2::fgets;
+use rt::{Place as _, Ptr, Text as _};
 
 // "redline shell": an interactive workbench for one program. Load a file,
 // look at it in every representation FAST offers (JavaScript, node ids,
@@ -55,69 +53,62 @@ use crate::lib::x86_64_linux_gnu::bits::stdio2::fgets;
 // Reads commands from stdin (interactive with a prompt on a terminal, or
 // scripted through a pipe / here-document).
 
-pub static LOG: rt::Const<*const i8> = rt::Const::new(c"shell".as_ptr());
+pub static LOG: rt::Const<Ptr<i8>> = rt::Const::new(Ptr::new(c"shell".as_ptr()));
 
 pub static USAGE: rt::Const<[i8; 746]> = rt::Const::new(rt::chars(b"usage: redline shell [--d8=PATH] [FILE.js]\n\nInteractive workbench for one program: inspect it in every FAST\nrepresentation, apply mutators / generators / reducers one at a time,\nrun the result in d8, undo, save. Commands are read from stdin, so the\nshell can also be scripted (`redline shell f.js <<< 'mutate Splice'`).\nType `help` inside the shell for the command list.\n\nflags:\n  --d8=PATH            enables run/reduce (or $REDLINE_D8)\n  --seed=S             first seed used by mutate/generate/random (1)\n  --no-auto-print      do not print the program after every change\n  --prelude=FILE|none  JS prepended at execution time (default: the\n                       mjsunit shim)\n  --v8-flags=\"...\"     flags for the in-process V8 syntax oracle\n\n"));
 
 pub static HELP: rt::Const<[i8; 2400]> = rt::Const::new(rt::chars(b"program\n  load FILE            parse FILE as the current program (history reset)\n  source CODE          parse CODE (rest of the line) as the program\n  new                  start from an empty program\n  save FILE            write the current program\n  partner FILE|self    donor program for Splice/Combine (default self)\nviews\n  print | p            the program as JavaScript (canonical printer)\n  ids                  ... with `// nN` node id comments per statement\n  compact              ... on one line\n  tree | t [ID]        the AST (kind #id and a source snippet), or the\n                       subtree of node ID\n  scopes               scope analysis: scopes, bindings, references\n  info                 node count, size, syntax verdict, lineage\n  diff                 what the last step changed (line diff)\n  check | c            ask the in-process V8 parser about validity\ncomponents\n  list [mutators|generators|reducers|strategies]\n  mutate | m NAME [SEED]      apply mutator NAME (seed: next in sequence)\n  generate | g NAME [SEED]    insert code of generator NAME at a random\n                              statement position\n  random | r [N]              N weighted-random mutations, like a worker\n  reduce NAMES|default|all [ORACLE]\n                              run reducer(s): one name, a comma list,\n                              `default` (the fuzzer's order) or `all`;\n                              ORACLE: edges (default,\n                              edges of the current program minus those\n                              of the previous one, if any), all-edges,\n                              output, fail, crash (needs --d8)\n  seed [N]                    show/set the next seed\n  rounds [N]                  sub-mutations per mutate (1)\nexecution (needs --d8)\n  run | x [verbose]    execute in d8: outcome, time, edges, new edges\n                       since the previous run; verbose: stdout/stderr\n  accept [N]           the Accept stage: N runs (10), deterministic and\n                       flaky edges, and whether the step from the\n                       previous program would be accepted\nhistory\n  undo | u             back to the previous program\n  reset                back to the loaded program\n  history | h          the steps so far\nmisc\n  stats                component statistics tables\n  auto on|off          print the program after every change (on)\n  help, quit\n"));
 
-pub unsafe fn split(ret: *mut vector<string, allocator<string>>, line: *const string) {
-    *ret = vector::new();
+pub unsafe fn split(ret: Ptr<vector<string, allocator<string>>>, line: Ptr<string>) {
+    *ret.m() = vector::new();
     let _words = rt::guard(ret);
     let mut i: usize = 0;
-    while i < string::size(line) {
-        while i < string::size(line) && isspace(*string::index(line, i) as u8 as i32) != 0 {
+    while i < line.size() {
+        while i < line.size() && isspace(*line.index(i) as u8 as i32) != 0 {
             i += 1;
         }
         let start = i;
-        while i < string::size(line) && isspace(*string::index(line, i) as u8 as i32) == 0 {
+        while i < line.size() && isspace(*line.index(i) as u8 as i32) == 0 {
             i += 1;
         }
         if i > start {
-            {
-                rt::temp!(t, string);
-                string::substr(t.p(), line, start, i.wrapping_sub(start));
-                vector::<string, allocator<string>>::push_back_string_basic_string(ret, t.live());
-            }
+            rt::object!(string, t = line.substr(start, i.wrapping_sub(start)));
+            ret.push_back(t);
         }
     }
     core::mem::forget(_words);
 }
 
-pub unsafe fn split_comma(ret: *mut vector<string, allocator<string>>, text: *const string) {
-    *ret = vector::new();
+pub unsafe fn split_comma(ret: Ptr<vector<string, allocator<string>>>, text: Ptr<string>) {
+    *ret.m() = vector::new();
     let _parts = rt::guard(ret);
     let mut start: usize = 0;
-    while start <= string::size(text) {
-        let mut comma = string::find_2(text, b',' as i8, start);
+    while start <= text.size() {
+        let mut comma = text.find_2(b',' as i8, start);
         if comma == usize::MAX {
-            comma = string::size(text);
+            comma = text.size();
         }
         if comma > start {
-            {
-                rt::temp!(t, string);
-                string::substr(t.p(), text, start, comma.wrapping_sub(start));
-                vector::<string, allocator<string>>::push_back_string_basic_string(ret, t.live());
-            }
+            rt::object!(string, t = text.substr(start, comma.wrapping_sub(start)));
+            ret.push_back(t);
         }
         start = comma.wrapping_add(1);
     }
     core::mem::forget(_parts);
 }
 
-pub unsafe fn lines(ret: *mut vector<string, allocator<string>>, text: *const string) {
-    *ret = vector::new();
+pub unsafe fn lines(ret: Ptr<vector<string, allocator<string>>>, text: Ptr<string>) {
+    *ret.m() = vector::new();
     let _lines = rt::guard(ret);
     let mut start: usize = 0;
-    while start < string::size(text) {
-        let mut nl = string::find_2(text, b'\n' as i8, start);
+    while start < text.size() {
+        let mut nl = text.find_2(b'\n' as i8, start);
         if nl == usize::MAX {
-            nl = string::size(text);
+            nl = text.size();
         }
         {
-            rt::temp!(t, string);
-            string::substr(t.p(), text, start, nl.wrapping_sub(start));
-            vector::<string, allocator<string>>::push_back_string_basic_string(ret, t.live());
+            rt::object!(string, t = text.substr(start, nl.wrapping_sub(start)));
+            ret.push_back(t);
         }
         start = nl.wrapping_add(1);
     }
@@ -125,29 +116,24 @@ pub unsafe fn lines(ret: *mut vector<string, allocator<string>>, text: *const st
 }
 
 /// Minimal LCS line diff, enough to show what one step changed.
-pub unsafe fn print_line_diff(before: *const string, after: *const string) {
+pub unsafe fn print_line_diff(before: Ptr<string>, after: Ptr<string>) {
     rt::object!(vector<string, allocator<string>>, a = lines(before));
     rt::object!(vector<string, allocator<string>>, b = lines(after));
     let limit: usize = 1500;
-    if vector::<string, allocator<string>>::size_string(a) > limit
-        || vector::<string, allocator<string>>::size_string(b) > limit
-    {
-        rt::printf(
-            c"(programs too large for the diff view: %zu -> %zu lines)\n".as_ptr(),
-            rt::va!(
-                vector::<string, allocator<string>>::size_string(a),
-                vector::<string, allocator<string>>::size_string(b)
-            ),
-        );
+    if a.size() > limit || b.size() > limit {
+        rt::printf(c"(programs too large for the diff view: %zu -> %zu lines)\n".p(), rt::va!(a.size(), b.size()));
         return;
     }
-    let n = vector::<string, allocator<string>>::size_string(a);
-    let m = vector::<string, allocator<string>>::size_string(b);
+    let n = a.size();
+    let m = b.size();
     rt::scoped!(
         VectorU16Vector,
-        lcs = VectorU16Vector::with_n_and_value_vector(
+        lcs = VectorU16Vector::with_n_and_value_3(
             n.wrapping_add(1),
-            &rt::scoped(vector::<u16, allocator<u16>>::with_n_and_value_2(m.wrapping_add(1), &0)).0
+            Ptr::to(
+                &mut rt::scoped(vector::<u16, allocator<u16>>::with_n_and_value_2(m.wrapping_add(1), Ptr::to(&mut 0)))
+                    .0
+            )
         )
     );
     let mut i = n;
@@ -164,15 +150,10 @@ pub unsafe fn print_line_diff(before: *const string, after: *const string) {
             v
         } > 0
         {
-            *vector::index_mut(VectorU16Vector::index_mut(&raw mut lcs, i), j) = if eq(
-                vector::<string, allocator<string>>::index_mut_string(a, i),
-                vector::<string, allocator<string>>::index_mut_string(b, j),
-            ) {
-                (*vector::index_mut(VectorU16Vector::index_mut(&raw mut lcs, i.wrapping_add(1)), j.wrapping_add(1)))
-                    .wrapping_add(1)
+            *lcs.index_mut(i).index_mut(j).m() = if eq(a.index_mut(i), b.index_mut(j)) {
+                (*lcs.index_mut(i.wrapping_add(1)).index_mut(j.wrapping_add(1))).wrapping_add(1)
             } else {
-                (*vector::index_mut(VectorU16Vector::index_mut(&raw mut lcs, i.wrapping_add(1)), j))
-                    .max(*vector::index_mut(VectorU16Vector::index_mut(&raw mut lcs, i), j.wrapping_add(1)))
+                (*lcs.index_mut(i.wrapping_add(1)).index_mut(j)).max(*lcs.index_mut(i).index_mut(j.wrapping_add(1)))
             };
         }
     }
@@ -180,84 +161,59 @@ pub unsafe fn print_line_diff(before: *const string, after: *const string) {
     let mut j: usize = 0;
     let mut changes: i32 = 0;
     while i < n || j < m {
-        if i < n
-            && j < m
-            && eq(
-                vector::<string, allocator<string>>::index_mut_string(a, i),
-                vector::<string, allocator<string>>::index_mut_string(b, j),
-            )
-        {
+        if i < n && j < m && eq(a.index_mut(i), b.index_mut(j)) {
             i += 1;
             j += 1;
         } else if i < n
-            && (j == m
-                || *vector::index_mut(VectorU16Vector::index_mut(&raw mut lcs, i + 1), j)
-                    >= *vector::index_mut(VectorU16Vector::index_mut(&raw mut lcs, i), j.wrapping_add(1)))
+            && (j == m || *lcs.index_mut(i + 1).index_mut(j) >= *lcs.index_mut(i).index_mut(j.wrapping_add(1)))
         {
-            rt::printf(
-                c"- %s\n".as_ptr(),
-                rt::va!(string::c_str_i8(vector::<string, allocator<string>>::index_mut_string(a, i))),
-            );
+            rt::printf(c"- %s\n".p(), rt::va!(a.index_mut(i).c_str()));
             i += 1;
             changes = changes.wrapping_add(1);
         } else {
-            rt::printf(
-                c"+ %s\n".as_ptr(),
-                rt::va!(string::c_str_i8(vector::<string, allocator<string>>::index_mut_string(b, j))),
-            );
+            rt::printf(c"+ %s\n".p(), rt::va!(b.index_mut(j).c_str()));
             j = j.wrapping_add(1);
             changes = changes.wrapping_add(1);
         }
     }
     if changes == 0 {
-        rt::printf(c"(no textual change)\n".as_ptr(), rt::va!());
+        rt::printf(c"(no textual change)\n".p(), rt::va!());
     }
 }
 
-pub unsafe fn snippet(ret: *mut string, node: *const Node, limit: usize) {
+pub unsafe fn snippet(ret: Ptr<string>, node: Ptr<Node>, limit: usize) {
     let mut options = PrintOptions::new();
     options.pretty = false;
-    print(ret, node, &raw const options);
+    print(ret, node, options.p());
     let _text = rt::guard(ret);
-    for c in rt::each(string::begin_mut(ret).__i, string::end_mut(ret).__i) {
+    for c in rt::each(ret.begin_mut().__i, ret.end_mut().__i) {
         if *c as u8 == b'\n' {
-            *c = b' ' as i8;
+            *c.m() = b' ' as i8;
         }
     }
-    if string::size(ret) > limit {
-        {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            add_string(
-                t_2.p(),
-                {
-                    string::substr(t.p(), ret, 0, limit.wrapping_sub(3));
-                    t.live()
-                },
-                c"...".as_ptr(),
-            );
-            string::assign_move(ret, t_2.live());
-        }
+    if ret.size() > limit {
+        rt::object!(string, t = ret.substr(0, limit.wrapping_sub(3)));
+        rt::object!(string, t_2 = add_string(t, c"...".p()));
+        ret.assign_move(t_2);
     }
     core::mem::forget(_text);
 }
 
-pub unsafe fn dump_tree(node: *mut Node, depth: i32, count: *mut i32) {
+pub unsafe fn dump_tree(node: Ptr<Node>, depth: i32, count: Ptr<i32>) {
     if node.is_null() {
         return;
     }
-    *count = (*count).wrapping_add(1);
+    *count.m() = (*count).wrapping_add(1);
     rt::scoped!(string, detail = string::new());
-    match (*node).kind {
+    match node.kind {
         NodeKind::Identifier => {
-            string::assign_move(
-                &raw mut detail,
+            detail.assign_move(Ptr::to(
                 &mut rt::scoped(string::with_string_view(
-                    (*Node::cast_mut::<Identifier>(node)).name,
+                    (*node).cast_mut::<Identifier>().name,
                     rt::zeroed!(allocator<i8>),
                 ))
                 .0,
-            );
+            ));
         }
         NodeKind::NumericLiteral
         | NodeKind::StringLiteral
@@ -265,32 +221,28 @@ pub unsafe fn dump_tree(node: *mut Node, depth: i32, count: *mut i32) {
         | NodeKind::NullLiteral
         | NodeKind::BigIntLiteral
         | NodeKind::RegExpLiteral => {
-            rt::temp!(t, string);
-            snippet(t.p(), node, 40);
-            string::assign_move(&raw mut detail, t.live());
+            rt::object!(string, t = snippet(node, 40));
+            detail.assign_move(t);
         }
         _ => {
-            if depth > 0 && ((*node).is_statement() || (*node).is_expression()) {
-                {
-                    rt::temp!(t, string);
-                    snippet(t.p(), node, 60);
-                    string::assign_move(&raw mut detail, t.live());
-                }
+            if depth > 0 && (node.is_statement() || node.is_expression()) {
+                rt::object!(string, t = snippet(node, 60));
+                detail.assign_move(t);
             }
         }
     }
     rt::printf(
-        c"%*s%s #%u%s%s\n".as_ptr(),
+        c"%*s%s #%u%s%s\n".p(),
         rt::va!(
             depth.wrapping_mul(2),
-            rt::EMPTY.as_ptr(),
-            (*node).kind_name(),
-            (*node).id,
-            if string::empty(&raw const detail) { rt::EMPTY.as_ptr() } else { c"  ".as_ptr() },
-            string::c_str_i8(&raw const detail)
+            Ptr::new(rt::EMPTY.as_ptr()),
+            node.kind_name(),
+            node.id,
+            if detail.empty() { Ptr::new(rt::EMPTY.as_ptr()) } else { c"  ".p() },
+            detail.c_str()
         ),
     );
-    for_each_child(node, move |child: *mut Node| {
+    for_each_child(node, move |child: Ptr<Node>| {
         dump_tree(child, depth.wrapping_add(1), count);
     });
 }
@@ -300,7 +252,7 @@ pub unsafe fn dump_tree(node: *mut Node, depth: i32, count: *mut i32) {
 pub struct Shell {
     pub mutators: unique_ptr<MutatorSet, default_delete<MutatorSet>>,
     pub generators: unique_ptr<GeneratorSet, default_delete<GeneratorSet>>,
-    pub env: *const Environment,
+    pub env: Ptr<Environment>,
     pub minimizer: Minimizer,
     pub checker: SyntaxChecker,
     pub runner: unique_ptr<ScriptRunner, default_delete<ScriptRunner>>,
@@ -318,221 +270,196 @@ pub struct Shell {
 
 impl Shell {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::destroy(&raw mut (*this).last_edges);
-        vector::destroy_2(&raw mut (*this).steps);
-        vector::destroy_2(&raw mut (*this).history);
-        ProgramPtr::destroy(&raw mut (*this).partner);
-        ProgramPtr::destroy(&raw mut (*this).current);
-        string::destroy(&raw mut (*this).prelude);
-        unique_ptr::<ScriptRunner, default_delete<ScriptRunner>>::destroy_2::<()>(&raw mut (*this).runner);
-        SyntaxChecker::destroy(&raw mut (*this).checker);
-        Minimizer::destroy(&raw mut (*this).minimizer);
-        unique_ptr::<GeneratorSet, default_delete<GeneratorSet>>::destroy_2::<()>(&raw mut (*this).generators);
-        unique_ptr::<MutatorSet, default_delete<MutatorSet>>::destroy_2::<()>(&raw mut (*this).mutators);
+    pub unsafe fn destroy(&self) {
+        self.last_edges.destroy();
+        self.steps.destroy_2();
+        self.history.destroy_2();
+        self.partner.destroy();
+        self.current.destroy();
+        self.prelude.destroy();
+        self.runner.destroy::<(), (), (), ()>();
+        self.checker.destroy();
+        self.minimizer.destroy();
+        self.generators.destroy::<(), (), (), ()>();
+        self.mutators.destroy::<(), (), (), ()>();
     }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        flags: *const Flags,
+        &self,
+        flags: Ptr<Flags>,
         mut runner: unique_ptr<ScriptRunner, default_delete<ScriptRunner>>,
-        prelude: *mut string,
+        prelude: Ptr<string>,
     ) {
-        let _runner = rt::guard(&raw mut runner);
-        (*this).mutators = MutatorSet::create_default();
-        (*this).generators = GeneratorSet::create_default();
-        (*this).env = Environment::default();
-        Minimizer::construct(&raw mut (*this).minimizer, MinimizerOptions::new());
-        SyntaxChecker::construct(&raw mut (*this).checker);
-        (*this).runner = unique_ptr::new_move(&raw mut runner);
-        (*this).prelude = string::new_move(prelude);
-        (*this).seed = Flags::get_int(flags, string_view::of(c"seed"), 1) as usize;
-        (*this).rounds = 1;
-        (*this).auto_print = !Flags::get_bool(flags, string_view::of(c"no-auto-print"), false)
-            && Flags::get_bool(flags, string_view::of(c"auto-print"), true);
-        (*this).interactive = false;
-        (*this).current = ProgramPtr::new();
-        (*this).partner = ProgramPtr::new();
-        (*this).history = vector::new();
-        (*this).steps = vector::new();
-        (*this).last_edges = vector::new();
-        (*this).interactive = isatty(0) != 0;
+        let _runner = rt::guard(runner.p());
+        self.m().mutators = MutatorSet::create_default();
+        self.m().generators = GeneratorSet::create_default();
+        self.m().env = Environment::default();
+        self.minimizer.construct(MinimizerOptions::new());
+        self.checker.construct();
+        self.m().runner = unique_ptr::new_move(runner.p());
+        self.m().prelude = string::new_move(prelude);
+        self.m().seed = flags.get_int(string_view::of(c"seed"), 1) as usize;
+        self.m().rounds = 1;
+        self.m().auto_print = !flags.get_bool(string_view::of(c"no-auto-print"), false)
+            && flags.get_bool(string_view::of(c"auto-print"), true);
+        self.m().interactive = false;
+        self.m().current = ProgramPtr::new();
+        self.m().partner = ProgramPtr::new();
+        self.m().history = vector::<ProgramPtr, allocator<ProgramPtr>>::new();
+        self.m().steps = vector::<string, allocator<string>>::new();
+        self.m().last_edges = vector::<u32, allocator<u32>>::new();
+        self.m().interactive = isatty(0) != 0;
     }
 
     #[inline]
-    pub unsafe fn load(this: *mut Self, path: *const string) -> bool {
+    pub unsafe fn load(&self, path: Ptr<string>) -> bool {
         rt::scoped!(string, source = string::new());
         rt::scoped!(string, error = string::new());
-        if !read_file_to_string(path, &raw mut source, &raw mut error) {
-            Self::error(this, &raw const error);
+        if !read_file_to_string(path, source.p(), error.p()) {
+            self.error(error.p());
             return false;
         }
-        Self::set_source(
-            this,
-            &raw const source,
-            &rt::scoped(string::with_value(c"load".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        self.set_source(
+            source.p(),
+            Ptr::to(&mut rt::scoped(string::with_value(c"load".p(), rt::zeroed!(allocator<i8>))).0),
             path,
         )
     }
 
     #[inline]
-    pub unsafe fn set_source(
-        this: *mut Self,
-        source: *const string,
-        origin: *const string,
-        detail: *const string,
-    ) -> bool {
+    pub unsafe fn set_source(&self, source: Ptr<string>, origin: Ptr<string>, detail: Ptr<string>) -> bool {
         rt::scoped!(string, error = string::new());
         rt::scoped!(Lineage, lineage = Lineage::new());
-        string::assign_str_str_2(&raw mut lineage.origin, origin);
-        string::assign_str_str_2(&raw mut lineage.detail, detail);
+        lineage.origin.assign_str_str_2(origin);
+        lineage.detail.assign_str_str_2(detail);
         rt::scoped!(
             ProgramPtr,
-            program = ProgramPtr::from_shared_ptr(
+            program = ProgramPtr::from_shared_ptr_2(Ptr::to(
                 &mut rt::scoped(Program::parse(
-                    string::to_basic_string_view(source),
-                    &mut rt::scoped(Lineage::new_copy(&raw const lineage)).0,
-                    &raw mut error
+                    source.to_basic_string_view(),
+                    Ptr::to(&mut rt::scoped(Lineage::new_copy(lineage.p())).0),
+                    error.p()
                 ))
                 .0
-            )
+            ))
         );
-        if eq_value(program, ptr::null_mut()) {
-            Self::error(this, &raw const error);
+        if eq_value_ptrrtcvoid(program, Ptr::null()) {
+            self.error(error.p());
             return false;
         }
-        vector::clear_2(&raw mut (*this).history);
-        vector::clear_2(&raw mut (*this).steps);
-        ProgramPtr::assign(&raw mut (*this).current, program);
-        if eq_value((*this).partner, ptr::null_mut()) {
-            ProgramPtr::assign(&raw mut (*this).partner, program);
+        self.history.clear_2();
+        self.steps.clear_2();
+        self.current.assign(program);
+        if eq_value_ptrrtcvoid(self.partner, Ptr::null()) {
+            self.partner.assign(program);
         }
-        vector::clear(&raw mut (*this).last_edges);
+        self.last_edges.clear();
         rt::printf(
-            c"loaded %s: %zu nodes, %zu bytes\n".as_ptr(),
-            rt::va!(
-                string::c_str_i8(detail),
-                Program::node_count(program.arrow()),
-                string::size(Program::source(program.arrow()))
-            ),
+            c"loaded %s: %zu nodes, %zu bytes\n".p(),
+            rt::va!(detail.c_str(), program.arrow().node_count(), program.arrow().source().size()),
         );
         true
     }
 
     #[inline]
-    pub unsafe fn loop_(this: *mut Self) -> i32 {
+    pub unsafe fn loop_(&self) -> i32 {
         rt::scoped!(string, line = string::new());
         rt::local!(buffer, [i8; 4096]);
         loop {
-            if (*this).interactive {
-                fputs(c"redline> ".as_ptr(), *stdout.p());
-                fflush(*stdout.p());
+            if self.interactive {
+                fputs(c"redline> ".as_ptr(), (*stdout.p()).raw());
+                fflush((*stdout.p()).raw());
             }
-            if fgets(buffer as *mut i8, rt::len(buffer) as i32, *stdin.p()).is_null() {
+            if Ptr::new(fgets(buffer.raw() as *mut i8, rt::len(buffer) as i32, (*stdin.p()).raw())).is_null() {
                 break;
             }
-            string::assign_str_2(&raw mut line, buffer as *const i8);
-            while !string::empty(&raw const line)
-                && (*string::back_mut(&raw mut line) as u8 == b'\n' || *string::back_mut(&raw mut line) == 13)
-            {
-                string::pop_back(&raw mut line);
+            line.assign_str_2(buffer.cast());
+            while !line.empty() && (*line.back_mut() as u8 == b'\n' || *line.back_mut() == 13) {
+                line.pop_back();
             }
-            if !(*this).interactive {
-                rt::printf(c"redline> %s\n".as_ptr(), rt::va!(string::c_str_i8(&raw const line)));
+            if !self.interactive {
+                rt::printf(c"redline> %s\n".p(), rt::va!(line.c_str()));
             }
-            if !Self::execute(this, &raw const line) {
+            if !self.execute(line.p()) {
                 break;
             }
-            fflush(*stdout.p());
+            fflush((*stdout.p()).raw());
         }
         EXIT_OK
     }
 
     #[inline]
-    pub unsafe fn error(this: *mut Self, message: *const string) {
-        rt::printf(c"error: %s\n".as_ptr(), rt::va!(string::c_str_i8(message)));
-    }
+    pub unsafe fn error(&self, message: Ptr<string>) { rt::printf(c"error: %s\n".p(), rt::va!(message.c_str())); }
 
     #[inline]
-    pub unsafe fn require(this: *mut Self) -> bool {
-        if !eq_value((*this).current, ptr::null_mut()) {
+    pub unsafe fn require(&self) -> bool {
+        if !eq_value_ptrrtcvoid(self.current, Ptr::null()) {
             return true;
         }
-        Self::error(
-            this,
-            &rt::scoped(string::with_value(
-                c"no program loaded (load FILE, source CODE or new)".as_ptr(),
+        self.error(Ptr::to(
+            &mut rt::scoped(string::with_value(
+                c"no program loaded (load FILE, source CODE or new)".p(),
                 rt::zeroed!(allocator<i8>),
             ))
             .0,
-        );
+        ));
         false
     }
 
     #[inline]
-    pub unsafe fn require_target(this: *mut Self) -> bool {
-        if !eq_unique_ptr((*this).runner, ptr::null_mut()) {
+    pub unsafe fn require_target(&self) -> bool {
+        if !eq_unique_ptr(self.runner, Ptr::null()) {
             return true;
         }
-        Self::error(
-            this,
-            &rt::scoped(string::with_value(
-                c"no target: start the shell with --d8=PATH (or $REDLINE_D8)".as_ptr(),
+        self.error(Ptr::to(
+            &mut rt::scoped(string::with_value(
+                c"no target: start the shell with --d8=PATH (or $REDLINE_D8)".p(),
                 rt::zeroed!(allocator<i8>),
             ))
             .0,
-        );
+        ));
         false
     }
 
     #[inline]
-    pub unsafe fn push(this: *mut Self, mut next: ProgramPtr, step: *const string) {
-        let _next = rt::guard(&raw mut next);
-        vector::push_back_copy_7(&raw mut (*this).history, &raw const (*this).current);
-        vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(&raw mut (*this).steps, step);
-        ProgramPtr::assign_move(&raw mut (*this).current, &raw mut next);
+    pub unsafe fn push(&self, mut next: ProgramPtr, step: Ptr<string>) {
+        let _next = rt::guard(next.p());
+        self.history.push_back_copy_7(self.current.p());
+        self.steps.push_back_copy_3(step);
+        self.current.assign_move(next.p());
     }
 
     #[inline]
-    pub unsafe fn show_program(this: *mut Self) {
+    pub unsafe fn show_program(&self) {
         let options = PrintOptions::new();
-        rt::object!(
-            string,
-            text = print(Tree::root(Program::tree((*this).current.arrow())) as *const Node, &raw const options)
-        );
-        fwrite(string::data_mut_i8(text) as *const rt::c_void, 1, string::size(text), *stdout.p());
-        if string::empty(text) || *string::back_mut(text) as u8 != b'\n' {
-            fputc(b'\n' as i32, *stdout.p());
+        rt::object!(string, text = print(self.current.arrow().tree().root().cast(), options.p()));
+        fwrite(text.data_mut().raw() as *const rt::c_void, 1, text.size(), (*stdout.p()).raw());
+        if text.empty() || *text.back_mut() as u8 != b'\n' {
+            fputc(b'\n' as i32, (*stdout.p()).raw());
         }
     }
 
     #[inline]
-    pub unsafe fn after_change(this: *mut Self, step: *const string) {
+    pub unsafe fn after_change(&self, step: Ptr<string>) {
         rt::scoped!(string, message = string::new());
-        let accepted = SyntaxChecker::accepts(
-            &raw mut (*this).checker,
-            string::to_basic_string_view(Program::source((*this).current.arrow())),
-            &raw mut message,
-        );
+        let accepted = self.checker.accepts(self.current.arrow().source().to_basic_string_view(), message.p());
         rt::printf(
-            c"=> %s: %zu nodes, V8 %s%s%s\n".as_ptr(),
+            c"=> %s: %zu nodes, V8 %s%s%s\n".p(),
             rt::va!(
-                string::c_str_i8(step),
-                Program::node_count((*this).current.arrow()),
-                if accepted { rt::literal(b"accepts\0") } else { rt::literal(b"REJECTS\0") } as *const i8,
-                if accepted { rt::EMPTY.as_ptr() } else { c": ".as_ptr() },
-                if accepted { rt::EMPTY.as_ptr() } else { string::c_str_i8(&raw const message) }
+                step.c_str(),
+                self.current.arrow().node_count(),
+                (if accepted { Ptr::new(rt::literal(b"accepts\0")) } else { Ptr::new(rt::literal(b"REJECTS\0")) })
+                    .cast::<i8>(),
+                if accepted { Ptr::new(rt::EMPTY.as_ptr()) } else { c": ".p() },
+                if accepted { Ptr::new(rt::EMPTY.as_ptr()) } else { message.c_str() }
             ),
         );
-        if (*this).auto_print {
-            if !vector::empty(&raw const (*this).history) {
-                print_line_diff(
-                    Program::source((*vector::back_mut(&raw mut (*this).history)).arrow()),
-                    Program::source((*this).current.arrow()),
-                );
+        if self.auto_print {
+            if !self.history.empty() {
+                print_line_diff(self.history.back_mut().arrow().source(), self.current.arrow().source());
             } else {
-                Self::show_program(this);
+                self.show_program();
             }
         }
     }
@@ -540,836 +467,602 @@ impl Shell {
     // --- commands ---------------------------------------------------------
 
     #[inline]
-    pub unsafe fn execute(this: *mut Self, line: *const string) -> bool {
+    pub unsafe fn execute(&self, line: Ptr<string>) -> bool {
         rt::object!(vector<string, allocator<string>>, words = split(line));
-        if vector::<string, allocator<string>>::empty_string(words) {
+        if words.empty() {
             return true;
         }
-        let cmd = vector::<string, allocator<string>>::index_mut_string(words, 0) as *const string;
-        if *string::index(cmd, 0) as u8 == b'#' {
+        let cmd = words.index_mut(0);
+        if *cmd.index(0) as u8 == b'#' {
             return true;
         }
-        if eq_str(cmd, c"quit".as_ptr()) || eq_str(cmd, c"exit".as_ptr()) || eq_str(cmd, c"q".as_ptr()) {
+        if eq_str(cmd, c"quit".p()) || eq_str(cmd, c"exit".p()) || eq_str(cmd, c"q".p()) {
             return false;
         }
-        if eq_str(cmd, c"help".as_ptr()) || eq_str(cmd, c"?".as_ptr()) {
-            fputs(HELP.p() as *const i8, *stdout.p());
-        } else if eq_str(cmd, c"load".as_ptr()) {
-            if vector::<string, allocator<string>>::size_string(words) < 2 {
-                return Self::usage(this, c"load FILE".as_ptr());
+        if eq_str(cmd, c"help".p()) || eq_str(cmd, c"?".p()) {
+            fputs(HELP.p().raw() as *const i8, (*stdout.p()).raw());
+        } else if eq_str(cmd, c"load".p()) {
+            if words.size() < 2 {
+                return self.usage(c"load FILE".p());
             }
-            Self::load(this, vector::<string, allocator<string>>::index_mut_string(words, 1));
-            if !eq_value((*this).current, ptr::null_mut()) && (*this).auto_print {
-                Self::show_program(this);
+            self.load(words.index_mut(1));
+            if !eq_value_ptrrtcvoid(self.current, Ptr::null()) && self.auto_print {
+                self.show_program();
             }
-        } else if eq_str(cmd, c"source".as_ptr()) {
-            let pos = string::find_str(line, c"source".as_ptr(), 0);
-            let mut code = rt::room!(string);
-            string::substr(&raw mut code, line, pos.wrapping_add(6), usize::MAX);
-            let _code = rt::guard(&raw mut code);
-            Self::set_source(
-                this,
-                &raw const code,
-                &rt::scoped(string::with_value(c"source".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &rt::scoped(string::with_value(c"<source>".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        } else if eq_str(cmd, c"source".p()) {
+            let pos = line.find_str(c"source".p(), 0);
+            rt::object!(string, mut code = line.substr(pos.wrapping_add(6), usize::MAX));
+            self.set_source(
+                code.p(),
+                Ptr::to(&mut rt::scoped(string::with_value(c"source".p(), rt::zeroed!(allocator<i8>))).0),
+                Ptr::to(&mut rt::scoped(string::with_value(c"<source>".p(), rt::zeroed!(allocator<i8>))).0),
             );
-            if !eq_value((*this).current, ptr::null_mut()) && (*this).auto_print {
-                Self::show_program(this);
+            if !eq_value_ptrrtcvoid(self.current, Ptr::null()) && self.auto_print {
+                self.show_program();
             }
-        } else if eq_str(cmd, c"new".as_ptr()) {
-            Self::set_source(
-                this,
-                &rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &rt::scoped(string::with_value(c"new".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &rt::scoped(string::with_value(c"<empty>".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        } else if eq_str(cmd, c"new".p()) {
+            self.set_source(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>))).0,
+                ),
+                Ptr::to(&mut rt::scoped(string::with_value(c"new".p(), rt::zeroed!(allocator<i8>))).0),
+                Ptr::to(&mut rt::scoped(string::with_value(c"<empty>".p(), rt::zeroed!(allocator<i8>))).0),
             );
-        } else if eq_str(cmd, c"save".as_ptr()) {
-            if vector::<string, allocator<string>>::size_string(words) < 2 {
-                return Self::usage(this, c"save FILE".as_ptr());
+        } else if eq_str(cmd, c"save".p()) {
+            if words.size() < 2 {
+                return self.usage(c"save FILE".p());
             }
-            if !Self::require(this) {
+            if !self.require() {
                 return true;
             }
             rt::scoped!(string, error = string::new());
             if !write_string_to_file(
-                vector::<string, allocator<string>>::index_mut_string(words, 1),
-                string::to_basic_string_view(Program::source((*this).current.arrow())),
-                &raw mut error,
+                words.index_mut(1),
+                self.current.arrow().source().to_basic_string_view(),
+                error.p(),
             ) {
-                Self::error(this, &raw const error);
+                self.error(error.p());
             } else {
                 rt::printf(
-                    c"saved %s (%zu bytes)\n".as_ptr(),
-                    rt::va!(
-                        string::c_str_i8(vector::<string, allocator<string>>::index_mut_string(words, 1)),
-                        string::size(Program::source((*this).current.arrow()))
-                    ),
+                    c"saved %s (%zu bytes)\n".p(),
+                    rt::va!(words.index_mut(1).c_str(), self.current.arrow().source().size()),
                 );
             }
-        } else if eq_str(cmd, c"partner".as_ptr()) {
-            if vector::<string, allocator<string>>::size_string(words) < 2 {
-                return Self::usage(this, c"partner FILE|self".as_ptr());
+        } else if eq_str(cmd, c"partner".p()) {
+            if words.size() < 2 {
+                return self.usage(c"partner FILE|self".p());
             }
-            if eq_str(vector::<string, allocator<string>>::index_mut_string(words, 1), c"self".as_ptr()) {
-                ProgramPtr::assign(&raw mut (*this).partner, (*this).current);
-                rt::printf(c"partner: the program itself\n".as_ptr(), rt::va!());
+            if eq_str(words.index_mut(1), c"self".p()) {
+                self.partner.assign(self.current);
+                rt::printf(c"partner: the program itself\n".p(), rt::va!());
             } else {
                 rt::scoped!(string, source = string::new());
                 rt::scoped!(string, error = string::new());
-                if !read_file_to_string(
-                    vector::<string, allocator<string>>::index_mut_string(words, 1),
-                    &raw mut source,
-                    &raw mut error,
-                ) {
-                    Self::error(this, &raw const error);
+                if !read_file_to_string(words.index_mut(1), source.p(), error.p()) {
+                    self.error(error.p());
                 } else {
                     rt::scoped!(Lineage, lineage = Lineage::new());
-                    string::assign_str_2(&raw mut lineage.origin, c"import".as_ptr());
-                    string::assign_str_str_2(
-                        &raw mut lineage.detail,
-                        vector::<string, allocator<string>>::index_mut_string(words, 1),
-                    );
+                    lineage.origin.assign_str_2(c"import".p());
+                    lineage.detail.assign_str_str_2(words.index_mut(1));
                     rt::scoped!(
                         ProgramPtr,
-                        p = ProgramPtr::from_shared_ptr(
+                        p = ProgramPtr::from_shared_ptr_2(Ptr::to(
                             &mut rt::scoped(Program::parse(
-                                string::to_basic_string_view(&raw const source),
-                                &mut rt::scoped(Lineage::new_copy(&raw const lineage)).0,
-                                &raw mut error
+                                source.to_basic_string_view(),
+                                Ptr::to(&mut rt::scoped(Lineage::new_copy(lineage.p())).0),
+                                error.p()
                             ))
                             .0
-                        )
+                        ))
                     );
-                    if eq_value(p, ptr::null_mut()) {
-                        Self::error(this, &raw const error);
+                    if eq_value_ptrrtcvoid(p, Ptr::null()) {
+                        self.error(error.p());
                     } else {
-                        ProgramPtr::assign(&raw mut (*this).partner, p);
+                        self.partner.assign(p);
                         rt::printf(
-                            c"partner: %s (%zu nodes)\n".as_ptr(),
-                            rt::va!(
-                                string::c_str_i8(vector::<string, allocator<string>>::index_mut_string(words, 1)),
-                                Program::node_count(p.arrow())
-                            ),
+                            c"partner: %s (%zu nodes)\n".p(),
+                            rt::va!(words.index_mut(1).c_str(), p.arrow().node_count()),
                         );
                     }
                 }
             }
-        } else if eq_str(cmd, c"print".as_ptr()) || eq_str(cmd, c"p".as_ptr()) {
-            if Self::require(this) {
-                Self::show_program(this);
+        } else if eq_str(cmd, c"print".p()) || eq_str(cmd, c"p".p()) {
+            if self.require() {
+                self.show_program();
             }
-        } else if eq_str(cmd, c"ids".as_ptr()) {
-            if Self::require(this) {
+        } else if eq_str(cmd, c"ids".p()) {
+            if self.require() {
                 let mut options = PrintOptions::new();
                 options.node_ids = true;
-                {
-                    rt::temp!(t, string);
-                    rt::printf(
-                        c"%s\n".as_ptr(),
-                        rt::va!(string::c_str_i8({
-                            print(
-                                t.p(),
-                                Tree::root(Program::tree((*this).current.arrow())) as *const Node,
-                                &raw const options,
-                            );
-                            t.live()
-                        })),
-                    );
-                }
+                rt::object!(string, t = print(self.current.arrow().tree().root().cast(), options.p()));
+                rt::printf(c"%s\n".p(), rt::va!(t.c_str()));
             }
-        } else if eq_str(cmd, c"compact".as_ptr()) {
-            if Self::require(this) {
+        } else if eq_str(cmd, c"compact".p()) {
+            if self.require() {
                 let mut options = PrintOptions::new();
                 options.pretty = false;
-                {
-                    rt::temp!(t, string);
-                    rt::printf(
-                        c"%s\n".as_ptr(),
-                        rt::va!(string::c_str_i8({
-                            print(
-                                t.p(),
-                                Tree::root(Program::tree((*this).current.arrow())) as *const Node,
-                                &raw const options,
-                            );
-                            t.live()
-                        })),
-                    );
-                }
+                rt::object!(string, t = print(self.current.arrow().tree().root().cast(), options.p()));
+                rt::printf(c"%s\n".p(), rt::va!(t.c_str()));
             }
-        } else if eq_str(cmd, c"tree".as_ptr()) || eq_str(cmd, c"t".as_ptr()) {
-            if Self::require(this) {
-                Self::tree(this, words);
+        } else if eq_str(cmd, c"tree".p()) || eq_str(cmd, c"t".p()) {
+            if self.require() {
+                self.tree(words);
             }
-        } else if eq_str(cmd, c"scopes".as_ptr()) {
-            if Self::require(this) {
-                rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, copy = Program::copy_tree((*this).current.arrow()));
+        } else if eq_str(cmd, c"scopes".p()) {
+            if self.require() {
+                rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, copy = self.current.arrow().copy_tree());
                 rt::scoped!(unique_ptr<ScopeAnalysis, default_delete<ScopeAnalysis>>, analysis = ScopeAnalysis::analyze(copy.get()));
-                {
-                    rt::temp!(t, string);
-                    ScopeAnalysis::dump(t.p(), analysis.arrow());
-                    fputs(string::c_str_i8(t.live()), *stdout.p());
-                }
+                rt::object!(string, t = analysis.dump());
+                fputs(t.c_str().raw(), (*stdout.p()).raw());
             }
-        } else if eq_str(cmd, c"info".as_ptr()) {
-            if Self::require(this) {
-                Self::info(this);
+        } else if eq_str(cmd, c"info".p()) {
+            if self.require() {
+                self.info();
             }
-        } else if eq_str(cmd, c"diff".as_ptr()) {
-            if Self::require(this) {
-                if vector::empty(&raw const (*this).history) {
-                    rt::printf(c"(no previous step)\n".as_ptr(), rt::va!());
+        } else if eq_str(cmd, c"diff".p()) {
+            if self.require() {
+                if self.history.empty() {
+                    rt::printf(c"(no previous step)\n".p(), rt::va!());
                 } else {
-                    print_line_diff(
-                        Program::source((*vector::back_mut(&raw mut (*this).history)).arrow()),
-                        Program::source((*this).current.arrow()),
-                    );
+                    print_line_diff(self.history.back_mut().arrow().source(), self.current.arrow().source());
                 }
             }
-        } else if eq_str(cmd, c"check".as_ptr()) || eq_str(cmd, c"c".as_ptr()) {
-            if Self::require(this) {
+        } else if eq_str(cmd, c"check".p()) || eq_str(cmd, c"c".p()) {
+            if self.require() {
                 rt::scoped!(string, message = string::new());
                 let sw = Stopwatch::new();
-                let ok = SyntaxChecker::accepts(
-                    &raw mut (*this).checker,
-                    string::to_basic_string_view(Program::source((*this).current.arrow())),
-                    &raw mut message,
-                );
+                let ok = self.checker.accepts(self.current.arrow().source().to_basic_string_view(), message.p());
                 rt::printf(
-                    c"V8 %s (%.2f ms)%s%s\n".as_ptr(),
+                    c"V8 %s (%.2f ms)%s%s\n".p(),
                     rt::va!(
-                        if ok { rt::literal(b"accepts the program\0") } else { rt::literal(b"REJECTS the program\0") }
-                            as *const i8,
-                        Stopwatch::elapsed_us(&raw const sw) as f64 / 1000.0,
-                        if ok { rt::EMPTY.as_ptr() } else { c": ".as_ptr() },
-                        string::c_str_i8(&raw const message)
+                        (if ok {
+                            Ptr::new(rt::literal(b"accepts the program\0"))
+                        } else {
+                            Ptr::new(rt::literal(b"REJECTS the program\0"))
+                        })
+                        .cast::<i8>(),
+                        sw.elapsed_us() as f64 / 1000.0,
+                        if ok { Ptr::new(rt::EMPTY.as_ptr()) } else { c": ".p() },
+                        message.c_str()
                     ),
                 );
             }
-        } else if eq_str(cmd, c"list".as_ptr()) || eq_str(cmd, c"ls".as_ptr()) {
-            Self::list(
-                this,
-                &rt::scoped(if vector::<string, allocator<string>>::size_string(words) > 1 {
-                    string::new_copy(vector::<string, allocator<string>>::index_mut_string(words, 1))
+        } else if eq_str(cmd, c"list".p()) || eq_str(cmd, c"ls".p()) {
+            self.list(Ptr::to(
+                &mut rt::scoped(if words.size() > 1 {
+                    string::new_copy(words.index_mut(1))
                 } else {
-                    string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))
+                    string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>))
                 })
                 .0,
-            );
-        } else if eq_str(cmd, c"mutate".as_ptr()) || eq_str(cmd, c"m".as_ptr()) {
-            if vector::<string, allocator<string>>::size_string(words) < 2 {
-                return Self::usage(this, c"mutate NAME [SEED]".as_ptr());
+            ));
+        } else if eq_str(cmd, c"mutate".p()) || eq_str(cmd, c"m".p()) {
+            if words.size() < 2 {
+                return self.usage(c"mutate NAME [SEED]".p());
             }
-            if Self::require(this) {
-                Self::mutate(
-                    this,
-                    vector::<string, allocator<string>>::index_mut_string(words, 1),
-                    if vector::<string, allocator<string>>::size_string(words) > 2 {
-                        Self::parse_seed(vector::<string, allocator<string>>::index_mut_string(words, 2))
-                    } else {
-                        Self::next_seed(this)
-                    },
+            if self.require() {
+                self.mutate(
+                    words.index_mut(1),
+                    if words.size() > 2 { Self::parse_seed(words.index_mut(2)) } else { self.next_seed() },
                 );
             }
-        } else if eq_str(cmd, c"generate".as_ptr()) || eq_str(cmd, c"g".as_ptr()) {
-            if vector::<string, allocator<string>>::size_string(words) < 2 {
-                return Self::usage(this, c"generate NAME [SEED]".as_ptr());
+        } else if eq_str(cmd, c"generate".p()) || eq_str(cmd, c"g".p()) {
+            if words.size() < 2 {
+                return self.usage(c"generate NAME [SEED]".p());
             }
-            if Self::require(this) {
-                Self::generate(
-                    this,
-                    vector::<string, allocator<string>>::index_mut_string(words, 1),
-                    if vector::<string, allocator<string>>::size_string(words) > 2 {
-                        Self::parse_seed(vector::<string, allocator<string>>::index_mut_string(words, 2))
-                    } else {
-                        Self::next_seed(this)
-                    },
+            if self.require() {
+                self.generate(
+                    words.index_mut(1),
+                    if words.size() > 2 { Self::parse_seed(words.index_mut(2)) } else { self.next_seed() },
                 );
             }
-        } else if eq_str(cmd, c"random".as_ptr()) || eq_str(cmd, c"r".as_ptr()) {
-            let n: i32 = if vector::<string, allocator<string>>::size_string(words) > 1 {
-                strtol(
-                    string::c_str_i8(vector::<string, allocator<string>>::index_mut_string(words, 1)),
-                    ptr::null_mut(),
-                    10,
-                ) as i32
-            } else {
-                1
-            };
-            if Self::require(this) {
+        } else if eq_str(cmd, c"random".p()) || eq_str(cmd, c"r".p()) {
+            let n: i32 =
+                if words.size() > 1 { strtol(words.index_mut(1).c_str().raw(), ptr::null_mut(), 10) as i32 } else { 1 };
+            if self.require() {
                 let mut i: i32 = 0;
                 while i < n.max(1) {
-                    Self::random_mutation(this, Self::next_seed(this));
+                    self.random_mutation(self.next_seed());
                     i += 1;
                 }
             }
-        } else if eq_str(cmd, c"reduce".as_ptr()) {
-            if vector::<string, allocator<string>>::size_string(words) < 2 {
-                return Self::usage(
-                    this,
-                    c"reduce NAME[,NAME..]|default|all [edges|all-edges|output|fail|crash]".as_ptr(),
+        } else if eq_str(cmd, c"reduce".p()) {
+            if words.size() < 2 {
+                return self.usage(c"reduce NAME[,NAME..]|default|all [edges|all-edges|output|fail|crash]".p());
+            }
+            if self.require() && self.require_target() {
+                self.reduce(
+                    words.index_mut(1),
+                    Ptr::to(
+                        &mut rt::scoped(if words.size() > 2 {
+                            string::new_copy(words.index_mut(2))
+                        } else {
+                            string::with_value(c"edges".p(), rt::zeroed!(allocator<i8>))
+                        })
+                        .0,
+                    ),
                 );
             }
-            if Self::require(this) && Self::require_target(this) {
-                Self::reduce(
-                    this,
-                    vector::<string, allocator<string>>::index_mut_string(words, 1),
-                    &rt::scoped(if vector::<string, allocator<string>>::size_string(words) > 2 {
-                        string::new_copy(vector::<string, allocator<string>>::index_mut_string(words, 2))
-                    } else {
-                        string::with_value(c"edges".as_ptr(), rt::zeroed!(allocator<i8>))
-                    })
-                    .0,
-                );
-            }
-        } else if eq_str(cmd, c"accept".as_ptr()) {
-            if Self::require(this) && Self::require_target(this) {
-                let runs: i32 = if vector::<string, allocator<string>>::size_string(words) > 1 {
-                    strtol(
-                        string::c_str_i8(vector::<string, allocator<string>>::index_mut_string(words, 1)),
-                        ptr::null_mut(),
-                        10,
-                    ) as i32
+        } else if eq_str(cmd, c"accept".p()) {
+            if self.require() && self.require_target() {
+                let runs: i32 = if words.size() > 1 {
+                    strtol(words.index_mut(1).c_str().raw(), ptr::null_mut(), 10) as i32
                 } else {
                     10
                 };
-                Self::accept(this, runs.max(2));
+                self.accept(runs.max(2));
             }
-        } else if eq_str(cmd, c"seed".as_ptr()) {
-            if vector::<string, allocator<string>>::size_string(words) > 1 {
-                (*this).seed = Self::parse_seed(vector::<string, allocator<string>>::index_mut_string(words, 1));
+        } else if eq_str(cmd, c"seed".p()) {
+            if words.size() > 1 {
+                self.m().seed = Self::parse_seed(words.index_mut(1));
             }
-            rt::printf(c"next seed: %llu\n".as_ptr(), rt::va!((*this).seed as u64));
-        } else if eq_str(cmd, c"rounds".as_ptr()) {
-            if vector::<string, allocator<string>>::size_string(words) > 1 {
-                (*this).rounds = (strtol(
-                    string::c_str_i8(vector::<string, allocator<string>>::index_mut_string(words, 1)),
-                    ptr::null_mut(),
-                    10,
-                ) as i32)
-                    .max(1);
+            rt::printf(c"next seed: %llu\n".p(), rt::va!(self.seed as u64));
+        } else if eq_str(cmd, c"rounds".p()) {
+            if words.size() > 1 {
+                self.m().rounds = (strtol(words.index_mut(1).c_str().raw(), ptr::null_mut(), 10) as i32).max(1);
             }
-            rt::printf(c"rounds: %d\n".as_ptr(), rt::va!((*this).rounds));
-        } else if eq_str(cmd, c"run".as_ptr()) || eq_str(cmd, c"x".as_ptr()) {
-            if Self::require(this) && Self::require_target(this) {
-                Self::run(
-                    this,
-                    vector::<string, allocator<string>>::size_string(words) > 1
-                        && eq_str(vector::<string, allocator<string>>::index_mut_string(words, 1), c"verbose".as_ptr()),
-                );
+            rt::printf(c"rounds: %d\n".p(), rt::va!(self.rounds));
+        } else if eq_str(cmd, c"run".p()) || eq_str(cmd, c"x".p()) {
+            if self.require() && self.require_target() {
+                self.run(words.size() > 1 && eq_str(words.index_mut(1), c"verbose".p()));
             }
-        } else if eq_str(cmd, c"undo".as_ptr()) || eq_str(cmd, c"u".as_ptr()) {
-            if vector::empty(&raw const (*this).history) {
-                rt::printf(c"(nothing to undo)\n".as_ptr(), rt::va!());
+        } else if eq_str(cmd, c"undo".p()) || eq_str(cmd, c"u".p()) {
+            if self.history.empty() {
+                rt::printf(c"(nothing to undo)\n".p(), rt::va!());
             } else {
-                ProgramPtr::assign(&raw mut (*this).current, *vector::back_mut(&raw mut (*this).history));
-                vector::pop_back_2(&raw mut (*this).history);
+                self.current.assign(*self.history.back_mut());
+                self.history.pop_back_2();
                 rt::printf(
-                    c"undid %s; %zu nodes\n".as_ptr(),
-                    rt::va!(
-                        string::c_str_i8(vector::<string, allocator<string>>::back_mut_string_2(
-                            &raw mut (*this).steps
-                        )),
-                        Program::node_count((*this).current.arrow())
-                    ),
+                    c"undid %s; %zu nodes\n".p(),
+                    rt::va!(self.steps.back_mut().c_str(), self.current.arrow().node_count()),
                 );
-                vector::<string, allocator<string>>::pop_back_string(&raw mut (*this).steps);
-                if (*this).auto_print {
-                    Self::show_program(this);
+                self.steps.pop_back_2();
+                if self.auto_print {
+                    self.show_program();
                 }
             }
-        } else if eq_str(cmd, c"reset".as_ptr()) {
-            if !vector::empty(&raw const (*this).history) {
-                ProgramPtr::assign(&raw mut (*this).current, *vector::front_mut(&raw mut (*this).history));
-                vector::clear_2(&raw mut (*this).history);
-                vector::clear_2(&raw mut (*this).steps);
+        } else if eq_str(cmd, c"reset".p()) {
+            if !self.history.empty() {
+                self.current.assign(*self.history.front_mut());
+                self.history.clear_2();
+                self.steps.clear_2();
             }
-            if !eq_value((*this).current, ptr::null_mut()) {
-                rt::printf(
-                    c"back to the loaded program (%zu nodes)\n".as_ptr(),
-                    rt::va!(Program::node_count((*this).current.arrow())),
-                );
+            if !eq_value_ptrrtcvoid(self.current, Ptr::null()) {
+                rt::printf(c"back to the loaded program (%zu nodes)\n".p(), rt::va!(self.current.arrow().node_count()));
             }
-        } else if eq_str(cmd, c"history".as_ptr()) || eq_str(cmd, c"h".as_ptr()) {
+        } else if eq_str(cmd, c"history".p()) || eq_str(cmd, c"h".p()) {
             let mut i: usize = 0;
-            while i < vector::<string, allocator<string>>::size_string(&raw const (*this).steps) {
+            while i < self.steps.size() {
                 rt::printf(
-                    c"  %zu. %s  (%zu nodes)\n".as_ptr(),
+                    c"  %zu. %s  (%zu nodes)\n".p(),
                     rt::va!(
                         i + 1,
-                        string::c_str_i8(vector::<string, allocator<string>>::index_mut_string(
-                            &raw mut (*this).steps,
-                            i
-                        )),
-                        if i + 1 < vector::size(&raw const (*this).history) {
-                            Program::node_count((*vector::index_mut(&raw mut (*this).history, i + 1)).arrow())
+                        self.steps.index_mut(i).c_str(),
+                        if i + 1 < self.history.size() {
+                            self.history.index_mut(i + 1).arrow().node_count()
                         } else {
-                            Program::node_count((*this).current.arrow())
+                            self.current.arrow().node_count()
                         }
                     ),
                 );
                 i += 1;
             }
-            if vector::<string, allocator<string>>::empty_string(&raw const (*this).steps) {
-                rt::printf(c"  (no steps yet)\n".as_ptr(), rt::va!());
+            if self.steps.empty() {
+                rt::printf(c"  (no steps yet)\n".p(), rt::va!());
             }
-        } else if eq_str(cmd, c"stats".as_ptr()) {
+        } else if eq_str(cmd, c"stats".p()) {
             {
-                rt::temp!(t, vector<*const Component, allocator<*const Component>>);
-                rt::temp!(t_2, string);
-                format_stats_table(t_2.p(), string_view::of(c"mutators"), {
-                    MutatorSet::components(t.p(), (*this).mutators.arrow());
-                    t.live()
-                });
-                fputs(string::c_str_i8(t_2.live()), *stdout.p());
+                let a = string_view::of(c"mutators");
+                rt::object!(vector<Ptr<Component>, allocator<Ptr<Component>>>, t = self.mutators.components());
+                rt::object!(string, t_2 = format_stats_table(a, t));
+                fputs(t_2.c_str().raw(), (*stdout.p()).raw());
             }
             {
-                rt::temp!(t, vector<*const Component, allocator<*const Component>>);
-                rt::temp!(t_2, string);
-                format_stats_table(t_2.p(), string_view::of(c"reducers"), {
-                    Minimizer::components(t.p(), &raw const (*this).minimizer);
-                    t.live()
-                });
-                fputs(string::c_str_i8(t_2.live()), *stdout.p());
+                let a = string_view::of(c"reducers");
+                rt::object!(vector<Ptr<Component>, allocator<Ptr<Component>>>, t = self.minimizer.components());
+                rt::object!(string, t_2 = format_stats_table(a, t));
+                fputs(t_2.c_str().raw(), (*stdout.p()).raw());
             }
-            {
-                rt::temp!(t, vector<*const Component, allocator<*const Component>>);
-                rt::temp!(t_2, string);
-                format_stats_table(t_2.p(), string_view::of(c"generators"), {
-                    GeneratorSet::components(t.p(), (*this).generators.arrow());
-                    t.live()
-                });
-                fputs(string::c_str_i8(t_2.live()), *stdout.p());
+            let a = string_view::of(c"generators");
+            rt::object!(vector<Ptr<Component>, allocator<Ptr<Component>>>, t = self.generators.components());
+            rt::object!(string, t_2 = format_stats_table(a, t));
+            fputs(t_2.c_str().raw(), (*stdout.p()).raw());
+        } else if eq_str(cmd, c"auto".p()) {
+            if words.size() > 1 {
+                self.m().auto_print = !eq_str(words.index_mut(1), c"off".p());
             }
-        } else if eq_str(cmd, c"auto".as_ptr()) {
-            if vector::<string, allocator<string>>::size_string(words) > 1 {
-                (*this).auto_print =
-                    !eq_str(vector::<string, allocator<string>>::index_mut_string(words, 1), c"off".as_ptr());
-            }
-            rt::printf(
-                c"auto print: %s\n".as_ptr(),
-                rt::va!(if (*this).auto_print { c"on".as_ptr() } else { c"off".as_ptr() }),
-            );
+            rt::printf(c"auto print: %s\n".p(), rt::va!(if self.auto_print { c"on".p() } else { c"off".p() }));
         } else {
-            {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                add_string(
-                    t_2.p(),
-                    {
-                        add_str_copy(t.p(), c"unknown command '".as_ptr(), cmd);
-                        t.live()
-                    },
-                    c"' (try help)".as_ptr(),
-                );
-                Self::error(this, t_2.live());
-            }
+            rt::object!(string, t = add_str_copy(c"unknown command '".p(), cmd));
+            rt::object!(string, t_2 = add_string(t, c"' (try help)".p()));
+            self.error(t_2);
         }
         true
     }
 
     #[inline]
-    pub unsafe fn usage(this: *mut Self, usage: *const i8) -> bool {
-        rt::printf(c"usage: %s\n".as_ptr(), rt::va!(usage));
+    pub unsafe fn usage(&self, usage: Ptr<i8>) -> bool {
+        rt::printf(c"usage: %s\n".p(), rt::va!(usage));
         true
     }
 
     #[inline]
-    pub unsafe fn next_seed(this: *mut Self) -> usize {
-        let v = (*this).seed;
-        (*this).seed = v.wrapping_add(1);
+    pub unsafe fn next_seed(&self) -> usize {
+        let v = self.seed;
+        self.m().seed = v.wrapping_add(1);
         v
     }
 
     #[inline]
-    pub unsafe fn parse_seed(word: *const string) -> usize {
-        strtoull(string::c_str_i8(word), ptr::null_mut(), 10) as usize
-    }
+    pub unsafe fn parse_seed(word: Ptr<string>) -> usize { strtoull(word.c_str().raw(), ptr::null_mut(), 10) as usize }
 
     #[inline]
-    pub unsafe fn tree(this: *mut Self, words: *const vector<string, allocator<string>>) {
-        if vector::<string, allocator<string>>::size_string(words) > 1 {
-            let id = strtoul(
-                string::c_str_i8(vector::<string, allocator<string>>::index_string(words, 1)),
-                ptr::null_mut(),
-                10,
-            ) as u32;
-            let node = Tree::find_node(Program::tree((*this).current.arrow()), id);
+    pub unsafe fn tree(&self, words: Ptr<vector<string, allocator<string>>>) {
+        if words.size() > 1 {
+            let id = strtoul(words.index(1).c_str().raw(), ptr::null_mut(), 10) as u32;
+            let node = self.current.arrow().tree().find_node(id);
             if node.is_null() {
                 {
-                    rt::temp!(t, string);
-                    rt::temp!(t_2, string);
-                    add_string(
-                        t_2.p(),
-                        {
-                            add_str_copy(
-                                t.p(),
-                                c"no node #".as_ptr(),
-                                vector::<string, allocator<string>>::index_string(words, 1),
-                            );
-                            t.live()
-                        },
-                        c" (see `ids`)".as_ptr(),
-                    );
-                    Self::error(this, t_2.live());
+                    rt::object!(string, t = add_str_copy(c"no node #".p(), words.index(1)));
+                    rt::object!(string, t_2 = add_string(t, c" (see `ids`)".p()));
+                    self.error(t_2);
                 }
                 return;
             }
             let mut count: i32 = 0;
-            dump_tree(node, 0, &raw mut count);
-            rt::printf(c"(%d nodes in the subtree)\n".as_ptr(), rt::va!(count));
+            dump_tree(node, 0, count.p());
+            rt::printf(c"(%d nodes in the subtree)\n".p(), rt::va!(count));
             return;
         }
         let mut count: i32 = 0;
-        dump_tree(Tree::root(Program::tree((*this).current.arrow())) as *mut Node, 0, &raw mut count);
-        rt::printf(c"(%d nodes)\n".as_ptr(), rt::va!(count));
+        dump_tree(self.current.arrow().tree().root().cast(), 0, count.p());
+        rt::printf(c"(%d nodes)\n".p(), rt::va!(count));
     }
 
     #[inline]
-    pub unsafe fn info(this: *mut Self) {
+    pub unsafe fn info(&self) {
         rt::scoped!(string, message = string::new());
-        let ok = SyntaxChecker::accepts(
-            &raw mut (*this).checker,
-            string::to_basic_string_view(Program::source((*this).current.arrow())),
-            &raw mut message,
-        );
-        let l = Program::lineage((*this).current.arrow());
+        let ok = self.checker.accepts(self.current.arrow().source().to_basic_string_view(), message.p());
+        let l = self.current.arrow().lineage();
         rt::printf(
-            c"nodes: %zu   bytes: %zu   V8: %s%s%s\n".as_ptr(),
+            c"nodes: %zu   bytes: %zu   V8: %s%s%s\n".p(),
             rt::va!(
-                Program::node_count((*this).current.arrow()),
-                string::size(Program::source((*this).current.arrow())),
-                if ok { rt::literal(b"accepts\0") } else { rt::literal(b"REJECTS\0") } as *const i8,
-                if ok { rt::EMPTY.as_ptr() } else { c" - ".as_ptr() },
-                if ok { rt::EMPTY.as_ptr() } else { string::c_str_i8(&raw const message) }
+                self.current.arrow().node_count(),
+                self.current.arrow().source().size(),
+                (if ok { Ptr::new(rt::literal(b"accepts\0")) } else { Ptr::new(rt::literal(b"REJECTS\0")) })
+                    .cast::<i8>(),
+                if ok { Ptr::new(rt::EMPTY.as_ptr()) } else { c" - ".p() },
+                if ok { Ptr::new(rt::EMPTY.as_ptr()) } else { message.c_str() }
             ),
         );
         rt::printf(
-            c"origin: %s%s%s   generation: %d   steps: %zu\n".as_ptr(),
+            c"origin: %s%s%s   generation: %d   steps: %zu\n".p(),
             rt::va!(
-                string::c_str_i8(&raw const (*l).origin),
-                if string::empty(&raw const (*l).detail) { rt::EMPTY.as_ptr() } else { c" ".as_ptr() },
-                string::c_str_i8(&raw const (*l).detail),
-                (*l).generation,
-                vector::<string, allocator<string>>::size_string(&raw const (*this).steps)
+                l.origin.c_str(),
+                if l.detail.empty() { Ptr::new(rt::EMPTY.as_ptr()) } else { c" ".p() },
+                l.detail.c_str(),
+                l.generation,
+                self.steps.size()
             ),
         );
-        if !vector::empty(&raw const (*this).last_edges) {
-            rt::printf(
-                c"last run: %zu edges\n".as_ptr(),
-                rt::va!(vector::<u32, allocator<u32>>::size_u32(&raw const (*this).last_edges)),
-            );
+        if !self.last_edges.empty() {
+            rt::printf(c"last run: %zu edges\n".p(), rt::va!(self.last_edges.size()));
         }
-        rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, copy = Program::copy_tree((*this).current.arrow()));
+        rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, copy = self.current.arrow().copy_tree());
         rt::scoped!(unique_ptr<ScopeAnalysis, default_delete<ScopeAnalysis>>, analysis = ScopeAnalysis::analyze(copy.get()));
         rt::printf(
-            c"scopes: %zu   bindings: %zu   unresolved: %zu\n".as_ptr(),
-            rt::va!(
-                vector::size(ScopeAnalysis::scopes(analysis.arrow())),
-                vector::size(ScopeAnalysis::bindings(analysis.arrow())),
-                vector::size(ScopeAnalysis::unresolved(analysis.arrow()))
-            ),
+            c"scopes: %zu   bindings: %zu   unresolved: %zu\n".p(),
+            rt::va!(analysis.scopes().size(), analysis.bindings().size(), analysis.unresolved().size()),
         );
     }
 
     #[inline]
-    pub unsafe fn list(this: *mut Self, what: *const string) {
-        if string::empty(what) || eq_str(what, c"mutators".as_ptr()) {
-            rt::printf(c"mutators:\n".as_ptr(), rt::va!());
-            let range = MutatorSet::all((*this).mutators.arrow());
-            for m in rt::each(VectorMutator::begin(range).__i, VectorMutator::end(range).__i) {
+    pub unsafe fn list(&self, what: Ptr<string>) {
+        if what.empty() || eq_str(what, c"mutators".p()) {
+            rt::printf(c"mutators:\n".p(), rt::va!());
+            let range = self.mutators.all();
+            for m in rt::each(range.begin().__i, range.end().__i) {
                 rt::printf(
-                    c"  %-14s w=%-4g %s%s\n".as_ptr(),
+                    c"  %-14s w=%-4g %s%s\n".p(),
                     rt::va!(
-                        string::c_str_i8(Component::name((*m).arrow() as *const Component)),
-                        Mutator::weight((*m).arrow()),
-                        string::c_str_i8(
-                            &rt::scoped(string::with_string_view(
-                                Mutator::description((*m).arrow()),
-                                rt::zeroed!(allocator<i8>)
-                            ))
-                            .0
-                        ),
-                        if Mutator::needs_partner((*m).arrow()) {
-                            c" [uses partner]".as_ptr()
-                        } else {
-                            rt::EMPTY.as_ptr()
-                        }
+                        m.name().c_str(),
+                        m.weight(),
+                        rt::scoped(string::with_string_view(m.description(), rt::zeroed!(allocator<i8>))).0.c_str(),
+                        if m.needs_partner() { c" [uses partner]".p() } else { Ptr::new(rt::EMPTY.as_ptr()) }
                     ),
                 );
             }
         }
-        if string::empty(what) || eq_str(what, c"generators".as_ptr()) {
-            rt::printf(c"generators:\n".as_ptr(), rt::va!());
-            let range = GeneratorSet::all((*this).generators.arrow());
-            for g in rt::each(VectorGenerator::begin(range).__i, VectorGenerator::end(range).__i) {
+        if what.empty() || eq_str(what, c"generators".p()) {
+            rt::printf(c"generators:\n".p(), rt::va!());
+            let range = self.generators.all();
+            for g in rt::each(range.begin().__i, range.end().__i) {
                 rt::printf(
-                    c"  %-18s w=%-4g %s\n".as_ptr(),
+                    c"  %-18s w=%-4g %s\n".p(),
                     rt::va!(
-                        string::c_str_i8(Component::name((*g).arrow() as *const Component)),
-                        Generator::weight((*g).arrow()),
-                        string::c_str_i8(
-                            &rt::scoped(string::with_string_view(
-                                Generator::description((*g).arrow()),
-                                rt::zeroed!(allocator<i8>)
-                            ))
-                            .0
-                        )
+                        g.name().c_str(),
+                        g.weight(),
+                        rt::scoped(string::with_string_view(g.description(), rt::zeroed!(allocator<i8>))).0.c_str()
                     ),
                 );
             }
         }
-        if string::empty(what) || eq_str(what, c"reducers".as_ptr()) {
-            rt::printf(c"reducers:\n".as_ptr(), rt::va!());
-            let range = Minimizer::reducers(&raw const (*this).minimizer);
-            for r in rt::each(VectorReducer::begin(range).__i, VectorReducer::end(range).__i) {
+        if what.empty() || eq_str(what, c"reducers".p()) {
+            rt::printf(c"reducers:\n".p(), rt::va!());
+            let range = self.minimizer.reducers();
+            for r in rt::each(range.begin().__i, range.end().__i) {
                 rt::printf(
-                    c"  %-14s %s\n".as_ptr(),
+                    c"  %-14s %s\n".p(),
                     rt::va!(
-                        string::c_str_i8(Component::name((*r).arrow() as *const Component)),
-                        string::c_str_i8(
-                            &rt::scoped(string::with_string_view(
-                                Reducer::description((*r).arrow()),
-                                rt::zeroed!(allocator<i8>)
-                            ))
-                            .0
-                        )
+                        r.name().c_str(),
+                        rt::scoped(string::with_string_view(r.description(), rt::zeroed!(allocator<i8>))).0.c_str()
                     ),
                 );
             }
         }
-        if string::empty(what) || eq_str(what, c"schedulers".as_ptr()) || eq_str(what, c"strategies".as_ptr()) {
+        if what.empty() || eq_str(what, c"schedulers".p()) || eq_str(what, c"strategies".p()) {
             rt::printf(
-                c"selection strategies (fuzz --config, \"selection\" block; fuzz --scheduler=NAME for seeds):\n"
-                    .as_ptr(),
+                c"selection strategies (fuzz --config, \"selection\" block; fuzz --scheduler=NAME for seeds):\n".p(),
                 rt::va!(),
             );
             {
-                rt::temp!(t, string);
-                SelectorRegistry::help(
-                    t.p(),
-                    SelectorRegistry::<Program>::instance(),
-                    string_view::of(c"seeds / partners"),
+                rt::object!(
+                    string,
+                    t = SelectorRegistry::<Program>::instance().help(string_view::of(c"seeds / partners"))
                 );
-                fputs(string::c_str_i8(t.live()), *stdout.p());
+                fputs(t.c_str().raw(), (*stdout.p()).raw());
             }
             {
-                rt::temp!(t, string);
-                SelectorRegistry::help(t.p(), SelectorRegistry::<Mutator>::instance(), string_view::of(c"mutators"));
-                fputs(string::c_str_i8(t.live()), *stdout.p());
+                rt::object!(string, t = SelectorRegistry::<Mutator>::instance().help(string_view::of(c"mutators")));
+                fputs(t.c_str().raw(), (*stdout.p()).raw());
             }
-            {
-                rt::temp!(t, string);
-                SelectorRegistry::help(
-                    t.p(),
-                    SelectorRegistry::<Generator>::instance(),
-                    string_view::of(c"generators"),
-                );
-                fputs(string::c_str_i8(t.live()), *stdout.p());
-            }
+            rt::object!(string, t = SelectorRegistry::<Generator>::instance().help(string_view::of(c"generators")));
+            fputs(t.c_str().raw(), (*stdout.p()).raw());
         }
     }
 
     #[inline]
-    pub unsafe fn mutate(this: *mut Self, name: *const string, seed: usize) {
-        let mutator = MutatorSet::find((*this).mutators.arrow(), string::to_basic_string_view(name));
+    pub unsafe fn mutate(&self, name: Ptr<string>, seed: usize) {
+        let mutator = self.mutators.find(name.to_basic_string_view());
         if mutator.is_null() {
             {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                add_string(
-                    t_2.p(),
-                    {
-                        add_str_copy(t.p(), c"unknown mutator '".as_ptr(), name);
-                        t.live()
-                    },
-                    c"' (list mutators)".as_ptr(),
-                );
-                Self::error(this, t_2.live());
+                rt::object!(string, t = add_str_copy(c"unknown mutator '".p(), name));
+                rt::object!(string, t_2 = add_string(t, c"' (list mutators)".p()));
+                self.error(t_2);
             }
             return;
         }
         let mut rng = Random::new(seed);
         rt::scoped!(string, detail = string::new());
         let sw = Stopwatch::new();
-        rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = apply_mutation(mutator, (*this).current.deref(), &raw const (*this).partner, &raw mut rng, (*this).env, (*this).generators.deref(), (*this).rounds, &raw mut detail, ptr::null_mut()));
-        let us = Stopwatch::elapsed_us(&raw const sw);
-        if eq_unique_ptr(tree, ptr::null_mut()) {
-            rt::printf(
-                c"%s (seed %llu): nothing to do on this program\n".as_ptr(),
-                rt::va!(string::c_str_i8(name), seed as u64),
-            );
+        rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = apply_mutation(mutator, self.current.deref(), self.partner.p(), rng.p(), self.env, self.generators.deref(), self.rounds, detail.p(), Ptr::null()));
+        let us = sw.elapsed_us();
+        if eq_unique_ptr(tree, Ptr::null()) {
+            rt::printf(c"%s (seed %llu): nothing to do on this program\n".p(), rt::va!(name.c_str(), seed as u64));
             return;
         }
-        rt::scoped!(Lineage, lineage = Lineage::new_copy(Program::lineage((*this).current.arrow())));
-        string::assign_str_str_2(&raw mut lineage.origin, name);
-        string::assign_str_str_2(&raw mut lineage.detail, &raw const detail);
+        rt::scoped!(Lineage, lineage = Lineage::new_copy(self.current.arrow().lineage()));
+        lineage.origin.assign_str_str_2(name);
+        lineage.detail.assign_str_str_2(detail.p());
         lineage.generation = lineage.generation.wrapping_add(1);
         {
-            rt::temp!(t, Lineage);
-            rt::temp!(t_2, shared_ptr<Program>);
-            rt::temp!(t_3, string);
-            *t_2.p() = Program::from_tree(unique_ptr::new_move(&raw mut tree), {
-                *t.p() = Lineage::new_copy(&raw const lineage);
-                t.live()
-            });
-            Self::push(this, ProgramPtr::from_shared_ptr(t_2.live()), {
-                string_printf(
-                    t_3.p(),
-                    c"%s seed=%llu: %s".as_ptr(),
-                    rt::va!(string::c_str_i8(name), seed as u64, string::c_str_i8(&raw const detail)),
-                );
-                t_3.live()
-            });
-        }
-        {
-            rt::temp!(t, string);
-            string_printf(
-                t.p(),
-                c"%s (seed %llu, %.2f ms): %s".as_ptr(),
-                rt::va!(string::c_str_i8(name), seed as u64, us as f64 / 1000.0, string::c_str_i8(&raw const detail)),
+            let a = unique_ptr::new_move(tree.p());
+            rt::scoped!(Lineage, t = Lineage::new_copy(lineage.p()));
+            rt::scoped!(ProgramPtr, t_2 = Program::from_tree(a, t.p()));
+            let a_2 = ProgramPtr::from_shared_ptr_2(t_2.p());
+            rt::object!(
+                string,
+                t_3 = string_printf(c"%s seed=%llu: %s".p(), rt::va!(name.c_str(), seed as u64, detail.c_str()))
             );
-            Self::after_change(this, t.live());
+            self.push(a_2, t_3);
         }
+        rt::object!(
+            string,
+            t = string_printf(
+                c"%s (seed %llu, %.2f ms): %s".p(),
+                rt::va!(name.c_str(), seed as u64, us as f64 / 1000.0, detail.c_str())
+            )
+        );
+        self.after_change(t);
     }
 
     #[inline]
-    pub unsafe fn generate(this: *mut Self, name: *const string, seed: usize) {
-        let generator = GeneratorSet::find((*this).generators.arrow(), string::to_basic_string_view(name));
+    pub unsafe fn generate(&self, name: Ptr<string>, seed: usize) {
+        let generator = self.generators.find(name.to_basic_string_view());
         if generator.is_null() {
             {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                add_string(
-                    t_2.p(),
-                    {
-                        add_str_copy(t.p(), c"unknown generator '".as_ptr(), name);
-                        t.live()
-                    },
-                    c"' (list generators)".as_ptr(),
-                );
-                Self::error(this, t_2.live());
+                rt::object!(string, t = add_str_copy(c"unknown generator '".p(), name));
+                rt::object!(string, t_2 = add_string(t, c"' (list generators)".p()));
+                self.error(t_2);
             }
             return;
         }
         let mut rng = Random::new(seed);
-        rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = Program::copy_tree((*this).current.arrow()));
-        rt::object!(builder = Builder::construct(tree.get(), &raw mut rng));
+        rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = self.current.arrow().copy_tree());
+        rt::object!(builder = Builder::construct(tree.get(), rng.p()));
         rt::scoped!(
-            vector<*mut Statement, allocator<*mut Statement>>,
-            out = vector::<*mut Statement, allocator<*mut Statement>>::new()
+            vector<Ptr<Statement>, allocator<Ptr<Statement>>>,
+            out = vector::<Ptr<Statement>, allocator<Ptr<Statement>>>::new()
         );
         let mut slot = BuilderSlot::new();
         let mut generated = false;
         let mut attempt: i32 = 0;
         'outer: while attempt < 10 && !generated {
             'next: {
-                slot = Builder::random_insertion_slot(builder);
-                if !BuilderSlot::valid(&raw const slot) {
+                slot = builder.random_insertion_slot();
+                if !slot.valid() {
                     break 'outer;
                 }
-                rt::object!(
-                    GenContext,
-                    ctx = make_gen_context(builder, &raw const slot, (*this).generators.deref(), (*this).env)
-                );
-                if !Generator::applicable(generator, ctx) {
+                rt::object!(GenContext, ctx = make_gen_context(builder, slot.p(), self.generators.deref(), self.env));
+                if !generator.applicable(ctx) {
                     break 'next;
                 }
-                (*ctx).out = &raw mut out;
-                AtomicBaseTrue::<usize>::post_inc(
-                    &raw mut (*Component::stats_mut(generator as *mut Component)).invocations.base,
-                    0,
-                );
-                if FnGenerator::generate(generator as *mut FnGenerator, ctx, &raw mut out)
-                    && !vector::empty(&raw const out)
-                {
-                    AtomicBaseTrue::<usize>::post_inc(
-                        &raw mut (*Component::stats_mut(generator as *mut Component)).produced.base,
-                        0,
-                    );
+                ctx.m().out = out.p();
+                generator.stats_mut().invocations.post_inc(0);
+                if generator.cast::<FnGenerator>().generate(ctx, out.p()) && !out.empty() {
+                    generator.stats_mut().produced.post_inc(0);
                     generated = true;
                 } else {
-                    vector::clear(&raw mut out);
+                    out.clear();
                 }
             }
             attempt += 1;
         }
         if !generated {
-            rt::printf(c"%s (seed %llu): not applicable here\n".as_ptr(), rt::va!(string::c_str_i8(name), seed as u64));
+            rt::printf(c"%s (seed %llu): not applicable here\n".p(), rt::va!(name.c_str(), seed as u64));
             return;
         }
-        Builder::insert_all(builder, &raw const slot, &raw const out);
-        rt::scoped!(Lineage, lineage = Lineage::new_copy(Program::lineage((*this).current.arrow())));
-        string::assign_str_2(&raw mut lineage.origin, c"generate".as_ptr());
-        string::assign_str_str_2(&raw mut lineage.detail, name);
+        builder.insert_all(slot.p(), out.p());
+        rt::scoped!(Lineage, lineage = Lineage::new_copy(self.current.arrow().lineage()));
+        lineage.origin.assign_str_2(c"generate".p());
+        lineage.detail.assign_str_str_2(name);
         lineage.generation = lineage.generation.wrapping_add(1);
         {
-            rt::temp!(t, Lineage);
-            rt::temp!(t_2, shared_ptr<Program>);
-            rt::temp!(t_3, string);
-            *t_2.p() = Program::from_tree(unique_ptr::new_move(&raw mut tree), {
-                *t.p() = Lineage::new_copy(&raw const lineage);
-                t.live()
-            });
-            Self::push(this, ProgramPtr::from_shared_ptr(t_2.live()), {
-                string_printf(t_3.p(), c"generate %s seed=%llu".as_ptr(), rt::va!(string::c_str_i8(name), seed as u64));
-                t_3.live()
-            });
+            let a = unique_ptr::new_move(tree.p());
+            rt::scoped!(Lineage, t = Lineage::new_copy(lineage.p()));
+            rt::scoped!(ProgramPtr, t_2 = Program::from_tree(a, t.p()));
+            let a_2 = ProgramPtr::from_shared_ptr_2(t_2.p());
+            rt::object!(string, t_3 = string_printf(c"generate %s seed=%llu".p(), rt::va!(name.c_str(), seed as u64)));
+            self.push(a_2, t_3);
         }
-        {
-            rt::temp!(t, string);
-            string_printf(
-                t.p(),
-                c"%s (seed %llu): inserted %zu statement(s)".as_ptr(),
-                rt::va!(string::c_str_i8(name), seed as u64, vector::size(&raw const out)),
-            );
-            Self::after_change(this, t.live());
-        }
+        rt::object!(
+            string,
+            t = string_printf(
+                c"%s (seed %llu): inserted %zu statement(s)".p(),
+                rt::va!(name.c_str(), seed as u64, out.size())
+            )
+        );
+        self.after_change(t);
     }
 
     #[inline]
-    pub unsafe fn random_mutation(this: *mut Self, seed: usize) {
+    pub unsafe fn random_mutation(&self, seed: usize) {
         let mut rng = Random::new(seed);
-        let mutator =
-            MutatorSet::pick((*this).mutators.arrow(), &raw mut rng, !eq_value((*this).partner, ptr::null_mut()));
+        let mutator = self.mutators.pick(rng.p(), !eq_value_ptrrtcvoid(self.partner, Ptr::null()));
         if mutator.is_null() {
             return;
         }
-        Self::mutate(this, Component::name(mutator as *const Component), seed);
+        self.mutate(mutator.name(), seed);
     }
 
     #[inline]
-    pub unsafe fn exec_(
-        this: *mut Self,
-        source: *const string,
-        execution: *mut Execution,
-        mut timeout_us: usize,
-    ) -> bool {
+    pub unsafe fn exec_(&self, source: Ptr<string>, execution: Ptr<Execution>, mut timeout_us: usize) -> bool {
         let mut script = rt::room!(string);
-        {
-            rt::temp!(t, string);
-            if string::empty(&raw const (*this).prelude) {
-                script = string::new_copy(source);
-            } else {
-                add_string_copy(t.p(), &raw const (*this).prelude, c"\n".as_ptr());
-                add_string_string_copy(&raw mut script, t.live(), source);
-            }
+        if self.prelude.empty() {
+            script = string::new_copy(source);
+        } else {
+            rt::object!(string, t = add_string_copy(self.prelude.p(), c"\n".p()));
+            add_string_string_copy(script.p(), t, source);
         }
-        let _script = rt::guard(&raw mut script);
+        let _script = rt::guard(script.p());
         rt::scoped!(string, error = string::new());
         if timeout_us == 0 {
-            timeout_us = (*ScriptRunner::options((*this).runner.arrow())).timeout_us;
+            timeout_us = self.runner.options().timeout_us;
         }
-        if !ScriptRunner::run_without_evaluation(
-            (*this).runner.arrow(),
-            string::to_basic_string_view(&raw const script),
-            timeout_us,
-            execution,
-            &raw mut error,
-        ) {
+        if !self.runner.run_without_evaluation(script.to_basic_string_view(), timeout_us, execution, error.p()) {
             {
-                rt::temp!(t, string);
-                add_str_copy(t.p(), c"execution failed: ".as_ptr(), &raw const error);
-                Self::error(this, t.live());
+                rt::object!(string, t = add_str_copy(c"execution failed: ".p(), error.p()));
+                self.error(t);
             }
             return false;
         }
@@ -1377,102 +1070,79 @@ impl Shell {
     }
 
     #[inline]
-    pub unsafe fn outcome_name(outcome: Outcome) -> *const i8 {
+    pub unsafe fn outcome_name(outcome: Outcome) -> Ptr<i8> {
         match outcome {
-            Outcome::Succeeded => c"succeeded".as_ptr(),
-            Outcome::Failed => c"failed (uncaught exception)".as_ptr(),
-            Outcome::Crashed => c"CRASHED".as_ptr(),
-            Outcome::TimedOut => c"timed out".as_ptr(),
+            Outcome::Succeeded => c"succeeded".p(),
+            Outcome::Failed => c"failed (uncaught exception)".p(),
+            Outcome::Crashed => c"CRASHED".p(),
+            Outcome::TimedOut => c"timed out".p(),
         }
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self, verbose: bool) {
+    pub unsafe fn run(&self, verbose: bool) {
         rt::scoped!(Execution, execution = Execution::new());
-        if !Self::exec_(this, Program::source((*this).current.arrow()), &raw mut execution, 0) {
+        if !self.exec_(self.current.arrow().source(), execution.p(), 0) {
             return;
         }
-        rt::object!(vector<u32, allocator<u32>>, edges = CoverageMap::current_edges(ScriptRunner::coverage((*this).runner.arrow())));
+        rt::object!(vector<u32, allocator<u32>>, edges = self.runner.coverage().current_edges());
         rt::scoped!(vector<u32, allocator<u32>>, gained = vector::<u32, allocator<u32>>::new());
         rt::scoped!(vector<u32, allocator<u32>>, lost = vector::<u32, allocator<u32>>::new());
         set_difference(
-            vector::begin_mut(edges),
-            vector::end_mut(edges),
-            vector::begin_mut(&raw mut (*this).last_edges),
-            vector::end_mut(&raw mut (*this).last_edges),
-            back_inserter(&raw mut gained),
+            edges.begin_mut(),
+            edges.end_mut(),
+            self.last_edges.begin_mut(),
+            self.last_edges.end_mut(),
+            back_inserter(gained.p()),
         );
         set_difference(
-            vector::begin_mut(&raw mut (*this).last_edges),
-            vector::end_mut(&raw mut (*this).last_edges),
-            vector::begin_mut(edges),
-            vector::end_mut(edges),
-            back_inserter(&raw mut lost),
+            self.last_edges.begin_mut(),
+            self.last_edges.end_mut(),
+            edges.begin_mut(),
+            edges.end_mut(),
+            back_inserter(lost.p()),
         );
         {
             rt::temp!(t, string);
             rt::printf(
-                c"%s in %.2f ms, exit %d%s; %zu edges".as_ptr(),
+                c"%s in %.2f ms, exit %d%s; %zu edges".p(),
                 rt::va!(
                     Self::outcome_name(execution.outcome),
                     execution.exec_time_us as f64 / 1000.0,
                     execution.exit_code,
                     if execution.signal != 0 {
-                        string_printf(t.p(), c", signal %d".as_ptr(), rt::va!(execution.signal));
-                        string::c_str_i8(t.live())
+                        string_printf(t.p(), c", signal %d".p(), rt::va!(execution.signal));
+                        t.live().c_str()
                     } else {
-                        rt::EMPTY.as_ptr()
+                        Ptr::new(rt::EMPTY.as_ptr())
                     },
-                    vector::<u32, allocator<u32>>::size_u32(edges)
+                    edges.size()
                 ),
             );
         }
-        if !vector::empty(&raw const (*this).last_edges) {
-            rt::printf(
-                c" (+%zu new, -%zu gone since the previous run)".as_ptr(),
-                rt::va!(
-                    vector::<u32, allocator<u32>>::size_u32(&raw const gained),
-                    vector::<u32, allocator<u32>>::size_u32(&raw const lost)
-                ),
-            );
+        if !self.last_edges.empty() {
+            rt::printf(c" (+%zu new, -%zu gone since the previous run)".p(), rt::va!(gained.size(), lost.size()));
         }
-        rt::printf(c"\n".as_ptr(), rt::va!());
+        rt::printf(c"\n".p(), rt::va!());
         if verbose || !matches!(execution.outcome, Outcome::Succeeded) {
-            rt::object!(vector<string, allocator<string>>, out = lines(&raw const execution.stdout_output));
-            rt::object!(vector<string, allocator<string>>, err = lines(&raw const execution.stderr_output));
+            rt::object!(vector<string, allocator<string>>, out = lines(execution.stdout_output.p()));
+            rt::object!(vector<string, allocator<string>>, err = lines(execution.stderr_output.p()));
             let mut i: usize = 0;
-            while i < vector::<string, allocator<string>>::size_string(out) && i < 20 {
-                rt::printf(
-                    c"  stdout: %s\n".as_ptr(),
-                    rt::va!(string::c_str_i8(vector::<string, allocator<string>>::index_mut_string(out, i))),
-                );
+            while i < out.size() && i < 20 {
+                rt::printf(c"  stdout: %s\n".p(), rt::va!(out.index_mut(i).c_str()));
                 i += 1;
             }
             let mut i: usize = 0;
-            while i < vector::<string, allocator<string>>::size_string(err) && i < 20 {
-                rt::printf(
-                    c"  stderr: %s\n".as_ptr(),
-                    rt::va!(string::c_str_i8(vector::<string, allocator<string>>::index_mut_string(err, i))),
-                );
+            while i < err.size() && i < 20 {
+                rt::printf(c"  stderr: %s\n".p(), rt::va!(err.index_mut(i).c_str()));
                 i += 1;
             }
-            if !string::empty(&raw const execution.fuzzout) {
-                {
-                    rt::temp!(t, vector<string, allocator<string>>);
-                    rt::printf(
-                        c"  fuzzout: %s\n".as_ptr(),
-                        rt::va!(string::c_str_i8(vector::<string, allocator<string>>::index_mut_string(
-                            {
-                                lines(t.p(), &raw const execution.fuzzout);
-                                t.live()
-                            },
-                            0
-                        ))),
-                    );
-                }
+            if !execution.fuzzout.empty() {
+                rt::object!(vector<string, allocator<string>>, t = lines(execution.fuzzout.p()));
+                rt::printf(c"  fuzzout: %s\n".p(), rt::va!(t.index_mut(0).c_str()));
             }
         }
-        vector::assign_move(&raw mut (*this).last_edges, edges);
+        self.last_edges.assign_move(edges);
     }
 
     /// The Accept stage alone: runs the program `runs` times and splits its
@@ -1481,391 +1151,313 @@ impl Shell {
     /// deterministic edges it gained are what the fuzzer's default criterion
     /// (`new-edges`) would accept and keep through minimization.
     #[inline]
-    pub unsafe fn accept(this: *mut Self, runs: i32) {
+    pub unsafe fn accept(&self, runs: i32) {
         rt::scoped!(vector<u32, allocator<u32>>, all = vector::<u32, allocator<u32>>::new());
         rt::scoped!(vector<u32, allocator<u32>>, every = vector::<u32, allocator<u32>>::new());
         for i in 0..runs {
             rt::scoped!(Execution, execution = Execution::new());
-            if !Self::exec_(this, Program::source((*this).current.arrow()), &raw mut execution, 0) {
+            if !self.exec_(self.current.arrow().source(), execution.p(), 0) {
                 return;
             }
-            if !Execution::succeeded(&raw const execution) {
+            if !execution.succeeded() {
                 rt::printf(
-                    c"run %d: %s; only successful runs count as coverage\n".as_ptr(),
+                    c"run %d: %s; only successful runs count as coverage\n".p(),
                     rt::va!(i + 1, Self::outcome_name(execution.outcome)),
                 );
                 return;
             }
-            rt::object!(vector<u32, allocator<u32>>, edges = CoverageMap::current_edges(ScriptRunner::coverage((*this).runner.arrow())));
+            rt::object!(vector<u32, allocator<u32>>, edges = self.runner.coverage().current_edges());
             rt::scoped!(vector<u32, allocator<u32>>, merged = vector::<u32, allocator<u32>>::new());
             rt::scoped!(vector<u32, allocator<u32>>, common = vector::<u32, allocator<u32>>::new());
-            set_union(
-                vector::begin_mut(&raw mut all),
-                vector::end_mut(&raw mut all),
-                vector::begin_mut(edges),
-                vector::end_mut(edges),
-                back_inserter(&raw mut merged),
-            );
-            vector::swap(&raw mut all, &raw mut merged);
+            set_union(all.begin_mut(), all.end_mut(), edges.begin_mut(), edges.end_mut(), back_inserter(merged.p()));
+            all.swap(merged.p());
             if i == 0 {
-                vector::<u32, allocator<u32>>::assign_value_u32(&raw mut every, edges);
+                every.assign_value(edges);
             } else {
                 set_intersection(
-                    vector::begin_mut(&raw mut every),
-                    vector::end_mut(&raw mut every),
-                    vector::begin_mut(edges),
-                    vector::end_mut(edges),
-                    back_inserter(&raw mut common),
+                    every.begin_mut(),
+                    every.end_mut(),
+                    edges.begin_mut(),
+                    edges.end_mut(),
+                    back_inserter(common.p()),
                 );
-                vector::swap(&raw mut every, &raw mut common);
+                every.swap(common.p());
             }
         }
         rt::printf(
-            c"%d runs: %zu deterministic edges, %zu flaky\n".as_ptr(),
-            rt::va!(
-                runs,
-                vector::<u32, allocator<u32>>::size_u32(&raw const every),
-                vector::<u32, allocator<u32>>::size_u32(&raw const all)
-                    .wrapping_sub(vector::<u32, allocator<u32>>::size_u32(&raw const every))
-            ),
+            c"%d runs: %zu deterministic edges, %zu flaky\n".p(),
+            rt::va!(runs, every.size(), all.size().wrapping_sub(every.size())),
         );
-        if vector::empty(&raw const (*this).history) {
-            rt::printf(c"(no previous program: load or mutate one to see what the step gained)\n".as_ptr(), rt::va!());
+        if self.history.empty() {
+            rt::printf(c"(no previous program: load or mutate one to see what the step gained)\n".p(), rt::va!());
             return;
         }
-        rt::scoped!(vector<u8, allocator<u8>>, seen = vector::<u8, allocator<u8>>::with_n_and_value_2(CoverageMap::num_edges(ScriptRunner::coverage((*this).runner.arrow())).wrapping_add(1) as usize, &0));
+        rt::scoped!(vector<u8, allocator<u8>>, seen = vector::<u8, allocator<u8>>::with_n_and_value_2(self.runner.coverage().num_edges().wrapping_add(1) as usize, Ptr::to(&mut 0)));
         for _ in 0..runs {
             rt::scoped!(Execution, run = Execution::new());
-            if !Self::exec_(
-                this,
-                Program::source((*vector::back_mut(&raw mut (*this).history)).arrow()),
-                &raw mut run,
-                0,
-            ) {
+            if !self.exec_(self.history.back_mut().arrow().source(), run.p(), 0) {
                 return;
             }
-            {
-                rt::object!(vector<u32, allocator<u32>>, range = CoverageMap::current_edges(ScriptRunner::coverage((*this).runner.arrow())));
-                for e in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
-                    if (e as usize) < vector::size(&raw const seen) {
-                        *vector::index_mut(&raw mut seen, e as usize) = 1;
-                    }
+            rt::object!(vector<u32, allocator<u32>>, range = self.runner.coverage().current_edges());
+            for e in rt::values(range.begin_mut().__i, range.end_mut().__i) {
+                if (e as usize) < seen.size() {
+                    *seen.index_mut(e as usize).m() = 1;
                 }
             }
         }
         let mut gained: usize = 0;
-        for e in rt::values(vector::begin_mut(&raw mut every).__i, vector::end_mut(&raw mut every).__i) {
-            gained = gained.wrapping_add(if e as usize >= vector::size(&raw const seen)
-                || *vector::index_mut(&raw mut seen, e as usize) == 0
-            {
+        for e in rt::values(every.begin_mut().__i, every.end_mut().__i) {
+            gained = gained.wrapping_add(if e as usize >= seen.size() || *seen.index_mut(e as usize) == 0 {
                 1i32
             } else {
                 0i32
             } as usize);
         }
         rt::printf(
-            c"vs the previous program: %zu deterministic edges gained -> %s by `new-edges`\n".as_ptr(),
+            c"vs the previous program: %zu deterministic edges gained -> %s by `new-edges`\n".p(),
             rt::va!(
                 gained,
-                if gained > 0 { rt::literal(b"accepted\0") } else { rt::literal(b"rejected\0") } as *const i8
+                (if gained > 0 { Ptr::new(rt::literal(b"accepted\0")) } else { Ptr::new(rt::literal(b"rejected\0")) })
+                    .cast::<i8>()
             ),
         );
     }
 
     #[inline]
-    pub unsafe fn reduce(this: *mut Self, which: *const string, oracle_name: *const string) {
+    pub unsafe fn reduce(&self, which: Ptr<string>, oracle_name: Ptr<string>) {
         rt::scoped!(
-            vector<*mut Reducer, allocator<*mut Reducer>>,
-            reducers = vector::<*mut Reducer, allocator<*mut Reducer>>::new()
+            vector<Ptr<Reducer>, allocator<Ptr<Reducer>>>,
+            reducers = vector::<Ptr<Reducer>, allocator<Ptr<Reducer>>>::new()
         );
-        if eq_str(which, c"all".as_ptr()) {
-            let range = Minimizer::reducers(&raw const (*this).minimizer);
-            for r in rt::each(VectorReducer::begin(range).__i, VectorReducer::end(range).__i) {
-                vector::push_back(&raw mut reducers, (*r).get());
+        if eq_str(which, c"all".p()) {
+            let range = self.minimizer.reducers();
+            for r in rt::each(range.begin().__i, range.end().__i) {
+                reducers.push_back_move(r.get());
             }
-        } else if eq_str(which, c"default".as_ptr()) {
+        } else if eq_str(which, c"default".p()) {
             let range = Minimizer::default_order();
-            for name in rt::values(vector::begin(range).__i, vector::end(range).__i) {
-                vector::push_back(&raw mut reducers, Minimizer::find(&raw const (*this).minimizer, name));
+            for name in rt::values(range.begin().__i, range.end().__i) {
+                reducers.push_back_move(self.minimizer.find(name));
             }
         } else {
-            {
-                rt::object!(vector<string, allocator<string>>, range = split_comma(which));
-                for name in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
-                    let r = Minimizer::find(&raw const (*this).minimizer, string::to_basic_string_view(name));
-                    if r.is_null() {
-                        {
-                            rt::temp!(t, string);
-                            rt::temp!(t_2, string);
-                            add_string(
-                                t_2.p(),
-                                {
-                                    add_str_copy(t.p(), c"unknown reducer '".as_ptr(), name);
-                                    t.live()
-                                },
-                                c"' (list reducers)".as_ptr(),
-                            );
-                            Self::error(this, t_2.live());
-                        }
-                        return;
+            rt::object!(vector<string, allocator<string>>, range = split_comma(which));
+            for name in rt::each(range.begin_mut().__i, range.end_mut().__i) {
+                let r = self.minimizer.find(name.to_basic_string_view());
+                if r.is_null() {
+                    {
+                        rt::object!(string, t = add_str_copy(c"unknown reducer '".p(), name));
+                        rt::object!(string, t_2 = add_string(t, c"' (list reducers)".p()));
+                        self.error(t_2);
                     }
-                    vector::push_back_copy(&raw mut reducers, r);
+                    return;
                 }
+                reducers.push_back_copy(r);
             }
         }
         // Establish the property.
         rt::scoped!(Execution, first = Execution::new());
-        if !Self::exec_(this, Program::source((*this).current.arrow()), &raw mut first, 0) {
+        if !self.exec_(self.current.arrow().source(), first.p(), 0) {
             return;
         }
         let mut probe_timeout_us: usize = 5usize
             .wrapping_mul(first.exec_time_us)
             .wrapping_add(20_000)
             .max(50_000)
-            .min((*ScriptRunner::options((*this).runner.arrow())).timeout_us);
+            .min(self.runner.options().timeout_us);
         rt::scoped!(vector<u32, allocator<u32>>, edges = vector::<u32, allocator<u32>>::new());
-        rt::scoped!(function_3<*const string>, oracle = <function_3<*const string>>::new());
-        if eq_str(oracle_name, c"edges".as_ptr()) || eq_str(oracle_name, c"all-edges".as_ptr()) {
-            if !Execution::succeeded(&raw const first) {
-                Self::error(
-                    this,
-                    &rt::scoped(string::with_value(
-                        c"the program does not run successfully; use the output/fail/crash oracle".as_ptr(),
+        rt::scoped!(function_2<*const string>, oracle = <function_2<*const string>>::new());
+        if eq_str(oracle_name, c"edges".p()) || eq_str(oracle_name, c"all-edges".p()) {
+            if !first.succeeded() {
+                self.error(Ptr::to(
+                    &mut rt::scoped(string::with_value(
+                        c"the program does not run successfully; use the output/fail/crash oracle".p(),
                         rt::zeroed!(allocator<i8>),
                     ))
                     .0,
-                );
+                ));
                 return;
             }
             {
-                rt::temp!(t, vector<u32, allocator<u32>>);
-                CoverageMap::current_edges(t.p(), ScriptRunner::coverage((*this).runner.arrow()));
-                vector::assign_move(&raw mut edges, t.live());
+                rt::object!(vector<u32, allocator<u32>>, t = self.runner.coverage().current_edges());
+                edges.assign_move(t);
             }
             // Settle over two re-runs.
             for _ in 0..2i32 {
                 rt::scoped!(Execution, again = Execution::new());
-                if !Self::exec_(this, Program::source((*this).current.arrow()), &raw mut again, 0)
-                    || !Execution::succeeded(&raw const again)
-                {
+                if !self.exec_(self.current.arrow().source(), again.p(), 0) || !again.succeeded() {
                     return;
                 }
-                rt::object!(vector<u32, allocator<u32>>, missing = CoverageMap::missing_edges(ScriptRunner::coverage((*this).runner.arrow()), &raw const edges));
+                rt::object!(vector<u32, allocator<u32>>, missing = self.runner.coverage().missing_edges(edges.p()));
                 rt::scoped!(vector<u32, allocator<u32>>, kept = vector::<u32, allocator<u32>>::new());
                 set_difference(
-                    vector::begin_mut(&raw mut edges),
-                    vector::end_mut(&raw mut edges),
-                    vector::begin_mut(missing),
-                    vector::end_mut(missing),
-                    back_inserter(&raw mut kept),
+                    edges.begin_mut(),
+                    edges.end_mut(),
+                    missing.begin_mut(),
+                    missing.end_mut(),
+                    back_inserter(kept.p()),
                 );
-                vector::swap(&raw mut edges, &raw mut kept);
+                edges.swap(kept.p());
             }
-            let settled = vector::<u32, allocator<u32>>::size_u32(&raw const edges);
-            if eq_str(oracle_name, c"edges".as_ptr()) && !vector::empty(&raw const (*this).history) {
+            let settled = edges.size();
+            if eq_str(oracle_name, c"edges".p()) && !self.history.empty() {
                 // Relative to the previous program of the history: the edges the
                 // last step(s) gained, exactly what the fuzzer would preserve.
-                rt::scoped!(vector<u8, allocator<u8>>, seen = vector::<u8, allocator<u8>>::with_n_and_value_2(CoverageMap::num_edges(ScriptRunner::coverage((*this).runner.arrow())).wrapping_add(1) as usize, &0));
+                rt::scoped!(vector<u8, allocator<u8>>, seen = vector::<u8, allocator<u8>>::with_n_and_value_2(self.runner.coverage().num_edges().wrapping_add(1) as usize, Ptr::to(&mut 0)));
                 for _ in 0..3i32 {
                     rt::scoped!(Execution, run = Execution::new());
-                    if !Self::exec_(
-                        this,
-                        Program::source((*vector::back_mut(&raw mut (*this).history)).arrow()),
-                        &raw mut run,
-                        0,
-                    ) {
+                    if !self.exec_(self.history.back_mut().arrow().source(), run.p(), 0) {
                         return;
                     }
-                    {
-                        rt::object!(vector<u32, allocator<u32>>, range = CoverageMap::current_edges(ScriptRunner::coverage((*this).runner.arrow())));
-                        for e in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
-                            if (e as usize) < vector::size(&raw const seen) {
-                                *vector::index_mut(&raw mut seen, e as usize) = 1;
-                            }
+                    rt::object!(vector<u32, allocator<u32>>, range = self.runner.coverage().current_edges());
+                    for e in rt::values(range.begin_mut().__i, range.end_mut().__i) {
+                        if (e as usize) < seen.size() {
+                            *seen.index_mut(e as usize).m() = 1;
                         }
                     }
                 }
                 rt::scoped!(vector<u32, allocator<u32>>, remaining = vector::<u32, allocator<u32>>::new());
-                for e in rt::values(vector::begin_mut(&raw mut edges).__i, vector::end_mut(&raw mut edges).__i) {
-                    if e as usize >= vector::size(&raw const seen) || *vector::index_mut(&raw mut seen, e as usize) == 0
-                    {
-                        vector::<u32, allocator<u32>>::push_back_copy_u32(&raw mut remaining, e);
+                for e in rt::values(edges.begin_mut().__i, edges.end_mut().__i) {
+                    if e as usize >= seen.size() || *seen.index_mut(e as usize) == 0 {
+                        remaining.push_back_copy(e);
                     }
                 }
-                vector::swap(&raw mut edges, &raw mut remaining);
+                edges.swap(remaining.p());
                 rt::printf(
                     c"preserving %zu edges: the %zu settled edges of the program minus those of the previous program\n"
-                        .as_ptr(),
-                    rt::va!(vector::<u32, allocator<u32>>::size_u32(&raw const edges), settled),
+                        .p(),
+                    rt::va!(edges.size(), settled),
                 );
-                if vector::empty(&raw const edges) {
-                    Self::error(
-                        this,
-                        &rt::scoped(string::with_value(
-                            c"the last step added no edges; nothing to preserve (try all-edges or output)".as_ptr(),
+                if edges.empty() {
+                    self.error(Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"the last step added no edges; nothing to preserve (try all-edges or output)".p(),
                             rt::zeroed!(allocator<i8>),
                         ))
                         .0,
-                    );
+                    ));
                     return;
                 }
             } else {
-                rt::printf(
-                    c"preserving all %zu settled edges of the program\n".as_ptr(),
-                    rt::va!(vector::<u32, allocator<u32>>::size_u32(&raw const edges)),
-                );
+                rt::printf(c"preserving all %zu settled edges of the program\n".p(), rt::va!(edges.size()));
             }
-            function_3::assign_move_(
-                &raw mut oracle,
-                &mut ShellReduceClosure_3 {
-                    this_: this,
-                    probe_timeout_us: &raw mut probe_timeout_us,
-                    edges: &raw mut edges,
-                },
-            );
-        } else if eq_str(oracle_name, c"output".as_ptr()) {
-            rt::scoped!(string, expected = string::new_copy(&raw const first.stdout_output));
+            oracle.assign_move_(Ptr::to(&mut ShellReduceClosure_3 {
+                this_: self.p(),
+                probe_timeout_us: probe_timeout_us.p(),
+                edges: edges.p(),
+            }));
+        } else if eq_str(oracle_name, c"output".p()) {
+            rt::scoped!(string, expected = string::new_copy(first.stdout_output.p()));
             let outcome = first.outcome;
             rt::printf(
-                c"preserving the outcome (%s) and %zu bytes of stdout\n".as_ptr(),
-                rt::va!(Self::outcome_name(outcome), string::size(&raw const expected)),
+                c"preserving the outcome (%s) and %zu bytes of stdout\n".p(),
+                rt::va!(Self::outcome_name(outcome), expected.size()),
             );
-            function_3::assign_move__2(
-                &raw mut oracle,
+            oracle.assign_move__2(Ptr::to(
                 &mut rt::scoped(ShellReduceClosure {
-                    expected: string::new_copy(&raw const expected),
+                    expected: string::new_copy(expected.p()),
                     outcome,
-                    this_: this,
-                    probe_timeout_us: &raw mut probe_timeout_us,
+                    this_: self.p(),
+                    probe_timeout_us: probe_timeout_us.p(),
                 })
                 .0,
-            );
-        } else if eq_str(oracle_name, c"fail".as_ptr()) {
+            ));
+        } else if eq_str(oracle_name, c"fail".p()) {
             if !matches!(first.outcome, Outcome::Failed) {
-                Self::error(
-                    this,
-                    &rt::scoped(string::with_value(c"the program does not fail".as_ptr(), rt::zeroed!(allocator<i8>)))
-                        .0,
-                );
+                self.error(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"the program does not fail".p(), rt::zeroed!(allocator<i8>))).0,
+                ));
                 return;
             }
-            rt::object!(string, signature = Execution::exception_signature(&raw const first));
+            rt::object!(string, signature = first.exception_signature());
             rt::printf(
-                c"preserving the failure `%s`\n".as_ptr(),
-                rt::va!(if string::empty(signature) {
-                    c"(no exception message captured)".as_ptr()
-                } else {
-                    string::c_str_i8(signature)
-                }),
+                c"preserving the failure `%s`\n".p(),
+                rt::va!(if signature.empty() { c"(no exception message captured)".p() } else { signature.c_str() }),
             );
-            function_3::assign_move__2(
-                &raw mut oracle,
+            oracle.assign_move__2(Ptr::to(
                 &mut rt::scoped(ShellReduceClosure_2 {
                     signature: string::new_copy(signature),
-                    this_: this,
-                    probe_timeout_us: &raw mut probe_timeout_us,
+                    this_: self.p(),
+                    probe_timeout_us: probe_timeout_us.p(),
                 })
                 .0,
-            );
-        } else if eq_str(oracle_name, c"crash".as_ptr()) {
-            if !Execution::crashed(&raw const first) {
-                Self::error(
-                    this,
-                    &rt::scoped(string::with_value(c"the program does not crash".as_ptr(), rt::zeroed!(allocator<i8>)))
+            ));
+        } else if eq_str(oracle_name, c"crash".p()) {
+            if !first.crashed() {
+                self.error(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"the program does not crash".p(), rt::zeroed!(allocator<i8>)))
                         .0,
-                );
+                ));
                 return;
             }
-            function_3::assign_move_(
-                &raw mut oracle,
-                &mut ShellReduceClosure_4 { this_: this, probe_timeout_us: &raw mut probe_timeout_us },
-            );
+            oracle.assign_move_(Ptr::to(&mut ShellReduceClosure_4 {
+                this_: self.p(),
+                probe_timeout_us: probe_timeout_us.p(),
+            }));
         } else {
             {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                add_string(
-                    t_2.p(),
-                    {
-                        add_str_copy(t.p(), c"unknown oracle '".as_ptr(), oracle_name);
-                        t.live()
-                    },
-                    c"' (edges, all-edges, output, fail, crash)".as_ptr(),
-                );
-                Self::error(this, t_2.live());
+                rt::object!(string, t = add_str_copy(c"unknown oracle '".p(), oracle_name));
+                rt::object!(string, t_2 = add_string(t, c"' (edges, all-edges, output, fail, crash)".p()));
+                self.error(t_2);
             }
             return;
         }
-        rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, work = Program::copy_tree((*this).current.arrow()));
-        let result = Minimizer::minimize_with(
-            &raw const (*this).minimizer,
-            &raw const reducers,
-            work.get(),
-            &raw const oracle,
-            &raw mut (*this).checker,
-        );
+        rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, work = self.current.arrow().copy_tree());
+        let result = self.minimizer.minimize_with(reducers.p(), work.get(), oracle.p(), self.checker.p());
         if result.accepted == 0 {
             rt::printf(
-                c"%s: nothing could be removed (%d tests, %.1f s)\n".as_ptr(),
-                rt::va!(string::c_str_i8(which), result.tests, result.time_us as f64 / 1e6),
+                c"%s: nothing could be removed (%d tests, %.1f s)\n".p(),
+                rt::va!(which.c_str(), result.tests, result.time_us as f64 / 1e6),
             );
             return;
         }
-        rt::scoped!(Lineage, lineage = Lineage::new_copy(Program::lineage((*this).current.arrow())));
-        string::assign_str_2(&raw mut lineage.origin, c"reduce".as_ptr());
-        string::assign_str_str_2(&raw mut lineage.detail, which);
+        rt::scoped!(Lineage, lineage = Lineage::new_copy(self.current.arrow().lineage()));
+        lineage.origin.assign_str_2(c"reduce".p());
+        lineage.detail.assign_str_str_2(which);
         {
-            rt::temp!(t, Lineage);
-            rt::temp!(t_2, shared_ptr<Program>);
-            rt::temp!(t_3, string);
-            *t_2.p() = Program::from_tree(unique_ptr::new_move(&raw mut work), {
-                *t.p() = Lineage::new_copy(&raw const lineage);
-                t.live()
-            });
-            Self::push(this, ProgramPtr::from_shared_ptr(t_2.live()), {
-                string_printf(
-                    t_3.p(),
-                    c"reduce %s (%s oracle)".as_ptr(),
-                    rt::va!(string::c_str_i8(which), string::c_str_i8(oracle_name)),
-                );
-                t_3.live()
-            });
+            let a = unique_ptr::new_move(work.p());
+            rt::scoped!(Lineage, t = Lineage::new_copy(lineage.p()));
+            rt::scoped!(ProgramPtr, t_2 = Program::from_tree(a, t.p()));
+            let a_2 = ProgramPtr::from_shared_ptr_2(t_2.p());
+            rt::object!(
+                string,
+                t_3 = string_printf(c"reduce %s (%s oracle)".p(), rt::va!(which.c_str(), oracle_name.c_str()))
+            );
+            self.push(a_2, t_3);
         }
-        {
-            rt::temp!(t, string);
-            string_printf(
-                t.p(),
-                c"%s: %zu -> %zu nodes, %d tests (%d accepted) in %.1f s%s".as_ptr(),
+        rt::object!(
+            string,
+            t = string_printf(
+                c"%s: %zu -> %zu nodes, %d tests (%d accepted) in %.1f s%s".p(),
                 rt::va!(
-                    string::c_str_i8(which),
+                    which.c_str(),
                     result.nodes_before,
                     result.nodes_after,
                     result.tests,
                     result.accepted,
                     result.time_us as f64 / 1e6,
-                    if result.budget_exhausted { c" (budget exhausted)".as_ptr() } else { rt::EMPTY.as_ptr() }
-                ),
-            );
-            Self::after_change(this, t.live());
-        }
+                    if result.budget_exhausted { c" (budget exhausted)".p() } else { Ptr::new(rt::EMPTY.as_ptr()) }
+                )
+            )
+        );
+        self.after_change(t);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ShellReduceClosure_3 {
-    pub this_: *mut Shell,
-    pub probe_timeout_us: *mut usize,
-    pub edges: *mut vector<u32, allocator<u32>>,
+    pub this_: Ptr<Shell>,
+    pub probe_timeout_us: Ptr<usize>,
+    pub edges: Ptr<vector<u32, allocator<u32>>>,
 }
 
 impl ShellReduceClosure_3 {
     #[inline]
-    pub unsafe fn call(this: *const Self, candidate: *const string) -> bool {
+    pub unsafe fn call(&self, candidate: Ptr<string>) -> bool {
         rt::scoped!(Execution, e = Execution::new());
-        Shell::exec_((*this).this_, candidate, &raw mut e, *(*this).probe_timeout_us)
-            && Execution::succeeded(&raw const e)
-            && CoverageMap::all_edges_set(ScriptRunner::coverage((*(*this).this_).runner.arrow()), (*this).edges)
+        self.this_.exec_(candidate, e.p(), *self.probe_timeout_us)
+            && e.succeeded()
+            && self.this_.runner.coverage().all_edges_set(self.edges)
     }
 }
 
@@ -1874,220 +1466,192 @@ impl ShellReduceClosure_3 {
 pub struct ShellReduceClosure {
     pub expected: string,
     pub outcome: Outcome,
-    pub this_: *mut Shell,
-    pub probe_timeout_us: *mut usize,
+    pub this_: Ptr<Shell>,
+    pub probe_timeout_us: Ptr<usize>,
 }
 
 impl ShellReduceClosure {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
         Self {
-            expected: string::new_copy(&raw const (*other).expected),
-            outcome: (*other).outcome,
-            this_: (*other).this_,
-            probe_timeout_us: (*other).probe_timeout_us,
+            expected: string::new_copy(other.expected.p()),
+            outcome: other.outcome,
+            this_: other.this_,
+            probe_timeout_us: other.probe_timeout_us,
         }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            expected: string::new_move(&raw mut (*other).expected),
-            outcome: (*other).outcome,
-            this_: (*other).this_,
-            probe_timeout_us: (*other).probe_timeout_us,
+            expected: string::new_move(other.expected.p()),
+            outcome: other.outcome,
+            this_: other.this_,
+            probe_timeout_us: other.probe_timeout_us,
         }
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, candidate: *const string) -> bool {
+    pub unsafe fn call(&self, candidate: Ptr<string>) -> bool {
         rt::scoped!(Execution, e = Execution::new());
-        Shell::exec_((*this).this_, candidate, &raw mut e, *(*this).probe_timeout_us)
-            && e.outcome == (*this).outcome
-            && eq(&raw const e.stdout_output, &raw const (*this).expected)
+        self.this_.exec_(candidate, e.p(), *self.probe_timeout_us)
+            && e.outcome == self.outcome
+            && eq(e.stdout_output.p(), self.expected.p())
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).expected); }
+    pub unsafe fn destroy(&self) { self.expected.destroy(); }
 }
 
 impl rt::Destroy for ShellReduceClosure {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ShellReduceClosure) { ShellReduceClosure::destroy(this) }
+    unsafe fn destroy(this: *mut ShellReduceClosure) { ShellReduceClosure::destroy(&*this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ShellReduceClosure_2 {
     pub signature: string,
-    pub this_: *mut Shell,
-    pub probe_timeout_us: *mut usize,
+    pub this_: Ptr<Shell>,
+    pub probe_timeout_us: Ptr<usize>,
 }
 
 impl ShellReduceClosure_2 {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
         Self {
-            signature: string::new_copy(&raw const (*other).signature),
-            this_: (*other).this_,
-            probe_timeout_us: (*other).probe_timeout_us,
+            signature: string::new_copy(other.signature.p()),
+            this_: other.this_,
+            probe_timeout_us: other.probe_timeout_us,
         }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            signature: string::new_move(&raw mut (*other).signature),
-            this_: (*other).this_,
-            probe_timeout_us: (*other).probe_timeout_us,
+            signature: string::new_move(other.signature.p()),
+            this_: other.this_,
+            probe_timeout_us: other.probe_timeout_us,
         }
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, candidate: *const string) -> bool {
+    pub unsafe fn call(&self, candidate: Ptr<string>) -> bool {
         rt::scoped!(Execution, e = Execution::new());
-        {
-            rt::temp!(t, string);
-            Shell::exec_((*this).this_, candidate, &raw mut e, *(*this).probe_timeout_us)
-                && matches!(e.outcome, Outcome::Failed)
-                && eq(
-                    {
-                        Execution::exception_signature(t.p(), &raw const e);
-                        t.live()
-                    },
-                    &raw const (*this).signature,
-                )
+        self.this_.exec_(candidate, e.p(), *self.probe_timeout_us) && matches!(e.outcome, Outcome::Failed) && {
+            rt::object!(string, t = e.exception_signature());
+            eq(t, self.signature.p())
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).signature); }
+    pub unsafe fn destroy(&self) { self.signature.destroy(); }
 }
 
 impl rt::Destroy for ShellReduceClosure_2 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ShellReduceClosure_2) { ShellReduceClosure_2::destroy(this) }
+    unsafe fn destroy(this: *mut ShellReduceClosure_2) { ShellReduceClosure_2::destroy(&*this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ShellReduceClosure_4 {
-    pub this_: *mut Shell,
-    pub probe_timeout_us: *mut usize,
+    pub this_: Ptr<Shell>,
+    pub probe_timeout_us: Ptr<usize>,
 }
 
 impl ShellReduceClosure_4 {
     #[inline]
-    pub unsafe fn call(this: *const Self, candidate: *const string) -> bool {
+    pub unsafe fn call(&self, candidate: Ptr<string>) -> bool {
         rt::scoped!(Execution, e = Execution::new());
-        Shell::exec_((*this).this_, candidate, &raw mut e, *(*this).probe_timeout_us)
-            && Execution::crashed(&raw const e)
+        self.this_.exec_(candidate, e.p(), *self.probe_timeout_us) && e.crashed()
     }
 }
 
 impl rt::Destroy for Shell {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Shell) { Shell::destroy(this) }
+    unsafe fn destroy(this: *mut Shell) { Shell::destroy(&*this) }
 }
 
-rt::forward!(ShellReduceClosure_3 as CallWithSeed<*const string, bool, 0, 0>: call(this: *const Self, candidate: *const string) -> bool = Self::call);
-rt::forward!(ShellReduceClosure as NewWithZone<*const ShellReduceClosure, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
-rt::forward!(ShellReduceClosure as NewMoveReduceClosure: new_move(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(ShellReduceClosure as CallWithSeed<*const string, bool, 0, 0>: call(this: *const Self, candidate: *const string) -> bool = Self::call);
-rt::forward!(ShellReduceClosure as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-rt::forward!(ShellReduceClosure_2 as NewWithZone<*const ShellReduceClosure_2, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
-rt::forward!(ShellReduceClosure_2 as NewMoveReduceClosure: new_move(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(ShellReduceClosure_2 as CallWithSeed<*const string, bool, 0, 0>: call(this: *const Self, candidate: *const string) -> bool = Self::call);
-rt::forward!(ShellReduceClosure_2 as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-rt::forward!(ShellReduceClosure_4 as CallWithSeed<*const string, bool, 0, 0>: call(this: *const Self, candidate: *const string) -> bool = Self::call);
+rt::forward!(ShellReduceClosure as NewWithZone<Ptr<ShellReduceClosure>, false, (), (), (), false>: new(other: Ptr<ShellReduceClosure>) -> Self = Self::new_copy);
+rt::forward!(ShellReduceClosure as NewMoveReduceClosure: new_move(other: Ptr<ShellReduceClosure>) -> Self = Self::new_move);
+rt::forward!(ShellReduceClosure_2 as NewWithZone<Ptr<ShellReduceClosure_2>, false, (), (), (), false>: new(other: Ptr<ShellReduceClosure_2>) -> Self = Self::new_copy);
+rt::forward!(ShellReduceClosure_2 as NewMoveReduceClosure: new_move(other: Ptr<ShellReduceClosure_2>) -> Self = Self::new_move);
 
-pub unsafe fn run(flags: *const Flags) -> i32 {
-    if vector::<string, allocator<string>>::size_string(Flags::positional(flags)) > 1 {
-        fputs(USAGE.p() as *const i8, *stderr.p());
+pub unsafe fn run(flags: Ptr<Flags>) -> i32 {
+    if flags.positional().size() > 1 {
+        fputs(USAGE.p().raw() as *const i8, (*stderr.p()).raw());
         return EXIT_USAGE;
     }
     rt::scoped!(string, error = string::new());
     if {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        Flags::get_string(t_2.p(), flags, string_view::of(c"v8-flags"), {
-            *t.p() = string::with_value(
-                c"--allow-natives-syntax --js-staging --js-decorators".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            );
-            t.live()
-        });
-        !initialize_v8(t_2.live(), &raw mut error)
+        let a = string_view::of(c"v8-flags");
+        rt::scoped!(
+            string,
+            t = string::with_value(
+                c"--allow-natives-syntax --js-staging --js-decorators".p(),
+                rt::zeroed!(allocator<i8>)
+            )
+        );
+        rt::object!(string, t_2 = flags.get_string(a, t.p()));
+        !initialize_v8(t_2, error.p())
     } {
-        redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str_i8(&raw const error));
+        redline_error!(*LOG.p(), c"%s".p(), error.c_str());
         return EXIT_FAILURE;
     }
     rt::scoped!(string, prelude = string::new());
     rt::object!(
         string,
-        prelude_flag = Flags::get_string(
-            flags,
+        prelude_flag = flags.get_string(
             string_view::of(c"prelude"),
-            &mut rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0
+            Ptr::to(&mut rt::scoped(string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>))).0)
         )
     );
-    if string::empty(prelude_flag) {
-        string::assign_move(
-            &raw mut prelude,
+    if prelude_flag.empty() {
+        prelude.assign_move(Ptr::to(
             &mut rt::scoped(string::with_string_view(default_prelude(), rt::zeroed!(allocator<i8>))).0,
-        );
-    } else if !eq_str(prelude_flag, c"none".as_ptr())
-        && !read_file_to_string(prelude_flag, &raw mut prelude, &raw mut error)
-    {
-        redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str_i8(&raw const error));
+        ));
+    } else if !eq_str(prelude_flag, c"none".p()) && !read_file_to_string(prelude_flag, prelude.p(), error.p()) {
+        redline_error!(*LOG.p(), c"%s".p(), error.c_str());
         return EXIT_FAILURE;
     }
     rt::scoped!(unique_ptr<ScriptRunner, default_delete<ScriptRunner>>, runner = unique_ptr::<ScriptRunner, default_delete<ScriptRunner>>::new());
-    if Flags::has(flags, string_view::of(c"d8")) || !getenv(c"REDLINE_D8".as_ptr()).is_null() {
+    if flags.has(string_view::of(c"d8")) || !Ptr::new(getenv(c"REDLINE_D8".as_ptr())).is_null() {
         rt::object!(target = TargetOptions::construct());
-        if !TargetOptions::from_flags(flags, target, &raw mut error) {
-            redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str_i8(&raw const error));
+        if !TargetOptions::from_flags(flags, target, error.p()) {
+            redline_error!(*LOG.p(), c"%s".p(), error.c_str());
             return EXIT_USAGE;
         }
-        unique_ptr::assign_move_unique_ptr(
-            &raw mut runner,
-            &mut rt::scoped(ScriptRunner::create(target, 0, &raw mut error)).0,
-        );
-        if eq_unique_ptr(runner, ptr::null_mut()) || !ScriptRunner::initialize(runner.arrow(), &raw mut error) {
-            redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str_i8(&raw const error));
+        runner.assign_move::<(), (), ()>(Ptr::to(&mut rt::scoped(ScriptRunner::create(target, 0, error.p())).0));
+        if eq_unique_ptr(runner, Ptr::null()) || !runner.initialize(error.p()) {
+            redline_error!(*LOG.p(), c"%s".p(), error.c_str());
             return EXIT_FAILURE;
         }
-        rt::printf(
-            c"target: %s (%u edges)\n".as_ptr(),
-            rt::va!(
-                string::c_str_i8(&raw const (*target).executable),
-                CoverageMap::num_edges(ScriptRunner::coverage(runner.arrow()))
-            ),
-        );
+        rt::printf(c"target: %s (%u edges)\n".p(), rt::va!(target.executable.c_str(), runner.coverage().num_edges()));
     } else {
-        rt::printf(c"no --d8: run/reduce are disabled\n".as_ptr(), rt::va!());
+        rt::printf(c"no --d8: run/reduce are disabled\n".p(), rt::va!());
     }
     rt::object!(
         shell = Shell::construct(
             flags,
-            unique_ptr::new_move(&raw mut runner),
-            &mut rt::scoped(string::new_move(&raw mut prelude)).0
+            unique_ptr::new_move(runner.p()),
+            Ptr::to(&mut rt::scoped(string::new_move(prelude.p())).0)
         )
     );
-    if !vector::<string, allocator<string>>::empty_string(Flags::positional(flags))
-        && !Shell::load(shell, vector::<string, allocator<string>>::index_string(Flags::positional(flags), 0))
-    {
+    if !flags.positional().empty() && !shell.load(flags.positional().index(0)) {
         return EXIT_FAILURE;
     }
     if isatty(0) != 0 {
-        rt::printf(c"type help for the commands\n".as_ptr(), rt::va!());
+        rt::printf(c"type help for the commands\n".p(), rt::va!());
     }
-    Shell::loop_(shell)
+    shell.loop_()
 }
 
+pub unsafe fn run_plain(p0: *const Flags) -> i32 { run(Ptr::new(p0)) }
+
 pub static SHELL_COMMAND: rt::Const<Command> = rt::Const::new(Command {
-    name: c"shell".as_ptr(),
-    summary: c"Interactive workbench: inspect, mutate, generate, reduce, run one program".as_ptr(),
-    usage: USAGE.p() as *const i8,
-    run: Some(run),
+    name: Ptr::new(c"shell".as_ptr()),
+    summary: Ptr::new(c"Interactive workbench: inspect, mutate, generate, reduce, run one program".as_ptr()),
+    usage: USAGE.p().cast(),
+    run: Some(run_plain),
 });

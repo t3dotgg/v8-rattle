@@ -7,24 +7,20 @@
 use crate::include::cppgc::trace_trait::{TraceDescriptor, TraceTraitBase, TraceTraitImpl};
 use crate::include::cppgc::visitor::Visitor;
 use crate::test_::inspector::devtools_session::DevToolsSession;
+use rt::{Place as _, Ptr, Text as _};
 
 impl TraceTraitBase<DevToolsSession> {
-    /// Function invoking the tracing for an object of type T.
-    ///
-    /// \param visitor The visitor to dispatch to.
-    /// \param self The object to invoke tracing on.
-    #[inline]
-    pub unsafe fn trace_dev_tools_session(visitor: *mut Visitor, self_: *const rt::c_void) {
-        DevToolsSession::trace(self_ as *const DevToolsSession, visitor);
+    pub unsafe fn trace_plain_dev_tools_session(p0: *mut Visitor, p1: *const rt::c_void) {
+        Self::trace_visitor::<DevToolsSession>(Ptr::new(p0), Ptr::new(p1))
     }
 }
 
 impl TraceTraitImpl<DevToolsSession> {
     #[inline]
-    pub unsafe fn get_trace_descriptor_dev_tools_session(self_: *const rt::c_void) -> TraceDescriptor {
+    pub unsafe fn get_trace_descriptor_dev_tools_session(self_: Ptr<rt::c_void>) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(TraceTraitBase::<DevToolsSession>::trace_dev_tools_session),
+            callback: Some(TraceTraitBase::<DevToolsSession>::trace_plain_dev_tools_session),
         }
     }
 }

@@ -13,7 +13,6 @@
 //
 // From third_party/llvm-libc/src/src/__support/math/pow.h
 use crate::third_party::llvm_libc::src::src::__support::CPP::bit::countl_zero;
-use crate::third_party::llvm_libc::src::src::__support::CPP::optional::optional;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
     FPBits, FPLayoutIEEE754Binary64, FPRepSemIEEE754Binary64, FPStorage, FPType,
 };
@@ -36,6 +35,9 @@ use crate::third_party::llvm_libc::src::src::__support::math::pow_utils::{
 };
 use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair;
 use crate::third_party::llvm_libc::src::src::__support::sign::{Sign, eq};
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 // Overview of the main part of pow(x, y) = x^y computations.
 //
@@ -139,34 +141,27 @@ use crate::third_party::llvm_libc::src::src::__support::sign::{Sign, eq};
 pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
     let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
     let ybits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(y);
-    let x_u = xbits.base.uintval();
-    let y_u = ybits.base.uintval();
-    let y_a = ybits.base.abs().base.uintval();
+    let x_u = xbits.uintval();
+    let y_u = ybits.uintval();
+    let y_a = ybits.abs().uintval();
     if (x_u & 0x0003_FFFF_FFFF_FFFF) == 0 || (y_u & 0x000F_FFFF_FFFF_FFFF) == 0 {
-        let mut r = check_special_inputs(x, y);
+        let r = check_special_inputs(x, y);
         if r.has_value() {
-            return *optional::value(&raw mut r);
+            return *r.value();
         }
     }
-    let mut e_x = xbits.base.get_exponent() as f64;
-    let mut x_mant = xbits.base.get_mantissa();
+    let mut e_x = xbits.get_exponent() as f64;
+    let mut x_mant = xbits.get_mantissa();
     let mut is_neg = false;
     let mut sign_d: f64 = 1.0;
     if y_a <= Y_LOWER_BOUND
         || y_a >= Y_UPPER_BOUND
-        || x_u >= FPRepSemIEEE754Binary64::inf(Sign::POS).base.uintval()
-        || x_u < FPRepSemIEEE754Binary64::min_normal(Sign::POS).base.uintval()
+        || x_u >= FPRepSemIEEE754Binary64::inf(Sign::POS).uintval()
+        || x_u < FPRepSemIEEE754Binary64::min_normal(Sign::POS).uintval()
     {
-        let mut r = check_exceptional_cases(
-            &raw mut x,
-            &raw mut y,
-            &raw mut e_x,
-            &raw mut x_mant,
-            &raw mut is_neg,
-            &raw mut sign_d,
-        );
+        let r = check_exceptional_cases(x.p(), y.p(), e_x.p(), x_mant.p(), is_neg.p(), sign_d.p());
         if r.has_value() {
-            return *optional::value(&raw mut r);
+            return *r.value();
         }
     }
     // x^y = 2^( y * log2(x) )
@@ -212,11 +207,7 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
     let c3 = NumberPair { lo: 1.5240898915680242e-15, hi: 0.4808983469629863 };
     // Perform exact range reduction.
 
-    let dx = multiply_add(
-        *(RD.p() as *const f64).offset(idx_x as isize),
-        FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&raw const m_x),
-        -1.0,
-    ); // Exact
+    let dx = multiply_add(*RD.p().cast::<f64>().offset(idx_x as isize), m_x.get_val(), -1.0); // Exact
     // Evaluate the cubic part (dx * C1 + dx^2 * C2 + dx^3 * C3) and polynomial
     // tail using a parallel Double-Double Estrin scheme.
 
@@ -229,9 +220,9 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
     let mut lo_poly = multiply_add(dx, lo_tail, c1.lo + r_lo);
     // Evaluate polynomial tail P(dx) using Estrin's scheme:
     let dx2 = dx * dx;
-    let c0 = multiply_add(dx, (*POW_COEFFS.p())[1], (*POW_COEFFS.p())[0]);
-    let c1_2 = multiply_add(dx, (*POW_COEFFS.p())[3], (*POW_COEFFS.p())[2]);
-    let c2_2 = multiply_add(dx, (*POW_COEFFS.p())[5], (*POW_COEFFS.p())[4]);
+    let c0 = multiply_add(dx, POW_COEFFS.p()[1], POW_COEFFS.p()[0]);
+    let c1_2 = multiply_add(dx, POW_COEFFS.p()[3], POW_COEFFS.p()[2]);
+    let c2_2 = multiply_add(dx, POW_COEFFS.p()[5], POW_COEFFS.p()[4]);
     let dx4 = dx2 * dx2;
     let d0 = multiply_add(dx2, c1_2, c0);
     let p = multiply_add(dx4, c2_2, d0);
@@ -243,9 +234,8 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
     let mut log2_1p = exact_mult(dx, r_hi);
     log2_1p.lo = multiply_add(dx, lo_poly, log2_1p.lo);
     // Combine with e_x - log2(r):
-    let log2_x_hi =
-        exact_add_fast2_sum(e_x + (*(LOG2_R_DD.p() as *const NumberPair).offset(idx_x as isize)).hi, log2_1p.hi);
-    let log2_x_lo = log2_1p.lo + (*(LOG2_R_DD.p() as *const NumberPair).offset(idx_x as isize)).lo;
+    let log2_x_hi = exact_add_fast2_sum(e_x + LOG2_R_DD.p().cast::<NumberPair>().offset(idx_x as isize).hi, log2_1p.hi);
+    let log2_x_lo = log2_1p.lo + LOG2_R_DD.p().cast::<NumberPair>().offset(idx_x as isize).lo;
     let mut log2_x = exact_add_fast2_sum(log2_x_hi.hi, log2_x_lo);
     log2_x.lo += log2_x_hi.lo;
     // To compute 2^(y * log2(x)), we break the exponent into 3 parts:
@@ -329,10 +319,7 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
     // triggering the slow accurate paths for overflow or underflow cases.
 
     let upper_exp_bound: f64 = 32704.0;
-    if FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
-        &FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(y6_log2_x.hi).base.abs(),
-    ) >= upper_exp_bound
-    {
+    if FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(y6_log2_x.hi).abs().get_val() >= upper_exp_bound {
         if eq(
             FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(y6_log2_x.hi).base.base.base.sign(),
             Sign::POS,
@@ -363,18 +350,12 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
     if !is_denorm {
         let exp2_hi_i = (hi.wrapping_add(FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS) as usize)
             .wrapping_shl(FPLayoutIEEE754Binary64::FRACTION_LEN as u32) as isize;
-        exp2_hi = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPBits::<
-            f64,
-            { FPType::IEEE754_Binary64 as i32 },
-            usize,
-        >::from_usize(
-            exp2_hi_i as usize
-        ));
+        exp2_hi = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::from_usize(exp2_hi_i as usize).get_val();
     }
     // 2^mid
     let exp2_mid = NumberPair {
-        lo: (*(EXP2_MID1.p() as *const TripleDouble).offset(idx_y as isize)).mid * sign_d,
-        hi: (*(EXP2_MID1.p() as *const TripleDouble).offset(idx_y as isize)).hi * sign_d,
+        lo: EXP2_MID1.p().cast::<TripleDouble>().offset(idx_y as isize).mid * sign_d,
+        hi: EXP2_MID1.p().cast::<TripleDouble>().offset(idx_y as isize).hi * sign_d,
     };
     // Polynomial expansion for 2^(lo6/64):
     // 2^(lo6/64) ~ 1 + lo6 * (log(2)/64) + lo6^2 * P(lo6)
@@ -395,14 +376,14 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
     let mut lo_log_2_p1 = exact_add_fast2_sum(1.0, lo_log_2.hi);
     lo_log_2_p1.lo += lo_log_2.lo;
     let lo6_sq = lo6.hi * lo6.hi;
-    let e0 = multiply_add(lo6.hi, (*EXP2_COEFFS.p())[1], (*EXP2_COEFFS.p())[0]);
-    let e1 = multiply_add(lo6.hi, (*EXP2_COEFFS.p())[3], (*EXP2_COEFFS.p())[2]);
-    let e2 = multiply_add(lo6.hi, (*EXP2_COEFFS.p())[5], (*EXP2_COEFFS.p())[4]);
+    let e0 = multiply_add(lo6.hi, EXP2_COEFFS.p()[1], EXP2_COEFFS.p()[0]);
+    let e1 = multiply_add(lo6.hi, EXP2_COEFFS.p()[3], EXP2_COEFFS.p()[2]);
+    let e2 = multiply_add(lo6.hi, EXP2_COEFFS.p()[5], EXP2_COEFFS.p()[4]);
     let lo6_4 = lo6_sq * lo6_sq;
     let f0 = multiply_add(lo6_sq, e0, lo_log_2_p1.lo);
     let f1 = multiply_add(lo6_sq, e2, e1);
     lo_log_2_p1.lo = multiply_add(lo6_4, f1, f0);
-    let mut r = quick_mult_number_pair(exp2_mid, lo_log_2_p1);
+    let r = quick_mult_number_pair(exp2_mid, lo_log_2_p1);
     // Absolute error bound for r:
     // - Base error from exp2 stage is bounded by 0x1.0p-64.
     // - Propagated error from log2(x):
@@ -410,16 +391,14 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
     // Dynamic error bound adapting to exponent scale |y|:
 
     let err_r = multiply_add(
-        FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
-            &FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(y).base.abs(),
-        ),
+        FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(y).abs().get_val(),
         1.5881867761018131e-22,
         5.421010862427522e-20,
     );
     if is_denorm {
-        let mut r_denorm = ziv_test_denorm(hi, r.hi, r.lo, err_r, is_neg);
+        let r_denorm = ziv_test_denorm(hi, r.hi, r.lo, err_r, is_neg);
         if r_denorm.has_value() {
-            let res = *optional::value(&raw mut r_denorm);
+            let res = *r_denorm.value();
             // Since is_denorm is triggered when y * log2(x) <= -1021 * 2^6, the
             // rounded result can still be a normal number (>= 2^-1022). In that
             // case, no underflow has occurred, so return directly.
@@ -444,26 +423,23 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
                 //    underflow and inexact exceptions are not signaled.
                 let mut exact_m: usize = 0;
                 let mut exact_exp: i32 = 0;
-                if is_exact_rounding_boundary(x, y, &raw mut exact_m, &raw mut exact_exp) {
+                if is_exact_rounding_boundary(x, y, exact_m.p(), exact_exp.p()) {
                     let l: i32 = 64i32.wrapping_sub(countl_zero(exact_m));
                     rt::local!(exact_f128, DyadicFloat<128, 2>);
                     {
                         let mut t = rt::room!(BigInt<128, 2>);
-                        DyadicFloat::<128, 2>::construct_with_sign(
-                            exact_f128,
+                        exact_f128.construct_with_sign(
                             if is_neg { Sign::NEG } else { Sign::POS },
                             exact_exp.wrapping_add(l).wrapping_sub(128),
-                            (*{
-                                BigInt::construct_from_value_usize::<{ BigInt::<128, 2>::WORD_COUNT }>(
-                                    &raw mut t, exact_m,
-                                );
-                                &raw mut t
+                            ({
+                                t.construct_from_value_usize::<{ BigInt::<128, 2>::WORD_COUNT }>(exact_m);
+                                t.p()
                             })
                             .shl(128i32.wrapping_sub(l) as usize),
                         );
                     }
-                    DyadicFloat::normalize(exact_f128);
-                    return DyadicFloat::to_value(exact_f128);
+                    exact_f128.normalize();
+                    return exact_f128.to_value();
                 }
             }
             // Otherwise, the denormal or zero result is inexact, so we signal the

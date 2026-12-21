@@ -4,7 +4,7 @@
 //
 // From include/v8-local-handle.h
 
-use crate::include::{v8_maybe, v8_script};
+use crate::include::v8_maybe;
 use crate::include::v8_array_buffer::{ArrayBuffer, ArrayBufferView, DataView, SharedArrayBuffer};
 use crate::include::v8_container::{Array, Map, Set};
 use crate::include::v8_context::Context;
@@ -16,7 +16,7 @@ use crate::include::v8_function::Function;
 use crate::include::v8_handle_base::{IndirectHandleBase, StackAllocated, no_checking_tag};
 use crate::include::v8_internal::{HandleHelper, Internals, ValueHelper, WrappedIterator};
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_maybe::{Dtor, NewWithZone};
+use crate::include::v8_maybe::NewWithZone;
 use crate::include::v8_object::{Object, Private};
 use crate::include::v8_persistent_handle::PersistentBase;
 use crate::include::v8_primitive::{
@@ -35,20 +35,18 @@ use crate::include::v8_typed_array::{
 };
 use crate::include::v8_value::Value;
 use crate::include::v8_wasm::{WasmMemoryMapDescriptor, WasmMemoryObject, WasmModuleObject};
-use crate::lib::absl::types::internal::span;
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::allocator;
 use crate::lib::split_buffer::__split_buffer;
 use crate::lib::utility::swap_mut;
-use crate::lib::vector::{VectorArray, VectorConstructTransaction, VectorValueLocalUnchecked, vector};
-use crate::src::api::api;
+use crate::lib::vector::{VectorConstructTransaction, vector};
 use crate::src::api::api::to_local_empty;
+use crate::src::base::small_vector;
 use crate::src::debug::debug_interface::{AccessorPair, Script, WasmScript, WasmValueObject};
 use crate::src::execution::isolate;
 use crate::test_::cctest::test_api_array_buffer;
 use crate::test_::cctest::test_api_array_buffer::NewFloat64Array;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers::Size;
-use std::ptr;
+use rt::{Place as _, Ptr, Text as _};
 use std::marker::PhantomData;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_array_buffer::ArrayBufferBase;
@@ -68,60 +66,60 @@ use crate::include::v8_array_buffer::ArrayBufferBase;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HandleScope {
-    pub isolate: *mut Isolate,
-    pub prev_next: *mut usize,
-    pub prev_limit: *mut usize,
+    pub isolate: Ptr<Isolate>,
+    pub prev_next: Ptr<usize>,
+    pub prev_limit: Ptr<usize>,
 }
 
 impl rt::Destroy for HandleScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut HandleScope) { HandleScope::destroy(this) }
+    unsafe fn destroy(this: *mut HandleScope) { HandleScope::destroy(&*this) }
 }
 
 impl HandleScope {
     #[inline(always)]
-    pub unsafe fn new(v8_isolate: *mut Isolate) -> Self {
-        let mut this = Self { isolate: ptr::null_mut(), prev_next: ptr::null_mut(), prev_limit: ptr::null_mut() };
-        Self::initialize(&raw mut this, v8_isolate);
+    pub unsafe fn new(v8_isolate: Ptr<Isolate>) -> Self {
+        let this = Self { isolate: Ptr::null(), prev_next: Ptr::null(), prev_limit: Ptr::null() };
+        this.initialize(v8_isolate);
         this
     }
 
     #[inline(always)]
-    pub unsafe fn initialize(this: *mut Self, v8_isolate: *mut Isolate) {
+    pub unsafe fn initialize(&self, v8_isolate: Ptr<Isolate>) {
         let current = Internals::get_handle_scope_data(v8_isolate);
-        (*this).isolate = v8_isolate;
-        (*this).prev_next = (*current).next;
-        (*this).prev_limit = (*current).limit;
-        (*current).level_ = (*current).level_.wrapping_add(1);
+        self.m().isolate = v8_isolate;
+        self.m().prev_next = current.next;
+        self.m().prev_limit = current.limit;
+        current.m().level_ = current.level_.wrapping_add(1);
     }
 
     #[inline(always)]
-    pub unsafe fn destroy(this: *mut Self) {
-        if (*this).isolate.is_null() {
+    pub unsafe fn destroy(&self) {
+        if self.isolate.is_null() {
             return;
         }
-        let current = Internals::get_handle_scope_data((*this).isolate);
-        swap_mut(&raw mut (*current).next, &raw mut (*this).prev_next);
-        (*current).level_ = (*current).level_.wrapping_sub(1);
-        let mut limit = (*this).prev_next;
-        if (*current).limit != (*this).prev_limit {
-            (*current).limit = (*this).prev_limit;
-            limit = (*this).prev_limit;
-            Self::delete_extensions(this, (*this).isolate);
+        let current = Internals::get_handle_scope_data(self.isolate);
+        swap_mut(current.next.p(), self.prev_next.p());
+        current.m().level_ = current.level_.wrapping_sub(1);
+        let mut limit = self.prev_next;
+        if current.limit != self.prev_limit {
+            current.m().limit = self.prev_limit;
+            limit = self.prev_limit;
+            self.delete_extensions(self.isolate);
         }
     }
 
     #[inline(always)]
-    pub unsafe fn create_handle(v8_isolate: *mut Isolate, value: usize) -> *mut usize {
+    pub unsafe fn create_handle(v8_isolate: Ptr<Isolate>, value: usize) -> Ptr<usize> {
         let data = Internals::get_handle_scope_data(v8_isolate);
-        let mut result = (*data).next;
-        if result == (*data).limit {
+        let mut result = data.next;
+        if result == data.limit {
             result = Self::extend(v8_isolate);
         }
         // Update the current next field, set the value in the created handle,
         // and return the result.
-        (*data).next = (result as usize).wrapping_add(size_of::<usize>()) as *mut usize;
-        *result = value;
+        data.m().next = Ptr::new((result.raw() as usize).wrapping_add(size_of::<usize>()) as *mut usize);
+        *result.m() = value;
         result
     }
 }
@@ -133,12 +131,14 @@ pub struct LocalBase<T> {
     pub _of: PhantomData<T>,
 }
 
+rt::derives!([T: Copy] LocalBase<T>, base: IndirectHandleBase);
+
 impl<T: Copy> LocalBase<T> {
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { base: IndirectHandleBase::new(), _of: PhantomData } }
 
     #[inline(always)]
-    pub unsafe fn with_location(location: *mut usize) -> Self {
+    pub unsafe fn with_location(location: Ptr<usize>) -> Self {
         Self { base: IndirectHandleBase::with_location(location), _of: PhantomData }
     }
 
@@ -146,12 +146,12 @@ impl<T: Copy> LocalBase<T> {
     pub unsafe fn from_local_base<S: Copy>(other: LocalBase<S>) -> Self { Self { base: other.base, _of: PhantomData } }
 
     #[inline(always)]
-    pub unsafe fn make(isolate: *mut Isolate, value: usize) -> Self {
+    pub unsafe fn make(isolate: Ptr<Isolate>, value: usize) -> Self {
         Self::with_location(HandleScope::create_handle(isolate, value))
     }
 
     #[inline(always)]
-    pub unsafe fn make_ptr(isolate: *mut Isolate, that: *mut T) -> Self {
+    pub unsafe fn make_ptr(isolate: Ptr<Isolate>, that: Ptr<T>) -> Self {
         if ValueHelper::is_empty(that) {
             return Self::new();
         }
@@ -159,10 +159,10 @@ impl<T: Copy> LocalBase<T> {
     }
 
     #[inline(always)]
-    pub unsafe fn from_slot(slot: *mut usize) -> Self { Self::with_location(slot) }
+    pub unsafe fn from_slot(slot: Ptr<usize>) -> Self { Self::with_location(slot) }
 
     #[inline(always)]
-    pub unsafe fn from_repr(repr: *mut usize) -> Self { Self::with_location(repr) }
+    pub unsafe fn from_repr(repr: Ptr<usize>) -> Self { Self::with_location(repr) }
 }
 
 /// An object reference managed by the v8 garbage collector.
@@ -373,10 +373,10 @@ impl<T: Copy> Local<T> {
     }
 
     #[inline(always)]
-    pub unsafe fn arrow(this: *const Self) -> *mut T { IndirectHandleBase::value::<T>(&raw const (*this).base.base) }
+    pub unsafe fn arrow(&self) -> Ptr<T> { self.base.value::<T>() }
 
     #[inline(always)]
-    pub unsafe fn deref(this: *const Self) -> *mut T { Self::arrow(this) }
+    pub unsafe fn deref(&self) -> Ptr<T> { self.arrow() }
 
     // Checks whether two handles are equal or different.
     // They are equal iff they are both empty or they are both non-empty and the
@@ -388,18 +388,16 @@ impl<T: Copy> Local<T> {
     // sense. Use `Value::strict_equals()` to check primitives for equality.
 
     #[inline(always)]
-    pub unsafe fn eq<S: Copy>(this: *const Self, that: *const Local<S>) -> bool {
-        HandleHelper::equal_handles(*this, that)
-    }
+    pub unsafe fn eq<S: Copy>(&self, that: Ptr<Local<S>>) -> bool { HandleHelper::equal_handles(*self, that) }
 
     #[cfg(feature = "cctest")]
     #[inline(always)]
-    pub unsafe fn eq_persistent_base(this: *const Self, that: *const PersistentBase<T>) -> bool {
-        HandleHelper::equal_handles_persistent_base_local(*this, that)
+    pub unsafe fn eq_persistent_base(&self, that: Ptr<PersistentBase<T>>) -> bool {
+        HandleHelper::equal_handles_persistent_base_local(*self, that)
     }
 
     #[inline(always)]
-    pub unsafe fn ne(this: *const Self, that: *const Self) -> bool { !Self::eq(this, that) }
+    pub unsafe fn ne(&self, that: Ptr<Self>) -> bool { !self.eq(that) }
 
     /// Cast a handle to a subclass, e.g. Local<Value> to Local<Object>.
     /// This is only valid if the handle actually refers to a value of the
@@ -497,7 +495,7 @@ impl<T: Copy> Local<T> {
     }
 
     #[inline(always)]
-    pub unsafe fn as_array(self) -> Local<Array>
+    pub unsafe fn as_array_(self) -> Local<Array>
     where
         Local<Array>: Cast<T>,
     {
@@ -628,18 +626,16 @@ impl<T: Copy> Local<T> {
     /// The referee is kept alive by the local handle even when
     /// the original handle is destroyed/disposed.
     #[inline(always)]
-    pub unsafe fn make(isolate: *mut Isolate, that: Self) -> Self {
-        Self::make_ptr(isolate, IndirectHandleBase::value::<T>(&raw const that.base.base))
+    pub unsafe fn make(isolate: Ptr<Isolate>, that: Self) -> Self { Self::make_ptr(isolate, that.base.value::<T>()) }
+
+    #[inline(always)]
+    pub unsafe fn make_persistent_base(isolate: Ptr<Isolate>, that: Ptr<PersistentBase<T>>) -> Self {
+        Self::make_ptr(isolate, that.value::<T>())
     }
 
     #[inline(always)]
-    pub unsafe fn make_persistent_base(isolate: *mut Isolate, that: *const PersistentBase<T>) -> Self {
-        Self::make_ptr(isolate, IndirectHandleBase::value::<T>(that as *const IndirectHandleBase))
-    }
-
-    #[inline(always)]
-    pub unsafe fn make_basic_traced_reference(isolate: *mut Isolate, that: *const BasicTracedReference<T>) -> Self {
-        Self::make_ptr(isolate, IndirectHandleBase::value::<T>(&raw const (*that).base.base))
+    pub unsafe fn make_basic_traced_reference(isolate: Ptr<Isolate>, that: Ptr<BasicTracedReference<T>>) -> Self {
+        Self::make_ptr(isolate, that.value::<T>())
     }
 
     #[inline]
@@ -660,20 +656,20 @@ impl<T: Copy> Local<T> {
     pub unsafe fn with_other(other: LocalBase<T>) -> Self { Self { base: other, _of: PhantomData } }
 
     #[inline(always)]
-    pub unsafe fn from_repr(repr: *mut usize) -> Self { Self::with_other(LocalBase::<T>::from_repr(repr)) }
+    pub unsafe fn from_repr(repr: Ptr<usize>) -> Self { Self::with_other(LocalBase::<T>::from_repr(repr)) }
 
     #[inline(always)]
-    pub unsafe fn from_slot(slot: *mut usize) -> Self { Self::with_other(LocalBase::<T>::from_slot(slot)) }
+    pub unsafe fn from_slot(slot: Ptr<usize>) -> Self { Self::with_other(LocalBase::<T>::from_slot(slot)) }
 
     #[inline(always)]
-    pub unsafe fn make_ptr(isolate: *mut Isolate, that: *mut T) -> Self {
+    pub unsafe fn make_ptr(isolate: Ptr<Isolate>, that: Ptr<T>) -> Self {
         Self::with_other(LocalBase::make_ptr(isolate, that))
     }
 
     /// Unsafe cast, should be avoided.
     #[inline(always)]
-    pub unsafe fn unsafe_as<S: Copy>(this: *const Self) -> Local<S> {
-        Local::with_other(LocalBase::<S>::from_local_base((*this).base))
+    pub unsafe fn unsafe_as<S: Copy>(&self) -> Local<S> {
+        Local::with_other(LocalBase::<S>::from_local_base(self.base))
     }
 }
 
@@ -721,7 +717,7 @@ impl Local<Data> {
     pub unsafe fn as_module_request(self) -> Local<ModuleRequest> { Local::cast_data(self) }
 
     #[inline(always)]
-    pub unsafe fn make_usize(isolate: *mut Isolate, value: usize) -> Self {
+    pub unsafe fn make_usize(isolate: Ptr<Isolate>, value: usize) -> Self {
         Self::with_other(LocalBase::<Data>::make(isolate, value))
     }
 }
@@ -804,6 +800,8 @@ impl Local<Value> {
     #[inline(always)]
     pub unsafe fn as_accessor_pair(self) -> Local<AccessorPair> { Local::cast(self) }
 }
+
+rt::leads!([T: Copy] Local<T> => T, |this| this.arrow());
 
 impl<T: Copy> v8_maybe::New for Local<T> {
     #[inline(always)]
@@ -1000,6 +998,8 @@ pub struct LocalUnchecked<T> {
     pub _of: PhantomData<T>,
 }
 
+rt::derives!([T: Copy] LocalUnchecked<T>, base: Local<T>);
+
 impl<T: Copy> LocalUnchecked<T> {
     #[inline]
     pub unsafe fn new() -> Self {
@@ -1027,10 +1027,10 @@ pub struct LocalVector<T> {
 
 impl<T: Copy> LocalVector<T> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).backing); }
+    pub unsafe fn destroy(&self) { self.backing.destroy(); }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self
     where
         VectorConstructTransaction<
             LocalUnchecked<T>,
@@ -1038,21 +1038,21 @@ impl<T: Copy> LocalVector<T> {
             vector<LocalUnchecked<T>, allocator<LocalUnchecked<T>>>,
         >: rt::Destroy,
     {
-        Self { backing: vector::new_copy(&raw const (*other).backing), _of: PhantomData }
+        Self { backing: vector::new_copy(other.backing.p()), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn make_allocator(isolate: *mut Isolate) -> allocator<LocalUnchecked<T>> {
+    pub unsafe fn make_allocator(isolate: Ptr<Isolate>) -> allocator<LocalUnchecked<T>> {
         rt::zeroed::<allocator<LocalUnchecked<T>>>()
     }
 
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate) -> Self {
+    pub unsafe fn new(isolate: Ptr<Isolate>) -> Self {
         Self { backing: vector::with_allocator(Self::make_allocator(isolate)), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn with_n(isolate: *mut Isolate, n: usize) -> Self
+    pub unsafe fn with_n(isolate: Ptr<Isolate>, n: usize) -> Self
     where
         VectorConstructTransaction<
             LocalUnchecked<T>,
@@ -1060,53 +1060,52 @@ impl<T: Copy> LocalVector<T> {
             vector<LocalUnchecked<T>, allocator<LocalUnchecked<T>>>,
         >: rt::Destroy,
     {
-        Self { backing: vector::with_n_and_value(n, Self::make_allocator(isolate)), _of: PhantomData }
+        Self {
+            backing: vector::<LocalUnchecked<T>, allocator<LocalUnchecked<T>>>::with_n_and_value(
+                n,
+                Self::make_allocator(isolate),
+            ),
+            _of: PhantomData,
+        }
     }
 
     #[inline]
-    pub unsafe fn begin(this: *mut Self) -> WrappedIterator<__wrap_iter<*mut LocalUnchecked<T>>, Local<T>> {
-        WrappedIterator::new(vector::begin_mut(&raw mut (*this).backing))
+    pub unsafe fn begin(&self) -> WrappedIterator<__wrap_iter<Ptr<LocalUnchecked<T>>>, Local<T>> {
+        WrappedIterator::new(self.backing.begin_mut())
     }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> WrappedIterator<__wrap_iter<*mut LocalUnchecked<T>>, Local<T>> {
-        WrappedIterator::new(vector::end_mut(&raw mut (*this).backing))
+    pub unsafe fn end(&self) -> WrappedIterator<__wrap_iter<Ptr<LocalUnchecked<T>>>, Local<T>> {
+        WrappedIterator::new(self.backing.end_mut())
     }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { vector::size(&raw const (*this).backing) }
+    pub unsafe fn size(&self) -> usize { self.backing.size() }
 
     #[inline]
-    pub unsafe fn reserve(this: *mut Self, n: usize)
+    pub unsafe fn reserve(&self, n: usize)
     where
         __split_buffer<LocalUnchecked<T>>: rt::Destroy,
     {
-        vector::reserve(&raw mut (*this).backing, n);
+        self.backing.reserve(n);
     }
 
     #[inline]
-    pub unsafe fn index(this: *mut Self, n: usize) -> *mut Local<T> {
-        vector::index_mut(&raw mut (*this).backing, n) as *mut Local<T>
-    }
+    pub unsafe fn index(&self, n: usize) -> Ptr<Local<T>> { self.backing.index_mut(n).cast() }
 
     #[inline]
-    pub unsafe fn data(this: *mut Self) -> *mut Local<T> { vector::data_mut(&raw mut (*this).backing) as *mut Local<T> }
+    pub unsafe fn data(&self) -> Ptr<Local<T>> { self.backing.data_mut().cast() }
 
     #[inline]
-    pub unsafe fn push_back(this: *mut Self, x: Local<T>)
+    pub unsafe fn push_back(&self, x: Local<T>)
     where
         __split_buffer<LocalUnchecked<T>>: rt::Destroy,
     {
-        vector::push_back(&raw mut (*this).backing, LocalUnchecked::from_local(x));
+        self.backing.push_back_move(LocalUnchecked::from_local(x));
     }
 }
 
-impl<T: Copy> Dtor<(), (), (), 0, 0, 0> for LocalVector<T> {
-    #[inline(always)]
-    unsafe fn dtor(this: *mut Self) { LocalVector::<T>::destroy(this) }
-}
-
-impl<T: Copy> NewWithZone<*const LocalVector<T>, (), false, (), (), false> for LocalVector<T>
+impl<T: Copy> NewWithZone<Ptr<LocalVector<T>>, false, (), (), (), false> for LocalVector<T>
 where
     VectorConstructTransaction<
         LocalUnchecked<T>,
@@ -1115,35 +1114,25 @@ where
     >: rt::Destroy,
 {
     #[inline(always)]
-    unsafe fn new(other: *const Self) -> Self { LocalVector::<T>::new_copy(other) }
+    unsafe fn new(other: Ptr<LocalVector<T>>) -> Self { LocalVector::<T>::new_copy(other) }
 }
 
 impl LocalVector<Value> {
     #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { VectorValueLocalUnchecked::empty(&raw const (*this).backing) }
+    pub unsafe fn empty(&self) -> bool { self.backing.empty() }
 
     #[inline]
-    pub unsafe fn resize(this: *mut Self, n: usize) { VectorValueLocalUnchecked::resize(&raw mut (*this).backing, n); }
+    pub unsafe fn resize(&self, n: usize) { self.backing.resize(n); }
 }
 
 impl LocalVector<Array> {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) { VectorArray::pop_back(&raw mut (*this).backing); }
+    pub unsafe fn pop_back(&self) { self.backing.pop_back(); }
 }
 
 impl<T: Copy> rt::Destroy for LocalVector<T> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LocalVector<T>) { LocalVector::destroy(this) }
-}
-
-impl<T: Copy> Size for LocalVector<T> {
-    #[inline(always)]
-    unsafe fn size(this: *const Self) -> usize { LocalVector::<T>::size(this) }
-}
-
-impl<T: Copy> span::Data<*mut LocalVector<T>, *mut Local<T>> for LocalVector<T> {
-    #[inline(always)]
-    unsafe fn data(this: *mut Self) -> *mut Local<T> { LocalVector::<T>::data(this) }
+    unsafe fn destroy(this: *mut LocalVector<T>) { LocalVector::<T>::destroy(&*this) }
 }
 
 /// A MaybeLocal<> is a wrapper around Local<> that enforces a check whether
@@ -1171,33 +1160,33 @@ impl<T: Copy> MaybeLocal<T> {
     pub unsafe fn from_local(that: Local<T>) -> Self { Self { local: that, _of: PhantomData } }
 
     #[inline(always)]
-    pub unsafe fn is_empty(self) -> bool { self.local.base.base.is_empty() }
+    pub unsafe fn is_empty(self) -> bool { self.local.base.is_empty() }
 
     /// Converts this MaybeLocal<> to a Local<>. If this MaybeLocal<> is empty,
     /// |false| is returned and |out| is assigned with nullptr.
     #[inline(always)]
-    pub unsafe fn to_local(this: *const Self, out: *mut Local<T>) -> bool {
-        *out = (*this).local;
-        !(*this).is_empty()
+    pub unsafe fn to_local(&self, out: Ptr<Local<T>>) -> bool {
+        *out.m() = self.local;
+        !self.is_empty()
     }
 
     #[inline(always)]
-    pub unsafe fn to_local_2<S: Copy>(this: *const Self, out: *mut Local<S>) -> bool
+    pub unsafe fn to_local_2<S: Copy>(&self, out: Ptr<Local<S>>) -> bool
     where
         Local<S>: New<T>,
     {
-        *out = <Local<S> as New<T>>::new((*this).local);
-        !(*this).is_empty()
+        *out.m() = <Local<S> as New<T>>::new(self.local);
+        !self.is_empty()
     }
 
     /// Converts this MaybeLocal<> to a Local<>. If this MaybeLocal<> is empty,
     /// V8 will crash the process.
     #[inline(always)]
-    pub unsafe fn to_local_checked(this: *mut Self) -> Local<T> {
-        if (*this).is_empty() {
+    pub unsafe fn to_local_checked(&self) -> Local<T> {
+        if self.is_empty() {
             to_local_empty();
         }
-        (*this).local
+        self.local
     }
 
     /// Converts this MaybeLocal<> to a Local<>, using a default value if this
@@ -1239,31 +1228,16 @@ impl MaybeLocal<Value> {
     pub unsafe fn as_<S: Copy>(self) -> MaybeLocal<S> { MaybeLocal::cast(self) }
 }
 
-impl MaybeLocal<v8_script::Script> {
+impl<T: Copy> v8_maybe::New for MaybeLocal<T> {
     #[inline(always)]
-    pub unsafe fn to_local_checked_script(this: *mut Self) -> Local<v8_script::Script> {
-        if (*this).is_empty() {
-            to_local_empty();
-        }
-        (*this).local
-    }
-}
-
-impl MaybeLocal<Value> {
-    #[inline(always)]
-    pub unsafe fn to_local_checked_value(this: *mut Self) -> Local<Value> {
-        if (*this).is_empty() {
-            to_local_empty();
-        }
-        (*this).local
-    }
+    unsafe fn new() -> Self { MaybeLocal::<T>::new() }
 }
 
 pub trait New<S>: Sized {
     unsafe fn new(that: Local<S>) -> Self;
 }
 
-impl<T: Copy> api::New<Local<T>, T> for MaybeLocal<T> {
+impl<T: Copy> small_vector::New<Local<T>, T> for MaybeLocal<T> {
     #[inline(always)]
     unsafe fn new(that: Local<T>) -> Self { MaybeLocal::<T>::from_local(that) }
 }
@@ -1274,12 +1248,14 @@ impl<T: Copy> api::New<Local<T>, T> for MaybeLocal<T> {
 #[derive(Clone, Copy)]
 pub struct EscapableHandleScopeBase {
     pub base: HandleScope,
-    pub escape_slot: *mut usize,
+    pub escape_slot: Ptr<usize>,
 }
+
+rt::derives!(EscapableHandleScopeBase, base: HandleScope);
 
 impl EscapableHandleScopeBase {
     #[inline(always)]
-    pub unsafe fn destroy(this: *mut Self) { HandleScope::destroy(this as *mut HandleScope); }
+    pub unsafe fn destroy(&self) { HandleScope::destroy(self); }
 }
 
 #[repr(C)]
@@ -1288,30 +1264,27 @@ pub struct EscapableHandleScope {
     pub base: EscapableHandleScopeBase,
 }
 
+rt::derives!(EscapableHandleScope, base: EscapableHandleScopeBase);
+
 impl EscapableHandleScope {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        EscapableHandleScopeBase::construct(this as *mut EscapableHandleScopeBase, isolate);
-    }
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>) { EscapableHandleScopeBase::construct(self, isolate); }
 
     #[inline(always)]
-    pub unsafe fn destroy(this: *mut Self) { EscapableHandleScopeBase::destroy(this as *mut EscapableHandleScopeBase); }
+    pub unsafe fn destroy(&self) { EscapableHandleScopeBase::destroy(self); }
 
     #[inline(always)]
-    pub unsafe fn escape<T: Copy>(this: *mut Self, mut value: Local<T>) -> Local<T> {
-        if value.base.base.is_empty() {
+    pub unsafe fn escape<T: Copy>(&self, value: Local<T>) -> Local<T> {
+        if value.base.is_empty() {
             return value;
         }
-        Local::from_slot(EscapableHandleScopeBase::escape_slot(
-            this as *mut EscapableHandleScopeBase,
-            *IndirectHandleBase::slot_mut(&raw mut value.base.base),
-        ))
+        Local::from_slot(self.escape_slot(*value.base.slot_mut()))
     }
 }
 
 impl rt::Destroy for EscapableHandleScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut EscapableHandleScope) { EscapableHandleScope::destroy(this) }
+    unsafe fn destroy(this: *mut EscapableHandleScope) { EscapableHandleScope::destroy(&*this) }
 }
 
 /// A SealHandleScope acts like a handle scope in which no handle allocations
@@ -1320,12 +1293,12 @@ impl rt::Destroy for EscapableHandleScope {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SealHandleScope {
-    pub i_isolate: *mut isolate::Isolate,
-    pub prev_limit: *mut usize,
+    pub i_isolate: Ptr<isolate::Isolate>,
+    pub prev_limit: Ptr<usize>,
     pub prev_sealed_level: i32,
 }
 
 impl rt::Destroy for SealHandleScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SealHandleScope) { SealHandleScope::destroy(this) }
+    unsafe fn destroy(this: *mut SealHandleScope) { SealHandleScope::destroy(&*this) }
 }

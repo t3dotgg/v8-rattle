@@ -114,6 +114,15 @@ extern macro CopyFixedArrayElements(
     constexpr ElementsKind, FixedArray, constexpr ElementsKind, FixedArray,
     intptr, intptr, intptr): void;
 
+extern macro CopyToFixedArrayWithHoles(
+    FixedArray, intptr, intptr, intptr): FixedArray;
+
+macro ExtractFixedArray(
+    source: FixedArray, first: intptr, count: intptr, capacity: intptr,
+    _initialElement: TheHole): FixedArray {
+  return CopyToFixedArrayWithHoles(source, first, count, capacity);
+}
+
 macro ExtractFixedArray(
     source: FixedArray, first: intptr, count: intptr, capacity: intptr,
     initialElement: Hole): FixedArray {

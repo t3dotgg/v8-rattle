@@ -8,69 +8,62 @@
 use super::*;
 
 impl JSFunction {
-    pub unsafe fn trace_optimization_status(this: *mut Self, format: *const i8, va_: rt::Varargs) {
+    pub unsafe fn trace_optimization_status(&self, format: Ptr<i8>, va_: rt::Varargs) {
         if !V8_FLAGS.trace_opt_status.to_value() {
             return;
         }
         let isolate = Isolate::Current();
-        printf(c"[optimization status (".as_ptr(), rt::va!());
+        printf(c"[optimization status (".p(), rt::va!());
         {
             let mut arguments = rt::room!([__va_list_tag; 1]);
-            rt::va_start_of_any(&raw mut arguments as *mut rt::VaList, va_);
-            OS::v_print(format, &raw mut arguments as *mut __va_list_tag);
+            rt::va_start_of_any(arguments.p().cast::<rt::VaList>(), va_);
+            OS::v_print(format, arguments.p().cast());
         }
-        printf(c")".as_ptr(), rt::va!());
-        if rt::strlen(rt::scoped(Self::debug_name_c_str(this)).0.get()) == 0 {
-            printf(
-                c" (anonymous %p)".as_ptr(),
-                rt::va!(HeapObject::ptr(&raw const (*this).base.base.base.base) as *mut rt::c_void),
-            );
+        printf(c")".p(), rt::va!());
+        if rt::strlen(rt::scoped(self.debug_name_c_str()).0.get()) == 0 {
+            printf(c" (anonymous %p)".p(), rt::va!(Ptr::new(self.ptr() as *mut rt::c_void)));
         } else {
-            printf(c" %s".as_ptr(), rt::va!(rt::scoped(Self::debug_name_c_str(this)).0.get()));
+            printf(c" %s".p(), rt::va!(rt::scoped(self.debug_name_c_str()).0.get()));
         }
-        if !Self::has_feedback_vector(this) {
-            printf(c" !feedback]\n".as_ptr(), rt::va!());
+        if !self.has_feedback_vector() {
+            printf(c" !feedback]\n".p(), rt::va!());
             return;
         }
         printf(
-            c" %s".as_ptr(),
-            rt::va!(code_kind_to_string(*optional::value_move(&mut Self::get_active_tier(
-                this,
-                IsolateForSandbox::new(isolate)
-            )))),
+            c" %s".p(),
+            rt::va!(code_kind_to_string(
+                *Ptr::to(&mut self.get_active_tier(IsolateForSandbox::from_isolate(isolate))).value_move()
+            )),
         );
-        if Self::is_maglev_requested(this, isolate) {
-            printf(c" ^M".as_ptr(), rt::va!());
-        } else if Self::is_turbofan_requested(this, isolate) {
-            printf(c" ^TF".as_ptr(), rt::va!());
+        if self.is_maglev_requested(isolate) {
+            printf(c" ^M".p(), rt::va!());
+        } else if self.is_turbofan_requested(isolate) {
+            printf(c" ^TF".p(), rt::va!());
         }
-        let feedback = Self::feedback_vector(this);
-        let metadata = FeedbackVector::metadata(feedback.arrow());
+        let feedback = self.feedback_vector();
+        let metadata = feedback.metadata();
         let mut i: i32 = 0;
-        while i < FeedbackMetadata::slot_count(metadata.arrow()) {
+        while i < metadata.slot_count() {
             let slot = FeedbackSlot::with_id(i);
-            if matches!(FeedbackMetadata::get_kind(metadata.arrow(), slot), FeedbackSlotKind::JumpLoop) {
-                let value = FeedbackVector::get(feedback.arrow(), slot);
-                if value.base.is_cleared_weak() {
-                    printf(c" .".as_ptr(), rt::va!());
+            if matches!(metadata.get_kind(slot), FeedbackSlotKind::JumpLoop) {
+                let value = feedback.get(slot);
+                if value.is_cleared_weak() {
+                    printf(c" .".p(), rt::va!());
                 } else {
-                    let code = CodeWrapper::code(
-                        cast::<CodeWrapper, HeapObject, _, Tagged<CodeWrapper>>(
-                            value.base.get_heap_object_assume_weak_weak(),
-                        )
-                        .arrow(),
-                        IsolateForSandbox::new(isolate),
-                    );
-                    printf(c" %i:".as_ptr(), rt::va!(Code::osr_offset(code.arrow()).to_int()));
-                    if matches!(Code::kind(code.arrow()), CodeKind::MAGLEV) {
-                        printf(c"m".as_ptr(), rt::va!());
+                    let code = cast::<CodeWrapper, HeapObject, _, Tagged<CodeWrapper>>(
+                        value.get_heap_object_assume_weak_weak(),
+                    )
+                    .code(IsolateForSandbox::from_isolate(isolate));
+                    printf(c" %i:".p(), rt::va!(code.osr_offset().to_int()));
+                    if matches!(code.kind(), CodeKind::MAGLEV) {
+                        printf(c"m".p(), rt::va!());
                     } else {
-                        printf(c"t".as_ptr(), rt::va!());
+                        printf(c"t".p(), rt::va!());
                     }
                 }
             }
             i += 1;
         }
-        printf(c"]\n".as_ptr(), rt::va!());
+        printf(c"]\n".p(), rt::va!());
     }
 }

@@ -7,15 +7,15 @@
 use crate::lib::string_view::string_view;
 use crate::src::base::contextual::ContextualVariableScope;
 use crate::src::compiler::js_heap_broker::UnparkedScopeIfNeeded;
-use crate::src::compiler::turboshaft::assembler::{AssemblerAssertTypesReducer, AssemblerOpInterfaceAssertTypesReducer};
+use crate::src::compiler::turboshaft::assembler::AssemblerAssertTypesReducer;
 use crate::src::compiler::turboshaft::assert_types_reducer::AssertTypesReducer;
 use crate::src::compiler::turboshaft::copying_phase::CopyingPhase;
 use crate::src::compiler::turboshaft::phase::PipelineData;
-use crate::src::compiler::turboshaft::pipelines::{PhaseName, Run, SynchronizationPointName};
 use crate::src::compiler::turboshaft::type_inference_reducer::{
-    InputGraphTyping, OutputGraphTyping, TypeInferenceReducer, TypeInferenceReducerArgs,
+    InputGraphTyping, OutputGraphTyping, TypeInferenceReducerArgs,
 };
 use crate::src::zone::zone::Zone;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -25,35 +25,19 @@ pub struct TypeAssertionsPhase {
 
 impl TypeAssertionsPhase {
     #[inline]
-    pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftTypeAssertions".as_ptr() }
+    pub unsafe fn phase_name() -> Ptr<i8> { c"V8.TFTurboshaftTypeAssertions".p() }
 
     #[inline]
     pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftTypeAssertions") }
-}
 
-rt::forward!(TypeAssertionsPhase as PhaseName: phase_name() -> *const i8 = Self::phase_name);
-rt::forward!(TypeAssertionsPhase as SynchronizationPointName: synchronization_point_name() -> string_view = Self::synchronization_point_name);
-
-impl TypeAssertionsPhase {
-    pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        rt::object!(scope = UnparkedScopeIfNeeded::construct(PipelineData::broker(data), true));
+    pub unsafe fn run(&self, data: Ptr<PipelineData>, temp_zone: Ptr<Zone>) {
+        rt::object!(scope = UnparkedScopeIfNeeded::construct(data.broker(), true));
         rt::object!(
             typing_args = ContextualVariableScope::<TypeInferenceReducerArgs, TypeInferenceReducerArgs>::construct(
                 InputGraphTyping::Precise,
                 OutputGraphTyping::PreserveFromInputGraph
             )
         );
-        CopyingPhase::run::<
-            AssemblerAssertTypesReducer,
-            AssertTypesReducer,
-            TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
-            AssemblerAssertTypesReducer,
-            _,
-            _,
-            _,
-            _,
-        >(data, temp_zone);
+        CopyingPhase::run::<AssemblerAssertTypesReducer, AssertTypesReducer>(data, temp_zone);
     }
 }
-
-rt::forward!(TypeAssertionsPhase as Run: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);

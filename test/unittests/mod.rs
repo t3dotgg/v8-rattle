@@ -36,7 +36,7 @@ pub mod gay_fixed;
 pub mod gay_precision;
 #[cfg(feature = "unittests")]
 pub mod gay_shortest;
-#[cfg(feature = "v8")]
+#[cfg(feature = "testing")]
 pub mod heap;
 #[cfg(feature = "unittests")]
 pub mod inspector;
@@ -67,7 +67,7 @@ pub mod regress;
 pub mod run_all_unittests;
 #[cfg(feature = "unittests")]
 pub mod runtime;
-#[cfg(feature = "v8")]
+#[cfg(feature = "unittests")]
 pub mod sandbox;
 #[cfg(feature = "unittests")]
 pub mod setup_isolate_for_tests;

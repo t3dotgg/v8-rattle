@@ -22,9 +22,12 @@ use crate::test_::shared::copies::lib::charconv::{
 #[cfg(feature = "v8")]
 use crate::src::copies::lib::charconv;
 #[cfg(feature = "v8")]
-use crate::src::copies::lib::charconv::{__to_chars_itoa_false_type_u32, __to_chars_itoa_false_type_usize, to_chars_u8};
+use crate::src::copies::lib::charconv::{
+    __to_chars_itoa_false_type_u32, __to_chars_itoa_false_type_usize, to_chars_i32, to_chars_isize, to_chars_u8,
+};
 #[cfg(feature = "v8")]
 use crate::src::profiler::output_stream_writer;
+use rt::{Place as _, Ptr, Text as _};
 
 pub type chars_format = i32;
 pub mod chars_format_ {
@@ -115,111 +118,109 @@ pub static POW10_128: rt::Const<[u128; 40]> = rt::Const::new([
 pub static DIGITS_BASE_10: rt::Const<[i8; 200]> = rt::Const::new(rt::chars(b"00010203040506070809101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354555657585960616263646566676869707172737475767778798081828384858687888990919293949596979899"));
 
 #[inline]
-pub unsafe fn __append1(__first: *mut i8, __value: u32) -> *mut i8 {
-    *__first = (b'0' as i8).wrapping_add(__value as i8);
+pub unsafe fn __append1(__first: Ptr<i8>, __value: u32) -> Ptr<i8> {
+    *__first.m() = (b'0' as i8).wrapping_add(__value as i8);
     __first.add(1)
 }
 
 #[inline]
-pub unsafe fn __append1_2(__first: *mut i8, __value: u32) -> *mut i8 {
-    *__first = (b'0' as i8).wrapping_add(__value as i8);
+pub unsafe fn __append1_2(__first: Ptr<i8>, __value: u32) -> Ptr<i8> {
+    *__first.m() = (b'0' as i8).wrapping_add(__value as i8);
     __first.add(1)
 }
 
 #[inline]
-pub unsafe fn __append2(__first: *mut i8, __value: u32) -> *mut i8 {
-    rt::memmove_inline(__first, (DIGITS_BASE_10.p() as *const i8).offset(__value.wrapping_mul(2) as isize), 2usize)
-        .add(2)
+pub unsafe fn __append2(__first: Ptr<i8>, __value: u32) -> Ptr<i8> {
+    rt::memmove_inline(__first, DIGITS_BASE_10.p().cast::<i8>().offset(__value.wrapping_mul(2) as isize), 2usize).add(2)
 }
 
 #[inline]
-pub unsafe fn __append2_2(__first: *mut i8, __value: u32) -> *mut i8 {
-    rt::memmove_inline(__first, (DIGITS_BASE_10.p() as *const i8).offset(__value.wrapping_mul(2) as isize), 2usize)
-        .add(2)
+pub unsafe fn __append2_2(__first: Ptr<i8>, __value: u32) -> Ptr<i8> {
+    rt::memmove_inline(__first, DIGITS_BASE_10.p().cast::<i8>().offset(__value.wrapping_mul(2) as isize), 2usize).add(2)
 }
 
 #[inline]
-pub unsafe fn __append3(__first: *mut i8, __value: u32) -> *mut i8 {
+pub unsafe fn __append3(__first: Ptr<i8>, __value: u32) -> Ptr<i8> {
     __append2(__append1(__first, __value / 100), __value % 100)
 }
 
 #[inline]
-pub unsafe fn __append3_2(__first: *mut i8, __value: u32) -> *mut i8 {
+pub unsafe fn __append3_2(__first: Ptr<i8>, __value: u32) -> Ptr<i8> {
     __append2_2(__append1_2(__first, __value / 100), __value % 100)
 }
 
 #[inline]
-pub unsafe fn __append4(__first: *mut i8, __value: u32) -> *mut i8 {
+pub unsafe fn __append4(__first: Ptr<i8>, __value: u32) -> Ptr<i8> {
     __append2(__append2(__first, __value / 100), __value % 100)
 }
 
 #[inline]
-pub unsafe fn __append4_2(__first: *mut i8, __value: u32) -> *mut i8 {
+pub unsafe fn __append4_2(__first: Ptr<i8>, __value: u32) -> Ptr<i8> {
     __append2_2(__append2_2(__first, __value / 100), __value % 100)
 }
 
 #[inline]
-pub unsafe fn __append5(__first: *mut i8, __value: u32) -> *mut i8 {
+pub unsafe fn __append5(__first: Ptr<i8>, __value: u32) -> Ptr<i8> {
     __append4(__append1(__first, __value / 10000), __value % 10000)
 }
 
 #[inline]
-pub unsafe fn __append5_2(__first: *mut i8, __value: u32) -> *mut i8 {
+pub unsafe fn __append5_2(__first: Ptr<i8>, __value: u32) -> Ptr<i8> {
     __append4_2(__append1_2(__first, __value / 10000), __value % 10000)
 }
 
 #[inline]
-pub unsafe fn __append6(__first: *mut i8, __value: u32) -> *mut i8 {
+pub unsafe fn __append6(__first: Ptr<i8>, __value: u32) -> Ptr<i8> {
     __append4(__append2(__first, __value / 10000), __value % 10000)
 }
 
 #[inline]
-pub unsafe fn __append6_2(__first: *mut i8, __value: u32) -> *mut i8 {
+pub unsafe fn __append6_2(__first: Ptr<i8>, __value: u32) -> Ptr<i8> {
     __append4_2(__append2_2(__first, __value / 10000), __value % 10000)
 }
 
 #[inline]
-pub unsafe fn __append7(__first: *mut i8, __value: u32) -> *mut i8 {
+pub unsafe fn __append7(__first: Ptr<i8>, __value: u32) -> Ptr<i8> {
     __append6(__append1(__first, __value / 1000000), __value % 1000000)
 }
 
 #[inline]
-pub unsafe fn __append7_2(__first: *mut i8, __value: u32) -> *mut i8 {
+pub unsafe fn __append7_2(__first: Ptr<i8>, __value: u32) -> Ptr<i8> {
     __append6_2(__append1_2(__first, __value / 1000000), __value % 1000000)
 }
 
 #[inline]
-pub unsafe fn __append8(__first: *mut i8, __value: u32) -> *mut i8 {
+pub unsafe fn __append8(__first: Ptr<i8>, __value: u32) -> Ptr<i8> {
     __append6(__append2(__first, __value / 1000000), __value % 1000000)
 }
 
 #[inline]
-pub unsafe fn __append8_2(__first: *mut i8, __value: u32) -> *mut i8 {
+pub unsafe fn __append8_2(__first: Ptr<i8>, __value: u32) -> Ptr<i8> {
     __append6_2(__append2_2(__first, __value / 1000000), __value % 1000000)
 }
 
 #[inline]
-pub unsafe fn __append9(__first: *mut i8, __value: u32) -> *mut i8 {
+pub unsafe fn __append9(__first: Ptr<i8>, __value: u32) -> Ptr<i8> {
     __append8(__append1(__first, __value / 100000000), __value % 100000000)
 }
 
 #[inline]
-pub unsafe fn __append9_2(__first: *mut i8, __value: u32) -> *mut i8 {
+pub unsafe fn __append9_2(__first: Ptr<i8>, __value: u32) -> Ptr<i8> {
     __append8_2(__append1_2(__first, __value / 100000000), __value % 100000000)
 }
 
 #[inline]
-pub unsafe fn __append10_u32(__first: *mut i8, __value: u32) -> *mut i8 {
+pub unsafe fn __append10_u32(__first: Ptr<i8>, __value: u32) -> Ptr<i8> {
     __append8(__append2(__first, __value / 100000000), __value % 100000000)
 }
 
 #[inline]
-pub unsafe fn __append10_usize(__first: *mut i8, __value: usize) -> *mut i8 {
+pub unsafe fn __append10_usize(__first: Ptr<i8>, __value: usize) -> Ptr<i8> {
     __append8(__append2(__first, (__value / 100000000) as u32), (__value % 100000000) as u32)
 }
 
 #[inline]
-pub unsafe fn __base_10_u32(__first: *mut i8, __value: u32) -> *mut i8 {
+pub unsafe fn __base_10_u32(__first: Ptr<i8>, __value: u32) -> Ptr<i8> {
     if __value < 1000000 {
         if __value < 10000 {
             if __value < 100 {
@@ -258,7 +259,7 @@ pub unsafe fn __base_10_u32(__first: *mut i8, __value: u32) -> *mut i8 {
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn __base_10_u32_2(__first: *mut i8, __value: u32) -> *mut i8 {
+pub unsafe fn __base_10_u32_2(__first: Ptr<i8>, __value: u32) -> Ptr<i8> {
     if __value < 1000000 {
         if __value < 10000 {
             if __value < 100 {
@@ -296,7 +297,7 @@ pub unsafe fn __base_10_u32_2(__first: *mut i8, __value: u32) -> *mut i8 {
 }
 
 #[inline]
-pub unsafe fn __base_10_u64(mut __buffer: *mut i8, mut __value: usize) -> *mut i8 {
+pub unsafe fn __base_10_u64(mut __buffer: Ptr<i8>, mut __value: usize) -> Ptr<i8> {
     if __value <= 4294967295 {
         return __base_10_u32(__buffer, __value as u32);
     }
@@ -312,7 +313,7 @@ pub unsafe fn __base_10_u64(mut __buffer: *mut i8, mut __value: usize) -> *mut i
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn __base_10_u64_2(mut __buffer: *mut i8, mut __value: usize) -> *mut i8 {
+pub unsafe fn __base_10_u64_2(mut __buffer: Ptr<i8>, mut __value: usize) -> Ptr<i8> {
     if __value <= 4294967295 {
         return __base_10_u32_2(__buffer, __value as u32);
     }
@@ -327,13 +328,11 @@ pub unsafe fn __base_10_u64_2(mut __buffer: *mut i8, mut __value: usize) -> *mut
 }
 
 #[inline]
-pub unsafe fn __pow_10(__exp: i32) -> u128 {
-    *(POW10_128.p() as *const u128).offset((__exp - POW10_128_OFFSET) as isize)
-}
+pub unsafe fn __pow_10(__exp: i32) -> u128 { *POW10_128.p().cast::<u128>().offset((__exp - POW10_128_OFFSET) as isize) }
 
 #[cfg(feature = "tests")]
 #[inline]
-pub unsafe fn __base_10_u128(mut __buffer: *mut i8, mut __value: u128) -> *mut i8 {
+pub unsafe fn __base_10_u128(mut __buffer: Ptr<i8>, mut __value: u128) -> Ptr<i8> {
     // Unlike the 64 to 32 bit case the 128 bit case the "upper half" can't be
     // stored in the "lower half". Instead we first need to handle the top most
     // digits separately.
@@ -368,8 +367,8 @@ pub unsafe fn __base_10_u128(mut __buffer: *mut i8, mut __value: u128) -> *mut i
 
 #[inline]
 pub unsafe fn __to_chars_itoa_i32(
-    mut __first: *mut i8,
-    __last: *mut i8,
+    mut __first: Ptr<i8>,
+    __last: Ptr<i8>,
     __value: i32,
     p4: false_type,
 ) -> __to_chars_result {
@@ -377,7 +376,7 @@ pub unsafe fn __to_chars_itoa_i32(
     if __value < 0 && __first != __last {
         let v = __first;
         __first = v.add(1);
-        *v = b'-' as i8;
+        *v.m() = b'-' as i8;
         x = __complement(x);
     }
     __to_chars_itoa_false_type::<_, 10, TraitsBaseU32>(__first, __last, x, rt::zeroed!(false_type))
@@ -385,8 +384,8 @@ pub unsafe fn __to_chars_itoa_i32(
 
 #[inline]
 pub unsafe fn __to_chars_itoa_isize(
-    mut __first: *mut i8,
-    __last: *mut i8,
+    mut __first: Ptr<i8>,
+    __last: Ptr<i8>,
     __value: isize,
     p4: false_type,
 ) -> __to_chars_result {
@@ -394,16 +393,19 @@ pub unsafe fn __to_chars_itoa_isize(
     if __value < 0 && __first != __last {
         let v = __first;
         __first = v.add(1);
-        *v = b'-' as i8;
+        *v.m() = b'-' as i8;
         x = __complement_usize(x);
     }
     __to_chars_itoa_false_type::<_, 20, TraitsBaseUsize>(__first, __last, x, rt::zeroed!(false_type))
 }
 
+rt::forward!(Ptr<i8> as ToCharsItoa<i32>: __to_chars_itoa(__first: Self, __last: Self, __value: i32, p4: false_type) -> __to_chars_result = __to_chars_itoa_i32);
+rt::forward!(Ptr<i8> as ToCharsItoa<isize>: __to_chars_itoa(__first: Self, __last: Self, __value: isize, p4: false_type) -> __to_chars_result = __to_chars_itoa_isize);
+
 #[inline]
 pub unsafe fn __to_chars_itoa_false_type<_Tp: Copy, const N: isize, T: Copy>(
-    __first: *mut i8,
-    __last: *mut i8,
+    __first: Ptr<i8>,
+    __last: Ptr<i8>,
     __value: _Tp,
     p4: false_type,
 ) -> __to_chars_result
@@ -423,19 +425,21 @@ pub trait Width<_Tp>: Sized {
 }
 
 pub trait Convert<_Tp>: Sized {
-    unsafe fn __convert(__p: *mut i8, __v: _Tp) -> *mut i8;
+    unsafe fn __convert(__p: Ptr<i8>, __v: _Tp) -> Ptr<i8>;
 }
 
+rt::forward!(Ptr<i8> as ToCharsItoa<u32>: __to_chars_itoa(__first: Self, __last: Self, __value: u32, p4: false_type) -> __to_chars_result = __to_chars_itoa_false_type::<u32, 10, TraitsBaseU32>);
+rt::forward!(Ptr<i8> as ToCharsItoa<usize>: __to_chars_itoa(__first: Self, __last: Self, __value: usize, p4: false_type) -> __to_chars_result = __to_chars_itoa_false_type::<usize, 20, TraitsBaseUsize>);
 #[cfg(feature = "v8")]
-rt::forward!(*mut i8 as ToCharsItoa<u32>: __to_chars_itoa(__first: Self, __last: Self, __value: u32, p4: false_type) -> __to_chars_result = __to_chars_itoa_false_type_u32);
+rt::forward!(Ptr<i8> as ToCharsItoa_2<u32>: __to_chars_itoa(__first: Self, __last: Self, __value: u32, p4: false_type) -> __to_chars_result = __to_chars_itoa_false_type_u32);
 #[cfg(feature = "v8")]
-rt::forward!(*mut i8 as ToCharsItoa<usize>: __to_chars_itoa(__first: Self, __last: Self, __value: usize, p4: false_type) -> __to_chars_result = __to_chars_itoa_false_type_usize);
+rt::forward!(Ptr<i8> as ToCharsItoa_2<usize>: __to_chars_itoa(__first: Self, __last: Self, __value: usize, p4: false_type) -> __to_chars_result = __to_chars_itoa_false_type_usize);
 
 #[cfg(feature = "tests")]
 #[inline]
 pub unsafe fn __to_chars_itoa_u128(
-    __first: *mut i8,
-    __last: *mut i8,
+    __first: Ptr<i8>,
+    __last: Ptr<i8>,
     __value: u128,
     p4: false_type,
 ) -> __to_chars_result {
@@ -461,11 +465,11 @@ pub struct __integral_2 {
 }
 
 #[cfg(feature = "tests")]
-rt::forward!(__integral_2 as ToChars<u128>: __to_chars(__first: *mut i8, __last: *mut i8, __value: u128) -> __to_chars_result = Self::__to_chars_u128);
+rt::forward!(__integral_2 as ToChars<u128>: __to_chars(__first: Ptr<i8>, __last: Ptr<i8>, __value: u128) -> __to_chars_result = Self::__to_chars_u128);
 #[cfg(feature = "tests")]
-rt::forward!(__integral_2 as ToChars<u32>: __to_chars(__first: *mut i8, __last: *mut i8, __value: u32) -> __to_chars_result = Self::__to_chars_u32);
+rt::forward!(__integral_2 as ToChars<u32>: __to_chars(__first: Ptr<i8>, __last: Ptr<i8>, __value: u32) -> __to_chars_result = Self::__to_chars_u32);
 #[cfg(feature = "tests")]
-rt::forward!(__integral_2 as ToChars<usize>: __to_chars(__first: *mut i8, __last: *mut i8, __value: usize) -> __to_chars_result = Self::__to_chars_usize);
+rt::forward!(__integral_2 as ToChars<usize>: __to_chars(__first: Ptr<i8>, __last: Ptr<i8>, __value: usize) -> __to_chars_result = Self::__to_chars_usize);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -474,11 +478,11 @@ pub struct __integral_8 {
 }
 
 #[cfg(feature = "tests")]
-rt::forward!(__integral_8 as ToChars<u128>: __to_chars(__first: *mut i8, __last: *mut i8, __value: u128) -> __to_chars_result = Self::__to_chars_u128);
+rt::forward!(__integral_8 as ToChars<u128>: __to_chars(__first: Ptr<i8>, __last: Ptr<i8>, __value: u128) -> __to_chars_result = Self::__to_chars_u128);
 #[cfg(feature = "tests")]
-rt::forward!(__integral_8 as ToChars<u32>: __to_chars(__first: *mut i8, __last: *mut i8, __value: u32) -> __to_chars_result = Self::__to_chars_u32);
+rt::forward!(__integral_8 as ToChars<u32>: __to_chars(__first: Ptr<i8>, __last: Ptr<i8>, __value: u32) -> __to_chars_result = Self::__to_chars_u32);
 #[cfg(feature = "tests")]
-rt::forward!(__integral_8 as ToChars<usize>: __to_chars(__first: *mut i8, __last: *mut i8, __value: usize) -> __to_chars_result = Self::__to_chars_usize);
+rt::forward!(__integral_8 as ToChars<usize>: __to_chars(__first: Ptr<i8>, __last: Ptr<i8>, __value: usize) -> __to_chars_result = Self::__to_chars_usize);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -487,19 +491,19 @@ pub struct __integral_16 {
 }
 
 #[cfg(feature = "tests")]
-rt::forward!(__integral_16 as ToChars<u128>: __to_chars(__first: *mut i8, __last: *mut i8, __value: u128) -> __to_chars_result = Self::__to_chars_u128);
+rt::forward!(__integral_16 as ToChars<u128>: __to_chars(__first: Ptr<i8>, __last: Ptr<i8>, __value: u128) -> __to_chars_result = Self::__to_chars_u128);
 #[cfg(feature = "tests")]
-rt::forward!(__integral_16 as ToChars<u32>: __to_chars(__first: *mut i8, __last: *mut i8, __value: u32) -> __to_chars_result = Self::__to_chars_u32);
+rt::forward!(__integral_16 as ToChars<u32>: __to_chars(__first: Ptr<i8>, __last: Ptr<i8>, __value: u32) -> __to_chars_result = Self::__to_chars_u32);
 #[cfg(feature = "tests")]
-rt::forward!(__integral_16 as ToChars<usize>: __to_chars(__first: *mut i8, __last: *mut i8, __value: usize) -> __to_chars_result = Self::__to_chars_usize);
+rt::forward!(__integral_16 as ToChars<usize>: __to_chars(__first: Ptr<i8>, __last: Ptr<i8>, __value: usize) -> __to_chars_result = Self::__to_chars_usize);
 
 pub trait ToChars<_Tp>: Sized {
-    unsafe fn __to_chars(__first: *mut i8, __last: *mut i8, __value: _Tp) -> __to_chars_result;
+    unsafe fn __to_chars(__first: Ptr<i8>, __last: Ptr<i8>, __value: _Tp) -> __to_chars_result;
 }
 
 pub unsafe fn __to_chars_integral<_Tp: Copy, T: Copy>(
-    __first: *mut i8,
-    __last: *mut i8,
+    __first: Ptr<i8>,
+    __last: Ptr<i8>,
     __value: _Tp,
 ) -> __to_chars_result
 where
@@ -509,11 +513,11 @@ where
 }
 
 #[cfg(feature = "tests")]
-rt::forward!(*mut i8 as ToCharsIntegral<u128>: __to_chars_integral(__first: Self, __last: Self, __value: u128, __base: i32) -> __to_chars_result = __to_chars_integral_u128);
+rt::forward!(Ptr<i8> as ToCharsIntegral<u128>: __to_chars_integral(__first: Self, __last: Self, __value: u128, __base: i32) -> __to_chars_result = __to_chars_integral_u128);
 #[cfg(feature = "tests")]
-rt::forward!(*mut i8 as ToCharsIntegral<u32>: __to_chars_integral(__first: Self, __last: Self, __value: u32, __base: i32) -> __to_chars_result = __to_chars_integral_u32);
+rt::forward!(Ptr<i8> as ToCharsIntegral<u32>: __to_chars_integral(__first: Self, __last: Self, __value: u32, __base: i32) -> __to_chars_result = __to_chars_integral_u32);
 #[cfg(feature = "tests")]
-rt::forward!(*mut i8 as ToCharsIntegral<usize>: __to_chars_integral(__first: Self, __last: Self, __value: usize, __base: i32) -> __to_chars_result = __to_chars_integral_usize);
+rt::forward!(Ptr<i8> as ToCharsIntegral<usize>: __to_chars_integral(__first: Self, __last: Self, __value: usize, __base: i32) -> __to_chars_result = __to_chars_integral_usize);
 
 #[inline]
 pub unsafe fn __hex_to_upper(__c: i8) -> i8 {
@@ -530,140 +534,114 @@ pub unsafe fn __hex_to_upper(__c: i8) -> i8 {
 }
 
 pub trait ToCharsItoa<_Tp>: Sized {
-    unsafe fn __to_chars_itoa(__first: *mut i8, __last: *mut i8, __value: _Tp, p4: false_type) -> __to_chars_result;
+    unsafe fn __to_chars_itoa(__first: Ptr<i8>, __last: Ptr<i8>, __value: _Tp, p4: false_type) -> __to_chars_result;
+}
+
+pub trait ToCharsItoa_2<_Tp>: Sized {
+    unsafe fn __to_chars_itoa(__first: Ptr<i8>, __last: Ptr<i8>, __value: _Tp, p4: false_type) -> __to_chars_result;
 }
 
 #[inline]
-pub unsafe fn to_chars_i32(__first: *mut i8, __last: *mut i8, __value: i32) -> to_chars_result {
-    __to_chars_result::to_to_chars_result(&mut __to_chars_itoa_i32(
-        __first,
-        __last,
-        __value,
-        false_type { _empty: 0, _of: PhantomData },
-    ))
-}
-
-#[inline]
-pub unsafe fn to_chars_i64(__first: *mut i8, __last: *mut i8, __value: i64) -> to_chars_result {
-    __to_chars_result::to_to_chars_result(&mut __to_chars_itoa_isize(
-        __first,
-        __last,
-        __value as isize,
-        false_type { _empty: 0, _of: PhantomData },
-    ))
-}
-
-#[inline]
-pub unsafe fn to_chars_isize(__first: *mut i8, __last: *mut i8, __value: isize) -> to_chars_result {
-    __to_chars_result::to_to_chars_result(&mut __to_chars_itoa_isize(
-        __first,
-        __last,
-        __value,
-        false_type { _empty: 0, _of: PhantomData },
-    ))
-}
-
-#[inline]
-pub unsafe fn to_chars<_Tp: Copy, const N: isize, T: Copy>(
-    __first: *mut i8,
-    __last: *mut i8,
-    __value: _Tp,
-) -> to_chars_result
+pub unsafe fn to_chars<_Tp: Copy>(__first: Ptr<i8>, __last: Ptr<i8>, __value: _Tp) -> to_chars_result
 where
-    T: Width<_Tp> + Convert<_Tp>,
+    Ptr<i8>: ToCharsItoa<_Tp>,
 {
-    __to_chars_result::to_to_chars_result(&mut __to_chars_itoa_false_type::<_, N, T>(
+    Ptr::to(&mut <Ptr<i8> as ToCharsItoa<_Tp>>::__to_chars_itoa(
         __first,
         __last,
         __value,
         false_type { _empty: 0, _of: PhantomData },
     ))
+    .to_to_chars_result()
 }
 
 #[inline]
-pub unsafe fn to_chars_2<_Tp: Copy>(__first: *mut i8, __last: *mut i8, __value: _Tp) -> to_chars_result
+pub unsafe fn to_chars_i64(__first: Ptr<i8>, __last: Ptr<i8>, __value: i64) -> to_chars_result {
+    Ptr::to(&mut __to_chars_itoa_isize(__first, __last, __value as isize, false_type { _empty: 0, _of: PhantomData }))
+        .to_to_chars_result()
+}
+
+#[inline]
+pub unsafe fn to_chars_2<_Tp: Copy>(__first: Ptr<i8>, __last: Ptr<i8>, __value: _Tp) -> to_chars_result
 where
-    *mut i8: ToCharsItoa<_Tp>,
+    Ptr<i8>: ToCharsItoa_2<_Tp>,
 {
-    __to_chars_result::to_to_chars_result_2(&mut <*mut i8 as ToCharsItoa<_Tp>>::__to_chars_itoa(
+    Ptr::to(&mut <Ptr<i8> as ToCharsItoa_2<_Tp>>::__to_chars_itoa(
         __first,
         __last,
         __value,
         false_type { _empty: 0, _of: PhantomData },
     ))
+    .to_to_chars_result_2()
 }
 
 #[inline]
-pub unsafe fn to_chars_u64(__first: *mut i8, __last: *mut i8, __value: u64) -> to_chars_result {
-    __to_chars_result::to_to_chars_result(&mut __to_chars_itoa_false_type::<_, 20, TraitsBaseUsize>(
+pub unsafe fn to_chars_u64(__first: Ptr<i8>, __last: Ptr<i8>, __value: u64) -> to_chars_result {
+    Ptr::to(&mut __to_chars_itoa_false_type::<_, 20, TraitsBaseUsize>(
         __first,
         __last,
         __value as usize,
         false_type { _empty: 0, _of: PhantomData },
     ))
+    .to_to_chars_result()
 }
 
-rt::forward!(*mut i8 as string::ToChars<i32>: to_chars(__first: Self, __last: Self, __value: i32) -> to_chars_result = to_chars_i32);
+rt::forward!(Ptr<i8> as string::ToChars<i32>: to_chars(__first: Self, __last: Self, __value: i32) -> to_chars_result = to_chars::<i32>);
+rt::forward!(Ptr<i8> as string::ToChars<isize>: to_chars(__first: Self, __last: Self, __value: isize) -> to_chars_result = to_chars::<isize>);
+rt::forward!(Ptr<i8> as string::ToChars<u32>: to_chars(__first: Self, __last: Self, __value: u32) -> to_chars_result = to_chars::<u32>);
+rt::forward!(Ptr<i8> as string::ToChars<usize>: to_chars(__first: Self, __last: Self, __value: usize) -> to_chars_result = to_chars::<usize>);
 #[cfg(feature = "v8")]
-rt::forward!(*mut i8 as output_stream_writer::ToChars<i32>: to_chars(__first: Self, __last: Self, __value: i32) -> to_chars_result = charconv::to_chars_i32);
-rt::forward!(*mut i8 as string::ToChars<i64>: to_chars(__first: Self, __last: Self, __value: i64) -> to_chars_result = to_chars_i64);
-rt::forward!(*mut i8 as string::ToChars<isize>: to_chars(__first: Self, __last: Self, __value: isize) -> to_chars_result = to_chars_isize);
+rt::forward!(Ptr<i8> as output_stream_writer::ToChars<i32>: to_chars(__first: Self, __last: Self, __value: i32) -> to_chars_result = to_chars_i32);
+rt::forward!(Ptr<i8> as string::ToChars<i64>: to_chars(__first: Self, __last: Self, __value: i64) -> to_chars_result = to_chars_i64);
 #[cfg(feature = "v8")]
-rt::forward!(*mut i8 as output_stream_writer::ToChars<isize>: to_chars(__first: Self, __last: Self, __value: isize) -> to_chars_result = charconv::to_chars_isize);
+rt::forward!(Ptr<i8> as output_stream_writer::ToChars<isize>: to_chars(__first: Self, __last: Self, __value: isize) -> to_chars_result = to_chars_isize);
 #[cfg(feature = "v8")]
-rt::forward!(*mut i8 as output_stream_writer::ToChars<u8>: to_chars(__first: Self, __last: Self, __value: u8) -> to_chars_result = to_chars_u8);
-rt::forward!(*mut i8 as string::ToChars<u32>: to_chars(__first: Self, __last: Self, __value: u32) -> to_chars_result = to_chars::<u32, 10, TraitsBaseU32>);
-rt::forward!(*mut i8 as string::ToChars<usize>: to_chars(__first: Self, __last: Self, __value: usize) -> to_chars_result = to_chars::<usize, 20, TraitsBaseUsize>);
+rt::forward!(Ptr<i8> as output_stream_writer::ToChars<u8>: to_chars(__first: Self, __last: Self, __value: u8) -> to_chars_result = to_chars_u8);
 #[cfg(feature = "v8")]
-rt::forward!(*mut i8 as output_stream_writer::ToChars<u32>: to_chars(__first: Self, __last: Self, __value: u32) -> to_chars_result = to_chars_2::<u32>);
+rt::forward!(Ptr<i8> as output_stream_writer::ToChars<u32>: to_chars(__first: Self, __last: Self, __value: u32) -> to_chars_result = to_chars_2::<u32>);
 #[cfg(feature = "v8")]
-rt::forward!(*mut i8 as output_stream_writer::ToChars<usize>: to_chars(__first: Self, __last: Self, __value: usize) -> to_chars_result = to_chars_2::<usize>);
-rt::forward!(*mut i8 as string::ToChars<u64>: to_chars(__first: Self, __last: Self, __value: u64) -> to_chars_result = to_chars_u64);
+rt::forward!(Ptr<i8> as output_stream_writer::ToChars<usize>: to_chars(__first: Self, __last: Self, __value: usize) -> to_chars_result = to_chars_2::<usize>);
+rt::forward!(Ptr<i8> as string::ToChars<u64>: to_chars(__first: Self, __last: Self, __value: u64) -> to_chars_result = to_chars_u64);
 
 pub trait ToCharsIntegral<_Tp>: Sized {
-    unsafe fn __to_chars_integral(__first: *mut i8, __last: *mut i8, __value: _Tp, __base: i32) -> __to_chars_result;
+    unsafe fn __to_chars_integral(__first: Ptr<i8>, __last: Ptr<i8>, __value: _Tp, __base: i32) -> __to_chars_result;
 }
 
 #[inline]
 pub unsafe fn to_chars_with_base<_Tp: Copy>(
-    __first: *mut i8,
-    __last: *mut i8,
+    __first: Ptr<i8>,
+    __last: Ptr<i8>,
     __value: _Tp,
     __base: i32,
 ) -> to_chars_result
 where
-    *mut i8: ToCharsIntegral<_Tp>,
+    Ptr<i8>: ToCharsIntegral<_Tp>,
 {
-    rt::check!(2 <= __base && __base <= 36, __libcpp_verbose_abort(c"%s".as_ptr(), c"to_chars_integral.h:332: libc++ Hardening assertion 2 <= __base && __base <= 36 failed: base not in [2, 36]\n".as_ptr()));
-    __to_chars_result::to_to_chars_result_2(&mut <*mut i8 as ToCharsIntegral<_Tp>>::__to_chars_integral(
-        __first, __last, __value, __base,
-    ))
+    rt::check!(2 <= __base && __base <= 36, __libcpp_verbose_abort(c"%s".as_ptr(), c"to_chars_integral.h:332: libc++ Hardening assertion 2 <= __base && __base <= 36 failed: base not in [2, 36]\n".as_ptr() as *mut i8));
+    Ptr::to(&mut <Ptr<i8> as ToCharsIntegral<_Tp>>::__to_chars_integral(__first, __last, __value, __base))
+        .to_to_chars_result_2()
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct to_chars_result {
-    pub ptr: *mut i8,
+    pub ptr: Ptr<i8>,
     pub ec: errc,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __to_chars_result {
-    pub __ptr: *mut i8,
+    pub __ptr: Ptr<i8>,
     pub __ec: errc,
 }
 
 impl __to_chars_result {
     #[inline]
-    pub unsafe fn to_to_chars_result_2(this: *mut Self) -> to_chars_result {
-        to_chars_result { ptr: (*this).__ptr, ec: (*this).__ec }
-    }
+    pub unsafe fn to_to_chars_result_2(&self) -> to_chars_result { to_chars_result { ptr: self.__ptr, ec: self.__ec } }
 
     #[inline]
-    pub unsafe fn to_to_chars_result(this: *mut Self) -> to_chars_result {
-        to_chars_result { ptr: (*this).__ptr, ec: (*this).__ec }
-    }
+    pub unsafe fn to_to_chars_result(&self) -> to_chars_result { to_chars_result { ptr: self.__ptr, ec: self.__ec } }
 }
 
 #[repr(C)]
@@ -681,11 +659,11 @@ impl TraitsBaseU32 {
     #[inline]
     pub unsafe fn __width(__v: u32) -> i32 {
         let t: i32 = 32i32.wrapping_sub(__countl_zero_u32(__v | 1)).wrapping_mul(1233) >> 12;
-        t - (__v < *(POW10_32.p() as *const u32).offset(t as isize)) as i32 + 1
+        t - (__v < *POW10_32.p().cast::<u32>().offset(t as isize)) as i32 + 1
     }
 
     #[inline]
-    pub unsafe fn __convert(__p: *mut i8, __v: u32) -> *mut i8 { __base_10_u32(__p, __v) }
+    pub unsafe fn __convert(__p: Ptr<i8>, __v: u32) -> Ptr<i8> { __base_10_u32(__p, __v) }
 }
 
 impl Width<u32> for TraitsBaseU32 {
@@ -693,7 +671,7 @@ impl Width<u32> for TraitsBaseU32 {
     unsafe fn __width(__v: u32) -> i32 { TraitsBaseU32::__width(__v) }
 }
 
-rt::forward!(TraitsBaseU32 as Convert<u32>: __convert(__p: *mut i8, __v: u32) -> *mut i8 = Self::__convert);
+rt::forward!(TraitsBaseU32 as Convert<u32>: __convert(__p: Ptr<i8>, __v: u32) -> Ptr<i8> = Self::__convert);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -710,11 +688,11 @@ impl TraitsBaseUsize {
     #[inline]
     pub unsafe fn __width(__v: usize) -> i32 {
         let t: i32 = 64i32.wrapping_sub(__countl_zero(__v | 1)).wrapping_mul(1233) >> 12;
-        t - (__v < *(POW10_64.p() as *const usize).offset(t as isize)) as i32 + 1
+        t - (__v < *POW10_64.p().cast::<usize>().offset(t as isize)) as i32 + 1
     }
 
     #[inline]
-    pub unsafe fn __convert(__p: *mut i8, __v: usize) -> *mut i8 { __base_10_u64(__p, __v) }
+    pub unsafe fn __convert(__p: Ptr<i8>, __v: usize) -> Ptr<i8> { __base_10_u64(__p, __v) }
 }
 
 impl Width<usize> for TraitsBaseUsize {
@@ -722,7 +700,7 @@ impl Width<usize> for TraitsBaseUsize {
     unsafe fn __width(__v: usize) -> i32 { TraitsBaseUsize::__width(__v) }
 }
 
-rt::forward!(TraitsBaseUsize as Convert<usize>: __convert(__p: *mut i8, __v: usize) -> *mut i8 = Self::__convert);
+rt::forward!(TraitsBaseUsize as Convert<usize>: __convert(__p: Ptr<i8>, __v: usize) -> Ptr<i8> = Self::__convert);
 
 #[inline]
 pub unsafe fn __complement(__x: u32) -> u32 { (!__x).wrapping_add(1) }

@@ -5,14 +5,15 @@
 // From test/fuzzer/wasm/compile-all.cc
 
 use std::ptr;
-use crate::src::base::vector::ConstVector;
+use crate::src::base::vector::Vector;
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::{FlagValue, V8_FLAGS};
+use crate::src::flags::flags::V8_FLAGS;
 use crate::src::wasm::fuzzing::random_module_generation::{WasmModuleGenerationOptions, generate_random_wasm_module};
 use crate::src::wasm::wasm_module_builder::ZoneBuffer;
 use crate::src::zone::zone::Zone;
 use crate::test_::common::wasm::fuzzer_common::WasmExecutionFuzzer;
 use crate::test_::fuzzer::fuzzer_support::FuzzerSupport;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Fuzzer that may generate wasm_gc and SIMD expressions.
 #[repr(C)]
@@ -21,37 +22,34 @@ pub struct WasmCompileAllFuzzer {
     pub base: WasmExecutionFuzzer,
 }
 
+rt::derives!(WasmCompileAllFuzzer, base: WasmExecutionFuzzer);
+
 impl WasmCompileAllFuzzer {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: WasmExecutionFuzzer::new() };
-        this.base.vptr = rt::table!(WASM_COMPILE_ALL_FUZZER_VTABLE);
+        this.vptr = Ptr::new(rt::table!(WASM_COMPILE_ALL_FUZZER_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionFuzzer::destroy(this as *mut WasmExecutionFuzzer); }
+    pub unsafe fn destroy(&self) { WasmExecutionFuzzer::destroy(self); }
 
     #[inline]
     pub unsafe fn generate_module(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        zone: *mut Zone,
-        data: ConstVector<u8>,
-        buffer: *mut ZoneBuffer,
+        &self,
+        isolate: Ptr<Isolate>,
+        zone: Ptr<Zone>,
+        data: Vector<u8>,
+        buffer: Ptr<ZoneBuffer>,
     ) -> bool {
-        let wire_bytes = generate_random_wasm_module(
-            zone,
-            WasmModuleGenerationOptions::all(),
-            data,
-            ptr::null_mut(),
-            ptr::null_mut(),
-        )
-        .to_vector();
+        let wire_bytes =
+            generate_random_wasm_module(zone, WasmModuleGenerationOptions::all(), data, Ptr::null(), Ptr::null())
+                .to_vector();
         if wire_bytes.empty() {
             return false;
         }
-        ZoneBuffer::write(buffer, wire_bytes.data(), wire_bytes.size());
+        buffer.write(wire_bytes.data(), wire_bytes.size());
         true
     }
 }
@@ -63,12 +61,12 @@ pub struct WasmCompileAllFuzzerVtable {
     pub delete: unsafe fn(*mut WasmCompileAllFuzzer),
     pub max_input_size: unsafe fn(*const WasmCompileAllFuzzer) -> usize,
     pub generate_module:
-        unsafe fn(*mut WasmCompileAllFuzzer, *mut Isolate, *mut Zone, ConstVector<u8>, *mut ZoneBuffer) -> bool,
+        unsafe fn(*mut WasmCompileAllFuzzer, *mut Isolate, *mut Zone, Vector<u8>, *mut ZoneBuffer) -> bool,
 }
 
 impl rt::Destroy for WasmCompileAllFuzzer {
     #[inline(always)]
-    unsafe fn destroy(this: *mut WasmCompileAllFuzzer) { WasmCompileAllFuzzer::destroy(this) }
+    unsafe fn destroy(this: *mut WasmCompileAllFuzzer) { WasmCompileAllFuzzer::destroy(&*this) }
 }
 
 pub static WASM_COMPILE_ALL_FUZZER_VTABLE: rt::Const<(rt::VTable<WasmCompileAllFuzzerVtable>,)> =
@@ -76,33 +74,32 @@ pub static WASM_COMPILE_ALL_FUZZER_VTABLE: rt::Const<(rt::VTable<WasmCompileAllF
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WasmCompileAllFuzzerVtable {
-            destroy: WasmCompileAllFuzzer::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WasmCompileAllFuzzer::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            max_input_size: |p0| unsafe { WasmExecutionFuzzer::max_input_size(p0 as *const WasmExecutionFuzzer) },
-            generate_module: WasmCompileAllFuzzer::generate_module,
+            max_input_size: |p0| unsafe { Ptr::new(p0 as *mut WasmExecutionFuzzer).max_input_size() },
+            generate_module: |p0, p1, p2, p3, p4| unsafe {
+                (*p0).generate_module(Ptr::new(p1), Ptr::new(p2), p3, Ptr::new(p4))
+            },
         },
     },));
 
 #[cfg(feature = "v8_simple_wasm_compile_all_fuzzer")]
-pub unsafe fn llvm_fuzzer_initialize(argc: *mut i32, argv: *mut *mut *mut i8) -> i32 {
+pub unsafe fn llvm_fuzzer_initialize(argc: Ptr<i32>, argv: Ptr<Ptr<Ptr<i8>>>) -> i32 {
     // shared_heap and shared_strings are needed for
     // shared-everything-threads fuzzing.
-    FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).shared_heap, true);
-    FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).shared_strings, true);
-    FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).wasm_shared, true);
+    V8_FLAGS.shared_heap.set(true);
+    V8_FLAGS.shared_strings.set(true);
+    V8_FLAGS.wasm_shared.set(true);
     FuzzerSupport::initialize_fuzzer_support(argc, argv);
     0
 }
 
 #[cfg(feature = "v8_simple_wasm_compile_all_fuzzer")]
-pub unsafe fn llvm_fuzzer_test_one_input(data: *const u8, size: usize) -> i32 {
+pub unsafe fn llvm_fuzzer_test_one_input(data: Ptr<u8>, size: usize) -> i32 {
     let require_valid = true;
-    WasmExecutionFuzzer::fuzz_wasm_module(
-        &mut rt::scoped(WasmCompileAllFuzzer::new()).0.base,
-        ConstVector::with_data(data, size),
-        require_valid,
-    )
+    Ptr::to(&mut rt::scoped(WasmCompileAllFuzzer::new()).0.base)
+        .fuzz_wasm_module(Vector::with_data(data, size), require_valid)
 }

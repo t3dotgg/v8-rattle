@@ -10,6 +10,7 @@ use crate::src::utils::boxed_float::{Float32, Float64};
 use crate::src::wasm::baseline::liftoff_register::LiftoffRegister;
 use crate::src::wasm::value_type::ValueKind;
 use crate::src::wasm::wasm_value::WasmValue;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
 use crate::{src::wasm::baseline::liftoff_register::reg_class_for};
 
@@ -28,7 +29,9 @@ pub struct LiftoffVarState {
 impl LiftoffVarState {
     /// used if loc == Register
     #[inline(always)]
-    pub unsafe fn reg_value(&self) -> *mut LiftoffRegister { &raw const self.i32_const as *mut LiftoffRegister }
+    pub unsafe fn reg_value(&self) -> Ptr<LiftoffRegister> {
+        Ptr::new(&raw const self.i32_const as *mut LiftoffRegister)
+    }
 }
 
 #[repr(u8)]
@@ -48,8 +51,8 @@ impl LiftoffVarState {
 
     #[inline]
     pub unsafe fn with_value(kind: ValueKind, r: LiftoffRegister, offset: i32) -> Self {
-        let mut this = Self { loc: LiftoffVarStateLocation::Register, kind, i32_const: 0, spill_offset: offset };
-        *this.reg_value() = r;
+        let this = Self { loc: LiftoffVarStateLocation::Register, kind, i32_const: 0, spill_offset: offset };
+        *this.reg_value().m() = r;
         rt::dcheck!(r.reg_class() == reg_class_for(kind));
         rt::dcheck!(0 <= offset);
         this
@@ -66,28 +69,28 @@ impl LiftoffVarState {
     pub unsafe fn is_stack(self) -> bool { matches!(self.loc, LiftoffVarStateLocation::Stack) }
 
     #[inline]
-    pub unsafe fn is_gp_reg(mut self) -> bool {
-        matches!(self.loc, LiftoffVarStateLocation::Register) && (*self.reg_value()).is_gp()
+    pub unsafe fn is_gp_reg(self) -> bool {
+        matches!(self.loc, LiftoffVarStateLocation::Register) && self.reg_value().is_gp()
     }
 
     #[inline]
-    pub unsafe fn is_fp_reg(mut self) -> bool {
-        matches!(self.loc, LiftoffVarStateLocation::Register) && (*self.reg_value()).is_fp()
+    pub unsafe fn is_fp_reg(self) -> bool {
+        matches!(self.loc, LiftoffVarStateLocation::Register) && self.reg_value().is_fp()
     }
 
     #[inline]
-    pub unsafe fn is_simd128_reg(mut self) -> bool {
-        matches!(self.loc, LiftoffVarStateLocation::Register) && (*self.reg_value()).is_simd128()
+    pub unsafe fn is_simd128_reg(self) -> bool {
+        matches!(self.loc, LiftoffVarStateLocation::Register) && self.reg_value().is_simd128()
     }
 
     #[inline]
-    pub unsafe fn is_gp_reg_pair(mut self) -> bool {
-        matches!(self.loc, LiftoffVarStateLocation::Register) && (*self.reg_value()).is_gp_pair()
+    pub unsafe fn is_gp_reg_pair(self) -> bool {
+        matches!(self.loc, LiftoffVarStateLocation::Register) && self.reg_value().is_gp_pair()
     }
 
     #[inline]
-    pub unsafe fn is_fp_reg_pair(mut self) -> bool {
-        matches!(self.loc, LiftoffVarStateLocation::Register) && (*self.reg_value()).is_fp_pair()
+    pub unsafe fn is_fp_reg_pair(self) -> bool {
+        matches!(self.loc, LiftoffVarStateLocation::Register) && self.reg_value().is_fp_pair()
     }
 
     #[inline]
@@ -108,23 +111,23 @@ impl LiftoffVarState {
     pub unsafe fn i32_const(self) -> i32 { self.i32_const }
 
     #[inline]
-    pub unsafe fn constant(this: *const Self) -> WasmValue {
-        rt::dcheck!(matches!((*this).loc, LiftoffVarStateLocation::IntConst));
-        match (*this).kind {
+    pub unsafe fn constant(&self) -> WasmValue {
+        rt::dcheck!(matches!(self.loc, LiftoffVarStateLocation::IntConst));
+        match self.kind {
             ValueKind::I32 => {
-                rt::local!(v = WasmValue::construct_from_i32((*this).i32_const));
+                rt::local!(v = WasmValue::construct_from_i32(self.i32_const));
                 *v
             }
             ValueKind::I64 => {
-                rt::local!(v = WasmValue::construct_from_isize((*this).i32_const as isize));
+                rt::local!(v = WasmValue::construct_from_isize(self.i32_const as isize));
                 *v
             }
             ValueKind::F32 => {
-                rt::local!(v = WasmValue::construct_from_float32(Float32::from_bits((*this).i32_const as u32)));
+                rt::local!(v = WasmValue::construct_from_float32(Float32::from_bits(self.i32_const as u32)));
                 *v
             }
             ValueKind::F64 => {
-                rt::local!(v = WasmValue::construct_from_float64(Float64::from_bits((*this).i32_const as usize)));
+                rt::local!(v = WasmValue::construct_from_float64(Float64::from_bits(self.i32_const as usize)));
                 *v
             }
             _ => unreachable!(),
@@ -135,41 +138,41 @@ impl LiftoffVarState {
     pub unsafe fn offset(self) -> i32 { self.spill_offset }
 
     #[inline]
-    pub unsafe fn set_offset(this: *mut Self, offset: i32) {
-        rt::dcheck!(0 <= (*this).spill_offset);
-        (*this).spill_offset = offset;
+    pub unsafe fn set_offset(&self, offset: i32) {
+        rt::dcheck!(0 <= self.spill_offset);
+        self.m().spill_offset = offset;
     }
 
     #[inline]
     // DCHECK_EQ(loc, Register);
-    pub unsafe fn reg(mut self) -> LiftoffRegister { *self.reg_value() }
+    pub unsafe fn reg(self) -> LiftoffRegister { *self.reg_value() }
 
     #[inline]
-    pub unsafe fn make_stack(this: *mut Self) { (*this).loc = LiftoffVarStateLocation::Stack; }
+    pub unsafe fn make_stack(&self) { self.m().loc = LiftoffVarStateLocation::Stack; }
 
     #[inline]
-    pub unsafe fn make_register(this: *mut Self, r: LiftoffRegister) {
-        (*this).loc = LiftoffVarStateLocation::Register;
-        *(*this).reg_value() = r;
+    pub unsafe fn make_register(&self, r: LiftoffRegister) {
+        self.m().loc = LiftoffVarStateLocation::Register;
+        *self.reg_value().m() = r;
     }
 
     #[inline]
-    pub unsafe fn make_constant(this: *mut Self, i32_const: i32) {
-        rt::dcheck!(matches!((*this).kind, ValueKind::I32 | ValueKind::I64 | ValueKind::F32 | ValueKind::F64));
-        (*this).loc = LiftoffVarStateLocation::IntConst;
-        (*this).i32_const = i32_const;
+    pub unsafe fn make_constant(&self, i32_const: i32) {
+        rt::dcheck!(matches!(self.kind, ValueKind::I32 | ValueKind::I64 | ValueKind::F32 | ValueKind::F64));
+        self.m().loc = LiftoffVarStateLocation::IntConst;
+        self.m().i32_const = i32_const;
     }
 
     /// Copy src to this, except for offset, since src and this could have been
     /// from different stack states.
     #[inline]
-    pub unsafe fn copy(this: *mut Self, src: Self) {
-        (*this).loc = src.loc();
-        (*this).kind = src.kind();
-        if matches!((*this).loc, LiftoffVarStateLocation::Register) {
-            *(*this).reg_value() = src.reg();
-        } else if matches!((*this).loc, LiftoffVarStateLocation::IntConst) {
-            (*this).i32_const = src.i32_const();
+    pub unsafe fn copy(&self, src: Self) {
+        self.m().loc = src.loc();
+        self.m().kind = src.kind();
+        if matches!(self.loc, LiftoffVarStateLocation::Register) {
+            *self.reg_value().m() = src.reg();
+        } else if matches!(self.loc, LiftoffVarStateLocation::IntConst) {
+            self.m().i32_const = src.i32_const();
         }
     }
 }

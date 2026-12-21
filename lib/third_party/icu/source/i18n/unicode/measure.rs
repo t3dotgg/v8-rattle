@@ -16,6 +16,7 @@
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::lib::third_party::icu::source::i18n::unicode::fmtable::Formattable;
 use crate::lib::third_party::icu::source::i18n::unicode::measunit::MeasureUnit;
+use rt::{Place as _, Ptr, Text as _};
 
 /// An amount of a specified unit, consisting of a number and a Unit.
 /// For example, a length measure consists of a number and a length
@@ -35,5 +36,7 @@ pub struct Measure {
     pub number: Formattable,
     /// The unit of this object, e.g., "millimeter" or "JPY".  This is
     /// owned by this object.
-    pub unit: *mut MeasureUnit,
+    pub unit: Ptr<MeasureUnit>,
 }
+
+rt::derives!(Measure, base: UObject);

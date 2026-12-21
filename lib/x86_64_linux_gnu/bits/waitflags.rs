@@ -18,6 +18,8 @@
 //
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/bits/waitflags.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 pub type idtype_t = u32;
 pub const P_ALL: idtype_t = 0;
 pub const P_PID: idtype_t = 1;

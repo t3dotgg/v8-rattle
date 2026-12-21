@@ -11,9 +11,10 @@
 
 use crate::lib::regex::{cmatch, match_flag_type, regex};
 use crate::lib::string::string;
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
-pub unsafe fn regex_search(__s: *const string, __e: *const regex, __flags: match_flag_type) -> bool {
+pub unsafe fn regex_search(__s: Ptr<string>, __e: Ptr<regex>, __flags: match_flag_type) -> bool {
     rt::scoped!(cmatch, mc = cmatch::new());
-    regex::__search(__e, string::data(__s), string::data(__s).add(string::size(__s)), &raw mut mc, __flags)
+    __e.__search(__s.data(), __s.data().add(__s.size()), mc.p(), __flags)
 }

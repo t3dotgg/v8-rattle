@@ -4,42 +4,39 @@
 //
 // From test/common/wasm/flag-utils.h
 
-use crate::src::base::enum_set::EnumSet;
 use crate::src::wasm::wasm_features::{WasmEnabledFeature, WasmEnabledFeatures};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmFeatureScope {
     pub prev: bool,
     pub feature: WasmEnabledFeature,
-    pub features: *mut WasmEnabledFeatures,
+    pub features: Ptr<WasmEnabledFeatures>,
 }
 
 impl WasmFeatureScope {
     #[inline]
-    pub unsafe fn new(features: *mut WasmEnabledFeatures, feature: WasmEnabledFeature, val: bool) -> Self {
-        let mut this = Self { prev: (*features).base.contains(feature), feature, features };
-        Self::set(&raw mut this, val);
+    pub unsafe fn new(features: Ptr<WasmEnabledFeatures>, feature: WasmEnabledFeature, val: bool) -> Self {
+        let this = Self { prev: features.contains(feature), feature, features };
+        this.set(val);
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Self::set(this, (*this).prev); }
+    pub unsafe fn destroy(&self) { self.set(self.prev); }
 
     #[inline]
-    pub unsafe fn set(this: *mut Self, val: bool) {
+    pub unsafe fn set(&self, val: bool) {
         if val {
-            <EnumSet<WasmEnabledFeature>>::add((*this).features as *mut EnumSet<WasmEnabledFeature>, (*this).feature);
+            (*self.features).add(self.feature);
         } else {
-            <EnumSet<WasmEnabledFeature>>::remove(
-                (*this).features as *mut EnumSet<WasmEnabledFeature>,
-                (*this).feature,
-            );
+            self.features.remove(self.feature);
         }
     }
 }
 
 impl rt::Destroy for WasmFeatureScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut WasmFeatureScope) { WasmFeatureScope::destroy(this) }
+    unsafe fn destroy(this: *mut WasmFeatureScope) { WasmFeatureScope::destroy(&*this) }
 }

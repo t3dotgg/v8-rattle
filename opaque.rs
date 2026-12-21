@@ -1,11 +1,12 @@
 use crate::include::v8_platform::Task;
-use crate::lib::memory::{UniquePtrArray_2, allocator, default_delete, unique_ptr, weak_ptr};
-use crate::lib::optional::optional_2;
+use crate::lib::memory::{DefaultDeleteArray, UniquePtrArray, allocator, default_delete, unique_ptr, weak_ptr};
+use crate::lib::optional::optional;
 use crate::lib::string::string;
 use crate::lib::tuple::tuple;
 use crate::lib::vector::vector;
 use crate::src::base::small_map::{SmallMapMap, select_equal_key_equal_key};
 use crate::src::base::synchronization_point_support::SyncPointState;
+use rt::{Place as _, Ptr, Text as _};
 use std::marker::PhantomData;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::mutators::probing::Hit;
@@ -25,6 +26,10 @@ use crate::test_::unittests::test_utils::CrashKeyStoreEntry;
 use crate::gen_::src::inspector::protocol::Debugger::Location;
 #[cfg(feature = "v8")]
 use crate::gen_::src::inspector::protocol::Protocol::Value;
+#[cfg(feature = "v8")]
+use crate::lib::bit_reference::__bit_iterator;
+#[cfg(feature = "v8")]
+use crate::lib::bitset::__bitset;
 #[cfg(feature = "v8")]
 use crate::lib::map::MapOpIndex;
 #[cfg(feature = "v8")]
@@ -512,20 +517,19 @@ pub struct __hash_value_type<_Key, _Tp> {
 }
 
 #[cfg(feature = "v8")]
-pub type HashValueTypeNodeBase =
-    __hash_value_type<*const BasicBlock, vector<*const NodeBase, allocator<*const NodeBase>>>;
+pub type HashValueTypeNodeBase = __hash_value_type<Ptr<BasicBlock>, vector<Ptr<NodeBase>, allocator<Ptr<NodeBase>>>>;
 
 #[cfg(feature = "v8")]
 pub type HashValueTypeGeneratorSplitEdge =
-    __hash_value_type<*const BasicBlock, vector<GeneratorSplitEdge, allocator<GeneratorSplitEdge>>>;
+    __hash_value_type<Ptr<BasicBlock>, vector<GeneratorSplitEdge, allocator<GeneratorSplitEdge>>>;
 
 #[cfg(feature = "v8")]
 pub type HashValueTypeDebugSideTable =
-    __hash_value_type<*const WasmCode, unique_ptr<DebugSideTable, default_delete<DebugSideTable>>>;
+    __hash_value_type<Ptr<WasmCode>, unique_ptr<DebugSideTable, default_delete<DebugSideTable>>>;
 
 #[cfg(feature = "v8")]
 pub type HashValueTypePageMemoryRegion =
-    __hash_value_type<*mut PageMemoryRegion, unique_ptr<PageMemoryRegion, default_delete<PageMemoryRegion>>>;
+    __hash_value_type<Ptr<PageMemoryRegion>, unique_ptr<PageMemoryRegion, default_delete<PageMemoryRegion>>>;
 
 #[cfg(feature = "v8")]
 pub type HashValueTypeI32UnorderedMap =
@@ -538,41 +542,41 @@ pub type HashValueTypeV8ConsoleMessageStorage =
 pub type HashValueTypeI32VectorI32 = __hash_value_type<i32, vector<i32, allocator<i32>>>;
 
 #[cfg(feature = "v8")]
-pub type HashValueTypeSampler = __hash_value_type<i32, vector<*mut Sampler, allocator<*mut Sampler>>>;
+pub type HashValueTypeSampler = __hash_value_type<i32, vector<Ptr<Sampler>, allocator<Ptr<Sampler>>>>;
 
 #[cfg(feature = "unittests")]
 pub type HashValueTypeCrashKeyStoreEntry =
     __hash_value_type<string, unique_ptr<CrashKeyStoreEntry, default_delete<CrashKeyStoreEntry>>>;
 
 #[cfg(feature = "v8")]
-pub type HashValueTypeFlag = __hash_value_type<string, vector<*mut Flag, allocator<*mut Flag>>>;
+pub type HashValueTypeFlag = __hash_value_type<string, vector<Ptr<Flag>, allocator<Ptr<Flag>>>>;
 
 #[cfg(feature = "torque_base")]
-pub type HashValueTypeDeclarable = __hash_value_type<string, vector<*mut Declarable, allocator<*mut Declarable>>>;
+pub type HashValueTypeDeclarable = __hash_value_type<string, vector<Ptr<Declarable>, allocator<Ptr<Declarable>>>>;
 
 pub type HashValueTypeU32 = __hash_value_type<u32, vector<u32, allocator<u32>>>;
 
 pub type HashValueTypeUsizeU32 = __hash_value_type<u32, vector<usize, allocator<usize>>>;
 
-pub type HashValueTypeI8 = __hash_value_type<usize, UniquePtrArray_2<[i8; 0], *mut i8>>;
+pub type HashValueTypeI8 = __hash_value_type<usize, UniquePtrArray<DefaultDeleteArray<[i8; 0]>, i8>>;
 
 pub type HashValueTypeUsizeUsize = __hash_value_type<usize, vector<usize, allocator<usize>>>;
 
 #[cfg(feature = "v8")]
 pub type HashValueTypeHeapObject =
-    __hash_value_type<*mut BasePage, unique_ptr<UnorderedSetHeapObject, default_delete<UnorderedSetHeapObject>>>;
+    __hash_value_type<Ptr<BasePage>, unique_ptr<UnorderedSetHeapObject, default_delete<UnorderedSetHeapObject>>>;
 
 #[cfg(feature = "v8")]
 pub type HashValueTypeIsolateInfo =
-    __hash_value_type<*mut Isolate, unique_ptr<IsolateInfo, default_delete<IsolateInfo>>>;
+    __hash_value_type<Ptr<Isolate>, unique_ptr<IsolateInfo, default_delete<IsolateInfo>>>;
 
 #[cfg(feature = "v8")]
 pub type HashValueTypeTypedSlots =
-    __hash_value_type<*mut MutablePage, unique_ptr<TypedSlots, default_delete<TypedSlots>>>;
+    __hash_value_type<Ptr<MutablePage>, unique_ptr<TypedSlots, default_delete<TypedSlots>>>;
 
 #[cfg(feature = "v8")]
 pub type HashValueTypeSamplingHeapProfilerSample = __hash_value_type<
-    *mut SamplingHeapProfilerSample,
+    Ptr<SamplingHeapProfilerSample>,
     unique_ptr<SamplingHeapProfilerSample, default_delete<SamplingHeapProfilerSample>>,
 >;
 
@@ -582,18 +586,18 @@ pub type HashValueTypeBytecodeSequenceNode =
 
 #[cfg(feature = "v8")]
 pub type HashValueTypeAsyncCompileJob =
-    __hash_value_type<*mut AsyncCompileJob, unique_ptr<AsyncCompileJob, default_delete<AsyncCompileJob>>>;
+    __hash_value_type<Ptr<AsyncCompileJob>, unique_ptr<AsyncCompileJob, default_delete<AsyncCompileJob>>>;
 
 #[cfg(feature = "v8")]
 pub type HashValueTypeNativeModuleInfo =
-    __hash_value_type<*mut NativeModule, unique_ptr<NativeModuleInfo, default_delete<NativeModuleInfo>>>;
+    __hash_value_type<Ptr<NativeModule>, unique_ptr<NativeModuleInfo, default_delete<NativeModuleInfo>>>;
 
 #[cfg(feature = "v8")]
 pub type HashValueTypeWeakScriptHandle =
-    __hash_value_type<*mut NativeModule, vector<WeakScriptHandle, allocator<WeakScriptHandle>>>;
+    __hash_value_type<Ptr<NativeModule>, vector<WeakScriptHandle, allocator<WeakScriptHandle>>>;
 
 #[cfg(feature = "v8")]
-pub type HashValueTypeWasmCode = __hash_value_type<*mut NativeModule, vector<*mut WasmCode, allocator<*mut WasmCode>>>;
+pub type HashValueTypeWasmCode = __hash_value_type<Ptr<NativeModule>, vector<Ptr<WasmCode>, allocator<Ptr<WasmCode>>>>;
 
 #[cfg(feature = "v8")]
 pub type HashValueTypeValue = __hash_value_type<String16, unique_ptr<Value, default_delete<Value>>>;
@@ -608,12 +612,18 @@ pub struct __iterator_pair<A0> {
     pub _of: PhantomData<A0>,
 }
 
+#[cfg(feature = "v8")]
+pub type IteratorPairBitset = __iterator_pair<__bit_iterator<__bitset<2, 128>, false>>;
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __single_iterator<A0> {
     _unknown: [u8; 0],
     pub _of: PhantomData<A0>,
 }
+
+#[cfg(feature = "v8")]
+pub type SingleIteratorBitset = __single_iterator<__bit_iterator<__bitset<2, 128>, false>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -668,13 +678,13 @@ pub type ValueTypeSyncPointState = __value_type<string, unique_ptr<SyncPointStat
 pub type ValueTypeGcHistogram = __value_type<string, unique_ptr<GcHistogram, default_delete<GcHistogram>>>;
 
 #[cfg(feature = "torque_base")]
-pub type ValueTypeExternMacro = __value_type<string, vector<*const ExternMacro, allocator<*const ExternMacro>>>;
+pub type ValueTypeExternMacro = __value_type<string, vector<Ptr<ExternMacro>, allocator<Ptr<ExternMacro>>>>;
 
 #[cfg(feature = "redline")]
 pub type ValueTypeHit = __value_type<string, vector<Hit, allocator<Hit>>>;
 
 #[cfg(feature = "v8")]
-pub type ValueTypeI32 = __value_type<tuple<SlotKind, i32, *const rt::c_void>, i32>;
+pub type ValueTypeI32 = __value_type<tuple<SlotKind, i32, Ptr<rt::c_void>>, i32>;
 
 #[cfg(feature = "testing")]
 pub type ValueTypeModuleU16 = __value_type<vector<u16, allocator<u16>>, Global<Module>>;
@@ -691,10 +701,10 @@ pub type ValueTypeWasmCode = __value_type<usize, unique_ptr<WasmCode, default_de
 pub type ValueTypeUsize = __value_type<usize, vector<usize, allocator<usize>>>;
 
 #[cfg(feature = "shell")]
-pub type ValueTypeFunction = __value_type<*mut v8_isolate::Isolate, pair<Global<Function>, Global<Context>>>;
+pub type ValueTypeFunction = __value_type<Ptr<v8_isolate::Isolate>, pair<Global<Function>, Global<Context>>>;
 
 #[cfg(feature = "v8")]
-pub type ValueTypeI32Vector = __value_type<*mut Label, vector<i32, allocator<i32>>>;
+pub type ValueTypeI32Vector = __value_type<Ptr<Label>, vector<i32, allocator<i32>>>;
 
 #[cfg(feature = "unittests")]
 pub type ValueTypeAllocatedOperand =
@@ -705,21 +715,21 @@ pub type ValueTypeConstantOperand =
     __value_type<MachineRepresentation, vector<ConstantOperand, allocator<ConstantOperand>>>;
 
 #[cfg(feature = "v8")]
-pub type ValueTypeNode = __value_type<*mut CodeAssemblerVariableImpl, vector<*mut Node, allocator<*mut Node>>>;
+pub type ValueTypeNode = __value_type<Ptr<CodeAssemblerVariableImpl>, vector<Ptr<Node>, allocator<Ptr<Node>>>>;
 
 #[cfg(feature = "v8")]
 pub type ValueTypeOpIndex = __value_type<OpIndex, SmallMapMap<select_equal_key_equal_key<MapOpIndex>, OpIndex>>;
 
 #[cfg(feature = "torque_base")]
 pub type ValueTypeInstanceTypeTreeInstanceTypeTree =
-    __value_type<*mut InstanceTypeTree, unique_ptr<InstanceTypeTree, default_delete<InstanceTypeTree>>>;
+    __value_type<Ptr<InstanceTypeTree>, unique_ptr<InstanceTypeTree, default_delete<InstanceTypeTree>>>;
 
 #[cfg(feature = "torque_base")]
-pub type ValueTypeDeclarable = __value_type<SourceId, vector<*mut Declarable, allocator<*mut Declarable>>>;
+pub type ValueTypeDeclarable = __value_type<SourceId, vector<Ptr<Declarable>, allocator<Ptr<Declarable>>>>;
 
 #[cfg(feature = "v8")]
 pub type ValueTypeNativeModule =
-    __value_type<NativeModuleCacheKey, optional_2<weak_ptr<NativeModule>, OptionalMoveBaseNativeModule>>;
+    __value_type<NativeModuleCacheKey, optional<weak_ptr<NativeModule>, OptionalMoveBaseNativeModule>>;
 
 #[cfg(feature = "v8")]
 pub type ValueTypeDisassemblyCollectorImpl =

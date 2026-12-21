@@ -8,11 +8,11 @@
 //
 // From third_party/libc++/src/include/__random/mersenne_twister_engine.h, third_party/libc++/src/include/__random/random_device.h, third_party/libc++/src/include/__random/seed_seq.h, third_party/libc++/src/include/__random/uniform_int_distribution.h
 
-use crate::lib::absl::random::internal::fast_uniform_bits;
 use crate::lib::bit::__countl_zero;
 use crate::lib::memory::allocator;
 use crate::lib::type_traits::false_type;
 use crate::lib::vector::vector;
+use rt::{Place as _, Ptr, Text as _};
 use std::marker::PhantomData;
 #[cfg(feature = "benchmarks")]
 use crate::imports::{construct_with_token, dispose_44};
@@ -77,39 +77,36 @@ impl<
 > mersenne_twister_engine<W, N, M, A, U, D, S, B, T, C, L, F>
 {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __sd: usize)
+    pub unsafe fn construct(&self, __sd: usize)
     where
         Self: Seed,
     {
-        <Self as Seed>::seed(this, __sd);
+        <Self as Seed>::seed(self, __sd);
     }
 
     #[inline]
-    pub unsafe fn __update_state_with_usize(this: *mut Self, __i: usize, __k: usize) {
+    pub unsafe fn __update_state_with_usize(&self, __i: usize, __k: usize) {
         let j = __i.wrapping_add(1) % N;
         let mask: usize = (1 << 31) - 1;
-        let yp = (*(&raw mut (*this).__x as *mut usize).add(__i) & !mask)
-            | (*(&raw mut (*this).__x as *mut usize).add(j) & mask);
-        *(&raw mut (*this).__x as *mut usize).add(__i) =
-            *(&raw mut (*this).__x as *mut usize).add(__k) ^ Self::__rshift::<1>(yp) ^ (A * (yp & 1));
+        let yp = (*self.__x.p().cast::<usize>().add(__i) & !mask) | (*self.__x.p().cast::<usize>().add(j) & mask);
+        *self.__x.p().cast::<usize>().add(__i).m() =
+            *self.__x.p().cast::<usize>().add(__k) ^ Self::__rshift::<1>(yp) ^ (A * (yp & 1));
     }
 
     #[inline]
-    pub unsafe fn __update_state(this: *mut Self, __i: usize) {
-        Self::__update_state_with_usize(this, __i, __i.wrapping_add(M) % N);
-    }
+    pub unsafe fn __update_state(&self, __i: usize) { self.__update_state_with_usize(__i, __i.wrapping_add(M) % N); }
 
     #[inline]
-    pub unsafe fn __update_all_states(this: *mut Self) {
+    pub unsafe fn __update_all_states(&self) {
         let mut i: usize = 0;
         // This is split into two loops to help the compiler vectorize the code
         while i != N - M {
-            Self::__update_state(this, i);
+            self.__update_state(i);
             i = i.wrapping_add(1);
         }
         let mut j: usize = 0;
         while i != N {
-            Self::__update_state_with_usize(this, i, j);
+            self.__update_state_with_usize(i, j);
             i = i.wrapping_add(1);
             j = j.wrapping_add(1);
         }
@@ -130,17 +127,13 @@ impl Mt19937_64 {
 }
 
 pub trait Seed: Sized {
-    unsafe fn seed(this: *mut Self, __sd: usize);
+    unsafe fn seed(&self, __sd: usize);
 }
 
 #[cfg(feature = "testing")]
-rt::forward!(Mt19937 as Seed: seed(this: *mut Self, __sd: usize) = Self::seed);
+rt::forward!(Mt19937 as Seed: seed(&self, __sd: usize) = Self::seed);
 #[cfg(feature = "redline")]
-rt::forward!(Mt19937_64 as Seed: seed(this: *mut Self, __sd: usize) = Self::seed);
-#[cfg(feature = "testing")]
-rt::forward!(Mt19937 as fast_uniform_bits::Call: call(this: *mut Self) -> usize = Self::call);
-#[cfg(feature = "redline")]
-rt::forward!(Mt19937_64 as fast_uniform_bits::Call: call(this: *mut Self) -> usize = Self::call);
+rt::forward!(Mt19937_64 as Seed: seed(&self, __sd: usize) = Self::seed);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -153,10 +146,10 @@ impl random_device {
 
     #[cfg(feature = "benchmarks")]
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         construct_with_token(
-            this,
-            &rt::scoped(string::with_value(c"/dev/urandom".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            self.p().raw(),
+            Ptr::to(&mut rt::scoped(string::with_value(c"/dev/urandom".p(), rt::zeroed!(allocator<i8>))).0).raw(),
         );
     }
 }
@@ -175,7 +168,7 @@ pub struct seed_seq {
 
 impl seed_seq {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).__v); }
+    pub unsafe fn destroy(&self) { self.__v.destroy(); }
 
     #[inline]
     pub unsafe fn _tp(__x: u32) -> u32 { __x ^ (__x >> 27) }
@@ -184,7 +177,7 @@ impl seed_seq {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __independent_bits_engine<_Engine, _UIntType, T = _UIntType> {
-    pub __e: *mut _Engine,
+    pub __e: Ptr<_Engine>,
     pub __w: usize,
     pub __w0: usize,
     pub __n: usize,
@@ -199,104 +192,84 @@ pub struct __independent_bits_engine<_Engine, _UIntType, T = _UIntType> {
 impl<_Engine: Copy, _UIntType: Copy, T: Copy> __independent_bits_engine<_Engine, _UIntType, T> {
     /// generating functions
     #[inline]
-    pub unsafe fn call(this: *mut Self) -> _UIntType
+    pub unsafe fn call(&self) -> _UIntType
     where
         Self: Eval<_UIntType>,
     {
-        <Self as Eval<_UIntType>>::__eval(this, rt::zeroed!(false_type))
+        <Self as Eval<_UIntType>>::__eval(self, rt::zeroed!(false_type))
     }
 }
 
 pub trait Eval<_UIntType>: Sized {
-    unsafe fn __eval(this: *mut Self, p1: false_type) -> _UIntType;
+    unsafe fn __eval(&self, p1: false_type) -> _UIntType;
 }
-
-#[cfg(feature = "unittests")]
-rt::forward!(__independent_bits_engine<BitGenRef, usize> as Call<usize>: call(this: *mut Self) -> usize = <__independent_bits_engine<BitGenRef, usize>>::call);
-#[cfg(feature = "unittests")]
-rt::forward!(__independent_bits_engine<Mt19937, u32, usize> as Call<u32>: call(this: *mut Self) -> u32 = Self::call);
-#[cfg(feature = "redline")]
-rt::forward!(__independent_bits_engine<Mt19937_64, usize> as Call<usize>: call(this: *mut Self) -> usize = <__independent_bits_engine<Mt19937_64, usize>>::call);
-#[cfg(feature = "unittests")]
-rt::forward!(__independent_bits_engine<RandomNumberGenerator, usize, u32> as Call<usize>: call(this: *mut Self) -> usize = Self::call);
-#[cfg(feature = "testing")]
-rt::forward!(__independent_bits_engine<Mt19937, usize> as Call<usize>: call(this: *mut Self) -> usize = Self::call_mt19937);
 
 impl<_Engine: Copy> __independent_bits_engine<_Engine, usize> {
     /// constructors and seeding functions
-    pub unsafe fn construct_ref(this: *mut Self, __e: *mut _Engine, __w: usize) {
-        (*this).__e = __e;
-        (*this).__w = __w;
-        (*this).__n = ((*this).__w / 64).wrapping_add(((*this).__w % 64 != 0) as usize);
-        (*this).__w0 = rt::div((*this).__w, (*this).__n);
-        (*this).__y0 = 0;
-        if 0usize.wrapping_sub((*this).__y0) > rt::div((*this).__y0, (*this).__n) {
-            (*this).__n = (*this).__n.wrapping_add(1);
-            (*this).__w0 = rt::div((*this).__w, (*this).__n);
-            if (*this).__w0 < 64 {
-                (*this).__y0 = 0usize.wrapping_shr((*this).__w0 as u32).wrapping_shl((*this).__w0 as u32);
+    pub unsafe fn construct_ref(&self, __e: Ptr<_Engine>, __w: usize) {
+        self.m().__e = __e;
+        self.m().__w = __w;
+        self.m().__n = (self.__w / 64).wrapping_add((self.__w % 64 != 0) as usize);
+        self.m().__w0 = rt::div(self.__w, self.__n);
+        self.m().__y0 = 0;
+        if 0usize.wrapping_sub(self.__y0) > rt::div(self.__y0, self.__n) {
+            self.m().__n = self.__n.wrapping_add(1);
+            self.m().__w0 = rt::div(self.__w, self.__n);
+            if self.__w0 < 64 {
+                self.m().__y0 = 0usize.wrapping_shr(self.__w0 as u32).wrapping_shl(self.__w0 as u32);
             } else {
-                (*this).__y0 = 0;
+                self.m().__y0 = 0;
             }
         }
-        (*this).__n0 = (*this).__n.wrapping_sub(rt::rem((*this).__w, (*this).__n));
-        if (*this).__w0 < 64 - 1 {
-            (*this).__y1 = 0usize
-                .wrapping_shr((*this).__w0.wrapping_add(1) as u32)
-                .wrapping_shl((*this).__w0.wrapping_add(1) as u32);
+        self.m().__n0 = self.__n.wrapping_sub(rt::rem(self.__w, self.__n));
+        if self.__w0 < 64 - 1 {
+            self.m().__y1 =
+                0usize.wrapping_shr(self.__w0.wrapping_add(1) as u32).wrapping_shl(self.__w0.wrapping_add(1) as u32);
         } else {
-            (*this).__y1 = 0;
+            self.m().__y1 = 0;
         }
-        (*this).__mask0 =
-            if (*this).__w0 > 0 { (!0i32 as usize).wrapping_shr(64usize.wrapping_sub((*this).__w0) as u32) } else { 0 };
-        (*this).__mask1 = if (*this).__w0 < 64 - 1 {
-            (!0i32 as usize).wrapping_shr(64usize.wrapping_sub((*this).__w0.wrapping_add(1)) as u32)
+        self.m().__mask0 =
+            if self.__w0 > 0 { (!0i32 as usize).wrapping_shr(64usize.wrapping_sub(self.__w0) as u32) } else { 0 };
+        self.m().__mask1 = if self.__w0 < 64 - 1 {
+            (!0i32 as usize).wrapping_shr(64usize.wrapping_sub(self.__w0.wrapping_add(1)) as u32)
         } else {
             !0i32 as usize
         };
-    }
-
-    #[inline]
-    pub unsafe fn __eval(this: *mut Self, p1: false_type) -> usize
-    where
-        _Engine: fast_uniform_bits::Call,
-    {
-        <_Engine as fast_uniform_bits::Call>::call((*this).__e) & (*this).__mask0
     }
 }
 
 impl<_UIntType: Copy> __independent_bits_engine<Mt19937, _UIntType, usize> {
-    pub unsafe fn construct(this: *mut Self, __e: *mut Mt19937, __w: usize) {
-        (*this).__e = __e;
-        (*this).__w = __w;
-        (*this).__n = ((*this).__w / 32).wrapping_add(((*this).__w % 32 != 0) as usize);
-        (*this).__w0 = rt::div((*this).__w, (*this).__n);
-        if (*this).__w0 < 64 {
-            (*this).__y0 = 4294967296usize.wrapping_shr((*this).__w0 as u32).wrapping_shl((*this).__w0 as u32);
+    pub unsafe fn construct(&self, __e: Ptr<Mt19937>, __w: usize) {
+        self.m().__e = __e;
+        self.m().__w = __w;
+        self.m().__n = (self.__w / 32).wrapping_add((self.__w % 32 != 0) as usize);
+        self.m().__w0 = rt::div(self.__w, self.__n);
+        if self.__w0 < 64 {
+            self.m().__y0 = 4294967296usize.wrapping_shr(self.__w0 as u32).wrapping_shl(self.__w0 as u32);
         } else {
-            (*this).__y0 = 0;
+            self.m().__y0 = 0;
         }
-        if 4294967296usize.wrapping_sub((*this).__y0) > rt::div((*this).__y0, (*this).__n) {
-            (*this).__n = (*this).__n.wrapping_add(1);
-            (*this).__w0 = rt::div((*this).__w, (*this).__n);
-            if (*this).__w0 < 64 {
-                (*this).__y0 = 4294967296usize.wrapping_shr((*this).__w0 as u32).wrapping_shl((*this).__w0 as u32);
+        if 4294967296usize.wrapping_sub(self.__y0) > rt::div(self.__y0, self.__n) {
+            self.m().__n = self.__n.wrapping_add(1);
+            self.m().__w0 = rt::div(self.__w, self.__n);
+            if self.__w0 < 64 {
+                self.m().__y0 = 4294967296usize.wrapping_shr(self.__w0 as u32).wrapping_shl(self.__w0 as u32);
             } else {
-                (*this).__y0 = 0;
+                self.m().__y0 = 0;
             }
         }
-        (*this).__n0 = (*this).__n.wrapping_sub(rt::rem((*this).__w, (*this).__n));
-        if (*this).__w0 < 64 - 1 {
-            (*this).__y1 = 4294967296usize
-                .wrapping_shr((*this).__w0.wrapping_add(1) as u32)
-                .wrapping_shl((*this).__w0.wrapping_add(1) as u32);
+        self.m().__n0 = self.__n.wrapping_sub(rt::rem(self.__w, self.__n));
+        if self.__w0 < 64 - 1 {
+            self.m().__y1 = 4294967296usize
+                .wrapping_shr(self.__w0.wrapping_add(1) as u32)
+                .wrapping_shl(self.__w0.wrapping_add(1) as u32);
         } else {
-            (*this).__y1 = 0;
+            self.m().__y1 = 0;
         }
-        (*this).__mask0 =
-            if (*this).__w0 > 0 { (!0i32 as usize).wrapping_shr(64usize.wrapping_sub((*this).__w0) as u32) } else { 0 };
-        (*this).__mask1 = if (*this).__w0 < 64 - 1 {
-            (!0i32 as usize).wrapping_shr(64usize.wrapping_sub((*this).__w0.wrapping_add(1)) as u32)
+        self.m().__mask0 =
+            if self.__w0 > 0 { (!0i32 as usize).wrapping_shr(64usize.wrapping_sub(self.__w0) as u32) } else { 0 };
+        self.m().__mask1 = if self.__w0 < 64 - 1 {
+            (!0i32 as usize).wrapping_shr(64usize.wrapping_sub(self.__w0.wrapping_add(1)) as u32)
         } else {
             !0i32 as usize
         };
@@ -304,33 +277,28 @@ impl<_UIntType: Copy> __independent_bits_engine<Mt19937, _UIntType, usize> {
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(__independent_bits_engine<BitGenRef, usize> as Construct<BitGenRef>: construct(this: *mut Self, __e: *mut BitGenRef, __w: usize) = <__independent_bits_engine<BitGenRef, usize>>::construct_ref);
-rt::forward!(__independent_bits_engine<Mt19937_64, usize> as Construct<Mt19937_64>: construct(this: *mut Self, __e: *mut Mt19937_64, __w: usize) = <__independent_bits_engine<Mt19937_64, usize>>::construct_ref);
+rt::forward!(__independent_bits_engine<BitGenRef, usize> as Construct<BitGenRef>: construct(&self, __e: Ptr<BitGenRef>, __w: usize) = <__independent_bits_engine<BitGenRef, usize>>::construct_ref);
+rt::forward!(__independent_bits_engine<Mt19937_64, usize> as Construct<Mt19937_64>: construct(&self, __e: Ptr<Mt19937_64>, __w: usize) = <__independent_bits_engine<Mt19937_64, usize>>::construct_ref);
 
 impl<_UIntType: Copy> Construct<Mt19937> for __independent_bits_engine<Mt19937, _UIntType, usize> {
     #[inline(always)]
-    unsafe fn construct(this: *mut Self, __e: *mut Mt19937, __w: usize) {
-        __independent_bits_engine::<Mt19937, _UIntType, usize>::construct(this, __e, __w)
+    unsafe fn construct(&self, __e: Ptr<Mt19937>, __w: usize) {
+        __independent_bits_engine::<Mt19937, _UIntType, usize>::construct(self, __e, __w)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(__independent_bits_engine<RandomNumberGenerator, usize, u32> as Construct<RandomNumberGenerator>: construct(this: *mut Self, __e: *mut RandomNumberGenerator, __w: usize) = Self::construct);
-
-impl<_Engine: Copy> Eval<usize> for __independent_bits_engine<_Engine, usize>
-where
-    _Engine: fast_uniform_bits::Call,
-{
-    #[inline(always)]
-    unsafe fn __eval(this: *mut Self, p1: false_type) -> usize {
-        <__independent_bits_engine<_Engine, usize>>::__eval(this, p1)
-    }
-}
-
+rt::forward!(__independent_bits_engine<RandomNumberGenerator, usize, u32> as Construct<RandomNumberGenerator>: construct(&self, __e: Ptr<RandomNumberGenerator>, __w: usize) = Self::construct);
 #[cfg(feature = "unittests")]
-rt::forward!(__independent_bits_engine<Mt19937, u32, usize> as Eval<u32>: __eval(this: *mut Self, p1: false_type) -> u32 = Self::__eval_true_type);
+rt::forward!(__independent_bits_engine<BitGenRef, usize> as Eval<usize>: __eval(&self, p1: false_type) -> usize = Self::__eval);
+#[cfg(feature = "redline")]
+rt::forward!(__independent_bits_engine<Mt19937_64, usize> as Eval<usize>: __eval(&self, p1: false_type) -> usize = Self::__eval);
 #[cfg(feature = "unittests")]
-rt::forward!(__independent_bits_engine<RandomNumberGenerator, usize, u32> as Eval<usize>: __eval(this: *mut Self, p1: false_type) -> usize = Self::__eval_true_type);
+rt::forward!(__independent_bits_engine<Mt19937, u32, usize> as Eval<u32>: __eval(&self, p1: false_type) -> u32 = Self::__eval_true_type);
+#[cfg(feature = "testing")]
+rt::forward!(__independent_bits_engine<Mt19937, usize> as Eval<usize>: __eval(&self, p1: false_type) -> usize = Self::__eval_true_type);
+#[cfg(feature = "unittests")]
+rt::forward!(__independent_bits_engine<RandomNumberGenerator, usize, u32> as Eval<usize>: __eval(&self, p1: false_type) -> usize = Self::__eval_true_type);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -370,33 +338,27 @@ impl<_IntType: Copy> uniform_int_distribution<_IntType> {
     }
 }
 
-pub trait Call<_UIntType>: Sized {
-    unsafe fn call(this: *mut Self) -> _UIntType;
-}
-
 pub trait Construct<_Engine>: Sized {
-    unsafe fn construct(this: *mut Self, __e: *mut _Engine, __w: usize);
+    unsafe fn construct(&self, __e: Ptr<_Engine>, __w: usize);
 }
 
 impl uniform_int_distribution<isize> {
     pub unsafe fn call_value<_URNG: Copy, T: Copy>(
-        this: *mut Self,
-        __g: *mut _URNG,
-        __p: *const uniform_int_distribution_param_type<isize>,
+        &self,
+        __g: Ptr<_URNG>,
+        __p: Ptr<uniform_int_distribution_param_type<isize>>,
     ) -> isize
     where
-        __independent_bits_engine<_URNG, usize, T>: Construct<_URNG> + Call<usize>,
+        __independent_bits_engine<_URNG, usize, T>: Construct<_URNG> + Eval<usize>,
     {
-        let rp = ((*__p).b() as usize).wrapping_sub((*__p).a() as usize).wrapping_add(1);
+        let rp = (__p.b() as usize).wrapping_sub(__p.a() as usize).wrapping_add(1);
         if rp == 1 {
-            return (*__p).a();
+            return __p.a();
         }
         let dt: usize = 64;
         if rp == 0 {
-            return {
-                rt::local!(__independent_bits_engine<_URNG, usize, T>, t = <__independent_bits_engine<_URNG, usize, T> as Construct<_URNG>>::construct(__g, dt));
-                <__independent_bits_engine<_URNG, usize, T> as Call<usize>>::call(t) as isize
-            };
+            rt::local!(__independent_bits_engine<_URNG, usize, T>, t = <__independent_bits_engine<_URNG, usize, T> as Construct<_URNG>>::construct(__g, dt));
+            return t.call() as isize;
         }
         let mut w = dt.wrapping_sub(__countl_zero(rp) as usize).wrapping_sub(1);
         if (rp & usize::MAX.wrapping_shr(dt.wrapping_sub(w) as u32)) != 0 {
@@ -405,11 +367,11 @@ impl uniform_int_distribution<isize> {
         rt::local!(__independent_bits_engine<_URNG, usize, T>, e = <__independent_bits_engine<_URNG, usize, T> as Construct<_URNG>>::construct(__g, w));
         let mut u: usize = 0;
         loop {
-            u = <__independent_bits_engine<_URNG, usize, T> as Call<usize>>::call(e);
+            u = e.call();
             if u < rp {
                 break;
             }
         }
-        (u as isize).wrapping_add((*__p).a())
+        (u as isize).wrapping_add(__p.a())
     }
 }

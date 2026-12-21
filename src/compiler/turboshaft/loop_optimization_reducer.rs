@@ -5,85 +5,67 @@
 // From src/compiler/turboshaft/loop-optimization-reducer.h
 
 use crate::src::base::logging::check_3;
-use crate::src::base::template_meta_programming::list::List1ReducerBase;
 use crate::src::common::globals::SpeculationMode;
 use crate::src::compiler::feedback_source::FeedbackSource;
-use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerData, AssemblerLoopOptimizationReducer, AssemblerOpInterfaceLoopOptimizationReducer,
-    EmitProjectionReducer, GraphEmitter, StackBottom,
+    AssemblerData, AssemblerLoopOptimizationReducer, AssemblerOpInterfaceLoopOptimizationReducer, EmitProjectionReducer,
 };
-use crate::src::compiler::turboshaft::branch_elimination_reducer::{Construct, Destroy};
-use crate::src::compiler::turboshaft::copying_phase::ReducePrepareForLoop;
 use crate::src::compiler::turboshaft::index::{EagerFrameState, None_, V};
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer;
 use crate::src::deoptimizer::deoptimize_reason::DeoptimizeReason;
 use crate::src::flags::flags::V8_FLAGS;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopOptimizationReducer {
     pub base: EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLoopOptimizationReducer>>,
-    pub data: *mut PipelineData,
+    pub data: Ptr<PipelineData>,
 }
+
+rt::derives!(LoopOptimizationReducer, base: EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLoopOptimizationReducer>>);
 
 impl LoopOptimizationReducer {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        EmitProjectionReducer::construct::<AssemblerLoopOptimizationReducer, ()>(
-            this as *mut EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLoopOptimizationReducer>>,
-        );
-        (*this).data = AssemblerLoopOptimizationReducer::data(Self::asm(this));
+    pub unsafe fn construct(&self) {
+        EmitProjectionReducer::<ValueNumberingReducer<AssemblerOpInterfaceLoopOptimizationReducer>>::construct(self);
+        self.m().data = self.asm().data();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        EmitProjectionReducer::destroy(
-            this as *mut EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLoopOptimizationReducer>>,
-        );
+    pub unsafe fn destroy(&self) {
+        EmitProjectionReducer::<ValueNumberingReducer<AssemblerOpInterfaceLoopOptimizationReducer>>::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerLoopOptimizationReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerLoopOptimizationReducer
+    pub unsafe fn asm(&self) -> Ptr<AssemblerLoopOptimizationReducer> {
+        self.p().cast::<u8>().sub(size_of::<AssemblerData>()).cast()
     }
 
     /// TODO(nicohartmann): This is currently only used for testing. Actual
     /// optimizations will come with following CLs.
     #[inline]
     pub unsafe fn reduce_prepare_for_loop(
-        this: *mut Self,
+        &self,
         frame_state: V<EagerFrameState>,
         feedback_source: FeedbackSource,
     ) -> V<None_> {
         check_3!(V8_FLAGS.turboshaft_loop_optimization, c"v8_flags.turboshaft_loop_optimization");
         if feedback_source.is_valid() {
-            let speculation_mode = JSHeapBroker::get_feedback_for_jump_loop(
-                PipelineData::broker((*this).data),
-                &raw const feedback_source,
-            );
+            let speculation_mode = self.data.broker().get_feedback_for_jump_loop(feedback_source.p());
             if matches!(speculation_mode, SpeculationMode::AllowSpeculation) {
                 // We emit a check here that will always deopt if speculation is enabled
                 // and this can be used to test correct behavior of the speculation bit
                 // from mjsunit tests.
-                AssemblerOpInterfaceLoopOptimizationReducer::deoptimize_deoptimize_reason::<
-                    ValueNumberingReducer<AssemblerOpInterfaceLoopOptimizationReducer>,
-                    AssemblerLoopOptimizationReducer,
-                    GraphEmitter<StackBottom<AssemblerLoopOptimizationReducer, List1ReducerBase>>,
-                    GraphEmitter<StackBottom<AssemblerLoopOptimizationReducer, List1ReducerBase>>,
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    frame_state,
-                    DeoptimizeReason::LoopSpeculationFailed,
-                    &raw const feedback_source,
-                );
+                rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceLoopOptimizationReducer)
+                    .deoptimize_deoptimize_reason(
+                        frame_state,
+                        DeoptimizeReason::LoopSpeculationFailed,
+                        feedback_source.p(),
+                    );
             }
         }
         V::invalid()
     }
 }
-
-rt::forward!(LoopOptimizationReducer as Construct<(), (), (), (), (), (), (), (), (), ()>: construct(this: *mut Self) = Self::construct);
-rt::forward!(LoopOptimizationReducer as Destroy: destroy(this: *mut Self) = Self::destroy);
-rt::forward!(LoopOptimizationReducer as ReducePrepareForLoop: reduce_prepare_for_loop(this: *mut Self, frame_state: V<EagerFrameState>, feedback_source: FeedbackSource) -> V<None_> = Self::reduce_prepare_for_loop);

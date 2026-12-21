@@ -5,13 +5,16 @@
 // From src/base/doubly-threaded-list.h
 
 use std::marker::PhantomData;
-use std::ptr;
 use crate::src::compiler::turboshaft::index::OpIndex;
 use crate::src::compiler::turboshaft::snapshot_table::{SnapshotTableEntry, SnapshotTableKey};
 use crate::src::handles::traced_handles::{
     GetListNode, OverallListTraits, TracedNodeBlock, TracedNodeBlockBaseListTraits, UsableListTraits,
 };
-use crate::src::heap::memory_pool::Ctor;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::base::doubly_threaded_list_unittest::{
+    DoublyThreadedListTestBasicTestTestTestBodyElem, DoublyThreadedListTestIteratorTestTestTestBodyElem,
+};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -20,54 +23,23 @@ pub struct DoublyThreadedListTraits<T> {
     pub _of: PhantomData<T>,
 }
 
-impl<T: Copy> DoublyThreadedListTraits<*mut T> {
+impl<T: Copy> DoublyThreadedListTraits<Ptr<T>> {
     #[inline]
-    pub unsafe fn prev(t: *mut T) -> *mut *mut *mut T
-    where
-        T: Prev,
-    {
-        <T as Prev>::prev(t)
-    }
-
-    #[inline]
-    pub unsafe fn next(t: *mut T) -> *mut *mut T
-    where
-        T: Next,
-    {
-        <T as Next>::next(t)
-    }
-
-    #[inline]
-    pub unsafe fn non_empty(t: *mut T) -> bool { !t.is_null() }
+    pub unsafe fn non_empty(t: Ptr<T>) -> bool { !t.is_null() }
 }
 
-pub trait Prev: Sized {
-    unsafe fn prev(this: *mut Self) -> *mut *mut *mut Self;
-}
+#[cfg(feature = "unittests")]
+rt::forward!(DoublyThreadedListTraits<Ptr<DoublyThreadedListTestIteratorTestTestTestBodyElem>> as Prev<Ptr<DoublyThreadedListTestIteratorTestTestTestBodyElem>>: prev(t: Ptr<DoublyThreadedListTestIteratorTestTestTestBodyElem>) -> Ptr<Ptr<Ptr<DoublyThreadedListTestIteratorTestTestTestBodyElem>>> = Self::prev);
+#[cfg(feature = "unittests")]
+rt::forward!(DoublyThreadedListTraits<Ptr<DoublyThreadedListTestBasicTestTestTestBodyElem>> as Prev<Ptr<DoublyThreadedListTestBasicTestTestTestBodyElem>>: prev(t: Ptr<DoublyThreadedListTestBasicTestTestTestBodyElem>) -> Ptr<Ptr<Ptr<DoublyThreadedListTestBasicTestTestTestBodyElem>>> = Self::prev);
+#[cfg(feature = "unittests")]
+rt::forward!(DoublyThreadedListTraits<Ptr<DoublyThreadedListTestIteratorTestTestTestBodyElem>> as Next<Ptr<DoublyThreadedListTestIteratorTestTestTestBodyElem>>: next(t: Ptr<DoublyThreadedListTestIteratorTestTestTestBodyElem>) -> Ptr<Ptr<DoublyThreadedListTestIteratorTestTestTestBodyElem>> = Self::next);
+#[cfg(feature = "unittests")]
+rt::forward!(DoublyThreadedListTraits<Ptr<DoublyThreadedListTestBasicTestTestTestBodyElem>> as Next<Ptr<DoublyThreadedListTestBasicTestTestTestBodyElem>>: next(t: Ptr<DoublyThreadedListTestBasicTestTestTestBodyElem>) -> Ptr<Ptr<DoublyThreadedListTestBasicTestTestTestBodyElem>> = Self::next);
 
-impl<T: Copy> PrevWithTnb<*mut T> for DoublyThreadedListTraits<*mut T>
-where
-    T: Prev,
-{
+impl<T: Copy> NonEmpty<Ptr<T>> for DoublyThreadedListTraits<Ptr<T>> {
     #[inline(always)]
-    unsafe fn prev(t: *mut T) -> *mut *mut *mut T { DoublyThreadedListTraits::<*mut T>::prev(t) }
-}
-
-pub trait Next: Sized {
-    unsafe fn next(this: *mut Self) -> *mut *mut Self;
-}
-
-impl<T: Copy> NextWithTnb<*mut T> for DoublyThreadedListTraits<*mut T>
-where
-    T: Next,
-{
-    #[inline(always)]
-    unsafe fn next(t: *mut T) -> *mut *mut T { DoublyThreadedListTraits::<*mut T>::next(t) }
-}
-
-impl<T: Copy> NonEmpty<*mut T> for DoublyThreadedListTraits<*mut T> {
-    #[inline(always)]
-    unsafe fn non_empty(t: *mut T) -> bool { DoublyThreadedListTraits::<*mut T>::non_empty(t) }
+    unsafe fn non_empty(t: Ptr<T>) -> bool { DoublyThreadedListTraits::<Ptr<T>>::non_empty(t) }
 }
 
 /// `DoublyThreadedList` is an intrusive doubly-linked list that threads through
@@ -106,77 +78,77 @@ impl<T: Copy, DTLTraits: Copy> DoublyThreadedListIterator<T, DTLTraits> {
     pub unsafe fn new(head: T) -> Self { Self { curr: head, _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn deref(this: *mut Self) -> T { (*this).curr }
+    pub unsafe fn deref(&self) -> T { self.curr }
 
     #[inline]
-    pub unsafe fn inc<U: Copy>(this: *mut Self) -> *mut Self
+    pub unsafe fn inc<U: Copy>(&self) -> Ptr<Self>
     where
-        U: NextWithTnb<T>,
+        U: Next<T>,
     {
         // DCHECK(DTLTraits::non_empty(curr));
-        (*this).curr = *<U as NextWithTnb<T>>::next((*this).curr);
-        this
+        self.m().curr = *<U as Next<T>>::next(self.curr);
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn eq(this: *mut Self, p1: DoublyThreadedListEndIterator<T, DTLTraits>) -> bool
+    pub unsafe fn eq(&self, p1: DoublyThreadedListEndIterator<T, DTLTraits>) -> bool
     where
         DTLTraits: NonEmpty<T>,
     {
-        !<DTLTraits as NonEmpty<T>>::non_empty((*this).curr)
+        !<DTLTraits as NonEmpty<T>>::non_empty(self.curr)
     }
 }
 
-impl<DTLTraits: Copy> DoublyThreadedListIterator<*mut TracedNodeBlock, DTLTraits> {
+impl<DTLTraits: Copy> DoublyThreadedListIterator<Ptr<TracedNodeBlock>, DTLTraits> {
     #[inline]
-    pub unsafe fn post_inc(this: *mut Self, p1: i32) -> Self
+    pub unsafe fn post_inc(&self, p1: i32) -> Self
     where
         DTLTraits: GetListNode,
     {
         // DCHECK(DTLTraits::non_empty(curr));
-        let tmp = *this;
-        Self::inc::<TracedNodeBlockBaseListTraits<DTLTraits>>(this);
+        let tmp = *self;
+        self.inc::<TracedNodeBlockBaseListTraits<DTLTraits>>();
         tmp
     }
 
     #[inline]
-    pub unsafe fn eq_2(this: *mut Self, p1: DoublyThreadedListEndIterator<*mut TracedNodeBlock, DTLTraits>) -> bool {
-        !TracedNodeBlockBaseListTraits::<DTLTraits>::non_empty((*this).curr)
+    pub unsafe fn eq_2(&self, p1: DoublyThreadedListEndIterator<Ptr<TracedNodeBlock>, DTLTraits>) -> bool {
+        !TracedNodeBlockBaseListTraits::<DTLTraits>::non_empty(self.curr)
     }
 }
 
-impl<T: Copy, DTLTraits: Copy> DoublyThreadedList<*mut T, DTLTraits> {
+impl<T: Copy, DTLTraits: Copy> DoublyThreadedList<Ptr<T>, DTLTraits> {
     /// Removes `x` from the list. Iterators that are currently on `x` are
     /// invalidated. To remove while iterating, use remove_at.
     #[inline]
-    pub unsafe fn remove<U: Copy>(x: *mut T)
+    pub unsafe fn remove<U: Copy>(x: Ptr<T>)
     where
-        U: PrevWithTnb<*mut T> + NextWithTnb<*mut T> + NonEmpty<*mut T>,
+        U: Prev<Ptr<T>> + Next<Ptr<T>> + NonEmpty<Ptr<T>>,
     {
-        if (*<U as PrevWithTnb<*mut T>>::prev(x)).is_null() {
+        if (*<U as Prev<Ptr<T>>>::prev(x)).is_null() {
             // DCHECK(empty(*DTLTraits::next(x)));
             // {x} already removed from the list.
             return;
         }
-        let prev = <U as PrevWithTnb<*mut T>>::prev(x);
-        let next = <U as NextWithTnb<*mut T>>::next(x);
-        **prev = *next;
-        if <U as NonEmpty<*mut T>>::non_empty(*next) {
-            *<U as PrevWithTnb<*mut T>>::prev(*next) = *prev;
+        let prev = <U as Prev<Ptr<T>>>::prev(x);
+        let next = <U as Next<Ptr<T>>>::next(x);
+        *(*prev).m() = *next;
+        if <U as NonEmpty<Ptr<T>>>::non_empty(*next) {
+            *<U as Prev<Ptr<T>>>::prev(*next).m() = *prev;
         }
-        *<U as PrevWithTnb<*mut T>>::prev(x) = ptr::null_mut();
-        *<U as NextWithTnb<*mut T>>::next(x) = ptr::null_mut();
+        *<U as Prev<Ptr<T>>>::prev(x).m() = Ptr::null();
+        *<U as Next<Ptr<T>>>::next(x).m() = Ptr::null();
     }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { head: ptr::null_mut(), _of: PhantomData } }
+    pub unsafe fn new() -> Self { Self { head: Ptr::null(), _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn empty<U: Copy>(this: *const Self) -> bool
+    pub unsafe fn empty<U: Copy>(&self) -> bool
     where
-        U: NonEmpty<*mut T>,
+        U: NonEmpty<Ptr<T>>,
     {
-        !<U as NonEmpty<*mut T>>::non_empty((*this).head)
+        !<U as NonEmpty<Ptr<T>>>::non_empty(self.head)
     }
 }
 
@@ -186,27 +158,23 @@ impl<T: Copy, DTLTraits: Copy>
     #[inline]
     pub unsafe fn remove(x: SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>)
     where
-        DTLTraits: PrevWithTnb<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>
-            + NextWithTnb<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>
+        DTLTraits: Prev<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>
+            + Next<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>
             + NonEmpty<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>,
     {
-        if (*<DTLTraits as PrevWithTnb<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>>::prev(x))
-            .is_null()
-        {
+        if (*<DTLTraits as Prev<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>>::prev(x)).is_null() {
             // DCHECK(empty(*DTLTraits::next(x)));
             // {x} already removed from the list.
             return;
         }
-        let prev = <DTLTraits as PrevWithTnb<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>>::prev(x);
-        let next = <DTLTraits as NextWithTnb<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>>::next(x);
-        **prev = *next;
+        let prev = <DTLTraits as Prev<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>>::prev(x);
+        let next = <DTLTraits as Next<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>>::next(x);
+        *(*prev).m() = *next;
         if <DTLTraits as NonEmpty<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>>::non_empty(*next) {
-            *<DTLTraits as PrevWithTnb<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>>::prev(*next) =
-                *prev;
+            *<DTLTraits as Prev<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>>::prev(*next).m() = *prev;
         }
-        *<DTLTraits as PrevWithTnb<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>>::prev(x) =
-            ptr::null_mut();
-        *<DTLTraits as NextWithTnb<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>>::next(x) =
+        *<DTLTraits as Prev<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>>::prev(x).m() = Ptr::null();
+        *<DTLTraits as Next<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>>::next(x).m() =
             SnapshotTableKey::new();
     }
 
@@ -217,21 +185,18 @@ impl<T: Copy, DTLTraits: Copy>
     /// of the next(head) doesn't point to the old head but rather to the new
     /// one.
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
+    pub unsafe fn construct_move(&self, other: Ptr<Self>)
     where
         DTLTraits: NonEmpty<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>
-            + PrevWithTnb<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>,
+            + Prev<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>,
     {
-        (*this).head = SnapshotTableKey::new();
-        (*this).head = (*other).head;
-        if <DTLTraits as NonEmpty<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>>::non_empty(
-            (*this).head,
-        ) {
-            *<DTLTraits as PrevWithTnb<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>>::prev(
-                (*this).head,
-            ) = &raw mut (*this).head;
+        self.m().head = SnapshotTableKey::<OpIndex, T, SnapshotTableEntry<OpIndex, T>>::new();
+        self.m().head = other.head;
+        if <DTLTraits as NonEmpty<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>>::non_empty(self.head) {
+            *<DTLTraits as Prev<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>>::prev(self.head).m() =
+                self.head.p();
         }
-        (*other).head = SnapshotTableKey::new();
+        other.m().head = SnapshotTableKey::<OpIndex, T, SnapshotTableEntry<OpIndex, T>>::new();
     }
 }
 
@@ -239,27 +204,27 @@ impl<T: Copy, DTLTraits: Copy> DoublyThreadedList<T, DTLTraits> {
     /// Add `x` at the beginning of the list. `x` will not be visible to any
     /// existing iterator. Does not invalidate any existing iterator.
     #[inline]
-    pub unsafe fn push_front<U: Copy>(this: *mut Self, x: T)
+    pub unsafe fn push_front<U: Copy>(&self, x: T)
     where
-        U: NextWithTnb<T> + PrevWithTnb<T> + NonEmpty<T>,
+        U: Next<T> + Prev<T> + NonEmpty<T>,
     {
         // DCHECK(empty(*DTLTraits::next(x)));
         // DCHECK_EQ(*DTLTraits::prev(x), nullptr);
-        *<U as NextWithTnb<T>>::next(x) = (*this).head;
-        *<U as PrevWithTnb<T>>::prev(x) = &raw mut (*this).head;
-        if <U as NonEmpty<T>>::non_empty((*this).head) {
-            *<U as PrevWithTnb<T>>::prev((*this).head) = <U as NextWithTnb<T>>::next(x);
+        *<U as Next<T>>::next(x).m() = self.head;
+        *<U as Prev<T>>::prev(x).m() = self.head.p();
+        if <U as NonEmpty<T>>::non_empty(self.head) {
+            *<U as Prev<T>>::prev(self.head).m() = <U as Next<T>>::next(x);
         }
-        (*this).head = x;
+        self.m().head = x;
     }
 
     #[inline]
-    pub unsafe fn begin(this: *const Self) -> DoublyThreadedListIterator<T, DTLTraits> {
-        DoublyThreadedListIterator::new((*this).head)
+    pub unsafe fn begin(&self) -> DoublyThreadedListIterator<T, DTLTraits> {
+        DoublyThreadedListIterator::new(self.head)
     }
 
     #[inline]
-    pub unsafe fn end(this: *const Self) -> DoublyThreadedListEndIterator<T, DTLTraits> {
+    pub unsafe fn end(&self) -> DoublyThreadedListEndIterator<T, DTLTraits> {
         DoublyThreadedListEndIterator::<T, DTLTraits> { _empty: 0, _of: PhantomData }
     }
 
@@ -268,103 +233,74 @@ impl<T: Copy, DTLTraits: Copy> DoublyThreadedList<T, DTLTraits> {
     /// not affected.
     #[inline]
     pub unsafe fn remove_at<U: Copy, V: Copy>(
-        this: *mut Self,
-        it: *mut DoublyThreadedListIterator<T, DTLTraits>,
+        &self,
+        it: Ptr<DoublyThreadedListIterator<T, DTLTraits>>,
     ) -> DoublyThreadedListIterator<T, DTLTraits>
     where
-        U: NextWithTnb<T>,
+        U: Next<T>,
         Self: Remove<T, V>,
     {
         // DCHECK(DTLTraits::non_empty(it.curr));
-        let curr = DoublyThreadedListIterator::deref(it);
-        let next = *<U as NextWithTnb<T>>::next(curr);
+        let curr = (*it).deref();
+        let next = *<U as Next<T>>::next(curr);
         <Self as Remove<T, V>>::remove(curr);
         DoublyThreadedListIterator::new(next)
     }
 }
 
-impl<DTLTraits: Copy> DoublyThreadedList<*mut TracedNodeBlock, DTLTraits> {
+impl<DTLTraits: Copy> DoublyThreadedList<Ptr<TracedNodeBlock>, DTLTraits> {
     #[inline]
     // DCHECK(!empty());
-    pub unsafe fn front(this: *const Self) -> *mut TracedNodeBlock {
-        DoublyThreadedListIterator::<*mut TracedNodeBlock, DTLTraits>::deref(&mut Self::begin(this))
-    }
+    pub unsafe fn front(&self) -> Ptr<TracedNodeBlock> { (*Ptr::to(&mut self.begin())).deref() }
 }
 
-impl DoublyThreadedList<*mut TracedNodeBlock, OverallListTraits> {
+impl DoublyThreadedList<Ptr<TracedNodeBlock>, OverallListTraits> {
     #[inline]
-    pub unsafe fn pop_front(this: *mut Self) {
+    pub unsafe fn pop_front(&self) {
         // DCHECK(!empty());
-        Self::remove::<TracedNodeBlockBaseListTraits<OverallListTraits>>(Self::front(this));
+        Self::remove::<TracedNodeBlockBaseListTraits<OverallListTraits>>(self.front());
     }
 }
 
-impl DoublyThreadedList<*mut TracedNodeBlock, UsableListTraits> {
+impl DoublyThreadedList<Ptr<TracedNodeBlock>, UsableListTraits> {
     #[inline]
-    pub unsafe fn contains(this: *const Self, needle: *mut TracedNodeBlock) -> bool {
+    pub unsafe fn contains(&self, needle: Ptr<TracedNodeBlock>) -> bool {
         let in_use = TracedNodeBlockBaseListTraits::<UsableListTraits>::in_use(needle);
         // DCHECK_EQ(in_use, contains_slow(needle));
         in_use
     }
 }
 
-pub trait NextWithTnb<T>: Sized {
-    unsafe fn next(tnb: T) -> *mut T;
+pub trait Next<T>: Sized {
+    unsafe fn next(tnb: T) -> Ptr<T>;
 }
 
 pub trait NonEmpty<T>: Sized {
     unsafe fn non_empty(tnb: T) -> bool;
 }
 
-pub trait PrevWithTnb<T>: Sized {
-    unsafe fn prev(tnb: T) -> *mut *mut T;
+pub trait Prev<T>: Sized {
+    unsafe fn prev(tnb: T) -> Ptr<Ptr<T>>;
 }
 
-impl<T: Copy, DTLTraits: Copy, U: Copy> Remove<*mut T, U> for DoublyThreadedList<*mut T, DTLTraits>
+impl<T: Copy, DTLTraits: Copy, U: Copy> Remove<Ptr<T>, U> for DoublyThreadedList<Ptr<T>, DTLTraits>
 where
-    U: PrevWithTnb<*mut T> + NextWithTnb<*mut T> + NonEmpty<*mut T>,
+    U: Prev<Ptr<T>> + Next<Ptr<T>> + NonEmpty<Ptr<T>>,
 {
     #[inline(always)]
-    unsafe fn remove(x: *mut T) { DoublyThreadedList::<*mut T, DTLTraits>::remove::<U>(x) }
+    unsafe fn remove(x: Ptr<T>) { DoublyThreadedList::<Ptr<T>, DTLTraits>::remove::<U>(x) }
 }
 
 impl<T: Copy, DTLTraits: Copy> Remove<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>, ()>
     for DoublyThreadedList<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>, DTLTraits>
 where
-    DTLTraits: PrevWithTnb<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>
-        + NextWithTnb<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>
+    DTLTraits: Prev<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>
+        + Next<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>
         + NonEmpty<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>,
 {
     #[inline(always)]
     unsafe fn remove(x: SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>) {
         DoublyThreadedList::<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>, DTLTraits>::remove(x)
-    }
-}
-
-impl<T: Copy, DTLTraits: Copy>
-    Ctor<
-        *mut DoublyThreadedList<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>, DTLTraits>,
-        0,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-    > for DoublyThreadedList<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>, DTLTraits>
-where
-    DTLTraits: NonEmpty<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>
-        + PrevWithTnb<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>,
-{
-    #[inline(always)]
-    unsafe fn ctor(this: *mut Self, other: *mut Self) {
-        DoublyThreadedList::<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>, DTLTraits>::construct_move(
-            this, other,
-        )
     }
 }
 

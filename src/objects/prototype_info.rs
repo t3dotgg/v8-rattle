@@ -5,14 +5,11 @@
 // From src/objects/prototype-info-inl.h, src/objects/prototype-info.h
 
 use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BitField};
-use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::common::globals::{
     ACQUIRE_LOAD, AcquireLoadTag, AllocationType, HeapObjectReferenceType, RELEASE_STORE, ReleaseStoreTag,
 };
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle, handle};
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::Construct;
+use crate::src::handles::handles::{DirectHandle, Handle_2, handle};
 use crate::src::ic::handler_configuration::LoadHandler;
 use crate::src::objects::bit_field_group::{BitFieldGroup, New};
 use crate::src::objects::casting::cast;
@@ -28,12 +25,11 @@ use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::is_undefined;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::struct_::Struct;
-use crate::src::objects::tagged::{
-    Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion, TaggedUnionFixedArray, make_weak,
-};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi, TaggedUnion, TaggedUnionFixedArray, make_weak};
 use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember};
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::union::{MaybeObject, Union, Union3};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -49,11 +45,15 @@ pub struct PrototypeInfo {
     pub cached_handler: [TaggedMember<Union<Smi, LoadHandler>>; CachedHandlerIndex::CachedHandlerCount as usize],
 }
 
+rt::derives!(PrototypeInfo, base: Struct);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PrototypeInfoFlags {
     pub base: BitFieldGroup<PrototypeInfoFlags, u32>,
 }
+
+rt::derives!(PrototypeInfoFlags, base: BitFieldGroup<PrototypeInfoFlags, u32>);
 
 /// Cached most commonly used load-non-existent handlers.
 #[repr(u32)]
@@ -87,6 +87,8 @@ pub struct PrototypeUsers {
     pub base: WeakArrayList,
 }
 
+rt::derives!(PrototypeUsers, base: WeakArrayList);
+
 impl PrototypeUsers {
     pub const EMPTY_SLOT_INDEX: i32 = 0;
 
@@ -101,201 +103,164 @@ impl PrototypeInfo {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, witness: *const AllocationWitness) {
-        Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).prototype_info_map());
-        TaggedMember::construct_from_read_only::<_, TaggedUnion<Union<JSModuleNamespace, Undefined>>>(
-            &raw mut (*this).module_namespace,
-            AllocationWitness::roots(witness).undefined_value(),
+    pub unsafe fn construct(&self, witness: Ptr<AllocationWitness>) {
+        Struct::construct(self, witness.roots().prototype_info_map());
+        self.module_namespace.construct_from_read_only::<_, TaggedUnion<Union<JSModuleNamespace, Undefined>>>(
+            witness.roots().undefined_value(),
         );
-        TaggedMember::construct::<TaggedObject>(&raw mut (*this).prototype_users, Smi::zero());
-        TaggedMember::construct_from_read_only::<_, TaggedUnionFixedArray>(
-            &raw mut (*this).prototype_chain_enum_cache,
-            AllocationWitness::roots(witness).undefined_value(),
+        self.prototype_users.construct::<TaggedObject>(Smi::zero());
+        self.prototype_chain_enum_cache
+            .construct_from_read_only::<_, TaggedUnionFixedArray>(witness.roots().undefined_value());
+        self.registry_slot.construct_from_smi(Smi::from_int(Self::UNREGISTERED));
+        self.bit_field.construct(PrototypeInfoFlags::new());
+        self.derived_maps.construct_from_read_only::<_, TaggedUnion<Union<WeakArrayList, Undefined>>>(
+            witness.roots().undefined_value(),
         );
-        <TaggedMember<Smi>>::construct_from_smi(&raw mut (*this).registry_slot, Smi::from_int(Self::UNREGISTERED));
-        SmiBitFieldMember::construct(&raw mut (*this).bit_field, PrototypeInfoFlags::new());
-        TaggedMember::construct_from_read_only::<_, TaggedUnion<Union<WeakArrayList, Undefined>>>(
-            &raw mut (*this).derived_maps,
-            AllocationWitness::roots(witness).undefined_value(),
-        );
-        TaggedMember::construct_from_read_only::<_, TaggedUnion<Union<PrototypeSharedClosureInfo, Undefined>>>(
-            &raw mut (*this).prototype_shared_closure_info,
-            AllocationWitness::roots(witness).undefined_value(),
-        );
+        self.prototype_shared_closure_info
+            .construct_from_read_only::<_, TaggedUnion<Union<PrototypeSharedClosureInfo, Undefined>>>(
+                witness.roots().undefined_value(),
+            );
         rt::construct_array(
-            &raw mut (*this).cached_handler as *mut TaggedMember<Union<Smi, LoadHandler>>,
-            rt::len(&raw const (*this).cached_handler),
-            |e_1| *e_1 = <TaggedMember<Union<Smi, LoadHandler>>>::new(),
+            self.cached_handler.p().cast::<TaggedMember<Union<Smi, LoadHandler>>>(),
+            rt::len(self.cached_handler.p()),
+            |e_1| *e_1.m() = <TaggedMember<Union<Smi, LoadHandler>>>::new(),
         );
         for i in 0..CachedHandlerIndex::CachedHandlerCount as i32 {
-            TaggedMember::store_no_write_barrier(
-                (&raw mut (*this).cached_handler as *mut TaggedMember<Union<Smi, LoadHandler>>).offset(i as isize),
-                TaggedUnion::<Union<Smi, LoadHandler>, TaggedObject>::from_tagged_smi(Smi::zero()),
-            );
+            self.cached_handler
+                .p()
+                .cast::<TaggedMember<Union<Smi, LoadHandler>>>()
+                .offset(i as isize)
+                .store_no_write_barrier(TaggedUnion::<Union<Smi, LoadHandler>, TaggedObject>::from_tagged_smi(
+                    Smi::zero(),
+                ));
         }
     }
-}
 
-rt::forward!(PrototypeInfo as Construct: construct(this: *mut Self, witness: *const AllocationWitness) = Self::construct);
-
-impl PrototypeInfo {
     /// Accessors
     #[inline]
-    pub unsafe fn module_namespace(this: *const Self) -> TaggedUnion<Union<JSModuleNamespace, Undefined>> {
-        (*this).module_namespace.load_2()
+    pub unsafe fn module_namespace(&self) -> TaggedUnion<Union<JSModuleNamespace, Undefined>> {
+        self.module_namespace.load_2()
     }
 
     #[inline]
     pub unsafe fn set_module_namespace(
-        this: *mut Self,
+        &self,
         value: TaggedUnion<Union<JSModuleNamespace, Undefined>>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember::store_heap_object_ptr(&raw mut (*this).module_namespace, &raw mut (*this).base.base, value, mode);
+        self.module_namespace.store_heap_object_ptr(self.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn prototype_users(this: *const Self) -> TaggedUnion<Union<Smi, WeakArrayList>, TaggedObject> {
-        (*this).prototype_users.load_3()
+    pub unsafe fn prototype_users(&self) -> TaggedUnion<Union<Smi, WeakArrayList>, TaggedObject> {
+        self.prototype_users.load_3()
     }
 
     #[inline]
     pub unsafe fn set_prototype_users(
-        this: *mut Self,
+        &self,
         value: TaggedUnion<Union<Smi, WeakArrayList>, TaggedObject>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember::store_heap_object_ptr_2(
-            &raw mut (*this).prototype_users,
-            &raw mut (*this).base.base,
-            value,
-            mode,
-        );
+        self.prototype_users.store_heap_object_ptr_2(self.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn prototype_chain_enum_cache(this: *const Self) -> TaggedUnionFixedArray {
-        (*this).prototype_chain_enum_cache.load_3()
+    pub unsafe fn prototype_chain_enum_cache(&self) -> TaggedUnionFixedArray {
+        self.prototype_chain_enum_cache.load_3()
     }
 
     #[inline]
-    pub unsafe fn set_prototype_chain_enum_cache(
-        this: *mut Self,
-        value: TaggedUnionFixedArray,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember::store_heap_object_ptr_2(
-            &raw mut (*this).prototype_chain_enum_cache,
-            &raw mut (*this).base.base,
-            value,
-            mode,
-        );
+    pub unsafe fn set_prototype_chain_enum_cache(&self, value: TaggedUnionFixedArray, mode: WriteBarrierMode) {
+        self.prototype_chain_enum_cache.store_heap_object_ptr_2(self.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn registry_slot(this: *const Self) -> i32 { (*this).registry_slot.load_smi().value() }
+    pub unsafe fn registry_slot(&self) -> i32 { self.registry_slot.load_smi().value() }
 
     #[inline]
-    pub unsafe fn set_registry_slot(this: *mut Self, value: i32) {
-        <TaggedMember<Smi>>::store_smi(
-            &raw mut (*this).registry_slot,
-            &raw mut (*this).base.base,
-            Smi::from_int(value),
-            WriteBarrierMode::UPDATE_WRITE_BARRIER,
-        );
+    pub unsafe fn set_registry_slot(&self, value: i32) {
+        self.registry_slot.store_smi(self.base.base.p(), Smi::from_int(value), WriteBarrierMode::UPDATE_WRITE_BARRIER);
     }
 
     #[inline]
-    pub unsafe fn bit_field(this: *const Self) -> PrototypeInfoFlags { (*this).bit_field.load() }
+    pub unsafe fn bit_field(&self) -> PrototypeInfoFlags { self.bit_field.load() }
 
     #[inline]
-    pub unsafe fn set_bit_field(this: *mut Self, value: PrototypeInfoFlags) {
-        SmiBitFieldMember::<PrototypeInfoFlags>::store(&raw mut (*this).bit_field, value);
-    }
+    pub unsafe fn set_bit_field(&self, value: PrototypeInfoFlags) { self.bit_field.store(value); }
 
     /// For caching derived maps for Object.create, Reflect.construct and proxies.
     #[inline]
-    pub unsafe fn derived_maps(this: *const Self) -> TaggedUnion<Union<WeakArrayList, Undefined>> {
-        (*this).derived_maps.load_2()
-    }
+    pub unsafe fn derived_maps(&self) -> TaggedUnion<Union<WeakArrayList, Undefined>> { self.derived_maps.load_2() }
 
     #[inline]
     pub unsafe fn derived_maps_with_acquire_load_tag(
-        this: *const Self,
+        &self,
         p1: AcquireLoadTag,
     ) -> TaggedUnion<Union<WeakArrayList, Undefined>> {
-        TaggedMember::acquire_load(&raw const (*this).derived_maps)
+        self.derived_maps.acquire_load::<TaggedUnion<Union<WeakArrayList, Undefined>>>()
     }
 
     #[inline]
     pub unsafe fn set_derived_maps(
-        this: *mut Self,
+        &self,
         value: TaggedUnion<Union<WeakArrayList, Undefined>>,
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember::release_store(&raw mut (*this).derived_maps, &raw mut (*this).base.base, value, mode);
+        self.derived_maps.release_store(self.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn prototype_shared_closure_info(
-        this: *const Self,
-    ) -> TaggedUnion<Union<PrototypeSharedClosureInfo, Undefined>> {
-        (*this).prototype_shared_closure_info.load_2()
+    pub unsafe fn prototype_shared_closure_info(&self) -> TaggedUnion<Union<PrototypeSharedClosureInfo, Undefined>> {
+        self.prototype_shared_closure_info.load_2()
     }
 
     #[inline]
     pub unsafe fn set_prototype_shared_closure_info(
-        this: *mut Self,
+        &self,
         value: TaggedUnion<Union<PrototypeSharedClosureInfo, Undefined>>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember::store_heap_object_ptr(
-            &raw mut (*this).prototype_shared_closure_info,
-            &raw mut (*this).base.base,
-            value,
-            mode,
-        );
+        self.prototype_shared_closure_info.store_heap_object_ptr(self.base.base.p(), value, mode);
     }
 
     #[inline]
     // DCHECK_GE(index, 0);
     // DCHECK_LT(index, CachedHandlerCount);
-    pub unsafe fn cached_handler(this: *const Self, index: i32) -> TaggedUnion<Union<Smi, LoadHandler>, TaggedObject> {
-        (*(&raw const (*this).cached_handler as *const TaggedMember<Union<Smi, LoadHandler>>).offset(index as isize))
-            .load_3()
+    pub unsafe fn cached_handler(&self, index: i32) -> TaggedUnion<Union<Smi, LoadHandler>, TaggedObject> {
+        self.cached_handler.p().cast::<TaggedMember<Union<Smi, LoadHandler>>>().offset(index as isize).load_3()
     }
 
     #[inline]
     pub unsafe fn set_cached_handler(
-        this: *mut Self,
+        &self,
         index: i32,
         value: TaggedUnion<Union<Smi, LoadHandler>, TaggedObject>,
         mode: WriteBarrierMode,
     ) {
         rt::dcheck!(index >= 0);
         rt::dcheck!(index < CachedHandlerIndex::CachedHandlerCount as i32);
-        TaggedMember::store_heap_object_ptr_2(
-            (&raw mut (*this).cached_handler as *mut TaggedMember<Union<Smi, LoadHandler>>).offset(index as isize),
-            &raw mut (*this).base.base,
-            value,
-            mode,
-        );
+        self.cached_handler
+            .p()
+            .cast::<TaggedMember<Union<Smi, LoadHandler>>>()
+            .offset(index as isize)
+            .store_heap_object_ptr_2(self.base.base.p(), value, mode);
     }
 
     #[inline]
     pub unsafe fn object_create_map(
-        this: *mut Self,
+        &self,
         accessing_context: Tagged<Context>,
     ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
-        let derived = Self::derived_maps(this);
+        let derived = self.derived_maps();
         if is_undefined(derived.base) {
             return TaggedUnion::new();
         }
         // Index 0 is the map for object create
         let derived_list = cast::<WeakArrayList, Union<WeakArrayList, Undefined>, _, Tagged<WeakArrayList>>(derived);
         // DCHECK_GT(derived_list->length().value(), 0);
-        let el = WeakArrayList::get(derived_list.arrow(), 0);
+        let el = derived_list.get(0);
         rt::dcheck!(el.base.is_weak_or_cleared_weak());
         // DCHECK_IMPLIES(!el.IsCleared(), Cast<Map>(el.GetHeapObjectAssumeWeak())
         //     ->belongs_to_same_native_context_as(accessing_context));
@@ -308,10 +273,10 @@ impl PrototypeInfo {
     /// the expected native context.
     #[inline]
     pub unsafe fn object_create_map_acquire_load_tag(
-        this: *mut Self,
+        &self,
         tag: AcquireLoadTag,
     ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
-        let derived = Self::derived_maps_with_acquire_load_tag(this, tag);
+        let derived = self.derived_maps_with_acquire_load_tag(tag);
         if is_undefined(derived.base) {
             return TaggedUnion::new();
         }
@@ -319,76 +284,82 @@ impl PrototypeInfo {
         // that the returned map belongs to the accessing native context.
         let derived_list = cast::<WeakArrayList, Union<WeakArrayList, Undefined>, _, Tagged<WeakArrayList>>(derived);
         // DCHECK_GT(derived_list->length().value(), 0);
-        let el =
-            TaggedArrayBase::get_with_acquire_load_tag::<
-                TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-            >(
-                derived_list.arrow() as *const TaggedArrayBase<WeakArrayList, MaybeObject, HeapObject>, 0, ACQUIRE_LOAD
-            );
+        let el = TaggedArrayBase::<WeakArrayList, MaybeObject, HeapObject>::get_with_acquire_load_tag(
+            &derived_list,
+            0,
+            ACQUIRE_LOAD,
+        );
         rt::dcheck!(el.base.is_weak_or_cleared_weak());
         el
     }
 
     #[inline]
-    pub unsafe fn clear_object_create_map(this: *mut Self) {
-        let derived = Self::derived_maps(this);
+    pub unsafe fn clear_object_create_map(&self) {
+        let derived = self.derived_maps();
         if is_undefined(derived.base) {
             return;
         }
         let derived_list = cast::<WeakArrayList, Union<WeakArrayList, Undefined>, _, Tagged<WeakArrayList>>(derived);
         // DCHECK_GT(derived_list->length().value(), 0);
-        TaggedArrayBase::set_value_release_store_tag(derived_list.arrow() as *mut TaggedArrayBase<WeakArrayList, MaybeObject, HeapObject>, 0, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_cleared_weak_value(CLEARED_WEAK_VALUE), RELEASE_STORE, DEFAULT_MODE);
+        TaggedArrayBase::<WeakArrayList, MaybeObject, HeapObject>::set_value_release_store_tag(
+            &derived_list,
+            0,
+            TaggedUnion::from_tagged_cleared_weak_value(CLEARED_WEAK_VALUE),
+            RELEASE_STORE,
+            DEFAULT_MODE,
+        );
     }
 
     #[inline]
-    pub unsafe fn set_object_create_map(info: DirectHandle<Self>, map: DirectHandle<Map>, isolate: *mut Isolate) {
+    pub unsafe fn set_object_create_map(info: DirectHandle<Self>, map: DirectHandle<Map>, isolate: Ptr<Isolate>) {
         // DCHECK(map->belongs_to_same_native_context_as(isolate->raw_native_context()));
         // DCHECK(map->belongs_to_same_native_context_as(map->prototype()->map()));
-        if is_undefined(Self::derived_maps(info.arrow().arrow().arrow()).base) {
-            let derived = Factory::new_weak_array_list(Isolate::factory(isolate), 1, AllocationType::Young).deref();
-            WeakArrayList::set_maybe_object(
-                derived.arrow(),
+        if is_undefined(info.derived_maps().base) {
+            let derived = isolate.factory().new_weak_array_list(1, AllocationType::Young).deref();
+            derived.set_maybe_object(
                 0,
                 TaggedUnion::from_tagged_weak(make_weak(map.deref())),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            WeakArrayList::set_length(derived.arrow(), 1);
-            Self::set_derived_maps(
-                info.arrow().arrow().arrow(),
+            derived.set_length(1);
+            info.set_derived_maps(
                 TaggedUnion::from_tagged(derived),
                 RELEASE_STORE,
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         } else {
-            let derived = cast::<WeakArrayList, Union<WeakArrayList, Undefined>, _, Tagged<WeakArrayList>>(
-                Self::derived_maps(info.arrow().arrow().arrow()),
-            );
+            let derived =
+                cast::<WeakArrayList, Union<WeakArrayList, Undefined>, _, Tagged<WeakArrayList>>(info.derived_maps());
             // DCHECK(derived->Get(0).IsCleared());
             // DCHECK_GT(derived->length().value(), 0);
-            TaggedArrayBase::set_value_release_store_tag(derived.arrow() as *mut TaggedArrayBase<WeakArrayList, MaybeObject, HeapObject>, 0, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak(make_weak(map.deref())), RELEASE_STORE, DEFAULT_MODE);
+            TaggedArrayBase::<WeakArrayList, MaybeObject, HeapObject>::set_value_release_store_tag(
+                &derived,
+                0,
+                TaggedUnion::from_tagged_weak(make_weak(map.deref())),
+                RELEASE_STORE,
+                DEFAULT_MODE,
+            );
         }
     }
 
     #[inline]
     pub unsafe fn get_derived_map(
-        this: *mut Self,
+        &self,
         from: DirectHandle<Map>,
     ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
-        if is_undefined(Self::derived_maps(this).base) {
+        if is_undefined(self.derived_maps().base) {
             return TaggedUnion::new();
         }
         let derived =
-            cast::<WeakArrayList, Union<WeakArrayList, Undefined>, _, Tagged<WeakArrayList>>(Self::derived_maps(this));
-        let derived_length = *SafeHeapObjectSize::value_move(&mut WeakArrayList::length(derived.arrow()));
+            cast::<WeakArrayList, Union<WeakArrayList, Undefined>, _, Tagged<WeakArrayList>>(self.derived_maps());
+        let derived_length = *Ptr::to(&mut derived.length()).value_move();
         // Index 0 is the map for object create
         for i in 1..derived_length {
-            let el = WeakArrayList::get(derived.arrow(), i);
+            let el = derived.get(i);
             let mut map_obj = <Tagged<Map>>::new();
-            if el.base.get_heap_object_if_weak_weak(&raw mut map_obj as *mut TaggedHeapObject) {
+            if el.get_heap_object_if_weak_weak(map_obj.p().cast()) {
                 let to = cast::<Map, Map, _, Tagged<Map>>(map_obj);
-                if Map::get_constructor(to.arrow()).base.eq(Map::get_constructor(from.arrow().arrow().arrow()).base)
-                    && Map::instance_type(to.arrow()) == Map::instance_type(from.arrow().arrow().arrow())
-                {
+                if to.get_constructor().eq(from.get_constructor().base) && to.instance_type() == from.instance_type() {
                     return el;
                 }
             }
@@ -397,46 +368,40 @@ impl PrototypeInfo {
     }
 
     #[inline]
-    pub unsafe fn add_derived_map(info: DirectHandle<Self>, to: DirectHandle<Map>, isolate: *mut Isolate) {
-        if is_undefined(Self::derived_maps(info.arrow().arrow().arrow()).base) {
+    pub unsafe fn add_derived_map(info: DirectHandle<Self>, to: DirectHandle<Map>, isolate: Ptr<Isolate>) {
+        if is_undefined(info.derived_maps().base) {
             // Index 0 is the map for object create
-            let derived = Factory::new_weak_array_list(Isolate::factory(isolate), 2, AllocationType::Young).deref();
+            let derived = isolate.factory().new_weak_array_list(2, AllocationType::Young).deref();
             // GetConstructMap assumes a weak pointer.
-            WeakArrayList::set_maybe_object(
-                derived.arrow(),
+            derived.set_maybe_object(
                 0,
                 TaggedUnion::from_tagged_cleared_weak_value(CLEARED_WEAK_VALUE),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            WeakArrayList::set_maybe_object(
-                derived.arrow(),
+            derived.set_maybe_object(
                 1,
                 TaggedUnion::from_tagged_weak(make_weak(to.deref())),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            WeakArrayList::set_length(derived.arrow(), 2);
-            Self::set_derived_maps(
-                info.arrow().arrow().arrow(),
+            derived.set_length(2);
+            info.set_derived_maps(
                 TaggedUnion::from_tagged(derived),
                 RELEASE_STORE,
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             return;
         }
-        let derived = handle::<WeakArrayList, Tagged<WeakArrayList>>(
-            cast::<WeakArrayList, Union<WeakArrayList, Undefined>, _, Tagged<WeakArrayList>>(Self::derived_maps(
-                info.arrow().arrow().arrow(),
-            )),
+        let derived = handle::<_, Handle_2<WeakArrayList>>(
+            cast::<WeakArrayList, Union<WeakArrayList, Undefined>, _, Tagged<WeakArrayList>>(info.derived_maps()),
             isolate,
         );
-        let derived_length = *SafeHeapObjectSize::value_move(&mut WeakArrayList::length(derived.arrow().arrow()));
+        let derived_length = *Ptr::to(&mut derived.length()).value_move();
         // Index 0 is the map for object create
         let mut i: u32 = 1;
         while i < derived_length {
-            let el = WeakArrayList::get(derived.arrow().arrow(), i);
-            if el.base.is_cleared_weak() {
-                WeakArrayList::set_maybe_object(
-                    derived.arrow().arrow(),
+            let el = derived.get(i);
+            if el.is_cleared_weak() {
+                derived.set_maybe_object(
                     i,
                     TaggedUnion::from_tagged_weak(make_weak(to.deref())),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -446,16 +411,14 @@ impl PrototypeInfo {
             i += 1;
         }
         let bigger = WeakArrayList::ensure_space(isolate, derived, i.wrapping_add(1), AllocationType::Young);
-        WeakArrayList::set_maybe_object(
-            bigger.arrow().arrow(),
+        bigger.set_maybe_object(
             i,
             TaggedUnion::from_tagged_weak(make_weak(to.deref())),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        WeakArrayList::set_length(bigger.arrow().arrow(), i.wrapping_add(1));
+        bigger.set_length(i.wrapping_add(1));
         if bigger.deref().base.base.ne(derived.deref().base.base) {
-            Self::set_derived_maps(
-                info.arrow().arrow().arrow(),
+            info.set_derived_maps(
                 TaggedUnion::from_tagged(bigger.deref()),
                 RELEASE_STORE,
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -464,18 +427,16 @@ impl PrototypeInfo {
     }
 
     #[inline]
-    pub unsafe fn set_should_be_fast_map(this: *mut Self, value: bool) {
-        Self::set_bit_field(
-            this,
-            Self::bit_field(this)
-                .base
-                .with::<_, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0, 0, 0>(value),
+    pub unsafe fn set_should_be_fast_map(&self, value: bool) {
+        self.set_bit_field(
+            self.bit_field()
+                .with::<bool, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, 0, { BIT_FIELD_SHIFT_0 }, 0, 0>(value),
         );
     }
 
     #[inline]
-    pub unsafe fn should_be_fast_map(this: *const Self) -> bool {
-        Self::bit_field(this).base.get::<bool, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, 0, 0, 0>()
+    pub unsafe fn should_be_fast_map(&self) -> bool {
+        self.bit_field().get::<bool, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, 0, 0>()
     }
 }
 
@@ -487,17 +448,17 @@ impl PrototypeUsers {
         // DCHECK_LT(static_cast<uint32_t>(index), array->length().value());
         // Chain the empty slots into a linked list (each empty slot contains the
         // index of the next empty slot).
-        WeakArrayList::set(array.arrow(), index as u32, Self::empty_slot_index(array));
+        array.set(index as u32, Self::empty_slot_index(array));
         Self::set_empty_slot_index(array, index);
     }
 
     #[inline]
     pub unsafe fn empty_slot_index(array: Tagged<WeakArrayList>) -> TaggedSmi {
-        WeakArrayList::get(array.arrow(), Self::EMPTY_SLOT_INDEX as u32).base.to_smi()
+        array.get(Self::EMPTY_SLOT_INDEX as u32).to_smi()
     }
 
     #[inline]
     pub unsafe fn set_empty_slot_index(array: Tagged<WeakArrayList>, index: i32) {
-        WeakArrayList::set(array.arrow(), Self::EMPTY_SLOT_INDEX as u32, Smi::from_int(index));
+        array.set(Self::EMPTY_SLOT_INDEX as u32, Smi::from_int(index));
     }
 }

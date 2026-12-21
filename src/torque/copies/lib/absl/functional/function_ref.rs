@@ -53,20 +53,21 @@ use crate::src::torque::copies::lib::absl::functional::internal::function_ref::{
     invoke_object_plain_item, invoke_object_plain_usize,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{HashKeyItem, HashKeyUsizePair};
+use rt::{Place as _, Ptr, Text as _};
 
 impl FunctionRef<unsafe fn(usize, usize) -> usize> {
     /// Internal constructor to supersede the copying constructor
     #[inline]
-    pub unsafe fn new_in_place_t_usize_pair(p1: in_place_t, f: *mut HashKeyUsizePair) -> Self {
+    pub unsafe fn new_in_place_t_usize_pair(p1: in_place_t, f: Ptr<HashKeyUsizePair>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_usize) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_item(p1: in_place_t, f: *mut HashKeyItem) -> Self {
+    pub unsafe fn new_in_place_t_item(p1: in_place_t, f: Ptr<HashKeyItem>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_item) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 }

@@ -35,7 +35,7 @@ Then:
 | `./build.py d8 --dev --dchecks` | `out/dev-dchecks/d8`: the same with V8's debug assertions, its `DCHECK`s | 2 minutes | 10 GB |
 | `./build.py d8` | `out/release/d8`: optimized | 3 minutes | 14 GB |
 | `./build.py` | `d8` and the 16 other programs that V8's tests run, optimized | 23 minutes | 24 GB |
-| `./build.py all` | all 45 programs of V8's build, and `libv8.so` | 50 minutes | 24 GB |
+| `./build.py all` | all 44 programs of V8's build, one that only this build needs (`metagen`), and `libv8.so` | 50 minutes | 24 GB |
 | `./build.py libv8.so` | `out/release/libv8.so`: V8 for programs in C++ (below) | 3.5 minutes | 14 GB |
 
 Without the libraries in `third_party/`, which are compiled only once, it is a minute less. After a change of the source `./build.py d8 --dev` takes 48 s, since the programs that make the builtins and
@@ -68,33 +68,41 @@ IdentityMapBase::RawEntry IdentityMapBase::FindEntry(Address key) const {
 ```
 
 ```rust
-pub unsafe fn find_entry(this: *const Self, key: usize) -> *mut usize {
-    rt::dcheck!(!matches!(Heap::gc_state((*this).heap), HeapState::MARK_COMPACT));
+pub unsafe fn find_entry(&self, key: usize) -> Ptr<usize> {
+    rt::dcheck!(!matches!(self.heap.gc_state(), HeapState::MARK_COMPACT));
     // Don't allow find by key while iterable (might rehash).
-    check!(!Self::is_iterable(this), c"!is_iterable()");
-    if (*this).size == 0 {
-        return std::ptr::null_mut::<usize>();
+    check!(!self.is_iterable(), c"!is_iterable()");
+    if self.size == 0 {
+        return Ptr::null();
     }
-    let index = Self::lookup(this, key);
-    if index >= 0 { (*this).values.offset(index as isize) } else { std::ptr::null_mut::<usize>() }
+    let index = self.lookup(key);
+    if index >= 0 { self.values.offset(index as isize) } else { Ptr::null() }
 }
 ```
 
 To find something, write V8's name as Rust would: `EnsureCanContainElements` is `ensure_can_contain_elements`, `kMaxLength` is `MAX_LENGTH`, and `length_` is `length`.
 
-- **Methods** get `this: *mut Self` and are called as `Heap::collect_garbage(heap, ..)`. Pointers are raw pointers: V8's objects live in V8's own heap, and nothing here knows how long.
+- **`Ptr<T>`** is C++'s `T*` and `T&`: one word, null or not, that may be copied. `p.x` and `p.f()` go through it, `p.m().x = 1` writes through it, `*p` is what is there, and `x.p()` is the address of `x`.
+  V8's objects live in V8's own heap, and nothing here knows how long. Pointers are `*mut T` only where C or the code that V8 makes is on the other side, and in tables of functions.
+- **`&self` says that it isn't null and that an object of this class is there. It doesn't say that nobody writes to the object.** V8 changes objects by one pointer while their methods run with another, all the time. For Rattle that is
+  fine: a reference is a pointer that isn't null, and no more ("There is no aliasing model", `logic/semantics/README.md` there). For rustc a `&` is a promise that nobody writes. Its optimizer counts on it, and the program goes wrong without
+  a word. That is why `./build.py --by rustc` doesn't optimize, and turns off the passes that rustc runs all the same and that count on it (`-Zmir-enable-passes`). A rustc that optimizes would have to hear of each struct here that it may change behind a `&` (`impl !Freeze`,
+  `impl !Unpin`), and nothing here says so.
 - **Overloaded functions:** the one with the fewest parameters has the name, the others say in what they differ: `jmp`, `jmp_register`, `jmp_operand`.
-- **Constructors** are `new` where they return an object, and `construct` where they make it in its place (`construct_with_key`, if there are several). Destructors are
+- **Constructors** are `new` where they return an object (if there are several, `with_size(n)`, `from_smi(x)`), and `construct` where they make it in its place (`construct_with_key`). Destructors are
   `destroy`, `a == b` is `eq`, `a[i]` is `index`, `*a` is `deref` and `a->` is `arrow`.
+- **Other words** have only these: a static `New` is `make`, and V8's own `Destroy` is `dispose`. A class inside of a class has the outer one's name in front if its own is a single word: `GCTracer::Scope` is `GCTracerScope`. What is a word of Rust gets a
+  `_`: `type_`, `move_`. `RUNTIME_FUNCTION(Runtime_StringSplit)` is `runtime_string_split`, with what it does in `runtime_string_split_impl`. `BUILTIN(ArrayPush)` is `CppBuiltin::ArrayPush` and `builtin_impl_array_push`, `TF_BUILTIN(CloneObjectIC, ..)` is
+  `Generate::CloneObjectIC`. `dyn_f` calls the virtual `f` of a class that has an `f` of its own, and `Kind::from_raw(n)` makes an enumerator from its number. That finds all but 300 of the 180,000 names in V8's `src/` and `include/`; most of those have no name in C++ (`CodeEnum`).
 - **`check!(ok, c"text")`** is `CHECK(ok)`. **`rt::dcheck!(ok);`** is `DCHECK(ok)`: nothing at all, but with `./build.py --dchecks` the programs look. Where a DCHECK is only a comment, `// DCHECK(ok);`, it is in a template, or it
   needs something that is there only in V8's debug build.
-- **`const _: () = assert!(ok);`**, or in a function `const { assert!(ok) };`, is `static_assert(ok)`: a size or a number that no longer fits is an error of the compiler, as in C++. There are 3,000 of these; those in templates are left out.
-- **A base class** is a field `base`. A class with virtual functions has a table, `ROOT_VISITOR_VTABLE` of the type `RootVisitorVtable`.
+- **`const _: () = assert!(ok);`**, or in a function `const { assert!(ok) };`, is `static_assert(ok)`: a size or a number that no longer fits is an error of the compiler, as in C++. There are 2,700 of these; those in templates are left out.
+- **A base class** is a field `base`, and `rt::derives!(HeapObjectRef, base: ObjectRef);` lets `self.x` and `self.f()` find what the base has. `rt::leads!` does the same for the `->` of handles and smart pointers: `handle.map()`. The second base of a class that the code around doesn't know is `rt::base_after!(self.asm(), AssemblerData, Stack)`: what C++'s `Asm()` leads to in Turboshaft. A class with virtual functions has a table, `ROOT_VISITOR_VTABLE` of the type `RootVisitorVtable`.
 - **A template** is one generic item where one text is right for all of its arguments: `vector<T>`. Where it isn't, since another function is called or a number is another one, there is a copy for each set
   of arguments, with what differs in its name.
-- **Macros and lambdas:** V8's macros are macros of Rust with the same arguments, in the file that has the `#define` in V8: `assign_return_failure_on_exception!(&raw mut keys, .., isolate)`. Where one text doesn't
+- **Macros and lambdas:** V8's macros are macros of Rust with the same arguments, in the file that has the `#define` in V8: `assign_return_failure_on_exception!(isolate, string.p(), ..)`. Where one text doesn't
   fit each use, there are several (`.._2!`, `.._3!`). A lambda is a closure.
-- **`rt::forward!(Heap as ApiSymbolTable: api_symbol_table(..) = ..);`** behind a class is an `impl` of a trait with one function, in one line: what generic items call of that class.
+- **`rt::forward!(MaglevGraphOptimizer as ProcessStoreGlobal<ToString>: process(..) = Self::process_to_string);`** behind a class is an `impl` of a trait with one function, in one line: what generic items call of that class.
 - **`rt/`** has what C++ has and Rust doesn't. Each file there begins with what stands for what: `object.rs` for local objects, temporaries and what destroys them, `global.rs` and `guard.rs` for variables that
   live as long as the program, `function.rs` for pointers to functions, `machine_code.rs` for calls between this code and the code that the compilers in it write, `exception.rs`, `bits.rs`, `atomic.rs`, `text.rs` and so on.
 
@@ -128,20 +136,25 @@ Some suites have data that isn't in V8's repository either. Without it their tes
 ## When something goes wrong
 
 - **Build it with `--dev --dchecks` first.** V8's debug assertions then say where it began, and a failed one, an index out of bounds or an overflow ends the program with its file and line. All of V8's default suites pass with it:
-  `./build.py d8 cctest v8_unittests inspector-test wasm_api_tests --dev --dchecks`, then `tools/run-tests.py --outdir out/dev-dchecks`, two minutes. So whatever fails there is yours.
-- **gdb and perf** know the names of functions and no lines: `break v8::src::heap::heap::impl-Heap-22::collect_garbage`, or `rbreak Heap.*collect_garbage$` if you don't know the number. In an
+  `./build.py --dev --dchecks`, eight minutes, then `tools/run-tests.py --outdir out/dev-dchecks`, one minute. So whatever fails there is yours. With `d8` alone take the suites that need nothing else, `mjsunit message webkit intl debugger`.
+- **gdb and perf** know the names of functions and no lines: `break v8::src::heap::heap::impl-Heap-16::collect_garbage`, or `rbreak Heap.*collect_garbage$` if you don't know the number. In an
   optimized program `bt` and `perf record --call-graph dwarf` find the callers, up to the first code that JavaScript made: `tools/layout` writes the tables for that (`--no-unwind`: without, 3 MB less). In a `--dev`
   program a list of calls ends after one or two.
 - **A crash** of an optimized program prints the calls as addresses, `v8-rattle(+0x210146c)`. `addr2line -f -e out/release/v8-rattle 0x210146c` says the function.
-- rustc compiles this source, too, with all that gdb wants, but it isn't tried as part of this build.
-- **An editor:** rust-analyzer needs a `rust-project.json` with the two crates `rt/lib.rs` and `v8.rs` in it. Give the second one the features of `d8` in `build.json`: base, v8, shell, d8.
+- **rustc compiles this source, too:** `./build.py d8 --by rustc` for gdb with files and lines (`break heap.rs:1234`), `--by address` with AddressSanitizer (memory that is used after it is gone, also a variable of a block or a function that is left),
+  `--by thread` with ThreadSanitizer (races). They go to `out/rustc`, `out/address`, `out/thread`, aren't optimized, and take 4 to 5 minutes and 19 GB each. V8's C++ is clean under both sanitizers, so what one of them reports is a mistake of
+  yours or ours. `RUSTC` in the environment, or `--rustc`, names the compiler; it was tried with 1.100.1. With a sanitizer each run of d8 needs `--flag-processing-mode=ignore-contradictions --no-sandbox-prohibit-insecure-mode`, since the
+  sanitizer has the addresses that V8's sandbox asks for: `tools/run-tests.py --outdir out/address --extra-flags="--flag-processing-mode=ignore-contradictions --no-sandbox-prohibit-insecure-mode"`. Some ten tests of deep recursion then find that the
+  stack is too small.
+- **An editor:** build once, then open `out/work/crate` with rust-analyzer. That folder has links to the source here, and beside them what the generators write, which rust-analyzer doesn't find from here. All of `d8` is
+  read in 15 seconds and 5 GB, without a false error. For that `build.py` writes `out/work/rust-project.json`, and Rust's own library has to be there as source: `rustup component add rust-src`.
 
 ## Use it in a program in C++
 
     ./build.py libv8.so
     tools/embed/pack.py ~/v8-embed
 
-`v8-embed/` has V8's headers, `libv8.so` and what else such a program needs, in 90 MB. It can go to each x64 Linux whose C library is as new as the one here. With `./build.py libv8.so --sysroot FOLDER`,
+`v8-embed/` has V8's headers, `libv8.so` and what else such a program needs, in 100 MB. It can go to each x64 Linux whose C library is as new as the one here. With `./build.py libv8.so --sysroot FOLDER`,
 the files of an old Linux, it is linked with that one's: with V8's own (Debian 11) it asks for glibc 2.27, as V8's library does. A program is compiled by a clang as new as V8's (24), for instance
 one of those in `test/embed/`:
 
@@ -178,6 +191,7 @@ Rust wants it. All files are modules of one crate, whose root is `v8.rs`. A prog
 | `copies/`, `*/copies/` | instances of templates that only certain programs use |
 | `gen/` | what V8's build makes with scripts in Python: the inspector's protocol, constants for debuggers. Source now: change it by hand |
 | `imports.rs`, `natives.c` | the functions and variables of libraries that the code calls |
+| `opaque.rs`, `builtin.rs` | types that the code has only pointers to, and C's `va_list` |
 | `rt/` | what C++ has and Rust doesn't: vtables, exceptions, `memcpy` over anything, atomics on plain fields, signals, threads |
 | `third_party/` | libraries of others, and `libraries.json`: which files, with which options |
 | `build.py`, `build.json` | the build, and what it has to know |
@@ -229,7 +243,7 @@ What isn't in a list:
 - **A new field in a class of V8 (not one of a heap object):** the struct has it, and each `Self { .. }` that the compiler points to. Nothing else depends on it: the text has no size, length or offset as a
   number, but `size_of::<T>()`, `offset_of!(CancelableTask, base_task)`, `rt::len(array)` for how many elements an array has, and `rt::Room<T>` for a place where a `T` is built later. Keep it that way: a number
   would go wrong without a word.
-- **Another text, or one more element of an array:** `<basic_string_view<i8>>::of(c"text")` and `initializer_list::<i32>::of(&[a, b])` take the length from what they get. The names of what is in V8's lists stand
+- **Another text, or one more element of an array:** `string_view::of(c"text")` and `initializer_list::of(&[a, b])` take the length from what they get. The names of what is in V8's lists stand
   also in a `match` over a number (`Some(IrOpcodeValue::Int64MulWithOverflow) =>`) and in arguments (`::<{ builtin::ToObject }>`), so that one more line in a list changes nothing there.
 
 ## Which code runs often
@@ -243,12 +257,13 @@ An optimized build reads two profiles. Both are from runs of programs that count
   (`mksnapshot --turbo-profiling`), in JetStream 3 and Octane. After a change of a builtin, `mksnapshot` makes this one without its profile, and leaves all builtins in the order of
   their numbers. The line `snapshot` of the build says which it were.
 
-A third file is for the stack:
+Two more are for the stack:
 
-- **`tools/profile/frames.txt`:** what lies in the frame of each function of `d8`. The compiler leaves room in a frame also for variables that it then keeps in registers.
-  `tools/layout` takes that room out, so that functions that call themselves come about as deep as V8's do in C++. The file is right for the machine code of one source only. After any
-  change the build doesn't read it, and its line `order` says so: `d8` then runs as fast, with larger frames. `./build.py d8 --frames` writes it anew. That needs a second build of the
-  compiler, which makes the same code and says what it does (`tools/profile/compiler.sh recording`).
+- **`tools/profile/frames.txt` and `frames-library.txt`:** what lies in the frame of each function of `d8` and of `libv8.so`. The compiler leaves room in a frame also for variables that it then
+  keeps in registers, and a function's whole frame stays while another one runs. `tools/layout` takes out what nobody uses, and lets a function that is called run over what its caller doesn't
+  need any more, so that functions that call themselves come about as deep as V8's do in C++. Such a file is right for the machine code of one source only. After any change the build doesn't
+  read it, and its line `order` says so: the program then runs as fast, with larger frames. `./build.py d8 libv8.so --frames` writes both anew. That needs a second build of the compiler,
+  which makes the same code and says what it does (`tools/profile/compiler.sh recording`).
 
 ## License
 

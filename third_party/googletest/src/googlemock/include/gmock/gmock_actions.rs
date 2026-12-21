@@ -29,24 +29,31 @@
 //
 // From third_party/googletest/src/googlemock/include/gmock/gmock-actions.h
 
-use crate::include::v8_maybe::{Dtor, Maybe, NewWithZone};
+use crate::include::v8_maybe;
+use crate::include::v8_maybe::{Maybe, NewWithZone};
+use crate::lib::functional;
 use crate::lib::functional::{
-    NewCopyTestBodyClosure, NewMoveActionAdaptor, ToBool, __policy_func, __policy_storage, eq, function, function_2,
-    function_3,
+    Destroy, Destroy_2, Destroy_6, NewCopyTestBodyClosure, NewMoveActionAdaptor, __policy_func, __policy_storage, eq_3,
+    eq_ptrrtcvoid, function, function_2, function_3, function_5, function_7,
 };
-use crate::lib::memory::{shared_ptr, unique_ptr};
-use crate::lib::optional::optional;
-use crate::lib::type_traits::{Call_4, false_type};
-use std::ptr;
+use crate::lib::memory::{Destroy_4, shared_ptr, unique_ptr};
+use crate::lib::type_traits::false_type;
+use rt::{Place as _, Ptr, Text as _};
 use std::marker::PhantomData;
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders;
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::{
-    ActionAdaptor, Perform, PerformF64,
+    ActionAdaptor, Assign, Call, Get, Perform, PerformF64,
+};
+#[cfg(feature = "testing")]
+use crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::{
+    ApplyImpl, apply, apply_tuple_4,
 };
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googlemock::src::gmock_internal_utils::illegal_do_default;
+#[cfg(feature = "unittests")]
+use crate::lib::functional::{__policy_func_74, eq_fn, function_17, function_18};
 #[cfg(feature = "unittests")]
 use crate::lib::tuple::TupleIsolateLocal;
 #[cfg(feature = "unittests")]
@@ -56,25 +63,38 @@ use crate::test_::unittests::copies::lib::tuple::{
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_actions::BuiltInDefaultValuePtr;
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::libplatform::default_platform_unittest::DefaultPlatformTestPumpMessageLoopNestedTestTestBodyClosure;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::objects::value_serializer_unittest::ValueSerializerTestWithSharedArrayBufferCloneSharedArrayBufferCloneErrorCanInvokeApiConstructorTestTestBodyClosure;
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::algorithm::CallWithLhs;
+use crate::test_::unittests::objects::value_serializer_unittest::{
+    ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure,
+    ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2,
+    ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure,
+    ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_2,
+    ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3,
+    ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure,
+    ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_2,
+    ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3,
+    ValueSerializerTestWithHostObjectRoundTripHostJSObjectWithoutCustomHostObjectTestTestBodyClosure,
+    ValueSerializerTestWithHostObjectRoundTripJSErrorObjectTestTestBodyClosure,
+    ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure,
+    ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2,
+    ValueSerializerTestWithSharedArrayBufferCloneSharedArrayBufferCloneErrorCanInvokeApiConstructorTestTestBodyClosure,
+};
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::functional::{
-    ConstructTestBodyClosureStdFunctionAdaptor, ConstructTestBodyClosureStdFunctionAdaptor_2, New_2, New_5, function_4,
-    function_5, function_6, function_7, function_9,
+    ConstructAddClosure, ConstructPickRelatedClosure, ConstructTestBodyClosureStdFunctionAdaptor,
+    ConstructTestBodyClosureStdFunctionAdaptor_2, ConstructUsize, Destroy_3, Destroy_5, NewCopy_3, NewCopy_4, New_2,
+    New_5, function_4, function_6, function_9,
 };
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::memory::{
-    ConstructWithStringAndValue, NewWithCardinalityInterface, __allocation_guard, __shared_ptr_emplace,
+    ConstructWithValueString, NewWithCardinalityInterface, __allocation_guard, __shared_ptr_emplace,
     __shared_ptr_pointer, allocator, default_delete, shared_ptr_shared_ptr_default_delete,
 };
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::tuple::{tuple, tuple_0, tuple_1_2, tuple_1_4, tuple_2, tuple_4};
+use crate::lib::optional::optional_2;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::type_traits::{CallWithI8, Call_6};
+use crate::lib::tuple::{tuple, tuple_0, tuple_1, tuple_1_3, tuple_2, tuple_4};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::type_traits::{CallWith2Args, CallWithArgs};
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::cppgc::common::EmbedderStackState;
@@ -105,9 +125,6 @@ use crate::src::compiler::node::Node;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::heap::cppgc_internal::heap_config::GCConfig;
-#[cfg(feature = "v8")]
-#[cfg(not(feature = "libv8.so"))]
-use crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::apply_tuple_4;
 
 // To implement an action Foo, define:
 //   1. a class FooAction that implements the ActionInterface interface, and
@@ -130,23 +147,14 @@ pub struct BuiltInDefaultValueGetter<T> {
     pub _of: PhantomData<T>,
 }
 
-#[cfg(not(feature = "libv8.so"))]
-#[cfg(feature = "v8")]
-impl<T: Copy> BuiltInDefaultValueGetter<MaybeLocal<T>> {
-    #[cfg(feature = "unittests")]
+impl<T: Copy> BuiltInDefaultValueGetter<T> {
     #[inline]
-    pub unsafe fn get() -> MaybeLocal<T> { MaybeLocal::new() }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(BuiltInDefaultValueGetter<optional<EmbedderStackState>> as Get<optional<EmbedderStackState>>: get() -> optional<EmbedderStackState> = Self::get);
-#[cfg(feature = "unittests")]
-rt::forward!(BuiltInDefaultValueGetter<optional<i32>> as Get<optional<i32>>: get() -> optional<i32> = Self::get);
-
-#[cfg(feature = "unittests")]
-impl<T: Copy> Get<MaybeLocal<T>> for BuiltInDefaultValueGetter<MaybeLocal<T>> {
-    #[inline(always)]
-    unsafe fn get() -> MaybeLocal<T> { BuiltInDefaultValueGetter::<MaybeLocal<T>>::get() }
+    pub unsafe fn get() -> T
+    where
+        T: v8_maybe::New,
+    {
+        <T as v8_maybe::New>::new()
+    }
 }
 
 /// BuiltInDefaultValue<T>::Get() returns the "built-in" default value
@@ -172,19 +180,15 @@ impl<T: Copy> BuiltInDefaultValue<T> {
     #[inline]
     pub unsafe fn get() -> T
     where
-        BuiltInDefaultValueGetter<T>: Get<T>,
+        T: v8_maybe::New,
     {
-        <BuiltInDefaultValueGetter<T> as Get<T>>::get()
+        BuiltInDefaultValueGetter::<T>::get()
     }
 }
 
 impl<T: Copy> Exists for BuiltInDefaultValue<T> {
     #[inline(always)]
     unsafe fn exists() -> bool { BuiltInDefaultValue::<T>::exists() }
-}
-
-pub trait Get<T>: Sized {
-    unsafe fn get() -> T;
 }
 
 #[cfg(feature = "unittests")]
@@ -270,13 +274,13 @@ pub struct OnceAction<T> {
     pub function: T,
 }
 
-impl<T: Copy> OnceAction<T> {
+impl<T: Copy, U: Copy> OnceAction<function_2<*mut T, U>> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self)
+    pub unsafe fn destroy(&self)
     where
-        T: Dtor<(), (), (), 0, 0, 0>,
+        __policy_func<unsafe fn(*const __policy_storage, *mut T) -> U>: Destroy_2,
     {
-        <T as Dtor<(), (), (), 0, 0, 0>>::dtor(&raw mut (*this).function);
+        self.function.destroy();
     }
 
     /// Construct from a callable that is directly compatible with our mocked
@@ -284,63 +288,78 @@ impl<T: Copy> OnceAction<T> {
     /// convertible to our result type.
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn construct<Callable: Copy, U: Copy>(this: *mut Self, callable: U)
+    pub unsafe fn construct<Callable: Copy, V: Copy>(&self, callable: V)
     where
         __allocation_guard<allocator<__shared_ptr_emplace<Callable>>, __shared_ptr_emplace<Callable>>: rt::Destroy,
-        T: Construct<StdFunctionAdaptor<Callable>>,
-        __shared_ptr_emplace<Callable>: ConstructWithStringAndValue<Callable, U, Callable>,
+        __policy_func<unsafe fn(*const __policy_storage, *mut T) -> U>:
+            ConstructTestBodyClosureStdFunctionAdaptor_2<StdFunctionAdaptor<Callable>>,
+        __shared_ptr_emplace<Callable>: ConstructWithValueString<Callable, V, Callable>,
     {
-        <T as Construct<StdFunctionAdaptor<Callable>>>::construct(
-            &raw mut (*this).function,
-            StdFunctionAdaptor::<Callable>::new::<U>(CallableTag::<Callable> { _empty: 0, _of: PhantomData }, callable),
-        );
+        self.function.construct_3::<StdFunctionAdaptor<Callable>>(StdFunctionAdaptor::<Callable>::new::<V>(
+            CallableTag::<Callable> { _empty: 0, _of: PhantomData },
+            callable,
+        ));
     }
 
-    /// As above, but for a callable that ignores the mocked function's arguments.
+    /// Invoke the underlying action callable with which we were constructed,
+    /// handing it the supplied arguments.
+    #[inline]
+    pub unsafe fn call(&self, args: Ptr<T>) -> U { self.function.call_2::<_, U>(args) }
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
+impl<T: Copy, U: Copy> OnceAction<function_4<*mut Isolate, T, U>> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn construct_from_once_impl<U: Copy>(this: *mut Self, callable: OnceImpl<U, U>)
+    pub unsafe fn destroy(&self)
     where
-        __allocation_guard<
-            allocator<__shared_ptr_emplace<OnceActionIgnoreIncomingArguments<OnceImpl<U, U>>>>,
-            __shared_ptr_emplace<OnceActionIgnoreIncomingArguments<OnceImpl<U, U>>>,
-        >: rt::Destroy,
-        T: Construct<StdFunctionAdaptor<OnceActionIgnoreIncomingArguments<OnceImpl<U, U>>>>,
-        __shared_ptr_emplace<OnceActionIgnoreIncomingArguments<OnceImpl<U, U>>>: ConstructWithStringAndValue<
-                OnceActionIgnoreIncomingArguments<OnceImpl<U, U>>,
-                OnceActionIgnoreIncomingArguments<OnceImpl<U, U>>,
-                OnceActionIgnoreIncomingArguments<OnceImpl<U, U>>,
-            >,
+        __policy_func<unsafe fn(*const __policy_storage, *mut Isolate, T) -> U>: Destroy_5,
     {
-        Self::construct::<
-            OnceActionIgnoreIncomingArguments<OnceImpl<U, U>>,
-            OnceActionIgnoreIncomingArguments<OnceImpl<U, U>>,
-        >(
-            this,
-            rt::scoped(OnceActionIgnoreIncomingArguments::<OnceImpl<U, U>> { callable: OnceImpl::new_move(callable) })
-                .0,
-        );
+        self.function.destroy();
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self
+    pub unsafe fn construct<Callable: Copy, V: Copy>(&self, callable: V)
     where
-        T: NewWithZone<*mut T, (), false, (), (), false>,
+        __allocation_guard<allocator<__shared_ptr_emplace<Callable>>, __shared_ptr_emplace<Callable>>: rt::Destroy,
+        __policy_func<unsafe fn(*const __policy_storage, *mut Isolate, T) -> U>:
+            ConstructTestBodyClosureStdFunctionAdaptor<StdFunctionAdaptor<Callable>>,
+        __shared_ptr_emplace<Callable>: ConstructWithValueString<Callable, V, Callable>,
     {
-        Self { function: <T as NewWithZone<*mut T, (), false, (), (), false>>::new(&raw mut (*other).function) }
+        self.function.construct_3::<StdFunctionAdaptor<Callable>>(StdFunctionAdaptor::<Callable>::new::<V>(
+            CallableTag::<Callable> { _empty: 0, _of: PhantomData },
+            callable,
+        ));
     }
 }
 
 #[cfg(feature = "unittests")]
 pub type OnceAction_2 = OnceAction<function_4<*mut Isolate, u32, MaybeLocal<SharedArrayBuffer>>>;
 
-impl<T: Copy> Dtor<(), (), (), 0, 0, 0> for OnceAction<T>
+impl<T: Copy, U: Copy> Destroy_4 for OnceAction<function_2<*mut T, U>>
 where
-    T: Dtor<(), (), (), 0, 0, 0>,
+    __policy_func<unsafe fn(*const __policy_storage, *mut T) -> U>: Destroy_2,
 {
     #[inline(always)]
-    unsafe fn dtor(this: *mut Self) { OnceAction::<T>::destroy(this) }
+    unsafe fn destroy(&self) { OnceAction::<function_2<*mut T, U>>::destroy(self) }
 }
+
+#[cfg(feature = "unittests")]
+rt::forward!(OnceAction<function_3<usize>> as Destroy_4: destroy(&self) = Self::destroy);
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy> Destroy_4 for OnceAction<function_4<*mut Isolate, T, U>>
+where
+    __policy_func<unsafe fn(*const __policy_storage, *mut Isolate, T) -> U>: Destroy_5,
+{
+    #[inline(always)]
+    unsafe fn destroy(&self) { OnceAction::<function_4<*mut Isolate, T, U>>::destroy(self) }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(OnceAction<function_6> as Destroy_4: destroy(&self) = Self::destroy);
 
 /// An adaptor that wraps a callable that is compatible with our signature and
 /// being invoked as an rvalue reference so that it can be used as an
@@ -374,45 +393,9 @@ impl<Callable: Copy> StdFunctionAdaptor<Callable> {
     pub unsafe fn new<T: Copy>(p1: CallableTag<Callable>, callable: T) -> Self
     where
         __allocation_guard<allocator<__shared_ptr_emplace<Callable>>, __shared_ptr_emplace<Callable>>: rt::Destroy,
-        __shared_ptr_emplace<Callable>: ConstructWithStringAndValue<Callable, T, Callable>,
+        __shared_ptr_emplace<Callable>: ConstructWithValueString<Callable, T, Callable>,
     {
         Self { callable: make_shared_with_arg::<_, Callable, _>(callable), _of: PhantomData }
-    }
-
-    /// Rather than explicitly returning Result, we return whatever the wrapped
-    /// callable returns. This allows for compatibility with existing uses like
-    /// the following, when the mocked function returns void:
-    ///
-    ///     EXPECT_CALL(mock_fn, Call)
-    ///         .will_once([&] {
-    ///            [...]
-    ///            return 0;
-    ///         });
-    ///
-    /// Such a callable can be turned into std::function<void()>. If we use an
-    /// explicit return type of Result here then it *doesn't* work with
-    /// std::function, because we'll get a "void function should not return a
-    /// value" error.
-    ///
-    /// We need not worry about incompatible result types because the SFINAE on
-    /// OnceAction already checks this for us. std::is_invocable_r_v itself makes
-    /// the same allowance for void result types.
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn call_isolate<T: Copy>(self, args: *mut Isolate) -> T
-    where
-        Callable: Call<T>,
-    {
-        <Callable as Call<T>>::call(self.callable.deref(), args)
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn call<ArgRefs1: Copy, T: Copy>(self, args: *mut Isolate, args_2: ArgRefs1) -> T
-    where
-        Callable: CallWithObject<ArgRefs1, T>,
-    {
-        <Callable as CallWithObject<ArgRefs1, T>>::call(self.callable.deref(), args, args_2)
     }
 
     #[inline]
@@ -421,17 +404,17 @@ impl<Callable: Copy> StdFunctionAdaptor<Callable> {
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { callable: <shared_ptr<Callable>>::new_move(&raw mut (*other).callable), _of: PhantomData }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        Self { callable: shared_ptr::new_move(other.callable.p()), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { shared_ptr::destroy(&raw mut (*this).callable); }
+    pub unsafe fn destroy(&self) { self.callable.destroy(); }
 }
 
 impl<Callable: Copy> rt::Destroy for StdFunctionAdaptor<Callable> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StdFunctionAdaptor<Callable>) { StdFunctionAdaptor::destroy(this) }
+    unsafe fn destroy(this: *mut StdFunctionAdaptor<Callable>) { StdFunctionAdaptor::<Callable>::destroy(&*this) }
 }
 
 /// An adaptor that makes a callable that accepts zero arguments callable with
@@ -445,15 +428,38 @@ pub struct OnceActionIgnoreIncomingArguments<Callable> {
 impl<T: Copy> rt::Destroy for OnceActionIgnoreIncomingArguments<OnceImpl<T, T>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut OnceActionIgnoreIncomingArguments<OnceImpl<T, T>>) {
-        OnceActionIgnoreIncomingArguments::destroy(this)
+        OnceActionIgnoreIncomingArguments::<OnceImpl<T, T>>::destroy(&*this)
     }
 }
 
-impl<T: Copy, U: Copy> OnceAction<function_3<*mut T, U>> {
-    /// Invoke the underlying action callable with which we were constructed,
-    /// handing it the supplied arguments.
+impl<T: Copy> OnceAction<T> {
+    /// As above, but for a callable that ignores the mocked function's arguments.
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: *mut T) -> U { function_3::call(&raw const (*this).function, args) }
+    pub unsafe fn construct_from_once_impl<U: Copy>(&self, callable: OnceImpl<U, U>)
+    where
+        Self: ConstructWithCallableTestBodyClosure<
+                OnceActionIgnoreIncomingArguments<OnceImpl<U, U>>,
+                OnceActionIgnoreIncomingArguments<OnceImpl<U, U>>,
+            >,
+    {
+        <Self as ConstructWithCallableTestBodyClosure<
+            OnceActionIgnoreIncomingArguments<OnceImpl<U, U>>,
+            OnceActionIgnoreIncomingArguments<OnceImpl<U, U>>,
+        >>::construct(
+            self,
+            rt::scoped(OnceActionIgnoreIncomingArguments::<OnceImpl<U, U>> { callable: OnceImpl::new_move(callable) })
+                .0,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self
+    where
+        T: NewMove,
+    {
+        Self { function: <T as NewMove>::new_move(other.function.p()) }
+    }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -461,9 +467,7 @@ impl<T: Copy, U: Copy> OnceAction<function_3<*mut T, U>> {
 impl<T: Copy, U: Copy> OnceAction<function_4<*mut Isolate, *mut Local<T>, Maybe<U>>> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: *mut Isolate, args_2: Local<T>) -> Maybe<U> {
-        function_4::call_3(&raw const (*this).function, args, args_2)
-    }
+    pub unsafe fn call(&self, args: Ptr<Isolate>, args_2: Local<T>) -> Maybe<U> { self.function.call_3(args, args_2) }
 }
 
 impl<T: Copy> OnceActionIgnoreIncomingArguments<OnceImpl<T, T>> {
@@ -471,109 +475,117 @@ impl<T: Copy> OnceActionIgnoreIncomingArguments<OnceImpl<T, T>> {
     pub unsafe fn new_move(other: Self) -> Self { Self { callable: OnceImpl::new_move(other.callable) } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { OnceImpl::destroy(&raw mut (*this).callable); }
-}
-
-impl<T: Copy> rt::Destroy for OnceAction<T>
-where
-    T: Dtor<(), (), (), 0, 0, 0>,
-{
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OnceAction<T>) { OnceAction::<T>::destroy(this) }
-}
-
-pub trait Construct<_Fp>: Sized {
-    unsafe fn construct(this: *mut Self, __f: _Fp);
-}
-
-impl<T: Copy> NewWithZone<*mut OnceAction<T>, (), false, (), (), false> for OnceAction<T>
-where
-    T: NewWithZone<*mut T, (), false, (), (), false>,
-{
-    #[inline(always)]
-    unsafe fn new(other: *mut Self) -> Self { OnceAction::<T>::new_move(other) }
+    pub unsafe fn destroy(&self) { self.callable.destroy(); }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy> gmock_spec_builders::Call<Local<T>, Maybe<U>>
-    for OnceAction<function_4<*mut Isolate, *mut Local<T>, Maybe<U>>>
+impl<V: Copy, Callable: Copy, T: Copy, U: Copy> ConstructWithCallableTestBodyClosure<V, Callable>
+    for OnceAction<function_2<*mut T, U>>
+where
+    __allocation_guard<allocator<__shared_ptr_emplace<Callable>>, __shared_ptr_emplace<Callable>>: rt::Destroy,
+    __policy_func<unsafe fn(*const __policy_storage, *mut T) -> U>:
+        ConstructTestBodyClosureStdFunctionAdaptor_2<StdFunctionAdaptor<Callable>>,
+    __shared_ptr_emplace<Callable>: ConstructWithValueString<Callable, V, Callable>,
 {
     #[inline(always)]
-    unsafe fn call(this: *mut Self, args: *mut Isolate, args_2: Local<T>) -> Maybe<U> {
-        OnceAction::<function_4<*mut Isolate, *mut Local<T>, Maybe<U>>>::call(this, args, args_2)
+    unsafe fn construct(&self, callable: V) {
+        OnceAction::<function_2<*mut T, U>>::construct::<Callable, V>(self, callable)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(OnceAction_2 as gmock_spec_builders::Call<u32, MaybeLocal<SharedArrayBuffer>>: call(this: *mut Self, args: *mut Isolate, args_2: u32) -> MaybeLocal<SharedArrayBuffer> = Self::call);
+rt::forward!(OnceAction<function_3<usize>> as ConstructWithCallable<i32, usize, OnceImpl<i32, usize>>: construct(&self, callable: OnceImpl<i32, usize>) = Self::construct);
+
+#[cfg(feature = "unittests")]
+impl<V: Copy, Callable: Copy, T: Copy, U: Copy> ConstructWithCallableTestBodyClosure<V, Callable>
+    for OnceAction<function_4<*mut Isolate, T, U>>
+where
+    __allocation_guard<allocator<__shared_ptr_emplace<Callable>>, __shared_ptr_emplace<Callable>>: rt::Destroy,
+    __policy_func<unsafe fn(*const __policy_storage, *mut Isolate, T) -> U>:
+        ConstructTestBodyClosureStdFunctionAdaptor<StdFunctionAdaptor<Callable>>,
+    __shared_ptr_emplace<Callable>: ConstructWithValueString<Callable, V, Callable>,
+{
+    #[inline(always)]
+    unsafe fn construct(&self, callable: V) {
+        OnceAction::<function_4<*mut Isolate, T, U>>::construct::<Callable, V>(self, callable)
+    }
+}
+
+pub trait ConstructWithCallableTestBodyClosure<T, Callable>: Sized {
+    unsafe fn construct(&self, callable: T);
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(OnceAction<function_18> as ConstructWithCallable<Maybe<u32>, Maybe<u32>, OnceImpl<Maybe<u32>, Maybe<u32>>>: construct(&self, callable: OnceImpl<Maybe<u32>, Maybe<u32>>) = Self::construct_from_once_impl::<Maybe<u32>>);
+#[cfg(feature = "unittests")]
+rt::forward!(OnceAction<function_2<*mut Node, Reduction>> as ConstructWithCallable<Reduction, Reduction, OnceImpl<Reduction, Reduction>>: construct(&self, callable: OnceImpl<Reduction, Reduction>) = Self::construct_from_once_impl::<Reduction>);
+
+pub trait NewMove: Sized {
+    unsafe fn new_move(other: Ptr<Self>) -> Self;
+}
+
+impl<T: Copy> NewWithZone<Ptr<OnceAction<T>>, false, (), (), (), false> for OnceAction<T>
+where
+    T: NewMove,
+{
+    #[inline(always)]
+    unsafe fn new(other: Ptr<OnceAction<T>>) -> Self { OnceAction::<T>::new_move(other) }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy> Call<Local<T>, Maybe<U>> for OnceAction<function_4<*mut Isolate, *mut Local<T>, Maybe<U>>> {
+    #[inline(always)]
+    unsafe fn call(&self, args: Ptr<Isolate>, args_2: Local<T>) -> Maybe<U> {
+        OnceAction::<function_4<*mut Isolate, *mut Local<T>, Maybe<U>>>::call(self, args, args_2)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(OnceAction_2 as Call<u32, MaybeLocal<SharedArrayBuffer>>: call(&self, args: Ptr<Isolate>, args_2: u32) -> MaybeLocal<SharedArrayBuffer> = Self::call);
 
 impl<Callable: Copy> NewCopyTestBodyClosure for StdFunctionAdaptor<Callable> {
     #[inline(always)]
     unsafe fn new_copy(other: Self) -> Self { StdFunctionAdaptor::<Callable>::new_copy(other) }
 }
 
-impl<Callable: Copy> Dtor<(), (), (), 0, 0, 0> for StdFunctionAdaptor<Callable> {
-    #[inline(always)]
-    unsafe fn dtor(this: *mut Self) { StdFunctionAdaptor::<Callable>::destroy(this) }
-}
-
 #[cfg(feature = "unittests")]
-pub trait CallWithObject<T, U>: Sized {
-    unsafe fn call(this: *const Self, p1: *mut Isolate, object: T) -> U;
-}
-
+rt::forward!(StdFunctionAdaptor<ValueSerializerTestWithHostObjectRoundTripHostJSObjectWithoutCustomHostObjectTestTestBodyClosure> as CallWithArgs<Isolate, bool, Ptr<Isolate>>: call(self, args: Ptr<Isolate>) -> bool = Self::call);
 #[cfg(feature = "unittests")]
-pub trait Call<T>: Sized {
-    unsafe fn call(this: *const Self, isolate: *mut Isolate) -> T;
-}
-
+rt::forward!(StdFunctionAdaptor<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure> as CallWithArgs<Isolate, bool, Ptr<Isolate>>: call(self, args: Ptr<Isolate>) -> bool = Self::call);
 #[cfg(feature = "unittests")]
-impl<T: Copy, Callable: Copy> CallWithI8<*mut Isolate, T, *mut Isolate> for StdFunctionAdaptor<Callable>
-where
-    Callable: Call<T>,
-{
-    #[inline(always)]
-    unsafe fn call(this: Self, args: *mut Isolate) -> T {
-        StdFunctionAdaptor::<Callable>::call_isolate::<T>(this, args)
-    }
-}
-
+rt::forward!(StdFunctionAdaptor<ValueSerializerTestWithHostObjectRoundTripJSErrorObjectTestTestBodyClosure> as CallWithArgs<Isolate, bool, Ptr<Isolate>>: call(self, args: Ptr<Isolate>) -> bool = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(StdFunctionAdaptor<OnceImpl<i32, usize>> as Call_4<usize>: call(this: Self) -> usize = Self::call_fn);
-
+rt::forward!(StdFunctionAdaptor<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure> as CallWithArgs<Isolate, bool, Ptr<Isolate>>: call(self, args: Ptr<Isolate>) -> bool = Self::call);
 #[cfg(feature = "unittests")]
-impl<T: Copy> CallWithLhs<*mut Isolate, Local<Object>, Maybe<bool>, *mut Isolate, Local<Object>>
-    for StdFunctionAdaptor<T>
-where
-    T: CallWithObject<Local<Object>, Maybe<bool>>,
-{
-    #[inline(always)]
-    unsafe fn call(this: Self, args: *mut Isolate, args_2: Local<Object>) -> Maybe<bool> {
-        StdFunctionAdaptor::<T>::call::<Local<Object>, Maybe<bool>>(this, args, args_2)
-    }
-}
-
+rt::forward!(StdFunctionAdaptor<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure> as CallWith2Args<Isolate, Local<Object>, Maybe<bool>, Local<Object>>: call(self, args: Ptr<Isolate>, args_2: Local<Object>) -> Maybe<bool> = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(StdFunctionAdaptor<ValueSerializerTestWithSharedArrayBufferCloneSharedArrayBufferCloneErrorCanInvokeApiConstructorTestTestBodyClosure> as CallWithLhs<*mut Isolate, u32, MaybeLocal<SharedArrayBuffer>, *mut Isolate, u32>: call(this: Self, args: *mut Isolate, args_2: u32) -> MaybeLocal<SharedArrayBuffer> = Self::call::<u32, MaybeLocal<SharedArrayBuffer>>);
+rt::forward!(StdFunctionAdaptor<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_2> as CallWith2Args<Isolate, Local<Object>, Maybe<bool>, Local<Object>>: call(self, args: Ptr<Isolate>, args_2: Local<Object>) -> Maybe<bool> = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(StdFunctionAdaptor<OnceActionIgnoreIncomingArgumentsU32> as CallWithLhs<*mut *mut Isolate, *mut Local<SharedArrayBuffer>, Maybe<u32>, *mut Isolate, Local<SharedArrayBuffer>>: call(this: Self, args: *mut *mut Isolate, args_2: *mut Local<SharedArrayBuffer>) -> Maybe<u32> = Self::call_shared_array_buffer);
+rt::forward!(StdFunctionAdaptor<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_2> as CallWith2Args<Isolate, Local<Object>, Maybe<bool>, Local<Object>>: call(self, args: Ptr<Isolate>, args_2: Local<Object>) -> Maybe<bool> = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(StdFunctionAdaptor<OnceActionIgnoreIncomingArguments<OnceImpl<Reduction, Reduction>>> as CallWithI8<*mut *mut Node, Reduction, *mut Node>: call(this: Self, args: *mut *mut Node) -> Reduction = Self::call_reduction);
+rt::forward!(StdFunctionAdaptor<ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure> as CallWith2Args<Isolate, Local<Object>, Maybe<bool>, Local<Object>>: call(self, args: Ptr<Isolate>, args_2: Local<Object>) -> Maybe<bool> = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(StdFunctionAdaptor<DefaultPlatformTestPumpMessageLoopNestedTestTestBodyClosure> as Call_6: call(this: Self) = Self::call_fn);
+rt::forward!(StdFunctionAdaptor<OnceActionIgnoreIncomingArgumentsU32> as CallWith2Args<Ptr<Isolate>, Ptr<Local<SharedArrayBuffer>>, Maybe<u32>, Local<SharedArrayBuffer>>: call(self, args: Ptr<Ptr<Isolate>>, args_2: Ptr<Local<SharedArrayBuffer>>) -> Maybe<u32> = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(StdFunctionAdaptor<ValueSerializerTestWithHostObjectRoundTripSameObjectTestTestBodyClosure_2> as CallWithArgs<Isolate, Local<Object>, Ptr<Isolate>>: call(self, args: Ptr<Isolate>) -> Local<Object> = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(StdFunctionAdaptor<ValueSerializerTestWithHostObjectRoundTripHostJSObjectTestTestBodyClosure_3> as CallWithArgs<Isolate, Local<Object>, Ptr<Isolate>>: call(self, args: Ptr<Isolate>) -> Local<Object> = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(StdFunctionAdaptor<ValueSerializerTestWithHostObjectRoundTripHostJSErrorObjectTestTestBodyClosure_3> as CallWithArgs<Isolate, Local<Object>, Ptr<Isolate>>: call(self, args: Ptr<Isolate>) -> Local<Object> = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(StdFunctionAdaptor<ValueSerializerTestWithHostArrayBufferViewRoundTripUint8ArrayInputTestTestBodyClosure_2> as CallWithArgs<Isolate, Local<Object>, Ptr<Isolate>>: call(self, args: Ptr<Isolate>) -> Local<Object> = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(StdFunctionAdaptor<ValueSerializerTestWithSharedArrayBufferCloneSharedArrayBufferCloneErrorCanInvokeApiConstructorTestTestBodyClosure> as CallWith2Args<Isolate, u32, MaybeLocal<SharedArrayBuffer>, u32>: call(self, args: Ptr<Isolate>, args_2: u32) -> MaybeLocal<SharedArrayBuffer> = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(StdFunctionAdaptor<OnceActionIgnoreIncomingArguments<OnceImpl<Reduction, Reduction>>> as CallWithArgs<Ptr<Node>, Reduction, Ptr<Node>>: call(self, args: Ptr<Ptr<Node>>) -> Reduction = Self::call);
 
 pub type OnceActionIgnoreIncomingArgumentsU32 = OnceActionIgnoreIncomingArguments<OnceImpl<Maybe<u32>, Maybe<u32>>>;
 
-impl<T: Copy> NewWithZone<OnceActionIgnoreIncomingArguments<OnceImpl<T, T>>, (), false, (), (), false>
+impl<T: Copy> NewWithZone<OnceActionIgnoreIncomingArguments<OnceImpl<T, T>>, false, (), (), (), false>
     for OnceActionIgnoreIncomingArguments<OnceImpl<T, T>>
 {
     #[inline(always)]
     unsafe fn new(other: Self) -> Self { OnceActionIgnoreIncomingArguments::<OnceImpl<T, T>>::new_move(other) }
-}
-
-impl<T: Copy> Dtor<(), (), (), 0, 0, 0> for OnceActionIgnoreIncomingArguments<OnceImpl<T, T>> {
-    #[inline(always)]
-    unsafe fn dtor(this: *mut Self) { OnceActionIgnoreIncomingArguments::<OnceImpl<T, T>>::destroy(this) }
 }
 
 /// When an unexpected function call is encountered, Google Mock will
@@ -599,21 +611,22 @@ pub struct DefaultValue<T> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueProducer<T> {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
     pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> ValueProducer<T> {
     #[inline(always)]
-    pub unsafe fn produce(this: *mut Self) -> T { ((**(this as *const *const ValueProducerVtable<T>)).produce)(this) }
+    pub unsafe fn produce(&self) -> T { ((*self.p().cast::<Ptr<ValueProducerVtable<T>>>()).produce)(self.p().raw()) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ValueProducerVtable<T> {
+pub struct ValueProducerVtable<T, U = T> {
     pub destroy: unsafe fn(*mut ValueProducer<T>),
     pub delete: unsafe fn(*mut ValueProducer<T>),
-    pub produce: unsafe fn(*mut ValueProducer<T>) -> T,
+    pub produce: unsafe fn(*mut ValueProducer<T>) -> U,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> DefaultValue<T> {
@@ -632,11 +645,11 @@ impl<T: Copy> DefaultValue<T> {
 #[cfg(feature = "unittests")]
 rt::forward!(DefaultValue<bool> as IsSet: is_set() -> bool = Self::is_set);
 #[cfg(feature = "unittests")]
-rt::forward!(DefaultValue<*const i8> as IsSet: is_set() -> bool = Self::is_set);
+rt::forward!(DefaultValue<Ptr<i8>> as IsSet: is_set() -> bool = Self::is_set);
 #[cfg(feature = "unittests")]
-rt::forward!(DefaultValue<optional<EmbedderStackState>> as IsSet: is_set() -> bool = Self::is_set);
+rt::forward!(DefaultValue<optional_2<EmbedderStackState>> as IsSet: is_set() -> bool = Self::is_set);
 #[cfg(feature = "unittests")]
-rt::forward!(DefaultValue<optional<i32>> as IsSet: is_set() -> bool = Self::is_set);
+rt::forward!(DefaultValue<optional_2<i32>> as IsSet: is_set() -> bool = Self::is_set);
 #[cfg(feature = "unittests")]
 rt::forward!(DefaultValue<usize> as IsSet: is_set() -> bool = Self::is_set);
 #[cfg(feature = "unittests")]
@@ -659,25 +672,25 @@ pub trait IsSet: Sized {
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(DefaultValue<bool> as gmock_spec_builders::Get<bool>: get() -> bool = Self::get);
+rt::forward!(DefaultValue<bool> as Get<bool>: get() -> bool = Self::get);
 #[cfg(feature = "unittests")]
-rt::forward!(DefaultValue<*const i8> as gmock_spec_builders::Get<*const i8>: get() -> *const i8 = Self::get);
+rt::forward!(DefaultValue<Ptr<i8>> as Get<Ptr<i8>>: get() -> Ptr<i8> = Self::get);
 #[cfg(feature = "unittests")]
-rt::forward!(DefaultValue<optional<EmbedderStackState>> as gmock_spec_builders::Get<optional<EmbedderStackState>>: get() -> optional<EmbedderStackState> = Self::get);
+rt::forward!(DefaultValue<optional_2<EmbedderStackState>> as Get<optional_2<EmbedderStackState>>: get() -> optional_2<EmbedderStackState> = Self::get);
 #[cfg(feature = "unittests")]
-rt::forward!(DefaultValue<optional<i32>> as gmock_spec_builders::Get<optional<i32>>: get() -> optional<i32> = Self::get);
+rt::forward!(DefaultValue<optional_2<i32>> as Get<optional_2<i32>>: get() -> optional_2<i32> = Self::get);
 #[cfg(feature = "unittests")]
-rt::forward!(DefaultValue<usize> as gmock_spec_builders::Get<usize>: get() -> usize = Self::get);
+rt::forward!(DefaultValue<usize> as Get<usize>: get() -> usize = Self::get);
 #[cfg(feature = "unittests")]
-rt::forward!(DefaultValue<Maybe<bool>> as gmock_spec_builders::Get<Maybe<bool>>: get() -> Maybe<bool> = Self::get);
+rt::forward!(DefaultValue<Maybe<bool>> as Get<Maybe<bool>>: get() -> Maybe<bool> = Self::get);
 #[cfg(feature = "unittests")]
-rt::forward!(DefaultValue<Maybe<u32>> as gmock_spec_builders::Get<Maybe<u32>>: get() -> Maybe<u32> = Self::get);
+rt::forward!(DefaultValue<Maybe<u32>> as Get<Maybe<u32>>: get() -> Maybe<u32> = Self::get);
 #[cfg(feature = "unittests")]
-rt::forward!(DefaultValue<MaybeLocal<Object>> as gmock_spec_builders::Get<MaybeLocal<Object>>: get() -> MaybeLocal<Object> = Self::get);
+rt::forward!(DefaultValue<MaybeLocal<Object>> as Get<MaybeLocal<Object>>: get() -> MaybeLocal<Object> = Self::get);
 #[cfg(feature = "unittests")]
-rt::forward!(DefaultValue<MaybeLocal<SharedArrayBuffer>> as gmock_spec_builders::Get<MaybeLocal<SharedArrayBuffer>>: get() -> MaybeLocal<SharedArrayBuffer> = Self::get);
+rt::forward!(DefaultValue<MaybeLocal<SharedArrayBuffer>> as Get<MaybeLocal<SharedArrayBuffer>>: get() -> MaybeLocal<SharedArrayBuffer> = Self::get);
 #[cfg(feature = "unittests")]
-rt::forward!(DefaultValue<Reduction> as gmock_spec_builders::Get<Reduction>: get() -> Reduction = Self::get);
+rt::forward!(DefaultValue<Reduction> as Get<Reduction>: get() -> Reduction = Self::get);
 
 /// This specialization allows DefaultValue<void>::Get() to
 /// compile.
@@ -707,36 +720,19 @@ pub struct Action<T> {
 
 impl<T: Copy> Action<T> {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self
     where
-        T: NewWithZone<*const T, (), false, (), (), false>,
+        T: NewMove,
     {
-        Self { fun: <T as NewWithZone<*const T, (), false, (), (), false>>::new(&raw const (*other).fun) }
+        Self { fun: <T as NewMove>::new_move(other.fun.p()) }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self
     where
-        T: NewWithZone<*mut T, (), false, (), (), false>,
+        T: NewWithZone<Ptr<T>, false, (), (), (), false>,
     {
-        Self { fun: <T as NewWithZone<*mut T, (), false, (), (), false>>::new(&raw mut (*other).fun) }
-    }
-
-    #[inline]
-    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self
-    where
-        T: AssignFn,
-    {
-        <T as AssignFn>::assign(&raw mut (*this).fun, &raw const (*other).fun);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        <T as Dtor<(), (), (), 0, 0, 0>>::dtor(&raw mut (*this).fun);
+        Self { fun: <T as NewWithZone<Ptr<T>, false, (), (), (), false>>::new(other.fun.p()) }
     }
 
     /// Constructs a null Action.  Needed for storing Action objects in
@@ -753,22 +749,31 @@ impl<T: Copy> Action<T> {
     /// This cannot take std::function directly, because then Action would not be
     /// directly constructible from lambda (it would require two conversions).
     #[inline]
-    pub unsafe fn construct<G: Copy, U: Copy>(this: *mut Self, fun: U)
+    pub unsafe fn construct<G: Copy, U: Copy>(&self, fun: U)
     where
-        T: New + Assign<U, G>,
+        T: New,
+        Self: Init<U, G>,
     {
-        (*this).fun = <T as New>::new();
+        self.m().fun = <T as New>::new();
         // NOLINT
-        Self::init::<G, U>(this, fun, false_type { _empty: 0, _of: PhantomData });
+        <Self as Init<U, G>>::init(self, fun, false_type { _empty: 0, _of: PhantomData });
     }
 
     /// Returns true if and only if this is the do_default() action.
     #[inline]
-    pub unsafe fn is_do_default(this: *const Self) -> bool
+    pub unsafe fn is_do_default<U: Copy>(&self) -> bool
     where
-        T: ToBool,
+        Ptr<T>: Eq<U>,
     {
-        eq(&raw const (*this).fun, ptr::null_mut())
+        <Ptr<T> as Eq<U>>::eq(self.fun.p(), Ptr::null())
+    }
+
+    #[inline]
+    pub unsafe fn is_do_default_2(&self) -> bool
+    where
+        Ptr<T>: Eq_2,
+    {
+        <Ptr<T> as Eq_2>::eq(self.fun.p(), Ptr::null())
     }
 
     /// Performs the action.  Note that this method is const even though
@@ -779,71 +784,323 @@ impl<T: Copy> Action<T> {
     /// pointer and a pointer to const.)
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn perform_ptr<U: Copy, V: Copy>(this: *const Self, mut args: U) -> V
+    pub unsafe fn perform_ptr<U: Copy, V: Copy>(&self, mut args: U) -> V
     where
-        T: ToBool,
-        *const T: ApplyIsolate<U, V>,
+        Self: IsDoDefault<()>,
+        Ptr<T>: ApplyIsolate<U, V>,
     {
-        if Self::is_do_default(this) {
-            illegal_do_default(
-                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
-                795,
-            );
+        if <Self as IsDoDefault<()>>::is_do_default(self) {
+            illegal_do_default(c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".p(), 795);
         }
-        <*const T as ApplyIsolate<U, V>>::apply(&raw const (*this).fun, &raw mut args)
+        <Ptr<T> as ApplyIsolate<U, V>>::apply(self.fun.p(), args.p())
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn perform<U: Copy>(this: *const Self, mut args: U)
+    pub unsafe fn perform<U: Copy>(&self, mut args: U)
     where
-        T: ToBool,
-        *const T: Apply<U>,
+        Self: IsDoDefault<()>,
+        Ptr<T>: Apply<U>,
     {
-        if Self::is_do_default(this) {
-            illegal_do_default(
-                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
-                795,
-            );
+        if <Self as IsDoDefault<()>>::is_do_default(self) {
+            illegal_do_default(c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".p(), 795);
         }
-        <*const T as Apply<U>>::apply(&raw const (*this).fun, &raw mut args);
+        <Ptr<T> as Apply<U>>::apply(self.fun.p(), args.p());
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn perform_unique_ptr<U: Copy>(this: *const Self, mut args: U)
+    pub unsafe fn perform_unique_ptr<U: Copy>(&self, mut args: U)
     where
         U: rt::Destroy,
-        T: ToBool,
-        *const T: Apply<U>,
+        Self: IsDoDefault<()>,
+        Ptr<T>: Apply<U>,
     {
-        let _args = rt::guard(&raw mut args);
-        if Self::is_do_default(this) {
-            illegal_do_default(
-                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
-                795,
-            );
+        let _args = rt::guard(args.p());
+        if <Self as IsDoDefault<()>>::is_do_default(self) {
+            illegal_do_default(c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".p(), 795);
         }
-        <*const T as Apply<U>>::apply(&raw const (*this).fun, &raw mut args);
+        <Ptr<T> as Apply<U>>::apply(self.fun.p(), args.p());
+    }
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
+impl<T: Copy> Action<function_2<*mut Isolate, T>> {
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn assign(&self, other: Ptr<Self>) -> Ptr<Self>
+    where
+        function_2<*mut Isolate, T>: rt::Destroy,
+        __policy_func<unsafe fn(*const __policy_storage, *mut Isolate) -> T>: NewCopy_3,
+    {
+        self.fun.assign(other.fun.p());
+        self.p()
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn init<G: Copy>(&self, g: Ptr<G>, p2: false_type)
+    where
+        function_2<*mut Isolate, T>: rt::Destroy,
+        __policy_func<unsafe fn(*const __policy_storage, *mut Isolate) -> T>: ConstructPickRelatedClosure<G>,
+    {
+        self.fun.assign_move_::<G>(g);
+    }
+}
+
+impl<T: Copy, U: Copy> Action<function_2<*mut T, U>> {
+    #[inline]
+    pub unsafe fn destroy(&self)
+    where
+        __policy_func<unsafe fn(*const __policy_storage, *mut T) -> U>: Destroy_2,
+    {
+        self.fun.destroy();
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn construct_from_action_adaptor(&self, fun: Ptr<ActionAdaptor<function_2<*mut T, U>>>)
+    where
+        function_2<*mut T, U>: rt::Destroy,
+        __policy_func<unsafe fn(*const __policy_storage, *mut T) -> U>:
+            New_2 + ConstructTestBodyClosureStdFunctionAdaptor_2<ActionAdaptor<function_2<*mut T, U>>>,
+    {
+        self.m().fun = function_2::<*mut T, U>::new();
+        // NOLINT
+        self.init_action_adaptor(fun, false_type { _empty: 0, _of: PhantomData });
     }
 
     #[inline]
-    pub unsafe fn init<G: Copy, U: Copy>(this: *mut Self, g: U, p2: false_type)
+    pub unsafe fn is_do_default_3(&self) -> bool { eq_ptrrtcvoid(self.fun.p(), Ptr::null()) }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn init_action_adaptor(&self, g: Ptr<ActionAdaptor<function_2<*mut T, U>>>, p2: false_type)
     where
-        T: Assign<U, G>,
+        function_2<*mut T, U>: rt::Destroy,
+        __policy_func<unsafe fn(*const __policy_storage, *mut T) -> U>:
+            ConstructTestBodyClosureStdFunctionAdaptor_2<ActionAdaptor<function_2<*mut T, U>>>,
     {
-        <T as Assign<U, G>>::assign(&raw mut (*this).fun, g);
+        self.fun.assign_move_action_adaptor(g);
+    }
+}
+
+#[cfg(not(feature = "libv8.so"))]
+impl<T: Copy> Action<function_3<T>> {
+    #[inline]
+    pub unsafe fn destroy(&self)
+    where
+        __policy_func<unsafe fn(*const __policy_storage) -> T>: Destroy_3,
+    {
+        self.fun.destroy();
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn perform_tuple(&self, args: tuple_0) -> T {
+        if self.is_do_default::<T>() {
+            illegal_do_default(c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".p(), 795);
+        }
+        apply_tuple_4(self.fun.p(), args)
+    }
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
+impl<T: Copy, U: Copy> Action<function_4<*mut Isolate, T, U>> {
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn assign(&self, other: Ptr<Self>) -> Ptr<Self>
+    where
+        function_4<*mut Isolate, T, U>: rt::Destroy,
+        __policy_func<unsafe fn(*const __policy_storage, *mut Isolate, T) -> U>: NewCopy_4,
+    {
+        self.fun.assign(other.fun.p());
+        self.p()
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn destroy(&self)
+    where
+        __policy_func<unsafe fn(*const __policy_storage, *mut Isolate, T) -> U>: Destroy_5,
+    {
+        self.fun.destroy();
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn construct_from_action_adaptor(&self, fun: Ptr<ActionAdaptor<function_4<*mut Isolate, T, U>>>)
+    where
+        function_4<*mut Isolate, T, U>: rt::Destroy,
+        __policy_func<unsafe fn(*const __policy_storage, *mut Isolate, T) -> U>:
+            New_5 + ConstructTestBodyClosureStdFunctionAdaptor<ActionAdaptor<function_4<*mut Isolate, T, U>>>,
+    {
+        self.m().fun = function_4::<*mut Isolate, T, U>::new();
+        // NOLINT
+        self.init_action_adaptor(fun, false_type { _empty: 0, _of: PhantomData });
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn is_do_default_3(&self) -> bool { eq_fn(self.fun.p(), Ptr::null()) }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn init_action_adaptor(&self, g: Ptr<ActionAdaptor<function_4<*mut Isolate, T, U>>>, p2: false_type)
+    where
+        function_4<*mut Isolate, T, U>: rt::Destroy,
+        __policy_func<unsafe fn(*const __policy_storage, *mut Isolate, T) -> U>:
+            ConstructTestBodyClosureStdFunctionAdaptor<ActionAdaptor<function_4<*mut Isolate, T, U>>>,
+    {
+        self.fun.assign_move::<ActionAdaptor<function_4<*mut Isolate, T, U>>, Ptr<ActionAdaptor<function_4<*mut Isolate, T, U>>>>(g);
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn init_impl<V: Copy>(&self, g: ReturnActionImpl<V, U>, p2: false_type)
+    where
+        function_4<*mut Isolate, T, U>: rt::Destroy,
+        __policy_func<unsafe fn(*const __policy_storage, *mut Isolate, T) -> U>:
+            ConstructTestBodyClosureStdFunctionAdaptor<ActionIgnoreArgs<ReturnActionImpl<V, U>>>,
+    {
+        self.fun.assign_move::<ActionIgnoreArgs<ReturnActionImpl<V, U>>, ActionIgnoreArgs<ReturnActionImpl<V, U>>>(
+            rt::scoped(ActionIgnoreArgs::<ReturnActionImpl<V, U>> { function_impl: ReturnActionImpl::new_move(g) }).0,
+        );
     }
 }
 
 #[cfg(feature = "unittests")]
 pub type Action_2 = Action<function_4<*mut Isolate, u32, MaybeLocal<SharedArrayBuffer>>>;
 
+impl<T: Copy> Action<function<*const __policy_storage, T>> {
+    #[inline]
+    pub unsafe fn destroy(&self)
+    where
+        __policy_func<unsafe fn(*const __policy_storage, T)>: Destroy,
+    {
+        self.fun.destroy();
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn perform_tuple<U: Copy>(&self, mut args: U)
+    where
+        Ptr<function<*const __policy_storage, T>>: ApplyImpl<U>,
+    {
+        if self.is_do_default_2() {
+            illegal_do_default(c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".p(), 795);
+        }
+        apply(self.fun.p(), args.p());
+    }
+}
+
+impl<T: Copy, U: Copy> Action<function_5<*const __policy_storage, *mut T, U>> {
+    #[inline]
+    pub unsafe fn destroy(&self)
+    where
+        __policy_func<unsafe fn(*const __policy_storage, *mut T, U)>: functional::Destroy_4,
+    {
+        self.fun.destroy();
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy> Action<function_7<*mut T, U, V>> {
+    #[inline]
+    pub unsafe fn destroy(&self)
+    where
+        __policy_func<unsafe fn(*const __policy_storage, *mut T, U, V)>: Destroy_6,
+    {
+        self.fun.destroy();
+    }
+
+    #[inline]
+    pub unsafe fn is_do_default_3(&self) -> bool { eq_3(self.fun.p(), Ptr::null()) }
+}
+
 #[cfg(feature = "unittests")]
 pub type Action_3 = Action<function_9<*mut Node, *mut Node, *mut Node, *mut Node>>;
 
-pub trait AssignFn: Sized {
-    unsafe fn assign(this: *mut Self, __f: *const Self) -> *mut Self;
+#[cfg(feature = "unittests")]
+impl<T: Copy> Assign for Action<function_2<*mut Isolate, T>>
+where
+    function_2<*mut Isolate, T>: rt::Destroy,
+    __policy_func<unsafe fn(*const __policy_storage, *mut Isolate) -> T>: NewCopy_3,
+{
+    #[inline(always)]
+    unsafe fn assign(
+        &self,
+        other: Ptr<Action<function_2<*mut Isolate, T>>>,
+    ) -> Ptr<Action<function_2<*mut Isolate, T>>> {
+        Action::<function_2<*mut Isolate, T>>::assign(self, other)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy> gmock_spec_builders::Destroy_4 for Action<function_2<*mut T, U>>
+where
+    __policy_func<unsafe fn(*const __policy_storage, *mut T) -> U>: Destroy_2,
+{
+    #[inline(always)]
+    unsafe fn destroy(&self) { Action::<function_2<*mut T, U>>::destroy(self) }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy> gmock_spec_builders::Destroy_2 for Action<function_3<T>>
+where
+    __policy_func<unsafe fn(*const __policy_storage) -> T>: Destroy_3,
+{
+    #[inline(always)]
+    unsafe fn destroy(&self) { Action::<function_3<T>>::destroy(self) }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(Action<function_3<usize>> as Assign: assign(&self, other: Ptr<Action<function_3<usize>>>) -> Ptr<Action<function_3<usize>>> = Self::assign);
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy> Assign for Action<function_4<*mut Isolate, T, U>>
+where
+    function_4<*mut Isolate, T, U>: rt::Destroy,
+    __policy_func<unsafe fn(*const __policy_storage, *mut Isolate, T) -> U>: NewCopy_4,
+{
+    #[inline(always)]
+    unsafe fn assign(
+        &self,
+        other: Ptr<Action<function_4<*mut Isolate, T, U>>>,
+    ) -> Ptr<Action<function_4<*mut Isolate, T, U>>> {
+        Action::<function_4<*mut Isolate, T, U>>::assign(self, other)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy> gmock_spec_builders::Destroy_3 for Action<function_4<*mut Isolate, T, U>>
+where
+    __policy_func<unsafe fn(*const __policy_storage, *mut Isolate, T) -> U>: Destroy_5,
+{
+    #[inline(always)]
+    unsafe fn destroy(&self) { Action::<function_4<*mut Isolate, T, U>>::destroy(self) }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(Action<function_6> as gmock_spec_builders::Destroy_2: destroy(&self) = Self::destroy);
+
+#[cfg(feature = "unittests")]
+impl<T: Copy> gmock_spec_builders::Destroy_4 for Action<function<*const __policy_storage, T>>
+where
+    __policy_func<unsafe fn(*const __policy_storage, T)>: Destroy,
+{
+    #[inline(always)]
+    unsafe fn destroy(&self) { Action::<function<*const __policy_storage, T>>::destroy(self) }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy> gmock_spec_builders::Destroy_3 for Action<function_5<*const __policy_storage, *mut T, U>>
+where
+    __policy_func<unsafe fn(*const __policy_storage, *mut T, U)>: functional::Destroy_4,
+{
+    #[inline(always)]
+    unsafe fn destroy(&self) { Action::<function_5<*const __policy_storage, *mut T, U>>::destroy(self) }
 }
 
 #[repr(C)]
@@ -855,9 +1112,7 @@ pub struct ActionIgnoreArgs<FunctionImpl> {
 impl<T: Copy, U: Copy> ActionIgnoreArgs<ReturnActionImpl<T, U>> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn call<InArgs1: Copy>(this: *mut Self, p1: *const *mut Isolate, p2: *const InArgs1) -> U {
-        (*this).function_impl.call()
-    }
+    pub unsafe fn call<InArgs1: Copy>(&self, p1: Ptr<Ptr<Isolate>>, p2: Ptr<InArgs1>) -> U { self.function_impl.call() }
 
     #[inline]
     pub unsafe fn new_move(other: Self) -> Self {
@@ -870,147 +1125,112 @@ impl<T: Copy, U: Copy> ActionIgnoreArgs<ReturnActionImpl<T, U>> {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ReturnActionImpl::destroy(&raw mut (*this).function_impl); }
+    pub unsafe fn destroy(&self) { self.function_impl.destroy(); }
 }
 
 impl<T: Copy, U: Copy> rt::Destroy for ActionIgnoreArgs<ReturnActionImpl<T, U>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ActionIgnoreArgs<ReturnActionImpl<T, U>>) { ActionIgnoreArgs::destroy(this) }
-}
-
-#[cfg(not(feature = "libv8.so"))]
-impl<T: Copy, U: Copy> Action<function_3<*mut T, U>> {
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn construct_from_action_adaptor(this: *mut Self, fun: *mut ActionAdaptor<function_3<*mut T, U>>)
-    where
-        function_3<*mut T, U>: rt::Destroy,
-        __policy_func<unsafe fn(*const __policy_storage, *mut T) -> U>:
-            New_2 + ConstructTestBodyClosureStdFunctionAdaptor_2<ActionAdaptor<function_3<*mut T, U>>>,
-    {
-        (*this).fun = function_3::<*mut T, U>::new();
-        // NOLINT
-        Self::init_action_adaptor(this, fun, false_type { _empty: 0, _of: PhantomData });
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn init_action_adaptor(this: *mut Self, g: *mut ActionAdaptor<function_3<*mut T, U>>, p2: false_type)
-    where
-        function_3<*mut T, U>: rt::Destroy,
-        __policy_func<unsafe fn(*const __policy_storage, *mut T) -> U>:
-            ConstructTestBodyClosureStdFunctionAdaptor_2<ActionAdaptor<function_3<*mut T, U>>>,
-    {
-        function_3::<*mut T, U>::assign_move_action_adaptor(&raw mut (*this).fun, g);
+    unsafe fn destroy(this: *mut ActionIgnoreArgs<ReturnActionImpl<T, U>>) {
+        ActionIgnoreArgs::<ReturnActionImpl<T, U>>::destroy(&*this)
     }
 }
 
 #[cfg(not(feature = "libv8.so"))]
-#[cfg(feature = "v8")]
-impl<T: Copy, U: Copy> Action<function_4<*mut Isolate, T, U>> {
+impl Action<function_3<usize>> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn construct_from_action_adaptor(
-        this: *mut Self,
-        fun: *mut ActionAdaptor<function_4<*mut Isolate, T, U>>,
-    ) where
-        function_4<*mut Isolate, T, U>: rt::Destroy,
-        __policy_func<unsafe fn(*const __policy_storage, *mut Isolate, T) -> U>:
-            New_5 + ConstructTestBodyClosureStdFunctionAdaptor<ActionAdaptor<function_4<*mut Isolate, T, U>>>,
-    {
-        (*this).fun = function_4::<*mut Isolate, T, U>::new();
-        // NOLINT
-        Self::init_action_adaptor(this, fun, false_type { _empty: 0, _of: PhantomData });
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn construct_from_impl<V: Copy>(this: *mut Self, fun: ReturnActionImpl<V, U>)
+    pub unsafe fn init<G: Copy, T: Copy>(&self, g: T, p2: false_type)
     where
-        function_4<*mut Isolate, T, U>: rt::Destroy,
-        __policy_func<unsafe fn(*const __policy_storage, *mut Isolate, T) -> U>:
-            New_5 + ConstructTestBodyClosureStdFunctionAdaptor<ActionIgnoreArgs<ReturnActionImpl<V, U>>>,
+        G: rt::Destroy + NewMoveActionAdaptor<T>,
+        __policy_func<unsafe fn(*const __policy_storage) -> usize>: ConstructUsize<G>,
     {
-        (*this).fun = function_4::<*mut Isolate, T, U>::new();
-        // NOLINT
-        Self::init_impl::<V>(this, fun, false_type { _empty: 0, _of: PhantomData });
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn init_action_adaptor(
-        this: *mut Self,
-        g: *mut ActionAdaptor<function_4<*mut Isolate, T, U>>,
-        p2: false_type,
-    ) where
-        function_4<*mut Isolate, T, U>: rt::Destroy,
-        __policy_func<unsafe fn(*const __policy_storage, *mut Isolate, T) -> U>:
-            ConstructTestBodyClosureStdFunctionAdaptor<ActionAdaptor<function_4<*mut Isolate, T, U>>>,
-    {
-        function_4::<*mut Isolate, T, U>::assign_move::<
-            ActionAdaptor<function_4<*mut Isolate, T, U>>,
-            *mut ActionAdaptor<function_4<*mut Isolate, T, U>>,
-        >(&raw mut (*this).fun, g);
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn init_impl<V: Copy>(this: *mut Self, g: ReturnActionImpl<V, U>, p2: false_type)
-    where
-        function_4<*mut Isolate, T, U>: rt::Destroy,
-        __policy_func<unsafe fn(*const __policy_storage, *mut Isolate, T) -> U>:
-            ConstructTestBodyClosureStdFunctionAdaptor<ActionIgnoreArgs<ReturnActionImpl<V, U>>>,
-    {
-        function_4::<*mut Isolate, T, U>::assign_move::<
-            ActionIgnoreArgs<ReturnActionImpl<V, U>>,
-            ActionIgnoreArgs<ReturnActionImpl<V, U>>,
-        >(
-            &raw mut (*this).fun,
-            rt::scoped(ActionIgnoreArgs::<ReturnActionImpl<V, U>> { function_impl: ReturnActionImpl::new_move(g) }).0,
-        );
+        self.fun.assign_move__2::<G, _>(g);
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
-impl<T: Copy> Action<function_2<T>> {
-    #[cfg(feature = "unittests")]
+#[cfg(feature = "unittests")]
+impl Action<function_17> {
     #[inline]
-    pub unsafe fn perform_tuple(this: *const Self, args: tuple_0) -> T {
-        if Self::is_do_default(this) {
-            illegal_do_default(
-                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
-                795,
-            );
-        }
-        apply_tuple_4(&raw const (*this).fun, args)
+    pub unsafe fn init<G: Copy>(&self, g: Ptr<G>, p2: false_type)
+    where
+        __policy_func_74: ConstructAddClosure<G>,
+    {
+        self.fun.assign_move_2(g);
     }
-}
-
-impl<T: Copy> rt::Destroy for Action<T>
-where
-    T: Dtor<(), (), (), 0, 0, 0>,
-{
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Action<T>) { Action::<T>::destroy(this) }
 }
 
 pub trait New: Sized {
     unsafe fn new() -> Self;
 }
 
-pub trait ApplyIsolate<Tuple, T>: Sized {
-    unsafe fn apply(f: Self, args: *mut Tuple) -> T;
+pub trait Init<T, G>: Sized {
+    unsafe fn init(&self, g: T, p2: false_type);
 }
 
-pub trait Apply<Tuple>: Sized {
-    unsafe fn apply(f: Self, args: *mut Tuple);
+pub trait Eq<_Rp>: Sized {
+    unsafe fn eq(__f: Self, p2: Ptr<rt::c_void>) -> bool;
+}
+
+pub trait Eq_2: Sized {
+    unsafe fn eq(__f: Self, p2: Ptr<rt::c_void>) -> bool;
+}
+
+impl<T: Copy, U: Copy> IsDoDefault<()> for Action<function_2<*mut T, U>> {
+    #[inline(always)]
+    unsafe fn is_do_default(&self) -> bool { Action::<function_2<*mut T, U>>::is_do_default_3(self) }
+}
+
+impl<T: Copy, U: Copy> IsDoDefault<U> for Action<function_3<T>> {
+    #[inline(always)]
+    unsafe fn is_do_default(&self) -> bool { Action::<function_3<T>>::is_do_default::<U>(self) }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy> Perform<tuple_1_2<*mut T>, U> for Action<function_3<*mut T, U>> {
+rt::forward!(Action<function_6> as IsDoDefault<()>: is_do_default(&self) -> bool = Self::is_do_default::<()>);
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy> IsDoDefault<()> for Action<function_4<*mut Isolate, T, U>> {
     #[inline(always)]
-    unsafe fn perform(this: *const Self, args: tuple_1_2<*mut T>) -> U {
-        Action::<function_3<*mut T, U>>::perform_ptr::<tuple_1_2<*mut T>, U>(this, args)
+    unsafe fn is_do_default(&self) -> bool { Action::<function_4<*mut Isolate, T, U>>::is_do_default_3(self) }
+}
+
+impl<T: Copy> IsDoDefault<()> for Action<function<*const __policy_storage, T>> {
+    #[inline(always)]
+    unsafe fn is_do_default(&self) -> bool { Action::<function<*const __policy_storage, T>>::is_do_default_2(self) }
+}
+
+impl<T: Copy, U: Copy> IsDoDefault<()> for Action<function_5<*const __policy_storage, *mut T, U>> {
+    #[inline(always)]
+    unsafe fn is_do_default(&self) -> bool {
+        Action::<function_5<*const __policy_storage, *mut T, U>>::is_do_default_2(self)
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy> IsDoDefault<()> for Action<function_7<*mut T, U, V>> {
+    #[inline(always)]
+    unsafe fn is_do_default(&self) -> bool { Action::<function_7<*mut T, U, V>>::is_do_default_3(self) }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(Action_3 as IsDoDefault<()>: is_do_default(&self) -> bool = Self::is_do_default_fn);
+
+pub trait IsDoDefault<T>: Sized {
+    unsafe fn is_do_default(&self) -> bool;
+}
+
+pub trait ApplyIsolate<Tuple, T>: Sized {
+    unsafe fn apply(f: Self, args: Ptr<Tuple>) -> T;
+}
+
+pub trait Apply<Tuple>: Sized {
+    unsafe fn apply(f: Self, args: Ptr<Tuple>);
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy> Perform<tuple_1<Ptr<T>>, U> for Action<function_2<*mut T, U>> {
+    #[inline(always)]
+    unsafe fn perform(&self, args: tuple_1<Ptr<T>>) -> U {
+        Action::<function_2<*mut T, U>>::perform_ptr::<tuple_1<Ptr<T>>, U>(self, args)
     }
 }
 
@@ -1019,51 +1239,93 @@ impl<T: Copy, U: Copy> Perform<TupleIsolateLocal<Local<T>>, Maybe<U>>
     for Action<function_4<*mut Isolate, *mut Local<T>, Maybe<U>>>
 {
     #[inline(always)]
-    unsafe fn perform(this: *const Self, args: TupleIsolateLocal<Local<T>>) -> Maybe<U> {
+    unsafe fn perform(&self, args: TupleIsolateLocal<Local<T>>) -> Maybe<U> {
         Action::<function_4<*mut Isolate, *mut Local<T>, Maybe<U>>>::perform_ptr::<TupleIsolateLocal<Local<T>>, Maybe<U>>(
-            this, args,
+            self, args,
         )
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(Action_2 as Perform<TupleIsolateU32, MaybeLocal<SharedArrayBuffer>>: perform(this: *const Self, args: TupleIsolateU32) -> MaybeLocal<SharedArrayBuffer> = Self::perform_ptr::<TupleIsolateU32, MaybeLocal<SharedArrayBuffer>>);
+rt::forward!(Action_2 as Perform<TupleIsolateU32, MaybeLocal<SharedArrayBuffer>>: perform(&self, args: TupleIsolateU32) -> MaybeLocal<SharedArrayBuffer> = Self::perform_ptr::<TupleIsolateU32, MaybeLocal<SharedArrayBuffer>>);
 #[cfg(feature = "unittests")]
-rt::forward!(Action<function_3<*mut FunctionRef<unsafe fn(usize) -> bool>>> as Perform<TupleFnFunctionRef, bool>: perform(this: *const Self, args: TupleFnFunctionRef) -> bool = Self::perform_fn);
+rt::forward!(Action<function_2<*mut FunctionRef<unsafe fn(usize) -> bool>>> as Perform<TupleFnFunctionRef, bool>: perform(&self, args: TupleFnFunctionRef) -> bool = Self::perform_fn);
 #[cfg(feature = "unittests")]
-rt::forward!(Action<function_2<*const i8>> as Perform<tuple_0, *const i8>: perform(this: *const Self, args: tuple_0) -> *const i8 = Self::perform_tuple_2);
+rt::forward!(Action<function_3<*const i8>> as Perform<tuple_0, Ptr<i8>>: perform(&self, args: tuple_0) -> Ptr<i8> = Self::perform_fn);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy> Perform<tuple_0, optional<T>> for Action<function_2<optional<T>>> {
+impl<T: Copy> Perform<tuple_0, optional_2<T>> for Action<function_3<optional_2<T>>> {
     #[inline(always)]
-    unsafe fn perform(this: *const Self, args: tuple_0) -> optional<T> {
-        Action::<function_2<optional<T>>>::perform_tuple(this, args)
+    unsafe fn perform(&self, args: tuple_0) -> optional_2<T> {
+        Action::<function_3<optional_2<T>>>::perform_tuple(self, args)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(Action<function_2<usize>> as Perform<tuple_0, usize>: perform(this: *const Self, args: tuple_0) -> usize = Self::perform_tuple);
+rt::forward!(Action<function_3<usize>> as Perform<tuple_0, usize>: perform(&self, args: tuple_0) -> usize = Self::perform_tuple);
 #[cfg(feature = "unittests")]
-rt::forward!(Action<function_6> as PerformF64<tuple_0>: perform(this: *const Self, args: tuple_0) = Self::perform_tuple);
+rt::forward!(Action<function_6> as PerformF64<tuple_0>: perform(&self, args: tuple_0) = Self::perform_fn);
 #[cfg(feature = "unittests")]
-rt::forward!(Action<function<*const __policy_storage, i32>> as PerformF64<TupleEmbedderStackState>: perform(this: *const Self, args: TupleEmbedderStackState) = Self::perform_embedder_stack_state);
+rt::forward!(Action<function<*const __policy_storage, i32>> as PerformF64<TupleEmbedderStackState>: perform(&self, args: TupleEmbedderStackState) = Self::perform_tuple::<TupleEmbedderStackState>);
 #[cfg(feature = "unittests")]
-rt::forward!(Action<function<*const __policy_storage, *mut GCConfig>> as PerformF64<TupleGCConfig>: perform(this: *const Self, args: TupleGCConfig) = Self::perform_gc_config);
+rt::forward!(Action<function<*const __policy_storage, *mut GCConfig>> as PerformF64<TupleGCConfig>: perform(&self, args: TupleGCConfig) = Self::perform_tuple::<TupleGCConfig>);
 #[cfg(feature = "unittests")]
-rt::forward!(Action<function<*const __policy_storage, f64>> as PerformF64<TupleF64>: perform(this: *const Self, args: TupleF64) = Self::perform::<TupleF64>);
+rt::forward!(Action<function<*const __policy_storage, usize>> as PerformF64<tuple_1_3>: perform(&self, args: tuple_1_3) = Self::perform_tuple::<tuple_1_3>);
 #[cfg(feature = "unittests")]
-rt::forward!(Action<function<*const __policy_storage, *mut Node>> as PerformF64<tuple_1_2<*mut Node>>: perform(this: *const Self, args: tuple_1_2<*mut Node>) = Self::perform::<tuple_1_2<*mut Node>>);
+rt::forward!(Action<function<*const __policy_storage, f64>> as PerformF64<TupleF64>: perform(&self, args: TupleF64) = Self::perform::<TupleF64>);
 #[cfg(feature = "unittests")]
-rt::forward!(Action<function_5<*const __policy_storage, *mut Node, *mut Node>> as PerformF64<tuple_2<*mut Node, *mut Node>>: perform(this: *const Self, args: tuple_2<*mut Node, *mut Node>) = Self::perform::<tuple_2<*mut Node, *mut Node>>);
+rt::forward!(Action<function<*const __policy_storage, *mut Node>> as PerformF64<tuple_1<Ptr<Node>>>: perform(&self, args: tuple_1<Ptr<Node>>) = Self::perform::<tuple_1<Ptr<Node>>>);
 #[cfg(feature = "unittests")]
-rt::forward!(Action<function_7<*mut Node, *mut Node, u32>> as PerformF64<tuple<*mut Node, *mut Node, u32>>: perform(this: *const Self, args: tuple<*mut Node, *mut Node, u32>) = Self::perform::<tuple<*mut Node, *mut Node, u32>>);
+rt::forward!(Action<function_5<*const __policy_storage, *mut Node, *mut Node>> as PerformF64<tuple_2<Ptr<Node>, Ptr<Node>>>: perform(&self, args: tuple_2<Ptr<Node>, Ptr<Node>>) = Self::perform::<tuple_2<Ptr<Node>, Ptr<Node>>>);
 #[cfg(feature = "unittests")]
-rt::forward!(Action_3 as PerformF64<tuple_4<*mut Node, *mut Node, *mut Node, *mut Node>>: perform(this: *const Self, args: tuple_4<*mut Node, *mut Node, *mut Node, *mut Node>) = Self::perform::<tuple_4<*mut Node, *mut Node, *mut Node, *mut Node>>);
+rt::forward!(Action<function_7<*mut Node, *mut Node, u32>> as PerformF64<tuple<Ptr<Node>, Ptr<Node>, u32>>: perform(&self, args: tuple<Ptr<Node>, Ptr<Node>, u32>) = Self::perform::<tuple<Ptr<Node>, Ptr<Node>, u32>>);
 #[cfg(feature = "unittests")]
-rt::forward!(Action<function<*const __policy_storage, usize>> as PerformF64<tuple_1_4>: perform(this: *const Self, args: tuple_1_4) = Self::perform_usize);
+rt::forward!(Action_3 as PerformF64<tuple_4<Ptr<Node>, Ptr<Node>, Ptr<Node>, Ptr<Node>>>: perform(&self, args: tuple_4<Ptr<Node>, Ptr<Node>, Ptr<Node>, Ptr<Node>>) = Self::perform::<tuple_4<Ptr<Node>, Ptr<Node>, Ptr<Node>, Ptr<Node>>>);
 
-pub trait Assign<T, _Fp>: Sized {
-    unsafe fn assign(this: *mut Self, __f: T) -> *mut Self;
+#[cfg(feature = "unittests")]
+impl<G: Copy, T: Copy> Init<Ptr<G>, G> for Action<function_2<*mut Isolate, T>>
+where
+    function_2<*mut Isolate, T>: rt::Destroy,
+    __policy_func<unsafe fn(*const __policy_storage, *mut Isolate) -> T>: ConstructPickRelatedClosure<G>,
+{
+    #[inline(always)]
+    unsafe fn init(&self, g: Ptr<G>, p2: false_type) { Action::<function_2<*mut Isolate, T>>::init::<G>(self, g, p2) }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, G: Copy> Init<T, G> for Action<function_3<usize>>
+where
+    G: rt::Destroy + NewMoveActionAdaptor<T>,
+    __policy_func<unsafe fn(*const __policy_storage) -> usize>: ConstructUsize<G>,
+{
+    #[inline(always)]
+    unsafe fn init(&self, g: T, p2: false_type) { Action::<function_3<usize>>::init::<G, T>(self, g, p2) }
+}
+
+#[cfg(feature = "unittests")]
+impl<G: Copy> Init<Ptr<G>, G> for Action<function_17>
+where
+    __policy_func_74: ConstructAddClosure<G>,
+{
+    #[inline(always)]
+    unsafe fn init(&self, g: Ptr<G>, p2: false_type) { Action::<function_17>::init::<G>(self, g, p2) }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(Action<function_6> as Init<Ptr<ActionAdaptor<function_6>>, ActionAdaptor<function_6>>: init(&self, g: Ptr<ActionAdaptor<function_6>>, p2: false_type) = Self::init);
+
+#[cfg(feature = "unittests")]
+impl<V: Copy, U: Copy, T: Copy> Init<ReturnActionImpl<V, U>, ReturnActionImpl<V, U>>
+    for Action<function_4<*mut Isolate, T, U>>
+where
+    function_4<*mut Isolate, T, U>: rt::Destroy,
+    __policy_func<unsafe fn(*const __policy_storage, *mut Isolate, T) -> U>:
+        ConstructTestBodyClosureStdFunctionAdaptor<ActionIgnoreArgs<ReturnActionImpl<V, U>>>,
+{
+    #[inline(always)]
+    unsafe fn init(&self, g: ReturnActionImpl<V, U>, p2: false_type) {
+        Action::<function_4<*mut Isolate, T, U>>::init_impl::<V>(self, g, p2)
+    }
 }
 
 pub type ActionIgnoreArgsU32 = ActionIgnoreArgs<ReturnActionImpl<Maybe<u32>, Maybe<u32>>>;
@@ -1082,11 +1344,6 @@ impl<T: Copy, U: Copy> NewMoveActionAdaptor<ActionIgnoreArgs<ReturnActionImpl<T,
 impl<T: Copy, U: Copy> NewCopyTestBodyClosure for ActionIgnoreArgs<ReturnActionImpl<T, U>> {
     #[inline(always)]
     unsafe fn new_copy(other: Self) -> Self { ActionIgnoreArgs::<ReturnActionImpl<T, U>>::new_copy(other) }
-}
-
-impl<T: Copy, U: Copy> Dtor<(), (), (), 0, 0, 0> for ActionIgnoreArgs<ReturnActionImpl<T, U>> {
-    #[inline(always)]
-    unsafe fn dtor(this: *mut Self) { ActionIgnoreArgs::<ReturnActionImpl<T, U>>::destroy(this) }
 }
 
 /// The general implementation of Return(R). Specializations follow below.
@@ -1185,7 +1442,7 @@ pub struct ImplState<R, U> {
     ///                   elements_are("taco", "burrito"));
     ///       EXPECT_THAT(mock.AsStdFunction()(),
     ///                   elements_are("taco", "burrito"));
-    ///       EXPECT_THAT(mock.AsStdFunction()(), IsEmpty());
+    ///       EXPECT_THAT(mock.AsStdFunction()(), is_empty());
     ///     }
     pub value: U,
 }
@@ -1196,31 +1453,29 @@ impl<R: Copy, U: Copy> ReturnActionImpl<R, U> {
     pub unsafe fn new(input_value: R) -> Self
     where
         unique_ptr<ImplState<R, U>, default_delete<ImplState<R, U>>>: rt::Destroy,
-        ImplState<R, U>: ConstructWithInputValueIn<R>,
+        ImplState<R, U>: Construct<R>,
         __shared_ptr_pointer<
-            *mut ImplState<R, U>,
+            Ptr<ImplState<R, U>>,
             shared_ptr_shared_ptr_default_delete<ImplState<R, U>, ImplState<R, U>>,
             allocator<ImplState<R, U>>,
         >: NewWithCardinalityInterface<
-                *mut ImplState<R, U>,
-                shared_ptr_shared_ptr_default_delete<ImplState<R, U>, ImplState<R, U>>,
                 ImplState<R, U>,
+                shared_ptr_shared_ptr_default_delete<ImplState<R, U>, ImplState<R, U>>,
             >,
     {
-        let p = rt::operator_new(size_of::<ImplState<R, U>>()) as *mut ImplState<R, U>;
-        <ImplState<R, U> as ConstructWithInputValueIn<R>>::construct(p, input_value);
+        let p = rt::operator_new(size_of::<ImplState<R, U>>()).cast::<ImplState<R, U>>();
+        <ImplState<R, U> as Construct<R>>::construct(&p, input_value);
         Self {
             state: <shared_ptr<ImplState<R, U>>>::with_ptr::<
-                ImplState<R, U>,
-                unique_ptr<ImplState<R, U>, default_delete<ImplState<R, U>>>,
                 shared_ptr_shared_ptr_default_delete<ImplState<R, U>, ImplState<R, U>>,
             >(p),
             _of: PhantomData,
         }
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn call(self) -> U { (*self.state.arrow()).value }
+    pub unsafe fn call(self) -> U { self.state.value }
 
     #[inline]
     pub unsafe fn new_move(other: Self) -> Self { Self { state: shared_ptr::new_copy(other.state), _of: PhantomData } }
@@ -1229,12 +1484,12 @@ impl<R: Copy, U: Copy> ReturnActionImpl<R, U> {
     pub unsafe fn new_copy(other: Self) -> Self { Self { state: shared_ptr::new_copy(other.state), _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { shared_ptr::destroy(&raw mut (*this).state); }
+    pub unsafe fn destroy(&self) { self.state.destroy(); }
 }
 
 impl<R: Copy, U: Copy> rt::Destroy for ReturnActionImpl<R, U> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ReturnActionImpl<R, U>) { ReturnActionImpl::destroy(this) }
+    unsafe fn destroy(this: *mut ReturnActionImpl<R, U>) { ReturnActionImpl::<R, U>::destroy(&*this) }
 }
 
 /// Implements the Return(x) action for a mock function that returns type U,
@@ -1255,15 +1510,14 @@ impl<R: Copy, U: Copy> OnceImpl<R, U> {
     pub unsafe fn new(input_value: R) -> Self
     where
         unique_ptr<R, default_delete<R>>: rt::Destroy,
-        __shared_ptr_pointer<*mut R, shared_ptr_shared_ptr_default_delete<R, R>, allocator<R>>:
-            NewWithCardinalityInterface<*mut R, shared_ptr_shared_ptr_default_delete<R, R>, R>,
+        __shared_ptr_pointer<Ptr<R>, shared_ptr_shared_ptr_default_delete<R, R>, allocator<R>>:
+            NewWithCardinalityInterface<R, shared_ptr_shared_ptr_default_delete<R, R>>,
     {
         Self {
-            input_value: <shared_ptr<R>>::with_ptr::<
-                R,
-                unique_ptr<R, default_delete<R>>,
-                shared_ptr_shared_ptr_default_delete<R, R>,
-            >(rt::new_at(rt::operator_new(size_of::<R>()) as *mut R, input_value)),
+            input_value: <shared_ptr<R>>::with_ptr::<shared_ptr_shared_ptr_default_delete<R, R>>(rt::new_at(
+                rt::operator_new(size_of::<R>()).cast::<R>(),
+                input_value,
+            )),
             _of: PhantomData,
         }
     }
@@ -1274,17 +1528,17 @@ impl<R: Copy, U: Copy> OnceImpl<R, U> {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { shared_ptr::destroy(&raw mut (*this).input_value); }
+    pub unsafe fn destroy(&self) { self.input_value.destroy(); }
 }
 
 impl<R: Copy> OnceImpl<R, R> {
     #[inline]
-    pub unsafe fn call(this: *mut Self) -> R { *(*this).input_value.deref() }
+    pub unsafe fn call(&self) -> R { *self.input_value.deref() }
 }
 
 impl<R: Copy, U: Copy> rt::Destroy for OnceImpl<R, U> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OnceImpl<R, U>) { OnceImpl::destroy(this) }
+    unsafe fn destroy(this: *mut OnceImpl<R, U>) { OnceImpl::<R, U>::destroy(&*this) }
 }
 
 impl<R: Copy> ReturnAction<R> {
@@ -1293,51 +1547,46 @@ impl<R: Copy> ReturnAction<R> {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn to_once_action<T: Copy>(ret: *mut OnceAction<T>, this: *mut Self)
+    pub unsafe fn to_once_action<U: Copy, T: Copy>(&self, ret: Ptr<OnceAction<T>>)
     where
-        __allocation_guard<
-            allocator<__shared_ptr_emplace<OnceActionIgnoreIncomingArguments<OnceImpl<R, R>>>>,
-            __shared_ptr_emplace<OnceActionIgnoreIncomingArguments<OnceImpl<R, R>>>,
-        >: rt::Destroy,
         unique_ptr<R, default_delete<R>>: rt::Destroy,
-        T: Construct<StdFunctionAdaptor<OnceActionIgnoreIncomingArguments<OnceImpl<R, R>>>>,
-        __shared_ptr_emplace<OnceActionIgnoreIncomingArguments<OnceImpl<R, R>>>: ConstructWithStringAndValue<
-                OnceActionIgnoreIncomingArguments<OnceImpl<R, R>>,
-                OnceActionIgnoreIncomingArguments<OnceImpl<R, R>>,
-                OnceActionIgnoreIncomingArguments<OnceImpl<R, R>>,
-            >,
-        __shared_ptr_pointer<*mut R, shared_ptr_shared_ptr_default_delete<R, R>, allocator<R>>:
-            NewWithCardinalityInterface<*mut R, shared_ptr_shared_ptr_default_delete<R, R>, R>,
+        OnceAction<T>: ConstructWithCallable<R, U, OnceImpl<R, U>>,
+        __shared_ptr_pointer<Ptr<R>, shared_ptr_shared_ptr_default_delete<R, R>, allocator<R>>:
+            NewWithCardinalityInterface<R, shared_ptr_shared_ptr_default_delete<R, R>>,
     {
         // NOLINT
-        OnceAction::<T>::construct_from_once_impl::<R>(ret, rt::scoped(OnceImpl::<R, R>::new((*this).value)).0);
+        <OnceAction<T> as ConstructWithCallable<R, U, OnceImpl<R, U>>>::construct(
+            &ret,
+            rt::scoped(OnceImpl::<R, U>::new(self.value)).0,
+        );
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn to_action<U: Copy, T: Copy>(ret: *mut Action<function_4<*mut Isolate, T, U>>, this: *const Self)
+    pub unsafe fn to_action<U: Copy, T: Copy>(&self, ret: Ptr<Action<T>>)
     where
-        function_4<*mut Isolate, T, U>: rt::Destroy,
         unique_ptr<ImplState<R, U>, default_delete<ImplState<R, U>>>: rt::Destroy,
-        __policy_func<unsafe fn(*const __policy_storage, *mut Isolate, T) -> U>:
-            New_5 + ConstructTestBodyClosureStdFunctionAdaptor<ActionIgnoreArgs<ReturnActionImpl<R, U>>>,
-        ImplState<R, U>: ConstructWithInputValueIn<R>,
+        T: New,
+        Action<T>: Init<ReturnActionImpl<R, U>, ReturnActionImpl<R, U>>,
+        ImplState<R, U>: Construct<R>,
         __shared_ptr_pointer<
-            *mut ImplState<R, U>,
+            Ptr<ImplState<R, U>>,
             shared_ptr_shared_ptr_default_delete<ImplState<R, U>, ImplState<R, U>>,
             allocator<ImplState<R, U>>,
         >: NewWithCardinalityInterface<
-                *mut ImplState<R, U>,
-                shared_ptr_shared_ptr_default_delete<ImplState<R, U>, ImplState<R, U>>,
                 ImplState<R, U>,
+                shared_ptr_shared_ptr_default_delete<ImplState<R, U>, ImplState<R, U>>,
             >,
     {
         // NOLINT
-        Action::<function_4<*mut Isolate, T, U>>::construct_from_impl::<R>(
-            ret,
-            rt::scoped(ReturnActionImpl::<R, U>::new((*this).value)).0,
+        ret.construct::<ReturnActionImpl<R, U>, ReturnActionImpl<R, U>>(
+            rt::scoped(ReturnActionImpl::<R, U>::new(self.value)).0,
         );
     }
+}
+
+pub trait ConstructWithCallable<T, U, Callable>: Sized {
+    unsafe fn construct(&self, callable: Callable);
 }
 
 impl<R: Copy, U: Copy> NewMoveActionAdaptor<ReturnActionImpl<R, U>> for ReturnActionImpl<R, U> {
@@ -1350,35 +1599,20 @@ impl<R: Copy, U: Copy> NewCopyTestBodyClosure for ReturnActionImpl<R, U> {
     unsafe fn new_copy(other: Self) -> Self { ReturnActionImpl::<R, U>::new_copy(other) }
 }
 
-impl<R: Copy, U: Copy> Dtor<(), (), (), 0, 0, 0> for ReturnActionImpl<R, U> {
-    #[inline(always)]
-    unsafe fn dtor(this: *mut Self) { ReturnActionImpl::<R, U>::destroy(this) }
-}
-
-pub trait ConstructWithInputValueIn<R>: Sized {
-    unsafe fn construct(this: *mut Self, input_value_in: R);
-}
-
-impl<U: Copy, R: Copy> Call_4<U> for ReturnActionImpl<R, U> {
-    #[inline(always)]
-    unsafe fn call(this: Self) -> U { ReturnActionImpl::<R, U>::call(this) }
+pub trait Construct<R>: Sized {
+    unsafe fn construct(&self, input_value_in: R);
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(ImplState<i32, usize> as ConstructWithInputValueIn<i32>: construct(this: *mut Self, input_value_in: i32) = Self::construct);
+rt::forward!(ImplState<i32, usize> as Construct<i32>: construct(&self, input_value_in: i32) = Self::construct);
 #[cfg(feature = "unittests")]
-rt::forward!(ImplState<Local<SharedArrayBuffer>, MaybeLocal<SharedArrayBuffer>> as ConstructWithInputValueIn<Local<SharedArrayBuffer>>: construct(this: *mut Self, input_value_in: Local<SharedArrayBuffer>) = Self::construct);
+rt::forward!(ImplState<Local<SharedArrayBuffer>, MaybeLocal<SharedArrayBuffer>> as Construct<Local<SharedArrayBuffer>>: construct(&self, input_value_in: Local<SharedArrayBuffer>) = Self::construct);
 #[cfg(feature = "unittests")]
-rt::forward!(ImplState<Maybe<u32>, Maybe<u32>> as ConstructWithInputValueIn<Maybe<u32>>: construct(this: *mut Self, input_value_in: Maybe<u32>) = Self::construct);
+rt::forward!(ImplState<Maybe<u32>, Maybe<u32>> as Construct<Maybe<u32>>: construct(&self, input_value_in: Maybe<u32>) = Self::construct);
 
-impl<R: Copy, U: Copy> NewWithZone<OnceImpl<R, U>, (), false, (), (), false> for OnceImpl<R, U> {
+impl<R: Copy, U: Copy> NewWithZone<OnceImpl<R, U>, false, (), (), (), false> for OnceImpl<R, U> {
     #[inline(always)]
     unsafe fn new(other: Self) -> Self { OnceImpl::<R, U>::new_move(other) }
-}
-
-impl<R: Copy, U: Copy> Dtor<(), (), (), 0, 0, 0> for OnceImpl<R, U> {
-    #[inline(always)]
-    unsafe fn dtor(this: *mut Self) { OnceImpl::<R, U>::destroy(this) }
 }
 
 /// Implements the polymorphic do_default() action.
@@ -1393,11 +1627,11 @@ impl DoDefaultAction {
     /// used in any function.
     /// NOLINT
     #[inline]
-    pub unsafe fn to_action<T: Copy>(ret: *mut Action<T>, this: Self)
+    pub unsafe fn to_action<T: Copy>(self, ret: Ptr<Action<T>>)
     where
         T: New,
     {
-        *ret = Action::<T>::new();
+        *ret.m() = Action::<T>::new();
     }
 }
 

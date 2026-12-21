@@ -9,7 +9,7 @@ use std::ptr;
 use crate::experimental::redline::base::json::JsonObject;
 use crate::experimental::redline::base::json_parser::JsonValue;
 use crate::experimental::redline::commands::selftest_selection::FakeComponent;
-use crate::experimental::redline::core_::adaptive_selector::{AdaptiveSelector, Destroy};
+use crate::experimental::redline::core_::adaptive_selector::AdaptiveSelector;
 use crate::experimental::redline::core_::program::Program;
 use crate::experimental::redline::core_::random::Random;
 use crate::experimental::redline::corpus::corpus::register_builtin_selectors;
@@ -18,23 +18,20 @@ use crate::experimental::redline::generators::generators;
 use crate::experimental::redline::generators::generator::Generator;
 use crate::experimental::redline::mutators::mutators;
 use crate::experimental::redline::mutators::mutator::Mutator;
-use crate::include::v8_maybe::{Dtor, NewWithZone};
-use crate::lib::functional::{LessVoid, function_3, less};
-use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
-use crate::lib::map::{
-    LazySynthThreeWayComparatorMapValueComparePair, __map_const_iterator, __map_value_compare, eq_tree_const_iterator,
-    map, ne_tree_const_iterator,
-};
-use crate::lib::memory::{Delete, allocator, default_delete, eq_unique_ptr, unique_ptr, unique_ptr_2};
+use crate::include::v8_maybe::NewWithZone;
+use crate::lib::functional::{ConstructPickRelatedClosure, __policy_func, __policy_storage, function_2, less};
+use crate::lib::iterator::eq_wrap_iter;
+use crate::lib::map::{eq_tree_const_iterator, map, ne_tree_const_iterator};
+use crate::lib::memory::{allocator, default_delete, eq_unique_ptr, unique_ptr, unique_ptr_2};
 use crate::lib::string::{
     add_str, add_str_copy, add_string, add_string_copy, add_string_string, add_string_string_copy, string,
 };
 use crate::lib::string_view::{eq, string_view};
-use crate::lib::tree::{__tree_iterator, __tree_node, __tree_node_destructor};
-use crate::lib::type_traits::CallWithSeed;
-use crate::lib::utility::{TryKeyExtractionImplWithArg1, __lazy_synth_three_way_comparator, __priority_tag_1, pair};
-use crate::lib::vector::{VectorStringPairF64, VectorStringPairJsonValue, vector};
+use crate::lib::tree::{__tree_node, __tree_node_destructor};
+use crate::lib::utility::pair;
+use crate::lib::vector::{VectorStringPairF64, vector};
 use crate::opaque::__value_type;
+use rt::{Place as _, Ptr, Text as _};
 
 /// What happened with the last pick, reported back to the strategy.
 #[repr(C)]
@@ -79,38 +76,32 @@ impl SelectionConfig {
     pub unsafe fn new() -> Self { Self { strategy: string::new(), params: JsonValue::new() } }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self {
-            strategy: string::new_copy(&raw const (*other).strategy),
-            params: JsonValue::new_copy(&raw const (*other).params),
-        }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
+        Self { strategy: string::new_copy(other.strategy.p()), params: JsonValue::new_copy(other.params.p()) }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self {
-            strategy: string::new_move(&raw mut (*other).strategy),
-            params: JsonValue::new_move(&raw mut (*other).params),
-        }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        Self { strategy: string::new_move(other.strategy.p()), params: JsonValue::new_move(other.params.p()) }
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        string::assign_move(&raw mut (*this).strategy, &raw mut (*other).strategy);
-        JsonValue::assign_move(&raw mut (*this).params, &raw mut (*other).params);
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.strategy.assign_move(other.strategy.p());
+        self.params.assign_move(other.params.p());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        JsonValue::destroy(&raw mut (*this).params);
-        string::destroy(&raw mut (*this).strategy);
+    pub unsafe fn destroy(&self) {
+        self.params.destroy();
+        self.strategy.destroy();
     }
 }
 
 impl rt::Destroy for SelectionConfig {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SelectionConfig) { SelectionConfig::destroy(this) }
+    unsafe fn destroy(this: *mut SelectionConfig) { SelectionConfig::destroy(&*this) }
 }
 
 /// A parameter a strategy accepts. Used to validate the configuration and to
@@ -146,364 +137,222 @@ pub enum ParamSpecType {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Selector<T> {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
     pub _of: PhantomData<T>,
 }
 
 impl Selector<Program> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(SELECTOR_PROGRAM_VTABLE), _of: PhantomData } }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(SELECTOR_PROGRAM_VTABLE)), _of: PhantomData } }
 
     #[inline(always)]
-    pub unsafe fn name_program(this: *const Self) -> string_view {
-        ((**(this as *const *const SelectorVtable<Program, *const Program>)).name)(this)
-    }
-
-    /// Called once before the first pick with the candidates known at that
-    /// time (the corpus may still be empty); strategies validate the
-    /// parameters that refer to candidates here (e.g. weight names).
-    #[inline]
-    pub unsafe fn initialize(
-        this: *mut Self,
-        candidates: *const vector<*const Program, allocator<*const Program>>,
-        error: *mut string,
-    ) -> bool {
-        true
+    pub unsafe fn name_program(&self) -> string_view {
+        ((*self.p().cast::<Ptr<SelectorVtable<Program, *const Program>>>()).name)(self.p().raw())
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_on_added(
-        this: *mut Self,
-        candidates: *const vector<*const Program, allocator<*const Program>>,
-        index: usize,
-    ) {
-        ((**(this as *const *const SelectorVtable<Program, *const Program>)).on_added)(this, candidates, index)
-    }
-
-    /// A candidate was appended (corpus growth).
-    #[inline]
-    pub unsafe fn on_added(
-        this: *mut Self,
-        candidates: *const vector<*const Program, allocator<*const Program>>,
-        index: usize,
-    ) {
+    pub unsafe fn dyn_on_added(&self, candidates: Ptr<vector<Ptr<Program>, allocator<Ptr<Program>>>>, index: usize) {
+        ((*self.p().cast::<Ptr<SelectorVtable<Program, *const Program>>>()).on_added)(
+            self.p().raw(),
+            candidates.raw(),
+            index,
+        )
     }
 
     #[inline(always)]
     pub unsafe fn dyn_pick_related(
-        this: *mut Self,
-        candidates: *const vector<*const Program, allocator<*const Program>>,
+        &self,
+        candidates: Ptr<vector<Ptr<Program>, allocator<Ptr<Program>>>>,
         anchor: usize,
-        rng: *mut Random,
-        eligible: *const function_3<*const Program>,
+        rng: Ptr<Random>,
+        eligible: Ptr<function_2<*const Program>>,
     ) -> usize {
-        ((**(this as *const *const SelectorVtable<Program, *const Program>)).pick_related)(
-            this, candidates, anchor, rng, eligible,
+        ((*self.p().cast::<Ptr<SelectorVtable<Program, *const Program>>>()).pick_related)(
+            self.p().raw(),
+            candidates.raw(),
+            anchor,
+            rng.raw(),
+            eligible.raw(),
         )
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_wants_hit_edges(&self) -> bool {
+        ((*self.p().cast::<Ptr<SelectorVtable<Program, *const Program>>>()).wants_hit_edges)(self.p().raw())
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_attach_seed_strategy(&self, seeds: Ptr<Self>) {
+        ((*self.p().cast::<Ptr<SelectorVtable<Program, *const Program>>>()).attach_seed_strategy)(
+            self.p().raw(),
+            seeds.raw(),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_on_crash_edges(&self, edges: Ptr<vector<u32, allocator<u32>>>) {
+        ((*self.p().cast::<Ptr<SelectorVtable<Program, *const Program>>>()).on_crash_edges)(self.p().raw(), edges.raw())
+    }
+}
+
+impl Selector<FakeComponent> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self { vptr: Ptr::new(rt::table!(SELECTOR_FAKE_COMPONENT_VTABLE)), _of: PhantomData }
     }
 
     /// Picks a candidate to go with `anchor` (the splice partner); an anchor
     /// past the end means "exclude nothing". The default picks like pick()
     /// but never `anchor`.
     #[inline]
-    pub unsafe fn pick_related(
-        this: *mut Self,
-        candidates: *const vector<*const Program, allocator<*const Program>>,
+    pub unsafe fn pick_related_fake_component(
+        &self,
+        candidates: Ptr<vector<Ptr<FakeComponent>, allocator<Ptr<FakeComponent>>>>,
         mut anchor: usize,
-        rng: *mut Random,
-        eligible: *const function_3<*const Program>,
+        rng: Ptr<Random>,
+        eligible: Ptr<function_2<*const FakeComponent>>,
     ) -> usize {
-        rt::temp!(t, function_3<*const Program>);
-        <function_3<*const Program>>::construct_2(
-            t.p(),
-            PickRelatedClosure::<Program, *const Program> { anchor: &raw mut anchor, candidates, eligible },
+        rt::object!(
+            function_2<*const FakeComponent>,
+            t = <function_2<*const FakeComponent>>::construct_2::<PickRelatedClosure<FakeComponent>>(
+                PickRelatedClosure::<FakeComponent> { anchor: anchor.p(), candidates, eligible }
+            )
         );
-        Self::pick::<*const Program>(this, candidates, rng, t.live())
+        self.p().cast::<AdaptiveSelector<FakeComponent>>().pick(candidates, rng, t)
     }
-
-    /// Feedback for the strategy; the default strategies ignore it.
-    #[inline]
-    pub unsafe fn on_outcome(this: *mut Self, picked: *const Program, outcome: *const SelectionOutcome) {}
-
-    #[inline(always)]
-    pub unsafe fn dyn_wants_hit_edges(this: *const Self) -> bool {
-        ((**(this as *const *const SelectorVtable<Program, *const Program>)).wants_hit_edges)(this)
-    }
-
-    /// Corpus strategies only: true if the strategy needs every edge a new
-    /// program reaches deterministically (Program::hit_edges), which costs one
-    /// extra execution per corpus addition.
-    #[inline]
-    pub unsafe fn wants_hit_edges(this: *const Self) -> bool { false }
-
-    #[inline(always)]
-    pub unsafe fn dyn_attach_seed_strategy(this: *mut Self, seeds: *mut Self) {
-        ((**(this as *const *const SelectorVtable<Program, *const Program>)).attach_seed_strategy)(this, seeds)
-    }
-
-    /// Corpus strategies only: called on the partner strategy with the seed
-    /// strategy, so that the two can share state (e.g. seed ages).
-    #[inline]
-    pub unsafe fn attach_seed_strategy(this: *mut Self, seeds: *mut Self) {}
-
-    #[inline(always)]
-    pub unsafe fn dyn_on_crash_edges(this: *mut Self, edges: *const vector<u32, allocator<u32>>) {
-        ((**(this as *const *const SelectorVtable<Program, *const Program>)).on_crash_edges)(this, edges)
-    }
-
-    /// Corpus strategies only: the edges of a crash that reproduces. Treating
-    /// them as already covered steers seeds away from the same crash.
-    #[inline]
-    pub unsafe fn on_crash_edges(this: *mut Self, edges: *const vector<u32, allocator<u32>>) {}
-
-    /// Static weights, for strategies that have them (the stats tables and
-    /// the --mutator-weights/--generator-weights shorthands use these).
-    #[inline]
-    pub unsafe fn weight_of(this: *const Self, candidate: *const Program) -> f64 { 1.0 }
-
-    #[inline]
-    pub unsafe fn set_weight(this: *mut Self, candidate_name: string_view, weight: f64) -> bool { false }
-}
-
-impl Selector<FakeComponent> {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(SELECTOR_FAKE_COMPONENT_VTABLE), _of: PhantomData } }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn initialize(
-        this: *mut Self,
-        candidates: *const vector<*mut FakeComponent, allocator<*mut FakeComponent>>,
-        error: *mut string,
-    ) -> bool {
-        true
-    }
-
-    #[inline]
-    pub unsafe fn on_added(
-        this: *mut Self,
-        candidates: *const vector<*mut FakeComponent, allocator<*mut FakeComponent>>,
-        index: usize,
-    ) {
-    }
-
-    #[inline]
-    pub unsafe fn pick_related(
-        this: *mut Self,
-        candidates: *const vector<*mut FakeComponent, allocator<*mut FakeComponent>>,
-        mut anchor: usize,
-        rng: *mut Random,
-        eligible: *const function_3<*const FakeComponent>,
-    ) -> usize {
-        rt::temp!(t, function_3<*const FakeComponent>);
-        <function_3<*const FakeComponent>>::construct_2(
-            t.p(),
-            PickRelatedClosure::<FakeComponent, *mut FakeComponent> { anchor: &raw mut anchor, candidates, eligible },
-        );
-        AdaptiveSelector::<FakeComponent>::pick(this as *mut AdaptiveSelector<FakeComponent>, candidates, rng, t.live())
-    }
-
-    #[inline]
-    pub unsafe fn on_outcome(this: *mut Self, picked: *mut FakeComponent, outcome: *const SelectionOutcome) {}
-
-    #[inline]
-    pub unsafe fn wants_hit_edges(this: *const Self) -> bool { false }
-
-    #[inline]
-    pub unsafe fn attach_seed_strategy(this: *mut Self, seeds: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn on_crash_edges(this: *mut Self, edges: *const vector<u32, allocator<u32>>) {}
-
-    #[inline]
-    pub unsafe fn weight_of(this: *const Self, candidate: *const FakeComponent) -> f64 { 1.0 }
-
-    #[inline]
-    pub unsafe fn set_weight(this: *mut Self, candidate_name: string_view, weight: f64) -> bool { false }
 }
 
 impl Selector<Generator> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(SELECTOR_GENERATOR_VTABLE), _of: PhantomData } }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn initialize(
-        this: *mut Self,
-        candidates: *const vector<*mut Generator, allocator<*mut Generator>>,
-        error: *mut string,
-    ) -> bool {
-        true
-    }
-
-    #[inline]
-    pub unsafe fn on_added(
-        this: *mut Self,
-        candidates: *const vector<*mut Generator, allocator<*mut Generator>>,
-        index: usize,
-    ) {
-    }
-
-    #[inline]
-    pub unsafe fn pick_related(
-        this: *mut Self,
-        candidates: *const vector<*mut Generator, allocator<*mut Generator>>,
-        mut anchor: usize,
-        rng: *mut Random,
-        eligible: *const function_3<*const Generator>,
-    ) -> usize {
-        rt::temp!(t, function_3<*const Generator>);
-        <function_3<*const Generator>>::construct_2(
-            t.p(),
-            PickRelatedClosure::<Generator, *mut Generator> { anchor: &raw mut anchor, candidates, eligible },
-        );
-        Self::pick::<*mut Generator>(this, candidates, rng, t.live())
-    }
-
-    #[inline]
-    pub unsafe fn on_outcome(this: *mut Self, picked: *mut Generator, outcome: *const SelectionOutcome) {}
-
-    #[inline]
-    pub unsafe fn wants_hit_edges(this: *const Self) -> bool { false }
-
-    #[inline]
-    pub unsafe fn attach_seed_strategy(this: *mut Self, seeds: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn on_crash_edges(this: *mut Self, edges: *const vector<u32, allocator<u32>>) {}
-
-    #[inline]
-    pub unsafe fn weight_of(this: *const Self, candidate: *const Generator) -> f64 { 1.0 }
-
-    #[inline]
-    pub unsafe fn set_weight(this: *mut Self, candidate_name: string_view, weight: f64) -> bool { false }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(SELECTOR_GENERATOR_VTABLE)), _of: PhantomData } }
 }
 
 impl Selector<Mutator> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(SELECTOR_MUTATOR_VTABLE), _of: PhantomData } }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn initialize(
-        this: *mut Self,
-        candidates: *const vector<*mut Mutator, allocator<*mut Mutator>>,
-        error: *mut string,
-    ) -> bool {
-        true
-    }
-
-    #[inline]
-    pub unsafe fn on_added(
-        this: *mut Self,
-        candidates: *const vector<*mut Mutator, allocator<*mut Mutator>>,
-        index: usize,
-    ) {
-    }
-
-    #[inline]
-    pub unsafe fn pick_related(
-        this: *mut Self,
-        candidates: *const vector<*mut Mutator, allocator<*mut Mutator>>,
-        mut anchor: usize,
-        rng: *mut Random,
-        eligible: *const function_3<*const Mutator>,
-    ) -> usize {
-        rt::temp!(t, function_3<*const Mutator>);
-        <function_3<*const Mutator>>::construct_2(
-            t.p(),
-            PickRelatedClosure::<Mutator, *mut Mutator> { anchor: &raw mut anchor, candidates, eligible },
-        );
-        Self::pick::<*mut Mutator>(this, candidates, rng, t.live())
-    }
-
-    #[inline]
-    pub unsafe fn on_outcome(this: *mut Self, picked: *mut Mutator, outcome: *const SelectionOutcome) {}
-
-    #[inline]
-    pub unsafe fn wants_hit_edges(this: *const Self) -> bool { false }
-
-    #[inline]
-    pub unsafe fn attach_seed_strategy(this: *mut Self, seeds: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn on_crash_edges(this: *mut Self, edges: *const vector<u32, allocator<u32>>) {}
-
-    #[inline]
-    pub unsafe fn weight_of(this: *const Self, candidate: *const Mutator) -> f64 { 1.0 }
-
-    #[inline]
-    pub unsafe fn set_weight(this: *mut Self, candidate_name: string_view, weight: f64) -> bool { false }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(SELECTOR_MUTATOR_VTABLE)), _of: PhantomData } }
 }
 
 pub const NO_CHOICE: usize = usize::MAX;
 
 impl<T: Copy> Selector<T> {
     #[inline(always)]
-    pub unsafe fn delete<U: Copy>(this: *mut Self) { ((**(this as *const *const SelectorVtable<T, U>)).delete)(this) }
+    pub unsafe fn delete<U: Copy>(&self) { ((*self.p().cast::<Ptr<SelectorVtable<T, U>>>()).delete)(self.p().raw()) }
+
+    #[inline]
+    pub unsafe fn destroy(&self) {}
 
     #[inline(always)]
-    pub unsafe fn name(this: *const Self) -> string_view { ((**(this as *const *const SelectorVtable<T>)).name)(this) }
+    pub unsafe fn name(&self) -> string_view { ((*self.p().cast::<Ptr<SelectorVtable<T>>>()).name)(self.p().raw()) }
+
+    /// Called once before the first pick with the candidates known at that
+    /// time (the corpus may still be empty); strategies validate the
+    /// parameters that refer to candidates here (e.g. weight names).
+    #[inline]
+    pub unsafe fn initialize(&self, candidates: Ptr<vector<Ptr<T>, allocator<Ptr<T>>>>, error: Ptr<string>) -> bool {
+        true
+    }
 
     #[inline(always)]
     pub unsafe fn dyn_initialize(
-        this: *mut Self,
-        candidates: *const vector<*mut T, allocator<*mut T>>,
-        error: *mut string,
+        &self,
+        candidates: Ptr<vector<Ptr<T>, allocator<Ptr<T>>>>,
+        error: Ptr<string>,
     ) -> bool {
-        ((**(this as *const *const SelectorVtable<T>)).initialize)(this, candidates, error)
+        ((*self.p().cast::<Ptr<SelectorVtable<T>>>()).initialize)(self.p().raw(), candidates.raw(), error.raw())
     }
+
+    /// A candidate was appended (corpus growth).
+    #[inline]
+    pub unsafe fn on_added(&self, candidates: Ptr<vector<Ptr<T>, allocator<Ptr<T>>>>, index: usize) {}
 
     /// Picks one candidate for which `eligible` is true, or NO_CHOICE.
     #[inline(always)]
     pub unsafe fn pick<U: Copy>(
-        this: *mut Self,
-        candidates: *const vector<U, allocator<U>>,
-        rng: *mut Random,
-        eligible: *const function_3<*const T>,
+        &self,
+        candidates: Ptr<vector<Ptr<T>, allocator<Ptr<T>>>>,
+        rng: Ptr<Random>,
+        eligible: Ptr<function_2<*const T>>,
     ) -> usize {
-        ((**(this as *const *const SelectorVtable<T, U>)).pick)(this, candidates, rng, eligible)
+        ((*self.p().cast::<Ptr<SelectorVtable<T, U>>>()).pick)(
+            self.p().raw(),
+            candidates.raw(),
+            rng.raw(),
+            eligible.raw(),
+        )
     }
+
+    #[inline]
+    pub unsafe fn pick_related<U: Copy>(
+        &self,
+        candidates: Ptr<vector<Ptr<T>, allocator<Ptr<T>>>>,
+        mut anchor: usize,
+        rng: Ptr<Random>,
+        eligible: Ptr<function_2<*const T>>,
+    ) -> usize
+    where
+        function_2<*const T>: rt::Destroy,
+        __policy_func<unsafe fn(*const __policy_storage, *const T) -> bool>:
+            ConstructPickRelatedClosure<PickRelatedClosure<T>>,
+    {
+        rt::object!(
+            function_2<*const T>,
+            t = <function_2<*const T>>::construct_2::<PickRelatedClosure<T>>(PickRelatedClosure::<T> {
+                anchor: anchor.p(),
+                candidates,
+                eligible
+            })
+        );
+        self.pick::<U>(candidates, rng, t)
+    }
+
+    /// Feedback for the strategy; the default strategies ignore it.
+    #[inline]
+    pub unsafe fn on_outcome(&self, picked: Ptr<T>, outcome: Ptr<SelectionOutcome>) {}
+
+    /// Corpus strategies only: true if the strategy needs every edge a new
+    /// program reaches deterministically (Program::hit_edges), which costs one
+    /// extra execution per corpus addition.
+    #[inline]
+    pub unsafe fn wants_hit_edges(&self) -> bool { false }
+
+    /// Corpus strategies only: called on the partner strategy with the seed
+    /// strategy, so that the two can share state (e.g. seed ages).
+    #[inline]
+    pub unsafe fn attach_seed_strategy(&self, seeds: Ptr<Self>) {}
+
+    /// Corpus strategies only: the edges of a crash that reproduces. Treating
+    /// them as already covered steers seeds away from the same crash.
+    #[inline]
+    pub unsafe fn on_crash_edges(&self, edges: Ptr<vector<u32, allocator<u32>>>) {}
+
+    /// Static weights, for strategies that have them (the stats tables and
+    /// the --mutator-weights/--generator-weights shorthands use these).
+    #[inline]
+    pub unsafe fn weight_of(&self, candidate: Ptr<T>) -> f64 { 1.0 }
+
+    #[inline]
+    pub unsafe fn set_weight(&self, candidate_name: string_view, weight: f64) -> bool { false }
 
     /// The effective parameters, for the `start` event.
     #[inline(always)]
-    pub unsafe fn params<U: Copy>(ret: *mut JsonObject, this: *const Self) {
-        ((**(this as *const *const SelectorVtable<T, U>)).params)(ret, this)
+    pub unsafe fn params<U: Copy>(&self, ret: Ptr<JsonObject>) {
+        ((*self.p().cast::<Ptr<SelectorVtable<T, U>>>()).params)(ret.raw(), self.p().raw())
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PickRelatedClosure<T, U = *mut T> {
-    pub anchor: *mut usize,
-    pub candidates: *const vector<U, allocator<U>>,
-    pub eligible: *const function_3<*const T>,
-}
-
-impl PickRelatedClosure<Program, *const Program> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, c: *const Program) -> bool {
-        (*(*this).anchor >= vector::size((*this).candidates)
-            || c != *vector::index((*this).candidates, *(*this).anchor))
-            && function_3::call((*this).eligible, c)
-    }
+pub struct PickRelatedClosure<T> {
+    pub anchor: Ptr<usize>,
+    pub candidates: Ptr<vector<Ptr<T>, allocator<Ptr<T>>>>,
+    pub eligible: Ptr<function_2<*const T>>,
 }
 
 impl<T: Copy> PickRelatedClosure<T> {
     #[inline]
-    pub unsafe fn call(this: *const Self, c: *const T) -> bool {
-        (*(*this).anchor >= vector::size((*this).candidates)
-            || c != *vector::index((*this).candidates, *(*this).anchor) as *const T)
-            && function_3::call((*this).eligible, c)
+    pub unsafe fn call(&self, c: Ptr<T>) -> bool {
+        (*self.anchor >= self.candidates.size() || c != *self.candidates.index(*self.anchor))
+            && self.eligible.call_2::<_, bool>(c)
     }
 }
 
@@ -513,16 +362,20 @@ pub struct SelectorVtable<T, U = *mut T> {
     pub destroy: unsafe fn(*mut Selector<T>),
     pub delete: unsafe fn(*mut Selector<T>),
     pub name: unsafe fn(*const Selector<T>) -> string_view,
-    pub initialize: unsafe fn(*mut Selector<T>, *const vector<U, allocator<U>>, *mut string) -> bool,
-    pub on_added: unsafe fn(*mut Selector<T>, *const vector<U, allocator<U>>, usize),
-    pub pick:
-        unsafe fn(*mut Selector<T>, *const vector<U, allocator<U>>, *mut Random, *const function_3<*const T>) -> usize,
+    pub initialize: unsafe fn(*mut Selector<T>, *const vector<Ptr<T>, allocator<Ptr<T>>>, *mut string) -> bool,
+    pub on_added: unsafe fn(*mut Selector<T>, *const vector<Ptr<T>, allocator<Ptr<T>>>, usize),
+    pub pick: unsafe fn(
+        *mut Selector<T>,
+        *const vector<Ptr<T>, allocator<Ptr<T>>>,
+        *mut Random,
+        *const function_2<*const T>,
+    ) -> usize,
     pub pick_related: unsafe fn(
         *mut Selector<T>,
-        *const vector<U, allocator<U>>,
+        *const vector<Ptr<T>, allocator<Ptr<T>>>,
         usize,
         *mut Random,
-        *const function_3<*const T>,
+        *const function_2<*const T>,
     ) -> usize,
     pub on_outcome: unsafe fn(*mut Selector<T>, U, *const SelectionOutcome),
     pub wants_hit_edges: unsafe fn(*const Selector<T>) -> bool,
@@ -538,22 +391,24 @@ pub static SELECTOR_PROGRAM_VTABLE: rt::Const<(rt::VTable<SelectorVtable<Program
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: SelectorVtable::<Program, *const Program> {
-            destroy: Selector::<Program>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                Selector::<Program>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             name: |p0| rt::pure_virtual(),
-            initialize: Selector::<Program>::initialize,
-            on_added: Selector::<Program>::on_added,
+            initialize: |p0, p1, p2| unsafe { (*p0).initialize(Ptr::new(p1), Ptr::new(p2)) },
+            on_added: |p0, p1, p2| unsafe { (*p0).on_added(Ptr::new(p1), p2) },
             pick: |p0, p1, p2, p3| rt::pure_virtual(),
-            pick_related: Selector::<Program>::pick_related,
-            on_outcome: Selector::<Program>::on_outcome,
-            wants_hit_edges: Selector::<Program>::wants_hit_edges,
-            attach_seed_strategy: Selector::<Program>::attach_seed_strategy,
-            on_crash_edges: Selector::<Program>::on_crash_edges,
-            weight_of: Selector::<Program>::weight_of,
-            set_weight: Selector::<Program>::set_weight,
+            pick_related: |p0, p1, p2, p3, p4| unsafe {
+                (*p0).pick_related::<*const Program>(Ptr::new(p1), p2, Ptr::new(p3), Ptr::new(p4))
+            },
+            on_outcome: |p0, p1, p2| unsafe { (*p0).on_outcome(Ptr::new(p1), Ptr::new(p2)) },
+            wants_hit_edges: |p0| unsafe { (*p0).wants_hit_edges() },
+            attach_seed_strategy: |p0, p1| unsafe { (*p0).attach_seed_strategy(Ptr::new(p1)) },
+            on_crash_edges: |p0, p1| unsafe { (*p0).on_crash_edges(Ptr::new(p1)) },
+            weight_of: |p0, p1| unsafe { (*p0).weight_of(Ptr::new(p1)) },
+            set_weight: |p0, p1, p2| unsafe { (*p0).set_weight(p1, p2) },
             params: |p0, p1| rt::pure_virtual(),
         },
     },));
@@ -563,22 +418,24 @@ pub static SELECTOR_FAKE_COMPONENT_VTABLE: rt::Const<(rt::VTable<SelectorVtable<
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: SelectorVtable::<FakeComponent, *mut FakeComponent> {
-            destroy: Selector::<FakeComponent>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                Selector::<FakeComponent>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             name: |p0| rt::pure_virtual(),
-            initialize: Selector::<FakeComponent>::initialize,
-            on_added: Selector::<FakeComponent>::on_added,
+            initialize: |p0, p1, p2| unsafe { (*p0).initialize(Ptr::new(p1), Ptr::new(p2)) },
+            on_added: |p0, p1, p2| unsafe { (*p0).on_added(Ptr::new(p1), p2) },
             pick: |p0, p1, p2, p3| rt::pure_virtual(),
-            pick_related: Selector::<FakeComponent>::pick_related,
-            on_outcome: Selector::<FakeComponent>::on_outcome,
-            wants_hit_edges: Selector::<FakeComponent>::wants_hit_edges,
-            attach_seed_strategy: Selector::<FakeComponent>::attach_seed_strategy,
-            on_crash_edges: Selector::<FakeComponent>::on_crash_edges,
-            weight_of: Selector::<FakeComponent>::weight_of,
-            set_weight: Selector::<FakeComponent>::set_weight,
+            pick_related: |p0, p1, p2, p3, p4| unsafe {
+                (*p0).pick_related_fake_component(Ptr::new(p1), p2, Ptr::new(p3), Ptr::new(p4))
+            },
+            on_outcome: |p0, p1, p2| unsafe { (*p0).on_outcome(Ptr::new(p1), Ptr::new(p2)) },
+            wants_hit_edges: |p0| unsafe { (*p0).wants_hit_edges() },
+            attach_seed_strategy: |p0, p1| unsafe { (*p0).attach_seed_strategy(Ptr::new(p1)) },
+            on_crash_edges: |p0, p1| unsafe { (*p0).on_crash_edges(Ptr::new(p1)) },
+            weight_of: |p0, p1| unsafe { (*p0).weight_of(Ptr::new(p1)) },
+            set_weight: |p0, p1, p2| unsafe { (*p0).set_weight(p1, p2) },
             params: |p0, p1| rt::pure_virtual(),
         },
     },));
@@ -588,22 +445,24 @@ pub static SELECTOR_GENERATOR_VTABLE: rt::Const<(rt::VTable<SelectorVtable<Gener
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: SelectorVtable::<Generator, *mut Generator> {
-            destroy: Selector::<Generator>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                Selector::<Generator>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             name: |p0| rt::pure_virtual(),
-            initialize: Selector::<Generator>::initialize,
-            on_added: Selector::<Generator>::on_added,
+            initialize: |p0, p1, p2| unsafe { (*p0).initialize(Ptr::new(p1), Ptr::new(p2)) },
+            on_added: |p0, p1, p2| unsafe { (*p0).on_added(Ptr::new(p1), p2) },
             pick: |p0, p1, p2, p3| rt::pure_virtual(),
-            pick_related: Selector::<Generator>::pick_related,
-            on_outcome: Selector::<Generator>::on_outcome,
-            wants_hit_edges: Selector::<Generator>::wants_hit_edges,
-            attach_seed_strategy: Selector::<Generator>::attach_seed_strategy,
-            on_crash_edges: Selector::<Generator>::on_crash_edges,
-            weight_of: Selector::<Generator>::weight_of,
-            set_weight: Selector::<Generator>::set_weight,
+            pick_related: |p0, p1, p2, p3, p4| unsafe {
+                (*p0).pick_related::<*mut Generator>(Ptr::new(p1), p2, Ptr::new(p3), Ptr::new(p4))
+            },
+            on_outcome: |p0, p1, p2| unsafe { (*p0).on_outcome(Ptr::new(p1), Ptr::new(p2)) },
+            wants_hit_edges: |p0| unsafe { (*p0).wants_hit_edges() },
+            attach_seed_strategy: |p0, p1| unsafe { (*p0).attach_seed_strategy(Ptr::new(p1)) },
+            on_crash_edges: |p0, p1| unsafe { (*p0).on_crash_edges(Ptr::new(p1)) },
+            weight_of: |p0, p1| unsafe { (*p0).weight_of(Ptr::new(p1)) },
+            set_weight: |p0, p1, p2| unsafe { (*p0).set_weight(p1, p2) },
             params: |p0, p1| rt::pure_virtual(),
         },
     },));
@@ -612,43 +471,31 @@ pub static SELECTOR_MUTATOR_VTABLE: rt::Const<(rt::VTable<SelectorVtable<Mutator
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: SelectorVtable::<Mutator, *mut Mutator> {
-        destroy: Selector::<Mutator>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Selector::<Mutator>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         name: |p0| rt::pure_virtual(),
-        initialize: Selector::<Mutator>::initialize,
-        on_added: Selector::<Mutator>::on_added,
+        initialize: |p0, p1, p2| unsafe { (*p0).initialize(Ptr::new(p1), Ptr::new(p2)) },
+        on_added: |p0, p1, p2| unsafe { (*p0).on_added(Ptr::new(p1), p2) },
         pick: |p0, p1, p2, p3| rt::pure_virtual(),
-        pick_related: Selector::<Mutator>::pick_related,
-        on_outcome: Selector::<Mutator>::on_outcome,
-        wants_hit_edges: Selector::<Mutator>::wants_hit_edges,
-        attach_seed_strategy: Selector::<Mutator>::attach_seed_strategy,
-        on_crash_edges: Selector::<Mutator>::on_crash_edges,
-        weight_of: Selector::<Mutator>::weight_of,
-        set_weight: Selector::<Mutator>::set_weight,
+        pick_related: |p0, p1, p2, p3, p4| unsafe {
+            (*p0).pick_related::<*mut Mutator>(Ptr::new(p1), p2, Ptr::new(p3), Ptr::new(p4))
+        },
+        on_outcome: |p0, p1, p2| unsafe { (*p0).on_outcome(Ptr::new(p1), Ptr::new(p2)) },
+        wants_hit_edges: |p0| unsafe { (*p0).wants_hit_edges() },
+        attach_seed_strategy: |p0, p1| unsafe { (*p0).attach_seed_strategy(Ptr::new(p1)) },
+        on_crash_edges: |p0, p1| unsafe { (*p0).on_crash_edges(Ptr::new(p1)) },
+        weight_of: |p0, p1| unsafe { (*p0).weight_of(Ptr::new(p1)) },
+        set_weight: |p0, p1, p2| unsafe { (*p0).set_weight(p1, p2) },
         params: |p0, p1| rt::pure_virtual(),
     },
 },));
 
-impl<T: Copy, U: Copy> Delete<U, (), ()> for Selector<T> {
-    #[inline(always)]
-    unsafe fn delete(this: *mut Self) { Selector::<T>::delete::<U>(this) }
-}
-
-rt::forward!(Selector<FakeComponent> as Destroy: destroy(this: *mut Self) = Self::destroy);
-rt::forward!(Selector<Generator> as Destroy: destroy(this: *mut Self) = Self::destroy);
-rt::forward!(Selector<Mutator> as Destroy: destroy(this: *mut Self) = Self::destroy);
-rt::forward!(Selector<Program> as Name: name(this: *const Self) -> string_view = Self::name_program);
-rt::forward!(Selector<Generator> as Name: name(this: *const Self) -> string_view = Self::name);
-rt::forward!(Selector<Mutator> as Name: name(this: *const Self) -> string_view = Self::name);
-rt::forward!(PickRelatedClosure<Program, *const Program> as CallWithSeed<*const Program, bool, 0, 0>: call(this: *const Self, c: *const Program) -> bool = Self::call);
-
-impl<T: Copy> CallWithSeed<*const T, bool, 0, 0> for PickRelatedClosure<T> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, c: *const T) -> bool { <PickRelatedClosure<T>>::call(this, c) }
-}
+rt::forward!(Selector<Program> as Name: name(&self) -> string_view = Self::name_program);
+rt::forward!(Selector<Generator> as Name: name(&self) -> string_view = Self::name);
+rt::forward!(Selector<Mutator> as Name: name(&self) -> string_view = Self::name);
 
 /// Name -> factory. One registry per candidate type; the built-in strategies
 /// are registered by register_builtin_selectors<T>() (defined next to the
@@ -663,13 +510,13 @@ pub struct SelectorRegistry<T> {
 
 impl<T: Copy> SelectorRegistry<T> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        map::construct(&raw mut (*this).entries);
-        (*this).default = string::new();
+    pub unsafe fn construct(&self) {
+        self.entries.construct();
+        self.m().default = string::new();
     }
 
     #[inline]
-    pub unsafe fn register(this: *mut Self, entry: *mut SelectorRegistryEntry<T>)
+    pub unsafe fn register(&self, entry: Ptr<SelectorRegistryEntry<T>>)
     where
         unique_ptr_2<
             __tree_node<__value_type<string, SelectorRegistryEntry<T>>, pair<string, SelectorRegistryEntry<T>>>,
@@ -679,320 +526,111 @@ impl<T: Copy> SelectorRegistry<T> {
                 >,
             >,
         >: rt::Destroy,
-        __priority_tag_1: TryKeyExtractionImplWithArg1<
-                string,
-                *mut string,
-                *mut SelectorRegistryEntry<T>,
-                SelectorRegistryEntry<T>,
-                __tree_node<__value_type<string, SelectorRegistryEntry<T>>, pair<string, SelectorRegistryEntry<T>>>,
-                *mut string,
-                *mut SelectorRegistryEntry<T>,
-                pair<
-                    __tree_iterator<
-                        __value_type<string, SelectorRegistryEntry<T>>,
-                        *mut __tree_node<
-                            __value_type<string, SelectorRegistryEntry<T>>,
-                            pair<string, SelectorRegistryEntry<T>>,
-                        >,
-                    >,
-                    bool,
-                >,
-                *mut string,
-                SelectorRegistryEntry<T>,
-            >,
     {
-        map::emplace::<
-            *mut string,
-            SelectorRegistryEntry<T>,
-            _,
-            _,
-            __tree_node<__value_type<string, SelectorRegistryEntry<T>>, pair<string, SelectorRegistryEntry<T>>>,
-            (),
-            (),
-            unique_ptr_2<
-                __tree_node<__value_type<string, SelectorRegistryEntry<T>>, pair<string, SelectorRegistryEntry<T>>>,
-                __tree_node_destructor<
-                    allocator<
-                        __tree_node<
-                            __value_type<string, SelectorRegistryEntry<T>>,
-                            pair<string, SelectorRegistryEntry<T>>,
-                        >,
-                    >,
-                >,
-            >,
-            LazySynthThreeWayComparatorMapValueComparePair<
-                __map_value_compare<string, pair<string, SelectorRegistryEntry<T>>, LessVoid>,
-                pair<string, SelectorRegistryEntry<T>>,
-                __lazy_synth_three_way_comparator<LessVoid, string, string>,
-            >,
-        >(&raw mut (*this).entries, &raw mut (*entry).name, entry);
+        self.entries.emplace::<Ptr<string>, SelectorRegistryEntry<T>, _, __tree_node<__value_type<string, SelectorRegistryEntry<T>>, pair<string, SelectorRegistryEntry<T>>>, allocator<__tree_node<__value_type<string, SelectorRegistryEntry<T>>, pair<string, SelectorRegistryEntry<T>>>>>(entry.name.p(), entry);
     }
 
     /// The strategy used when the configuration names none.
     #[inline]
-    pub unsafe fn set_default(this: *mut Self, name: string_view) {
-        string::assign_move(
-            &raw mut (*this).default,
-            &mut rt::scoped(string::with_string_view(name, rt::zeroed!(allocator<i8>))).0,
-        );
+    pub unsafe fn set_default(&self, name: string_view) {
+        self.default
+            .assign_move(Ptr::to(&mut rt::scoped(string::with_string_view(name, rt::zeroed!(allocator<i8>))).0));
     }
 
     #[inline]
-    pub unsafe fn default_name(this: *const Self) -> *const string { &raw const (*this).default }
+    pub unsafe fn default_name(&self) -> Ptr<string> { self.default.p() }
 
     /// Validates `config` (strategy name, parameter names and types) and
     /// builds the selector. On error returns nullptr and sets *error.
     pub unsafe fn create(
-        this: *const Self,
-        config: *const SelectionConfig,
-        error: *mut string,
+        &self,
+        config: Ptr<SelectionConfig>,
+        error: Ptr<string>,
     ) -> unique_ptr<Selector<T>, default_delete<Selector<T>>>
     where
         unique_ptr<Selector<T>, default_delete<Selector<T>>>: rt::Destroy,
     {
-        let name: *const string = if string::empty(&raw const (*config).strategy) {
-            &raw const (*this).default
-        } else {
-            &raw const (*config).strategy
-        };
-        let found = map::find(&raw const (*this).entries, name);
-        if eq_tree_const_iterator(found, map::end(&raw const (*this).entries)) {
+        let name: Ptr<string> = if config.strategy.empty() { self.default.p() } else { config.strategy.p() };
+        let found = self.entries.find(name);
+        if eq_tree_const_iterator(found, self.entries.end()) {
             {
-                rt::temp!(t, string);
-                rt::temp!(t_3, string);
-                rt::temp!(t_4, vector<string, allocator<string>>);
-                rt::temp!(t_5, string);
-                rt::temp!(t_2, string);
-                rt::temp!(t_6, string);
-                add_string(
-                    t_6.p(),
-                    {
-                        add_string_string(
-                            t_2.p(),
-                            {
-                                add_string(
-                                    t_3.p(),
-                                    {
-                                        add_str_copy(t.p(), c"unknown selection strategy '".as_ptr(), name);
-                                        t.live()
-                                    },
-                                    c"' (known: ".as_ptr(),
-                                );
-                                t_3.live()
-                            },
-                            {
-                                join_names(t_5.p(), {
-                                    Self::names(t_4.p(), this);
-                                    t_4.live()
-                                });
-                                t_5.live()
-                            },
-                        );
-                        t_2.live()
-                    },
-                    c")".as_ptr(),
-                );
-                string::assign_move(error, t_6.live());
+                rt::object!(string, t = add_str_copy(c"unknown selection strategy '".p(), name));
+                rt::object!(string, t_3 = add_string(t, c"' (known: ".p()));
+                rt::object!(vector<string, allocator<string>>, t_4 = self.names());
+                rt::object!(string, t_5 = join_names(t_4));
+                rt::object!(string, t_2 = add_string_string(t_3, t_5));
+                rt::object!(string, t_6 = add_string(t_2, c")".p()));
+                error.assign_move(t_6);
             }
-            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+            return unique_ptr::from_ptrrtcvoid(Ptr::null());
         }
-        if !validate_params(
-            string::to_basic_string_view(name),
-            &raw const (*config).params,
-            &raw const (*__map_const_iterator::arrow(&raw const found)).second.params,
-            error,
-        ) {
-            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+        if !validate_params(name.to_basic_string_view(), config.params.p(), found.arrow().second.params.p(), error) {
+            return unique_ptr::from_ptrrtcvoid(Ptr::null());
         }
-        let mut selector: unique_ptr<Selector<T>, default_delete<Selector<T>>> = rt::known(
-            (*__map_const_iterator::arrow(&raw const found)).second.factory,
-        )(
-            &raw const (*config).params, error
-        );
-        let _selector = rt::guard(&raw mut selector);
-        if eq_unique_ptr(selector, ptr::null_mut()) && !string::empty(error) {
-            {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                rt::temp!(t_3, string);
-                add_string_string_copy(
-                    t_3.p(),
-                    {
-                        add_string(
-                            t_2.p(),
-                            {
-                                add_str_copy(t.p(), c"selection strategy '".as_ptr(), name);
-                                t.live()
-                            },
-                            c"': ".as_ptr(),
-                        );
-                        t_2.live()
-                    },
-                    error,
-                );
-                string::assign_move(error, t_3.live());
-            }
+        let mut selector: unique_ptr<Selector<T>, default_delete<Selector<T>>> =
+            rt::known(found.arrow().second.factory)(config.params.p().raw(), error.raw());
+        let _selector = rt::guard(selector.p());
+        if eq_unique_ptr(selector, Ptr::null()) && !error.empty() {
+            rt::object!(string, t = add_str_copy(c"selection strategy '".p(), name));
+            rt::object!(string, t_2 = add_string(t, c"': ".p()));
+            rt::object!(string, t_3 = add_string_string_copy(t_2, error));
+            error.assign_move(t_3);
         }
         core::mem::forget(_selector);
         selector
     }
 
-    pub unsafe fn names(ret: *mut vector<string, allocator<string>>, this: *const Self) {
-        *ret = vector::new();
+    pub unsafe fn names(&self, ret: Ptr<vector<string, allocator<string>>>) {
+        *ret.m() = vector::new();
         let _names = rt::guard(ret);
-        vector::<string, allocator<string>>::reserve_string(ret, map::size(&raw const (*this).entries));
-        let mut begin = map::<
-            string,
-            SelectorRegistryEntry<T>,
-            less<string>,
-            allocator<pair<string, SelectorRegistryEntry<T>>>,
-        >::begin(&raw const (*this).entries);
-        let end = map::end(&raw const (*this).entries);
+        ret.reserve(self.entries.size());
+        let begin = self.entries.begin();
+        let end = self.entries.end();
         while ne_tree_const_iterator(begin, end) {
-            let parts = __map_const_iterator::deref(&raw const begin);
-            let name = &raw const (*parts).first;
-            vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(ret, name);
-            __map_const_iterator::inc(&raw mut begin);
+            let parts = begin.deref();
+            let name = parts.first.p();
+            ret.push_back_copy_3(name);
+            begin.inc();
         }
         core::mem::forget(_names);
     }
 
     /// Documentation of all strategies and their parameters.
-    pub unsafe fn help(ret: *mut string, this: *const Self, point_name: string_view) {
+    pub unsafe fn help(&self, ret: Ptr<string>, point_name: string_view) {
         {
-            rt::temp!(t, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_4, string);
-            add_string_string_copy(
-                t_4.p(),
-                {
-                    add_string(
-                        t_2.p(),
-                        {
-                            add_str(t_3.p(), c"  ".as_ptr(), {
-                                *t.p() = string::with_string_view(point_name, rt::zeroed!(allocator<i8>));
-                                t.live()
-                            });
-                            t_3.live()
-                        },
-                        c" (default: ".as_ptr(),
-                    );
-                    t_2.live()
-                },
-                &raw const (*this).default,
-            );
-            add_string(ret, t_4.live(), c")\n".as_ptr());
+            rt::scoped!(string, t = string::with_string_view(point_name, rt::zeroed!(allocator<i8>)));
+            rt::object!(string, t_3 = add_str(c"  ".p(), t.p()));
+            rt::object!(string, t_2 = add_string(t_3, c" (default: ".p()));
+            rt::object!(string, t_4 = add_string_string_copy(t_2, self.default.p()));
+            add_string(ret, t_4, c")\n".p());
         }
         let _out = rt::guard(ret);
-        let mut begin = map::<
-            string,
-            SelectorRegistryEntry<T>,
-            less<string>,
-            allocator<pair<string, SelectorRegistryEntry<T>>>,
-        >::begin(&raw const (*this).entries);
-        let end = map::end(&raw const (*this).entries);
+        let begin = self.entries.begin();
+        let end = self.entries.end();
         while ne_tree_const_iterator(begin, end) {
-            let parts = __map_const_iterator::deref(&raw const begin);
-            let name = &raw const (*parts).first;
-            let entry = &raw const (*parts).second;
+            let parts = begin.deref();
+            let name = parts.first.p();
+            let entry = parts.second.p();
             {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                rt::temp!(t_3, string);
-                rt::temp!(t_4, string);
-                add_string(
-                    t_4.p(),
-                    {
-                        add_string_string_copy(
-                            t_3.p(),
-                            {
-                                add_string(
-                                    t_2.p(),
-                                    {
-                                        add_str_copy(t.p(), c"    ".as_ptr(), name);
-                                        t.live()
-                                    },
-                                    c": ".as_ptr(),
-                                );
-                                t_2.live()
-                            },
-                            &raw const (*entry).doc,
-                        );
-                        t_3.live()
-                    },
-                    c"\n".as_ptr(),
-                );
-                string::add_assign(ret, t_4.live());
+                rt::object!(string, t = add_str_copy(c"    ".p(), name));
+                rt::object!(string, t_2 = add_string(t, c": ".p()));
+                rt::object!(string, t_3 = add_string_string_copy(t_2, entry.doc.p()));
+                rt::object!(string, t_4 = add_string(t_3, c"\n".p()));
+                ret.add_assign(t_4);
             }
-            for p in
-                rt::each(vector::begin(&raw const (*entry).params).__i, vector::end(&raw const (*entry).params).__i)
-            {
-                {
-                    rt::temp!(t, string);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_5, string);
-                    rt::temp!(t_6, string);
-                    rt::temp!(t_7, string);
-                    rt::temp!(t_8, string);
-                    rt::temp!(t_9, string);
-                    add_string(
-                        t_9.p(),
-                        {
-                            add_string_string(
-                                t_8.p(),
-                                {
-                                    add_string(
-                                        t_6.p(),
-                                        {
-                                            add_string_string(
-                                                t_5.p(),
-                                                {
-                                                    add_string(
-                                                        t_3.p(),
-                                                        {
-                                                            add_str(t_2.p(), c"      ".as_ptr(), {
-                                                                *t.p() = string::with_string_view(
-                                                                    (*p).name,
-                                                                    rt::zeroed!(allocator<i8>),
-                                                                );
-                                                                t.live()
-                                                            });
-                                                            t_2.live()
-                                                        },
-                                                        c" = ".as_ptr(),
-                                                    );
-                                                    t_3.live()
-                                                },
-                                                {
-                                                    *t_4.p() = string::with_string_view(
-                                                        (*p).default_value,
-                                                        rt::zeroed!(allocator<i8>),
-                                                    );
-                                                    t_4.live()
-                                                },
-                                            );
-                                            t_5.live()
-                                        },
-                                        c"  ".as_ptr(),
-                                    );
-                                    t_6.live()
-                                },
-                                {
-                                    *t_7.p() = string::with_string_view((*p).doc, rt::zeroed!(allocator<i8>));
-                                    t_7.live()
-                                },
-                            );
-                            t_8.live()
-                        },
-                        c"\n".as_ptr(),
-                    );
-                    string::add_assign(ret, t_9.live());
-                }
+            for p in rt::each(entry.params.begin().__i, entry.params.end().__i) {
+                rt::scoped!(string, t = string::with_string_view(p.name, rt::zeroed!(allocator<i8>)));
+                rt::object!(string, t_2 = add_str(c"      ".p(), t.p()));
+                rt::object!(string, t_3 = add_string(t_2, c" = ".p()));
+                rt::scoped!(string, t_4 = string::with_string_view(p.default_value, rt::zeroed!(allocator<i8>)));
+                rt::object!(string, t_5 = add_string_string(t_3, t_4.p()));
+                rt::object!(string, t_6 = add_string(t_5, c"  ".p()));
+                rt::scoped!(string, t_7 = string::with_string_view(p.doc, rt::zeroed!(allocator<i8>)));
+                rt::object!(string, t_8 = add_string_string(t_6, t_7.p()));
+                rt::object!(string, t_9 = add_string(t_8, c"\n".p()));
+                ret.add_assign(t_9);
             }
-            __map_const_iterator::inc(&raw mut begin);
+            begin.inc();
         }
         core::mem::forget(_out);
     }
@@ -1011,34 +649,34 @@ pub struct SelectorRegistryEntry<T> {
 
 impl<T: Copy> rt::Destroy for SelectorRegistryEntry<T> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SelectorRegistryEntry<T>) { SelectorRegistryEntry::destroy(this) }
+    unsafe fn destroy(this: *mut SelectorRegistryEntry<T>) { SelectorRegistryEntry::<T>::destroy(&*this) }
 }
 
 impl<T: Copy> SelectorRegistryEntry<T> {
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            name: string::new_move(&raw mut (*other).name),
-            doc: string::new_move(&raw mut (*other).doc),
-            params: vector::new_move(&raw mut (*other).params),
-            factory: (*other).factory,
+            name: string::new_move(other.name.p()),
+            doc: string::new_move(other.doc.p()),
+            params: vector::new_move(other.params.p()),
+            factory: other.factory,
             _of: PhantomData,
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::destroy(&raw mut (*this).params);
-        string::destroy(&raw mut (*this).doc);
-        string::destroy(&raw mut (*this).name);
+    pub unsafe fn destroy(&self) {
+        self.params.destroy();
+        self.doc.destroy();
+        self.name.destroy();
     }
 }
 
-pub static INSTANCE_REGISTRY_PROGRAM: rt::Global<*mut SelectorRegistry<Program>> = rt::Global::zeroed();
+pub static INSTANCE_REGISTRY_PROGRAM: rt::Global<Ptr<SelectorRegistry<Program>>> = rt::Global::zeroed();
 
-pub static INSTANCE_REGISTRY_GENERATOR: rt::Global<*mut SelectorRegistry<Generator>> = rt::Global::zeroed();
+pub static INSTANCE_REGISTRY_GENERATOR: rt::Global<Ptr<SelectorRegistry<Generator>>> = rt::Global::zeroed();
 
-pub static INSTANCE_REGISTRY_MUTATOR: rt::Global<*mut SelectorRegistry<Mutator>> = rt::Global::zeroed();
+pub static INSTANCE_REGISTRY_MUTATOR: rt::Global<Ptr<SelectorRegistry<Mutator>>> = rt::Global::zeroed();
 
 pub static INSTANCE_REGISTRY_MUTATOR_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
@@ -1046,26 +684,21 @@ pub static INSTANCE_REGISTRY_GENERATOR_GUARD: rt::StaticGuard = rt::StaticGuard:
 
 pub static INSTANCE_REGISTRY_PROGRAM_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-impl<T: Copy> NewWithZone<*mut SelectorRegistryEntry<T>, (), false, (), (), false> for SelectorRegistryEntry<T> {
+impl<T: Copy> NewWithZone<Ptr<SelectorRegistryEntry<T>>, false, (), (), (), false> for SelectorRegistryEntry<T> {
     #[inline(always)]
-    unsafe fn new(other: *mut Self) -> Self { SelectorRegistryEntry::<T>::new_move(other) }
-}
-
-impl<T: Copy> Dtor<(), (), (), 0, 0, 0> for SelectorRegistryEntry<T> {
-    #[inline(always)]
-    unsafe fn dtor(this: *mut Self) { SelectorRegistryEntry::<T>::destroy(this) }
+    unsafe fn new(other: Ptr<SelectorRegistryEntry<T>>) -> Self { SelectorRegistryEntry::<T>::new_move(other) }
 }
 
 impl SelectorRegistry<Program> {
     // --- template definitions ---------------------------------------------------
 
-    pub unsafe fn instance() -> *mut Self {
+    pub unsafe fn instance() -> Ptr<Self> {
         if INSTANCE_REGISTRY_PROGRAM_GUARD.begin() {
-            let r = rt::operator_new(size_of::<Self>()) as *mut Self;
-            *r = rt::zeroed!(Self);
-            Self::construct(r);
+            let r = rt::operator_new(size_of::<Self>()).cast::<Self>();
+            *r.m() = rt::zeroed!(Self);
+            r.construct();
             register_builtin_selectors(r);
-            *INSTANCE_REGISTRY_PROGRAM.p() = r;
+            *INSTANCE_REGISTRY_PROGRAM.p().m() = r;
             INSTANCE_REGISTRY_PROGRAM_GUARD.end();
         }
         *INSTANCE_REGISTRY_PROGRAM.p()
@@ -1073,13 +706,13 @@ impl SelectorRegistry<Program> {
 }
 
 impl SelectorRegistry<Generator> {
-    pub unsafe fn instance() -> *mut Self {
+    pub unsafe fn instance() -> Ptr<Self> {
         if INSTANCE_REGISTRY_GENERATOR_GUARD.begin() {
-            let r = rt::operator_new(size_of::<Self>()) as *mut Self;
-            *r = rt::zeroed!(Self);
-            Self::construct(r);
+            let r = rt::operator_new(size_of::<Self>()).cast::<Self>();
+            *r.m() = rt::zeroed!(Self);
+            r.construct();
             generators::register_builtin_selectors(r);
-            *INSTANCE_REGISTRY_GENERATOR.p() = r;
+            *INSTANCE_REGISTRY_GENERATOR.p().m() = r;
             INSTANCE_REGISTRY_GENERATOR_GUARD.end();
         }
         *INSTANCE_REGISTRY_GENERATOR.p()
@@ -1087,34 +720,34 @@ impl SelectorRegistry<Generator> {
 }
 
 impl SelectorRegistry<Mutator> {
-    pub unsafe fn instance() -> *mut Self {
+    pub unsafe fn instance() -> Ptr<Self> {
         if INSTANCE_REGISTRY_MUTATOR_GUARD.begin() {
-            let r = rt::operator_new(size_of::<Self>()) as *mut Self;
-            *r = rt::zeroed!(Self);
-            Self::construct(r);
+            let r = rt::operator_new(size_of::<Self>()).cast::<Self>();
+            *r.m() = rt::zeroed!(Self);
+            r.construct();
             mutators::register_builtin_selectors(r);
-            *INSTANCE_REGISTRY_MUTATOR.p() = r;
+            *INSTANCE_REGISTRY_MUTATOR.p().m() = r;
             INSTANCE_REGISTRY_MUTATOR_GUARD.end();
         }
         *INSTANCE_REGISTRY_MUTATOR.p()
     }
 }
 
-pub unsafe fn type_name(type_: ParamSpecType) -> *const i8 {
+pub unsafe fn type_name(type_: ParamSpecType) -> Ptr<i8> {
     match type_ {
-        ParamSpecType::Number => c"number".as_ptr(),
-        ParamSpecType::Bool => c"bool".as_ptr(),
-        ParamSpecType::String => c"string".as_ptr(),
-        ParamSpecType::Object => c"object".as_ptr(),
+        ParamSpecType::Number => c"number".p(),
+        ParamSpecType::Bool => c"bool".p(),
+        ParamSpecType::String => c"string".p(),
+        ParamSpecType::Object => c"object".p(),
     }
 }
 
-pub unsafe fn has_type(value: *const JsonValue, type_: ParamSpecType) -> bool {
+pub unsafe fn has_type(value: Ptr<JsonValue>, type_: ParamSpecType) -> bool {
     match type_ {
-        ParamSpecType::Number => JsonValue::is_number(value),
-        ParamSpecType::Bool => JsonValue::is_bool(value),
-        ParamSpecType::String => JsonValue::is_string(value),
-        ParamSpecType::Object => JsonValue::is_object(value),
+        ParamSpecType::Number => value.is_number(),
+        ParamSpecType::Bool => value.is_bool(),
+        ParamSpecType::String => value.is_string(),
+        ParamSpecType::Object => value.is_object(),
     }
 }
 
@@ -1124,78 +757,72 @@ pub unsafe fn has_type(value: *const JsonValue, type_: ParamSpecType) -> bool {
 /// with the declared types. Returns false with a message naming the offender.
 pub unsafe fn validate_params(
     strategy: string_view,
-    params: *const JsonValue,
-    specs: *const vector<ParamSpec, allocator<ParamSpec>>,
-    error: *mut string,
+    params: Ptr<JsonValue>,
+    specs: Ptr<vector<ParamSpec, allocator<ParamSpec>>>,
+    error: Ptr<string>,
 ) -> bool {
-    if JsonValue::is_null(params) {
+    if (*params).is_null() {
         return true;
     }
     let mut prefix = rt::room!(string);
     {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        add_str(t_2.p(), c"selection strategy '".as_ptr(), {
-            *t.p() = string::with_string_view(strategy, rt::zeroed!(allocator<i8>));
-            t.live()
-        });
-        add_string(&raw mut prefix, t_2.live(), c"': ".as_ptr());
+        rt::scoped!(string, t = string::with_string_view(strategy, rt::zeroed!(allocator<i8>)));
+        rt::object!(string, t_2 = add_str(c"selection strategy '".p(), t.p()));
+        add_string(prefix.p(), t_2, c"': ".p());
     }
-    let _prefix = rt::guard(&raw mut prefix);
-    if !JsonValue::is_object(params) {
+    let _prefix = rt::guard(prefix.p());
+    if !params.is_object() {
         {
-            rt::temp!(t, string);
-            add_string_copy(t.p(), &raw const prefix, c"\"params\" must be an object".as_ptr());
-            string::assign_move(error, t.live());
+            rt::object!(string, t = add_string_copy(prefix.p(), c"\"params\" must be an object".p()));
+            error.assign_move(t);
         }
         return false;
     }
-    let range = JsonValue::as_object(params);
-    let mut begin = VectorStringPairJsonValue::begin(range);
-    let end = VectorStringPairJsonValue::end(range);
-    while !eq_wrap_iter_wrap_iter(begin, end) {
+    let range = params.as_object();
+    let begin = range.begin();
+    let end = range.end();
+    while !eq_wrap_iter(begin, end) {
         let parts = begin.deref();
-        let key = &raw const (*parts).first;
-        let value = &raw const (*parts).second;
-        let mut spec_: *const ParamSpec = ptr::null();
-        for s in rt::each(vector::begin(specs).__i, vector::end(specs).__i) {
-            if eq((*s).name, string::to_basic_string_view(key)) {
+        let key = parts.first.p();
+        let value = parts.second.p();
+        let mut spec_: Ptr<ParamSpec> = Ptr::null();
+        for s in rt::each(specs.begin().__i, specs.end().__i) {
+            if eq(s.name, key.to_basic_string_view()) {
                 spec_ = s;
                 break;
             }
         }
         if spec_.is_null() {
             rt::scoped!(vector<string, allocator<string>>, known = vector::<string, allocator<string>>::new());
-            vector::<string, allocator<string>>::reserve_string(&raw mut known, vector::size(specs));
-            for s in rt::each(vector::begin(specs).__i, vector::end(specs).__i) {
-                vector::<string, allocator<string>>::emplace_back_string_view(&raw mut known, &raw const (*s).name);
+            known.reserve(specs.size());
+            for s in rt::each(specs.begin().__i, specs.end().__i) {
+                known.emplace_back_with_arg_3::<Ptr<string_view>, _>(s.name.p());
             }
-            string::assign_str_str_2(error, &raw const prefix);
-            string::add_assign_2(error, c"unknown parameter '".as_ptr());
-            string::add_assign(error, key);
-            string::add_assign_i8(error, 39);
-            if vector::<string, allocator<string>>::empty_string(&raw const known) {
-                string::add_assign_2(error, c" (it takes no parameters)".as_ptr());
+            error.assign_str_str_2(prefix.p());
+            error.add_assign_2(c"unknown parameter '".p());
+            error.add_assign(key);
+            error.add_assign_i8(39);
+            if known.empty() {
+                error.add_assign_2(c" (it takes no parameters)".p());
             } else {
-                string::add_assign_2(error, c" (known: ".as_ptr());
+                error.add_assign_2(c" (known: ".p());
                 {
-                    rt::temp!(t, string);
-                    join_names(t.p(), &raw const known);
-                    string::add_assign(error, t.live());
+                    rt::object!(string, t = join_names(known.p()));
+                    error.add_assign(t);
                 }
-                string::add_assign_i8(error, b')' as i8);
+                error.add_assign_i8(b')' as i8);
             }
             return false;
         }
-        if !has_type(value, (*spec_).type_) {
-            string::assign_str_str_2(error, &raw const prefix);
-            string::add_assign_2(error, c"parameter '".as_ptr());
-            string::add_assign(error, key);
-            string::add_assign_2(error, c"' must be a ".as_ptr());
-            string::add_assign_2(error, type_name((*spec_).type_));
+        if !has_type(value, spec_.type_) {
+            error.assign_str_str_2(prefix.p());
+            error.add_assign_2(c"parameter '".p());
+            error.add_assign(key);
+            error.add_assign_2(c"' must be a ".p());
+            error.add_assign_2(type_name(spec_.type_));
             return false;
         }
-        __wrap_iter::<*const pair<string, JsonValue>>::inc(&raw mut begin);
+        begin.inc();
     }
     true
 }
@@ -1203,61 +830,45 @@ pub unsafe fn validate_params(
 /// Reads params.weights ({"Name": number, ...}) into `out`. Returns false with
 /// a message for a non-object or a non-numeric weight. Names are checked
 /// later against the candidates (Initialize).
-pub unsafe fn read_weight_overrides(
-    params: *const JsonValue,
-    out: *mut VectorStringPairF64,
-    error: *mut string,
-) -> bool {
-    VectorStringPairF64::clear_3(out);
-    if JsonValue::is_null(params) || !JsonValue::has(params, string_view::of(c"weights")) {
+pub unsafe fn read_weight_overrides(params: Ptr<JsonValue>, out: Ptr<VectorStringPairF64>, error: Ptr<string>) -> bool {
+    out.clear_2();
+    if (*params).is_null() || !params.has(string_view::of(c"weights")) {
         return true;
     }
-    let weights = JsonValue::get(params, string_view::of(c"weights"));
-    if !JsonValue::is_object(weights) {
-        string::assign_str_2(error, c"\"weights\" must be an object of {\"Name\": number}".as_ptr());
+    let weights = params.get(string_view::of(c"weights"));
+    if !weights.is_object() {
+        error.assign_str_2(c"\"weights\" must be an object of {\"Name\": number}".p());
         return false;
     }
-    let range = JsonValue::as_object(weights);
-    let mut begin = VectorStringPairJsonValue::begin(range);
-    let end = VectorStringPairJsonValue::end(range);
-    while !eq_wrap_iter_wrap_iter(begin, end) {
+    let range = weights.as_object();
+    let begin = range.begin();
+    let end = range.end();
+    while !eq_wrap_iter(begin, end) {
         let parts = begin.deref();
-        let name = &raw const (*parts).first;
-        let value = &raw const (*parts).second;
-        if !JsonValue::is_number(value) || JsonValue::as_number(value) < 0.0 {
+        let name = parts.first.p();
+        let value = parts.second.p();
+        if !value.is_number() || value.as_number() < 0.0 {
             {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                add_string(
-                    t_2.p(),
-                    {
-                        add_str_copy(t.p(), c"weight of '".as_ptr(), name);
-                        t.live()
-                    },
-                    c"' must be a non-negative number".as_ptr(),
-                );
-                string::assign_move(error, t_2.live());
+                rt::object!(string, t = add_str_copy(c"weight of '".p(), name));
+                rt::object!(string, t_2 = add_string(t, c"' must be a non-negative number".p()));
+                error.assign_move(t_2);
             }
             return false;
         }
-        VectorStringPairF64::emplace_back_with_2_args::<*const string, f64, *const string, *mut f64>(
-            out,
-            name,
-            &mut JsonValue::as_number(value),
-        );
-        __wrap_iter::<*const pair<string, JsonValue>>::inc(&raw mut begin);
+        out.emplace_back_with_2_args::<Ptr<string>, f64, _, Ptr<f64>>(name, Ptr::to(&mut value.as_number()));
+        begin.inc();
     }
     true
 }
 
-pub unsafe fn join_names(ret: *mut string, names: *const vector<string, allocator<string>>) {
-    *ret = string::new();
+pub unsafe fn join_names(ret: Ptr<string>, names: Ptr<vector<string, allocator<string>>>) {
+    *ret.m() = string::new();
     let _out = rt::guard(ret);
-    for n in rt::each(vector::begin(names).__i, vector::end(names).__i) {
-        if !string::empty(ret) {
-            string::add_assign_2(ret, c", ".as_ptr());
+    for n in rt::each(names.begin().__i, names.end().__i) {
+        if !ret.empty() {
+            ret.add_assign_2(c", ".p());
         }
-        string::add_assign(ret, n);
+        ret.add_assign(n);
     }
     core::mem::forget(_out);
 }

@@ -17,16 +17,14 @@ pub struct GCInvokerImplGCTaskVtable {
     pub run: unsafe extern "C" fn(*mut GCInvokerImplGCTask),
 }
 
-unsafe extern "C" fn gc_invoker_impl_gc_task_vtable_destroy(p0: *mut GCInvokerImplGCTask) {
-    GCInvokerImplGCTask::destroy(p0)
-}
+unsafe extern "C" fn gc_invoker_impl_gc_task_vtable_destroy(p0: *mut GCInvokerImplGCTask) { (*p0).destroy() }
 
 unsafe extern "C" fn gc_invoker_impl_gc_task_vtable_delete(p0: *mut GCInvokerImplGCTask) {
-    GCInvokerImplGCTask::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
-unsafe extern "C" fn gc_invoker_impl_gc_task_vtable_run(p0: *mut GCInvokerImplGCTask) { GCInvokerImplGCTask::run(p0) }
+unsafe extern "C" fn gc_invoker_impl_gc_task_vtable_run(p0: *mut GCInvokerImplGCTask) { (*p0).run() }
 
 pub static GC_INVOKER_IMPL_GC_TASK_VTABLE: rt::Const<(rt::VTable<GCInvokerImplGCTaskVtable>,)> =
     rt::Const::new((rt::VTable {
@@ -40,65 +38,69 @@ pub static GC_INVOKER_IMPL_GC_TASK_VTABLE: rt::Const<(rt::VTable<GCInvokerImplGC
     },));
 
 impl GCInvokerImpl {
-    pub unsafe fn collect_garbage(this: *mut Self, mut config: GCConfig) {
+    pub unsafe fn collect_garbage(&self, mut config: GCConfig) {
         if matches!(config.stack_state, EmbedderStackState::NoHeapPointers)
-            || matches!((*this).stack_support, StackSupport::SupportsConservativeStackScan)
+            || matches!(self.stack_support, StackSupport::SupportsConservativeStackScan)
         {
-            GarbageCollector::collect_garbage((*this).collector, config);
+            self.collector.collect_garbage(config);
         } else if {
-            rt::temp!(t, shared_ptr<TaskRunner>);
-            rt::temp!(t_2, shared_ptr<TaskRunner>);
-            *t.p() =
-                ((**((*this).platform as *const *const PlatformVtable)).get_foreground_task_runner)((*this).platform);
-            (*t.live()).to_bool() && {
-                *t_2.p() = ((**((*this).platform as *const *const PlatformVtable)).get_foreground_task_runner)(
-                    (*this).platform,
+            rt::scoped!(
+                shared_ptr<TaskRunner>,
+                t = rt::same_bytes(((*self.platform.cast::<Ptr<PlatformVtable>>()).get_foreground_task_runner)(
+                    self.platform.raw()
+                ))
+            );
+            t.to_bool() && {
+                rt::scoped!(
+                    shared_ptr<TaskRunner>,
+                    t_2 = rt::same_bytes(((*self.platform.cast::<Ptr<PlatformVtable>>()).get_foreground_task_runner)(
+                        self.platform.raw()
+                    ))
                 );
-                let object = (*t_2.live()).arrow() as *const TaskRunner;
-                ((**(object as *const *const TaskRunnerVtable)).non_nestable_tasks_enabled)(object)
+                let object = t_2.arrow();
+                ((*object.cast::<Ptr<TaskRunnerVtable>>()).non_nestable_tasks_enabled)(object.raw())
             }
         } {
-            if !(*this).gc_task_handle.to_bool() {
+            if !self.gc_task_handle.to_bool() {
                 // Force a precise GC since it will run in a non-nestable task.
                 config.stack_state = EmbedderStackState::NoHeapPointers;
-                SingleThreadedHandle::assign_move(
-                    &raw mut (*this).gc_task_handle,
+                self.gc_task_handle.assign_move(Ptr::to(
                     &mut rt::scoped(GCInvokerImplGCTask::post(
-                        (*this).collector,
-                        rt::scoped(
-                            ((**((*this).platform as *const *const PlatformVtable)).get_foreground_task_runner)(
-                                (*this).platform,
-                            ),
-                        )
+                        self.collector,
+                        rt::scoped(rt::same_bytes::<_, shared_ptr<TaskRunner>>(((*self
+                            .platform
+                            .cast::<Ptr<PlatformVtable>>())
+                        .get_foreground_task_runner)(
+                            self.platform.raw()
+                        )))
                         .0
                         .get(),
                         config,
                     ))
                     .0,
-                );
+                ));
             }
         }
     }
 
-    pub unsafe fn start_incremental_garbage_collection(this: *mut Self, config: GCConfig) {
-        if {
-            rt::temp!(t, shared_ptr<TaskRunner>);
-            rt::temp!(t_2, shared_ptr<TaskRunner>);
-            !matches!((*this).stack_support, StackSupport::SupportsConservativeStackScan)
-                && (!(*{
-                    *t.p() = ((**((*this).platform as *const *const PlatformVtable)).get_foreground_task_runner)(
-                        (*this).platform,
-                    );
-                    t.live()
-                })
-                .to_bool()
-                    || !{
-                        *t_2.p() = ((**((*this).platform as *const *const PlatformVtable)).get_foreground_task_runner)(
-                            (*this).platform,
-                        );
-                        let object = (*t_2.live()).arrow() as *const TaskRunner;
-                        ((**(object as *const *const TaskRunnerVtable)).non_nestable_tasks_enabled)(object)
-                    })
+    pub unsafe fn start_incremental_garbage_collection(&self, config: GCConfig) {
+        if !matches!(self.stack_support, StackSupport::SupportsConservativeStackScan) && {
+            rt::scoped!(
+                shared_ptr<TaskRunner>,
+                t = rt::same_bytes(((*self.platform.cast::<Ptr<PlatformVtable>>()).get_foreground_task_runner)(
+                    self.platform.raw()
+                ))
+            );
+            !t.to_bool() || {
+                rt::scoped!(
+                    shared_ptr<TaskRunner>,
+                    t_2 = rt::same_bytes(((*self.platform.cast::<Ptr<PlatformVtable>>()).get_foreground_task_runner)(
+                        self.platform.raw()
+                    ))
+                );
+                let object = t_2.arrow();
+                !((*object.cast::<Ptr<TaskRunnerVtable>>()).non_nestable_tasks_enabled)(object.raw())
+            }
         } {
             // In this configuration the GC finalization can only be triggered through
             // force_garbage_collection_slow. If incremental GC is started, there is no
@@ -109,6 +111,6 @@ impl GCInvokerImpl {
         }
         // No need to postpone starting incremental GC since the stack is not scanned
         // until GC finalization.
-        GarbageCollector::start_incremental_garbage_collection((*this).collector, config);
+        self.collector.start_incremental_garbage_collection(config);
     }
 }

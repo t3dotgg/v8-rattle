@@ -40,7 +40,7 @@ use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::i
     CopyValueAdapter, StorageDataU8,
 };
 use crate::third_party::abseil_cpp::absl::container::inlined_vector::InlinedVector;
-use crate::third_party::abseil_cpp::absl::container::internal::inlined_vector::Storage;
+use rt::{Place as _, Ptr, Text as _};
 
 impl InlinedVector<u8, 2048, StorageDataU8> {
     // ---------------------------------------------------------------------------
@@ -49,57 +49,35 @@ impl InlinedVector<u8, 2048, StorageDataU8> {
 
     /// Creates an empty inlined vector with a value-initialized allocator.
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Storage::<u8, 2048, StorageDataU8>::construct(&raw mut (*this).storage);
-    }
+    pub unsafe fn construct(&self) { self.storage.construct(); }
 
     /// `InlinedVector::end()`
     ///
     /// Returns an `iterator` to the end of the inlined vector.
     #[inline]
-    pub unsafe fn end_mut(this: *mut Self) -> *mut u8 { Self::data_mut(this).add(Self::size(this)) }
+    pub unsafe fn end_mut(&self) -> Ptr<u8> { self.data_mut().add(self.size()) }
 
     /// Overload of `InlinedVector::insert(...)` that inserts `n` contiguous copies
     /// of `v` starting at `pos`, returning an `iterator` pointing to the first of
     /// the newly inserted elements.
     #[inline]
-    pub unsafe fn insert(this: *mut Self, pos: *const u8, n: usize, v: *const u8) -> *mut u8 {
-        hardening_assert_ge(pos, Self::cbegin(this));
-        hardening_assert_le(pos, Self::cend(this));
-        if n > Self::max_size(this).wrapping_sub(Self::size(this)) {
+    pub unsafe fn insert(&self, pos: Ptr<u8>, n: usize, v: Ptr<u8>) -> Ptr<u8> {
+        hardening_assert_ge(pos, self.cbegin());
+        hardening_assert_le(pos, self.cend());
+        if n > self.max_size().wrapping_sub(self.size()) {
             throw_std_length_error(c"InlinedVector::insert failed length check".as_ptr());
         }
         if n != 0 {
-            let dealias = *v;
+            let mut dealias = *v;
             // https://gcc.gnu.org/bugzilla/show_bug.cgi?id=102329#c2
             // It appears that GCC thinks that since `pos` is a const pointer and may
             // point to uninitialized memory at this point, a warning should be
             // issued. But `pos` is actually only used to compute an array index to
             // write to.
 
-            Storage::<u8, 2048, StorageDataU8>::insert(
-                &raw mut (*this).storage,
-                pos,
-                CopyValueAdapter::new(&raw const dealias),
-                n,
-            )
+            self.storage.insert(pos, CopyValueAdapter::new(dealias.p()), n)
         } else {
-            pos as *mut u8
+            pos
         }
     }
-}
-
-/// -----------------------------------------------------------------------------
-/// InlinedVector
-/// -----------------------------------------------------------------------------
-///
-/// An `absl::InlinedVector` is designed to be a drop-in replacement for
-/// `std::vector` for use cases where the vector's size is sufficiently small
-/// that it can be inlined. If the inlined vector does grow beyond its estimated
-/// capacity, it will trigger an initial allocation on the heap, and will behave
-/// as a `std::vector`. The API of the `absl::InlinedVector` within this file is
-/// designed to cover the same API footprint as covered by `std::vector`.
-impl rt::Destroy for InlinedVector<u8, 2048, StorageDataU8> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InlinedVector<u8, 2048, StorageDataU8>) { InlinedVector::destroy(this) }
 }

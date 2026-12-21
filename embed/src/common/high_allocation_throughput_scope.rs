@@ -10,20 +10,18 @@ use crate::include::v8_platform::{HighAllocationThroughputObserverVtable, Platfo
 
 impl HighAllocationThroughputScope {
     #[inline]
-    pub unsafe fn new(platform: *mut Platform) -> Self {
+    pub unsafe fn new(platform: Ptr<Platform>) -> Self {
         let this = Self {
-            observer: ((**(platform as *const *const PlatformVtable)).get_high_allocation_throughput_observer)(
-                platform,
-            ),
+            observer: Ptr::new(((*platform.cast::<Ptr<PlatformVtable>>()).get_high_allocation_throughput_observer)(
+                platform.raw(),
+            )),
         };
-        ((**(this.observer as *const *const HighAllocationThroughputObserverVtable)).leave_section)(this.observer);
+        ((*this.observer.cast::<Ptr<HighAllocationThroughputObserverVtable>>()).leave_section)(this.observer.raw());
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ((**((*this).observer as *const *const HighAllocationThroughputObserverVtable)).enter_section)(
-            (*this).observer,
-        );
+    pub unsafe fn destroy(&self) {
+        ((*self.observer.cast::<Ptr<HighAllocationThroughputObserverVtable>>()).enter_section)(self.observer.raw());
     }
 }

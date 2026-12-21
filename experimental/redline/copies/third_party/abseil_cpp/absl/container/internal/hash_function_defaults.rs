@@ -48,19 +48,16 @@ use std::marker::PhantomData;
 use crate::experimental::redline::fast::ast::{Identifier, Node};
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEqEq, HashEqHash};
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::{Hash, HashWithSeed};
+use rt::{Place as _, Ptr, Text as _};
 
-impl HashEqHash<*const Node> {
+impl HashEqHash<Ptr<Node>> {
     #[inline]
-    pub unsafe fn hash_with_seed_identifier(self, ptr: *mut Identifier, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash(
-            Hash::<*const Node> { _empty: 0, _of: PhantomData },
-            &raw const (*ptr).base.base,
-            seed,
-        )
+    pub unsafe fn hash_with_seed_identifier(self, ptr: Ptr<Identifier>, seed: usize) -> usize {
+        rt::zeroed!(HashWithSeed).hash(Hash::<Ptr<Node>> { _empty: 0, _of: PhantomData }, ptr.base.base.p(), seed)
     }
 }
 
-impl HashEqEq<*const Node> {
+impl HashEqEq<Ptr<Node>> {
     #[inline]
-    pub unsafe fn call_identifier(self, a: *const Node, b: *mut Identifier) -> bool { a == &raw const (*b).base.base }
+    pub unsafe fn call_identifier(self, a: Ptr<Node>, b: Ptr<Identifier>) -> bool { a == b.base.base.p() }
 }

@@ -20,30 +20,30 @@ use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::lib::utility::pair;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Returns a Bourne shell string literal to be expanded into `s`
-pub unsafe fn shell_escape(ret: *mut string, s: string_view) {
-    {
-        let mut t = rt::room!([pair<string_view, string_view>; 1]);
-        rt::temp!(t_2, string);
-        str_cat_with_alpha_num(
-            ret,
-            &AlphaNum::new(c"'".as_ptr()),
-            &AlphaNum::from_string({
-                str_replace_all(
-                    t_2.p(),
-                    s,
-                    initializer_list::<pair<string_view, string_view>>::of({
-                        t = [pair::<string_view, string_view>::with_u1_i8_array_i8(
-                            rt::literal(b"'\0"),
-                            rt::literal(b"'\\''\0"),
-                        )];
-                        &raw const t
-                    }),
-                );
-                t_2.live()
-            }),
-            &AlphaNum::new(c"'".as_ptr()),
-        );
-    }
+pub unsafe fn shell_escape(ret: Ptr<string>, s: string_view) {
+    let mut t = rt::room!([pair<string_view, string_view>; 1]);
+    rt::temp!(t_2, string);
+    str_cat_with_alpha_num(
+        ret.raw(),
+        Ptr::to(&mut AlphaNum::new(c"'".p())).raw(),
+        Ptr::to(&mut AlphaNum::from_string({
+            str_replace_all(
+                t_2.p().raw(),
+                rt::same_bytes(s),
+                rt::same_bytes(initializer_list::<pair<string_view, string_view>>::of({
+                    t = [pair::<string_view, string_view>::with_u1_i8_i8::<2, 5>(
+                        Ptr::new(rt::literal(b"'\0")),
+                        Ptr::new(rt::literal(b"'\\''\0")),
+                    )];
+                    t.p().raw()
+                })),
+            );
+            t_2.live()
+        }))
+        .raw(),
+        Ptr::to(&mut AlphaNum::new(c"'".p())).raw(),
+    );
 }

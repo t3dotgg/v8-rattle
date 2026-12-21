@@ -11,7 +11,7 @@ pub static ENTROPY_SOURCE: rt::Global<Option<unsafe extern "C" fn(*mut u8, usize
 
 impl RandomNumberGenerator {
     pub unsafe fn set_entropy_source(source: Option<unsafe extern "C" fn(*mut u8, usize) -> bool>) {
-        let _lock_guard = rt::scoped(MutexGuard::new(LazyMutex::pointer::<8>(ENTROPY_MUTEX.p())));
-        *ENTROPY_SOURCE.p() = source;
+        let _lock_guard = rt::scoped(MutexGuard::new(ENTROPY_MUTEX.p().pointer::<8>()));
+        *ENTROPY_SOURCE.p().m() = source;
     }
 }

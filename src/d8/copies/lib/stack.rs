@@ -12,8 +12,9 @@
 use crate::lib::deque::deque;
 use crate::lib::stack::stack;
 use crate::src::d8::async_hooks_wrapper::AsyncContext;
+use rt::{Place as _, Ptr, Text as _};
 
 impl stack<AsyncContext, deque<AsyncContext>> {
     #[inline]
-    pub unsafe fn top(this: *const Self) -> *const AsyncContext { deque::<AsyncContext>::back(&raw const (*this).c) }
+    pub unsafe fn top(&self) -> Ptr<AsyncContext> { self.c.back() }
 }

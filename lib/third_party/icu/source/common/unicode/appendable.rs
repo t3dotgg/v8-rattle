@@ -17,6 +17,9 @@
 // From third_party/icu/source/common/unicode/appendable.h
 
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// Base class for objects to which Unicode characters and strings can be appended.
 /// Combines elements of Java Appendable and ICU4C ByteSink.
@@ -40,3 +43,5 @@ use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 pub struct Appendable {
     pub base: UObject,
 }
+
+rt::derives!(Appendable, base: UObject);

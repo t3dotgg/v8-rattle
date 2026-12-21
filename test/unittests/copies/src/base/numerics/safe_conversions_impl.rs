@@ -12,6 +12,7 @@ use crate::src::base::numerics::safe_conversions_impl::{
     IS_MAX_IN_RANGE_FOR_NUMERIC_TYPE_2, IS_MIN_IN_RANGE_FOR_NUMERIC_TYPE, MAX_EXPONENT_F32, MAX_EXPONENT_I32,
     MAX_EXPONENT_U32, NarrowingRange, RangeCheck,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 impl NarrowingRange<i32, f32> {
     /// Computes the mask required to make an accurate comparison between types.

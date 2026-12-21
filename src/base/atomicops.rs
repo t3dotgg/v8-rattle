@@ -15,6 +15,7 @@ use crate::src::base::logging::unreachable;
 use crate::src::base::macros::is_aligned;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::src::base::atomicops::release_compare_and_swap;
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
 pub unsafe fn seq_cst_memory_fence() { atomic_thread_fence(MEMORY_ORDER_SEQ_CST); }
@@ -62,34 +63,30 @@ rt::forward!(*mut i32 as ReleaseCompareAndSwap<i32>: release_compare_and_swap(pt
 rt::forward!(*mut isize as ReleaseCompareAndSwap<isize>: release_compare_and_swap(ptr: Self, old_value: isize, new_value: isize) -> isize = release_compare_and_swap_isize);
 
 #[inline]
-pub unsafe fn relaxed_atomic_exchange<T: Copy, const N: usize>(ptr: *mut T, new_value: T) -> T
+pub unsafe fn relaxed_atomic_exchange<T: Copy, const N: usize>(ptr: Ptr<T>, new_value: T) -> T
 where
     *mut T: IsSufficientlyAligned<N>,
     __atomic_ref_base<T>: Exchange<T>,
 {
-    <__atomic_ref_base<T> as Exchange<T>>::exchange(
-        atomic_ref::<T>::new::<N>(ptr).base,
-        new_value,
-        MEMORY_ORDER_RELAXED,
-    )
+    <__atomic_ref_base<T> as Exchange<T>>::exchange(&atomic_ref::<T>::new::<N>(ptr), new_value, MEMORY_ORDER_RELAXED)
 }
 
 pub trait Exchange<_Tp>: Sized {
-    unsafe fn exchange(this: Self, __desired: _Tp, __order: memory_order) -> _Tp;
+    unsafe fn exchange(&self, __desired: _Tp, __order: memory_order) -> _Tp;
 }
 
 #[inline]
-pub unsafe fn relaxed_fetch_or(ptr: *mut isize, bits: isize) -> isize {
+pub unsafe fn relaxed_fetch_or(ptr: Ptr<isize>, bits: isize) -> isize {
     atomic_ref::new::<8>(ptr).fetch_or(bits, MEMORY_ORDER_RELAXED)
 }
 
 #[inline]
-pub unsafe fn relaxed_atomic_increment_i32(ptr: *mut i32, increment: i32) -> i32 {
+pub unsafe fn relaxed_atomic_increment_i32(ptr: Ptr<i32>, increment: i32) -> i32 {
     increment.wrapping_add(atomic_ref::new::<4>(ptr).fetch_add(increment, MEMORY_ORDER_RELAXED))
 }
 
 #[inline]
-pub unsafe fn relaxed_atomic_increment_isize(ptr: *mut isize, increment: isize) -> isize {
+pub unsafe fn relaxed_atomic_increment_isize(ptr: Ptr<isize>, increment: isize) -> isize {
     increment.wrapping_add(atomic_ref::new::<8>(ptr).fetch_add(increment, MEMORY_ORDER_RELAXED))
 }
 
@@ -155,24 +152,24 @@ rt::forward!(*const isize as AcquireLoad<isize>: acquire_load(ptr: Self) -> isiz
 pub unsafe fn seq_cst_load(ptr: *const i32) -> i32 { rt::atomic_load(ptr, rt::SEQ_CST) }
 
 #[inline]
-pub unsafe fn relaxed_memcpy(mut dst: *mut i8, mut src: *const i8, mut bytes: usize) {
+pub unsafe fn relaxed_memcpy(mut dst: Ptr<i8>, mut src: Ptr<i8>, mut bytes: usize) {
     let atomic_word_size: usize = size_of::<isize>();
-    while bytes > 0 && !is_aligned(dst as usize, atomic_word_size) {
-        relaxed_store_i8(dst, relaxed_load_i8(src));
+    while bytes > 0 && !is_aligned(dst.raw() as usize, atomic_word_size) {
+        relaxed_store_i8(dst.raw(), relaxed_load_i8(src.raw()));
         dst = dst.add(1);
         src = src.add(1);
         bytes -= 1;
     }
-    if is_aligned(src as usize, atomic_word_size) && is_aligned(dst as usize, atomic_word_size) {
+    if is_aligned(src.raw() as usize, atomic_word_size) && is_aligned(dst.raw() as usize, atomic_word_size) {
         while bytes >= atomic_word_size {
-            relaxed_store_isize(dst as *mut isize, relaxed_load_isize(src as *const isize));
+            relaxed_store_isize(dst.raw() as *mut isize, relaxed_load_isize(src.raw() as *const isize));
             dst = dst.add(atomic_word_size);
             src = src.add(atomic_word_size);
             bytes -= atomic_word_size;
         }
     }
     while bytes > 0 {
-        relaxed_store_i8(dst, relaxed_load_i8(src));
+        relaxed_store_i8(dst.raw(), relaxed_load_i8(src.raw()));
         dst = dst.add(1);
         src = src.add(1);
         bytes -= 1;
@@ -180,11 +177,11 @@ pub unsafe fn relaxed_memcpy(mut dst: *mut i8, mut src: *const i8, mut bytes: us
 }
 
 #[inline]
-pub unsafe fn relaxed_memmove(mut dst: *mut i8, mut src: *const i8, mut bytes: usize) {
+pub unsafe fn relaxed_memmove(mut dst: Ptr<i8>, mut src: Ptr<i8>, mut bytes: usize) {
     // Use relaxed_memcpy if copying forwards is safe. This is the case if there
     // is no overlap, or {dst} lies before {src}.
     // This single check checks for both:
-    if (dst as usize).wrapping_sub(src as usize) >= bytes {
+    if (dst.raw() as usize).wrapping_sub(src.raw() as usize) >= bytes {
         relaxed_memcpy(dst, src, bytes);
         return;
     }
@@ -192,24 +189,24 @@ pub unsafe fn relaxed_memmove(mut dst: *mut i8, mut src: *const i8, mut bytes: u
     dst = dst.add(bytes);
     src = src.add(bytes);
     let atomic_word_size: usize = size_of::<isize>();
-    while bytes > 0 && !is_aligned(dst as usize, atomic_word_size) {
+    while bytes > 0 && !is_aligned(dst.raw() as usize, atomic_word_size) {
         dst = dst.sub(1);
         src = src.sub(1);
-        relaxed_store_i8(dst, relaxed_load_i8(src));
+        relaxed_store_i8(dst.raw(), relaxed_load_i8(src.raw()));
         bytes -= 1;
     }
-    if is_aligned(src as usize, atomic_word_size) && is_aligned(dst as usize, atomic_word_size) {
+    if is_aligned(src.raw() as usize, atomic_word_size) && is_aligned(dst.raw() as usize, atomic_word_size) {
         while bytes >= atomic_word_size {
             dst = dst.offset((atomic_word_size as isize).wrapping_neg());
             src = src.offset((atomic_word_size as isize).wrapping_neg());
             bytes -= atomic_word_size;
-            relaxed_store_isize(dst as *mut isize, relaxed_load_isize(src as *const isize));
+            relaxed_store_isize(dst.raw() as *mut isize, relaxed_load_isize(src.raw() as *const isize));
         }
     }
     while bytes > 0 {
         dst = dst.sub(1);
         src = src.sub(1);
-        relaxed_store_i8(dst, relaxed_load_i8(src));
+        relaxed_store_i8(dst.raw(), relaxed_load_i8(src.raw()));
         bytes -= 1;
     }
 }
@@ -236,22 +233,24 @@ pub unsafe fn memcmp_not_equal_fundamental_isize(mut u1: isize, mut u2: isize) -
 }
 
 #[inline]
-pub unsafe fn relaxed_memcmp(mut s1: *const i8, mut s2: *const i8, mut len: usize) -> i32 {
+pub unsafe fn relaxed_memcmp(mut s1: Ptr<i8>, mut s2: Ptr<i8>, mut len: usize) -> i32 {
     let atomic_word_size: usize = size_of::<isize>();
-    while len > 0 && !(is_aligned(s1 as usize, atomic_word_size) && is_aligned(s2 as usize, atomic_word_size)) {
-        let u1 = relaxed_load_i8(s1);
+    while len > 0
+        && !(is_aligned(s1.raw() as usize, atomic_word_size) && is_aligned(s2.raw() as usize, atomic_word_size))
+    {
+        let u1 = relaxed_load_i8(s1.raw());
         s1 = s1.add(1);
-        let u2 = relaxed_load_i8(s2);
+        let u2 = relaxed_load_i8(s2.raw());
         s2 = s2.add(1);
         if u1 != u2 {
             return memcmp_not_equal_fundamental(u1, u2);
         }
         len -= 1;
     }
-    if is_aligned(s1 as usize, atomic_word_size) && is_aligned(s2 as usize, atomic_word_size) {
+    if is_aligned(s1.raw() as usize, atomic_word_size) && is_aligned(s2.raw() as usize, atomic_word_size) {
         while len >= atomic_word_size {
-            let u1 = relaxed_load_isize(s1 as *const isize);
-            let u2 = relaxed_load_isize(s2 as *const isize);
+            let u1 = relaxed_load_isize(s1.raw() as *const isize);
+            let u2 = relaxed_load_isize(s2.raw() as *const isize);
             if u1 != u2 {
                 return memcmp_not_equal_fundamental_isize(u1, u2);
             }
@@ -261,9 +260,9 @@ pub unsafe fn relaxed_memcmp(mut s1: *const i8, mut s2: *const i8, mut len: usiz
         }
     }
     while len > 0 {
-        let u1 = relaxed_load_i8(s1);
+        let u1 = relaxed_load_i8(s1.raw());
         s1 = s1.add(1);
-        let u2 = relaxed_load_i8(s2);
+        let u2 = relaxed_load_i8(s2.raw());
         s2 = s2.add(1);
         if u1 != u2 {
             return memcmp_not_equal_fundamental(u1, u2);

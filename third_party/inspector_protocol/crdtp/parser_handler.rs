@@ -5,9 +5,9 @@
 // From third_party/inspector_protocol/crdtp/parser_handler.h
 
 use std::ptr;
-use crate::lib::memory::Delete;
 use crate::lib::span::span;
 use crate::third_party::inspector_protocol::crdtp::status::Status;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Handler interface for parser events emitted by a streaming parser.
 /// See cbor::new_cbor_encoder, cbor::parse_cbor, json::new_json_encoder,
@@ -15,79 +15,79 @@ use crate::third_party::inspector_protocol::crdtp::status::Status;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParserHandler {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl ParserHandler {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(PARSER_HANDLER_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(PARSER_HANDLER_VTABLE)) } }
 
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ParserHandlerVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ParserHandlerVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[inline(always)]
-    pub unsafe fn handle_map_begin(this: *mut Self) {
-        ((**(this as *const *const ParserHandlerVtable)).handle_map_begin)(this)
+    pub unsafe fn handle_map_begin(&self) {
+        ((*self.p().cast::<Ptr<ParserHandlerVtable>>()).handle_map_begin)(self.p().raw())
     }
 
     #[inline(always)]
-    pub unsafe fn handle_map_end(this: *mut Self) {
-        ((**(this as *const *const ParserHandlerVtable)).handle_map_end)(this)
+    pub unsafe fn handle_map_end(&self) {
+        ((*self.p().cast::<Ptr<ParserHandlerVtable>>()).handle_map_end)(self.p().raw())
     }
 
     #[inline(always)]
-    pub unsafe fn handle_array_begin(this: *mut Self) {
-        ((**(this as *const *const ParserHandlerVtable)).handle_array_begin)(this)
+    pub unsafe fn handle_array_begin(&self) {
+        ((*self.p().cast::<Ptr<ParserHandlerVtable>>()).handle_array_begin)(self.p().raw())
     }
 
     #[inline(always)]
-    pub unsafe fn handle_array_end(this: *mut Self) {
-        ((**(this as *const *const ParserHandlerVtable)).handle_array_end)(this)
+    pub unsafe fn handle_array_end(&self) {
+        ((*self.p().cast::<Ptr<ParserHandlerVtable>>()).handle_array_end)(self.p().raw())
     }
 
     #[inline(always)]
-    pub unsafe fn handle_string8(this: *mut Self, chars: span<u8, *const u8>) {
-        ((**(this as *const *const ParserHandlerVtable)).handle_string8)(this, chars)
+    pub unsafe fn handle_string8(&self, chars: span<u8>) {
+        ((*self.p().cast::<Ptr<ParserHandlerVtable>>()).handle_string8)(self.p().raw(), chars)
     }
 
     #[inline(always)]
-    pub unsafe fn handle_string16(this: *mut Self, chars: span<u16, *const u16>) {
-        ((**(this as *const *const ParserHandlerVtable)).handle_string16)(this, chars)
+    pub unsafe fn handle_string16(&self, chars: span<u16>) {
+        ((*self.p().cast::<Ptr<ParserHandlerVtable>>()).handle_string16)(self.p().raw(), chars)
     }
 
     #[inline(always)]
-    pub unsafe fn handle_binary(this: *mut Self, bytes: span<u8, *const u8>) {
-        ((**(this as *const *const ParserHandlerVtable)).handle_binary)(this, bytes)
+    pub unsafe fn handle_binary(&self, bytes: span<u8>) {
+        ((*self.p().cast::<Ptr<ParserHandlerVtable>>()).handle_binary)(self.p().raw(), bytes)
     }
 
     #[inline(always)]
-    pub unsafe fn handle_double(this: *mut Self, value: f64) {
-        ((**(this as *const *const ParserHandlerVtable)).handle_double)(this, value)
+    pub unsafe fn handle_double(&self, value: f64) {
+        ((*self.p().cast::<Ptr<ParserHandlerVtable>>()).handle_double)(self.p().raw(), value)
     }
 
     #[inline(always)]
-    pub unsafe fn handle_int32(this: *mut Self, value: i32) {
-        ((**(this as *const *const ParserHandlerVtable)).handle_int32)(this, value)
+    pub unsafe fn handle_int32(&self, value: i32) {
+        ((*self.p().cast::<Ptr<ParserHandlerVtable>>()).handle_int32)(self.p().raw(), value)
     }
 
     #[inline(always)]
-    pub unsafe fn handle_bool(this: *mut Self, value: bool) {
-        ((**(this as *const *const ParserHandlerVtable)).handle_bool)(this, value)
+    pub unsafe fn handle_bool(&self, value: bool) {
+        ((*self.p().cast::<Ptr<ParserHandlerVtable>>()).handle_bool)(self.p().raw(), value)
     }
 
     #[inline(always)]
-    pub unsafe fn handle_null(this: *mut Self) { ((**(this as *const *const ParserHandlerVtable)).handle_null)(this) }
+    pub unsafe fn handle_null(&self) { ((*self.p().cast::<Ptr<ParserHandlerVtable>>()).handle_null)(self.p().raw()) }
 
     /// The parser may send one error even after other events have already
     /// been received. Client code is reponsible to then discard the
     /// already processed events.
     /// |error| must be an eror, as in, |error.is_ok()| can't be true.
     #[inline(always)]
-    pub unsafe fn handle_error(this: *mut Self, error: Status) {
-        ((**(this as *const *const ParserHandlerVtable)).handle_error)(this, error)
+    pub unsafe fn handle_error(&self, error: Status) {
+        ((*self.p().cast::<Ptr<ParserHandlerVtable>>()).handle_error)(self.p().raw(), error)
     }
 }
 
@@ -100,9 +100,9 @@ pub struct ParserHandlerVtable {
     pub handle_map_end: unsafe fn(*mut ParserHandler),
     pub handle_array_begin: unsafe fn(*mut ParserHandler),
     pub handle_array_end: unsafe fn(*mut ParserHandler),
-    pub handle_string8: unsafe fn(*mut ParserHandler, span<u8, *const u8>),
-    pub handle_string16: unsafe fn(*mut ParserHandler, span<u16, *const u16>),
-    pub handle_binary: unsafe fn(*mut ParserHandler, span<u8, *const u8>),
+    pub handle_string8: unsafe fn(*mut ParserHandler, span<u8>),
+    pub handle_string16: unsafe fn(*mut ParserHandler, span<u16>),
+    pub handle_binary: unsafe fn(*mut ParserHandler, span<u8>),
     pub handle_double: unsafe fn(*mut ParserHandler, f64),
     pub handle_int32: unsafe fn(*mut ParserHandler, i32),
     pub handle_bool: unsafe fn(*mut ParserHandler, bool),
@@ -114,10 +114,10 @@ pub static PARSER_HANDLER_VTABLE: rt::Const<(rt::VTable<ParserHandlerVtable>,)> 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ParserHandlerVtable {
-        destroy: ParserHandler::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ParserHandler::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         handle_map_begin: |p0| rt::pure_virtual(),
         handle_map_end: |p0| rt::pure_virtual(),
@@ -133,5 +133,3 @@ pub static PARSER_HANDLER_VTABLE: rt::Const<(rt::VTable<ParserHandlerVtable>,)> 
         handle_error: |p0, p1| rt::pure_virtual(),
     },
 },));
-
-rt::forward!(ParserHandler as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);

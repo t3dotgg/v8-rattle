@@ -26,6 +26,7 @@ use crate::third_party::abseil_cpp::absl::status::statusor::StatusOr;
 use crate::third_party::fuzztest::src::common::remote_file_oss;
 use crate::third_party::fuzztest::src::common::defs::as_byte_span_string;
 use crate::third_party::fuzztest::src::common::remote_file_oss::{remote_file_close, remote_file_open};
+use rt::{Place as _, Ptr, Text as _};
 
 // std::filesystem requires macOS 10.15+ or iOS 13+ or tvOS 13+.
 // Use this macro to stub out code that depends on std::filesystem.
@@ -41,44 +42,38 @@ pub struct RemoteFile {
 // a specific file system.
 
 /// Appends characters from 'contents' to 'f'.
-pub unsafe fn remote_file_append(ret: *mut Status, f: *mut RemoteFile, contents: *const string) {
+pub unsafe fn remote_file_append(ret: Ptr<Status>, f: Ptr<RemoteFile>, contents: Ptr<string>) {
     remote_file_oss::remote_file_append(ret, f, as_byte_span_string(contents));
 }
 
 /// Reads all current contents of 'f' into 'contents'.
-pub unsafe fn remote_file_read(ret: *mut Status, f: *mut RemoteFile, contents: *mut string) {
+pub unsafe fn remote_file_read(ret: Ptr<Status>, f: Ptr<RemoteFile>, contents: Ptr<string>) {
     rt::scoped!(vector<u8, allocator<u8>>, contents_ba = vector::<u8, allocator<u8>>::new());
     {
-        remote_file_oss::remote_file_read(ret, f, &raw mut contents_ba);
+        remote_file_oss::remote_file_read(ret, f, contents_ba.p());
         let _status_value = rt::guard(ret);
-        if !Status::ok(ret) {
+        if !ret.ok() {
             core::mem::forget(_status_value);
             return;
         }
     }
-    string::assign_str_wrap_iter(
-        contents,
-        vector::cbegin(&raw const contents_ba),
-        vector::cend(&raw const contents_ba),
-    );
+    contents.assign_str_wrap_iter(contents_ba.cbegin(), contents_ba.cend());
     ok_status(ret);
 }
 
 /// Sets the contents of the file at 'path' to 'contents'.
-pub unsafe fn remote_file_set_contents(ret: *mut Status, path: string_view, contents: *const string) {
+pub unsafe fn remote_file_set_contents(ret: Ptr<Status>, path: string_view, contents: Ptr<string>) {
     remote_file_set_contents_u8(ret, path, as_byte_span_string(contents));
 }
 
 /// Sets the contents of the file at 'path' to 'contents'.
-pub unsafe fn remote_file_set_contents_u8(ret: *mut Status, path: string_view, contents: Span<u8>) {
-    let mut value_or = rt::room!(StatusOr<*mut RemoteFile>);
-    remote_file_open(&raw mut value_or, path, c"w".as_ptr());
-    let _value_or = rt::guard(&raw mut value_or);
-    if !<StatusOr<*mut RemoteFile>>::ok(&raw const value_or) {
-        <StatusOr<*mut RemoteFile>>::status_move(ret, &raw mut value_or);
+pub unsafe fn remote_file_set_contents_u8(ret: Ptr<Status>, path: string_view, contents: Span<u8>) {
+    rt::object!(StatusOr<Ptr<RemoteFile>>, mut value_or = remote_file_open(path, c"w".p()));
+    if !value_or.ok() {
+        value_or.status_move(ret);
         return;
     }
-    let file = *OperatorBase::value(&raw mut value_or as *mut OperatorBase<*mut RemoteFile>);
+    let file = *value_or.p().cast::<OperatorBase<Ptr<RemoteFile>>>().value();
     if file.is_null() {
         unknown_error(
             ret,
@@ -86,7 +81,7 @@ pub unsafe fn remote_file_set_contents_u8(ret: *mut Status, path: string_view, c
             SourceLocation::current(
                 rt::zeroed!(PrivateTag),
                 51,
-                c"../../third_party/fuzztest/src/common/remote_file.cc".as_ptr(),
+                c"../../third_party/fuzztest/src/common/remote_file.cc".p(),
             ),
         );
         return;
@@ -94,7 +89,7 @@ pub unsafe fn remote_file_set_contents_u8(ret: *mut Status, path: string_view, c
     {
         remote_file_oss::remote_file_append(ret, file, contents);
         let _status_value = rt::guard(ret);
-        if !Status::ok(ret) {
+        if !ret.ok() {
             core::mem::forget(_status_value);
             return;
         }
@@ -102,7 +97,7 @@ pub unsafe fn remote_file_set_contents_u8(ret: *mut Status, path: string_view, c
     {
         remote_file_close(ret, file);
         let _status_value = rt::guard(ret);
-        if !Status::ok(ret) {
+        if !ret.ok() {
             core::mem::forget(_status_value);
             return;
         }
@@ -111,15 +106,13 @@ pub unsafe fn remote_file_set_contents_u8(ret: *mut Status, path: string_view, c
 }
 
 /// Reads the contents of the file at 'path' into 'contents'.
-pub unsafe fn remote_file_get_contents(ret: *mut Status, path: string_view, contents: *mut vector<u8, allocator<u8>>) {
-    let mut value_or = rt::room!(StatusOr<*mut RemoteFile>);
-    remote_file_open(&raw mut value_or, path, c"r".as_ptr());
-    let _value_or = rt::guard(&raw mut value_or);
-    if !<StatusOr<*mut RemoteFile>>::ok(&raw const value_or) {
-        <StatusOr<*mut RemoteFile>>::status_move(ret, &raw mut value_or);
+pub unsafe fn remote_file_get_contents(ret: Ptr<Status>, path: string_view, contents: Ptr<vector<u8, allocator<u8>>>) {
+    rt::object!(StatusOr<Ptr<RemoteFile>>, mut value_or = remote_file_open(path, c"r".p()));
+    if !value_or.ok() {
+        value_or.status_move(ret);
         return;
     }
-    let file = *OperatorBase::value(&raw mut value_or as *mut OperatorBase<*mut RemoteFile>);
+    let file = *value_or.p().cast::<OperatorBase<Ptr<RemoteFile>>>().value();
     if file.is_null() {
         unknown_error(
             ret,
@@ -127,7 +120,7 @@ pub unsafe fn remote_file_get_contents(ret: *mut Status, path: string_view, cont
             SourceLocation::current(
                 rt::zeroed!(PrivateTag),
                 62,
-                c"../../third_party/fuzztest/src/common/remote_file.cc".as_ptr(),
+                c"../../third_party/fuzztest/src/common/remote_file.cc".p(),
             ),
         );
         return;
@@ -135,7 +128,7 @@ pub unsafe fn remote_file_get_contents(ret: *mut Status, path: string_view, cont
     {
         remote_file_oss::remote_file_read(ret, file, contents);
         let _status_value = rt::guard(ret);
-        if !Status::ok(ret) {
+        if !ret.ok() {
             core::mem::forget(_status_value);
             return;
         }
@@ -144,15 +137,13 @@ pub unsafe fn remote_file_get_contents(ret: *mut Status, path: string_view, cont
 }
 
 /// Reads the contents of the file at 'path' into 'contents'.
-pub unsafe fn remote_file_get_contents_string(ret: *mut Status, path: string_view, contents: *mut string) {
-    let mut value_or = rt::room!(StatusOr<*mut RemoteFile>);
-    remote_file_open(&raw mut value_or, path, c"r".as_ptr());
-    let _value_or = rt::guard(&raw mut value_or);
-    if !<StatusOr<*mut RemoteFile>>::ok(&raw const value_or) {
-        <StatusOr<*mut RemoteFile>>::status_move(ret, &raw mut value_or);
+pub unsafe fn remote_file_get_contents_string(ret: Ptr<Status>, path: string_view, contents: Ptr<string>) {
+    rt::object!(StatusOr<Ptr<RemoteFile>>, mut value_or = remote_file_open(path, c"r".p()));
+    if !value_or.ok() {
+        value_or.status_move(ret);
         return;
     }
-    let file = *OperatorBase::value(&raw mut value_or as *mut OperatorBase<*mut RemoteFile>);
+    let file = *value_or.p().cast::<OperatorBase<Ptr<RemoteFile>>>().value();
     if file.is_null() {
         unknown_error(
             ret,
@@ -160,7 +151,7 @@ pub unsafe fn remote_file_get_contents_string(ret: *mut Status, path: string_vie
             SourceLocation::current(
                 rt::zeroed!(PrivateTag),
                 73,
-                c"../../third_party/fuzztest/src/common/remote_file.cc".as_ptr(),
+                c"../../third_party/fuzztest/src/common/remote_file.cc".p(),
             ),
         );
         return;
@@ -168,7 +159,7 @@ pub unsafe fn remote_file_get_contents_string(ret: *mut Status, path: string_vie
     {
         remote_file_read(ret, file, contents);
         let _status_value = rt::guard(ret);
-        if !Status::ok(ret) {
+        if !ret.ok() {
             core::mem::forget(_status_value);
             return;
         }

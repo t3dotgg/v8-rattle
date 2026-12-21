@@ -14,6 +14,8 @@
 //
 // From third_party/abseil-cpp/absl/strings/internal/cordz_handle.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 /// This base class allows multiple types of object (CordzInfo and
 /// CordzSampleToken) to exist simultaneously on the delete queue (pointed to by
 /// global_dq_tail and traversed using dq_prev and dq_next). The
@@ -24,11 +26,11 @@
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CordzHandle {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
     pub is_snapshot: bool,
     /// dq_prev and dq_next require the global queue mutex to be held.
     /// Unfortunately we can't use thread annotations such that the thread safety
     /// analysis understands that queue and global_queue are one and the same.
-    pub dq_prev: *mut CordzHandle,
-    pub dq_next: *mut CordzHandle,
+    pub dq_prev: Ptr<CordzHandle>,
+    pub dq_next: Ptr<CordzHandle>,
 }

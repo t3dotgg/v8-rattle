@@ -3,6 +3,7 @@ pub mod func_name_inferrer;
 pub mod import_attributes;
 pub mod keywords_gen;
 pub mod literal_buffer;
+pub mod parallel_preparser;
 pub mod parse_info;
 pub mod parser;
 pub mod parser_base;

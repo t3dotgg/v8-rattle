@@ -6,8 +6,8 @@
 
 use crate::lib::string_view::string_view;
 use crate::src::compiler::turboshaft::phase::PipelineData;
-use crate::src::compiler::turboshaft::pipelines::{PhaseName, Run, SynchronizationPointName};
 use crate::src::zone::zone::Zone;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -17,17 +17,10 @@ pub struct DebugFeatureLoweringPhase {
 
 impl DebugFeatureLoweringPhase {
     #[inline]
-    pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftDebugFeatureLowering".as_ptr() }
+    pub unsafe fn phase_name() -> Ptr<i8> { c"V8.TFTurboshaftDebugFeatureLowering".p() }
 
     #[inline]
     pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftDebugFeatureLowering") }
+
+    pub unsafe fn run(&self, data: Ptr<PipelineData>, temp_zone: Ptr<Zone>) {}
 }
-
-rt::forward!(DebugFeatureLoweringPhase as PhaseName: phase_name() -> *const i8 = Self::phase_name);
-rt::forward!(DebugFeatureLoweringPhase as SynchronizationPointName: synchronization_point_name() -> string_view = Self::synchronization_point_name);
-
-impl DebugFeatureLoweringPhase {
-    pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {}
-}
-
-rt::forward!(DebugFeatureLoweringPhase as Run: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);

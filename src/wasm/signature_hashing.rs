@@ -4,20 +4,22 @@
 //
 // From src/wasm/signature-hashing.h
 
-use std::ptr;
 use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_17, BIT_FIELD_SHIFT_3, BIT_FIELD_SHIFT_6, BitField};
 use crate::src::codegen::linkage_location::LinkageLocation;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType, is_any_tagged, is_integral};
 use crate::src::codegen::register::add_argument_padding_slots;
 use crate::src::codegen::signature::{FunctionSig, LocationSignature, MachineSignature, Signature, SignatureBuilder};
 use crate::src::codegen::x64::register_x64::JS_FUNCTION_REGISTER;
-use crate::src::compiler::wasm_compiler_definitions::IterateSignatureImpl;
+use crate::src::compiler::wasm_compiler_definitions;
+use crate::src::deoptimizer::deoptimizer::GetWasmStackSlotsCountsDummyResultCollector;
+use crate::src::wasm::turboshaft_graph_interface::GetLiftoffFrameSizeDummyResultCollector;
 use crate::src::wasm::value_type::{CanonicalSig, CanonicalValueType, ValueTypeBase};
 use crate::src::wasm::wasm_limits::{V8_MAX_WASM_FUNCTION_PARAMS, V8_MAX_WASM_FUNCTION_RETURNS};
 use crate::src::wasm::wasm_linkage::{
     FP_PARAM_REGISTERS, FP_RETURN_REGISTERS, GP_PARAM_REGISTERS, GP_RETURN_REGISTERS, LinkageLocationAllocator,
     SIMD128_PARAM_REGISTERS, SIMD128_RETURN_REGISTERS,
 };
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
 use crate::{src::codegen::machine_type::is_floating_point};
 
@@ -31,14 +33,6 @@ pub unsafe fn get_machine_representation_machine_type(type_: MachineType) -> Mac
     type_.representation()
 }
 
-pub trait AddReturnAt: Sized {
-    unsafe fn add_return_at(this: *mut Self, index: usize, val: LinkageLocation);
-}
-
-pub trait AddParamAt: Sized {
-    unsafe fn add_param_at(this: *mut Self, index: usize, val: LinkageLocation);
-}
-
 /// This shared helper ensures that {get_wasm_call_descriptor} and
 /// {SignatureHasher::Hash} remain in sync.
 /// The {SigType} type must match the {Signature} class, i.e. must support:
@@ -48,545 +42,808 @@ pub trait AddParamAt: Sized {
 ///    T get_return(size_t index);  for T in {ValueType, MachineType}
 /// The {ResultCollector} type must match the {LocationSignature::Builder}
 /// class, i.e. must support:
-///    void AddParamAt(size_t index, LinkageLocation location);
-///    void AddReturnAt(size_t index, LinkageLocation location);
+///    void add_param_at(size_t index, LinkageLocation location);
+///    void add_return_at(size_t index, LinkageLocation location);
 /// {extra_callable_param} configures adding the implicit "callable" parameter
 /// that import call wrappers have, hard-coded to use the JS_FUNCTION_REGISTER.
-pub unsafe fn iterate_signature_impl<ResultCollector: Copy>(
-    sig: *const FunctionSig,
+pub unsafe fn iterate_signature_impl_function_sig_dummy_result_collector(
+    sig: Ptr<FunctionSig>,
     extra_callable_param: bool,
-    locations: *mut ResultCollector,
-    untagged_parameter_slots: *mut i32,
-    total_parameter_slots: *mut i32,
-    untagged_return_slots: *mut i32,
-    total_return_slots: *mut i32,
-) where
-    ResultCollector: AddParamAt + AddReturnAt,
-{
+    locations: Ptr<GetWasmStackSlotsCountsDummyResultCollector>,
+    untagged_parameter_slots: Ptr<i32>,
+    total_parameter_slots: Ptr<i32>,
+    untagged_return_slots: Ptr<i32>,
+    total_return_slots: Ptr<i32>,
+) {
     let params_slot_offset: i32 = 0;
-    let mut params = LinkageLocationAllocator::new::<6, 6>(
+    let params = LinkageLocationAllocator::new::<6, 6>(
         GP_PARAM_REGISTERS.p(),
         FP_PARAM_REGISTERS.p(),
         *SIMD128_PARAM_REGISTERS.p(),
         params_slot_offset,
     );
     // The instance object.
-    <ResultCollector as AddParamAt>::add_param_at(
-        locations,
-        0,
-        LinkageLocationAllocator::next(&raw mut params, MachineRepresentation::TaggedPointer),
-    );
+    locations.add_param_at(0, params.next(MachineRepresentation::TaggedPointer));
     let param_offset: usize = 1; // Actual params start here.
     // Parameters are separated into two groups (first all untagged, then all
     // tagged parameters). This allows for easy iteration of tagged parameters
     // during frame iteration. It also allows for easy signature verification
     // based on counts.
-    let parameter_count = FunctionSig::parameter_count_value_type(sig);
+    let parameter_count = sig.parameter_count();
     let mut has_tagged_param = false;
     for i in 0..parameter_count {
-        let param = get_machine_representation(FunctionSig::get_param(sig, i).base);
+        let param = get_machine_representation(sig.get_param(i).base);
         // Skip tagged parameters (e.g. any-ref).
         if is_any_tagged(param) {
             has_tagged_param = true;
             continue;
         }
-        <ResultCollector as AddParamAt>::add_param_at(
-            locations,
-            i + param_offset,
-            LinkageLocationAllocator::next(&raw mut params, param),
-        );
+        locations.add_param_at(i + param_offset, params.next(param));
     }
-    LinkageLocationAllocator::end_slot_area(&raw mut params); // End the untagged area. Tagged slots come after.
+    params.end_slot_area(); // End the untagged area. Tagged slots come after.
     if !untagged_parameter_slots.is_null() {
-        *untagged_parameter_slots = LinkageLocationAllocator::num_stack_slots(&raw const params);
+        *untagged_parameter_slots.m() = params.num_stack_slots();
     }
     if has_tagged_param {
         for i in 0..parameter_count {
-            let param = get_machine_representation(FunctionSig::get_param(sig, i).base);
+            let param = get_machine_representation(sig.get_param(i).base);
             if !is_any_tagged(param) {
                 // Skip untagged parameters.
                 continue;
             }
-            <ResultCollector as AddParamAt>::add_param_at(
-                locations,
-                i + param_offset,
-                LinkageLocationAllocator::next(&raw mut params, param),
-            );
+            locations.add_param_at(i + param_offset, params.next(param));
         }
     }
     // Import call wrappers have an additional (implicit) parameter, the callable.
     // For consistency with JS, we use the JSFunction register.
     if extra_callable_param {
-        <ResultCollector as AddParamAt>::add_param_at(
-            locations,
+        locations.add_param_at(
             parameter_count.wrapping_add(param_offset),
-            LinkageLocation::for_register(JS_FUNCTION_REGISTER.base.code() as i32, MachineType::TaggedPointer()),
+            LinkageLocation::for_register(JS_FUNCTION_REGISTER.code() as i32, MachineType::TaggedPointer()),
         );
     }
-    let params_stack_height = add_argument_padding_slots(LinkageLocationAllocator::num_stack_slots(&raw const params));
+    let params_stack_height = add_argument_padding_slots(params.num_stack_slots());
     if !total_parameter_slots.is_null() {
-        *total_parameter_slots = params_stack_height;
+        *total_parameter_slots.m() = params_stack_height;
     }
     // Add return location(s).
     // For efficient signature verification, order results by taggedness, such
     // that all untagged results appear first in registers and on the stack,
     // followed by tagged results. That way, we can simply check the size of
     // each section, rather than needing a bit map.
-    let mut rets = LinkageLocationAllocator::new::<2, 2>(
+    let rets = LinkageLocationAllocator::new::<2, 2>(
         GP_RETURN_REGISTERS.p(),
         FP_RETURN_REGISTERS.p(),
         *SIMD128_RETURN_REGISTERS.p(),
         params_stack_height,
     );
-    let return_count = FunctionSig::return_count(sig);
+    let return_count = sig.return_count();
     let mut has_tagged_result = false;
     for i in 0..return_count {
-        let ret_ = get_machine_representation(FunctionSig::get_return(sig, i).base);
+        let ret_ = get_machine_representation(sig.get_return(i).base);
         if is_any_tagged(ret_) {
             has_tagged_result = true;
             continue;
         }
-        <ResultCollector as AddReturnAt>::add_return_at(
-            locations,
-            i,
-            LinkageLocationAllocator::next(&raw mut rets, ret_),
-        );
+        locations.add_return_at(i, rets.next(ret_));
     }
-    LinkageLocationAllocator::end_slot_area(&raw mut rets); // End the untagged area.
+    rets.end_slot_area(); // End the untagged area.
     if !untagged_return_slots.is_null() {
-        *untagged_return_slots = LinkageLocationAllocator::num_stack_slots(&raw const rets);
+        *untagged_return_slots.m() = rets.num_stack_slots();
     }
     if has_tagged_result {
         for i in 0..return_count {
-            let ret_ = get_machine_representation(FunctionSig::get_return(sig, i).base);
+            let ret_ = get_machine_representation(sig.get_return(i).base);
             if !is_any_tagged(ret_) {
                 continue;
             }
-            <ResultCollector as AddReturnAt>::add_return_at(
-                locations,
-                i,
-                LinkageLocationAllocator::next(&raw mut rets, ret_),
-            );
+            locations.add_return_at(i, rets.next(ret_));
         }
     }
     if !total_return_slots.is_null() {
-        *total_return_slots = LinkageLocationAllocator::num_stack_slots(&raw const rets);
+        *total_return_slots.m() = rets.num_stack_slots();
+    }
+}
+
+pub unsafe fn iterate_signature_impl_function_sig_dummy_result_collector_2(
+    sig: Ptr<FunctionSig>,
+    extra_callable_param: bool,
+    locations: Ptr<GetLiftoffFrameSizeDummyResultCollector>,
+    untagged_parameter_slots: Ptr<i32>,
+    total_parameter_slots: Ptr<i32>,
+    untagged_return_slots: Ptr<i32>,
+    total_return_slots: Ptr<i32>,
+) {
+    let params_slot_offset: i32 = 0;
+    let params = LinkageLocationAllocator::new::<6, 6>(
+        GP_PARAM_REGISTERS.p(),
+        FP_PARAM_REGISTERS.p(),
+        *SIMD128_PARAM_REGISTERS.p(),
+        params_slot_offset,
+    );
+    // The instance object.
+    locations.add_param_at(0, params.next(MachineRepresentation::TaggedPointer));
+    let param_offset: usize = 1; // Actual params start here.
+    // Parameters are separated into two groups (first all untagged, then all
+    // tagged parameters). This allows for easy iteration of tagged parameters
+    // during frame iteration. It also allows for easy signature verification
+    // based on counts.
+    let parameter_count = sig.parameter_count();
+    let mut has_tagged_param = false;
+    for i in 0..parameter_count {
+        let param = get_machine_representation(sig.get_param(i).base);
+        // Skip tagged parameters (e.g. any-ref).
+        if is_any_tagged(param) {
+            has_tagged_param = true;
+            continue;
+        }
+        locations.add_param_at(i + param_offset, params.next(param));
+    }
+    params.end_slot_area(); // End the untagged area. Tagged slots come after.
+    if !untagged_parameter_slots.is_null() {
+        *untagged_parameter_slots.m() = params.num_stack_slots();
+    }
+    if has_tagged_param {
+        for i in 0..parameter_count {
+            let param = get_machine_representation(sig.get_param(i).base);
+            if !is_any_tagged(param) {
+                // Skip untagged parameters.
+                continue;
+            }
+            locations.add_param_at(i + param_offset, params.next(param));
+        }
+    }
+    // Import call wrappers have an additional (implicit) parameter, the callable.
+    // For consistency with JS, we use the JSFunction register.
+    if extra_callable_param {
+        locations.add_param_at(
+            parameter_count.wrapping_add(param_offset),
+            LinkageLocation::for_register(JS_FUNCTION_REGISTER.code() as i32, MachineType::TaggedPointer()),
+        );
+    }
+    let params_stack_height = add_argument_padding_slots(params.num_stack_slots());
+    if !total_parameter_slots.is_null() {
+        *total_parameter_slots.m() = params_stack_height;
+    }
+    // Add return location(s).
+    // For efficient signature verification, order results by taggedness, such
+    // that all untagged results appear first in registers and on the stack,
+    // followed by tagged results. That way, we can simply check the size of
+    // each section, rather than needing a bit map.
+    let rets = LinkageLocationAllocator::new::<2, 2>(
+        GP_RETURN_REGISTERS.p(),
+        FP_RETURN_REGISTERS.p(),
+        *SIMD128_RETURN_REGISTERS.p(),
+        params_stack_height,
+    );
+    let return_count = sig.return_count();
+    let mut has_tagged_result = false;
+    for i in 0..return_count {
+        let ret_ = get_machine_representation(sig.get_return(i).base);
+        if is_any_tagged(ret_) {
+            has_tagged_result = true;
+            continue;
+        }
+        locations.add_return_at(i, rets.next(ret_));
+    }
+    rets.end_slot_area(); // End the untagged area.
+    if !untagged_return_slots.is_null() {
+        *untagged_return_slots.m() = rets.num_stack_slots();
+    }
+    if has_tagged_result {
+        for i in 0..return_count {
+            let ret_ = get_machine_representation(sig.get_return(i).base);
+            if !is_any_tagged(ret_) {
+                continue;
+            }
+            locations.add_return_at(i, rets.next(ret_));
+        }
+    }
+    if !total_return_slots.is_null() {
+        *total_return_slots.m() = rets.num_stack_slots();
     }
 }
 
 pub unsafe fn iterate_signature_impl_machine_signature(
-    sig: *const MachineSignature,
+    sig: Ptr<MachineSignature>,
     extra_callable_param: bool,
-    locations: *mut SignatureBuilder<LocationSignature, LinkageLocation>,
-    untagged_parameter_slots: *mut i32,
-    total_parameter_slots: *mut i32,
-    untagged_return_slots: *mut i32,
-    total_return_slots: *mut i32,
+    locations: Ptr<SignatureBuilder<LocationSignature, LinkageLocation>>,
+    untagged_parameter_slots: Ptr<i32>,
+    total_parameter_slots: Ptr<i32>,
+    untagged_return_slots: Ptr<i32>,
+    total_return_slots: Ptr<i32>,
 ) {
     let params_slot_offset: i32 = 0;
-    let mut params = LinkageLocationAllocator::new::<6, 6>(
+    let params = LinkageLocationAllocator::new::<6, 6>(
         GP_PARAM_REGISTERS.p(),
         FP_PARAM_REGISTERS.p(),
         *SIMD128_PARAM_REGISTERS.p(),
         params_slot_offset,
     );
     // The instance object.
-    SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_at(
-        locations,
-        0,
-        LinkageLocationAllocator::next(&raw mut params, MachineRepresentation::TaggedPointer),
-    );
+    locations.add_param_at(0, params.next(MachineRepresentation::TaggedPointer));
     let param_offset: usize = 1; // Actual params start here.
     // Parameters are separated into two groups (first all untagged, then all
     // tagged parameters). This allows for easy iteration of tagged parameters
     // during frame iteration. It also allows for easy signature verification
     // based on counts.
-    let parameter_count = MachineSignature::parameter_count(sig);
+    let parameter_count = sig.parameter_count();
     let mut has_tagged_param = false;
     for i in 0..parameter_count {
-        let param = get_machine_representation_machine_type(MachineSignature::get_param(sig, i));
+        let param = get_machine_representation_machine_type(sig.get_param(i));
         // Skip tagged parameters (e.g. any-ref).
         if is_any_tagged(param) {
             has_tagged_param = true;
             continue;
         }
-        SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_at(
-            locations,
-            i + param_offset,
-            LinkageLocationAllocator::next(&raw mut params, param),
-        );
+        locations.add_param_at(i + param_offset, params.next(param));
     }
-    LinkageLocationAllocator::end_slot_area(&raw mut params); // End the untagged area. Tagged slots come after.
+    params.end_slot_area(); // End the untagged area. Tagged slots come after.
     if !untagged_parameter_slots.is_null() {
-        *untagged_parameter_slots = LinkageLocationAllocator::num_stack_slots(&raw const params);
+        *untagged_parameter_slots.m() = params.num_stack_slots();
     }
     if has_tagged_param {
         for i in 0..parameter_count {
-            let param = get_machine_representation_machine_type(MachineSignature::get_param(sig, i));
+            let param = get_machine_representation_machine_type(sig.get_param(i));
             if !is_any_tagged(param) {
                 // Skip untagged parameters.
                 continue;
             }
-            SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_at(
-                locations,
-                i + param_offset,
-                LinkageLocationAllocator::next(&raw mut params, param),
-            );
+            locations.add_param_at(i + param_offset, params.next(param));
         }
     }
     // Import call wrappers have an additional (implicit) parameter, the callable.
     // For consistency with JS, we use the JSFunction register.
     if extra_callable_param {
-        SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_at(
-            locations,
+        locations.add_param_at(
             parameter_count.wrapping_add(param_offset),
-            LinkageLocation::for_register(JS_FUNCTION_REGISTER.base.code() as i32, MachineType::TaggedPointer()),
+            LinkageLocation::for_register(JS_FUNCTION_REGISTER.code() as i32, MachineType::TaggedPointer()),
         );
     }
-    let params_stack_height = add_argument_padding_slots(LinkageLocationAllocator::num_stack_slots(&raw const params));
+    let params_stack_height = add_argument_padding_slots(params.num_stack_slots());
     if !total_parameter_slots.is_null() {
-        *total_parameter_slots = params_stack_height;
+        *total_parameter_slots.m() = params_stack_height;
     }
     // Add return location(s).
     // For efficient signature verification, order results by taggedness, such
     // that all untagged results appear first in registers and on the stack,
     // followed by tagged results. That way, we can simply check the size of
     // each section, rather than needing a bit map.
-    let mut rets = LinkageLocationAllocator::new::<2, 2>(
+    let rets = LinkageLocationAllocator::new::<2, 2>(
         GP_RETURN_REGISTERS.p(),
         FP_RETURN_REGISTERS.p(),
         *SIMD128_RETURN_REGISTERS.p(),
         params_stack_height,
     );
-    let return_count = MachineSignature::return_count(sig);
+    let return_count = sig.return_count();
     let mut has_tagged_result = false;
     for i in 0..return_count {
-        let ret_ = get_machine_representation_machine_type(MachineSignature::get_return(sig, i));
+        let ret_ = get_machine_representation_machine_type(sig.get_return(i));
         if is_any_tagged(ret_) {
             has_tagged_result = true;
             continue;
         }
-        SignatureBuilder::<LocationSignature, LinkageLocation>::add_return_at(
-            locations,
-            i,
-            LinkageLocationAllocator::next(&raw mut rets, ret_),
-        );
+        locations.add_return_at(i, rets.next(ret_));
     }
-    LinkageLocationAllocator::end_slot_area(&raw mut rets); // End the untagged area.
+    rets.end_slot_area(); // End the untagged area.
     if !untagged_return_slots.is_null() {
-        *untagged_return_slots = LinkageLocationAllocator::num_stack_slots(&raw const rets);
+        *untagged_return_slots.m() = rets.num_stack_slots();
     }
     if has_tagged_result {
         for i in 0..return_count {
-            let ret_ = get_machine_representation_machine_type(MachineSignature::get_return(sig, i));
+            let ret_ = get_machine_representation_machine_type(sig.get_return(i));
             if !is_any_tagged(ret_) {
                 continue;
             }
-            SignatureBuilder::<LocationSignature, LinkageLocation>::add_return_at(
-                locations,
-                i,
-                LinkageLocationAllocator::next(&raw mut rets, ret_),
-            );
+            locations.add_return_at(i, rets.next(ret_));
         }
     }
     if !total_return_slots.is_null() {
-        *total_return_slots = LinkageLocationAllocator::num_stack_slots(&raw const rets);
+        *total_return_slots.m() = rets.num_stack_slots();
     }
 }
 
-pub unsafe fn iterate_signature_impl_canonical_value_type<ResultCollector: Copy>(
-    sig: *const Signature<CanonicalValueType>,
+pub unsafe fn iterate_signature_impl_canonical_value_type_location_signature(
+    sig: Ptr<Signature<CanonicalValueType>>,
     extra_callable_param: bool,
-    locations: *mut ResultCollector,
-    untagged_parameter_slots: *mut i32,
-    total_parameter_slots: *mut i32,
-    untagged_return_slots: *mut i32,
-    total_return_slots: *mut i32,
-) where
-    ResultCollector: AddParamAt + AddReturnAt,
-{
+    locations: Ptr<SignatureBuilder<LocationSignature, LinkageLocation>>,
+    untagged_parameter_slots: Ptr<i32>,
+    total_parameter_slots: Ptr<i32>,
+    untagged_return_slots: Ptr<i32>,
+    total_return_slots: Ptr<i32>,
+) {
     let params_slot_offset: i32 = 0;
-    let mut params = LinkageLocationAllocator::new::<6, 6>(
+    let params = LinkageLocationAllocator::new::<6, 6>(
         GP_PARAM_REGISTERS.p(),
         FP_PARAM_REGISTERS.p(),
         *SIMD128_PARAM_REGISTERS.p(),
         params_slot_offset,
     );
     // The instance object.
-    <ResultCollector as AddParamAt>::add_param_at(
-        locations,
-        0,
-        LinkageLocationAllocator::next(&raw mut params, MachineRepresentation::TaggedPointer),
-    );
+    locations.add_param_at(0, params.next(MachineRepresentation::TaggedPointer));
     let param_offset: usize = 1; // Actual params start here.
     // Parameters are separated into two groups (first all untagged, then all
     // tagged parameters). This allows for easy iteration of tagged parameters
     // during frame iteration. It also allows for easy signature verification
     // based on counts.
-    let parameter_count = Signature::parameter_count(sig);
+    let parameter_count = sig.parameter_count();
     let mut has_tagged_param = false;
     for i in 0..parameter_count {
-        let param = get_machine_representation(Signature::get_param(sig, i).base);
+        let param = get_machine_representation(sig.get_param(i).base);
         // Skip tagged parameters (e.g. any-ref).
         if is_any_tagged(param) {
             has_tagged_param = true;
             continue;
         }
-        <ResultCollector as AddParamAt>::add_param_at(
-            locations,
-            i + param_offset,
-            LinkageLocationAllocator::next(&raw mut params, param),
-        );
+        locations.add_param_at(i + param_offset, params.next(param));
     }
-    LinkageLocationAllocator::end_slot_area(&raw mut params); // End the untagged area. Tagged slots come after.
+    params.end_slot_area(); // End the untagged area. Tagged slots come after.
     if !untagged_parameter_slots.is_null() {
-        *untagged_parameter_slots = LinkageLocationAllocator::num_stack_slots(&raw const params);
+        *untagged_parameter_slots.m() = params.num_stack_slots();
     }
     if has_tagged_param {
         for i in 0..parameter_count {
-            let param = get_machine_representation(Signature::get_param(sig, i).base);
+            let param = get_machine_representation(sig.get_param(i).base);
             if !is_any_tagged(param) {
                 // Skip untagged parameters.
                 continue;
             }
-            <ResultCollector as AddParamAt>::add_param_at(
-                locations,
-                i + param_offset,
-                LinkageLocationAllocator::next(&raw mut params, param),
-            );
+            locations.add_param_at(i + param_offset, params.next(param));
         }
     }
     // Import call wrappers have an additional (implicit) parameter, the callable.
     // For consistency with JS, we use the JSFunction register.
     if extra_callable_param {
-        <ResultCollector as AddParamAt>::add_param_at(
-            locations,
+        locations.add_param_at(
             parameter_count.wrapping_add(param_offset),
-            LinkageLocation::for_register(JS_FUNCTION_REGISTER.base.code() as i32, MachineType::TaggedPointer()),
+            LinkageLocation::for_register(JS_FUNCTION_REGISTER.code() as i32, MachineType::TaggedPointer()),
         );
     }
-    let params_stack_height = add_argument_padding_slots(LinkageLocationAllocator::num_stack_slots(&raw const params));
+    let params_stack_height = add_argument_padding_slots(params.num_stack_slots());
     if !total_parameter_slots.is_null() {
-        *total_parameter_slots = params_stack_height;
+        *total_parameter_slots.m() = params_stack_height;
     }
     // Add return location(s).
     // For efficient signature verification, order results by taggedness, such
     // that all untagged results appear first in registers and on the stack,
     // followed by tagged results. That way, we can simply check the size of
     // each section, rather than needing a bit map.
-    let mut rets = LinkageLocationAllocator::new::<2, 2>(
+    let rets = LinkageLocationAllocator::new::<2, 2>(
         GP_RETURN_REGISTERS.p(),
         FP_RETURN_REGISTERS.p(),
         *SIMD128_RETURN_REGISTERS.p(),
         params_stack_height,
     );
-    let return_count = Signature::return_count(sig);
+    let return_count = sig.return_count();
     let mut has_tagged_result = false;
     for i in 0..return_count {
-        let ret_ = get_machine_representation(Signature::get_return(sig, i).base);
+        let ret_ = get_machine_representation(sig.get_return(i).base);
         if is_any_tagged(ret_) {
             has_tagged_result = true;
             continue;
         }
-        <ResultCollector as AddReturnAt>::add_return_at(
-            locations,
-            i,
-            LinkageLocationAllocator::next(&raw mut rets, ret_),
-        );
+        locations.add_return_at(i, rets.next(ret_));
     }
-    LinkageLocationAllocator::end_slot_area(&raw mut rets); // End the untagged area.
+    rets.end_slot_area(); // End the untagged area.
     if !untagged_return_slots.is_null() {
-        *untagged_return_slots = LinkageLocationAllocator::num_stack_slots(&raw const rets);
+        *untagged_return_slots.m() = rets.num_stack_slots();
     }
     if has_tagged_result {
         for i in 0..return_count {
-            let ret_ = get_machine_representation(Signature::get_return(sig, i).base);
+            let ret_ = get_machine_representation(sig.get_return(i).base);
             if !is_any_tagged(ret_) {
                 continue;
             }
-            <ResultCollector as AddReturnAt>::add_return_at(
-                locations,
-                i,
-                LinkageLocationAllocator::next(&raw mut rets, ret_),
-            );
+            locations.add_return_at(i, rets.next(ret_));
         }
     }
     if !total_return_slots.is_null() {
-        *total_return_slots = LinkageLocationAllocator::num_stack_slots(&raw const rets);
+        *total_return_slots.m() = rets.num_stack_slots();
+    }
+}
+
+pub unsafe fn iterate_signature_impl_function_sig_location_signature(
+    sig: Ptr<FunctionSig>,
+    extra_callable_param: bool,
+    locations: Ptr<SignatureBuilder<LocationSignature, LinkageLocation>>,
+    untagged_parameter_slots: Ptr<i32>,
+    total_parameter_slots: Ptr<i32>,
+    untagged_return_slots: Ptr<i32>,
+    total_return_slots: Ptr<i32>,
+) {
+    let params_slot_offset: i32 = 0;
+    let params = LinkageLocationAllocator::new::<6, 6>(
+        GP_PARAM_REGISTERS.p(),
+        FP_PARAM_REGISTERS.p(),
+        *SIMD128_PARAM_REGISTERS.p(),
+        params_slot_offset,
+    );
+    // The instance object.
+    locations.add_param_at(0, params.next(MachineRepresentation::TaggedPointer));
+    let param_offset: usize = 1; // Actual params start here.
+    // Parameters are separated into two groups (first all untagged, then all
+    // tagged parameters). This allows for easy iteration of tagged parameters
+    // during frame iteration. It also allows for easy signature verification
+    // based on counts.
+    let parameter_count = sig.parameter_count();
+    let mut has_tagged_param = false;
+    for i in 0..parameter_count {
+        let param = get_machine_representation(sig.get_param(i).base);
+        // Skip tagged parameters (e.g. any-ref).
+        if is_any_tagged(param) {
+            has_tagged_param = true;
+            continue;
+        }
+        locations.add_param_at(i + param_offset, params.next(param));
+    }
+    params.end_slot_area(); // End the untagged area. Tagged slots come after.
+    if !untagged_parameter_slots.is_null() {
+        *untagged_parameter_slots.m() = params.num_stack_slots();
+    }
+    if has_tagged_param {
+        for i in 0..parameter_count {
+            let param = get_machine_representation(sig.get_param(i).base);
+            if !is_any_tagged(param) {
+                // Skip untagged parameters.
+                continue;
+            }
+            locations.add_param_at(i + param_offset, params.next(param));
+        }
+    }
+    // Import call wrappers have an additional (implicit) parameter, the callable.
+    // For consistency with JS, we use the JSFunction register.
+    if extra_callable_param {
+        locations.add_param_at(
+            parameter_count.wrapping_add(param_offset),
+            LinkageLocation::for_register(JS_FUNCTION_REGISTER.code() as i32, MachineType::TaggedPointer()),
+        );
+    }
+    let params_stack_height = add_argument_padding_slots(params.num_stack_slots());
+    if !total_parameter_slots.is_null() {
+        *total_parameter_slots.m() = params_stack_height;
+    }
+    // Add return location(s).
+    // For efficient signature verification, order results by taggedness, such
+    // that all untagged results appear first in registers and on the stack,
+    // followed by tagged results. That way, we can simply check the size of
+    // each section, rather than needing a bit map.
+    let rets = LinkageLocationAllocator::new::<2, 2>(
+        GP_RETURN_REGISTERS.p(),
+        FP_RETURN_REGISTERS.p(),
+        *SIMD128_RETURN_REGISTERS.p(),
+        params_stack_height,
+    );
+    let return_count = sig.return_count();
+    let mut has_tagged_result = false;
+    for i in 0..return_count {
+        let ret_ = get_machine_representation(sig.get_return(i).base);
+        if is_any_tagged(ret_) {
+            has_tagged_result = true;
+            continue;
+        }
+        locations.add_return_at(i, rets.next(ret_));
+    }
+    rets.end_slot_area(); // End the untagged area.
+    if !untagged_return_slots.is_null() {
+        *untagged_return_slots.m() = rets.num_stack_slots();
+    }
+    if has_tagged_result {
+        for i in 0..return_count {
+            let ret_ = get_machine_representation(sig.get_return(i).base);
+            if !is_any_tagged(ret_) {
+                continue;
+            }
+            locations.add_return_at(i, rets.next(ret_));
+        }
+    }
+    if !total_return_slots.is_null() {
+        *total_return_slots.m() = rets.num_stack_slots();
+    }
+}
+
+pub unsafe fn iterate_signature_impl_canonical_value_type_signature_hasher(
+    sig: Ptr<Signature<CanonicalValueType>>,
+    extra_callable_param: bool,
+    locations: Ptr<SignatureHasher>,
+    untagged_parameter_slots: Ptr<i32>,
+    total_parameter_slots: Ptr<i32>,
+    untagged_return_slots: Ptr<i32>,
+    total_return_slots: Ptr<i32>,
+) {
+    let params_slot_offset: i32 = 0;
+    let params = LinkageLocationAllocator::new::<6, 6>(
+        GP_PARAM_REGISTERS.p(),
+        FP_PARAM_REGISTERS.p(),
+        *SIMD128_PARAM_REGISTERS.p(),
+        params_slot_offset,
+    );
+    // The instance object.
+    locations.add_param_at(0, params.next(MachineRepresentation::TaggedPointer));
+    let param_offset: usize = 1; // Actual params start here.
+    // Parameters are separated into two groups (first all untagged, then all
+    // tagged parameters). This allows for easy iteration of tagged parameters
+    // during frame iteration. It also allows for easy signature verification
+    // based on counts.
+    let parameter_count = sig.parameter_count();
+    let mut has_tagged_param = false;
+    for i in 0..parameter_count {
+        let param = get_machine_representation(sig.get_param(i).base);
+        // Skip tagged parameters (e.g. any-ref).
+        if is_any_tagged(param) {
+            has_tagged_param = true;
+            continue;
+        }
+        locations.add_param_at(i + param_offset, params.next(param));
+    }
+    params.end_slot_area(); // End the untagged area. Tagged slots come after.
+    if !untagged_parameter_slots.is_null() {
+        *untagged_parameter_slots.m() = params.num_stack_slots();
+    }
+    if has_tagged_param {
+        for i in 0..parameter_count {
+            let param = get_machine_representation(sig.get_param(i).base);
+            if !is_any_tagged(param) {
+                // Skip untagged parameters.
+                continue;
+            }
+            locations.add_param_at(i + param_offset, params.next(param));
+        }
+    }
+    // Import call wrappers have an additional (implicit) parameter, the callable.
+    // For consistency with JS, we use the JSFunction register.
+    if extra_callable_param {
+        locations.add_param_at(
+            parameter_count.wrapping_add(param_offset),
+            LinkageLocation::for_register(JS_FUNCTION_REGISTER.code() as i32, MachineType::TaggedPointer()),
+        );
+    }
+    let params_stack_height = add_argument_padding_slots(params.num_stack_slots());
+    if !total_parameter_slots.is_null() {
+        *total_parameter_slots.m() = params_stack_height;
+    }
+    // Add return location(s).
+    // For efficient signature verification, order results by taggedness, such
+    // that all untagged results appear first in registers and on the stack,
+    // followed by tagged results. That way, we can simply check the size of
+    // each section, rather than needing a bit map.
+    let rets = LinkageLocationAllocator::new::<2, 2>(
+        GP_RETURN_REGISTERS.p(),
+        FP_RETURN_REGISTERS.p(),
+        *SIMD128_RETURN_REGISTERS.p(),
+        params_stack_height,
+    );
+    let return_count = sig.return_count();
+    let mut has_tagged_result = false;
+    for i in 0..return_count {
+        let ret_ = get_machine_representation(sig.get_return(i).base);
+        if is_any_tagged(ret_) {
+            has_tagged_result = true;
+            continue;
+        }
+        locations.add_return_at(i, rets.next(ret_));
+    }
+    rets.end_slot_area(); // End the untagged area.
+    if !untagged_return_slots.is_null() {
+        *untagged_return_slots.m() = rets.num_stack_slots();
+    }
+    if has_tagged_result {
+        for i in 0..return_count {
+            let ret_ = get_machine_representation(sig.get_return(i).base);
+            if !is_any_tagged(ret_) {
+                continue;
+            }
+            locations.add_return_at(i, rets.next(ret_));
+        }
+    }
+    if !total_return_slots.is_null() {
+        *total_return_slots.m() = rets.num_stack_slots();
+    }
+}
+
+pub unsafe fn iterate_signature_impl_function_sig_signature_hasher(
+    sig: Ptr<FunctionSig>,
+    extra_callable_param: bool,
+    locations: Ptr<SignatureHasher>,
+    untagged_parameter_slots: Ptr<i32>,
+    total_parameter_slots: Ptr<i32>,
+    untagged_return_slots: Ptr<i32>,
+    total_return_slots: Ptr<i32>,
+) {
+    let params_slot_offset: i32 = 0;
+    let params = LinkageLocationAllocator::new::<6, 6>(
+        GP_PARAM_REGISTERS.p(),
+        FP_PARAM_REGISTERS.p(),
+        *SIMD128_PARAM_REGISTERS.p(),
+        params_slot_offset,
+    );
+    // The instance object.
+    locations.add_param_at(0, params.next(MachineRepresentation::TaggedPointer));
+    let param_offset: usize = 1; // Actual params start here.
+    // Parameters are separated into two groups (first all untagged, then all
+    // tagged parameters). This allows for easy iteration of tagged parameters
+    // during frame iteration. It also allows for easy signature verification
+    // based on counts.
+    let parameter_count = sig.parameter_count();
+    let mut has_tagged_param = false;
+    for i in 0..parameter_count {
+        let param = get_machine_representation(sig.get_param(i).base);
+        // Skip tagged parameters (e.g. any-ref).
+        if is_any_tagged(param) {
+            has_tagged_param = true;
+            continue;
+        }
+        locations.add_param_at(i + param_offset, params.next(param));
+    }
+    params.end_slot_area(); // End the untagged area. Tagged slots come after.
+    if !untagged_parameter_slots.is_null() {
+        *untagged_parameter_slots.m() = params.num_stack_slots();
+    }
+    if has_tagged_param {
+        for i in 0..parameter_count {
+            let param = get_machine_representation(sig.get_param(i).base);
+            if !is_any_tagged(param) {
+                // Skip untagged parameters.
+                continue;
+            }
+            locations.add_param_at(i + param_offset, params.next(param));
+        }
+    }
+    // Import call wrappers have an additional (implicit) parameter, the callable.
+    // For consistency with JS, we use the JSFunction register.
+    if extra_callable_param {
+        locations.add_param_at(
+            parameter_count.wrapping_add(param_offset),
+            LinkageLocation::for_register(JS_FUNCTION_REGISTER.code() as i32, MachineType::TaggedPointer()),
+        );
+    }
+    let params_stack_height = add_argument_padding_slots(params.num_stack_slots());
+    if !total_parameter_slots.is_null() {
+        *total_parameter_slots.m() = params_stack_height;
+    }
+    // Add return location(s).
+    // For efficient signature verification, order results by taggedness, such
+    // that all untagged results appear first in registers and on the stack,
+    // followed by tagged results. That way, we can simply check the size of
+    // each section, rather than needing a bit map.
+    let rets = LinkageLocationAllocator::new::<2, 2>(
+        GP_RETURN_REGISTERS.p(),
+        FP_RETURN_REGISTERS.p(),
+        *SIMD128_RETURN_REGISTERS.p(),
+        params_stack_height,
+    );
+    let return_count = sig.return_count();
+    let mut has_tagged_result = false;
+    for i in 0..return_count {
+        let ret_ = get_machine_representation(sig.get_return(i).base);
+        if is_any_tagged(ret_) {
+            has_tagged_result = true;
+            continue;
+        }
+        locations.add_return_at(i, rets.next(ret_));
+    }
+    rets.end_slot_area(); // End the untagged area.
+    if !untagged_return_slots.is_null() {
+        *untagged_return_slots.m() = rets.num_stack_slots();
+    }
+    if has_tagged_result {
+        for i in 0..return_count {
+            let ret_ = get_machine_representation(sig.get_return(i).base);
+            if !is_any_tagged(ret_) {
+                continue;
+            }
+            locations.add_return_at(i, rets.next(ret_));
+        }
+    }
+    if !total_return_slots.is_null() {
+        *total_return_slots.m() = rets.num_stack_slots();
     }
 }
 
 pub unsafe fn iterate_signature_impl_canonical_sig(
-    sig: *const CanonicalSig,
+    sig: Ptr<CanonicalSig>,
     extra_callable_param: bool,
-    locations: *mut SignatureHasher,
-    untagged_parameter_slots: *mut i32,
-    total_parameter_slots: *mut i32,
-    untagged_return_slots: *mut i32,
-    total_return_slots: *mut i32,
+    locations: Ptr<SignatureHasher>,
+    untagged_parameter_slots: Ptr<i32>,
+    total_parameter_slots: Ptr<i32>,
+    untagged_return_slots: Ptr<i32>,
+    total_return_slots: Ptr<i32>,
 ) {
     let params_slot_offset: i32 = 0;
-    let mut params = LinkageLocationAllocator::new::<6, 6>(
+    let params = LinkageLocationAllocator::new::<6, 6>(
         GP_PARAM_REGISTERS.p(),
         FP_PARAM_REGISTERS.p(),
         *SIMD128_PARAM_REGISTERS.p(),
         params_slot_offset,
     );
     // The instance object.
-    SignatureHasher::add_param_at(
-        locations,
-        0,
-        LinkageLocationAllocator::next(&raw mut params, MachineRepresentation::TaggedPointer),
-    );
+    locations.add_param_at(0, params.next(MachineRepresentation::TaggedPointer));
     let param_offset: usize = 1; // Actual params start here.
     // Parameters are separated into two groups (first all untagged, then all
     // tagged parameters). This allows for easy iteration of tagged parameters
     // during frame iteration. It also allows for easy signature verification
     // based on counts.
-    let parameter_count = Signature::parameter_count(sig as *const Signature<CanonicalValueType>);
+    let parameter_count = sig.parameter_count();
     let mut has_tagged_param = false;
     for i in 0..parameter_count {
-        let param =
-            get_machine_representation(Signature::get_param(sig as *const Signature<CanonicalValueType>, i).base);
+        let param = get_machine_representation(sig.get_param(i).base);
         // Skip tagged parameters (e.g. any-ref).
         if is_any_tagged(param) {
             has_tagged_param = true;
             continue;
         }
-        SignatureHasher::add_param_at(
-            locations,
-            i + param_offset,
-            LinkageLocationAllocator::next(&raw mut params, param),
-        );
+        locations.add_param_at(i + param_offset, params.next(param));
     }
-    LinkageLocationAllocator::end_slot_area(&raw mut params); // End the untagged area. Tagged slots come after.
+    params.end_slot_area(); // End the untagged area. Tagged slots come after.
     if !untagged_parameter_slots.is_null() {
-        *untagged_parameter_slots = LinkageLocationAllocator::num_stack_slots(&raw const params);
+        *untagged_parameter_slots.m() = params.num_stack_slots();
     }
     if has_tagged_param {
         for i in 0..parameter_count {
-            let param =
-                get_machine_representation(Signature::get_param(sig as *const Signature<CanonicalValueType>, i).base);
+            let param = get_machine_representation(sig.get_param(i).base);
             if !is_any_tagged(param) {
                 // Skip untagged parameters.
                 continue;
             }
-            SignatureHasher::add_param_at(
-                locations,
-                i + param_offset,
-                LinkageLocationAllocator::next(&raw mut params, param),
-            );
+            locations.add_param_at(i + param_offset, params.next(param));
         }
     }
     // Import call wrappers have an additional (implicit) parameter, the callable.
     // For consistency with JS, we use the JSFunction register.
     if extra_callable_param {
-        SignatureHasher::add_param_at(
-            locations,
+        locations.add_param_at(
             parameter_count.wrapping_add(param_offset),
-            LinkageLocation::for_register(JS_FUNCTION_REGISTER.base.code() as i32, MachineType::TaggedPointer()),
+            LinkageLocation::for_register(JS_FUNCTION_REGISTER.code() as i32, MachineType::TaggedPointer()),
         );
     }
-    let params_stack_height = add_argument_padding_slots(LinkageLocationAllocator::num_stack_slots(&raw const params));
+    let params_stack_height = add_argument_padding_slots(params.num_stack_slots());
     if !total_parameter_slots.is_null() {
-        *total_parameter_slots = params_stack_height;
+        *total_parameter_slots.m() = params_stack_height;
     }
     // Add return location(s).
     // For efficient signature verification, order results by taggedness, such
     // that all untagged results appear first in registers and on the stack,
     // followed by tagged results. That way, we can simply check the size of
     // each section, rather than needing a bit map.
-    let mut rets = LinkageLocationAllocator::new::<2, 2>(
+    let rets = LinkageLocationAllocator::new::<2, 2>(
         GP_RETURN_REGISTERS.p(),
         FP_RETURN_REGISTERS.p(),
         *SIMD128_RETURN_REGISTERS.p(),
         params_stack_height,
     );
-    let return_count = Signature::return_count(sig as *const Signature<CanonicalValueType>);
+    let return_count = sig.return_count();
     let mut has_tagged_result = false;
     for i in 0..return_count {
-        let ret_ =
-            get_machine_representation(Signature::get_return(sig as *const Signature<CanonicalValueType>, i).base);
+        let ret_ = get_machine_representation(sig.get_return(i).base);
         if is_any_tagged(ret_) {
             has_tagged_result = true;
             continue;
         }
-        SignatureHasher::add_return_at(locations, i, LinkageLocationAllocator::next(&raw mut rets, ret_));
+        locations.add_return_at(i, rets.next(ret_));
     }
-    LinkageLocationAllocator::end_slot_area(&raw mut rets); // End the untagged area.
+    rets.end_slot_area(); // End the untagged area.
     if !untagged_return_slots.is_null() {
-        *untagged_return_slots = LinkageLocationAllocator::num_stack_slots(&raw const rets);
+        *untagged_return_slots.m() = rets.num_stack_slots();
     }
     if has_tagged_result {
         for i in 0..return_count {
-            let ret_ =
-                get_machine_representation(Signature::get_return(sig as *const Signature<CanonicalValueType>, i).base);
+            let ret_ = get_machine_representation(sig.get_return(i).base);
             if !is_any_tagged(ret_) {
                 continue;
             }
-            SignatureHasher::add_return_at(locations, i, LinkageLocationAllocator::next(&raw mut rets, ret_));
+            locations.add_return_at(i, rets.next(ret_));
         }
     }
     if !total_return_slots.is_null() {
-        *total_return_slots = LinkageLocationAllocator::num_stack_slots(&raw const rets);
+        *total_return_slots.m() = rets.num_stack_slots();
     }
 }
 
-impl<ResultCollector: Copy> IterateSignatureImpl<ResultCollector> for *const FunctionSig
-where
-    ResultCollector: AddParamAt + AddReturnAt,
-{
-    #[inline(always)]
-    unsafe fn iterate_signature_impl(
-        sig: Self,
-        extra_callable_param: bool,
-        locations: *mut ResultCollector,
-        untagged_parameter_slots: *mut i32,
-        total_parameter_slots: *mut i32,
-        untagged_return_slots: *mut i32,
-        total_return_slots: *mut i32,
-    ) {
-        iterate_signature_impl::<ResultCollector>(
-            sig,
-            extra_callable_param,
-            locations,
-            untagged_parameter_slots,
-            total_parameter_slots,
-            untagged_return_slots,
-            total_return_slots,
-        )
-    }
-}
-
-rt::forward!(*const MachineSignature as IterateSignatureImpl<SignatureBuilder<LocationSignature, LinkageLocation>>: iterate_signature_impl(sig: Self, extra_callable_param: bool, locations: *mut SignatureBuilder<LocationSignature, LinkageLocation>, untagged_parameter_slots: *mut i32, total_parameter_slots: *mut i32, untagged_return_slots: *mut i32, total_return_slots: *mut i32) = iterate_signature_impl_machine_signature);
-
-impl<ResultCollector: Copy> IterateSignatureImpl<ResultCollector> for *const Signature<CanonicalValueType>
-where
-    ResultCollector: AddParamAt + AddReturnAt,
-{
-    #[inline(always)]
-    unsafe fn iterate_signature_impl(
-        sig: Self,
-        extra_callable_param: bool,
-        locations: *mut ResultCollector,
-        untagged_parameter_slots: *mut i32,
-        total_parameter_slots: *mut i32,
-        untagged_return_slots: *mut i32,
-        total_return_slots: *mut i32,
-    ) {
-        iterate_signature_impl_canonical_value_type::<ResultCollector>(
-            sig,
-            extra_callable_param,
-            locations,
-            untagged_parameter_slots,
-            total_parameter_slots,
-            untagged_return_slots,
-            total_return_slots,
-        )
-    }
-}
-
-rt::forward!(*const CanonicalSig as IterateSignatureImpl<SignatureHasher>: iterate_signature_impl(sig: Self, extra_callable_param: bool, locations: *mut SignatureHasher, untagged_parameter_slots: *mut i32, total_parameter_slots: *mut i32, untagged_return_slots: *mut i32, total_return_slots: *mut i32) = iterate_signature_impl_canonical_sig);
+rt::forward!(Ptr<MachineSignature> as wasm_compiler_definitions::IterateSignatureImpl: iterate_signature_impl(sig: Self, extra_callable_param: bool, locations: Ptr<SignatureBuilder<LocationSignature, LinkageLocation>>, untagged_parameter_slots: Ptr<i32>, total_parameter_slots: Ptr<i32>, untagged_return_slots: Ptr<i32>, total_return_slots: Ptr<i32>) = iterate_signature_impl_machine_signature);
+rt::forward!(Ptr<Signature<CanonicalValueType>> as wasm_compiler_definitions::IterateSignatureImpl: iterate_signature_impl(sig: Self, extra_callable_param: bool, locations: Ptr<SignatureBuilder<LocationSignature, LinkageLocation>>, untagged_parameter_slots: Ptr<i32>, total_parameter_slots: Ptr<i32>, untagged_return_slots: Ptr<i32>, total_return_slots: Ptr<i32>) = iterate_signature_impl_canonical_value_type_location_signature);
+rt::forward!(Ptr<FunctionSig> as wasm_compiler_definitions::IterateSignatureImpl: iterate_signature_impl(sig: Self, extra_callable_param: bool, locations: Ptr<SignatureBuilder<LocationSignature, LinkageLocation>>, untagged_parameter_slots: Ptr<i32>, total_parameter_slots: Ptr<i32>, untagged_return_slots: Ptr<i32>, total_return_slots: Ptr<i32>) = iterate_signature_impl_function_sig_location_signature);
+rt::forward!(Ptr<Signature<CanonicalValueType>> as IterateSignatureImpl: iterate_signature_impl(sig: Self, extra_callable_param: bool, locations: Ptr<SignatureHasher>, untagged_parameter_slots: Ptr<i32>, total_parameter_slots: Ptr<i32>, untagged_return_slots: Ptr<i32>, total_return_slots: Ptr<i32>) = iterate_signature_impl_canonical_value_type_signature_hasher);
+rt::forward!(Ptr<FunctionSig> as IterateSignatureImpl: iterate_signature_impl(sig: Self, extra_callable_param: bool, locations: Ptr<SignatureHasher>, untagged_parameter_slots: Ptr<i32>, total_parameter_slots: Ptr<i32>, untagged_return_slots: Ptr<i32>, total_return_slots: Ptr<i32>) = iterate_signature_impl_function_sig_signature_hasher);
+rt::forward!(Ptr<CanonicalSig> as IterateSignatureImpl: iterate_signature_impl(sig: Self, extra_callable_param: bool, locations: Ptr<SignatureHasher>, untagged_parameter_slots: Ptr<i32>, total_parameter_slots: Ptr<i32>, untagged_return_slots: Ptr<i32>, total_return_slots: Ptr<i32>) = iterate_signature_impl_canonical_sig);
 
 /// Computes a "signature hash" for sandbox hardening: two functions should have
 /// the same "signature hash" iff mixing them up (due to in-sandbox corruption)
@@ -667,9 +924,9 @@ impl SignatureHasherCounts {
 
 impl SignatureHasher {
     #[inline]
-    pub unsafe fn hash<SigType: Copy>(sig: *const SigType) -> usize
+    pub unsafe fn hash<SigType: Copy>(sig: Ptr<SigType>) -> usize
     where
-        *const SigType: IterateSignatureImpl<Self>,
+        Ptr<SigType>: IterateSignatureImpl,
     {
         let mut hasher = Self::new();
         // It seems tempting to use the {total*_slots} return values here
@@ -678,41 +935,39 @@ impl SignatureHasher {
         // no extra callable parameter
         // total_parameter_slots
         // total_return_slots
-        <*const SigType as IterateSignatureImpl<Self>>::iterate_signature_impl(
+        <Ptr<SigType> as IterateSignatureImpl>::iterate_signature_impl(
             sig,
             false,
-            &raw mut hasher,
-            &raw mut hasher.params.untagged_on_stack,
-            ptr::null_mut(),
-            &raw mut hasher.rets.untagged_on_stack,
-            ptr::null_mut(),
+            hasher.p(),
+            hasher.params.untagged_on_stack.p(),
+            Ptr::null(),
+            hasher.rets.untagged_on_stack.p(),
+            Ptr::null(),
         );
-        Self::get_hash(&raw const hasher)
+        hasher.get_hash()
     }
 
     #[inline]
-    pub unsafe fn add_param_at(this: *mut Self, index: usize, location: LinkageLocation) {
+    pub unsafe fn add_param_at(&self, index: usize, location: LinkageLocation) {
         if index == 0 {
             // Skip the instance object.
             return;
         }
-        Self::count_location(this, location, &raw mut (*this).params);
+        self.count_location(location, self.params.p());
     }
 
     #[inline]
-    pub unsafe fn add_return_at(this: *mut Self, index: usize, location: LinkageLocation) {
-        Self::count_location(this, location, &raw mut (*this).rets);
+    pub unsafe fn add_return_at(&self, index: usize, location: LinkageLocation) {
+        self.count_location(location, self.rets.p());
     }
 
     pub const TOTAL_WIDTH: i32 = BitField::<u32, 17, 10, usize>::LAST_USED_BIT + 1;
 
     #[inline]
-    pub unsafe fn get_hash(this: *const Self) -> usize {
-        ((*this).rets.get_hash() << Self::TOTAL_WIDTH) | (*this).params.get_hash()
-    }
+    pub unsafe fn get_hash(&self) -> usize { (self.rets.get_hash() << Self::TOTAL_WIDTH) | self.params.get_hash() }
 
     #[inline]
-    pub unsafe fn count_location(this: *mut Self, loc: LinkageLocation, counts: *mut SignatureHasherCounts) {
+    pub unsafe fn count_location(&self, loc: LinkageLocation, counts: Ptr<SignatureHasherCounts>) {
         let type_ = loc.get_type();
         if !loc.is_register() {
             rt::dcheck!(loc.is_caller_frame_slot());
@@ -721,14 +976,14 @@ impl SignatureHasher {
             // is still taken from {IterateSignatureImpl} because untagged values
             // (e.g. S128) can occupy multiple slots.
             if type_.IsTagged() {
-                (*counts).tagged_on_stack = (*counts).tagged_on_stack.wrapping_add(1);
+                counts.m().tagged_on_stack = counts.tagged_on_stack.wrapping_add(1);
             }
             return;
         }
         if type_.IsTagged() {
-            (*counts).tagged_in_reg = (*counts).tagged_in_reg.wrapping_add(1);
+            counts.m().tagged_in_reg = counts.tagged_in_reg.wrapping_add(1);
         } else if is_integral(type_.representation()) {
-            (*counts).untagged_in_reg = (*counts).untagged_in_reg.wrapping_add(1);
+            counts.m().untagged_in_reg = counts.untagged_in_reg.wrapping_add(1);
         } else {
             rt::dcheck!(is_floating_point(type_.representation()));
             // No need to count FP registers.
@@ -736,5 +991,14 @@ impl SignatureHasher {
     }
 }
 
-rt::forward!(SignatureHasher as AddParamAt: add_param_at(this: *mut Self, index: usize, location: LinkageLocation) = Self::add_param_at);
-rt::forward!(SignatureHasher as AddReturnAt: add_return_at(this: *mut Self, index: usize, location: LinkageLocation) = Self::add_return_at);
+pub trait IterateSignatureImpl: Sized {
+    unsafe fn iterate_signature_impl(
+        sig: Self,
+        extra_callable_param: bool,
+        locations: Ptr<SignatureHasher>,
+        untagged_parameter_slots: Ptr<i32>,
+        total_parameter_slots: Ptr<i32>,
+        untagged_return_slots: Ptr<i32>,
+        total_return_slots: Ptr<i32>,
+    );
+}

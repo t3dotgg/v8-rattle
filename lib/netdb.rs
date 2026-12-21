@@ -18,6 +18,7 @@
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/netdb.h
 
 use crate::lib::x86_64_linux_gnu::bits::socket::sockaddr;
+use rt::{Place as _, Ptr, Text as _};
 
 // Extension from POSIX.1:2001.
 
@@ -30,7 +31,7 @@ pub struct addrinfo {
     pub ai_socktype: i32,
     pub ai_protocol: i32,
     pub ai_addrlen: u32,
-    pub ai_addr: *mut sockaddr,
-    pub ai_canonname: *mut i8,
-    pub ai_next: *mut addrinfo,
+    pub ai_addr: Ptr<sockaddr>,
+    pub ai_canonname: Ptr<i8>,
+    pub ai_next: Ptr<addrinfo>,
 }

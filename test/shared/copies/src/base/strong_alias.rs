@@ -9,6 +9,7 @@
 
 use crate::lib::compare::{CmpUnspecifiedParam, eq_strong_ordering_2, strong_ordering};
 use crate::src::base::strong_alias::GCEpoch;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Comparison operators that default to the behavior of `UnderlyingType`.
 /// Note that if you wish to compare `StrongAlias<UnderlyingType>`, e.g.,

@@ -4,29 +4,25 @@
 //
 // From src/compiler/turboshaft/loop-finder.cc, src/compiler/turboshaft/loop-finder.h
 
-use std::ptr;
-use crate::lib::iterator::{ne_block, reverse_iterator};
+use crate::lib::iterator::ne_block;
 use crate::lib::set::SetBlock;
-use crate::lib::tree::{__tree_node, ne_tree_const_iterator};
-use crate::lib::unordered_map::UnorderedMapPairZoneAllocator;
+use crate::lib::tree::ne_tree_const_iterator;
 use crate::lib::utility::pair;
 use crate::src::base::enum_set::EnumSet;
 use crate::src::base::hashing::hash;
-use crate::src::base::iterator::{iterator_range, reversed_iterator_range_block};
-use crate::src::base::small_map::Call;
-use crate::src::compiler::turboshaft::graph::{
-    Block, Graph, NeighboringPredecessorIterable, OperationIterator, PredecessorIterator,
-};
-use crate::src::compiler::turboshaft::operations::{CallOp, Operation, OperationT};
-use crate::src::compiler::turboshaft::sidetable::{FixedBlockSidetable, FixedSidetable};
+use crate::src::base::iterator::reversed_iterator_range;
+use crate::src::compiler::turboshaft::graph::{Block, Graph, NeighboringPredecessorIterable};
+use crate::src::compiler::turboshaft::operations::{CallOp, OperationT};
+use crate::src::compiler::turboshaft::sidetable::FixedBlockSidetable;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{ZoneSetBlock, ZoneUnorderedMap, ZoneVector};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopFinder {
-    pub phase_zone: *mut Zone,
-    pub input_graph: *const Graph,
+    pub phase_zone: Ptr<Zone>,
+    pub input_graph: Ptr<Graph>,
     pub config: EnumSet<ConfigFlags, i8>,
     /// Map from block to the loop header of the closest enclosing loop. For loop
     /// headers, this map contains the enclosing loop header, rather than the
@@ -36,18 +32,18 @@ pub struct LoopFinder {
     ///   B3 -> B2
     ///   B2 -> B1
     ///   B1 -> nullptr (if B1 is an outermost loop)
-    pub loop_headers: FixedBlockSidetable<*const Block>,
+    pub loop_headers: FixedBlockSidetable<Ptr<Block>>,
     /// Map from Loop headers to the LoopInfo for their loops. Only Loop blocks
     /// have entries in this map.
-    pub loop_header_info: ZoneUnorderedMap<*const Block, LoopFinderLoopInfo, hash<*const Block>>,
+    pub loop_header_info: ZoneUnorderedMap<Ptr<Block>, LoopFinderLoopInfo, hash<Ptr<Block>>>,
     /// {queue} is used in `visit_loop`, but is declared as a class variable to
     /// reuse memory.
-    pub queue: ZoneVector<*const Block>,
+    pub queue: ZoneVector<Ptr<Block>>,
 }
 
 impl LoopFinder {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ZoneUnorderedMap::destroy(&raw mut (*this).loop_header_info); }
+    pub unsafe fn destroy(&self) { self.loop_header_info.destroy(); }
 }
 
 // This analyzer finds which loop each Block of a graph belongs to, and
@@ -89,8 +85,8 @@ pub enum ConfigFlags {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopFinderLoopInfo {
-    pub start: *const Block,
-    pub end: *const Block,
+    pub start: Ptr<Block>,
+    pub end: Ptr<Block>,
     pub has_inner_loops: bool,
     /// Number of blocks in this loop
     /// (excluding inner loops)
@@ -114,15 +110,15 @@ pub struct BlockCmp {
 
 impl BlockCmp {
     #[inline]
-    pub unsafe fn call(self, a: *const Block, b: *const Block) -> bool { Block::index(a).id() < Block::index(b).id() }
+    pub unsafe fn call(self, a: Ptr<Block>, b: Ptr<Block>) -> bool { a.index().id() < b.index().id() }
 }
 
 impl LoopFinderLoopInfo {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            start: ptr::null(),
-            end: ptr::null(),
+            start: Ptr::null(),
+            end: Ptr::null(),
             has_inner_loops: false,
             block_count: 0,
             op_count: 0,
@@ -133,121 +129,104 @@ impl LoopFinderLoopInfo {
 
 impl LoopFinder {
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        phase_zone: *mut Zone,
-        input_graph: *const Graph,
-        config: EnumSet<ConfigFlags, i8>,
-    ) {
-        (*this).phase_zone = phase_zone;
-        (*this).input_graph = input_graph;
-        (*this).config = config;
-        (*this).loop_headers = FixedBlockSidetable::<*const Block>::with_initial_value(
-            Graph::block_count(input_graph) as usize,
-            ptr::null(),
+    pub unsafe fn construct(&self, phase_zone: Ptr<Zone>, input_graph: Ptr<Graph>, config: EnumSet<ConfigFlags, i8>) {
+        self.m().phase_zone = phase_zone;
+        self.m().input_graph = input_graph;
+        self.m().config = config;
+        self.m().loop_headers = FixedBlockSidetable::<Ptr<Block>>::with_initial_value(
+            input_graph.block_count() as usize,
+            Ptr::null(),
             phase_zone,
         );
-        ZoneUnorderedMap::construct(&raw mut (*this).loop_header_info, phase_zone, 0);
-        (*this).queue = ZoneVector::new(phase_zone);
-        Self::run(this);
+        self.loop_header_info.construct(phase_zone, 0);
+        self.m().queue = ZoneVector::<Ptr<Block>>::new(phase_zone);
+        self.run();
     }
 
     #[inline]
-    pub unsafe fn loop_headers(
-        this: *const Self,
-    ) -> *const ZoneUnorderedMap<*const Block, LoopFinderLoopInfo, hash<*const Block>> {
-        &raw const (*this).loop_header_info
+    pub unsafe fn loop_headers(&self) -> Ptr<ZoneUnorderedMap<Ptr<Block>, LoopFinderLoopInfo, hash<Ptr<Block>>>> {
+        self.loop_header_info.p()
     }
 
     #[inline]
-    pub unsafe fn get_loop_header(this: *const Self, block: *const Block) -> *const Block {
-        *FixedSidetable::index(&raw const (*this).loop_headers.base, Block::index(block))
-    }
+    pub unsafe fn get_loop_header(&self, block: Ptr<Block>) -> Ptr<Block> { *self.loop_headers.index(block.index()) }
 
     #[inline]
-    pub unsafe fn get_loop_info(this: *const Self, block: *const Block) -> LoopFinderLoopInfo {
-        rt::dcheck!(Block::is_loop(block));
-        let it = <UnorderedMapPairZoneAllocator<*const Block, LoopFinderLoopInfo, hash<*const Block>>>::find(
-            &raw const (*this).loop_header_info.base,
-            &raw const block,
-        );
+    pub unsafe fn get_loop_info(&self, block: Ptr<Block>) -> LoopFinderLoopInfo {
+        rt::dcheck!(block.is_loop());
+        let it = self.loop_header_info.find(block.p());
         // DCHECK_NE(it, loop_header_info.end());
-        (*it.arrow()).second
+        it.second
     }
 }
 
 impl rt::Destroy for LoopFinder {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LoopFinder) { LoopFinder::destroy(this) }
+    unsafe fn destroy(this: *mut LoopFinder) { LoopFinder::destroy(&*this) }
 }
 
-rt::forward!(BlockCmp as Call<*const Block, *const Block>: call(this: Self, a: *const Block, b: *const Block) -> bool = Self::call);
-
 impl LoopFinder {
-    pub unsafe fn run(this: *mut Self) {
-        let range = reversed_iterator_range_block(Graph::blocks((*this).input_graph));
-        let mut begin = range.begin();
-        let end = range.end();
+    pub unsafe fn run(&self) {
+        let range = reversed_iterator_range(self.input_graph.blocks());
+        let begin = range.begin_2();
+        let end = range.end_2();
         while ne_block(begin, end) {
-            let block = begin.deref_2::<*const Block, 0>();
-            if Block::is_loop(block) {
-                let mut info = Self::visit_loop(this, block);
-                UnorderedMapPairZoneAllocator::insert_block(
-                    &raw mut (*this).loop_header_info.base,
-                    &mut pair::with_u1_2(block, &raw mut info),
-                );
+            let block = begin.deref();
+            if block.is_loop() {
+                let mut info = self.visit_loop(block);
+                self.loop_header_info.insert(Ptr::to(&mut pair::with_u1_2(block, info.p())));
             }
-            reverse_iterator::inc(&raw mut begin);
+            begin.inc();
         }
     }
 
     /// If Config contains FindCalls, then collect_loop_info looks at the operations
     /// in {block} to see if any of them is a Call.
-    pub unsafe fn collect_loop_info(this: *mut Self, block: *const Block, info: *mut LoopFinderLoopInfo) {
-        if !(*this).config.contains(ConfigFlags::FindCalls) {
+    pub unsafe fn collect_loop_info(&self, block: Ptr<Block>, info: Ptr<LoopFinderLoopInfo>) {
+        if !self.config.contains(ConfigFlags::FindCalls) {
             return;
         }
-        if (*info).has_any_call {
+        if info.has_any_call {
             return;
         }
-        let range = Graph::operations((*this).input_graph, block);
-        let mut begin = iterator_range::begin_2(&raw const range);
-        let end = iterator_range::end_2(&raw const range);
+        let range = self.input_graph.operations(block);
+        let begin = range.begin();
+        let end = range.end();
         while begin.ne(end) {
-            let op = OperationIterator::<*const Graph>::deref(&raw mut begin);
-            if Operation::is::<{ OperationT::<CallOp>::OPCODE as u8 }>(op) {
-                (*info).has_any_call = true;
+            let op = begin.deref_const();
+            if op.is::<{ OperationT::<CallOp>::OPCODE as u8 }>() {
+                info.m().has_any_call = true;
                 return;
             }
-            OperationIterator::<*const Graph>::inc(&raw mut begin);
+            begin.inc();
         }
     }
 
     /// Update the `parent_loops` of all of the blocks that are inside of the loop
     /// that starts on `header`.
-    pub unsafe fn visit_loop(this: *mut Self, header: *const Block) -> LoopFinderLoopInfo {
-        let backedge = Block::last_predecessor(header);
+    pub unsafe fn visit_loop(&self, header: Ptr<Block>) -> LoopFinderLoopInfo {
+        let backedge = header.last_predecessor();
         // DCHECK(backedge->last_operation(*input_graph).Is<GotoOp>());
         // DCHECK_EQ(backedge->last_operation(*input_graph).Cast<GotoOp>().destination, header);
-        rt::dcheck!(Block::index(backedge).id() >= Block::index(header).id());
+        rt::dcheck!(backedge.index().id() >= header.index().id());
         let mut info = LoopFinderLoopInfo::new();
         // The header is skipped by the while-loop below, so we initialize {info} with
         // the `op_count` from {header}, and a `block_count` of 1 (= the header).
-        info.op_count = Block::op_count_upper_bound(header) as usize;
+        info.op_count = header.op_count_upper_bound() as usize;
         info.start = header;
         info.end = backedge;
         info.block_count = 1;
-        Self::collect_loop_info(this, header, &raw mut info);
-        ZoneVector::clear(&raw mut (*this).queue);
-        ZoneVector::push_back_copy(&raw mut (*this).queue, &raw const backedge as *const *const Block);
-        while !ZoneVector::empty(&raw const (*this).queue) {
-            let curr = *ZoneVector::back_mut(&raw mut (*this).queue);
-            ZoneVector::pop_back(&raw mut (*this).queue);
+        self.collect_loop_info(header, info.p());
+        self.queue.clear();
+        self.queue.push_back_copy(backedge.p());
+        while !self.queue.empty() {
+            let curr = *self.queue.back_mut();
+            self.queue.pop_back();
             if curr == header {
                 continue;
             }
-            if !(*FixedSidetable::index_mut(&raw mut (*this).loop_headers.base, Block::index(curr))).is_null() {
-                let curr_parent = *FixedSidetable::index_mut(&raw mut (*this).loop_headers.base, Block::index(curr));
+            if !(*self.loop_headers.index_mut(curr.index())).is_null() {
+                let curr_parent = *self.loop_headers.index_mut(curr.index());
                 if curr_parent == header {
                     // If {curr}'s parent is already marked as being {header}, then we've
                     // already visited {curr}.
@@ -256,70 +235,58 @@ impl LoopFinder {
                     // If {curr}'s parent is not {header}, then {curr} is part of an inner
                     // loop. We should continue the search on the loop header: the
                     // predecessors of {curr} will all be in this inner loop.
-                    ZoneVector::push_back_copy(&raw mut (*this).queue, &raw const curr_parent);
+                    self.queue.push_back_copy(curr_parent.p());
                     info.has_inner_loops = true;
                     continue;
                 }
             }
             info.block_count = info.block_count.wrapping_add(1);
-            info.op_count = info.op_count.wrapping_add(Block::op_count_upper_bound(curr) as usize);
-            *FixedSidetable::index_mut(&raw mut (*this).loop_headers.base, Block::index(curr)) = header;
-            Self::collect_loop_info(this, curr, &raw mut info);
-            let mut pred_start = Block::last_predecessor(curr) as *const Block;
-            if Block::is_loop(curr) {
+            info.op_count = info.op_count.wrapping_add(curr.op_count_upper_bound() as usize);
+            *self.loop_headers.index_mut(curr.index()).m() = header;
+            self.collect_loop_info(curr, info.p());
+            let mut pred_start = curr.last_predecessor();
+            if curr.is_loop() {
                 // Skipping the backedge of inner loops since we don't want to visit inner
                 // loops now (they should already have been visited).
                 rt::dcheck!(!pred_start.is_null());
-                pred_start = Block::neighboring_predecessor(pred_start);
+                pred_start = pred_start.neighboring_predecessor();
                 info.has_inner_loops = true;
             }
             let range = NeighboringPredecessorIterable::new(pred_start);
-            let mut begin = range.begin();
+            let begin = range.begin();
             let end = range.end();
             while begin.ne(end) {
                 let pred = begin.deref();
-                ZoneVector::push_back_copy(&raw mut (*this).queue, &raw const pred);
-                PredecessorIterator::inc(&raw mut begin);
+                self.queue.push_back_copy(pred.p());
+                begin.inc();
             }
         }
         info
     }
 
-    pub unsafe fn get_loop_body(ret: *mut ZoneSetBlock, this: *mut Self, loop_header: *const Block) {
-        rt::dcheck!(!Self::get_loop_info(this, loop_header).has_inner_loops);
-        ZoneSetBlock::construct(ret, (*this).phase_zone);
+    pub unsafe fn get_loop_body(&self, ret: Ptr<ZoneSetBlock>, loop_header: Ptr<Block>) {
+        rt::dcheck!(!self.get_loop_info(loop_header).has_inner_loops);
+        ret.construct(self.phase_zone);
         let _body = rt::guard(ret);
-        SetBlock::insert_copy::<__tree_node<*const Block, *const Block>, (), (), ()>(
-            ret as *mut SetBlock,
-            &raw const loop_header,
-        );
-        let mut queue = ZoneVector::<*const Block>::new((*this).phase_zone);
-        ZoneVector::push_back(&raw mut queue, &mut (Block::last_predecessor(loop_header) as *const Block));
-        while !ZoneVector::empty(&raw const queue) {
-            let curr = *ZoneVector::back_mut(&raw mut queue);
-            ZoneVector::pop_back(&raw mut queue);
-            if ne_tree_const_iterator(
-                SetBlock::find_mut::<__tree_node<*const Block, *const Block>, (), ()>(
-                    ret as *mut SetBlock,
-                    &raw const curr,
-                ),
-                SetBlock::end_mut(ret as *mut SetBlock),
-            ) {
+        SetBlock::insert_copy(&*ret, loop_header.p());
+        let queue = ZoneVector::<Ptr<Block>>::new(self.phase_zone);
+        queue.push_back(Ptr::to(&mut loop_header.last_predecessor()));
+        while !queue.empty() {
+            let curr = *queue.back_mut();
+            queue.pop_back();
+            if ne_tree_const_iterator(SetBlock::find_mut(&*ret, curr.p()), SetBlock::end_mut(&*ret)) {
                 continue;
             }
-            SetBlock::insert_copy::<__tree_node<*const Block, *const Block>, (), (), ()>(
-                ret as *mut SetBlock,
-                &raw const curr,
-            );
-            let mut pred = Block::last_predecessor(curr) as *const Block;
+            SetBlock::insert_copy(&*ret, curr.p());
+            let mut pred = curr.last_predecessor();
             while !pred.is_null() {
                 'next: {
                     if pred == loop_header {
                         break 'next;
                     }
-                    ZoneVector::push_back_copy(&raw mut queue, &raw const pred);
+                    queue.push_back_copy(pred.p());
                 }
-                pred = Block::neighboring_predecessor(pred);
+                pred = pred.neighboring_predecessor();
             }
         }
         core::mem::forget(_body);

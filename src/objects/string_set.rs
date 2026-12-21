@@ -7,11 +7,13 @@
 
 use crate::src::objects::casting::cast;
 use crate::src::objects::hash_table::{Hash, HashTable, IsMatch};
-use crate::src::objects::name::Name;
 use crate::src::objects::objects::{HashForObject, Object};
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::roots::roots::ReadOnlyRoots;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 // Has to be the last include (doesn't have include guards):
 
@@ -39,6 +41,8 @@ pub struct StringSet {
     pub base: HashTable<StringSet, StringSetShape>,
 }
 
+rt::derives!(StringSet, base: HashTable<StringSet, StringSetShape>);
+
 impl StringSetShape {
     // Include the non-inl header before the rest of the headers.
 
@@ -47,7 +51,7 @@ impl StringSetShape {
     #[inline]
     // DCHECK(IsString(value));
     pub unsafe fn is_match(key: Tagged<String>, value: TaggedObject) -> bool {
-        String::equals(key.arrow(), cast::<String, Object, _, _>(value))
+        key.equals(cast::<String, Object, _, _>(value))
     }
 }
 
@@ -55,7 +59,7 @@ rt::forward!(StringSetShape as IsMatch<Tagged<String>>: is_match(key: Tagged<Str
 
 impl StringSetShape {
     #[inline]
-    pub unsafe fn hash(roots: ReadOnlyRoots, key: Tagged<String>) -> u32 { Name::ensure_hash(key.arrow() as *mut Name) }
+    pub unsafe fn hash(roots: ReadOnlyRoots, key: Tagged<String>) -> u32 { key.ensure_hash() }
 }
 
 rt::forward!(StringSetShape as Hash<Tagged<String>>: hash(roots: ReadOnlyRoots, key: Tagged<String>) -> u32 = Self::hash);
@@ -63,7 +67,7 @@ rt::forward!(StringSetShape as Hash<Tagged<String>>: hash(roots: ReadOnlyRoots, 
 impl StringSetShape {
     #[inline]
     pub unsafe fn hash_for_object(roots: ReadOnlyRoots, object: TaggedObject) -> u32 {
-        Name::ensure_hash(cast::<String, Object, _, Tagged<String>>(object).arrow() as *mut Name)
+        cast::<String, Object, _, Tagged<String>>(object).ensure_hash()
     }
 }
 

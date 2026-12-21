@@ -8,6 +8,7 @@
 // From src/base/free_deleter.h
 
 use crate::src::base::platform::memory::free;
+use rt::{Place as _, Ptr, Text as _};
 
 // Slightly adapted for inclusion in V8.
 // Copyright 2016 the V8 project authors. All rights reserved.
@@ -25,5 +26,5 @@ pub struct FreeDeleter {
 
 impl FreeDeleter {
     #[inline]
-    pub unsafe fn call(self, ptr: *mut rt::c_void) { free(ptr); }
+    pub unsafe fn call(self, ptr: Ptr<rt::c_void>) { free(ptr); }
 }

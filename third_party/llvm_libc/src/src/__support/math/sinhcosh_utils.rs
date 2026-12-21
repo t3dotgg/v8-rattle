@@ -22,6 +22,9 @@ use crate::third_party::llvm_libc::src::src::__support::math::exp_utils::{
 };
 use crate::third_party::llvm_libc::src::src::__support::math::sinhcosh_accurate_128::exp_pm_accurate_128;
 use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// Evaluate:
 ///   sinh(x) = (e^x - e^-x) / 2   (when is_sinh is true)
@@ -57,7 +60,7 @@ use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair;
 #[inline(always)]
 pub unsafe fn exp_pm_eval(x: f64, is_sinh: bool) -> f64 {
     let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
-    let x_a = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&xbits.base.abs());
+    let x_a = xbits.abs().get_val();
     let log2_e_scale: f64 = 184.6649652337873;
     // Using ROUND_BIAS, ROUND_SHIFT, and ROUND_MASK (see exp_utils.h), we compute
     // k_biased = fma(x_a, LOG2_E_SCALE, ROUND_BIAS) and extract in parallel:
@@ -65,7 +68,7 @@ pub unsafe fn exp_pm_eval(x: f64, is_sinh: bool) -> f64 {
     //   k_p = (k_bits >> 32) & 0x3'ffff.
     let k_biased = multiply_add(x_a, log2_e_scale, ROUND_BIAS);
     let kd = fp_and(k_biased, ROUND_MASK) - ROUND_SHIFT;
-    let k_p = (bit_cast::<usize, _>(&raw const k_biased) >> 32) as i32 & 0x3_ffff;
+    let k_p = (bit_cast::<usize, _>(k_biased.p()) >> 32) as i32 & 0x3_ffff;
     let k_m = -k_p;
     let hi_p = k_p >> EXP_N_BITS;
     let idx_p = (k_p & EXP_MASK) as u32;
@@ -82,13 +85,13 @@ pub unsafe fn exp_pm_eval(x: f64, is_sinh: bool) -> f64 {
     // left by 52 in scale_exp2:
     let sign_shift = (is_sinh as i32) << 11;
     let scale_m = clamped_diff - sign_shift;
-    let m_p = *(EXP2_MID.p() as *const NumberPair).offset(idx_p as isize);
+    let m_p = *EXP2_MID.p().cast::<NumberPair>().offset(idx_p as isize);
     // Scale m_m = EXP2_MID[idx_m] by (-/+ 1) * 2^clamped_diff:
     // - Since m_m.hi is in [1, 2), we use scale_exp2(m_m.hi, scale_m) directly.
     // - Since EXP2_MID[0].lo == 0.0, we scale m_m.lo by multiplying by:
     //     s_m = scale_exp2(1.0, scale_m).
     let s_m = scale_exp2(1.0, scale_m);
-    let mut m_m = *(EXP2_MID.p() as *const NumberPair).offset(idx_m as isize);
+    let mut m_m = *EXP2_MID.p().cast::<NumberPair>().offset(idx_m as isize);
     m_m.lo *= s_m;
     m_m.hi = scale_exp2(m_m.hi, scale_m);
     // Reduced argument:
@@ -109,8 +112,8 @@ pub unsafe fn exp_pm_eval(x: f64, is_sinh: bool) -> f64 {
     //   m_p * e^u + m_m * e^-u
     //     ~ (m_p + m_m) * (1 + u^2 * P_even(u^2))
     //       + (m_p - m_m) * (u + u^3 * P_odd(u^2)).
-    let p_even = multiply_add(u2, (*EXP_P_COEFFS.p())[2], (*EXP_P_COEFFS.p())[0]);
-    let p_odd = multiply_add(u2, (*EXP_P_COEFFS.p())[3], (*EXP_P_COEFFS.p())[1]);
+    let p_even = multiply_add(u2, EXP_P_COEFFS.p()[2], EXP_P_COEFFS.p()[0]);
+    let p_odd = multiply_add(u2, EXP_P_COEFFS.p()[3], EXP_P_COEFFS.p()[1]);
     // Decompose m_p * e^u + m_m * e^-u ~ r_hi + r_lo:
     //   s.hi + s.lo  = m_p.hi + m_m.hi   (exact FastTwoSum)
     //   d.hi + d.lo  = m_p.hi - m_m.hi   (exact FastTwoSum)

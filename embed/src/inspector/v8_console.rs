@@ -7,91 +7,94 @@
 
 use super::*;
 use crate::include::v8_inspector::{V8InspectorClientVtable, V8InspectorSessionInspectableVtable};
-use crate::lib::functional::__policy_func;
 use crate::src::inspector::v8_inspector_impl::V8InspectorImplVtable;
 
 impl V8Console {
-    pub unsafe extern "C" fn call_c_create_task(p0: *const FunctionCallbackInfo<Value>) { Self::call_create_task(p0) }
+    pub unsafe extern "C" fn call_c_create_task(p0: *const FunctionCallbackInfo<Value>) {
+        Self::call_create_task(Ptr::new(p0))
+    }
 
     pub unsafe extern "C" fn call_c_memory_getter_callback(p0: *const FunctionCallbackInfo<Value>) {
-        Self::call_memory_getter_callback(p0)
+        Self::call_memory_getter_callback(Ptr::new(p0))
     }
 
     pub unsafe extern "C" fn call_c_memory_setter_callback(p0: *const FunctionCallbackInfo<Value>) {
-        Self::call_memory_setter_callback(p0)
+        Self::call_memory_setter_callback(Ptr::new(p0))
     }
 
     pub unsafe extern "C" fn call_c_copy_callback(p0: *const FunctionCallbackInfo<Value>) {
-        Self::call_copy_callback(p0)
+        Self::call_copy_callback(Ptr::new(p0))
     }
 
     pub unsafe extern "C" fn call_c_debug_function_callback(p0: *const FunctionCallbackInfo<Value>) {
-        Self::call_debug_function_callback(p0)
+        Self::call_debug_function_callback(Ptr::new(p0))
     }
 
     pub unsafe extern "C" fn call_c_inspect_callback(p0: *const FunctionCallbackInfo<Value>) {
-        Self::call_inspect_callback(p0)
+        Self::call_inspect_callback(Ptr::new(p0))
     }
 
     pub unsafe extern "C" fn call_c_inspected_object0(p0: *const FunctionCallbackInfo<Value>) {
-        Self::call_inspected_object0(p0)
+        Self::call_inspected_object0(Ptr::new(p0))
     }
 
     pub unsafe extern "C" fn call_c_inspected_object1(p0: *const FunctionCallbackInfo<Value>) {
-        Self::call_inspected_object1(p0)
+        Self::call_inspected_object1(Ptr::new(p0))
     }
 
     pub unsafe extern "C" fn call_c_inspected_object2(p0: *const FunctionCallbackInfo<Value>) {
-        Self::call_inspected_object2(p0)
+        Self::call_inspected_object2(Ptr::new(p0))
     }
 
     pub unsafe extern "C" fn call_c_inspected_object3(p0: *const FunctionCallbackInfo<Value>) {
-        Self::call_inspected_object3(p0)
+        Self::call_inspected_object3(Ptr::new(p0))
     }
 
     pub unsafe extern "C" fn call_c_inspected_object4(p0: *const FunctionCallbackInfo<Value>) {
-        Self::call_inspected_object4(p0)
+        Self::call_inspected_object4(Ptr::new(p0))
     }
 
     pub unsafe extern "C" fn call_c_keys_callback(p0: *const FunctionCallbackInfo<Value>) {
-        Self::call_keys_callback(p0)
+        Self::call_keys_callback(Ptr::new(p0))
     }
 
     pub unsafe extern "C" fn call_c_last_evaluation_result_callback(p0: *const FunctionCallbackInfo<Value>) {
-        Self::call_last_evaluation_result_callback(p0)
+        Self::call_last_evaluation_result_callback(Ptr::new(p0))
     }
 
     pub unsafe extern "C" fn call_c_monitor_function_callback(p0: *const FunctionCallbackInfo<Value>) {
-        Self::call_monitor_function_callback(p0)
+        Self::call_monitor_function_callback(Ptr::new(p0))
     }
 
     pub unsafe extern "C" fn call_c_query_objects_callback(p0: *const FunctionCallbackInfo<Value>) {
-        Self::call_query_objects_callback(p0)
+        Self::call_query_objects_callback(Ptr::new(p0))
     }
 
     pub unsafe extern "C" fn call_c_undebug_function_callback(p0: *const FunctionCallbackInfo<Value>) {
-        Self::call_undebug_function_callback(p0)
+        Self::call_undebug_function_callback(Ptr::new(p0))
     }
 
     pub unsafe extern "C" fn call_c_unmonitor_function_callback(p0: *const FunctionCallbackInfo<Value>) {
-        Self::call_unmonitor_function_callback(p0)
+        Self::call_unmonitor_function_callback(Ptr::new(p0))
     }
 
     pub unsafe extern "C" fn call_c_values_callback(p0: *const FunctionCallbackInfo<Value>) {
-        Self::call_values_callback(p0)
+        Self::call_values_callback(Ptr::new(p0))
     }
 
-    pub unsafe extern "C" fn call_c_clear(p0: *const FunctionCallbackInfo<Value>) { Self::call_clear(p0) }
+    pub unsafe extern "C" fn call_c_clear(p0: *const FunctionCallbackInfo<Value>) { Self::call_clear(Ptr::new(p0)) }
 
-    pub unsafe extern "C" fn call_c_dir(p0: *const FunctionCallbackInfo<Value>) { Self::call_dir(p0) }
+    pub unsafe extern "C" fn call_c_dir(p0: *const FunctionCallbackInfo<Value>) { Self::call_dir(Ptr::new(p0)) }
 
-    pub unsafe extern "C" fn call_c_dir_xml(p0: *const FunctionCallbackInfo<Value>) { Self::call_dir_xml(p0) }
+    pub unsafe extern "C" fn call_c_dir_xml(p0: *const FunctionCallbackInfo<Value>) { Self::call_dir_xml(Ptr::new(p0)) }
 
-    pub unsafe extern "C" fn call_c_profile(p0: *const FunctionCallbackInfo<Value>) { Self::call_profile(p0) }
+    pub unsafe extern "C" fn call_c_profile(p0: *const FunctionCallbackInfo<Value>) { Self::call_profile(Ptr::new(p0)) }
 
-    pub unsafe extern "C" fn call_c_profile_end(p0: *const FunctionCallbackInfo<Value>) { Self::call_profile_end(p0) }
+    pub unsafe extern "C" fn call_c_profile_end(p0: *const FunctionCallbackInfo<Value>) {
+        Self::call_profile_end(Ptr::new(p0))
+    }
 
-    pub unsafe extern "C" fn call_c_table(p0: *const FunctionCallbackInfo<Value>) { Self::call_table(p0) }
+    pub unsafe extern "C" fn call_c_table(p0: *const FunctionCallbackInfo<Value>) { Self::call_table(Ptr::new(p0)) }
 }
 
 #[repr(C)]
@@ -124,45 +127,45 @@ pub struct V8ConsoleVtable {
     pub delete: unsafe fn(*mut V8Console),
 }
 
-unsafe extern "C" fn v8_console_vtable_trace(p0: *const V8Console, p1: *mut Visitor) { V8Console::trace(p0, p1) }
+unsafe extern "C" fn v8_console_vtable_trace(p0: *const V8Console, p1: *mut Visitor) { (*p0).trace(Ptr::new(p1)) }
 
 pub static V8_CONSOLE_VTABLE: rt::Const<(rt::VTable<V8ConsoleVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: V8ConsoleVtable {
         trace: v8_console_vtable_trace,
-        debug: V8Console::debug,
-        error: V8Console::error,
-        info: V8Console::info,
-        log: V8Console::log,
-        warn: V8Console::warn,
-        dir: V8Console::dir,
-        dir_xml: V8Console::dir_xml,
-        table: V8Console::table,
-        trace_2: V8Console::trace_console_call_arguments,
-        group: V8Console::group,
-        group_collapsed: V8Console::group_collapsed,
-        group_end: V8Console::group_end,
-        clear: V8Console::clear,
-        count: V8Console::count,
-        count_reset: V8Console::count_reset,
-        assert_: V8Console::assert,
-        profile: V8Console::profile,
-        profile_end: V8Console::profile_end,
-        time: V8Console::time,
-        time_log: V8Console::time_log,
-        time_end: V8Console::time_end,
-        time_stamp: V8Console::time_stamp,
-        destroy: V8Console::destroy,
+        debug: |p0, p1, p2| unsafe { (*p0).debug(Ptr::new(p1), Ptr::new(p2)) },
+        error: |p0, p1, p2| unsafe { (*p0).error(Ptr::new(p1), Ptr::new(p2)) },
+        info: |p0, p1, p2| unsafe { (*p0).info(Ptr::new(p1), Ptr::new(p2)) },
+        log: |p0, p1, p2| unsafe { (*p0).log(Ptr::new(p1), Ptr::new(p2)) },
+        warn: |p0, p1, p2| unsafe { (*p0).warn(Ptr::new(p1), Ptr::new(p2)) },
+        dir: |p0, p1, p2| unsafe { (*p0).dir(Ptr::new(p1), Ptr::new(p2)) },
+        dir_xml: |p0, p1, p2| unsafe { (*p0).dir_xml(Ptr::new(p1), Ptr::new(p2)) },
+        table: |p0, p1, p2| unsafe { (*p0).table(Ptr::new(p1), Ptr::new(p2)) },
+        trace_2: |p0, p1, p2| unsafe { (*p0).trace_console_call_arguments(Ptr::new(p1), Ptr::new(p2)) },
+        group: |p0, p1, p2| unsafe { (*p0).group(Ptr::new(p1), Ptr::new(p2)) },
+        group_collapsed: |p0, p1, p2| unsafe { (*p0).group_collapsed(Ptr::new(p1), Ptr::new(p2)) },
+        group_end: |p0, p1, p2| unsafe { (*p0).group_end(Ptr::new(p1), Ptr::new(p2)) },
+        clear: |p0, p1, p2| unsafe { (*p0).clear(Ptr::new(p1), Ptr::new(p2)) },
+        count: |p0, p1, p2| unsafe { (*p0).count(Ptr::new(p1), Ptr::new(p2)) },
+        count_reset: |p0, p1, p2| unsafe { (*p0).count_reset(Ptr::new(p1), Ptr::new(p2)) },
+        assert_: |p0, p1, p2| unsafe { (*p0).assert(Ptr::new(p1), Ptr::new(p2)) },
+        profile: |p0, p1, p2| unsafe { (*p0).profile(Ptr::new(p1), Ptr::new(p2)) },
+        profile_end: |p0, p1, p2| unsafe { (*p0).profile_end(Ptr::new(p1), Ptr::new(p2)) },
+        time: |p0, p1, p2| unsafe { (*p0).time(Ptr::new(p1), Ptr::new(p2)) },
+        time_log: |p0, p1, p2| unsafe { (*p0).time_log(Ptr::new(p1), Ptr::new(p2)) },
+        time_end: |p0, p1, p2| unsafe { (*p0).time_end(Ptr::new(p1), Ptr::new(p2)) },
+        time_stamp: |p0, p1, p2| unsafe { (*p0).time_stamp(Ptr::new(p1), Ptr::new(p2)) },
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            V8Console::destroy(p0);
-            GarbageCollected::<V8Console>::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            GarbageCollected::<V8Console>::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
 
 impl TaskInfo {
-    pub unsafe extern "C" fn run_task_c(p0: *const FunctionCallbackInfo<Value>) { Self::run_task(p0) }
+    pub unsafe extern "C" fn run_task_c(p0: *const FunctionCallbackInfo<Value>) { Self::run_task(Ptr::new(p0)) }
 }
 
 #[repr(C)]
@@ -175,22 +178,23 @@ pub struct TaskInfoVtable {
     pub trace: unsafe extern "C" fn(*const TaskInfo, *mut Visitor),
 }
 
-unsafe extern "C" fn task_info_vtable_destroy(p0: *mut TaskInfo) { TaskInfo::destroy(p0) }
+unsafe extern "C" fn task_info_vtable_destroy(p0: *mut TaskInfo) { (*p0).destroy() }
 
 unsafe extern "C" fn task_info_vtable_delete(p0: *mut TaskInfo) {
-    TaskInfo::destroy(p0);
-    GarbageCollected::<ObjectWrappable>::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    GarbageCollected::<ObjectWrappable>::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn task_info_vtable_get_human_readable_name(p0: *const TaskInfo) -> *const i8 {
-    ObjectWrappable::get_human_readable_name(p0 as *const ObjectWrappable)
+    Ptr::new(p0 as *mut ObjectWrappable).get_human_readable_name().raw()
 }
 
 unsafe extern "C" fn task_info_vtable_get_wrapper_type_info(p0: *const TaskInfo) -> *const ObjectWrapperTypeInfo {
-    ObjectWrappable::get_wrapper_type_info(p0 as *const ObjectWrappable)
+    let p_ = Ptr::new(p0 as *mut ObjectWrappable).get_wrapper_type_info();
+    p_.raw()
 }
 
-unsafe extern "C" fn task_info_vtable_trace(p0: *const TaskInfo, p1: *mut Visitor) { TaskInfo::trace(p0, p1) }
+unsafe extern "C" fn task_info_vtable_trace(p0: *const TaskInfo, p1: *mut Visitor) { (*p0).trace(Ptr::new(p1)) }
 
 pub static TASK_INFO_VTABLE: rt::Const<(rt::VTable<TaskInfoVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
@@ -206,12 +210,8 @@ pub static TASK_INFO_VTABLE: rt::Const<(rt::VTable<TaskInfoVtable>,)> = rt::Cons
 
 impl ConsoleHelper {
     #[inline]
-    pub unsafe fn report_call_with_arguments(
-        this: *mut Self,
-        type_: ConsoleAPIType,
-        arguments: span<Local<Value>, *const Local<Value>>,
-    ) {
-        if Self::group_id(this) == 0 {
+    pub unsafe fn report_call_with_arguments(&self, type_: ConsoleAPIType, arguments: span<Local<Value>>) {
+        if self.group_id() == 0 {
             return;
         }
         // Depending on the type of the console message, we capture only parts of
@@ -222,14 +222,9 @@ impl ConsoleHelper {
                 // The purpose of `console.trace()` is to output a stack trace to the
                 // developer tools console, therefore we should always strive to
                 // capture a full stack trace, even before any debugger is attached.
-                unique_ptr::assign_move::<(), (), ()>(
-                    &raw mut stack_trace,
-                    &mut rt::scoped(V8Debugger::capture_stack_trace(
-                        V8InspectorImpl::debugger((*this).m_inspector),
-                        true,
-                    ))
-                    .0,
-                );
+                stack_trace.assign_move::<(), (), ()>(Ptr::to(
+                    &mut rt::scoped(self.m_inspector.debugger().capture_stack_trace(true)).0,
+                ));
             }
             ConsoleAPIType::TimeEnd => {
                 // The `console.time()` and `console.timeEnd()` APIs are meant for
@@ -241,49 +236,32 @@ impl ConsoleHelper {
                 // current call depth, which would skew the results.
                 //
                 // See https://crbug.com/41433391 for more information.
-                unique_ptr::assign_move::<(), (), ()>(
-                    &raw mut stack_trace,
-                    &mut rt::scoped(V8StackTraceImpl::capture(V8InspectorImpl::debugger((*this).m_inspector), 1)).0,
-                );
+                stack_trace.assign_move::<(), (), ()>(Ptr::to(
+                    &mut rt::scoped(V8StackTraceImpl::capture(self.m_inspector.debugger(), 1)).0,
+                ));
             }
             _ => {
                 // All other APIs get a full stack trace only when the debugger is
                 // attached, otherwise record only the top frame.
-                unique_ptr::assign_move::<(), (), ()>(
-                    &raw mut stack_trace,
-                    &mut rt::scoped(V8Debugger::capture_stack_trace(
-                        V8InspectorImpl::debugger((*this).m_inspector),
-                        false,
-                    ))
-                    .0,
-                );
+                stack_trace.assign_move::<(), (), ()>(Ptr::to(
+                    &mut rt::scoped(self.m_inspector.debugger().capture_stack_trace(false)).0,
+                ));
             }
         }
         rt::scoped!(unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>, message = {
             rt::temp!(t, String16);
-            V8ConsoleMessage::create_for_console_api(Self::context(this), Self::context_id(this), Self::group_id(this), (*this).m_inspector, {
-                let object = V8InspectorImpl::client((*this).m_inspector);
-                ((**(object as *const *const V8InspectorClientVtable)).current_time_ms)(object)
+            V8ConsoleMessage::create_for_console_api(self.context(), self.context_id(), self.group_id(), self.m_inspector, {
+                let object = self.m_inspector.client();
+                ((*object.cast::<Ptr<V8InspectorClientVtable>>()).current_time_ms)(object.raw())
             }, type_, arguments, {
-                console_context_to_string(t.p(), Self::isolate(this), (*this).m_console_context);
+                console_context_to_string(t.p(), self.isolate(), self.m_console_context);
                 t.live()
-            }, unique_ptr::new_move(&raw mut stack_trace))
+            }, unique_ptr::new_move(stack_trace.p()))
         });
-        if Self::group_id(this) == 0 {
+        if self.group_id() == 0 {
             return;
         }
-        V8ConsoleMessageStorage::add_message(
-            Self::console_message_storage(this),
-            unique_ptr::new_move(&raw mut message),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn for_each_session(
-        this: *mut Self,
-        callback: *mut function<__policy_func<unsafe fn(*const __policy_storage, *mut V8InspectorSessionImpl)>>,
-    ) {
-        V8InspectorImpl::for_each_session((*this).m_inspector, Self::group_id(this), callback);
+        self.console_message_storage().add_message(unique_ptr::new_move(message.p()));
     }
 }
 
@@ -291,298 +269,197 @@ pub unsafe fn create_bound_function_property(
     context: Local<Context>,
     console: Local<Object>,
     data: Local<Data>,
-    name: *const i8,
+    name: Ptr<i8>,
     callback: Option<unsafe extern "C" fn(*const FunctionCallbackInfo<Value>)>,
     side_effect_type: SideEffectType,
 ) {
     let func_name = to_v8_string_internalized_str(Isolate::get_current(), name);
     let mut func = Local::<Function>::new();
-    if !MaybeLocal::to_local(
-        &Function::make(context, callback, data, 0, ConstructorBehavior::Throw, side_effect_type),
-        &raw mut func,
-    ) {
+    if !Function::make(context, callback, data, 0, ConstructorBehavior::Throw, side_effect_type).to_local(func.p()) {
         return;
     }
-    Function::set_name(Local::arrow(&raw const func), func_name);
+    func.set_name(func_name);
     create_data_property(context, console, Local::from_local(func_name), Local::from_local_function(func));
 }
 
 impl V8Console {
-    pub unsafe fn clear(this: *mut Self, info: *const ConsoleCallArguments, console_context: *const ConsoleContext) {
-        rt::scoped!(ConsoleHelper, helper = ConsoleHelper::new(info, console_context, (*this).m_inspector));
-        if ConsoleHelper::group_id(&raw const helper) == 0 {
+    pub unsafe fn clear(&self, info: Ptr<ConsoleCallArguments>, console_context: Ptr<ConsoleContext>) {
+        rt::scoped!(ConsoleHelper, helper = ConsoleHelper::new(info, console_context, self.m_inspector));
+        if helper.group_id() == 0 {
             return;
         }
-        let object = V8InspectorImpl::client((*this).m_inspector);
-        ((**(object as *const *const V8InspectorClientVtable)).console_clear)(
-            object,
-            ConsoleHelper::group_id(&raw const helper),
-        );
-        {
-            rt::temp!(t, String16);
-            String16::construct_from_str(t.p(), c"console.clear".as_ptr());
-            ConsoleHelper::report_call_with_default_argument(&raw mut helper, ConsoleAPIType::Clear, t.live());
-        }
+        let object = self.m_inspector.client();
+        ((*object.cast::<Ptr<V8InspectorClientVtable>>()).console_clear)(object.raw(), helper.group_id());
+        rt::object!(t = String16::construct_from_str(c"console.clear".p()));
+        helper.report_call_with_default_argument(ConsoleAPIType::Clear, t);
     }
 
-    pub unsafe fn profile(this: *mut Self, info: *const ConsoleCallArguments, console_context: *const ConsoleContext) {
-        rt::scoped!(ConsoleHelper, helper = ConsoleHelper::new(info, console_context, (*this).m_inspector));
-        let mut v8_title = Local::<String>::new();
-        if !MaybeLocal::to_local(&ConsoleHelper::first_arg_to_string(&raw mut helper), &raw mut v8_title) {
-            return;
-        }
-        rt::object!(String16, title = to_protocol_string(V8InspectorImpl::isolate((*this).m_inspector), v8_title));
-        {
-            rt::temp!(t, function<__policy_func<unsafe fn(*const __policy_storage, *mut V8InspectorSessionImpl)>>);
-            function::<__policy_func<unsafe fn(*const __policy_storage, *mut V8InspectorSessionImpl)>>::construct(
-                t.p(),
-                ProfileClosure { title },
-            );
-            ConsoleHelper::for_each_session(&raw mut helper, t.live());
-        }
-    }
-}
-
-impl V8Console {
-    pub unsafe fn profile_end(
-        this: *mut Self,
-        info: *const ConsoleCallArguments,
-        console_context: *const ConsoleContext,
-    ) {
-        rt::scoped!(ConsoleHelper, helper = ConsoleHelper::new(info, console_context, (*this).m_inspector));
-        let mut v8_title = Local::<String>::new();
-        if !MaybeLocal::to_local(&ConsoleHelper::first_arg_to_string(&raw mut helper), &raw mut v8_title) {
-            return;
-        }
-        rt::object!(String16, title = to_protocol_string(V8InspectorImpl::isolate((*this).m_inspector), v8_title));
-        {
-            rt::temp!(t, function<__policy_func<unsafe fn(*const __policy_storage, *mut V8InspectorSessionImpl)>>);
-            function::<__policy_func<unsafe fn(*const __policy_storage, *mut V8InspectorSessionImpl)>>::construct(
-                t.p(),
-                ProfileEndClosure { title },
-            );
-            ConsoleHelper::for_each_session(&raw mut helper, t.live());
-        }
-    }
-}
-
-impl V8Console {
-    pub unsafe fn time(this: *mut Self, info: *const ConsoleCallArguments, console_context: *const ConsoleContext) {
-        rt::scoped!(ConsoleHelper, helper = ConsoleHelper::new(info, console_context, (*this).m_inspector));
+    pub unsafe fn time(&self, info: Ptr<ConsoleCallArguments>, console_context: Ptr<ConsoleContext>) {
+        rt::scoped!(ConsoleHelper, helper = ConsoleHelper::new(info, console_context, self.m_inspector));
         let mut label = Local::<String>::new();
-        if !MaybeLocal::to_local(&ConsoleHelper::first_arg_to_string(&raw mut helper), &raw mut label) {
+        if !helper.first_arg_to_string().to_local(label.p()) {
             return;
         }
-        rt::object!(
-            String16,
-            protocol_label = to_protocol_string(V8InspectorImpl::isolate((*this).m_inspector), label)
-        );
+        rt::object!(String16, protocol_label = to_protocol_string(self.m_inspector.isolate(), label));
         // Converting the label to a string above can run arbitrary JavaScript,
         // which might destroy the current context.
-        let storage = ConsoleHelper::console_message_storage(&raw mut helper);
+        let storage = helper.console_message_storage();
         if storage.is_null() {
             return;
         }
-        if !V8ConsoleMessageStorage::time(
-            storage,
-            ConsoleHelper::context_id(&raw const helper),
-            (*console_context).id(),
-            protocol_label,
-        ) {
+        if !storage.time(helper.context_id(), console_context.id(), protocol_label) {
             {
-                rt::temp!(t, String16);
+                rt::object!(String16, t = add(c"Timer '".p(), protocol_label));
                 rt::temp!(t_2, String16);
-                rt::temp!(t_3, String16);
-                String16::add(
-                    t_3.p(),
-                    {
-                        add(t.p(), c"Timer '".as_ptr(), protocol_label);
-                        t.live()
-                    },
-                    {
-                        String16::construct_from_str(t_2.p(), c"' already exists".as_ptr());
+                rt::object!(
+                    String16,
+                    t_3 = (*t).add({
+                        t_2.p().construct_from_str(c"' already exists".p());
                         t_2.live()
-                    },
+                    })
                 );
-                ConsoleHelper::report_call_with_argument(&raw mut helper, ConsoleAPIType::Warning, t_3.live());
+                helper.report_call_with_argument(ConsoleAPIType::Warning, t_3);
             }
             return;
         }
-        let object = V8InspectorImpl::client((*this).m_inspector);
-        ((**(object as *const *const V8InspectorClientVtable)).console_time)(
-            object,
-            V8InspectorImpl::isolate((*this).m_inspector),
+        let object = self.m_inspector.client();
+        ((*object.cast::<Ptr<V8InspectorClientVtable>>()).console_time)(
+            object.raw(),
+            self.m_inspector.isolate().raw(),
             rt::same_bytes(label),
         );
     }
 
-    pub unsafe fn time_end(this: *mut Self, info: *const ConsoleCallArguments, console_context: *const ConsoleContext) {
-        rt::scoped!(ConsoleHelper, helper = ConsoleHelper::new(info, console_context, (*this).m_inspector));
+    pub unsafe fn time_end(&self, info: Ptr<ConsoleCallArguments>, console_context: Ptr<ConsoleContext>) {
+        rt::scoped!(ConsoleHelper, helper = ConsoleHelper::new(info, console_context, self.m_inspector));
         let mut label = Local::<String>::new();
-        if !MaybeLocal::to_local(&ConsoleHelper::first_arg_to_string(&raw mut helper), &raw mut label) {
+        if !helper.first_arg_to_string().to_local(label.p()) {
             return;
         }
-        rt::object!(
-            String16,
-            protocol_label = to_protocol_string(V8InspectorImpl::isolate((*this).m_inspector), label)
-        );
+        rt::object!(String16, protocol_label = to_protocol_string(self.m_inspector.isolate(), label));
         // Converting the label to a string above can run arbitrary JavaScript,
         // which might destroy the current context.
-        let storage = ConsoleHelper::console_message_storage(&raw mut helper);
+        let storage = helper.console_message_storage();
         if storage.is_null() {
             return;
         }
-        let mut elapsed = V8ConsoleMessageStorage::time_end(
-            storage,
-            ConsoleHelper::context_id(&raw const helper),
-            (*console_context).id(),
-            protocol_label,
-        );
-        if !elapsed.base.base.base.base.base.has_value() {
+        let elapsed = storage.time_end(helper.context_id(), console_context.id(), protocol_label);
+        if !elapsed.has_value() {
             {
-                rt::temp!(t, String16);
+                rt::object!(String16, t = add(c"Timer '".p(), protocol_label));
                 rt::temp!(t_2, String16);
-                rt::temp!(t_3, String16);
-                String16::add(
-                    t_3.p(),
-                    {
-                        add(t.p(), c"Timer '".as_ptr(), protocol_label);
-                        t.live()
-                    },
-                    {
-                        String16::construct_from_str(t_2.p(), c"' does not exist".as_ptr());
+                rt::object!(
+                    String16,
+                    t_3 = (*t).add({
+                        t_2.p().construct_from_str(c"' does not exist".p());
                         t_2.live()
-                    },
+                    })
                 );
-                ConsoleHelper::report_call_with_argument(&raw mut helper, ConsoleAPIType::Warning, t_3.live());
+                helper.report_call_with_argument(ConsoleAPIType::Warning, t_3);
             }
             return;
         }
-        let object = V8InspectorImpl::client((*this).m_inspector);
-        ((**(object as *const *const V8InspectorClientVtable)).console_time_end)(
-            object,
-            V8InspectorImpl::isolate((*this).m_inspector),
+        let object = self.m_inspector.client();
+        ((*object.cast::<Ptr<V8InspectorClientVtable>>()).console_time_end)(
+            object.raw(),
+            self.m_inspector.isolate().raw(),
             rt::same_bytes(label),
         );
         let mut message = rt::room!(String16);
         {
-            rt::temp!(t, String16);
-            rt::temp!(t_2, String16);
+            rt::object!(t = String16::construct_from_str(c": ".p()));
+            rt::object!(String16, t_2 = (*protocol_label).add(t));
             rt::temp!(t_3, String16);
-            rt::temp!(t_4, String16);
-            rt::temp!(t_5, String16);
-            String16::add(
-                t_4.p(),
-                {
-                    String16::add(t_2.p(), protocol_label, {
-                        String16::construct_from_str(t.p(), c": ".as_ptr());
-                        t.live()
-                    });
-                    t_2.live()
-                },
-                {
-                    String16::from_double(t_3.p(), *optional::value_mut(&raw mut elapsed));
+            rt::object!(
+                String16,
+                t_4 = (*t_2).add({
+                    String16::from_double(t_3.p(), *elapsed.value_mut());
                     t_3.live()
-                },
+                })
             );
-            String16::add(&raw mut message, t_4.live(), {
-                String16::construct_from_str(t_5.p(), c" ms".as_ptr());
+            rt::temp!(t_5, String16);
+            (*t_4).add(message.p(), {
+                t_5.p().construct_from_str(c" ms".p());
                 t_5.live()
             });
         }
-        let _message = rt::guard(&raw mut message);
-        ConsoleHelper::report_call_with_argument(&raw mut helper, ConsoleAPIType::TimeEnd, &raw const message);
+        let _message = rt::guard(message.p());
+        helper.report_call_with_argument(ConsoleAPIType::TimeEnd, message.p());
     }
 
-    pub unsafe fn time_stamp(
-        this: *mut Self,
-        info: *const ConsoleCallArguments,
-        console_context: *const ConsoleContext,
-    ) {
-        rt::scoped!(ConsoleHelper, helper = ConsoleHelper::new(info, console_context, (*this).m_inspector));
+    pub unsafe fn time_stamp(&self, info: Ptr<ConsoleCallArguments>, console_context: Ptr<ConsoleContext>) {
+        rt::scoped!(ConsoleHelper, helper = ConsoleHelper::new(info, console_context, self.m_inspector));
         let mut label = Local::<String>::new();
-        if !MaybeLocal::to_local(&ConsoleHelper::first_arg_to_string(&raw mut helper), &raw mut label) {
+        if !helper.first_arg_to_string().to_local(label.p()) {
             return;
         }
-        let isolate = V8InspectorImpl::isolate((*this).m_inspector);
+        let isolate = self.m_inspector.isolate();
         rt::scoped!(LocalVector<Value>, args = LocalVector::<Value>::new(isolate));
-        LocalVector::reserve(&raw mut args, ConsoleCallArguments::length(info) as usize);
+        args.reserve(info.length() as usize);
         let mut i: i32 = 0;
-        while i < ConsoleCallArguments::length(info) {
-            LocalVector::push_back(&raw mut args, ConsoleCallArguments::index(info, i));
+        while i < info.length() {
+            args.push_back(info.index(i));
             i += 1;
         }
-        let object = V8InspectorImpl::client((*this).m_inspector);
-        ((**(object as *const *const V8InspectorClientVtable)).console_time_stamp_with_args)(
-            object,
-            isolate,
+        let object = self.m_inspector.client();
+        ((*object.cast::<Ptr<V8InspectorClientVtable>>()).console_time_stamp_with_args)(
+            object.raw(),
+            isolate.raw(),
             rt::same_bytes(label),
-            &raw const args,
+            args.p().raw(),
         );
     }
 
     /// TODO(foolip): There is no spec for the Memory Info API, see blink-dev:
     /// https://groups.google.com/a/chromium.org/d/msg/blink-dev/g5YRCGpC9vs/b4OJz71NmPwJ
-    pub unsafe fn memory_getter_callback(this: *mut Self, info: *const FunctionCallbackInfo<Value>) {
+    pub unsafe fn memory_getter_callback(&self, info: Ptr<FunctionCallbackInfo<Value>>) {
         let mut memory_value = Local::<Value>::new();
-        let object = V8InspectorImpl::client((*this).m_inspector);
-        if !MaybeLocal::to_local(
-            &rt::same_bytes::<_, MaybeLocal<Value>>(((**(object as *const *const V8InspectorClientVtable))
-                .memory_info)(
-                object,
-                FunctionCallbackInfo::<Value>::get_isolate(info),
-                rt::same_bytes(Isolate::get_current_context(FunctionCallbackInfo::<Value>::get_isolate(info))),
-            )),
-            &raw mut memory_value,
-        ) {
+        let object = self.m_inspector.client();
+        if !rt::same_bytes::<_, MaybeLocal<Value>>(((*object.cast::<Ptr<V8InspectorClientVtable>>()).memory_info)(
+            object.raw(),
+            info.get_isolate().raw(),
+            rt::same_bytes(info.get_isolate().get_current_context()),
+        ))
+        .to_local(memory_value.p())
+        {
             return;
         }
-        ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), memory_value);
+        Ptr::to(&mut info.get_return_value()).set_local(memory_value);
     }
 
-    pub unsafe fn create_task(this: *mut Self, info: *const FunctionCallbackInfo<Value>) {
-        let mut isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
+    pub unsafe fn create_task(&self, info: Ptr<FunctionCallbackInfo<Value>>) {
+        let mut isolate = info.get_isolate();
         record_async_stack_tagging_create_task_call(isolate);
-        if FunctionCallbackInfo::<Value>::length(info) < 1
-            || !Value::is_string(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
-            || String::length(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0).as_string())) == 0
-        {
-            Isolate::throw_error::<43, _>(isolate, rt::literal(b"First argument must be a non-empty string.\0"));
+        if info.length() < 1 || !info.index(0).is_string() || info.index(0).as_string().length() == 0 {
+            isolate.throw_error::<43, 43>(Ptr::new(rt::literal(b"First argument must be a non-empty string.\0")));
             return;
         }
-        let task = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::arrow(&Self::task_template(this)),
-            Isolate::get_current_context(isolate),
-        ));
-        let task_info = make_garbage_collected_5::<TaskInfo, *mut *mut Isolate, *mut Self, _, *mut *mut Self>(
-            CppHeap::get_allocation_handle(Isolate::get_cpp_heap(isolate)),
-            &raw mut isolate,
-            &mut { this },
+        let task = Ptr::to(&mut self.task_template().new_instance(isolate.get_current_context())).to_local_checked();
+        let task_info = make_garbage_collected_allocation_handle::<TaskInfo, _, _, _, _>(
+            isolate.get_cpp_heap().get_allocation_handle(),
+            isolate.p(),
+            Ptr::to(&mut { self.p() }),
         );
-        let task_id = TaskInfo::id(task_info);
-        Object::wrap::<28417>(isolate, &raw const task, task_info as *mut ObjectWrappable);
-        rt::object!(
-            String16,
-            name_argument = to_protocol_string(isolate, FunctionCallbackInfo::<Value>::index(info, 0).as_string())
-        );
-        let task_name =
-            StringView::with_characters_u16(String16::characters16(name_argument), String16::length(name_argument));
-        ((**((*this).m_inspector as *const *const V8InspectorImplVtable)).async_task_scheduled)(
-            (*this).m_inspector,
-            task_name,
-            task_id,
+        let task_id = task_info.id();
+        Object::wrap::<28417>(isolate, task.p(), task_info.cast());
+        rt::object!(String16, name_argument = to_protocol_string(isolate, info.index(0).as_string()));
+        let task_name = StringView::with_characters_u16(name_argument.characters16(), name_argument.length());
+        ((*self.m_inspector.cast::<Ptr<V8InspectorImplVtable>>()).async_task_scheduled)(
+            self.m_inspector.raw(),
+            rt::same_bytes(task_name),
+            task_id.raw(),
             /* recurring */ true,
         );
-        ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), task);
+        Ptr::to(&mut info.get_return_value()).set_local(task);
     }
 
     /// Lazily creates m_taskTemplate and returns a local handle to it.
     /// We can't create the template upfront as to not be part of Chromium's
     /// context snapshot.
-    pub unsafe fn task_template(this: *mut Self) -> Local<ObjectTemplate> {
-        let isolate = V8InspectorImpl::isolate((*this).m_inspector);
-        if !(*this).m_task_template.base.base.base.is_empty() {
-            return BasicTracedReference::get(&raw const (*this).m_task_template.base, isolate);
+    pub unsafe fn task_template(&self) -> Local<ObjectTemplate> {
+        let isolate = self.m_inspector.isolate();
+        if !self.m_task_template.is_empty() {
+            return self.m_task_template.get(isolate);
         }
         let cons_template = FunctionTemplate::make(
             isolate,
@@ -592,12 +469,12 @@ impl V8Console {
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            ptr::null(),
+            Ptr::null(),
             0,
             0,
             0,
         );
-        let task_template = FunctionTemplate::instance_template(Local::arrow(&raw const cons_template));
+        let task_template = cons_template.instance_template();
         let signature = Signature::make(isolate, cons_template);
         let func_template = FunctionTemplate::make(
             isolate,
@@ -607,174 +484,156 @@ impl V8Console {
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            ptr::null(),
+            Ptr::null(),
             0,
             0,
             0,
         );
-        Template::set_isolate(
-            Local::arrow(&raw const task_template) as *mut Template,
+        task_template.set_isolate(
             isolate,
-            c"run".as_ptr(),
+            c"run".p(),
             Local::<Data>::from_local_function_template(func_template),
             NONE,
         );
-        TracedReference::reset(&raw mut (*this).m_task_template, isolate, &raw const task_template);
+        self.m_task_template.reset(isolate, task_template.p());
         task_template
     }
 }
 
 impl TaskInfo {
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(TASK_INFO_VTABLE);
-        let inspector = get_inspector((*this).m_isolate) as *mut V8InspectorImpl;
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(TASK_INFO_VTABLE));
+        let inspector = get_inspector(self.m_isolate).cast::<V8InspectorImpl>();
         if !inspector.is_null() {
-            ((**(inspector as *const *const V8InspectorImplVtable)).async_task_canceled)(inspector, Self::id(this));
+            ((*inspector.cast::<Ptr<V8InspectorImplVtable>>()).async_task_canceled)(inspector.raw(), self.id().raw());
         }
-        unique_ptr::destroy_3(&raw mut (*this).m_id);
-        ObjectWrappable::destroy(this as *mut ObjectWrappable);
+        self.m_id.destroy_2();
+        ObjectWrappable::destroy(self);
     }
-}
 
-impl TaskInfo {
     #[inline(always)]
-    pub unsafe fn dyn_trace(this: *const Self, visitor: *mut Visitor) {
-        ((**(this as *const *const TaskInfoVtable)).trace)(this, visitor)
+    pub unsafe fn dyn_trace(&self, visitor: Ptr<Visitor>) {
+        ((*self.p().cast::<Ptr<TaskInfoVtable>>()).trace)(self.p().raw(), visitor.raw())
     }
 
-    pub unsafe fn run_task(info: *const FunctionCallbackInfo<Value>) {
-        let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
-        if FunctionCallbackInfo::<Value>::length(info) < 1
-            || !Value::is_function(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
-        {
-            Isolate::throw_error::<35, _>(isolate, rt::literal(b"First argument must be a function.\0"));
+    pub unsafe fn run_task(info: Ptr<FunctionCallbackInfo<Value>>) {
+        let isolate = info.get_isolate();
+        if info.length() < 1 || !info.index(0).is_function() {
+            isolate.throw_error::<35, 35>(Ptr::new(rt::literal(b"First argument must be a function.\0")));
             return;
         }
-        let function = FunctionCallbackInfo::<Value>::index(info, 0).as_function();
-        let task = FunctionCallbackInfo::<Value>::this_(info);
-        let task_info = Object::unwrap_2::<28417, Self>(isolate, &raw const task);
+        let function = info.index(0).as_function();
+        let task = info.this_();
+        let task_info = Object::unwrap_2::<28417, Self>(isolate, task.p());
         if task_info.is_null() {
-            Isolate::throw_error::<36, _>(isolate, rt::literal(b"'run' called with illegal receiver.\0"));
+            isolate.throw_error::<36, 36>(Ptr::new(rt::literal(b"'run' called with illegal receiver.\0")));
             return;
         }
-        let console = BasicMember::get(&raw const (*task_info).m_console);
+        let console = task_info.m_console.get();
         check_not_null!(console, c"(console) != nullptr");
-        if (*console).m_inspector.is_null() {
+        if console.m_inspector.is_null() {
             // Inspector has been cleared, so we're in shutdown.
             return;
         }
-        ((**((*console).m_inspector as *const *const V8InspectorImplVtable)).async_task_started)(
-            (*console).m_inspector,
-            Self::id(task_info),
+        ((*console.m_inspector.cast::<Ptr<V8InspectorImplVtable>>()).async_task_started)(
+            console.m_inspector.raw(),
+            task_info.id().raw(),
         );
         let mut result = Local::<Value>::new();
-        if MaybeLocal::to_local(
-            &Function::call(
-                Local::arrow(&raw const function),
-                Isolate::get_current_context(isolate),
-                Local::from_local_primitive(undefined(isolate)),
-                0,
-                ptr::null_mut(),
-            ),
-            &raw mut result,
-        ) {
-            ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), result);
+        if function
+            .call(isolate.get_current_context(), Local::from_local_primitive(undefined(isolate)), 0, Ptr::null())
+            .to_local(result.p())
+        {
+            Ptr::to(&mut info.get_return_value()).set_local(result);
         }
-        ((**((*console).m_inspector as *const *const V8InspectorImplVtable)).async_task_finished)(
-            (*console).m_inspector,
-            Self::id(task_info),
+        ((*console.m_inspector.cast::<Ptr<V8InspectorImplVtable>>()).async_task_finished)(
+            console.m_inspector.raw(),
+            task_info.id().raw(),
         );
     }
 }
 
 impl V8Console {
-    pub unsafe fn inspected_object(
-        this: *mut Self,
-        info: *const FunctionCallbackInfo<Value>,
-        session_id: i32,
-        num: u32,
-    ) {
+    pub unsafe fn inspected_object(&self, info: Ptr<FunctionCallbackInfo<Value>>, session_id: i32, num: u32) {
         rt::local!(args = ConsoleCallArguments::construct(info));
-        rt::scoped!(ConsoleHelper, helper = ConsoleHelper::new(args, &ConsoleContext::new(), (*this).m_inspector));
-        let session = ConsoleHelper::session(&raw mut helper, session_id);
+        rt::scoped!(
+            ConsoleHelper,
+            helper = ConsoleHelper::new(args, Ptr::to(&mut ConsoleContext::new()), self.m_inspector)
+        );
+        let session = helper.session(session_id);
         if !session.is_null() {
-            let object = V8InspectorSessionImpl::inspected_object(session, num);
-            let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
+            let object = session.inspected_object(num);
+            let isolate = info.get_isolate();
             if !object.is_null() {
-                ReturnValue::set_local::<Value>(
-                    &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-                    rt::same_bytes(((**(object as *const *const V8InspectorSessionInspectableVtable)).get)(
-                        object,
-                        rt::same_bytes(Isolate::get_current_context(isolate)),
-                    )),
-                );
+                Ptr::to(&mut info.get_return_value()).set_local::<Value>(rt::same_bytes(((*object
+                    .cast::<Ptr<V8InspectorSessionInspectableVtable>>())
+                .get)(
+                    object.raw(),
+                    rt::same_bytes(isolate.get_current_context()),
+                )));
             } else {
-                ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), undefined(isolate));
+                Ptr::to(&mut info.get_return_value()).set_local(undefined(isolate));
             }
         }
     }
 
-    pub unsafe fn install_memory_getter(this: *mut Self, context: Local<Context>, console: Local<Object>) {
+    pub unsafe fn install_memory_getter(&self, context: Local<Context>, console: Local<Object>) {
         let isolate = Isolate::get_current();
-        let data = Local::<Data>::from_local_cpp_heap_external(CppHeapExternal::make(isolate, this, Self::POINTER_TAG));
-        Object::set_accessor_property(
-            Local::arrow(&raw const console),
-            Local::from_local(to_v8_string_internalized_str(isolate, c"memory".as_ptr())),
-            MaybeLocal::to_local_checked(&mut Function::make(
+        let data =
+            Local::<Data>::from_local_cpp_heap_external(CppHeapExternal::make(isolate, self.p(), Self::POINTER_TAG));
+        console.set_accessor_property(
+            Local::from_local(to_v8_string_internalized_str(isolate, c"memory".p())),
+            Ptr::to(&mut Function::make(
                 context,
                 Some(Self::call_c_memory_getter_callback),
                 data,
                 0,
                 ConstructorBehavior::Throw,
                 SideEffectType::HasNoSideEffect,
-            )),
-            MaybeLocal::to_local_checked(&mut Function::make(
+            ))
+            .to_local_checked(),
+            Ptr::to(&mut Function::make(
                 context,
                 Some(Self::call_c_memory_setter_callback),
                 data,
                 1,
                 ConstructorBehavior::Throw,
                 SideEffectType::HasSideEffect,
-            )),
+            ))
+            .to_local_checked(),
             NONE,
         );
     }
 
-    pub unsafe fn install_async_stack_tagging_api(this: *mut Self, context: Local<Context>, console: Local<Object>) {
+    pub unsafe fn install_async_stack_tagging_api(&self, context: Local<Context>, console: Local<Object>) {
         let isolate = Isolate::get_current();
-        let data = Local::<Data>::from_local_cpp_heap_external(CppHeapExternal::make(isolate, this, Self::POINTER_TAG));
+        let data =
+            Local::<Data>::from_local_cpp_heap_external(CppHeapExternal::make(isolate, self.p(), Self::POINTER_TAG));
         rt::object!(microtasks_scope = MicrotasksScope::construct(context, MicrotasksScopeType::DoNotRunMicrotasks));
         create_bound_function_property(
             context,
             console,
             data,
-            c"createTask".as_ptr(),
+            c"createTask".p(),
             Some(Self::call_c_create_task),
             SideEffectType::HasSideEffect,
         );
     }
 
-    pub unsafe fn create_command_line_api(
-        this: *mut Self,
-        context: Local<Context>,
-        mut session_id: i32,
-    ) -> Local<Object> {
+    pub unsafe fn create_command_line_api(&self, context: Local<Context>, mut session_id: i32) -> Local<Object> {
         let isolate = Isolate::get_current();
         rt::object!(microtasks_scope = MicrotasksScope::construct(context, MicrotasksScopeType::DoNotRunMicrotasks));
         let command_line_api = Object::make(isolate);
-        Object::set_prototype(
-            Local::arrow(&raw const command_line_api),
-            context,
-            Local::from_local_primitive(null(isolate)),
-        )
-        .from_maybe(&false);
+        command_line_api
+            .set_prototype(context, Local::from_local_primitive(null(isolate)))
+            .from_maybe(Ptr::to(&mut false));
         let console_data =
-            Local::<Data>::from_local_cpp_heap_external(CppHeapExternal::make(isolate, this, Self::POINTER_TAG));
+            Local::<Data>::from_local_cpp_heap_external(CppHeapExternal::make(isolate, self.p(), Self::POINTER_TAG));
         create_bound_function_property(
             context,
             command_line_api,
             console_data,
-            c"dir".as_ptr(),
+            c"dir".p(),
             Some(Self::call_c_dir),
             SideEffectType::HasSideEffect,
         );
@@ -782,7 +641,7 @@ impl V8Console {
             context,
             command_line_api,
             console_data,
-            c"dirxml".as_ptr(),
+            c"dirxml".p(),
             Some(Self::call_c_dir_xml),
             SideEffectType::HasSideEffect,
         );
@@ -790,7 +649,7 @@ impl V8Console {
             context,
             command_line_api,
             console_data,
-            c"profile".as_ptr(),
+            c"profile".p(),
             Some(Self::call_c_profile),
             SideEffectType::HasSideEffect,
         );
@@ -798,7 +657,7 @@ impl V8Console {
             context,
             command_line_api,
             console_data,
-            c"profileEnd".as_ptr(),
+            c"profileEnd".p(),
             Some(Self::call_c_profile_end),
             SideEffectType::HasSideEffect,
         );
@@ -806,7 +665,7 @@ impl V8Console {
             context,
             command_line_api,
             console_data,
-            c"clear".as_ptr(),
+            c"clear".p(),
             Some(Self::call_c_clear),
             SideEffectType::HasSideEffect,
         );
@@ -814,14 +673,14 @@ impl V8Console {
             context,
             command_line_api,
             console_data,
-            c"table".as_ptr(),
+            c"table".p(),
             Some(Self::call_c_table),
             SideEffectType::HasSideEffect,
         );
-        let session_data = make_garbage_collected_5::<CommandLineAPIData, *mut Self, *mut i32, *mut *mut Self, _>(
-            CppHeap::get_allocation_handle(Isolate::get_cpp_heap(isolate)),
-            &mut { this },
-            &raw mut session_id,
+        let session_data = make_garbage_collected_allocation_handle::<CommandLineAPIData, _, _, _, _>(
+            isolate.get_cpp_heap().get_allocation_handle(),
+            Ptr::to(&mut { self.p() }),
+            session_id.p(),
         );
         let data = Local::<Data>::from_local_cpp_heap_external(CppHeapExternal::make(
             isolate,
@@ -832,7 +691,7 @@ impl V8Console {
             context,
             command_line_api,
             data,
-            c"keys".as_ptr(),
+            c"keys".p(),
             Some(Self::call_c_keys_callback),
             SideEffectType::HasNoSideEffect,
         );
@@ -840,7 +699,7 @@ impl V8Console {
             context,
             command_line_api,
             data,
-            c"values".as_ptr(),
+            c"values".p(),
             Some(Self::call_c_values_callback),
             SideEffectType::HasNoSideEffect,
         );
@@ -848,7 +707,7 @@ impl V8Console {
             context,
             command_line_api,
             data,
-            c"debug".as_ptr(),
+            c"debug".p(),
             Some(Self::call_c_debug_function_callback),
             SideEffectType::HasSideEffect,
         );
@@ -856,7 +715,7 @@ impl V8Console {
             context,
             command_line_api,
             data,
-            c"undebug".as_ptr(),
+            c"undebug".p(),
             Some(Self::call_c_undebug_function_callback),
             SideEffectType::HasSideEffect,
         );
@@ -864,7 +723,7 @@ impl V8Console {
             context,
             command_line_api,
             data,
-            c"monitor".as_ptr(),
+            c"monitor".p(),
             Some(Self::call_c_monitor_function_callback),
             SideEffectType::HasSideEffect,
         );
@@ -872,7 +731,7 @@ impl V8Console {
             context,
             command_line_api,
             data,
-            c"unmonitor".as_ptr(),
+            c"unmonitor".p(),
             Some(Self::call_c_unmonitor_function_callback),
             SideEffectType::HasSideEffect,
         );
@@ -880,7 +739,7 @@ impl V8Console {
             context,
             command_line_api,
             data,
-            c"inspect".as_ptr(),
+            c"inspect".p(),
             Some(Self::call_c_inspect_callback),
             SideEffectType::HasSideEffect,
         );
@@ -888,7 +747,7 @@ impl V8Console {
             context,
             command_line_api,
             data,
-            c"copy".as_ptr(),
+            c"copy".p(),
             Some(Self::call_c_copy_callback),
             SideEffectType::HasSideEffect,
         );
@@ -896,7 +755,7 @@ impl V8Console {
             context,
             command_line_api,
             data,
-            c"queryObjects".as_ptr(),
+            c"queryObjects".p(),
             Some(Self::call_c_query_objects_callback),
             SideEffectType::HasSideEffect,
         );
@@ -904,7 +763,7 @@ impl V8Console {
             context,
             command_line_api,
             data,
-            c"$_".as_ptr(),
+            c"$_".p(),
             Some(Self::call_c_last_evaluation_result_callback),
             SideEffectType::HasNoSideEffect,
         );
@@ -912,7 +771,7 @@ impl V8Console {
             context,
             command_line_api,
             data,
-            c"$0".as_ptr(),
+            c"$0".p(),
             Some(Self::call_c_inspected_object0),
             SideEffectType::HasNoSideEffect,
         );
@@ -920,7 +779,7 @@ impl V8Console {
             context,
             command_line_api,
             data,
-            c"$1".as_ptr(),
+            c"$1".p(),
             Some(Self::call_c_inspected_object1),
             SideEffectType::HasNoSideEffect,
         );
@@ -928,7 +787,7 @@ impl V8Console {
             context,
             command_line_api,
             data,
-            c"$2".as_ptr(),
+            c"$2".p(),
             Some(Self::call_c_inspected_object2),
             SideEffectType::HasNoSideEffect,
         );
@@ -936,7 +795,7 @@ impl V8Console {
             context,
             command_line_api,
             data,
-            c"$3".as_ptr(),
+            c"$3".p(),
             Some(Self::call_c_inspected_object3),
             SideEffectType::HasNoSideEffect,
         );
@@ -944,13 +803,13 @@ impl V8Console {
             context,
             command_line_api,
             data,
-            c"$4".as_ptr(),
+            c"$4".p(),
             Some(Self::call_c_inspected_object4),
             SideEffectType::HasNoSideEffect,
         );
-        let object = V8InspectorImpl::client((*this).m_inspector);
-        ((**(object as *const *const V8InspectorClientVtable)).install_additional_command_line_api)(
-            object,
+        let object = self.m_inspector.client();
+        ((*object.cast::<Ptr<V8InspectorClientVtable>>()).install_additional_command_line_api)(
+            object.raw(),
             rt::same_bytes(context),
             rt::same_bytes(command_line_api),
         );
@@ -959,101 +818,77 @@ impl V8Console {
 }
 
 impl CommandLineAPIScope {
-    pub unsafe extern "C" fn accessor_getter_callback_c(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
-        Self::accessor_getter_callback(rt::same_bytes(p0), p1)
+    pub unsafe extern "C" fn accessor_getter_callback_c(p0: u64, p1: *const PropertyCallbackInfo<Value>) {
+        Self::accessor_getter_callback(rt::same_bytes(p0), Ptr::new(p1))
     }
 
-    pub unsafe extern "C" fn accessor_setter_callback_c(
-        p0: usize,
-        p1: usize,
-        p2: *const PropertyCallbackInfo<Boolean>,
-    ) {
-        Self::accessor_setter_callback(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+    pub unsafe extern "C" fn accessor_setter_callback_c(p0: u64, p1: u64, p2: *const PropertyCallbackInfo<Boolean>) {
+        Self::accessor_setter_callback(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 }
 
 impl CommandLineAPIScope {
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         context: Local<Context>,
         mut command_line_api: Local<Object>,
         global: Local<Object>,
     ) {
-        (*this).m_isolate = Isolate::get_current();
-        (*this).m_context = Global::with_isolate((*this).m_isolate, context);
-        (*this).m_global = Global::with_isolate((*this).m_isolate, global);
-        BasicPersistent::<CommandLineAPIScopeData, StrongPersistentPolicy>::construct_command_line_api_scope_data(
-            &raw mut (*this).m_data,
-            make_garbage_collected_5::<CommandLineAPIScopeData, *mut *mut Isolate, *mut Local<Object>, _, _>(
-                CppHeap::get_allocation_handle(Isolate::get_cpp_heap((*this).m_isolate)),
-                &raw mut (*this).m_isolate,
-                &raw mut command_line_api,
+        self.m().m_isolate = Isolate::get_current();
+        self.m().m_context = Global::with_isolate(self.m_isolate, context);
+        self.m().m_global = Global::with_isolate(self.m_isolate, global);
+        self.m_data.construct_command_line_api_scope_data(
+            make_garbage_collected_allocation_handle::<CommandLineAPIScopeData, _, _, _, _>(
+                self.m_isolate.get_cpp_heap().get_allocation_handle(),
+                self.m_isolate.p(),
+                command_line_api.p(),
             ),
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_409_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_746_VALUE.p() }),
         );
         rt::object!(microtasks_scope = MicrotasksScope::construct(context, MicrotasksScopeType::DoNotRunMicrotasks));
         let mut names = Local::<Array>::new();
-        if !MaybeLocal::to_local(
-            &Object::get_own_property_names(Local::arrow(&raw const command_line_api), context),
-            &raw mut names,
-        ) {
+        if !command_line_api.get_own_property_names(context).to_local(names.p()) {
             return;
         }
-        let installed_methods =
-            PrimitiveArray::make((*this).m_isolate, Array::length(Local::arrow(&raw const names)) as i32);
-        CommandLineAPIScopeData::set_installed_methods(
-            BasicPersistent::arrow(&raw const (*this).m_data),
-            (*this).m_isolate,
-            installed_methods,
-        );
+        let installed_methods = PrimitiveArray::make(self.m_isolate, names.length() as i32);
+        self.m_data.set_installed_methods(self.m_isolate, installed_methods);
         let external_data = Local::<Data>::from_local_cpp_heap_external(CppHeapExternal::make(
-            (*this).m_isolate,
-            BasicPersistent::get(&raw const (*this).m_data),
+            self.m_isolate,
+            self.m_data.get(),
             CommandLineAPIScopeData::POINTER_TAG,
         ));
         let mut i: u32 = 0;
-        while i < Array::length(Local::arrow(&raw const names)) {
+        while i < names.length() {
             'next: {
                 let mut name = Local::<Value>::new();
-                if !MaybeLocal::to_local(
-                    &Object::get_u32(Local::arrow(&raw const names) as *mut Object, context, i),
-                    &raw mut name,
-                ) || !Value::is_name(Local::arrow(&raw const name))
-                {
+                if !names.get_u32(context, i).to_local(name.p()) || !name.is_name() {
                     break 'next;
                 }
-                if Object::has_real_named_property(Local::arrow(&raw const global), context, name.as_name())
-                    .from_maybe(&true)
-                {
+                if global.has_real_named_property(context, name.as_name()).from_maybe(Ptr::to(&mut true)) {
                     break 'next;
                 }
                 let get_accessor_side_effect_type: SideEffectType =
-                    if is_unsafe_command_line_api_fn(context, command_line_api, name.as_name(), Self::isolate(this)) {
+                    if is_unsafe_command_line_api_fn(context, command_line_api, name.as_name(), self.isolate()) {
                         SideEffectType::HasSideEffect
                     } else {
                         SideEffectType::HasNoSideEffect
                     };
-                if !Object::set_native_data_property(
-                    Local::arrow(&raw const global),
-                    context,
-                    name.as_name(),
-                    Some(Self::accessor_getter_callback_c),
-                    Some(Self::accessor_setter_callback_c),
-                    external_data,
-                    DONT_ENUM,
-                    get_accessor_side_effect_type,
-                    SideEffectType::HasSideEffect,
-                )
-                .from_maybe(&false)
+                if !global
+                    .set_native_data_property(
+                        context,
+                        name.as_name(),
+                        Some(Self::accessor_getter_callback_c),
+                        Some(Self::accessor_setter_callback_c),
+                        external_data,
+                        DONT_ENUM,
+                        get_accessor_side_effect_type,
+                        SideEffectType::HasSideEffect,
+                    )
+                    .from_maybe(Ptr::to(&mut false))
                 {
                     break 'next;
                 }
-                PrimitiveArray::set(
-                    Local::arrow(&raw const installed_methods),
-                    (*this).m_isolate,
-                    i as i32,
-                    Local::from_local_name(name.as_name()),
-                );
+                installed_methods.set(self.m_isolate, i as i32, Local::from_local_name(name.as_name()));
             }
             i += 1;
         }

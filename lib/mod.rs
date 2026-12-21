@@ -23,6 +23,8 @@ pub mod cwchar;
 pub mod debug_utils;
 pub mod deque;
 pub mod exception;
+#[cfg(not(feature = "libv8.so"))]
+pub mod execinfo;
 #[cfg(feature = "testing")]
 pub mod filesystem;
 pub mod format;

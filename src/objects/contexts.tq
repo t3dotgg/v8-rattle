@@ -112,7 +112,13 @@ macro ContextSlot<ArgumentContext: type, AnnotatedContext: type, T: type>(
 
 macro NativeContextSlot<T: type>(
     context: NativeContext, index: Slot<NativeContext, T>):&T {
-  return ContextSlot(context, index);
+  // All native contexts have the same length, so a check in debug mode is
+  // enough.
+  const index: intptr = index;
+  const slots = &context.elements;
+  dcheck(Convert<uintptr>(index) < Convert<uintptr>(slots.length));
+  return torque_internal::unsafe::ReferenceCast<T>(
+      slots.UncheckedAtIndex(index));
 }
 macro NativeContextSlot<T: type>(
     context: Context, index: Slot<NativeContext, T>):&T {

@@ -22,7 +22,7 @@ use crate::src::compiler::simplified_operator::{ConstFieldInfo, ElementAccess, F
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::compiler::type_cache::TypeCache;
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
-use crate::src::handles::handles::Handle;
+use crate::src::handles::handles::Handle_2;
 use crate::src::handles::maybe_handles::MaybeHandle;
 use crate::src::objects::arguments::{JSSloppyArgumentsObject, JSStrictArgumentsObject, SloppyArgumentsElements};
 use crate::src::objects::bigint::{BigInt, BigIntBase};
@@ -65,7 +65,9 @@ use crate::src::objects::string::{
 use crate::src::objects::union::MaybeObject;
 use crate::src::sandbox::trusted_pointer_tag::{REGEXP_DATA_TRUSTED_POINTER_TAG, TRUSTED_POINTER_NULL_TAG};
 use crate::src::wasm::wasm_objects::{WasmArray, WasmDispatchTable};
-use rt::offset_of;
+use rt::{Place as _, Text as _, offset_of};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 #[cfg(feature = "dchecks")]
 use crate::{include::v8_internal::HEAP_OBJECT_TAG};
 
@@ -95,12 +97,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::UntaggedBase,
                 0,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::IntPtr(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"ExternalIntPtr".as_ptr(),
+                c"ExternalIntPtr".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -122,12 +124,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(HeapObject, map) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::MapInHeader(),
                 write_barrier,
-                c"Map".as_ptr(),
+                c"Map".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -137,7 +139,7 @@ impl AccessBuilder {
                 SharedFlag::new(false)
             )
         );
-        (*access).shared_base = shared_base;
+        access.m().shared_base = shared_base;
         *access
     }
 
@@ -147,12 +149,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(HeapNumber, value) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).float64,
+                TypeCache::get().float64,
                 MachineType::Float64(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"HeapNumberValue".as_ptr(),
+                c"HeapNumberValue".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -171,12 +173,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(ContextCell, state) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).int32,
+                TypeCache::get().int32,
                 MachineType::Int32(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"ForContextCellState".as_ptr(),
+                c"ForContextCellState".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -194,12 +196,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(ContextCell, tagged_value) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
-                c"ForContextCellTaggedValue".as_ptr(),
+                c"ForContextCellTaggedValue".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -217,12 +219,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(ContextCell, double_value) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).int32,
+                TypeCache::get().int32,
                 MachineType::Int32(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"ForContextCellInt32Value".as_ptr(),
+                c"ForContextCellInt32Value".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -240,12 +242,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(ContextCell, double_value) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).float64,
+                TypeCache::get().float64,
                 MachineType::Float64(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"ContextCellFloat64Value".as_ptr(),
+                c"ContextCellFloat64Value".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -272,12 +274,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(BigInt, base.bitfield) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).int32,
+                TypeCache::get().int32,
                 MachineType::Uint32(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"BigIntBitfield".as_ptr(),
+                c"BigIntBitfield".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -298,12 +300,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 BigIntBase::offset_of_data_start(),
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).big_uint64,
+                TypeCache::get().big_uint64,
                 MachineType::Uint64(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"BigIntLeastSignificantDigit64".as_ptr(),
+                c"BigIntLeastSignificantDigit64".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -322,12 +324,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSObject, base.properties_or_hash) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
-                c"JSObjectPropertiesOrHash".as_ptr(),
+                c"JSObjectPropertiesOrHash".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -346,12 +348,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSObject, base.properties_or_hash) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
-                c"JSObjectPropertiesOrHashKnownPointer".as_ptr(),
+                c"JSObjectPropertiesOrHashKnownPointer".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -370,12 +372,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSObject, elements) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"JSObjectElements".as_ptr(),
+                c"JSObjectElements".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -390,17 +392,17 @@ impl AccessBuilder {
 
     /// Provides access to JSObject inobject property fields.
     pub unsafe fn for_js_object_in_object_property(map: MapRef, index: i32, machine_type: MachineType) -> FieldAccess {
-        let offset = MapRef::get_in_object_property_offset(&raw const map, index);
+        let offset = map.get_in_object_property_offset(index);
         rt::local!(
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::non_internal(),
                 machine_type,
                 WriteBarrierKind::FullWriteBarrier,
-                c"JSObjectInObjectProperty".as_ptr(),
+                c"JSObjectInObjectProperty".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -418,12 +420,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::non_internal(),
                 MachineType::AnyTagged(),
                 write_barrier_kind,
-                c"JSObjectOffset".as_ptr(),
+                c"JSObjectOffset".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -442,12 +444,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSCollection, table) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"JSCollectionTable".as_ptr(),
+                c"JSCollectionTable".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -467,12 +469,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSWeakCollection, table) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"JSWeakCollectionTable".as_ptr(),
+                c"JSWeakCollectionTable".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -491,12 +493,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSCollectionIterator, table) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"JSCollectionIteratorTable".as_ptr(),
+                c"JSCollectionIteratorTable".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -515,12 +517,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSCollectionIterator, index) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).fixed_array_length_type,
+                TypeCache::get().fixed_array_length_type,
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"JSCollectionIteratorIndex".as_ptr(),
+                c"JSCollectionIteratorIndex".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -540,12 +542,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSExternalObject, value) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::external_pointer(),
                 MachineType::Pointer(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"JSExternalObjectValue".as_ptr(),
+                c"JSExternalObjectValue".p(),
                 ConstFieldInfo::none(),
                 false,
                 FAST_API_EXTERNAL_TYPE_TAG,
@@ -564,12 +566,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSExternalObject, value) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).uint32,
+                TypeCache::get().uint32,
                 MachineType::Uint32(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"JSExternalObjectPointerHandle".as_ptr(),
+                c"JSExternalObjectPointerHandle".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -588,12 +590,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSFunctionWithPrototype, prototype_or_initial_map) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"JSFunctionPrototypeOrInitialMap".as_ptr(),
+                c"JSFunctionPrototypeOrInitialMap".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -612,12 +614,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSFunction, context) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"JSFunctionContext".as_ptr(),
+                c"JSFunctionContext".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -627,7 +629,7 @@ impl AccessBuilder {
                 SharedFlag::new(false)
             )
         );
-        (*access).is_immutable = true;
+        access.m().is_immutable = true;
         *access
     }
 
@@ -637,12 +639,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSFunction, shared_function_info) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"JSFunctionSharedFunctionInfo".as_ptr(),
+                c"JSFunctionSharedFunctionInfo".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -652,7 +654,7 @@ impl AccessBuilder {
                 SharedFlag::new(false)
             )
         );
-        (*access).is_immutable = true;
+        access.m().is_immutable = true;
         *access
     }
 
@@ -662,12 +664,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSFunction, feedback_cell) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"JSFunctionFeedbackCell".as_ptr(),
+                c"JSFunctionFeedbackCell".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -679,7 +681,7 @@ impl AccessBuilder {
         );
         // The feedback cell is only set when the JSFunction is allocated, so treat
         // it as const.
-        (*access).is_immutable = true;
+        access.m().is_immutable = true;
         *access
     }
 
@@ -693,12 +695,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSFunction, dispatch_handle) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).int32,
+                TypeCache::get().int32,
                 MachineType::Int32(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"JSFunctionDispatchHandle".as_ptr(),
+                c"JSFunctionDispatchHandle".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -717,12 +719,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSBoundFunction, bound_target_function) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::callable(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"JSBoundFunctionBoundTargetFunction".as_ptr(),
+                c"JSBoundFunctionBoundTargetFunction".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -741,12 +743,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSBoundFunction, bound_this) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::non_internal(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
-                c"JSBoundFunctionBoundThis".as_ptr(),
+                c"JSBoundFunctionBoundThis".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -765,12 +767,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSBoundFunction, bound_arguments) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"JSBoundFunctionBoundArguments".as_ptr(),
+                c"JSBoundFunctionBoundArguments".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -789,12 +791,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSGeneratorObject, context) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"JSGeneratorObjectContext".as_ptr(),
+                c"JSGeneratorObjectContext".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -813,12 +815,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSGeneratorObject, function) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::callable_function(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"JSGeneratorObjectFunction".as_ptr(),
+                c"JSGeneratorObjectFunction".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -837,12 +839,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSGeneratorObject, receiver) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
-                c"JSGeneratorObjectReceiver".as_ptr(),
+                c"JSGeneratorObjectReceiver".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -861,12 +863,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSGeneratorObject, continuation) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::signed_small(),
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"JSGeneratorObjectContinuation".as_ptr(),
+                c"JSGeneratorObjectContinuation".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -885,12 +887,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSGeneratorObject, input_or_debug_pos) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::non_internal(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
-                c"JSGeneratorObjectInputOrDebugPos".as_ptr(),
+                c"JSGeneratorObjectInputOrDebugPos".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -909,12 +911,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSGeneratorObject, parameters_and_registers) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"JSGeneratorObjectParametersAndRegisters".as_ptr(),
+                c"JSGeneratorObjectParametersAndRegisters".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -933,12 +935,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSGeneratorObject, resume_mode) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::signed_small(),
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"JSGeneratorObjectResumeMode".as_ptr(),
+                c"JSGeneratorObjectResumeMode".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -957,12 +959,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSAsyncFunctionObject, promise) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::other_object(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"JSAsyncFunctionObjectPromise".as_ptr(),
+                c"JSAsyncFunctionObjectPromise".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -981,12 +983,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSAsyncFunctionObject, await_resolve_closure) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
-                c"JSAsyncFunctionObjectAwaitResolveClosure".as_ptr(),
+                c"JSAsyncFunctionObjectAwaitResolveClosure".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1005,12 +1007,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSAsyncFunctionObject, await_reject_closure) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
-                c"JSAsyncFunctionObjectAwaitRejectClosure".as_ptr(),
+                c"JSAsyncFunctionObjectAwaitRejectClosure".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1029,12 +1031,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSAsyncGeneratorObject, queue) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::non_internal(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
-                c"JSAsyncGeneratorObjectQueue".as_ptr(),
+                c"JSAsyncGeneratorObjectQueue".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1053,12 +1055,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSAsyncGeneratorObject, is_awaiting) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::signed_small(),
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"JSAsyncGeneratorObjectIsAwaiting".as_ptr(),
+                c"JSAsyncGeneratorObjectIsAwaiting".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1076,11 +1078,11 @@ impl AccessBuilder {
         let type_cache = TypeCache::get();
         let mut access = Self::for_js_array_length();
         if is_double_elements_kind(elements_kind) {
-            access.type_ = (*type_cache).fixed_double_array_length_type;
+            access.type_ = type_cache.fixed_double_array_length_type;
             access.machine_type = MachineType::TaggedSigned();
             access.write_barrier_kind = WriteBarrierKind::NoWriteBarrier;
         } else if is_fast_elements_kind(elements_kind) {
-            access.type_ = (*type_cache).fixed_array_length_type;
+            access.type_ = type_cache.fixed_array_length_type;
             access.machine_type = MachineType::TaggedSigned();
             access.write_barrier_kind = WriteBarrierKind::NoWriteBarrier;
         }
@@ -1089,28 +1091,26 @@ impl AccessBuilder {
 
     pub unsafe fn for_js_array_length() -> FieldAccess {
         let type_cache = TypeCache::get();
-        {
-            rt::local!(
-                v = FieldAccess::construct(
-                    BaseTaggedness::TaggedBase,
-                    offset_of!(JSArray, length) as i32,
-                    MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
-                    OptionalMapRef::new(),
-                    (*type_cache).js_array_length_type,
-                    MachineType::AnyTagged(),
-                    WriteBarrierKind::FullWriteBarrier,
-                    c"JSArrayLength".as_ptr(),
-                    ConstFieldInfo::none(),
-                    false,
-                    EXTERNAL_POINTER_NULL_TAG,
-                    TRUSTED_POINTER_NULL_TAG,
-                    false,
-                    false,
-                    SharedFlag::new(false)
-                )
-            );
-            *v
-        }
+        rt::local!(
+            v = FieldAccess::construct(
+                BaseTaggedness::TaggedBase,
+                offset_of!(JSArray, length) as i32,
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
+                OptionalMapRef::new(),
+                type_cache.js_array_length_type,
+                MachineType::AnyTagged(),
+                WriteBarrierKind::FullWriteBarrier,
+                c"JSArrayLength".p(),
+                ConstFieldInfo::none(),
+                false,
+                EXTERNAL_POINTER_NULL_TAG,
+                TRUSTED_POINTER_NULL_TAG,
+                false,
+                false,
+                SharedFlag::new(false)
+            )
+        );
+        *v
     }
 
     /// Provides access to JSArrayBuffer::bit_field() field.
@@ -1119,12 +1119,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSArrayBuffer, bit_field) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).uint8,
+                TypeCache::get().uint8,
                 MachineType::Uint32(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"JSArrayBufferBitField".as_ptr(),
+                c"JSArrayBufferBitField".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1143,12 +1143,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSArrayBuffer, raw_byte_length) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).js_array_buffer_byte_length_type,
+                TypeCache::get().js_array_buffer_byte_length_type,
                 MachineType::UintPtr(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"JSArrayBufferByteLength".as_ptr(),
+                c"JSArrayBufferByteLength".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1158,7 +1158,7 @@ impl AccessBuilder {
                 SharedFlag::new(false)
             )
         );
-        (*access).is_bounded_size_access = true;
+        access.m().is_bounded_size_access = true;
         *access
     }
 
@@ -1168,12 +1168,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSArrayBufferView, buffer) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"JSArrayBufferViewBuffer".as_ptr(),
+                c"JSArrayBufferViewBuffer".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1183,7 +1183,7 @@ impl AccessBuilder {
                 SharedFlag::new(false)
             )
         );
-        (*access).is_immutable = true;
+        access.m().is_immutable = true;
         *access
     }
 
@@ -1193,12 +1193,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSArrayBufferView, raw_byte_length) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).js_array_buffer_view_byte_length_type,
+                TypeCache::get().js_array_buffer_view_byte_length_type,
                 MachineType::UintPtr(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"JSArrayBufferViewByteLength".as_ptr(),
+                c"JSArrayBufferViewByteLength".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1208,7 +1208,7 @@ impl AccessBuilder {
                 SharedFlag::new(false)
             )
         );
-        (*access).is_bounded_size_access = true;
+        access.m().is_bounded_size_access = true;
         *access
     }
 
@@ -1218,12 +1218,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSArrayBufferView, raw_byte_offset) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).js_array_buffer_view_byte_offset_type,
+                TypeCache::get().js_array_buffer_view_byte_offset_type,
                 MachineType::UintPtr(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"JSArrayBufferViewByteOffset".as_ptr(),
+                c"JSArrayBufferViewByteOffset".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1233,7 +1233,7 @@ impl AccessBuilder {
                 SharedFlag::new(false)
             )
         );
-        (*access).is_bounded_size_access = true;
+        access.m().is_bounded_size_access = true;
         *access
     }
 
@@ -1243,12 +1243,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSArrayBufferView, bit_field) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).uint32,
+                TypeCache::get().uint32,
                 MachineType::Uint32(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"JSArrayBufferViewBitField".as_ptr(),
+                c"JSArrayBufferViewBitField".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1267,12 +1267,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSTypedArray, base_pointer) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
-                c"JSTypedArrayBasePointer".as_ptr(),
+                c"JSTypedArrayBasePointer".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1291,12 +1291,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSTypedArray, external_pointer) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::sandboxed_pointer(),
                 MachineType::SandboxedPointer(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"JSTypedArrayExternalPointer".as_ptr(),
+                c"JSTypedArrayExternalPointer".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1315,12 +1315,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSDataViewOrRabGsabDataView, data_pointer) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::sandboxed_pointer(),
                 MachineType::SandboxedPointer(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"JSDataViewDataPointer".as_ptr(),
+                c"JSDataViewDataPointer".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1339,12 +1339,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSDate, value) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).js_date_value_type,
+                TypeCache::get().js_date_value_type,
                 MachineType::Float64(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"JSDateValue".as_ptr(),
+                c"JSDateValue".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1364,12 +1364,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 (offset_of!(JSDate, year) as i32).wrapping_add((index as i32).wrapping_mul(TAGGED_SIZE)),
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
-                *(&raw const (*TypeCache::get()).js_date_fields as *const Type).offset(index as isize),
+                *TypeCache::get().js_date_fields.p().cast::<Type>().offset(index as isize),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
-                c"JSDateField".as_ptr(),
+                c"JSDateField".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1388,12 +1388,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 JSIteratorResult::DONE_OFFSET as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::non_internal(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
-                c"JSIteratorResultDone".as_ptr(),
+                c"JSIteratorResultDone".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1412,12 +1412,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 JSIteratorResult::VALUE_OFFSET as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::non_internal(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
-                c"JSIteratorResultValue".as_ptr(),
+                c"JSIteratorResultValue".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1435,12 +1435,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSPrimitiveWrapper, value) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::non_internal(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
-                c"JSPrimitiveWrapperValue".as_ptr(),
+                c"JSPrimitiveWrapperValue".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1459,12 +1459,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSRegExp, data) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::TrustedPointer(),
                 WriteBarrierKind::TrustedPointerWriteBarrier,
-                c"JSRegExpData".as_ptr(),
+                c"JSRegExpData".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1483,12 +1483,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSRegExp, flags) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::non_internal(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
-                c"JSRegExpFlags".as_ptr(),
+                c"JSRegExpFlags".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1507,12 +1507,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 JSRegExp::LAST_INDEX_OFFSET,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::non_internal(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
-                c"JSRegExpLastIndex".as_ptr(),
+                c"JSRegExpLastIndex".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1540,12 +1540,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(FixedArray, base.base.length) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).fixed_array_length_type,
+                TypeCache::get().fixed_array_length_type,
                 MachineType::Uint32(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"FixedArrayLength".as_ptr(),
+                c"FixedArrayLength".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1555,7 +1555,7 @@ impl AccessBuilder {
                 SharedFlag::new(false)
             )
         );
-        (*access).is_immutable = true;
+        access.m().is_immutable = true;
         *access
     }
 
@@ -1564,12 +1564,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(FixedArray, base.base.length) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).fixed_array_length_type,
+                TypeCache::get().fixed_array_length_type,
                 MachineType::Uint32(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"FixedArrayLength".as_ptr(),
+                c"FixedArrayLength".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1579,7 +1579,7 @@ impl AccessBuilder {
                 SharedFlag::new(false)
             )
         );
-        (*access).is_immutable = true;
+        access.m().is_immutable = true;
         *access
     }
 
@@ -1589,12 +1589,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(Context, length) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).context_length_type,
+                TypeCache::get().context_length_type,
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"ContextLength".as_ptr(),
+                c"ContextLength".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1604,7 +1604,7 @@ impl AccessBuilder {
                 SharedFlag::new(false)
             )
         );
-        (*access).is_immutable = true;
+        access.m().is_immutable = true;
         *access
     }
 
@@ -1620,12 +1620,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(WeakFixedArray, base.base.length) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).weak_fixed_array_length_type,
+                TypeCache::get().weak_fixed_array_length_type,
                 MachineType::Uint32(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"WeakFixedArrayLength".as_ptr(),
+                c"WeakFixedArrayLength".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1635,7 +1635,7 @@ impl AccessBuilder {
                 SharedFlag::new(false)
             )
         );
-        (*access).is_immutable = true;
+        access.m().is_immutable = true;
         *access
     }
 
@@ -1645,12 +1645,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(SloppyArgumentsElements, context) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"SloppyArgumentsElementsContext".as_ptr(),
+                c"SloppyArgumentsElementsContext".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1669,12 +1669,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(SloppyArgumentsElements, arguments) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"SloppyArgumentsElementsArguments".as_ptr(),
+                c"SloppyArgumentsElementsArguments".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1693,12 +1693,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(PropertyArray, length_and_hash) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::signed_small(),
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"PropertyArrayLengthAndHash".as_ptr(),
+                c"PropertyArrayLengthAndHash".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1717,12 +1717,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(DescriptorArray, enum_cache) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"DescriptorArrayEnumCache".as_ptr(),
+                c"DescriptorArrayEnumCache".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1741,12 +1741,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(Map, bit_field) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).uint8,
+                TypeCache::get().uint8,
                 MachineType::Uint8(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"MapBitField".as_ptr(),
+                c"MapBitField".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1765,12 +1765,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(Map, bit_field2) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).uint8,
+                TypeCache::get().uint8,
                 MachineType::Uint8(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"MapBitField2".as_ptr(),
+                c"MapBitField2".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1789,12 +1789,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(Map, bit_field3) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).int32,
+                TypeCache::get().int32,
                 MachineType::Int32(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"MapBitField3".as_ptr(),
+                c"MapBitField3".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1813,12 +1813,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(Map, instance_descriptors) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"MapDescriptors".as_ptr(),
+                c"MapDescriptors".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1837,12 +1837,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(Map, instance_type) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).uint16,
+                TypeCache::get().uint16,
                 MachineType::Uint16(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"MapInstanceType".as_ptr(),
+                c"MapInstanceType".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1852,7 +1852,7 @@ impl AccessBuilder {
                 SharedFlag::new(false)
             )
         );
-        (*access).is_immutable = true;
+        access.m().is_immutable = true;
         *access
     }
 
@@ -1862,12 +1862,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(Map, prototype) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"MapPrototype".as_ptr(),
+                c"MapPrototype".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1886,12 +1886,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(Map, constructor_or_back_pointer_or_native_context) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"MapNativeContext".as_ptr(),
+                c"MapNativeContext".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1910,12 +1910,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(SourceTextModule, regular_exports) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"ModuleRegularExports".as_ptr(),
+                c"ModuleRegularExports".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1934,12 +1934,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(SourceTextModule, regular_imports) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"ModuleRegularImports".as_ptr(),
+                c"ModuleRegularImports".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1958,12 +1958,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(Name, raw_hash_field) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::unsigned32(),
                 MachineType::Uint32(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"NameRawHashField".as_ptr(),
+                c"NameRawHashField".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1982,12 +1982,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(String, length) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).string_length_type,
+                TypeCache::get().string_length_type,
                 MachineType::Uint32(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"StringLength".as_ptr(),
+                c"StringLength".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -1997,7 +1997,7 @@ impl AccessBuilder {
                 SharedFlag::new(false)
             )
         );
-        (*access).is_immutable = true;
+        access.m().is_immutable = true;
         *access
     }
 
@@ -2007,12 +2007,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(ConsString, first) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::string(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"ConsStringFirst".as_ptr(),
+                c"ConsStringFirst".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -2023,7 +2023,7 @@ impl AccessBuilder {
             )
         );
         // Not immutable since flattening can mutate.
-        (*access).is_immutable = false;
+        access.m().is_immutable = false;
         *access
     }
 
@@ -2033,12 +2033,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(ConsString, second) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::string(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"ConsStringSecond".as_ptr(),
+                c"ConsStringSecond".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -2049,7 +2049,7 @@ impl AccessBuilder {
             )
         );
         // Not immutable since flattening can mutate.
-        (*access).is_immutable = false;
+        access.m().is_immutable = false;
         *access
     }
 
@@ -2059,12 +2059,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(ThinString, actual) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::string(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"ThinStringActual".as_ptr(),
+                c"ThinStringActual".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -2074,7 +2074,7 @@ impl AccessBuilder {
                 SharedFlag::new(false)
             )
         );
-        (*access).is_immutable = true;
+        access.m().is_immutable = true;
         *access
     }
 
@@ -2084,12 +2084,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(SlicedString, offset) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::signed_small(),
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"SlicedStringOffset".as_ptr(),
+                c"SlicedStringOffset".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -2099,7 +2099,7 @@ impl AccessBuilder {
                 SharedFlag::new(false)
             )
         );
-        (*access).is_immutable = true;
+        access.m().is_immutable = true;
         *access
     }
 
@@ -2109,12 +2109,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(SlicedString, parent) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::string(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"SlicedStringParent".as_ptr(),
+                c"SlicedStringParent".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -2124,7 +2124,7 @@ impl AccessBuilder {
                 SharedFlag::new(false)
             )
         );
-        (*access).is_immutable = true;
+        access.m().is_immutable = true;
         *access
     }
 
@@ -2134,12 +2134,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(ExternalString, resource_data) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::external_pointer(),
                 MachineType::Pointer(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"ExternalStringResourceData".as_ptr(),
+                c"ExternalStringResourceData".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_STRING_RESOURCE_DATA_TAG,
@@ -2157,7 +2157,7 @@ impl AccessBuilder {
         let access = ElementAccess::new(
             BaseTaggedness::TaggedBase,
             SeqOneByteString::offset_of_data_start(),
-            (*TypeCache::get()).uint8,
+            TypeCache::get().uint8,
             MachineType::Uint8(),
             WriteBarrierKind::NoWriteBarrier,
         );
@@ -2169,7 +2169,7 @@ impl AccessBuilder {
         let access = ElementAccess::new(
             BaseTaggedness::TaggedBase,
             SeqTwoByteString::offset_of_data_start(),
-            (*TypeCache::get()).uint16,
+            TypeCache::get().uint16,
             MachineType::Uint16(),
             WriteBarrierKind::NoWriteBarrier,
         );
@@ -2182,12 +2182,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSArrayIterator, iterated_object) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::receiver(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"JSArrayIteratorIteratedObject".as_ptr(),
+                c"JSArrayIteratorIteratedObject".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -2208,12 +2208,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSArrayIterator, next_index) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).positive_safe_integer,
+                TypeCache::get().positive_safe_integer,
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
-                c"JSArrayIteratorNextIndex".as_ptr(),
+                c"JSArrayIteratorNextIndex".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -2232,12 +2232,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSArrayIterator, kind) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).js_array_iterator_kind_type,
+                TypeCache::get().js_array_iterator_kind_type,
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"JSArrayIteratorKind".as_ptr(),
+                c"JSArrayIteratorKind".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -2256,12 +2256,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSStringIterator, string) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::string(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"JSStringIteratorString".as_ptr(),
+                c"JSStringIteratorString".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -2280,12 +2280,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSStringIterator, index) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).string_length_type,
+                TypeCache::get().string_length_type,
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"JSStringIteratorIndex".as_ptr(),
+                c"JSStringIteratorIndex".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -2306,12 +2306,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::non_internal(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
-                c"ArgumentsLength".as_ptr(),
+                c"ArgumentsLength".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -2329,12 +2329,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 JSSloppyArgumentsObject::CALLEE_OFFSET,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::non_internal(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
-                c"ArgumentsCallee".as_ptr(),
+                c"ArgumentsCallee".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -2354,12 +2354,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
                 write_barrier_kind,
-                c"FixedArraySlot".as_ptr(),
+                c"FixedArraySlot".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -2378,12 +2378,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
-                c"FeedbackVectorSlot".as_ptr(),
+                c"FeedbackVectorSlot".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -2431,12 +2431,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::any(),
                 machine_type,
                 write_barrier,
-                c"PropertyArraySlot".as_ptr(),
+                c"PropertyArraySlot".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -2455,12 +2455,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
-                c"WeakFixedArraySlot".as_ptr(),
+                c"WeakFixedArraySlot".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -2479,12 +2479,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(Cell, maybe_value) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
-                c"CellValue".as_ptr(),
+                c"CellValue".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -2503,12 +2503,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(ScopeInfo, flags) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::unsigned32(),
                 MachineType::Uint32(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"ScopeInfoFlags".as_ptr(),
+                c"ScopeInfoFlags".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -2529,12 +2529,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
-                c"ContextSlot".as_ptr(),
+                c"ContextSlot".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -2555,12 +2555,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"ContextSlotKnownPointer".as_ptr(),
+                c"ContextSlotKnownPointer".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -2581,12 +2581,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::signed_small(),
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"Smi".as_ptr(),
+                c"Smi".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -2651,7 +2651,7 @@ impl AccessBuilder {
                 access.write_barrier_kind = WriteBarrierKind::NoWriteBarrier;
             }
             ElementsKind::HOLEY_SMI_ELEMENTS => {
-                access.type_ = (*TypeCache::get()).holey_smi;
+                access.type_ = TypeCache::get().holey_smi;
             }
             ElementsKind::PACKED_ELEMENTS => {
                 access.type_ = Type::non_internal();
@@ -2679,7 +2679,7 @@ impl AccessBuilder {
         let access = ElementAccess::new(
             BaseTaggedness::TaggedBase,
             FixedDoubleArray::offset_of_data_start(),
-            (*TypeCache::get()).float64,
+            TypeCache::get().float64,
             MachineType::Float64(),
             WriteBarrierKind::NoWriteBarrier,
         );
@@ -2692,12 +2692,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(EnumCache, keys) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"EnumCacheKeys".as_ptr(),
+                c"EnumCacheKeys".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -2716,12 +2716,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(EnumCache, indices) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
-                c"EnumCacheIndices".as_ptr(),
+                c"EnumCacheIndices".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -2877,12 +2877,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 <TaggedArrayBase<FixedArray, Object>>::offset_of_element_at(HashTableBase::NUMBER_OF_ELEMENTS_INDEX),
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::signed_small(),
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"HashTableBaseNumberOfElements".as_ptr(),
+                c"HashTableBaseNumberOfElements".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -2902,12 +2902,12 @@ impl AccessBuilder {
                 <TaggedArrayBase<FixedArray, Object>>::offset_of_element_at(
                     HashTableBase::NUMBER_OF_DELETED_ELEMENTS_INDEX
                 ),
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::signed_small(),
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"HashTableBaseNumberOfDeletedElement".as_ptr(),
+                c"HashTableBaseNumberOfDeletedElement".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -2925,12 +2925,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 <TaggedArrayBase<FixedArray, Object>>::offset_of_element_at(HashTableBase::CAPACITY_INDEX),
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::signed_small(),
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"HashTableBaseCapacity".as_ptr(),
+                c"HashTableBaseCapacity".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -2958,12 +2958,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 OrderedHashTable::<OrderedHashMap, 2>::next_table_offset::<{ OrderedHashMap::PREFIX_SIZE }>(),
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
-                c"OrderedHashMapOrSetNextTable".as_ptr(),
+                c"OrderedHashMapOrSetNextTable".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -2991,12 +2991,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 OrderedHashTable::<OrderedHashMap, 2>::number_of_buckets_offset::<{ OrderedHashMap::PREFIX_SIZE }>(),
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).fixed_array_length_type,
+                TypeCache::get().fixed_array_length_type,
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"OrderedHashMapOrSetNumberOfBuckets".as_ptr(),
+                c"OrderedHashMapOrSetNumberOfBuckets".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -3026,12 +3026,12 @@ impl AccessBuilder {
                 OrderedHashTable::<OrderedHashMap, 2>::number_of_deleted_elements_offset::<
                     { OrderedHashMap::PREFIX_SIZE },
                 >(),
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).fixed_array_length_type,
+                TypeCache::get().fixed_array_length_type,
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"OrderedHashMapOrSetNumberOfDeletedElements".as_ptr(),
+                c"OrderedHashMapOrSetNumberOfDeletedElements".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -3058,12 +3058,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 OrderedHashTable::<OrderedHashMap, 2>::number_of_elements_offset(),
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).fixed_array_length_type,
+                TypeCache::get().fixed_array_length_type,
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"OrderedHashMapOrSetNumberOfElements".as_ptr(),
+                c"OrderedHashMapOrSetNumberOfElements".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -3095,12 +3095,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 <TaggedArrayBase<FixedArray, Object>>::offset_of_element_at(NEXT_ENUMERATION_INDEX_INDEX),
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::signed_small(),
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"DictionaryNextEnumerationIndex".as_ptr(),
+                c"DictionaryNextEnumerationIndex".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -3120,12 +3120,12 @@ impl AccessBuilder {
                 <TaggedArrayBase<FixedArray, Object>>::offset_of_element_at(
                     BaseNameDictionary::<NameDictionary, NameDictionaryShape>::OBJECT_HASH_INDEX
                 ),
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::signed_small(),
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"DictionaryObjectHashIndex".as_ptr(),
+                c"DictionaryObjectHashIndex".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -3144,12 +3144,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 <TaggedArrayBase<FixedArray, Object>>::offset_of_element_at(NameDictionary::FLAGS_INDEX),
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::signed_small(),
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"NameDictionaryFlagsIndex".as_ptr(),
+                c"NameDictionaryFlagsIndex".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -3168,12 +3168,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(FeedbackCell, interrupt_budget) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).int32,
+                TypeCache::get().int32,
                 MachineType::Int32(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"FeedbackCellInterruptBudget".as_ptr(),
+                c"FeedbackCellInterruptBudget".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -3194,12 +3194,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(FeedbackCell, dispatch_handle) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).int32,
+                TypeCache::get().int32,
                 MachineType::Int32(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"FeedbackCellDispatchHandle".as_ptr(),
+                c"FeedbackCellDispatchHandle".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -3218,12 +3218,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(FeedbackVector, invocation_count) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).int32,
+                TypeCache::get().int32,
                 MachineType::Int32(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"FeedbackVectorInvocationCount".as_ptr(),
+                c"FeedbackVectorInvocationCount".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -3241,12 +3241,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(FeedbackVector, flags) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
-                (*TypeCache::get()).uint16,
-                MachineType::Uint16(),
+                TypeCache::get().uint8,
+                MachineType::Uint8(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"FeedbackVectorFlags".as_ptr(),
+                c"FeedbackVectorFlags".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -3264,12 +3264,12 @@ impl AccessBuilder {
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(FeedbackVector, closure_feedback_cell_array) as i32,
-                MaybeHandle::<Name>::from_handle(Handle::<Name>::new()),
+                MaybeHandle::from_handle(Handle_2::<Name>::new()),
                 OptionalMapRef::new(),
                 Type::any(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::FullWriteBarrier,
-                c"FeedbackVectorClosureFeedbackCellArray".as_ptr(),
+                c"FeedbackVectorClosureFeedbackCellArray".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -3287,12 +3287,12 @@ impl AccessBuilder {
             v = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(WasmArray, length) as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::Uint32(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"WasmArrayLength".as_ptr(),
+                c"WasmArrayLength".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,
@@ -3310,12 +3310,12 @@ impl AccessBuilder {
             v = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 WasmDispatchTable::LENGTH_OFFSET as i32,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::Uint32(),
                 WriteBarrierKind::NoWriteBarrier,
-                c"WasmDispatchTableLength".as_ptr(),
+                c"WasmDispatchTableLength".p(),
                 ConstFieldInfo::none(),
                 false,
                 EXTERNAL_POINTER_NULL_TAG,

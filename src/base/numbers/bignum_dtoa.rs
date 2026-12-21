@@ -8,6 +8,7 @@
 use crate::lib::span::span;
 use crate::src::base::numbers::bignum::Bignum;
 use crate::src::base::numbers::double::Double;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -38,8 +39,8 @@ pub unsafe fn bignum_dtoa(
     mode: BignumDtoaMode,
     requested_digits: i32,
     buffer: span<i8>,
-    length: *mut i32,
-    decimal_point: *mut i32,
+    length: Ptr<i32>,
+    decimal_point: Ptr<i32>,
 ) {
     rt::dcheck!(v > 0.0);
     rt::dcheck!(!Double::new(v).is_special());
@@ -56,12 +57,12 @@ pub unsafe fn bignum_dtoa(
     if matches!(mode, BignumDtoaMode::BIGNUM_DTOA_FIXED)
         && estimated_power.wrapping_neg().wrapping_sub(1) > requested_digits
     {
-        *buffer.index(0) = 0;
-        *length = 0;
+        *buffer.index(0).m() = 0;
+        *length.m() = 0;
         // Set decimal-point to -requested_digits. This is what Gay does.
         // Note that it should not have any effect anyways since the string is
         // empty.
-        *decimal_point = requested_digits.wrapping_neg();
+        *decimal_point.m() = requested_digits.wrapping_neg();
         return;
     }
     rt::local!(numerator = Bignum::construct());
@@ -98,7 +99,7 @@ pub unsafe fn bignum_dtoa(
             generate_counted_digits(requested_digits, decimal_point, numerator, denominator, buffer, length);
         }
     }
-    *buffer.index(*length as usize) = 0;
+    *buffer.index(*length as usize).m() = 0;
 }
 
 /// Generates digits from the left to the right and stops when the generated
@@ -117,28 +118,28 @@ pub unsafe fn bignum_dtoa(
 ///   If 1 <= (numerator+delta_plus) / denominator < 10 then no leading 0 digit
 ///   will be produced. This should be the standard precondition.
 pub unsafe fn generate_shortest_digits(
-    numerator: *mut Bignum,
-    denominator: *mut Bignum,
-    delta_minus: *mut Bignum,
-    mut delta_plus: *mut Bignum,
+    numerator: Ptr<Bignum>,
+    denominator: Ptr<Bignum>,
+    delta_minus: Ptr<Bignum>,
+    mut delta_plus: Ptr<Bignum>,
     is_even: bool,
     buffer: span<i8>,
-    length: *mut i32,
+    length: Ptr<i32>,
 ) {
     // Small optimization: if delta_minus and delta_plus are the same just reuse
     // one of the two bignums.
     if Bignum::equal(delta_minus, delta_plus) {
         delta_plus = delta_minus;
     }
-    *length = 0;
+    *length.m() = 0;
     loop {
-        let digit = Bignum::divide_modulo_int_bignum(numerator, denominator);
+        let digit = numerator.divide_modulo_int_bignum(denominator);
         rt::dcheck!(digit <= 9); // digit is a uint16_t and therefore always positive.
         // digit = numerator / denominator (integer division).
         // numerator = numerator % denominator.
         let v = *length;
-        *length = v.wrapping_add(1);
-        *buffer.index(v as usize) = (digit as i8).wrapping_add(b'0' as i8);
+        *length.m() = v.wrapping_add(1);
+        *buffer.index(v as usize).m() = (digit as i8).wrapping_add(b'0' as i8);
         // Can we stop already?
         // If the remainder of the division is less than the distance to the lower
         // boundary we can stop. In this case we simply round down (discarding the
@@ -153,13 +154,13 @@ pub unsafe fn generate_shortest_digits(
         };
         if !in_delta_room_minus && !in_delta_room_plus {
             // Prepare for next iteration.
-            Bignum::times10(numerator);
-            Bignum::times10(delta_minus);
+            numerator.times10();
+            delta_minus.times10();
             // We optimized delta_plus to be equal to delta_minus (if they share the
             // same value). So don't multiply delta_plus if they point to the same
             // object.
             if delta_minus != delta_plus {
-                Bignum::times10(delta_plus);
+                delta_plus.times10();
             }
         } else if in_delta_room_minus && in_delta_room_plus {
             // Let's see if 2*numerator < denominator.
@@ -175,7 +176,7 @@ pub unsafe fn generate_shortest_digits(
                 // satisfied.
                 // DCHECK_NE(buffer[(*length) - 1], '9');
                 let p = buffer.index((*length).wrapping_sub(1) as usize);
-                *p = (*p).wrapping_add(1);
+                *p.m() = (*p).wrapping_add(1);
             } else {
                 // Halfway case.
                 // TODO(floitsch): need a way to solve half-way cases.
@@ -187,7 +188,7 @@ pub unsafe fn generate_shortest_digits(
                 } else {
                     // DCHECK_NE(buffer[(*length) - 1], '9');
                     let p = buffer.index((*length).wrapping_sub(1) as usize);
-                    *p = (*p).wrapping_add(1);
+                    *p.m() = (*p).wrapping_add(1);
                 }
             }
             return;
@@ -203,7 +204,7 @@ pub unsafe fn generate_shortest_digits(
             // satisfied.
             // DCHECK_NE(buffer[(*length) - 1], '9');
             let p = buffer.index((*length).wrapping_sub(1) as usize);
-            *p = (*p).wrapping_add(1);
+            *p.m() = (*p).wrapping_add(1);
             return;
         }
     }
@@ -221,28 +222,28 @@ pub unsafe fn generate_shortest_digits(
 /// exponent (decimal_point), when rounding upwards.
 pub unsafe fn generate_counted_digits(
     count: i32,
-    decimal_point: *mut i32,
-    numerator: *mut Bignum,
-    denominator: *mut Bignum,
+    decimal_point: Ptr<i32>,
+    numerator: Ptr<Bignum>,
+    denominator: Ptr<Bignum>,
     buffer: span<i8>,
-    length: *mut i32,
+    length: Ptr<i32>,
 ) {
     rt::dcheck!(count >= 0);
     for i in 0..count.wrapping_sub(1) {
-        let mut digit = Bignum::divide_modulo_int_bignum(numerator, denominator);
+        let mut digit = numerator.divide_modulo_int_bignum(denominator);
         rt::dcheck!(digit <= 9); // digit is a uint16_t and therefore always positive.
         // digit = numerator / denominator (integer division).
         // numerator = numerator % denominator.
-        *buffer.index(i as usize) = (digit as i8).wrapping_add(b'0' as i8);
+        *buffer.index(i as usize).m() = (digit as i8).wrapping_add(b'0' as i8);
         // Prepare for next iteration.
-        Bignum::times10(numerator);
+        numerator.times10();
     }
     // Generate the last digit.
-    let mut digit = Bignum::divide_modulo_int_bignum(numerator, denominator);
+    let mut digit = numerator.divide_modulo_int_bignum(denominator);
     if Bignum::plus_compare(numerator, numerator, denominator) >= 0 {
         digit = digit.wrapping_add(1);
     }
-    *buffer.index(count.wrapping_sub(1) as usize) = (digit as i8).wrapping_add(b'0' as i8);
+    *buffer.index(count.wrapping_sub(1) as usize).m() = (digit as i8).wrapping_add(b'0' as i8);
     // Correct bad digits (in case we had a sequence of '9's). Propagate the
     // carry until we hat a non-'9' or til we reach the first digit.
     let mut i = count.wrapping_sub(1);
@@ -250,17 +251,17 @@ pub unsafe fn generate_counted_digits(
         if *buffer.index(i as usize) as i32 != b'0' as i32 + 10 {
             break;
         }
-        *buffer.index(i as usize) = b'0' as i8;
+        *buffer.index(i as usize).m() = b'0' as i8;
         let p = buffer.index((i - 1) as usize);
-        *p = (*p).wrapping_add(1);
+        *p.m() = (*p).wrapping_add(1);
         i -= 1;
     }
     if *buffer.index(0) as i32 == b'0' as i32 + 10 {
         // Propagate a carry past the top place.
-        *buffer.index(0) = b'1' as i8;
-        *decimal_point = (*decimal_point).wrapping_add(1);
+        *buffer.index(0).m() = b'1' as i8;
+        *decimal_point.m() = (*decimal_point).wrapping_add(1);
     }
-    *length = count;
+    *length.m() = count;
 }
 
 /// Generates 'requested_digits' after the decimal point.
@@ -271,11 +272,11 @@ pub unsafe fn generate_counted_digits(
 /// Input verifies:  1 <= (numerator + delta) / denominator < 10.
 pub unsafe fn bignum_to_fixed(
     requested_digits: i32,
-    decimal_point: *mut i32,
-    numerator: *mut Bignum,
-    denominator: *mut Bignum,
+    decimal_point: Ptr<i32>,
+    numerator: Ptr<Bignum>,
+    denominator: Ptr<Bignum>,
     buffer: span<i8>,
-    length: *mut i32,
+    length: Ptr<i32>,
 ) {
     // Note that we have to look at more than just the requested_digits, since
     // a number could be rounded up. Example: v=0.5 with requested_digits=0.
@@ -286,24 +287,24 @@ pub unsafe fn bignum_to_fixed(
         // Set decimal-point to -requested_digits. This is what Gay does.
         // Note that it should not have any effect anyways since the string is
         // empty.
-        *decimal_point = requested_digits.wrapping_neg();
-        *length = 0;
+        *decimal_point.m() = requested_digits.wrapping_neg();
+        *length.m() = 0;
     } else if (*decimal_point).wrapping_neg() == requested_digits {
         // We only need to verify if the number rounds down or up.
         // Ex: 0.04 and 0.06 with requested_digits == 1.
         rt::dcheck!(*decimal_point == requested_digits.wrapping_neg());
         // Initially the fraction lies in range (1, 10]. Multiply the denominator
         // by 10 so that we can compare more easily.
-        Bignum::times10(denominator);
+        denominator.times10();
         if Bignum::plus_compare(numerator, numerator, denominator) >= 0 {
             // If the fraction is >= 0.5 then we have to include the rounded
             // digit.
-            *buffer.index(0) = b'1' as i8;
-            *length = 1;
-            *decimal_point = (*decimal_point).wrapping_add(1);
+            *buffer.index(0).m() = b'1' as i8;
+            *length.m() = 1;
+            *decimal_point.m() = (*decimal_point).wrapping_add(1);
         } else {
             // Note that we caught most of similar cases earlier.
-            *length = 0;
+            *length.m() = 0;
         }
         return;
     } else {
@@ -366,10 +367,10 @@ pub unsafe fn initial_scaled_start_values_positive_exponent(
     v: f64,
     estimated_power: i32,
     need_boundary_deltas: bool,
-    numerator: *mut Bignum,
-    denominator: *mut Bignum,
-    delta_minus: *mut Bignum,
-    delta_plus: *mut Bignum,
+    numerator: Ptr<Bignum>,
+    denominator: Ptr<Bignum>,
+    delta_minus: Ptr<Bignum>,
+    delta_plus: Ptr<Bignum>,
 ) {
     // A positive exponent implies a positive power.
     rt::dcheck!(estimated_power >= 0);
@@ -377,22 +378,22 @@ pub unsafe fn initial_scaled_start_values_positive_exponent(
     // by 10^estimated_power.
 
     // numerator = v.
-    Bignum::assign_uint64(numerator, Double::new(v).significand());
-    Bignum::shift_left(numerator, Double::new(v).exponent());
+    numerator.assign_uint64(Double::new(v).significand());
+    numerator.shift_left(Double::new(v).exponent());
     // denominator = 10^estimated_power.
-    Bignum::assign_power_uint16(denominator, 10, estimated_power);
+    denominator.assign_power_uint16(10, estimated_power);
     if need_boundary_deltas {
         // Introduce a common denominator so that the deltas to the boundaries are
         // integers.
-        Bignum::shift_left(denominator, 1);
-        Bignum::shift_left(numerator, 1);
+        denominator.shift_left(1);
+        numerator.shift_left(1);
         // Let v = f * 2^e, then m+ - v = 1/2 * 2^e; With the common
         // denominator (of 2) delta_plus equals 2^e.
-        Bignum::assign_uint16(delta_plus, 1);
-        Bignum::shift_left(delta_plus, Double::new(v).exponent());
+        delta_plus.assign_uint16(1);
+        delta_plus.shift_left(Double::new(v).exponent());
         // Same for delta_minus (with adjustments below if f == 2^p-1).
-        Bignum::assign_uint16(delta_minus, 1);
-        Bignum::shift_left(delta_minus, Double::new(v).exponent());
+        delta_minus.assign_uint16(1);
+        delta_minus.shift_left(Double::new(v).exponent());
         // If the significand (without the hidden bit) is 0, then the lower
         // boundary is closer than just half a ulp (unit in the last place).
         // There is only one exception: if the next lower number is a denormal then
@@ -402,9 +403,9 @@ pub unsafe fn initial_scaled_start_values_positive_exponent(
         if (v_bits & Double::SIGNIFICAND_MASK) == 0 {
             // The lower boundary is closer at half the distance of "normal" numbers.
             // Increase the common denominator and adapt all but the delta_minus.
-            Bignum::shift_left(denominator, 1); // *2
-            Bignum::shift_left(numerator, 1); // *2
-            Bignum::shift_left(delta_plus, 1); // *2
+            denominator.shift_left(1); // *2
+            numerator.shift_left(1); // *2
+            delta_plus.shift_left(1); // *2
         }
     }
 }
@@ -414,10 +415,10 @@ pub unsafe fn initial_scaled_start_values_negative_exponent_positive_power(
     v: f64,
     estimated_power: i32,
     need_boundary_deltas: bool,
-    numerator: *mut Bignum,
-    denominator: *mut Bignum,
-    delta_minus: *mut Bignum,
-    delta_plus: *mut Bignum,
+    numerator: Ptr<Bignum>,
+    denominator: Ptr<Bignum>,
+    delta_minus: Ptr<Bignum>,
+    delta_plus: Ptr<Bignum>,
 ) {
     let significand = Double::new(v).significand();
     let exponent = Double::new(v).exponent();
@@ -428,22 +429,22 @@ pub unsafe fn initial_scaled_start_values_negative_exponent_positive_power(
     // numerator = significand
     //  since v = significand * 2^exponent this is equivalent to
     //  numerator = v * / 2^-exponent
-    Bignum::assign_uint64(numerator, significand);
+    numerator.assign_uint64(significand);
     // denominator = 10^estimated_power * 2^-exponent (with exponent < 0)
-    Bignum::assign_power_uint16(denominator, 10, estimated_power);
-    Bignum::shift_left(denominator, exponent.wrapping_neg());
+    denominator.assign_power_uint16(10, estimated_power);
+    denominator.shift_left(exponent.wrapping_neg());
     if need_boundary_deltas {
         // Introduce a common denominator so that the deltas to the boundaries are
         // integers.
-        Bignum::shift_left(denominator, 1);
-        Bignum::shift_left(numerator, 1);
+        denominator.shift_left(1);
+        numerator.shift_left(1);
         // Let v = f * 2^e, then m+ - v = 1/2 * 2^e; With the common
         // denominator (of 2) delta_plus equals 2^e.
         // Given that the denominator already includes v's exponent the distance
         // to the boundaries is simply 1.
-        Bignum::assign_uint16(delta_plus, 1);
+        delta_plus.assign_uint16(1);
         // Same for delta_minus (with adjustments below if f == 2^p-1).
-        Bignum::assign_uint16(delta_minus, 1);
+        delta_minus.assign_uint16(1);
         // If the significand (without the hidden bit) is 0, then the lower
         // boundary is closer than just one ulp (unit in the last place).
         // There is only one exception: if the next lower number is a denormal
@@ -454,9 +455,9 @@ pub unsafe fn initial_scaled_start_values_negative_exponent_positive_power(
         if (v_bits & Double::SIGNIFICAND_MASK) == 0 {
             // The lower boundary is closer at half the distance of "normal" numbers.
             // Increase the denominator and adapt all but the delta_minus.
-            Bignum::shift_left(denominator, 1); // *2
-            Bignum::shift_left(numerator, 1); // *2
-            Bignum::shift_left(delta_plus, 1); // *2
+            denominator.shift_left(1); // *2
+            numerator.shift_left(1); // *2
+            delta_plus.shift_left(1); // *2
         }
     }
 }
@@ -466,10 +467,10 @@ pub unsafe fn initial_scaled_start_values_negative_exponent_negative_power(
     v: f64,
     estimated_power: i32,
     need_boundary_deltas: bool,
-    numerator: *mut Bignum,
-    denominator: *mut Bignum,
-    delta_minus: *mut Bignum,
-    delta_plus: *mut Bignum,
+    numerator: Ptr<Bignum>,
+    denominator: Ptr<Bignum>,
+    delta_minus: Ptr<Bignum>,
+    delta_plus: Ptr<Bignum>,
 ) {
     let minimal_normalized_exponent: usize = 0x0010_0000_0000_0000;
     let significand = Double::new(v).significand();
@@ -479,13 +480,13 @@ pub unsafe fn initial_scaled_start_values_negative_exponent_negative_power(
 
     // Use numerator as temporary container for power_ten.
     let power_ten = numerator;
-    Bignum::assign_power_uint16(power_ten, 10, estimated_power.wrapping_neg());
+    power_ten.assign_power_uint16(10, estimated_power.wrapping_neg());
     if need_boundary_deltas {
         // Since power_ten == numerator we must make a copy of 10^estimated_power
         // before we complete the computation of the numerator.
         // delta_plus = delta_minus = 10^estimated_power
-        Bignum::assign_bignum(delta_plus, power_ten);
-        Bignum::assign_bignum(delta_minus, power_ten);
+        delta_plus.assign_bignum(power_ten);
+        delta_minus.assign_bignum(power_ten);
     }
     // numerator = significand * 2 * 10^-estimated_power
     //  since v = significand * 2^exponent this is equivalent to
@@ -493,15 +494,15 @@ pub unsafe fn initial_scaled_start_values_negative_exponent_negative_power(
     // Remember: numerator has been abused as power_ten. So no need to assign it
     //  to itself.
     rt::dcheck!(numerator == power_ten);
-    Bignum::multiply_by_uint64(numerator, significand);
+    numerator.multiply_by_uint64(significand);
     // denominator = 2 * 2^-exponent with exponent < 0.
-    Bignum::assign_uint16(denominator, 1);
-    Bignum::shift_left(denominator, exponent.wrapping_neg());
+    denominator.assign_uint16(1);
+    denominator.shift_left(exponent.wrapping_neg());
     if need_boundary_deltas {
         // Introduce a common denominator so that the deltas to the boundaries are
         // integers.
-        Bignum::shift_left(numerator, 1);
-        Bignum::shift_left(denominator, 1);
+        numerator.shift_left(1);
+        denominator.shift_left(1);
         // With this shift the boundaries have their correct value, since
         // delta_plus = 10^-estimated_power, and
         // delta_minus = 10^-estimated_power.
@@ -513,9 +514,9 @@ pub unsafe fn initial_scaled_start_values_negative_exponent_negative_power(
         // The only exception where a significand == 0 has its boundaries at
         // "normal" distances:
         if (v_bits & Double::SIGNIFICAND_MASK) == 0 && (v_bits & Double::EXPONENT_MASK) != minimal_normalized_exponent {
-            Bignum::shift_left(numerator, 1); // *2
-            Bignum::shift_left(denominator, 1); // *2
-            Bignum::shift_left(delta_plus, 1); // *2
+            numerator.shift_left(1); // *2
+            denominator.shift_left(1); // *2
+            delta_plus.shift_left(1); // *2
         }
     }
 }
@@ -562,10 +563,10 @@ pub unsafe fn initial_scaled_start_values(
     v: f64,
     estimated_power: i32,
     need_boundary_deltas: bool,
-    numerator: *mut Bignum,
-    denominator: *mut Bignum,
-    delta_minus: *mut Bignum,
-    delta_plus: *mut Bignum,
+    numerator: Ptr<Bignum>,
+    denominator: Ptr<Bignum>,
+    delta_minus: Ptr<Bignum>,
+    delta_plus: Ptr<Bignum>,
 ) {
     if Double::new(v).exponent() >= 0 {
         initial_scaled_start_values_positive_exponent(
@@ -619,11 +620,11 @@ pub unsafe fn initial_scaled_start_values(
 pub unsafe fn fixup_multiply10(
     estimated_power: i32,
     is_even: bool,
-    decimal_point: *mut i32,
-    numerator: *mut Bignum,
-    denominator: *mut Bignum,
-    delta_minus: *mut Bignum,
-    delta_plus: *mut Bignum,
+    decimal_point: Ptr<i32>,
+    numerator: Ptr<Bignum>,
+    denominator: Ptr<Bignum>,
+    delta_minus: Ptr<Bignum>,
+    delta_plus: Ptr<Bignum>,
 ) {
     let in_range: bool = if is_even {
         // For IEEE doubles half-way cases (in decimal system numbers ending with 5)
@@ -635,16 +636,16 @@ pub unsafe fn fixup_multiply10(
     if in_range {
         // Since numerator + delta_plus >= denominator we already have
         // 1 <= numerator/denominator < 10. Simply update the estimated_power.
-        *decimal_point = estimated_power.wrapping_add(1);
+        *decimal_point.m() = estimated_power.wrapping_add(1);
     } else {
-        *decimal_point = estimated_power;
-        Bignum::times10(numerator);
+        *decimal_point.m() = estimated_power;
+        numerator.times10();
         if Bignum::equal(delta_minus, delta_plus) {
-            Bignum::times10(delta_minus);
-            Bignum::assign_bignum(delta_plus, delta_minus);
+            delta_minus.times10();
+            delta_plus.assign_bignum(delta_minus);
         } else {
-            Bignum::times10(delta_minus);
-            Bignum::times10(delta_plus);
+            delta_minus.times10();
+            delta_plus.times10();
         }
     }
 }

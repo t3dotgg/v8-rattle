@@ -198,6 +198,7 @@ use crate::src::wasm::wasm_objects::{
     WasmSuspendingObject, WasmTableObject, WasmTagObject, WasmTrustedInstanceData, WasmTypeInfo,
 };
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 // Writes what tools/metagen/metagen.py writes, from the types of the heap
 // objects themselves and not from their declarations in C++: layouts.json,
@@ -390,50 +391,26 @@ pub unsafe fn heap_object_instance_types_in_rust() -> *const i8 {
     for_cpp(to.into_inner())
 }
 
-pub unsafe fn main_(argc: i32, argv: *mut *const i8) -> i32 {
+pub unsafe fn main_(argc: i32, argv: Ptr<Ptr<i8>>) -> i32 {
     if argc != 2 {
-        print_str(print_str(print_str(cerr.p(), c"Usage: ".as_ptr()), *argv.add(0)), c" <output folder>\n".as_ptr());
+        print_str(print_str(print_str(cerr.p(), c"Usage: ".p()), *argv.add(0)), c" <output folder>\n".p());
         return 1;
     }
     rt::scoped!(string, folder = string::with_value(*argv.add(1), rt::zeroed!(allocator<i8>)));
     {
-        rt::temp!(t, string);
-        rt::temp!(t_2, ofstream);
-        ofstream::construct_with_string(
-            t_2.p(),
-            {
-                add_string_copy(t.p(), &raw const folder, c"/layouts.json".as_ptr());
-                t.live()
-            },
-            ios_base::OUT,
-        );
-        shl_4::<ofstream, _, _>(t_2.live(), heap_object_layouts());
+        rt::object!(string, t = add_string_copy(folder.p(), c"/layouts.json".p()));
+        rt::object!(t_2 = ofstream::construct_with_string(t, ios_base::OUT));
+        shl_4::<_, Ptr<i8>, _>(t_2, Ptr::new(heap_object_layouts()));
     }
     {
-        rt::temp!(t, string);
-        rt::temp!(t_2, ofstream);
-        ofstream::construct_with_string(
-            t_2.p(),
-            {
-                add_string_copy(t.p(), &raw const folder, c"/instance-types.h".as_ptr());
-                t.live()
-            },
-            ios_base::OUT,
-        );
-        shl_4::<ofstream, _, _>(t_2.live(), heap_object_instance_types());
+        rt::object!(string, t = add_string_copy(folder.p(), c"/instance-types.h".p()));
+        rt::object!(t_2 = ofstream::construct_with_string(t, ios_base::OUT));
+        shl_4::<_, Ptr<i8>, _>(t_2, Ptr::new(heap_object_instance_types()));
     }
     {
-        rt::temp!(t, string);
-        rt::temp!(t_2, ofstream);
-        ofstream::construct_with_string(
-            t_2.p(),
-            {
-                add_string_copy(t.p(), &raw const folder, c"/instance_types_of_classes.rs".as_ptr());
-                t.live()
-            },
-            ios_base::OUT,
-        );
-        shl_4::<ofstream, _, _>(t_2.live(), heap_object_instance_types_in_rust());
+        rt::object!(string, t = add_string_copy(folder.p(), c"/instance_types_of_classes.rs".p()));
+        rt::object!(t_2 = ofstream::construct_with_string(t, ios_base::OUT));
+        shl_4::<_, Ptr<i8>, _>(t_2, Ptr::new(heap_object_instance_types_in_rust()));
     }
     0
 }
@@ -1099,7 +1076,8 @@ fn all_classes() -> Vec<Class> {
             osr_state: "OsrState" = "FeedbackVector::OsrState {OsrUrgencyBits: uint32_t 0 3, MaybeHasTurbofanOsrCodeBit: bool 3 1, \
                 MaybeHasMaglevOsrCodeBit: bool 4 1, DontUseTheseBitsUnlessBeneficialBits: uint32_t 5 3}",
             flags: "Flags" = "FeedbackVector::Flags {TieringInProgressBit: bool 0 1, OsrTieringInProgressBit: bool 1 1, \
-                InterruptBudgetResetByIcChangeBit: bool 2 1, AllYourBitsAreBelongToJgruberBits: uint32_t 3 13}",
+                InterruptBudgetResetByIcChangeBit: bool 2 1, AllYourBitsAreBelongToJgruberBits: uint32_t 3 5}",
+            osr_entry_count: "std::atomic<uint8_t>",
             shared_function_info: "const TaggedMember<SharedFunctionInfo>",
             closure_feedback_cell_array: "const TaggedMember<ClosureFeedbackCellArray>",
             parent_feedback_cell: "const TaggedMember<FeedbackCell>",
@@ -2218,6 +2196,7 @@ fn all_classes() -> Vec<Class> {
             escaped_source: "TaggedMember<String>",
             flags: "TaggedMember<Smi>",
             wrapper: "TaggedMember<RegExpDataWrapper>",
+            capture_count: "TaggedMember<Smi>",
             quick_check_mask: "uint32_t",
             quick_check_value: "uint32_t",
             quick_check_reject_bitset: "uint32_t[8]",
@@ -2225,6 +2204,8 @@ fn all_classes() -> Vec<Class> {
         }),
         class!(AtomRegExpData, RegExpData, "dispatch", {
             pattern: "TaggedMember<String>",
+            ticks_until_tier_up: "TaggedMember<Smi>",
+            irregexp_data: "ProtectedTaggedMember<IrRegExpData>",
         }),
         class!(IrRegExpData, RegExpData, "dispatch", {
             latin1_bytecode: "ProtectedTaggedMember<TrustedByteArray>",
@@ -2233,7 +2214,6 @@ fn all_classes() -> Vec<Class> {
             latin1_code: "CodePointerMember",
             uc16_code: "CodePointerMember",
             max_register_count: "TaggedMember<Smi>",
-            capture_count: "TaggedMember<Smi>",
             ticks_until_tier_up: "TaggedMember<Smi>",
             backtrack_limit: "TaggedMember<Smi>",
             bit_field: "SmiBitFieldMember<Bits>" = "IrRegExpData::Bits {CanBeZeroLengthBit: bool 0 1, IsLinearExecutableBit: bool 1 1}",

@@ -4,12 +4,11 @@
 //
 // From src/torque/ast.h
 
-use std::ptr;
-use crate::include::v8_maybe::{Dtor, NewWithZone, OpAssign};
+use crate::include::v8_maybe::NewWithZone;
 use crate::lib::functional::{__policy_storage, function};
 use crate::lib::map::MapSourceIdSet;
 use crate::lib::memory::{
-    Delete, NewWithPos, NewWithPosAndCall, NewWithPosAndCallee, NewWithPosAndCondition, NewWithPosAndIdentifier,
+    NewWithPos, NewWithPosAndCall, NewWithPosAndCallee, NewWithPosAndCondition, NewWithPosAndIdentifier,
     NewWithPosAndIncludePath, NewWithPosAndIsConstexpr, NewWithPosAndKind, NewWithPosAndLeft, NewWithPosAndName,
     NewWithPosAndNameString, NewWithPosAndNamespaceQualification, NewWithPosAndTarget, allocator, default_delete,
     make_unique_with_args_0, make_unique_with_args_0_2, make_unique_with_args_0_identifier,
@@ -19,36 +18,34 @@ use crate::lib::memory::{
     make_unique_with_args_source_position_vector, make_unique_with_args_source_position_vector_2,
     make_unique_with_args_string_move, unique_ptr,
 };
-use crate::lib::optional::{NULLOPT, OptionalAnnotationParameter, OptionalStringBasicString, optional};
+use crate::lib::optional::{NULLOPT, OptionalAnnotationParameter, OptionalStringBasicString, optional_2, optional_3};
 use crate::lib::ostream::{ostream, print_string};
-use crate::lib::set::SetSourceId;
 use crate::lib::string::{eq_str, string};
 use crate::lib::tree::__tree_node_2;
 use crate::lib::vector::{GenericParameters, LabelAndTypesVector, NameVector, VectorAstNode, vector};
-use crate::src::base::contextual::{Construct, ContextualVariable};
+use crate::src::base::contextual::ContextualVariable;
 use crate::src::base::flags::{AbstractTypeFlags, ClassFlags, StructFlags, bitand_4};
-use crate::src::base::logging::{cmp_eq_impl_bool, v8_fatal};
-use crate::src::heap::memory_pool::Ctor;
+use crate::src::base::logging::check_eq;
 use crate::src::numbers::integer_literal::IntegerLiteral;
 use crate::src::torque::constants::{AbstractTypeFlag, FieldSynchronization, is_constexpr_name};
 use crate::src::torque::copies::lib::memory::{
     make_unique_assignment_expression_identifier_expression, make_unique_block_statement,
     make_unique_class_declaration, make_unique_const_declaration, make_unique_extern_const_declaration,
     make_unique_external_builtin_declaration, make_unique_external_macro_declaration,
-    make_unique_external_runtime_declaration, make_unique_goto_statement, make_unique_identifier,
-    make_unique_identifier_expression_identifier, make_unique_identifier_expression_string,
-    make_unique_precomputed_type_expression, make_unique_return_statement_expression,
+    make_unique_external_runtime_declaration, make_unique_identifier, make_unique_identifier_expression_identifier,
+    make_unique_identifier_expression_string, make_unique_return_statement_expression,
     make_unique_return_statement_intrinsic_call_expression, make_unique_torque_builtin_declaration,
     make_unique_try_label_expression, make_unique_union_type_expression,
 };
 use crate::src::torque::source_positions::{CurrentSourcePosition, SourceId, SourcePosition};
 use crate::src::torque::types::{ClassType, Type};
 use crate::src::torque::utils::{MessageBuilder, error_with_arg};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AstNode {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
     pub kind: AstNodeKind,
     pub pos: SourcePosition,
 }
@@ -121,14 +118,14 @@ pub enum AstNodeKind {
 impl AstNode {
     #[inline]
     pub unsafe fn new(kind: AstNodeKind, pos: SourcePosition) -> Self {
-        Self { vptr: rt::table!(AST_NODE_VTABLE), kind, pos }
+        Self { vptr: Ptr::new(rt::table!(AST_NODE_VTABLE)), kind, pos }
     }
 
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const AstNodeVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<AstNodeVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 }
 
 pub static AST_NODE_TYPE_INFO: rt::Const<rt::TypeInfo> =
@@ -143,22 +140,20 @@ pub struct AstNodeVtable {
 
 impl rt::Destroy for AstNode {
     #[inline(always)]
-    unsafe fn destroy(this: *mut AstNode) { AstNode::destroy(this) }
+    unsafe fn destroy(this: *mut AstNode) { AstNode::destroy(&*this) }
 }
 
 pub static AST_NODE_VTABLE: rt::Const<(rt::VTable<AstNodeVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: AST_NODE_TYPE_INFO.p(),
+    type_info: AST_NODE_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: AstNodeVtable {
-        destroy: AstNode::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            AstNode::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
-
-rt::forward!(AstNode as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -172,37 +167,34 @@ pub struct Expression {
     pub base: AstNode,
 }
 
+rt::derives!(Expression, base: AstNode);
+
 impl Expression {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { AstNode::destroy(this as *mut AstNode); }
+    pub unsafe fn destroy(&self) { AstNode::destroy(self); }
 
     #[inline]
     pub unsafe fn new(kind: AstNodeKind, pos: SourcePosition) -> Self {
         let mut this = Self { base: AstNode::new(kind, pos) };
-        this.base.vptr = rt::table!(EXPRESSION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(EXPRESSION_VTABLE));
         this
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_visit_all_sub_expressions(
-        this: *mut Self,
-        callback: *mut function<*const __policy_storage, *mut Self>,
-    ) {
-        ((**(this as *const *const ExpressionVtable)).visit_all_sub_expressions)(this, callback)
+    pub unsafe fn dyn_visit_all_sub_expressions(&self, callback: Ptr<function<*const __policy_storage, *mut Self>>) {
+        ((*self.p().cast::<Ptr<ExpressionVtable>>()).visit_all_sub_expressions)(self.p().raw(), callback.raw())
     }
 
     #[inline]
-    pub unsafe fn visit_all_sub_expressions(
-        this: *mut Self,
-        callback: *mut function<*const __policy_storage, *mut Self>,
-    ) {
+    pub unsafe fn visit_all_sub_expressions(&self, callback: Ptr<function<*const __policy_storage, *mut Self>>) {
         // TODO(szuend): Hoist this up to AstNode and make it a
         //               general Ast visitor.
     }
 }
 
-pub static EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
-    rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal6torque10ExpressionE", AST_NODE_TYPE_INFO.p()));
+pub static EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
+    rt::TypeInfo::with_base(c"N2v88internal6torque10ExpressionE", AST_NODE_TYPE_INFO.p().raw() as *const rt::TypeInfo),
+);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -214,19 +206,19 @@ pub struct ExpressionVtable {
 
 impl rt::Destroy for Expression {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Expression) { Expression::destroy(this) }
+    unsafe fn destroy(this: *mut Expression) { Expression::destroy(&*this) }
 }
 
 pub static EXPRESSION_VTABLE: rt::Const<(rt::VTable<ExpressionVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: ExpressionVtable {
-        destroy: Expression::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Expression::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        visit_all_sub_expressions: Expression::visit_all_sub_expressions,
+        visit_all_sub_expressions: |p0, p1| unsafe { (*p0).visit_all_sub_expressions(Ptr::new(p1)) },
     },
 },));
 
@@ -236,33 +228,35 @@ pub struct LocationExpression {
     pub base: Expression,
 }
 
+rt::derives!(LocationExpression, base: Expression);
+
 impl LocationExpression {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Expression::destroy(this as *mut Expression); }
+    pub unsafe fn destroy(&self) { Expression::destroy(self); }
 
     #[inline]
     pub unsafe fn new(kind: AstNodeKind, pos: SourcePosition) -> Self {
         let mut this = Self { base: Expression::new(kind, pos) };
-        this.base.base.vptr = rt::table!(LOCATION_EXPRESSION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(LOCATION_EXPRESSION_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn dynamic_cast(node: *mut AstNode) -> *mut Self {
+    pub unsafe fn dynamic_cast(node: Ptr<AstNode>) -> Ptr<Self> {
         if node.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
         if !AstNodeClassCheck::is_instance_of::<true, false>(node) {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        node as *mut Self
+        node.cast()
     }
 }
 
 pub static LOCATION_EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque18LocationExpressionE",
-        EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -276,21 +270,21 @@ pub struct LocationExpressionVtable {
 
 impl rt::Destroy for LocationExpression {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LocationExpression) { LocationExpression::destroy(this) }
+    unsafe fn destroy(this: *mut LocationExpression) { LocationExpression::destroy(&*this) }
 }
 
 pub static LOCATION_EXPRESSION_VTABLE: rt::Const<(rt::VTable<LocationExpressionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: LOCATION_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: LOCATION_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: LocationExpressionVtable {
-            destroy: LocationExpression::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                LocationExpression::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             visit_all_sub_expressions: |p0, p1| unsafe {
-                Expression::visit_all_sub_expressions(p0 as *mut Expression, p1)
+                Ptr::new(p0 as *mut Expression).visit_all_sub_expressions(Ptr::new(p1))
             },
         },
     },));
@@ -301,20 +295,25 @@ pub struct TypeExpression {
     pub base: AstNode,
 }
 
+rt::derives!(TypeExpression, base: AstNode);
+
 impl TypeExpression {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { AstNode::destroy(this as *mut AstNode); }
+    pub unsafe fn destroy(&self) { AstNode::destroy(self); }
 
     #[inline]
     pub unsafe fn new(kind: AstNodeKind, pos: SourcePosition) -> Self {
         let mut this = Self { base: AstNode::new(kind, pos) };
-        this.base.vptr = rt::table!(TYPE_EXPRESSION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(TYPE_EXPRESSION_VTABLE));
         this
     }
 }
 
 pub static TYPE_EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
-    rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal6torque14TypeExpressionE", AST_NODE_TYPE_INFO.p()));
+    rt::Const::new(rt::TypeInfo::with_base(
+        c"N2v88internal6torque14TypeExpressionE",
+        AST_NODE_TYPE_INFO.p().raw() as *const rt::TypeInfo,
+    ));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -325,17 +324,17 @@ pub struct TypeExpressionVtable {
 
 impl rt::Destroy for TypeExpression {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TypeExpression) { TypeExpression::destroy(this) }
+    unsafe fn destroy(this: *mut TypeExpression) { TypeExpression::destroy(&*this) }
 }
 
 pub static TYPE_EXPRESSION_VTABLE: rt::Const<(rt::VTable<TypeExpressionVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: TYPE_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: TYPE_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: TypeExpressionVtable {
-        destroy: TypeExpression::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TypeExpression::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
@@ -346,20 +345,23 @@ pub struct Declaration {
     pub base: AstNode,
 }
 
+rt::derives!(Declaration, base: AstNode);
+
 impl Declaration {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { AstNode::destroy(this as *mut AstNode); }
+    pub unsafe fn destroy(&self) { AstNode::destroy(self); }
 
     #[inline]
     pub unsafe fn new(kind: AstNodeKind, pos: SourcePosition) -> Self {
         let mut this = Self { base: AstNode::new(kind, pos) };
-        this.base.vptr = rt::table!(DECLARATION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(DECLARATION_VTABLE));
         this
     }
 }
 
-pub static DECLARATION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
-    rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal6torque11DeclarationE", AST_NODE_TYPE_INFO.p()));
+pub static DECLARATION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
+    rt::TypeInfo::with_base(c"N2v88internal6torque11DeclarationE", AST_NODE_TYPE_INFO.p().raw() as *const rt::TypeInfo),
+);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -370,17 +372,17 @@ pub struct DeclarationVtable {
 
 impl rt::Destroy for Declaration {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Declaration) { Declaration::destroy(this) }
+    unsafe fn destroy(this: *mut Declaration) { Declaration::destroy(&*this) }
 }
 
 pub static DECLARATION_VTABLE: rt::Const<(rt::VTable<DeclarationVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: DeclarationVtable {
-        destroy: Declaration::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Declaration::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
@@ -391,20 +393,24 @@ pub struct Statement {
     pub base: AstNode,
 }
 
+rt::derives!(Statement, base: AstNode);
+
 impl Statement {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { AstNode::destroy(this as *mut AstNode); }
+    pub unsafe fn destroy(&self) { AstNode::destroy(self); }
 
     #[inline]
     pub unsafe fn new(kind: AstNodeKind, pos: SourcePosition) -> Self {
         let mut this = Self { base: AstNode::new(kind, pos) };
-        this.base.vptr = rt::table!(STATEMENT_VTABLE);
+        this.vptr = Ptr::new(rt::table!(STATEMENT_VTABLE));
         this
     }
 }
 
-pub static STATEMENT_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
-    rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal6torque9StatementE", AST_NODE_TYPE_INFO.p()));
+pub static STATEMENT_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(rt::TypeInfo::with_base(
+    c"N2v88internal6torque9StatementE",
+    AST_NODE_TYPE_INFO.p().raw() as *const rt::TypeInfo,
+));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -415,17 +421,17 @@ pub struct StatementVtable {
 
 impl rt::Destroy for Statement {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Statement) { Statement::destroy(this) }
+    unsafe fn destroy(this: *mut Statement) { Statement::destroy(&*this) }
 }
 
 pub static STATEMENT_VTABLE: rt::Const<(rt::VTable<StatementVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: STATEMENT_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: STATEMENT_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: StatementVtable {
-        destroy: Statement::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Statement::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
@@ -434,55 +440,53 @@ pub static STATEMENT_VTABLE: rt::Const<(rt::VTable<StatementVtable>,)> = rt::Con
 #[derive(Clone, Copy)]
 pub struct NamespaceDeclaration {
     pub base: Declaration,
-    pub declarations: vector<*mut Declaration, allocator<*mut Declaration>>,
+    pub declarations: vector<Ptr<Declaration>, allocator<Ptr<Declaration>>>,
     pub name: string,
 }
 
+rt::derives!(NamespaceDeclaration, base: Declaration);
+
 impl NamespaceDeclaration {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const NamespaceDeclarationVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<NamespaceDeclarationVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(NAMESPACE_DECLARATION_VTABLE);
-        string::destroy(&raw mut (*this).name);
-        vector::destroy_3(&raw mut (*this).declarations);
-        Declaration::destroy(this as *mut Declaration);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(NAMESPACE_DECLARATION_VTABLE));
+        self.name.destroy();
+        self.declarations.destroy_3();
+        Declaration::destroy(self);
     }
-}
 
-rt::forward!(NamespaceDeclaration as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl NamespaceDeclaration {
     #[inline]
-    pub unsafe fn dynamic_cast(node: *mut AstNode) -> *mut Self {
+    pub unsafe fn dynamic_cast(node: Ptr<AstNode>) -> Ptr<Self> {
         if node.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if (*node).kind != Self::KIND {
-            return ptr::null_mut();
+        if node.kind != Self::KIND {
+            return Ptr::null();
         }
-        node as *mut Self
+        node.cast()
     }
 
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::NamespaceDeclaration;
 
     #[inline]
     pub unsafe fn new(
         pos: SourcePosition,
-        name: *mut string,
-        declarations: *mut vector<*mut Declaration, allocator<*mut Declaration>>,
+        name: Ptr<string>,
+        declarations: Ptr<vector<Ptr<Declaration>, allocator<Ptr<Declaration>>>>,
     ) -> Self {
         let mut this = Self {
             base: Declaration::new(Self::KIND, pos),
             declarations: vector::new_move(declarations),
             name: string::new_copy(name),
         };
-        this.base.base.vptr = rt::table!(NAMESPACE_DECLARATION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(NAMESPACE_DECLARATION_VTABLE));
         this
     }
 }
@@ -490,7 +494,7 @@ impl NamespaceDeclaration {
 pub static NAMESPACE_DECLARATION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque20NamespaceDeclarationE",
-        DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -503,17 +507,17 @@ pub struct NamespaceDeclarationVtable {
 pub static NAMESPACE_DECLARATION_VTABLE: rt::Const<(rt::VTable<NamespaceDeclarationVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: NAMESPACE_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: NAMESPACE_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: NamespaceDeclarationVtable {
-            destroy: NamespaceDeclaration::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                NamespaceDeclaration::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
 
-rt::forward!(NamespaceDeclaration as NewWithPosAndNameString<string, *mut Declaration>: new(pos: SourcePosition, name: *mut string, declarations: *mut vector<*mut Declaration, allocator<*mut Declaration>>) -> Self = Self::new);
+rt::forward!(NamespaceDeclaration as NewWithPosAndNameString<string, Ptr<Declaration>>: new(pos: SourcePosition, name: Ptr<string>, declarations: Ptr<vector<Ptr<Declaration>, allocator<Ptr<Declaration>>>>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -527,26 +531,25 @@ pub struct EnumDescription {
 
 impl EnumDescription {
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            pos: (*other).pos,
-            name: string::new_move(&raw mut (*other).name),
-            constexpr_generates: string::new_move(&raw mut (*other).constexpr_generates),
-            is_open: (*other).is_open,
-            entries: vector::new_move(&raw mut (*other).entries),
+            pos: other.pos,
+            name: string::new_move(other.name.p()),
+            constexpr_generates: string::new_move(other.constexpr_generates.p()),
+            is_open: other.is_open,
+            entries: vector::new_move(other.entries.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::destroy_4(&raw mut (*this).entries);
-        string::destroy(&raw mut (*this).constexpr_generates);
-        string::destroy(&raw mut (*this).name);
+    pub unsafe fn destroy(&self) {
+        self.entries.destroy_4();
+        self.constexpr_generates.destroy();
+        self.name.destroy();
     }
 }
 
-rt::forward!(EnumDescription as NewWithZone<*mut EnumDescription, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(EnumDescription as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(EnumDescription as NewWithZone<Ptr<EnumDescription>, false, (), (), (), false>: new(other: Ptr<EnumDescription>) -> Self = Self::new_move);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -557,22 +560,19 @@ pub struct EnumDescriptionEntry {
 
 impl EnumDescriptionEntry {
     #[inline]
-    pub unsafe fn new(name: *mut string, alias_entry: *mut string) -> Self {
+    pub unsafe fn new(name: Ptr<string>, alias_entry: Ptr<string>) -> Self {
         Self { name: string::new_move(name), alias_entry: string::new_move(alias_entry) }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self {
-            name: string::new_move(&raw mut (*other).name),
-            alias_entry: string::new_move(&raw mut (*other).alias_entry),
-        }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        Self { name: string::new_move(other.name.p()), alias_entry: string::new_move(other.alias_entry.p()) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        string::destroy(&raw mut (*this).alias_entry);
-        string::destroy(&raw mut (*this).name);
+    pub unsafe fn destroy(&self) {
+        self.alias_entry.destroy();
+        self.name.destroy();
     }
 }
 
@@ -580,10 +580,10 @@ impl EnumDescription {
     #[inline]
     pub unsafe fn new(
         pos: SourcePosition,
-        name: *mut string,
-        constexpr_generates: *mut string,
+        name: Ptr<string>,
+        constexpr_generates: Ptr<string>,
         is_open: bool,
-        entries: *mut vector<EnumDescriptionEntry, allocator<EnumDescriptionEntry>>,
+        entries: Ptr<vector<EnumDescriptionEntry, allocator<EnumDescriptionEntry>>>,
     ) -> Self {
         Self {
             pos,
@@ -597,16 +597,15 @@ impl EnumDescription {
 
 impl rt::Destroy for EnumDescription {
     #[inline(always)]
-    unsafe fn destroy(this: *mut EnumDescription) { EnumDescription::destroy(this) }
+    unsafe fn destroy(this: *mut EnumDescription) { EnumDescription::destroy(&*this) }
 }
 
-rt::forward!(EnumDescriptionEntry as NewWithZone<*mut EnumDescriptionEntry, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(EnumDescriptionEntry as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(EnumDescriptionEntry as NewWithZone<Ptr<EnumDescriptionEntry>, false, (), (), (), false>: new(other: Ptr<EnumDescriptionEntry>) -> Self = Self::new_move);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Ast {
-    pub declarations: vector<*mut Declaration, allocator<*mut Declaration>>,
+    pub declarations: vector<Ptr<Declaration>, allocator<Ptr<Declaration>>>,
     pub nodes: VectorAstNode,
     pub declared_imports: MapSourceIdSet,
     pub enum_descriptions: vector<EnumDescription, allocator<EnumDescription>>,
@@ -614,526 +613,479 @@ pub struct Ast {
 
 impl Ast {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        (*this).declarations = vector::new_move(&raw mut (*other).declarations);
-        (*this).nodes = VectorAstNode::new_move(&raw mut (*other).nodes);
-        MapSourceIdSet::construct_move(&raw mut (*this).declared_imports, &raw mut (*other).declared_imports);
-        (*this).enum_descriptions = vector::new_move(&raw mut (*other).enum_descriptions);
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        self.m().declarations = vector::new_move(other.declarations.p());
+        self.m().nodes = VectorAstNode::new_move(other.nodes.p());
+        self.declared_imports.construct_move(other.declared_imports.p());
+        self.m().enum_descriptions = vector::new_move(other.enum_descriptions.p());
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::destroy_4(&raw mut (*this).enum_descriptions);
-        MapSourceIdSet::destroy_source_id(&raw mut (*this).declared_imports);
-        VectorAstNode::destroy_4(&raw mut (*this).nodes);
-        vector::destroy_3(&raw mut (*this).declarations);
-    }
-}
-
-rt::forward!(Ast as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl Ast {
-    #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).declarations = vector::new();
-        (*this).nodes = VectorAstNode::new();
-        MapSourceIdSet::construct(&raw mut (*this).declared_imports);
-        (*this).enum_descriptions = vector::new();
+    pub unsafe fn destroy(&self) {
+        self.enum_descriptions.destroy_4();
+        self.declared_imports.destroy_2();
+        self.nodes.destroy_4();
+        self.declarations.destroy_3();
     }
 
     #[inline]
-    pub unsafe fn declarations(this: *mut Self) -> *mut vector<*mut Declaration, allocator<*mut Declaration>> {
-        &raw mut (*this).declarations
+    pub unsafe fn construct(&self) {
+        self.m().declarations = vector::<Ptr<Declaration>, allocator<Ptr<Declaration>>>::new();
+        self.m().nodes = VectorAstNode::new();
+        self.declared_imports.construct();
+        self.m().enum_descriptions = vector::<EnumDescription, allocator<EnumDescription>>::new();
     }
 
     #[inline]
-    pub unsafe fn add_node<T: Copy>(this: *mut Self, mut node: unique_ptr<T, default_delete<T>>) -> *mut T
+    pub unsafe fn declarations(&self) -> Ptr<vector<Ptr<Declaration>, allocator<Ptr<Declaration>>>> {
+        self.declarations.p()
+    }
+
+    #[inline]
+    pub unsafe fn add_node<T: Copy>(&self, mut node: unique_ptr<T, default_delete<T>>) -> Ptr<T>
     where
         unique_ptr<T, default_delete<T>>: rt::Destroy,
     {
-        let _node = rt::guard(&raw mut node);
-        let result: *mut T = node.get();
-        VectorAstNode::push_back_move_4(
-            &raw mut (*this).nodes,
-            &mut rt::scoped(unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr(&raw mut node)).0,
-        );
+        let _node = rt::guard(node.p());
+        let result: Ptr<T> = node.get();
+        self.nodes.push_back_move_3(Ptr::to(
+            &mut rt::scoped(unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr(node.p())).0,
+        ));
         result
     }
 
     #[inline]
     pub unsafe fn add_node_assume_type_impossible_expression(
-        this: *mut Self,
+        &self,
         mut node: unique_ptr<AssumeTypeImpossibleExpression, default_delete<AssumeTypeImpossibleExpression>>,
-    ) -> *mut AssumeTypeImpossibleExpression {
-        let _node = rt::guard(&raw mut node);
-        let result: *mut AssumeTypeImpossibleExpression = node.get();
-        VectorAstNode::push_back_move_4(
-            &raw mut (*this).nodes,
+    ) -> Ptr<AssumeTypeImpossibleExpression> {
+        let _node = rt::guard(node.p());
+        let result: Ptr<AssumeTypeImpossibleExpression> = node.get();
+        self.nodes.push_back_move_3(Ptr::to(
             &mut rt::scoped(
                 unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_assume_type_impossible_expression(
-                    &raw mut node,
+                    node.p(),
                 ),
             )
             .0,
-        );
+        ));
         result
     }
 
     #[inline]
     pub unsafe fn add_node_break_statement(
-        this: *mut Self,
+        &self,
         mut node: unique_ptr<BreakStatement, default_delete<BreakStatement>>,
-    ) -> *mut BreakStatement {
-        let _node = rt::guard(&raw mut node);
-        let result: *mut BreakStatement = node.get();
-        VectorAstNode::push_back_move_4(
-            &raw mut (*this).nodes,
-            &mut rt::scoped(unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_break_statement(
-                &raw mut node,
-            ))
-            .0,
-        );
+    ) -> Ptr<BreakStatement> {
+        let _node = rt::guard(node.p());
+        let result: Ptr<BreakStatement> = node.get();
+        self.nodes.push_back_move_3(Ptr::to(
+            &mut rt::scoped(unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_break_statement(node.p()))
+                .0,
+        ));
         result
     }
 
     #[inline]
     pub unsafe fn add_node_conditional_expression(
-        this: *mut Self,
+        &self,
         mut node: unique_ptr<ConditionalExpression, default_delete<ConditionalExpression>>,
-    ) -> *mut ConditionalExpression {
-        let _node = rt::guard(&raw mut node);
-        let result: *mut ConditionalExpression = node.get();
-        VectorAstNode::push_back_move_4(
-            &raw mut (*this).nodes,
+    ) -> Ptr<ConditionalExpression> {
+        let _node = rt::guard(node.p());
+        let result: Ptr<ConditionalExpression> = node.get();
+        self.nodes.push_back_move_3(Ptr::to(
             &mut rt::scoped(unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_conditional_expression(
-                &raw mut node,
+                node.p(),
             ))
             .0,
-        );
+        ));
         result
     }
 
     #[inline]
     pub unsafe fn add_node_const_declaration(
-        this: *mut Self,
+        &self,
         mut node: unique_ptr<ConstDeclaration, default_delete<ConstDeclaration>>,
-    ) -> *mut ConstDeclaration {
-        let _node = rt::guard(&raw mut node);
-        let result: *mut ConstDeclaration = node.get();
-        VectorAstNode::push_back_move_4(
-            &raw mut (*this).nodes,
+    ) -> Ptr<ConstDeclaration> {
+        let _node = rt::guard(node.p());
+        let result: Ptr<ConstDeclaration> = node.get();
+        self.nodes.push_back_move_3(Ptr::to(
             &mut rt::scoped(unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_const_declaration(
-                &raw mut node,
+                node.p(),
             ))
             .0,
-        );
+        ));
         result
     }
 
     #[inline]
     pub unsafe fn add_node_continue_statement(
-        this: *mut Self,
+        &self,
         mut node: unique_ptr<ContinueStatement, default_delete<ContinueStatement>>,
-    ) -> *mut ContinueStatement {
-        let _node = rt::guard(&raw mut node);
-        let result: *mut ContinueStatement = node.get();
-        VectorAstNode::push_back_move_4(
-            &raw mut (*this).nodes,
+    ) -> Ptr<ContinueStatement> {
+        let _node = rt::guard(node.p());
+        let result: Ptr<ContinueStatement> = node.get();
+        self.nodes.push_back_move_3(Ptr::to(
             &mut rt::scoped(unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_continue_statement(
-                &raw mut node,
+                node.p(),
             ))
             .0,
-        );
+        ));
         result
     }
 
     #[inline]
     pub unsafe fn add_node_debug_statement(
-        this: *mut Self,
+        &self,
         mut node: unique_ptr<DebugStatement, default_delete<DebugStatement>>,
-    ) -> *mut DebugStatement {
-        let _node = rt::guard(&raw mut node);
-        let result: *mut DebugStatement = node.get();
-        VectorAstNode::push_back_move_4(
-            &raw mut (*this).nodes,
-            &mut rt::scoped(unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_debug_statement(
-                &raw mut node,
-            ))
-            .0,
-        );
+    ) -> Ptr<DebugStatement> {
+        let _node = rt::guard(node.p());
+        let result: Ptr<DebugStatement> = node.get();
+        self.nodes.push_back_move_3(Ptr::to(
+            &mut rt::scoped(unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_debug_statement(node.p()))
+                .0,
+        ));
         result
     }
 
     #[inline]
     pub unsafe fn add_node_dereference_expression(
-        this: *mut Self,
+        &self,
         mut node: unique_ptr<DereferenceExpression, default_delete<DereferenceExpression>>,
-    ) -> *mut DereferenceExpression {
-        let _node = rt::guard(&raw mut node);
-        let result: *mut DereferenceExpression = node.get();
-        VectorAstNode::push_back_move_4(
-            &raw mut (*this).nodes,
+    ) -> Ptr<DereferenceExpression> {
+        let _node = rt::guard(node.p());
+        let result: Ptr<DereferenceExpression> = node.get();
+        self.nodes.push_back_move_3(Ptr::to(
             &mut rt::scoped(unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_dereference_expression(
-                &raw mut node,
+                node.p(),
             ))
             .0,
-        );
+        ));
         result
     }
 
     #[inline]
     pub unsafe fn add_node_element_access_expression(
-        this: *mut Self,
+        &self,
         mut node: unique_ptr<ElementAccessExpression, default_delete<ElementAccessExpression>>,
-    ) -> *mut ElementAccessExpression {
-        let _node = rt::guard(&raw mut node);
-        let result: *mut ElementAccessExpression = node.get();
-        VectorAstNode::push_back_move_4(
-            &raw mut (*this).nodes,
+    ) -> Ptr<ElementAccessExpression> {
+        let _node = rt::guard(node.p());
+        let result: Ptr<ElementAccessExpression> = node.get();
+        self.nodes.push_back_move_3(Ptr::to(
             &mut rt::scoped(unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_element_access_expression(
-                &raw mut node,
+                node.p(),
             ))
             .0,
-        );
+        ));
         result
     }
 
     #[inline]
     pub unsafe fn add_node_expression_statement(
-        this: *mut Self,
+        &self,
         mut node: unique_ptr<ExpressionStatement, default_delete<ExpressionStatement>>,
-    ) -> *mut ExpressionStatement {
-        let _node = rt::guard(&raw mut node);
-        let result: *mut ExpressionStatement = node.get();
-        VectorAstNode::push_back_move_4(
-            &raw mut (*this).nodes,
+    ) -> Ptr<ExpressionStatement> {
+        let _node = rt::guard(node.p());
+        let result: Ptr<ExpressionStatement> = node.get();
+        self.nodes.push_back_move_3(Ptr::to(
             &mut rt::scoped(unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_expression_statement(
-                &raw mut node,
+                node.p(),
             ))
             .0,
-        );
+        ));
         result
     }
 
     #[inline]
     pub unsafe fn add_node_field_access_expression(
-        this: *mut Self,
+        &self,
         mut node: unique_ptr<FieldAccessExpression, default_delete<FieldAccessExpression>>,
-    ) -> *mut FieldAccessExpression {
-        let _node = rt::guard(&raw mut node);
-        let result: *mut FieldAccessExpression = node.get();
-        VectorAstNode::push_back_move_4(
-            &raw mut (*this).nodes,
+    ) -> Ptr<FieldAccessExpression> {
+        let _node = rt::guard(node.p());
+        let result: Ptr<FieldAccessExpression> = node.get();
+        self.nodes.push_back_move_3(Ptr::to(
             &mut rt::scoped(unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_field_access_expression(
-                &raw mut node,
+                node.p(),
             ))
             .0,
-        );
+        ));
         result
     }
 
     #[inline]
     pub unsafe fn add_node_floating_point_literal_expression(
-        this: *mut Self,
+        &self,
         mut node: unique_ptr<FloatingPointLiteralExpression, default_delete<FloatingPointLiteralExpression>>,
-    ) -> *mut FloatingPointLiteralExpression {
-        let _node = rt::guard(&raw mut node);
-        let result: *mut FloatingPointLiteralExpression = node.get();
-        VectorAstNode::push_back_move_4(
-            &raw mut (*this).nodes,
+    ) -> Ptr<FloatingPointLiteralExpression> {
+        let _node = rt::guard(node.p());
+        let result: Ptr<FloatingPointLiteralExpression> = node.get();
+        self.nodes.push_back_move_3(Ptr::to(
             &mut rt::scoped(
                 unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_floating_point_literal_expression(
-                    &raw mut node,
+                    node.p(),
                 ),
             )
             .0,
-        );
+        ));
         result
     }
 
     #[inline]
     pub unsafe fn add_node_increment_decrement_expression(
-        this: *mut Self,
+        &self,
         mut node: unique_ptr<IncrementDecrementExpression, default_delete<IncrementDecrementExpression>>,
-    ) -> *mut IncrementDecrementExpression {
-        let _node = rt::guard(&raw mut node);
-        let result: *mut IncrementDecrementExpression = node.get();
-        VectorAstNode::push_back_move_4(
-            &raw mut (*this).nodes,
+    ) -> Ptr<IncrementDecrementExpression> {
+        let _node = rt::guard(node.p());
+        let result: Ptr<IncrementDecrementExpression> = node.get();
+        self.nodes.push_back_move_3(Ptr::to(
             &mut rt::scoped(
                 unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_increment_decrement_expression(
-                    &raw mut node,
+                    node.p(),
                 ),
             )
             .0,
-        );
+        ));
         result
     }
 
     #[inline]
     pub unsafe fn add_node_integer_literal_expression(
-        this: *mut Self,
+        &self,
         mut node: unique_ptr<IntegerLiteralExpression, default_delete<IntegerLiteralExpression>>,
-    ) -> *mut IntegerLiteralExpression {
-        let _node = rt::guard(&raw mut node);
-        let result: *mut IntegerLiteralExpression = node.get();
-        VectorAstNode::push_back_move_4(
-            &raw mut (*this).nodes,
+    ) -> Ptr<IntegerLiteralExpression> {
+        let _node = rt::guard(node.p());
+        let result: Ptr<IntegerLiteralExpression> = node.get();
+        self.nodes.push_back_move_3(Ptr::to(
             &mut rt::scoped(
-                unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_integer_literal_expression(
-                    &raw mut node,
-                ),
+                unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_integer_literal_expression(node.p()),
             )
             .0,
-        );
+        ));
         result
     }
 
     #[inline]
     pub unsafe fn add_node_logical_and_expression(
-        this: *mut Self,
+        &self,
         mut node: unique_ptr<LogicalAndExpression, default_delete<LogicalAndExpression>>,
-    ) -> *mut LogicalAndExpression {
-        let _node = rt::guard(&raw mut node);
-        let result: *mut LogicalAndExpression = node.get();
-        VectorAstNode::push_back_move_4(
-            &raw mut (*this).nodes,
+    ) -> Ptr<LogicalAndExpression> {
+        let _node = rt::guard(node.p());
+        let result: Ptr<LogicalAndExpression> = node.get();
+        self.nodes.push_back_move_3(Ptr::to(
             &mut rt::scoped(unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_logical_and_expression(
-                &raw mut node,
+                node.p(),
             ))
             .0,
-        );
+        ));
         result
     }
 
     #[inline]
     pub unsafe fn add_node_logical_or_expression(
-        this: *mut Self,
+        &self,
         mut node: unique_ptr<LogicalOrExpression, default_delete<LogicalOrExpression>>,
-    ) -> *mut LogicalOrExpression {
-        let _node = rt::guard(&raw mut node);
-        let result: *mut LogicalOrExpression = node.get();
-        VectorAstNode::push_back_move_4(
-            &raw mut (*this).nodes,
+    ) -> Ptr<LogicalOrExpression> {
+        let _node = rt::guard(node.p());
+        let result: Ptr<LogicalOrExpression> = node.get();
+        self.nodes.push_back_move_3(Ptr::to(
             &mut rt::scoped(unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_logical_or_expression(
-                &raw mut node,
+                node.p(),
             ))
             .0,
-        );
+        ));
         result
     }
 
     #[inline]
     pub unsafe fn add_node_precomputed_type_expression(
-        this: *mut Self,
+        &self,
         mut node: unique_ptr<PrecomputedTypeExpression, default_delete<PrecomputedTypeExpression>>,
-    ) -> *mut PrecomputedTypeExpression {
-        let _node = rt::guard(&raw mut node);
-        let result: *mut PrecomputedTypeExpression = node.get();
-        VectorAstNode::push_back_move_4(
-            &raw mut (*this).nodes,
+    ) -> Ptr<PrecomputedTypeExpression> {
+        let _node = rt::guard(node.p());
+        let result: Ptr<PrecomputedTypeExpression> = node.get();
+        self.nodes.push_back_move_3(Ptr::to(
             &mut rt::scoped(
-                unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_precomputed_type_expression(
-                    &raw mut node,
-                ),
+                unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_precomputed_type_expression(node.p()),
             )
             .0,
-        );
+        ));
         result
     }
 
     #[inline]
     pub unsafe fn add_node_return_statement(
-        this: *mut Self,
+        &self,
         mut node: unique_ptr<ReturnStatement, default_delete<ReturnStatement>>,
-    ) -> *mut ReturnStatement {
-        let _node = rt::guard(&raw mut node);
-        let result: *mut ReturnStatement = node.get();
-        VectorAstNode::push_back_move_4(
-            &raw mut (*this).nodes,
-            &mut rt::scoped(unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_return_statement(
-                &raw mut node,
-            ))
-            .0,
-        );
+    ) -> Ptr<ReturnStatement> {
+        let _node = rt::guard(node.p());
+        let result: Ptr<ReturnStatement> = node.get();
+        self.nodes.push_back_move_3(Ptr::to(
+            &mut rt::scoped(unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_return_statement(node.p()))
+                .0,
+        ));
         result
     }
 
     #[inline]
     pub unsafe fn add_node_spread_expression(
-        this: *mut Self,
+        &self,
         mut node: unique_ptr<SpreadExpression, default_delete<SpreadExpression>>,
-    ) -> *mut SpreadExpression {
-        let _node = rt::guard(&raw mut node);
-        let result: *mut SpreadExpression = node.get();
-        VectorAstNode::push_back_move_4(
-            &raw mut (*this).nodes,
+    ) -> Ptr<SpreadExpression> {
+        let _node = rt::guard(node.p());
+        let result: Ptr<SpreadExpression> = node.get();
+        self.nodes.push_back_move_3(Ptr::to(
             &mut rt::scoped(unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_spread_expression(
-                &raw mut node,
+                node.p(),
             ))
             .0,
-        );
+        ));
         result
     }
 
     #[inline]
     pub unsafe fn add_node_statement_expression(
-        this: *mut Self,
+        &self,
         mut node: unique_ptr<StatementExpression, default_delete<StatementExpression>>,
-    ) -> *mut StatementExpression {
-        let _node = rt::guard(&raw mut node);
-        let result: *mut StatementExpression = node.get();
-        VectorAstNode::push_back_move_4(
-            &raw mut (*this).nodes,
+    ) -> Ptr<StatementExpression> {
+        let _node = rt::guard(node.p());
+        let result: Ptr<StatementExpression> = node.get();
+        self.nodes.push_back_move_3(Ptr::to(
             &mut rt::scoped(unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_statement_expression(
-                &raw mut node,
+                node.p(),
             ))
             .0,
-        );
+        ));
         result
     }
 
     #[inline]
     pub unsafe fn add_node_string_literal_expression(
-        this: *mut Self,
+        &self,
         mut node: unique_ptr<StringLiteralExpression, default_delete<StringLiteralExpression>>,
-    ) -> *mut StringLiteralExpression {
-        let _node = rt::guard(&raw mut node);
-        let result: *mut StringLiteralExpression = node.get();
-        VectorAstNode::push_back_move_4(
-            &raw mut (*this).nodes,
+    ) -> Ptr<StringLiteralExpression> {
+        let _node = rt::guard(node.p());
+        let result: Ptr<StringLiteralExpression> = node.get();
+        self.nodes.push_back_move_3(Ptr::to(
             &mut rt::scoped(unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_string_literal_expression(
-                &raw mut node,
+                node.p(),
             ))
             .0,
-        );
+        ));
         result
     }
 
     #[inline]
     pub unsafe fn add_node_tail_call_statement(
-        this: *mut Self,
+        &self,
         mut node: unique_ptr<TailCallStatement, default_delete<TailCallStatement>>,
-    ) -> *mut TailCallStatement {
-        let _node = rt::guard(&raw mut node);
-        let result: *mut TailCallStatement = node.get();
-        VectorAstNode::push_back_move_4(
-            &raw mut (*this).nodes,
+    ) -> Ptr<TailCallStatement> {
+        let _node = rt::guard(node.p());
+        let result: Ptr<TailCallStatement> = node.get();
+        self.nodes.push_back_move_3(Ptr::to(
             &mut rt::scoped(unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_tail_call_statement(
-                &raw mut node,
+                node.p(),
             ))
             .0,
-        );
+        ));
         result
     }
 
     #[inline]
     pub unsafe fn add_node_try_label_expression(
-        this: *mut Self,
+        &self,
         mut node: unique_ptr<TryLabelExpression, default_delete<TryLabelExpression>>,
-    ) -> *mut TryLabelExpression {
-        let _node = rt::guard(&raw mut node);
-        let result: *mut TryLabelExpression = node.get();
-        VectorAstNode::push_back_move_4(
-            &raw mut (*this).nodes,
+    ) -> Ptr<TryLabelExpression> {
+        let _node = rt::guard(node.p());
+        let result: Ptr<TryLabelExpression> = node.get();
+        self.nodes.push_back_move_3(Ptr::to(
             &mut rt::scoped(unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_try_label_expression(
-                &raw mut node,
+                node.p(),
             ))
             .0,
-        );
+        ));
         result
     }
 
     #[inline]
     pub unsafe fn add_node_type_alias_declaration(
-        this: *mut Self,
+        &self,
         mut node: unique_ptr<TypeAliasDeclaration, default_delete<TypeAliasDeclaration>>,
-    ) -> *mut TypeAliasDeclaration {
-        let _node = rt::guard(&raw mut node);
-        let result: *mut TypeAliasDeclaration = node.get();
-        VectorAstNode::push_back_move_4(
-            &raw mut (*this).nodes,
+    ) -> Ptr<TypeAliasDeclaration> {
+        let _node = rt::guard(node.p());
+        let result: Ptr<TypeAliasDeclaration> = node.get();
+        self.nodes.push_back_move_3(Ptr::to(
             &mut rt::scoped(unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_type_alias_declaration(
-                &raw mut node,
+                node.p(),
             ))
             .0,
-        );
+        ));
         result
     }
 
     #[inline]
     pub unsafe fn add_node_union_type_expression(
-        this: *mut Self,
+        &self,
         mut node: unique_ptr<UnionTypeExpression, default_delete<UnionTypeExpression>>,
-    ) -> *mut UnionTypeExpression {
-        let _node = rt::guard(&raw mut node);
-        let result: *mut UnionTypeExpression = node.get();
-        VectorAstNode::push_back_move_4(
-            &raw mut (*this).nodes,
+    ) -> Ptr<UnionTypeExpression> {
+        let _node = rt::guard(node.p());
+        let result: Ptr<UnionTypeExpression> = node.get();
+        self.nodes.push_back_move_3(Ptr::to(
             &mut rt::scoped(unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_union_type_expression(
-                &raw mut node,
+                node.p(),
             ))
             .0,
-        );
+        ));
         result
     }
 
     #[inline]
     pub unsafe fn add_node_while_statement(
-        this: *mut Self,
+        &self,
         mut node: unique_ptr<WhileStatement, default_delete<WhileStatement>>,
-    ) -> *mut WhileStatement {
-        let _node = rt::guard(&raw mut node);
-        let result: *mut WhileStatement = node.get();
-        VectorAstNode::push_back_move_4(
-            &raw mut (*this).nodes,
-            &mut rt::scoped(unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_while_statement(
-                &raw mut node,
-            ))
-            .0,
-        );
+    ) -> Ptr<WhileStatement> {
+        let _node = rt::guard(node.p());
+        let result: Ptr<WhileStatement> = node.get();
+        self.nodes.push_back_move_3(Ptr::to(
+            &mut rt::scoped(unique_ptr::<AstNode, default_delete<AstNode>>::from_unique_ptr_while_statement(node.p()))
+                .0,
+        ));
         result
     }
 
     #[inline]
-    pub unsafe fn declare_import_for_current_file(this: *mut Self, import_id: SourceId) {
-        SetSourceId::insert_copy_5::<__tree_node_2<SourceId>>(
-            MapSourceIdSet::index_copy_source_id(
-                &raw mut (*this).declared_imports,
-                &raw const (*ContextualVariable::<CurrentSourcePosition, SourcePosition>::get()).source,
-            ),
-            &raw const import_id,
-        );
+    pub unsafe fn declare_import_for_current_file(&self, import_id: SourceId) {
+        self.declared_imports
+            .index_copy_4(ContextualVariable::<CurrentSourcePosition, SourcePosition>::get().source.p())
+            .insert_copy_5::<__tree_node_2<SourceId>>(import_id.p());
     }
 
     #[inline]
-    pub unsafe fn add_enum_description(this: *mut Self, description: *mut EnumDescription) {
-        rt::scoped!(string, name = string::new_copy(&raw const (*description).name));
+    pub unsafe fn add_enum_description(&self, description: Ptr<EnumDescription>) {
+        rt::scoped!(string, name = string::new_copy(description.name.p()));
         // DCHECK(!name.empty());
         // Suppress unused in release.
         // DCHECK_EQ(std::find_if(enum_descriptions.begin(), enum_descriptions.end(), f), enum_descriptions.end());
-        vector::push_back_move_7(&raw mut (*this).enum_descriptions, description);
+        self.enum_descriptions.push_back_move_5(description);
     }
 
     #[inline]
-    pub unsafe fn enum_descriptions(this: *mut Self) -> *mut vector<EnumDescription, allocator<EnumDescription>> {
-        &raw mut (*this).enum_descriptions
+    pub unsafe fn enum_descriptions(&self) -> Ptr<vector<EnumDescription, allocator<EnumDescription>>> {
+        self.enum_descriptions.p()
     }
 }
 
 impl rt::Destroy for Ast {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Ast) { Ast::destroy(this) }
+    unsafe fn destroy(this: *mut Ast) { Ast::destroy(&*this) }
 }
 
-rt::forward!(Ast as Construct: construct(this: *mut Self) = Self::construct);
-rt::forward!(Ast as AddNodeBreakStatement<BreakStatement>: add_node(this: *mut Self, node: unique_ptr<BreakStatement, default_delete<BreakStatement>>) -> *mut BreakStatement = Self::add_node_break_statement);
-rt::forward!(Ast as AddNode<ConditionalExpression>: add_node(this: *mut Self, node: unique_ptr<ConditionalExpression, default_delete<ConditionalExpression>>) -> *mut ConditionalExpression = Self::add_node_conditional_expression);
-rt::forward!(Ast as AddNode<ConstDeclaration>: add_node(this: *mut Self, node: unique_ptr<ConstDeclaration, default_delete<ConstDeclaration>>) -> *mut ConstDeclaration = Self::add_node_const_declaration);
-rt::forward!(Ast as AddNodeBreakStatement<ContinueStatement>: add_node(this: *mut Self, node: unique_ptr<ContinueStatement, default_delete<ContinueStatement>>) -> *mut ContinueStatement = Self::add_node_continue_statement);
-rt::forward!(Ast as AddNode<IncrementDecrementExpression>: add_node(this: *mut Self, node: unique_ptr<IncrementDecrementExpression, default_delete<IncrementDecrementExpression>>) -> *mut IncrementDecrementExpression = Self::add_node_increment_decrement_expression);
+rt::forward!(Ast as AddNodeBreakStatement<BreakStatement>: add_node(&self, node: unique_ptr<BreakStatement, default_delete<BreakStatement>>) -> Ptr<BreakStatement> = Self::add_node_break_statement);
+rt::forward!(Ast as AddNode<ConditionalExpression>: add_node(&self, node: unique_ptr<ConditionalExpression, default_delete<ConditionalExpression>>) -> Ptr<ConditionalExpression> = Self::add_node_conditional_expression);
+rt::forward!(Ast as AddNode<ConstDeclaration>: add_node(&self, node: unique_ptr<ConstDeclaration, default_delete<ConstDeclaration>>) -> Ptr<ConstDeclaration> = Self::add_node_const_declaration);
+rt::forward!(Ast as AddNodeBreakStatement<ContinueStatement>: add_node(&self, node: unique_ptr<ContinueStatement, default_delete<ContinueStatement>>) -> Ptr<ContinueStatement> = Self::add_node_continue_statement);
+rt::forward!(Ast as AddNode<IncrementDecrementExpression>: add_node(&self, node: unique_ptr<IncrementDecrementExpression, default_delete<IncrementDecrementExpression>>) -> Ptr<IncrementDecrementExpression> = Self::add_node_increment_decrement_expression);
 
-pub static THIS_PARAMETER_NAME: rt::Const<*const i8> = rt::Const::new(c"this".as_ptr());
+pub static THIS_PARAMETER_NAME: rt::Const<Ptr<i8>> = rt::Const::new(Ptr::new(c"this".as_ptr()));
 
 /// A Identifier is a string with a SourcePosition attached.
 #[repr(C)]
@@ -1143,33 +1095,32 @@ pub struct Identifier {
     pub value: string,
 }
 
+rt::derives!(Identifier, base: AstNode);
+
 impl Identifier {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const IdentifierVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<IdentifierVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(IDENTIFIER_VTABLE);
-        string::destroy(&raw mut (*this).value);
-        AstNode::destroy(this as *mut AstNode);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(IDENTIFIER_VTABLE));
+        self.value.destroy();
+        AstNode::destroy(self);
     }
-}
 
-rt::forward!(Identifier as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl Identifier {
     pub const KIND: AstNodeKind = AstNodeKind::Identifier;
 
     #[inline]
-    pub unsafe fn new(pos: SourcePosition, identifier: *mut string) -> Self {
+    pub unsafe fn new(pos: SourcePosition, identifier: Ptr<string>) -> Self {
         let mut this = Self { base: AstNode::new(Self::KIND, pos), value: string::new_move(identifier) };
-        this.base.vptr = rt::table!(IDENTIFIER_VTABLE);
+        this.vptr = Ptr::new(rt::table!(IDENTIFIER_VTABLE));
         this
     }
 }
 
-pub static IDENTIFIER_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
-    rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal6torque10IdentifierE", AST_NODE_TYPE_INFO.p()));
+pub static IDENTIFIER_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
+    rt::TypeInfo::with_base(c"N2v88internal6torque10IdentifierE", AST_NODE_TYPE_INFO.p().raw() as *const rt::TypeInfo),
+);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1180,71 +1131,67 @@ pub struct IdentifierVtable {
 
 pub static IDENTIFIER_VTABLE: rt::Const<(rt::VTable<IdentifierVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: IDENTIFIER_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: IDENTIFIER_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: IdentifierVtable {
-        destroy: Identifier::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Identifier::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
 
-rt::forward!(Identifier as NewWithPosAndIdentifier: new(pos: SourcePosition, identifier: *mut string) -> Self = Self::new);
+rt::forward!(Identifier as NewWithPosAndIdentifier: new(pos: SourcePosition, identifier: Ptr<string>) -> Self = Self::new);
 
 #[inline]
-pub unsafe fn print_identifier(os: *mut ostream, id: *mut Identifier) -> *mut ostream {
-    print_string(os, &raw const (*id).value)
-}
+pub unsafe fn print_identifier(os: Ptr<ostream>, id: Ptr<Identifier>) -> Ptr<ostream> { print_string(os, id.value.p()) }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IdentifierExpression {
     pub base: LocationExpression,
     pub namespace_qualification: vector<string, allocator<string>>,
-    pub name: *mut Identifier,
-    pub generic_arguments: vector<*mut TypeExpression, allocator<*mut TypeExpression>>,
+    pub name: Ptr<Identifier>,
+    pub generic_arguments: vector<Ptr<TypeExpression>, allocator<Ptr<TypeExpression>>>,
 }
+
+rt::derives!(IdentifierExpression, base: LocationExpression);
 
 impl IdentifierExpression {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const IdentifierExpressionVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<IdentifierExpressionVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = rt::table!(IDENTIFIER_EXPRESSION_VTABLE);
-        vector::destroy_3(&raw mut (*this).generic_arguments);
-        vector::destroy_4(&raw mut (*this).namespace_qualification);
-        LocationExpression::destroy(this as *mut LocationExpression);
+    pub unsafe fn destroy(&self) {
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(IDENTIFIER_EXPRESSION_VTABLE));
+        self.generic_arguments.destroy_3();
+        self.namespace_qualification.destroy_4();
+        LocationExpression::destroy(self);
     }
-}
 
-rt::forward!(IdentifierExpression as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl IdentifierExpression {
     #[inline]
-    pub unsafe fn dynamic_cast(node: *mut AstNode) -> *mut Self {
+    pub unsafe fn dynamic_cast(node: Ptr<AstNode>) -> Ptr<Self> {
         if node.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if (*node).kind != Self::KIND {
-            return ptr::null_mut();
+        if node.kind != Self::KIND {
+            return Ptr::null();
         }
-        node as *mut Self
+        node.cast()
     }
 
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::IdentifierExpression;
 
     #[inline]
     pub unsafe fn with_namespace_qualification(
         pos: SourcePosition,
-        namespace_qualification: *mut vector<string, allocator<string>>,
-        name: *mut Identifier,
-        args: *mut vector<*mut TypeExpression, allocator<*mut TypeExpression>>,
+        namespace_qualification: Ptr<vector<string, allocator<string>>>,
+        name: Ptr<Identifier>,
+        args: Ptr<vector<Ptr<TypeExpression>, allocator<Ptr<TypeExpression>>>>,
     ) -> Self {
         let mut this = Self {
             base: LocationExpression::new(Self::KIND, pos),
@@ -1252,42 +1199,37 @@ impl IdentifierExpression {
             name,
             generic_arguments: vector::new_move(args),
         };
-        *(&raw mut this as *mut *const rt::Table) = rt::table!(IDENTIFIER_EXPRESSION_VTABLE);
+        *this.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(IDENTIFIER_EXPRESSION_VTABLE));
         this
     }
 
     #[inline]
     pub unsafe fn new(
         pos: SourcePosition,
-        name: *mut Identifier,
-        args: *mut vector<*mut TypeExpression, allocator<*mut TypeExpression>>,
+        name: Ptr<Identifier>,
+        args: Ptr<vector<Ptr<TypeExpression>, allocator<Ptr<TypeExpression>>>>,
     ) -> Self {
         Self::with_namespace_qualification(
             pos,
-            &mut rt::scoped(vector::<string, allocator<string>>::new()).0,
+            Ptr::to(&mut rt::scoped(vector::<string, allocator<string>>::new()).0),
             name,
-            &mut rt::scoped(vector::new_move(args)).0,
+            Ptr::to(&mut rt::scoped(vector::new_move(args)).0),
         )
     }
 
     #[inline]
-    pub unsafe fn is_this(this: *const Self) -> bool {
-        eq_str(&raw const (*(*this).name).value, *THIS_PARAMETER_NAME.p())
-    }
+    pub unsafe fn is_this(&self) -> bool { eq_str(self.name.value.p(), *THIS_PARAMETER_NAME.p()) }
 
     #[inline]
-    pub unsafe fn visit_all_sub_expressions(
-        this: *mut Self,
-        callback: *mut function<*const __policy_storage, *mut Expression>,
-    ) {
-        function::call_2(callback, this as *mut Expression);
+    pub unsafe fn visit_all_sub_expressions(&self, callback: Ptr<function<*const __policy_storage, *mut Expression>>) {
+        callback.call::<Ptr<Expression>>(self.p().cast());
     }
 }
 
 pub static IDENTIFIER_EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque20IdentifierExpressionE",
-        LOCATION_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        LOCATION_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -1301,63 +1243,61 @@ pub struct IdentifierExpressionVtable {
 
 impl rt::Destroy for IdentifierExpression {
     #[inline(always)]
-    unsafe fn destroy(this: *mut IdentifierExpression) { IdentifierExpression::destroy(this) }
+    unsafe fn destroy(this: *mut IdentifierExpression) { IdentifierExpression::destroy(&*this) }
 }
 
 pub static IDENTIFIER_EXPRESSION_VTABLE: rt::Const<(rt::VTable<IdentifierExpressionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: IDENTIFIER_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: IDENTIFIER_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: IdentifierExpressionVtable {
-            destroy: IdentifierExpression::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                IdentifierExpression::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            visit_all_sub_expressions: IdentifierExpression::visit_all_sub_expressions,
+            visit_all_sub_expressions: |p0, p1| unsafe { (*p0).visit_all_sub_expressions(Ptr::new(p1)) },
         },
     },));
 
-rt::forward!(IdentifierExpression as NewWithPosAndNamespaceQualification: new(pos: SourcePosition, namespace_qualification: *mut vector<string, allocator<string>>, name: *mut Identifier, args: *mut vector<*mut TypeExpression, allocator<*mut TypeExpression>>) -> Self = Self::with_namespace_qualification);
-rt::forward!(IdentifierExpression as NewWithPosAndName<*mut Identifier, *mut TypeExpression>: new(pos: SourcePosition, name: *mut Identifier, args: *mut vector<*mut TypeExpression, allocator<*mut TypeExpression>>) -> Self = Self::new);
+rt::forward!(IdentifierExpression as NewWithPosAndNamespaceQualification: new(pos: SourcePosition, namespace_qualification: Ptr<vector<string, allocator<string>>>, name: Ptr<Identifier>, args: Ptr<vector<Ptr<TypeExpression>, allocator<Ptr<TypeExpression>>>>) -> Self = Self::with_namespace_qualification);
+rt::forward!(IdentifierExpression as NewWithPosAndName<Ptr<Identifier>, Ptr<TypeExpression>>: new(pos: SourcePosition, name: Ptr<Identifier>, args: Ptr<vector<Ptr<TypeExpression>, allocator<Ptr<TypeExpression>>>>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IntrinsicCallExpression {
     pub base: Expression,
-    pub name: *mut Identifier,
-    pub generic_arguments: vector<*mut TypeExpression, allocator<*mut TypeExpression>>,
-    pub arguments: vector<*mut Expression, allocator<*mut Expression>>,
+    pub name: Ptr<Identifier>,
+    pub generic_arguments: vector<Ptr<TypeExpression>, allocator<Ptr<TypeExpression>>>,
+    pub arguments: vector<Ptr<Expression>, allocator<Ptr<Expression>>>,
 }
+
+rt::derives!(IntrinsicCallExpression, base: Expression);
 
 impl IntrinsicCallExpression {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const IntrinsicCallExpressionVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<IntrinsicCallExpressionVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(INTRINSIC_CALL_EXPRESSION_VTABLE);
-        vector::destroy_3(&raw mut (*this).arguments);
-        vector::destroy_3(&raw mut (*this).generic_arguments);
-        Expression::destroy(this as *mut Expression);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(INTRINSIC_CALL_EXPRESSION_VTABLE));
+        self.arguments.destroy_3();
+        self.generic_arguments.destroy_3();
+        Expression::destroy(self);
     }
-}
 
-rt::forward!(IntrinsicCallExpression as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl IntrinsicCallExpression {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::IntrinsicCallExpression;
 
     #[inline]
     pub unsafe fn new(
         pos: SourcePosition,
-        name: *mut Identifier,
-        generic_arguments: *mut vector<*mut TypeExpression, allocator<*mut TypeExpression>>,
-        arguments: *mut vector<*mut Expression, allocator<*mut Expression>>,
+        name: Ptr<Identifier>,
+        generic_arguments: Ptr<vector<Ptr<TypeExpression>, allocator<Ptr<TypeExpression>>>>,
+        arguments: Ptr<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>,
     ) -> Self {
         let mut this = Self {
             base: Expression::new(Self::KIND, pos),
@@ -1365,29 +1305,23 @@ impl IntrinsicCallExpression {
             generic_arguments: vector::new_move(generic_arguments),
             arguments: vector::new_move(arguments),
         };
-        this.base.base.vptr = rt::table!(INTRINSIC_CALL_EXPRESSION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(INTRINSIC_CALL_EXPRESSION_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn visit_all_sub_expressions(
-        this: *mut Self,
-        callback: *mut function<*const __policy_storage, *mut Expression>,
-    ) {
-        for argument in rt::values(
-            vector::begin_mut(&raw mut (*this).arguments).__i,
-            vector::end_mut(&raw mut (*this).arguments).__i,
-        ) {
-            Expression::dyn_visit_all_sub_expressions(argument, &mut rt::scoped(function::new_copy(callback)).0);
+    pub unsafe fn visit_all_sub_expressions(&self, callback: Ptr<function<*const __policy_storage, *mut Expression>>) {
+        for argument in rt::values(self.arguments.begin_mut().__i, self.arguments.end_mut().__i) {
+            argument.dyn_visit_all_sub_expressions(Ptr::to(&mut rt::scoped(function::new_copy(callback)).0));
         }
-        function::call_2(callback, this as *mut Expression);
+        callback.call::<Ptr<Expression>>(self.p().cast());
     }
 }
 
 pub static INTRINSIC_CALL_EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque23IntrinsicCallExpressionE",
-        EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -1402,58 +1336,56 @@ pub struct IntrinsicCallExpressionVtable {
 pub static INTRINSIC_CALL_EXPRESSION_VTABLE: rt::Const<(rt::VTable<IntrinsicCallExpressionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: INTRINSIC_CALL_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: INTRINSIC_CALL_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: IntrinsicCallExpressionVtable {
-            destroy: IntrinsicCallExpression::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                IntrinsicCallExpression::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            visit_all_sub_expressions: IntrinsicCallExpression::visit_all_sub_expressions,
+            visit_all_sub_expressions: |p0, p1| unsafe { (*p0).visit_all_sub_expressions(Ptr::new(p1)) },
         },
     },));
 
-rt::forward!(IntrinsicCallExpression as NewWithPosAndCallee<Identifier, TypeExpression, Expression>: new(pos: SourcePosition, name: *mut Identifier, generic_arguments: *mut vector<*mut TypeExpression, allocator<*mut TypeExpression>>, arguments: *mut vector<*mut Expression, allocator<*mut Expression>>) -> Self = Self::new);
+rt::forward!(IntrinsicCallExpression as NewWithPosAndCallee<Identifier, TypeExpression, Expression>: new(pos: SourcePosition, name: Ptr<Identifier>, generic_arguments: Ptr<vector<Ptr<TypeExpression>, allocator<Ptr<TypeExpression>>>>, arguments: Ptr<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CallMethodExpression {
     pub base: Expression,
-    pub target: *mut Expression,
-    pub method: *mut IdentifierExpression,
-    pub arguments: vector<*mut Expression, allocator<*mut Expression>>,
+    pub target: Ptr<Expression>,
+    pub method: Ptr<IdentifierExpression>,
+    pub arguments: vector<Ptr<Expression>, allocator<Ptr<Expression>>>,
     pub labels: NameVector,
 }
 
+rt::derives!(CallMethodExpression, base: Expression);
+
 impl CallMethodExpression {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const CallMethodExpressionVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<CallMethodExpressionVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(CALL_METHOD_EXPRESSION_VTABLE);
-        NameVector::destroy_3(&raw mut (*this).labels);
-        vector::destroy_3(&raw mut (*this).arguments);
-        Expression::destroy(this as *mut Expression);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(CALL_METHOD_EXPRESSION_VTABLE));
+        self.labels.destroy_3();
+        self.arguments.destroy_3();
+        Expression::destroy(self);
     }
-}
 
-rt::forward!(CallMethodExpression as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl CallMethodExpression {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::CallMethodExpression;
 
     #[inline]
     pub unsafe fn new(
         pos: SourcePosition,
-        target: *mut Expression,
-        method: *mut IdentifierExpression,
-        arguments: *mut vector<*mut Expression, allocator<*mut Expression>>,
-        labels: *mut NameVector,
+        target: Ptr<Expression>,
+        method: Ptr<IdentifierExpression>,
+        arguments: Ptr<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>,
+        labels: Ptr<NameVector>,
     ) -> Self {
         let mut this = Self {
             base: Expression::new(Self::KIND, pos),
@@ -1462,34 +1394,25 @@ impl CallMethodExpression {
             arguments: vector::new_move(arguments),
             labels: NameVector::new_move(labels),
         };
-        this.base.base.vptr = rt::table!(CALL_METHOD_EXPRESSION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(CALL_METHOD_EXPRESSION_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn visit_all_sub_expressions(
-        this: *mut Self,
-        callback: *mut function<*const __policy_storage, *mut Expression>,
-    ) {
-        Expression::dyn_visit_all_sub_expressions((*this).target, &mut rt::scoped(function::new_copy(callback)).0);
-        IdentifierExpression::visit_all_sub_expressions(
-            (*this).method,
-            &mut rt::scoped(function::new_copy(callback)).0,
-        );
-        for argument in rt::values(
-            vector::begin_mut(&raw mut (*this).arguments).__i,
-            vector::end_mut(&raw mut (*this).arguments).__i,
-        ) {
-            Expression::dyn_visit_all_sub_expressions(argument, &mut rt::scoped(function::new_copy(callback)).0);
+    pub unsafe fn visit_all_sub_expressions(&self, callback: Ptr<function<*const __policy_storage, *mut Expression>>) {
+        self.target.dyn_visit_all_sub_expressions(Ptr::to(&mut rt::scoped(function::new_copy(callback)).0));
+        self.method.visit_all_sub_expressions(Ptr::to(&mut rt::scoped(function::new_copy(callback)).0));
+        for argument in rt::values(self.arguments.begin_mut().__i, self.arguments.end_mut().__i) {
+            argument.dyn_visit_all_sub_expressions(Ptr::to(&mut rt::scoped(function::new_copy(callback)).0));
         }
-        function::call_2(callback, this as *mut Expression);
+        callback.call::<Ptr<Expression>>(self.p().cast());
     }
 }
 
 pub static CALL_METHOD_EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque20CallMethodExpressionE",
-        EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -1504,67 +1427,65 @@ pub struct CallMethodExpressionVtable {
 pub static CALL_METHOD_EXPRESSION_VTABLE: rt::Const<(rt::VTable<CallMethodExpressionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: CALL_METHOD_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: CALL_METHOD_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: CallMethodExpressionVtable {
-            destroy: CallMethodExpression::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                CallMethodExpression::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            visit_all_sub_expressions: CallMethodExpression::visit_all_sub_expressions,
+            visit_all_sub_expressions: |p0, p1| unsafe { (*p0).visit_all_sub_expressions(Ptr::new(p1)) },
         },
     },));
 
-rt::forward!(CallMethodExpression as NewWithPosAndTarget<*mut Expression, IdentifierExpression, Expression, *mut Identifier>: new(pos: SourcePosition, target: *mut Expression, method: *mut IdentifierExpression, arguments: *mut vector<*mut Expression, allocator<*mut Expression>>, labels: *mut NameVector) -> Self = Self::new);
+rt::forward!(CallMethodExpression as NewWithPosAndTarget<Ptr<Expression>, IdentifierExpression, Expression, Ptr<Identifier>>: new(pos: SourcePosition, target: Ptr<Expression>, method: Ptr<IdentifierExpression>, arguments: Ptr<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>, labels: Ptr<NameVector>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CallExpression {
     pub base: Expression,
-    pub callee: *mut IdentifierExpression,
-    pub arguments: vector<*mut Expression, allocator<*mut Expression>>,
+    pub callee: Ptr<IdentifierExpression>,
+    pub arguments: vector<Ptr<Expression>, allocator<Ptr<Expression>>>,
     pub labels: NameVector,
 }
 
+rt::derives!(CallExpression, base: Expression);
+
 impl CallExpression {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const CallExpressionVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<CallExpressionVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(CALL_EXPRESSION_VTABLE);
-        NameVector::destroy_3(&raw mut (*this).labels);
-        vector::destroy_3(&raw mut (*this).arguments);
-        Expression::destroy(this as *mut Expression);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(CALL_EXPRESSION_VTABLE));
+        self.labels.destroy_3();
+        self.arguments.destroy_3();
+        Expression::destroy(self);
     }
-}
 
-rt::forward!(CallExpression as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl CallExpression {
     #[inline]
-    pub unsafe fn dynamic_cast(node: *mut AstNode) -> *mut Self {
+    pub unsafe fn dynamic_cast(node: Ptr<AstNode>) -> Ptr<Self> {
         if node.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if (*node).kind != Self::KIND {
-            return ptr::null_mut();
+        if node.kind != Self::KIND {
+            return Ptr::null();
         }
-        node as *mut Self
+        node.cast()
     }
 
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::CallExpression;
 
     #[inline]
     pub unsafe fn new(
         pos: SourcePosition,
-        callee: *mut IdentifierExpression,
-        arguments: *mut vector<*mut Expression, allocator<*mut Expression>>,
-        labels: *mut NameVector,
+        callee: Ptr<IdentifierExpression>,
+        arguments: Ptr<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>,
+        labels: Ptr<NameVector>,
     ) -> Self {
         let mut this = Self {
             base: Expression::new(Self::KIND, pos),
@@ -1572,32 +1493,25 @@ impl CallExpression {
             arguments: vector::new_move(arguments),
             labels: NameVector::new_move(labels),
         };
-        this.base.base.vptr = rt::table!(CALL_EXPRESSION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(CALL_EXPRESSION_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn visit_all_sub_expressions(
-        this: *mut Self,
-        callback: *mut function<*const __policy_storage, *mut Expression>,
-    ) {
-        IdentifierExpression::visit_all_sub_expressions(
-            (*this).callee,
-            &mut rt::scoped(function::new_copy(callback)).0,
-        );
-        for argument in rt::values(
-            vector::begin_mut(&raw mut (*this).arguments).__i,
-            vector::end_mut(&raw mut (*this).arguments).__i,
-        ) {
-            Expression::dyn_visit_all_sub_expressions(argument, &mut rt::scoped(function::new_copy(callback)).0);
+    pub unsafe fn visit_all_sub_expressions(&self, callback: Ptr<function<*const __policy_storage, *mut Expression>>) {
+        self.callee.visit_all_sub_expressions(Ptr::to(&mut rt::scoped(function::new_copy(callback)).0));
+        for argument in rt::values(self.arguments.begin_mut().__i, self.arguments.end_mut().__i) {
+            argument.dyn_visit_all_sub_expressions(Ptr::to(&mut rt::scoped(function::new_copy(callback)).0));
         }
-        function::call_2(callback, this as *mut Expression);
+        callback.call::<Ptr<Expression>>(self.p().cast());
     }
 }
 
-pub static CALL_EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
-    rt::TypeInfo::with_base(c"N2v88internal6torque14CallExpressionE", EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo),
-);
+pub static CALL_EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+    rt::Const::new(rt::TypeInfo::with_base(
+        c"N2v88internal6torque14CallExpressionE",
+        EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
+    ));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1610,89 +1524,80 @@ pub struct CallExpressionVtable {
 
 pub static CALL_EXPRESSION_VTABLE: rt::Const<(rt::VTable<CallExpressionVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: CALL_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: CALL_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: CallExpressionVtable {
-        destroy: CallExpression::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            CallExpression::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        visit_all_sub_expressions: CallExpression::visit_all_sub_expressions,
+        visit_all_sub_expressions: |p0, p1| unsafe { (*p0).visit_all_sub_expressions(Ptr::new(p1)) },
     },
 },));
 
-rt::forward!(CallExpression as NewWithPosAndCallee<IdentifierExpression, Expression, Identifier>: new(pos: SourcePosition, callee: *mut IdentifierExpression, arguments: *mut vector<*mut Expression, allocator<*mut Expression>>, labels: *mut NameVector) -> Self = Self::new);
+rt::forward!(CallExpression as NewWithPosAndCallee<IdentifierExpression, Expression, Identifier>: new(pos: SourcePosition, callee: Ptr<IdentifierExpression>, arguments: Ptr<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>, labels: Ptr<NameVector>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NameAndExpression {
-    pub name: *mut Identifier,
-    pub expression: *mut Expression,
+    pub name: Ptr<Identifier>,
+    pub expression: Ptr<Expression>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StructExpression {
     pub base: Expression,
-    pub type_: *mut TypeExpression,
+    pub type_: Ptr<TypeExpression>,
     pub initializers: vector<NameAndExpression, allocator<NameAndExpression>>,
 }
 
+rt::derives!(StructExpression, base: Expression);
+
 impl StructExpression {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const StructExpressionVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<StructExpressionVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(STRUCT_EXPRESSION_VTABLE);
-        vector::destroy_3(&raw mut (*this).initializers);
-        Expression::destroy(this as *mut Expression);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(STRUCT_EXPRESSION_VTABLE));
+        self.initializers.destroy_3();
+        Expression::destroy(self);
     }
-}
 
-rt::forward!(StructExpression as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl StructExpression {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::StructExpression;
 
     #[inline]
     pub unsafe fn new(
         pos: SourcePosition,
-        type_: *mut TypeExpression,
-        initializers: *mut vector<NameAndExpression, allocator<NameAndExpression>>,
+        type_: Ptr<TypeExpression>,
+        initializers: Ptr<vector<NameAndExpression, allocator<NameAndExpression>>>,
     ) -> Self {
         let mut this =
             Self { base: Expression::new(Self::KIND, pos), type_, initializers: vector::new_move(initializers) };
-        this.base.base.vptr = rt::table!(STRUCT_EXPRESSION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(STRUCT_EXPRESSION_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn visit_all_sub_expressions(
-        this: *mut Self,
-        callback: *mut function<*const __policy_storage, *mut Expression>,
-    ) {
-        for initializer in rt::each(
-            vector::begin_mut(&raw mut (*this).initializers).__i,
-            vector::end_mut(&raw mut (*this).initializers).__i,
-        ) {
-            Expression::dyn_visit_all_sub_expressions(
-                (*initializer).expression,
-                &mut rt::scoped(function::new_copy(callback)).0,
-            );
+    pub unsafe fn visit_all_sub_expressions(&self, callback: Ptr<function<*const __policy_storage, *mut Expression>>) {
+        for initializer in rt::each(self.initializers.begin_mut().__i, self.initializers.end_mut().__i) {
+            initializer
+                .expression
+                .dyn_visit_all_sub_expressions(Ptr::to(&mut rt::scoped(function::new_copy(callback)).0));
         }
-        function::call_2(callback, this as *mut Expression);
+        callback.call::<Ptr<Expression>>(self.p().cast());
     }
 }
 
 pub static STRUCT_EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque16StructExpressionE",
-        EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -1706,66 +1611,61 @@ pub struct StructExpressionVtable {
 
 pub static STRUCT_EXPRESSION_VTABLE: rt::Const<(rt::VTable<StructExpressionVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: STRUCT_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: STRUCT_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: StructExpressionVtable {
-        destroy: StructExpression::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            StructExpression::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        visit_all_sub_expressions: StructExpression::visit_all_sub_expressions,
+        visit_all_sub_expressions: |p0, p1| unsafe { (*p0).visit_all_sub_expressions(Ptr::new(p1)) },
     },
 },));
 
-rt::forward!(StructExpression as NewWithPosAndName<*mut TypeExpression, NameAndExpression>: new(pos: SourcePosition, type_: *mut TypeExpression, initializers: *mut vector<NameAndExpression, allocator<NameAndExpression>>) -> Self = Self::new);
+rt::forward!(StructExpression as NewWithPosAndName<Ptr<TypeExpression>, NameAndExpression>: new(pos: SourcePosition, type_: Ptr<TypeExpression>, initializers: Ptr<vector<NameAndExpression, allocator<NameAndExpression>>>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LogicalOrExpression {
     pub base: Expression,
-    pub left: *mut Expression,
-    pub right: *mut Expression,
+    pub left: Ptr<Expression>,
+    pub right: Ptr<Expression>,
 }
+
+rt::derives!(LogicalOrExpression, base: Expression);
 
 impl LogicalOrExpression {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const LogicalOrExpressionVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<LogicalOrExpressionVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Expression::destroy(this as *mut Expression); }
-}
+    pub unsafe fn destroy(&self) { Expression::destroy(self); }
 
-rt::forward!(LogicalOrExpression as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl LogicalOrExpression {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::LogicalOrExpression;
 
     #[inline]
-    pub unsafe fn new(pos: SourcePosition, left: *mut Expression, right: *mut Expression) -> Self {
+    pub unsafe fn new(pos: SourcePosition, left: Ptr<Expression>, right: Ptr<Expression>) -> Self {
         let mut this = Self { base: Expression::new(Self::KIND, pos), left, right };
-        this.base.base.vptr = rt::table!(LOGICAL_OR_EXPRESSION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(LOGICAL_OR_EXPRESSION_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn visit_all_sub_expressions(
-        this: *mut Self,
-        callback: *mut function<*const __policy_storage, *mut Expression>,
-    ) {
-        Expression::dyn_visit_all_sub_expressions((*this).left, &mut rt::scoped(function::new_copy(callback)).0);
-        Expression::dyn_visit_all_sub_expressions((*this).right, &mut rt::scoped(function::new_copy(callback)).0);
-        function::call_2(callback, this as *mut Expression);
+    pub unsafe fn visit_all_sub_expressions(&self, callback: Ptr<function<*const __policy_storage, *mut Expression>>) {
+        self.left.dyn_visit_all_sub_expressions(Ptr::to(&mut rt::scoped(function::new_copy(callback)).0));
+        self.right.dyn_visit_all_sub_expressions(Ptr::to(&mut rt::scoped(function::new_copy(callback)).0));
+        callback.call::<Ptr<Expression>>(self.p().cast());
     }
 }
 
 pub static LOGICAL_OR_EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque19LogicalOrExpressionE",
-        EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -1780,66 +1680,61 @@ pub struct LogicalOrExpressionVtable {
 pub static LOGICAL_OR_EXPRESSION_VTABLE: rt::Const<(rt::VTable<LogicalOrExpressionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: LOGICAL_OR_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: LOGICAL_OR_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: LogicalOrExpressionVtable {
-            destroy: LogicalOrExpression::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                LogicalOrExpression::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            visit_all_sub_expressions: LogicalOrExpression::visit_all_sub_expressions,
+            visit_all_sub_expressions: |p0, p1| unsafe { (*p0).visit_all_sub_expressions(Ptr::new(p1)) },
         },
     },));
 
-rt::forward!(LogicalOrExpression as NewWithPosAndLeft<Expression, Expression>: new(pos: SourcePosition, left: *mut Expression, right: *mut Expression) -> Self = Self::new);
+rt::forward!(LogicalOrExpression as NewWithPosAndLeft<Expression, Expression>: new(pos: SourcePosition, left: Ptr<Expression>, right: Ptr<Expression>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LogicalAndExpression {
     pub base: Expression,
-    pub left: *mut Expression,
-    pub right: *mut Expression,
+    pub left: Ptr<Expression>,
+    pub right: Ptr<Expression>,
 }
+
+rt::derives!(LogicalAndExpression, base: Expression);
 
 impl LogicalAndExpression {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const LogicalAndExpressionVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<LogicalAndExpressionVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Expression::destroy(this as *mut Expression); }
-}
+    pub unsafe fn destroy(&self) { Expression::destroy(self); }
 
-rt::forward!(LogicalAndExpression as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl LogicalAndExpression {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::LogicalAndExpression;
 
     #[inline]
-    pub unsafe fn new(pos: SourcePosition, left: *mut Expression, right: *mut Expression) -> Self {
+    pub unsafe fn new(pos: SourcePosition, left: Ptr<Expression>, right: Ptr<Expression>) -> Self {
         let mut this = Self { base: Expression::new(Self::KIND, pos), left, right };
-        this.base.base.vptr = rt::table!(LOGICAL_AND_EXPRESSION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(LOGICAL_AND_EXPRESSION_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn visit_all_sub_expressions(
-        this: *mut Self,
-        callback: *mut function<*const __policy_storage, *mut Expression>,
-    ) {
-        Expression::dyn_visit_all_sub_expressions((*this).left, &mut rt::scoped(function::new_copy(callback)).0);
-        Expression::dyn_visit_all_sub_expressions((*this).right, &mut rt::scoped(function::new_copy(callback)).0);
-        function::call_2(callback, this as *mut Expression);
+    pub unsafe fn visit_all_sub_expressions(&self, callback: Ptr<function<*const __policy_storage, *mut Expression>>) {
+        self.left.dyn_visit_all_sub_expressions(Ptr::to(&mut rt::scoped(function::new_copy(callback)).0));
+        self.right.dyn_visit_all_sub_expressions(Ptr::to(&mut rt::scoped(function::new_copy(callback)).0));
+        callback.call::<Ptr<Expression>>(self.p().cast());
     }
 }
 
 pub static LOGICAL_AND_EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque20LogicalAndExpressionE",
-        EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -1854,75 +1749,70 @@ pub struct LogicalAndExpressionVtable {
 pub static LOGICAL_AND_EXPRESSION_VTABLE: rt::Const<(rt::VTable<LogicalAndExpressionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: LOGICAL_AND_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: LOGICAL_AND_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: LogicalAndExpressionVtable {
-            destroy: LogicalAndExpression::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                LogicalAndExpression::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            visit_all_sub_expressions: LogicalAndExpression::visit_all_sub_expressions,
+            visit_all_sub_expressions: |p0, p1| unsafe { (*p0).visit_all_sub_expressions(Ptr::new(p1)) },
         },
     },));
 
-rt::forward!(LogicalAndExpression as NewWithPosAndLeft<Expression, Expression>: new(pos: SourcePosition, left: *mut Expression, right: *mut Expression) -> Self = Self::new);
+rt::forward!(LogicalAndExpression as NewWithPosAndLeft<Expression, Expression>: new(pos: SourcePosition, left: Ptr<Expression>, right: Ptr<Expression>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpreadExpression {
     pub base: Expression,
-    pub spreadee: *mut Expression,
+    pub spreadee: Ptr<Expression>,
 }
+
+rt::derives!(SpreadExpression, base: Expression);
 
 impl SpreadExpression {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const SpreadExpressionVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<SpreadExpressionVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Expression::destroy(this as *mut Expression); }
-}
+    pub unsafe fn destroy(&self) { Expression::destroy(self); }
 
-rt::forward!(SpreadExpression as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl SpreadExpression {
     #[inline]
-    pub unsafe fn dynamic_cast(node: *mut AstNode) -> *mut Self {
+    pub unsafe fn dynamic_cast(node: Ptr<AstNode>) -> Ptr<Self> {
         if node.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if (*node).kind != Self::KIND {
-            return ptr::null_mut();
+        if node.kind != Self::KIND {
+            return Ptr::null();
         }
-        node as *mut Self
+        node.cast()
     }
 
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::SpreadExpression;
 
     #[inline]
-    pub unsafe fn new(pos: SourcePosition, spreadee: *mut Expression) -> Self {
+    pub unsafe fn new(pos: SourcePosition, spreadee: Ptr<Expression>) -> Self {
         let mut this = Self { base: Expression::new(Self::KIND, pos), spreadee };
-        this.base.base.vptr = rt::table!(SPREAD_EXPRESSION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(SPREAD_EXPRESSION_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn visit_all_sub_expressions(
-        this: *mut Self,
-        callback: *mut function<*const __policy_storage, *mut Expression>,
-    ) {
-        Expression::dyn_visit_all_sub_expressions((*this).spreadee, &mut rt::scoped(function::new_copy(callback)).0);
-        function::call_2(callback, this as *mut Expression);
+    pub unsafe fn visit_all_sub_expressions(&self, callback: Ptr<function<*const __policy_storage, *mut Expression>>) {
+        self.spreadee.dyn_visit_all_sub_expressions(Ptr::to(&mut rt::scoped(function::new_copy(callback)).0));
+        callback.call::<Ptr<Expression>>(self.p().cast());
     }
 }
 
 pub static SPREAD_EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque16SpreadExpressionE",
-        EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -1936,84 +1826,79 @@ pub struct SpreadExpressionVtable {
 
 pub static SPREAD_EXPRESSION_VTABLE: rt::Const<(rt::VTable<SpreadExpressionVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: SPREAD_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: SPREAD_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: SpreadExpressionVtable {
-        destroy: SpreadExpression::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            SpreadExpression::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        visit_all_sub_expressions: SpreadExpression::visit_all_sub_expressions,
+        visit_all_sub_expressions: |p0, p1| unsafe { (*p0).visit_all_sub_expressions(Ptr::new(p1)) },
     },
 },));
 
-rt::forward!(SpreadExpression as NewWithPosAndCall<*mut Expression>: new(pos: SourcePosition, spreadee: *mut Expression) -> Self = Self::new);
+rt::forward!(SpreadExpression as NewWithPosAndCall<Ptr<Expression>>: new(pos: SourcePosition, spreadee: Ptr<Expression>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConditionalExpression {
     pub base: Expression,
-    pub condition: *mut Expression,
-    pub if_true: *mut Expression,
-    pub if_false: *mut Expression,
+    pub condition: Ptr<Expression>,
+    pub if_true: Ptr<Expression>,
+    pub if_false: Ptr<Expression>,
 }
+
+rt::derives!(ConditionalExpression, base: Expression);
 
 impl ConditionalExpression {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ConditionalExpressionVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ConditionalExpressionVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Expression::destroy(this as *mut Expression); }
-}
+    pub unsafe fn destroy(&self) { Expression::destroy(self); }
 
-rt::forward!(ConditionalExpression as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl ConditionalExpression {
     #[inline]
-    pub unsafe fn dynamic_cast(node: *mut AstNode) -> *mut Self {
+    pub unsafe fn dynamic_cast(node: Ptr<AstNode>) -> Ptr<Self> {
         if node.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if (*node).kind != Self::KIND {
-            return ptr::null_mut();
+        if node.kind != Self::KIND {
+            return Ptr::null();
         }
-        node as *mut Self
+        node.cast()
     }
 
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::ConditionalExpression;
 
     #[inline]
     pub unsafe fn new(
         pos: SourcePosition,
-        condition: *mut Expression,
-        if_true: *mut Expression,
-        if_false: *mut Expression,
+        condition: Ptr<Expression>,
+        if_true: Ptr<Expression>,
+        if_false: Ptr<Expression>,
     ) -> Self {
         let mut this = Self { base: Expression::new(Self::KIND, pos), condition, if_true, if_false };
-        this.base.base.vptr = rt::table!(CONDITIONAL_EXPRESSION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(CONDITIONAL_EXPRESSION_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn visit_all_sub_expressions(
-        this: *mut Self,
-        callback: *mut function<*const __policy_storage, *mut Expression>,
-    ) {
-        Expression::dyn_visit_all_sub_expressions((*this).condition, &mut rt::scoped(function::new_copy(callback)).0);
-        Expression::dyn_visit_all_sub_expressions((*this).if_true, &mut rt::scoped(function::new_copy(callback)).0);
-        Expression::dyn_visit_all_sub_expressions((*this).if_false, &mut rt::scoped(function::new_copy(callback)).0);
-        function::call_2(callback, this as *mut Expression);
+    pub unsafe fn visit_all_sub_expressions(&self, callback: Ptr<function<*const __policy_storage, *mut Expression>>) {
+        self.condition.dyn_visit_all_sub_expressions(Ptr::to(&mut rt::scoped(function::new_copy(callback)).0));
+        self.if_true.dyn_visit_all_sub_expressions(Ptr::to(&mut rt::scoped(function::new_copy(callback)).0));
+        self.if_false.dyn_visit_all_sub_expressions(Ptr::to(&mut rt::scoped(function::new_copy(callback)).0));
+        callback.call::<Ptr<Expression>>(self.p().cast());
     }
 }
 
 pub static CONDITIONAL_EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque21ConditionalExpressionE",
-        EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -2028,18 +1913,18 @@ pub struct ConditionalExpressionVtable {
 pub static CONDITIONAL_EXPRESSION_VTABLE: rt::Const<(rt::VTable<ConditionalExpressionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: CONDITIONAL_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: CONDITIONAL_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: ConditionalExpressionVtable {
-            destroy: ConditionalExpression::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ConditionalExpression::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            visit_all_sub_expressions: ConditionalExpression::visit_all_sub_expressions,
+            visit_all_sub_expressions: |p0, p1| unsafe { (*p0).visit_all_sub_expressions(Ptr::new(p1)) },
         },
     },));
 
-rt::forward!(ConditionalExpression as NewWithPosAndCondition<Expression, *mut Expression, *mut Expression>: new(pos: SourcePosition, condition: *mut Expression, if_true: *mut Expression, if_false: *mut Expression) -> Self = Self::new);
+rt::forward!(ConditionalExpression as NewWithPosAndCondition<Expression, Ptr<Expression>, Ptr<Expression>>: new(pos: SourcePosition, condition: Ptr<Expression>, if_true: Ptr<Expression>, if_false: Ptr<Expression>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2048,47 +1933,42 @@ pub struct StringLiteralExpression {
     pub literal: string,
 }
 
+rt::derives!(StringLiteralExpression, base: Expression);
+
 impl StringLiteralExpression {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const StringLiteralExpressionVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<StringLiteralExpressionVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(STRING_LITERAL_EXPRESSION_VTABLE);
-        string::destroy(&raw mut (*this).literal);
-        Expression::destroy(this as *mut Expression);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(STRING_LITERAL_EXPRESSION_VTABLE));
+        self.literal.destroy();
+        Expression::destroy(self);
     }
-}
 
-rt::forward!(StringLiteralExpression as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl StringLiteralExpression {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::StringLiteralExpression;
 
     #[inline]
-    pub unsafe fn new(pos: SourcePosition, literal: *mut string) -> Self {
+    pub unsafe fn new(pos: SourcePosition, literal: Ptr<string>) -> Self {
         let mut this = Self { base: Expression::new(Self::KIND, pos), literal: string::new_move(literal) };
-        this.base.base.vptr = rt::table!(STRING_LITERAL_EXPRESSION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(STRING_LITERAL_EXPRESSION_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn visit_all_sub_expressions(
-        this: *mut Self,
-        callback: *mut function<*const __policy_storage, *mut Expression>,
-    ) {
-        function::call_2(callback, this as *mut Expression);
+    pub unsafe fn visit_all_sub_expressions(&self, callback: Ptr<function<*const __policy_storage, *mut Expression>>) {
+        callback.call::<Ptr<Expression>>(self.p().cast());
     }
 }
 
 pub static STRING_LITERAL_EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque23StringLiteralExpressionE",
-        EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -2103,18 +1983,18 @@ pub struct StringLiteralExpressionVtable {
 pub static STRING_LITERAL_EXPRESSION_VTABLE: rt::Const<(rt::VTable<StringLiteralExpressionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: STRING_LITERAL_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: STRING_LITERAL_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: StringLiteralExpressionVtable {
-            destroy: StringLiteralExpression::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                StringLiteralExpression::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            visit_all_sub_expressions: StringLiteralExpression::visit_all_sub_expressions,
+            visit_all_sub_expressions: |p0, p1| unsafe { (*p0).visit_all_sub_expressions(Ptr::new(p1)) },
         },
     },));
 
-rt::forward!(StringLiteralExpression as NewWithPosAndIdentifier: new(pos: SourcePosition, literal: *mut string) -> Self = Self::new);
+rt::forward!(StringLiteralExpression as NewWithPosAndIdentifier: new(pos: SourcePosition, literal: Ptr<string>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2123,54 +2003,49 @@ pub struct IntegerLiteralExpression {
     pub value: IntegerLiteral,
 }
 
+rt::derives!(IntegerLiteralExpression, base: Expression);
+
 impl IntegerLiteralExpression {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const IntegerLiteralExpressionVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<IntegerLiteralExpressionVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Expression::destroy(this as *mut Expression); }
-}
+    pub unsafe fn destroy(&self) { Expression::destroy(self); }
 
-rt::forward!(IntegerLiteralExpression as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl IntegerLiteralExpression {
     #[inline]
-    pub unsafe fn dynamic_cast(node: *mut AstNode) -> *mut Self {
+    pub unsafe fn dynamic_cast(node: Ptr<AstNode>) -> Ptr<Self> {
         if node.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if (*node).kind != Self::KIND {
-            return ptr::null_mut();
+        if node.kind != Self::KIND {
+            return Ptr::null();
         }
-        node as *mut Self
+        node.cast()
     }
 
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::IntegerLiteralExpression;
 
     #[inline]
     pub unsafe fn new(pos: SourcePosition, value: IntegerLiteral) -> Self {
         let mut this = Self { base: Expression::new(Self::KIND, pos), value };
-        this.base.base.vptr = rt::table!(INTEGER_LITERAL_EXPRESSION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(INTEGER_LITERAL_EXPRESSION_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn visit_all_sub_expressions(
-        this: *mut Self,
-        callback: *mut function<*const __policy_storage, *mut Expression>,
-    ) {
-        function::call_2(callback, this as *mut Expression);
+    pub unsafe fn visit_all_sub_expressions(&self, callback: Ptr<function<*const __policy_storage, *mut Expression>>) {
+        callback.call::<Ptr<Expression>>(self.p().cast());
     }
 }
 
 pub static INTEGER_LITERAL_EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque24IntegerLiteralExpressionE",
-        EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -2185,14 +2060,14 @@ pub struct IntegerLiteralExpressionVtable {
 pub static INTEGER_LITERAL_EXPRESSION_VTABLE: rt::Const<(rt::VTable<IntegerLiteralExpressionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: INTEGER_LITERAL_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: INTEGER_LITERAL_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: IntegerLiteralExpressionVtable {
-            destroy: IntegerLiteralExpression::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                IntegerLiteralExpression::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            visit_all_sub_expressions: IntegerLiteralExpression::visit_all_sub_expressions,
+            visit_all_sub_expressions: |p0, p1| unsafe { (*p0).visit_all_sub_expressions(Ptr::new(p1)) },
         },
     },));
 
@@ -2205,45 +2080,40 @@ pub struct FloatingPointLiteralExpression {
     pub value: f64,
 }
 
+rt::derives!(FloatingPointLiteralExpression, base: Expression);
+
 impl FloatingPointLiteralExpression {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) {
-        ((**(this as *const *const FloatingPointLiteralExpressionVtable)).delete)(this)
+    pub unsafe fn delete(&self) {
+        ((*self.p().cast::<Ptr<FloatingPointLiteralExpressionVtable>>()).delete)(self.p().raw())
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Expression::destroy(this as *mut Expression); }
-}
+    pub unsafe fn destroy(&self) { Expression::destroy(self); }
 
-rt::forward!(FloatingPointLiteralExpression as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl FloatingPointLiteralExpression {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::FloatingPointLiteralExpression;
 
     #[inline]
     pub unsafe fn new(pos: SourcePosition, value: f64) -> Self {
         let mut this = Self { base: Expression::new(Self::KIND, pos), value };
-        this.base.base.vptr = rt::table!(FLOATING_POINT_LITERAL_EXPRESSION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(FLOATING_POINT_LITERAL_EXPRESSION_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn visit_all_sub_expressions(
-        this: *mut Self,
-        callback: *mut function<*const __policy_storage, *mut Expression>,
-    ) {
-        function::call_2(callback, this as *mut Expression);
+    pub unsafe fn visit_all_sub_expressions(&self, callback: Ptr<function<*const __policy_storage, *mut Expression>>) {
+        callback.call::<Ptr<Expression>>(self.p().cast());
     }
 }
 
 pub static FLOATING_POINT_LITERAL_EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque30FloatingPointLiteralExpressionE",
-        EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -2258,14 +2128,14 @@ pub struct FloatingPointLiteralExpressionVtable {
 pub static FLOATING_POINT_LITERAL_EXPRESSION_VTABLE: rt::Const<(rt::VTable<FloatingPointLiteralExpressionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: FLOATING_POINT_LITERAL_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: FLOATING_POINT_LITERAL_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: FloatingPointLiteralExpressionVtable {
-            destroy: FloatingPointLiteralExpression::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                FloatingPointLiteralExpression::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            visit_all_sub_expressions: FloatingPointLiteralExpression::visit_all_sub_expressions,
+            visit_all_sub_expressions: |p0, p1| unsafe { (*p0).visit_all_sub_expressions(Ptr::new(p1)) },
         },
     },));
 
@@ -2275,49 +2145,44 @@ rt::forward!(FloatingPointLiteralExpression as NewWithPosAndCall<f64>: new(pos: 
 #[derive(Clone, Copy)]
 pub struct ElementAccessExpression {
     pub base: LocationExpression,
-    pub array: *mut Expression,
-    pub index: *mut Expression,
+    pub array: Ptr<Expression>,
+    pub index: Ptr<Expression>,
 }
+
+rt::derives!(ElementAccessExpression, base: LocationExpression);
 
 impl ElementAccessExpression {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ElementAccessExpressionVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ElementAccessExpressionVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { LocationExpression::destroy(this as *mut LocationExpression); }
-}
+    pub unsafe fn destroy(&self) { LocationExpression::destroy(self); }
 
-rt::forward!(ElementAccessExpression as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl ElementAccessExpression {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::ElementAccessExpression;
 
     #[inline]
-    pub unsafe fn new(pos: SourcePosition, array: *mut Expression, index: *mut Expression) -> Self {
+    pub unsafe fn new(pos: SourcePosition, array: Ptr<Expression>, index: Ptr<Expression>) -> Self {
         let mut this = Self { base: LocationExpression::new(Self::KIND, pos), array, index };
-        *(&raw mut this as *mut *const rt::Table) = rt::table!(ELEMENT_ACCESS_EXPRESSION_VTABLE);
+        *this.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(ELEMENT_ACCESS_EXPRESSION_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn visit_all_sub_expressions(
-        this: *mut Self,
-        callback: *mut function<*const __policy_storage, *mut Expression>,
-    ) {
-        Expression::dyn_visit_all_sub_expressions((*this).array, &mut rt::scoped(function::new_copy(callback)).0);
-        Expression::dyn_visit_all_sub_expressions((*this).index, &mut rt::scoped(function::new_copy(callback)).0);
-        function::call_2(callback, &raw mut (*this).base.base);
+    pub unsafe fn visit_all_sub_expressions(&self, callback: Ptr<function<*const __policy_storage, *mut Expression>>) {
+        self.array.dyn_visit_all_sub_expressions(Ptr::to(&mut rt::scoped(function::new_copy(callback)).0));
+        self.index.dyn_visit_all_sub_expressions(Ptr::to(&mut rt::scoped(function::new_copy(callback)).0));
+        callback.call(self.base.base.p());
     }
 }
 
 pub static ELEMENT_ACCESS_EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque23ElementAccessExpressionE",
-        LOCATION_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        LOCATION_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -2332,76 +2197,71 @@ pub struct ElementAccessExpressionVtable {
 pub static ELEMENT_ACCESS_EXPRESSION_VTABLE: rt::Const<(rt::VTable<ElementAccessExpressionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: ELEMENT_ACCESS_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: ELEMENT_ACCESS_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: ElementAccessExpressionVtable {
-            destroy: ElementAccessExpression::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ElementAccessExpression::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            visit_all_sub_expressions: ElementAccessExpression::visit_all_sub_expressions,
+            visit_all_sub_expressions: |p0, p1| unsafe { (*p0).visit_all_sub_expressions(Ptr::new(p1)) },
         },
     },));
 
-rt::forward!(ElementAccessExpression as NewWithPosAndLeft<Expression, Expression>: new(pos: SourcePosition, array: *mut Expression, index: *mut Expression) -> Self = Self::new);
+rt::forward!(ElementAccessExpression as NewWithPosAndLeft<Expression, Expression>: new(pos: SourcePosition, array: Ptr<Expression>, index: Ptr<Expression>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FieldAccessExpression {
     pub base: LocationExpression,
-    pub object: *mut Expression,
-    pub field: *mut Identifier,
+    pub object: Ptr<Expression>,
+    pub field: Ptr<Identifier>,
 }
+
+rt::derives!(FieldAccessExpression, base: LocationExpression);
 
 impl FieldAccessExpression {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const FieldAccessExpressionVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<FieldAccessExpressionVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { LocationExpression::destroy(this as *mut LocationExpression); }
-}
+    pub unsafe fn destroy(&self) { LocationExpression::destroy(self); }
 
-rt::forward!(FieldAccessExpression as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl FieldAccessExpression {
     #[inline]
-    pub unsafe fn dynamic_cast(node: *mut AstNode) -> *mut Self {
+    pub unsafe fn dynamic_cast(node: Ptr<AstNode>) -> Ptr<Self> {
         if node.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if (*node).kind != Self::KIND {
-            return ptr::null_mut();
+        if node.kind != Self::KIND {
+            return Ptr::null();
         }
-        node as *mut Self
+        node.cast()
     }
 
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::FieldAccessExpression;
 
     #[inline]
-    pub unsafe fn new(pos: SourcePosition, object: *mut Expression, field: *mut Identifier) -> Self {
+    pub unsafe fn new(pos: SourcePosition, object: Ptr<Expression>, field: Ptr<Identifier>) -> Self {
         let mut this = Self { base: LocationExpression::new(Self::KIND, pos), object, field };
-        *(&raw mut this as *mut *const rt::Table) = rt::table!(FIELD_ACCESS_EXPRESSION_VTABLE);
+        *this.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(FIELD_ACCESS_EXPRESSION_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn visit_all_sub_expressions(
-        this: *mut Self,
-        callback: *mut function<*const __policy_storage, *mut Expression>,
-    ) {
-        Expression::dyn_visit_all_sub_expressions((*this).object, &mut rt::scoped(function::new_copy(callback)).0);
-        function::call_2(callback, &raw mut (*this).base.base);
+    pub unsafe fn visit_all_sub_expressions(&self, callback: Ptr<function<*const __policy_storage, *mut Expression>>) {
+        self.object.dyn_visit_all_sub_expressions(Ptr::to(&mut rt::scoped(function::new_copy(callback)).0));
+        callback.call(self.base.base.p());
     }
 }
 
 pub static FIELD_ACCESS_EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque21FieldAccessExpressionE",
-        LOCATION_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        LOCATION_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -2416,64 +2276,59 @@ pub struct FieldAccessExpressionVtable {
 pub static FIELD_ACCESS_EXPRESSION_VTABLE: rt::Const<(rt::VTable<FieldAccessExpressionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: FIELD_ACCESS_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: FIELD_ACCESS_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: FieldAccessExpressionVtable {
-            destroy: FieldAccessExpression::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                FieldAccessExpression::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            visit_all_sub_expressions: FieldAccessExpression::visit_all_sub_expressions,
+            visit_all_sub_expressions: |p0, p1| unsafe { (*p0).visit_all_sub_expressions(Ptr::new(p1)) },
         },
     },));
 
-rt::forward!(FieldAccessExpression as NewWithPosAndLeft<Expression, Identifier>: new(pos: SourcePosition, object: *mut Expression, field: *mut Identifier) -> Self = Self::new);
+rt::forward!(FieldAccessExpression as NewWithPosAndLeft<Expression, Identifier>: new(pos: SourcePosition, object: Ptr<Expression>, field: Ptr<Identifier>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DereferenceExpression {
     pub base: LocationExpression,
-    pub reference: *mut Expression,
+    pub reference: Ptr<Expression>,
 }
+
+rt::derives!(DereferenceExpression, base: LocationExpression);
 
 impl DereferenceExpression {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const DereferenceExpressionVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<DereferenceExpressionVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { LocationExpression::destroy(this as *mut LocationExpression); }
-}
+    pub unsafe fn destroy(&self) { LocationExpression::destroy(self); }
 
-rt::forward!(DereferenceExpression as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl DereferenceExpression {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::DereferenceExpression;
 
     #[inline]
-    pub unsafe fn new(pos: SourcePosition, reference: *mut Expression) -> Self {
+    pub unsafe fn new(pos: SourcePosition, reference: Ptr<Expression>) -> Self {
         let mut this = Self { base: LocationExpression::new(Self::KIND, pos), reference };
-        *(&raw mut this as *mut *const rt::Table) = rt::table!(DEREFERENCE_EXPRESSION_VTABLE);
+        *this.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(DEREFERENCE_EXPRESSION_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn visit_all_sub_expressions(
-        this: *mut Self,
-        callback: *mut function<*const __policy_storage, *mut Expression>,
-    ) {
-        Expression::dyn_visit_all_sub_expressions((*this).reference, &mut rt::scoped(function::new_copy(callback)).0);
-        function::call_2(callback, &raw mut (*this).base.base);
+    pub unsafe fn visit_all_sub_expressions(&self, callback: Ptr<function<*const __policy_storage, *mut Expression>>) {
+        self.reference.dyn_visit_all_sub_expressions(Ptr::to(&mut rt::scoped(function::new_copy(callback)).0));
+        callback.call(self.base.base.p());
     }
 }
 
 pub static DEREFERENCE_EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque21DereferenceExpressionE",
-        LOCATION_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        LOCATION_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -2488,91 +2343,85 @@ pub struct DereferenceExpressionVtable {
 pub static DEREFERENCE_EXPRESSION_VTABLE: rt::Const<(rt::VTable<DereferenceExpressionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: DEREFERENCE_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: DEREFERENCE_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: DereferenceExpressionVtable {
-            destroy: DereferenceExpression::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                DereferenceExpression::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            visit_all_sub_expressions: DereferenceExpression::visit_all_sub_expressions,
+            visit_all_sub_expressions: |p0, p1| unsafe { (*p0).visit_all_sub_expressions(Ptr::new(p1)) },
         },
     },));
 
-rt::forward!(DereferenceExpression as NewWithPosAndCall<*mut Expression>: new(pos: SourcePosition, reference: *mut Expression) -> Self = Self::new);
+rt::forward!(DereferenceExpression as NewWithPosAndCall<Ptr<Expression>>: new(pos: SourcePosition, reference: Ptr<Expression>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssignmentExpression {
     pub base: Expression,
-    pub location: *mut Expression,
+    pub location: Ptr<Expression>,
     pub op: OptionalStringBasicString,
-    pub value: *mut Expression,
+    pub value: Ptr<Expression>,
 }
+
+rt::derives!(AssignmentExpression, base: Expression);
 
 impl AssignmentExpression {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const AssignmentExpressionVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<AssignmentExpressionVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(ASSIGNMENT_EXPRESSION_VTABLE);
-        OptionalStringBasicString::destroy(&raw mut (*this).op);
-        Expression::destroy(this as *mut Expression);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(ASSIGNMENT_EXPRESSION_VTABLE));
+        self.op.destroy();
+        Expression::destroy(self);
     }
-}
 
-rt::forward!(AssignmentExpression as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl AssignmentExpression {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::AssignmentExpression;
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, pos: SourcePosition, location: *mut Expression, value: *mut Expression) {
-        Self::construct_with_op(
-            this,
+    pub unsafe fn construct(&self, pos: SourcePosition, location: Ptr<Expression>, value: Ptr<Expression>) {
+        self.construct_with_op(
             pos,
             location,
-            &mut rt::scoped(OptionalStringBasicString::from_nullopt_t(NULLOPT)).0,
+            Ptr::to(&mut rt::scoped(OptionalStringBasicString::from_nullopt_t(NULLOPT)).0),
             value,
         );
     }
 
     #[inline]
     pub unsafe fn construct_with_op(
-        this: *mut Self,
+        &self,
         pos: SourcePosition,
-        location: *mut Expression,
-        op: *mut OptionalStringBasicString,
-        value: *mut Expression,
+        location: Ptr<Expression>,
+        op: Ptr<OptionalStringBasicString>,
+        value: Ptr<Expression>,
     ) {
-        *(this as *mut Expression) = Expression::new(Self::KIND, pos);
+        *self.p().cast::<Expression>().m() = Expression::new(Self::KIND, pos);
 
-        (*this).base.base.vptr = rt::table!(ASSIGNMENT_EXPRESSION_VTABLE);
-        (*this).location = location;
-        OptionalStringBasicString::construct_move_optional_move(&raw mut (*this).op, op);
-        (*this).value = value;
+        self.m().vptr = Ptr::new(rt::table!(ASSIGNMENT_EXPRESSION_VTABLE));
+        self.m().location = location;
+        self.op.construct_move_optional_move(op);
+        self.m().value = value;
     }
 
     #[inline]
-    pub unsafe fn visit_all_sub_expressions(
-        this: *mut Self,
-        callback: *mut function<*const __policy_storage, *mut Expression>,
-    ) {
-        Expression::dyn_visit_all_sub_expressions((*this).location, &mut rt::scoped(function::new_copy(callback)).0);
-        Expression::dyn_visit_all_sub_expressions((*this).value, &mut rt::scoped(function::new_copy(callback)).0);
-        function::call_2(callback, this as *mut Expression);
+    pub unsafe fn visit_all_sub_expressions(&self, callback: Ptr<function<*const __policy_storage, *mut Expression>>) {
+        self.location.dyn_visit_all_sub_expressions(Ptr::to(&mut rt::scoped(function::new_copy(callback)).0));
+        self.value.dyn_visit_all_sub_expressions(Ptr::to(&mut rt::scoped(function::new_copy(callback)).0));
+        callback.call::<Ptr<Expression>>(self.p().cast());
     }
 }
 
 pub static ASSIGNMENT_EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque20AssignmentExpressionE",
-        EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -2586,22 +2435,33 @@ pub struct AssignmentExpressionVtable {
 
 impl rt::Destroy for AssignmentExpression {
     #[inline(always)]
-    unsafe fn destroy(this: *mut AssignmentExpression) { AssignmentExpression::destroy(this) }
+    unsafe fn destroy(this: *mut AssignmentExpression) { AssignmentExpression::destroy(&*this) }
 }
 
 pub static ASSIGNMENT_EXPRESSION_VTABLE: rt::Const<(rt::VTable<AssignmentExpressionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: ASSIGNMENT_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: ASSIGNMENT_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: AssignmentExpressionVtable {
-            destroy: AssignmentExpression::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                AssignmentExpression::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            visit_all_sub_expressions: AssignmentExpression::visit_all_sub_expressions,
+            visit_all_sub_expressions: |p0, p1| unsafe { (*p0).visit_all_sub_expressions(Ptr::new(p1)) },
         },
     },));
+
+impl IncrementDecrementOperator {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Increment as i32 || number > Self::Decrement as i32 {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -2614,56 +2474,51 @@ pub enum IncrementDecrementOperator {
 #[derive(Clone, Copy)]
 pub struct IncrementDecrementExpression {
     pub base: Expression,
-    pub location: *mut Expression,
+    pub location: Ptr<Expression>,
     pub op: IncrementDecrementOperator,
     pub postfix: bool,
 }
 
+rt::derives!(IncrementDecrementExpression, base: Expression);
+
 impl IncrementDecrementExpression {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) {
-        ((**(this as *const *const IncrementDecrementExpressionVtable)).delete)(this)
+    pub unsafe fn delete(&self) {
+        ((*self.p().cast::<Ptr<IncrementDecrementExpressionVtable>>()).delete)(self.p().raw())
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Expression::destroy(this as *mut Expression); }
-}
+    pub unsafe fn destroy(&self) { Expression::destroy(self); }
 
-rt::forward!(IncrementDecrementExpression as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl IncrementDecrementExpression {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::IncrementDecrementExpression;
 
     #[inline]
     pub unsafe fn new(
         pos: SourcePosition,
-        location: *mut Expression,
+        location: Ptr<Expression>,
         op: IncrementDecrementOperator,
         postfix: bool,
     ) -> Self {
         let mut this = Self { base: Expression::new(Self::KIND, pos), location, op, postfix };
-        this.base.base.vptr = rt::table!(INCREMENT_DECREMENT_EXPRESSION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(INCREMENT_DECREMENT_EXPRESSION_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn visit_all_sub_expressions(
-        this: *mut Self,
-        callback: *mut function<*const __policy_storage, *mut Expression>,
-    ) {
-        Expression::dyn_visit_all_sub_expressions((*this).location, &mut rt::scoped(function::new_copy(callback)).0);
-        function::call_2(callback, this as *mut Expression);
+    pub unsafe fn visit_all_sub_expressions(&self, callback: Ptr<function<*const __policy_storage, *mut Expression>>) {
+        self.location.dyn_visit_all_sub_expressions(Ptr::to(&mut rt::scoped(function::new_copy(callback)).0));
+        callback.call::<Ptr<Expression>>(self.p().cast());
     }
 }
 
 pub static INCREMENT_DECREMENT_EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque28IncrementDecrementExpressionE",
-        EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -2678,18 +2533,18 @@ pub struct IncrementDecrementExpressionVtable {
 pub static INCREMENT_DECREMENT_EXPRESSION_VTABLE: rt::Const<(rt::VTable<IncrementDecrementExpressionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: INCREMENT_DECREMENT_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: INCREMENT_DECREMENT_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: IncrementDecrementExpressionVtable {
-            destroy: IncrementDecrementExpression::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                IncrementDecrementExpression::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            visit_all_sub_expressions: IncrementDecrementExpression::visit_all_sub_expressions,
+            visit_all_sub_expressions: |p0, p1| unsafe { (*p0).visit_all_sub_expressions(Ptr::new(p1)) },
         },
     },));
 
-rt::forward!(IncrementDecrementExpression as NewWithPosAndCondition<Expression, IncrementDecrementOperator, bool>: new(pos: SourcePosition, location: *mut Expression, op: IncrementDecrementOperator, postfix: bool) -> Self = Self::new);
+rt::forward!(IncrementDecrementExpression as NewWithPosAndCondition<Expression, IncrementDecrementOperator, bool>: new(pos: SourcePosition, location: Ptr<Expression>, op: IncrementDecrementOperator, postfix: bool) -> Self = Self::new);
 
 /// This expression is only used in the desugaring of typeswitch, and it allows
 /// to bake in the static information that certain types are impossible at a
@@ -2699,50 +2554,45 @@ rt::forward!(IncrementDecrementExpression as NewWithPosAndCondition<Expression, 
 #[derive(Clone, Copy)]
 pub struct AssumeTypeImpossibleExpression {
     pub base: Expression,
-    pub excluded_type: *mut TypeExpression,
-    pub expression: *mut Expression,
+    pub excluded_type: Ptr<TypeExpression>,
+    pub expression: Ptr<Expression>,
 }
+
+rt::derives!(AssumeTypeImpossibleExpression, base: Expression);
 
 impl AssumeTypeImpossibleExpression {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) {
-        ((**(this as *const *const AssumeTypeImpossibleExpressionVtable)).delete)(this)
+    pub unsafe fn delete(&self) {
+        ((*self.p().cast::<Ptr<AssumeTypeImpossibleExpressionVtable>>()).delete)(self.p().raw())
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Expression::destroy(this as *mut Expression); }
-}
+    pub unsafe fn destroy(&self) { Expression::destroy(self); }
 
-rt::forward!(AssumeTypeImpossibleExpression as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl AssumeTypeImpossibleExpression {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::AssumeTypeImpossibleExpression;
 
     #[inline]
-    pub unsafe fn new(pos: SourcePosition, excluded_type: *mut TypeExpression, expression: *mut Expression) -> Self {
+    pub unsafe fn new(pos: SourcePosition, excluded_type: Ptr<TypeExpression>, expression: Ptr<Expression>) -> Self {
         let mut this = Self { base: Expression::new(Self::KIND, pos), excluded_type, expression };
-        this.base.base.vptr = rt::table!(ASSUME_TYPE_IMPOSSIBLE_EXPRESSION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(ASSUME_TYPE_IMPOSSIBLE_EXPRESSION_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn visit_all_sub_expressions(
-        this: *mut Self,
-        callback: *mut function<*const __policy_storage, *mut Expression>,
-    ) {
-        Expression::dyn_visit_all_sub_expressions((*this).expression, &mut rt::scoped(function::new_copy(callback)).0);
-        function::call_2(callback, this as *mut Expression);
+    pub unsafe fn visit_all_sub_expressions(&self, callback: Ptr<function<*const __policy_storage, *mut Expression>>) {
+        self.expression.dyn_visit_all_sub_expressions(Ptr::to(&mut rt::scoped(function::new_copy(callback)).0));
+        callback.call::<Ptr<Expression>>(self.p().cast());
     }
 }
 
 pub static ASSUME_TYPE_IMPOSSIBLE_EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque30AssumeTypeImpossibleExpressionE",
-        EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -2757,54 +2607,52 @@ pub struct AssumeTypeImpossibleExpressionVtable {
 pub static ASSUME_TYPE_IMPOSSIBLE_EXPRESSION_VTABLE: rt::Const<(rt::VTable<AssumeTypeImpossibleExpressionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: ASSUME_TYPE_IMPOSSIBLE_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: ASSUME_TYPE_IMPOSSIBLE_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: AssumeTypeImpossibleExpressionVtable {
-            destroy: AssumeTypeImpossibleExpression::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                AssumeTypeImpossibleExpression::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            visit_all_sub_expressions: AssumeTypeImpossibleExpression::visit_all_sub_expressions,
+            visit_all_sub_expressions: |p0, p1| unsafe { (*p0).visit_all_sub_expressions(Ptr::new(p1)) },
         },
     },));
 
-rt::forward!(AssumeTypeImpossibleExpression as NewWithPosAndLeft<TypeExpression, Expression>: new(pos: SourcePosition, excluded_type: *mut TypeExpression, expression: *mut Expression) -> Self = Self::new);
+rt::forward!(AssumeTypeImpossibleExpression as NewWithPosAndLeft<TypeExpression, Expression>: new(pos: SourcePosition, excluded_type: Ptr<TypeExpression>, expression: Ptr<Expression>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NewExpression {
     pub base: Expression,
-    pub type_: *mut TypeExpression,
+    pub type_: Ptr<TypeExpression>,
     pub initializers: vector<NameAndExpression, allocator<NameAndExpression>>,
     pub clear_padding: bool,
 }
 
+rt::derives!(NewExpression, base: Expression);
+
 impl NewExpression {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const NewExpressionVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<NewExpressionVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(NEW_EXPRESSION_VTABLE);
-        vector::destroy_3(&raw mut (*this).initializers);
-        Expression::destroy(this as *mut Expression);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(NEW_EXPRESSION_VTABLE));
+        self.initializers.destroy_3();
+        Expression::destroy(self);
     }
-}
 
-rt::forward!(NewExpression as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl NewExpression {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::NewExpression;
 
     #[inline]
     pub unsafe fn new(
         pos: SourcePosition,
-        type_: *mut TypeExpression,
-        initializers: *mut vector<NameAndExpression, allocator<NameAndExpression>>,
+        type_: Ptr<TypeExpression>,
+        initializers: Ptr<vector<NameAndExpression, allocator<NameAndExpression>>>,
         clear_padding: bool,
     ) -> Self {
         let mut this = Self {
@@ -2813,31 +2661,26 @@ impl NewExpression {
             initializers: vector::new_move(initializers),
             clear_padding,
         };
-        this.base.base.vptr = rt::table!(NEW_EXPRESSION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(NEW_EXPRESSION_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn visit_all_sub_expressions(
-        this: *mut Self,
-        callback: *mut function<*const __policy_storage, *mut Expression>,
-    ) {
-        for initializer in rt::each(
-            vector::begin_mut(&raw mut (*this).initializers).__i,
-            vector::end_mut(&raw mut (*this).initializers).__i,
-        ) {
-            Expression::dyn_visit_all_sub_expressions(
-                (*initializer).expression,
-                &mut rt::scoped(function::new_copy(callback)).0,
-            );
+    pub unsafe fn visit_all_sub_expressions(&self, callback: Ptr<function<*const __policy_storage, *mut Expression>>) {
+        for initializer in rt::each(self.initializers.begin_mut().__i, self.initializers.end_mut().__i) {
+            initializer
+                .expression
+                .dyn_visit_all_sub_expressions(Ptr::to(&mut rt::scoped(function::new_copy(callback)).0));
         }
-        function::call_2(callback, this as *mut Expression);
+        callback.call::<Ptr<Expression>>(self.p().cast());
     }
 }
 
-pub static NEW_EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
-    rt::TypeInfo::with_base(c"N2v88internal6torque13NewExpressionE", EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo),
-);
+pub static NEW_EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+    rt::Const::new(rt::TypeInfo::with_base(
+        c"N2v88internal6torque13NewExpressionE",
+        EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
+    ));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2850,14 +2693,14 @@ pub struct NewExpressionVtable {
 
 pub static NEW_EXPRESSION_VTABLE: rt::Const<(rt::VTable<NewExpressionVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: NEW_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: NEW_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: NewExpressionVtable {
-        destroy: NewExpression::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            NewExpression::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        visit_all_sub_expressions: NewExpression::visit_all_sub_expressions,
+        visit_all_sub_expressions: |p0, p1| unsafe { (*p0).visit_all_sub_expressions(Ptr::new(p1)) },
     },
 },));
 
@@ -2873,7 +2716,7 @@ pub enum ImplicitKind {
 #[derive(Clone, Copy)]
 pub struct ParameterList {
     pub names: NameVector,
-    pub types: vector<*mut TypeExpression, allocator<*mut TypeExpression>>,
+    pub types: vector<Ptr<TypeExpression>, allocator<Ptr<TypeExpression>>>,
     pub implicit_kind: ImplicitKind,
     pub implicit_kind_pos: SourcePosition,
     pub implicit_count: usize,
@@ -2891,64 +2734,64 @@ impl ParameterList {
             implicit_kind_pos: SourcePosition::invalid(),
             implicit_count: 0,
             has_varargs: false,
-            arguments_variable: string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>)),
+            arguments_variable: string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>)),
         }
     }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            names: NameVector::new_copy_2(&raw const (*other).names),
-            types: vector::new_copy_2(&raw const (*other).types),
-            implicit_kind: (*other).implicit_kind,
-            implicit_kind_pos: (*other).implicit_kind_pos,
-            implicit_count: (*other).implicit_count,
-            has_varargs: (*other).has_varargs,
-            arguments_variable: string::new_copy(&raw const (*other).arguments_variable),
+            names: NameVector::new_move(other.names.p()),
+            types: vector::new_move(other.types.p()),
+            implicit_kind: other.implicit_kind,
+            implicit_kind_pos: other.implicit_kind_pos,
+            implicit_count: other.implicit_count,
+            has_varargs: other.has_varargs,
+            arguments_variable: string::new_move(other.arguments_variable.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
         Self {
-            names: NameVector::new_move(&raw mut (*other).names),
-            types: vector::new_move(&raw mut (*other).types),
-            implicit_kind: (*other).implicit_kind,
-            implicit_kind_pos: (*other).implicit_kind_pos,
-            implicit_count: (*other).implicit_count,
-            has_varargs: (*other).has_varargs,
-            arguments_variable: string::new_move(&raw mut (*other).arguments_variable),
+            names: NameVector::new_copy_2(other.names.p()),
+            types: vector::new_copy_2(other.types.p()),
+            implicit_kind: other.implicit_kind,
+            implicit_kind_pos: other.implicit_kind_pos,
+            implicit_count: other.implicit_count,
+            has_varargs: other.has_varargs,
+            arguments_variable: string::new_copy(other.arguments_variable.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        string::destroy(&raw mut (*this).arguments_variable);
-        vector::destroy_3(&raw mut (*this).types);
-        NameVector::destroy_3(&raw mut (*this).names);
+    pub unsafe fn destroy(&self) {
+        self.arguments_variable.destroy();
+        self.types.destroy_3();
+        self.names.destroy_3();
     }
 }
 
-rt::forward!(ParameterList as NewWithZone<*mut ParameterList, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(ParameterList as NewWithZone<Ptr<ParameterList>, false, (), (), (), false>: new(other: Ptr<ParameterList>) -> Self = Self::new_move);
 
 impl ParameterList {
     #[inline]
-    pub unsafe fn empty(ret: *mut Self) {
-        *ret = Self {
+    pub unsafe fn empty(ret: Ptr<Self>) {
+        *ret.m() = Self {
             names: NameVector::new(),
             types: vector::new(),
             implicit_kind: ImplicitKind::NoImplicit,
             implicit_kind_pos: SourcePosition::invalid(),
             implicit_count: 0,
             has_varargs: false,
-            arguments_variable: string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>)),
+            arguments_variable: string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>)),
         };
     }
 }
 
 impl rt::Destroy for ParameterList {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ParameterList) { ParameterList::destroy(this) }
+    unsafe fn destroy(this: *mut ParameterList) { ParameterList::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -2957,35 +2800,33 @@ pub struct BasicTypeExpression {
     pub base: TypeExpression,
     pub namespace_qualification: vector<string, allocator<string>>,
     pub is_constexpr: bool,
-    pub name: *mut Identifier,
-    pub generic_arguments: vector<*mut TypeExpression, allocator<*mut TypeExpression>>,
+    pub name: Ptr<Identifier>,
+    pub generic_arguments: vector<Ptr<TypeExpression>, allocator<Ptr<TypeExpression>>>,
 }
+
+rt::derives!(BasicTypeExpression, base: TypeExpression);
 
 impl BasicTypeExpression {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const BasicTypeExpressionVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<BasicTypeExpressionVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(BASIC_TYPE_EXPRESSION_VTABLE);
-        vector::destroy_3(&raw mut (*this).generic_arguments);
-        vector::destroy_4(&raw mut (*this).namespace_qualification);
-        TypeExpression::destroy(this as *mut TypeExpression);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(BASIC_TYPE_EXPRESSION_VTABLE));
+        self.generic_arguments.destroy_3();
+        self.namespace_qualification.destroy_4();
+        TypeExpression::destroy(self);
     }
-}
 
-rt::forward!(BasicTypeExpression as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl BasicTypeExpression {
     #[inline]
-    pub unsafe fn dynamic_cast(node: *mut AstNode) -> *mut Self {
+    pub unsafe fn dynamic_cast(node: Ptr<AstNode>) -> Ptr<Self> {
         if node.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if (*node).kind != Self::KIND {
-            return ptr::null_mut();
+        if node.kind != Self::KIND {
+            return Ptr::null();
         }
-        node as *mut Self
+        node.cast()
     }
 
     pub const KIND: AstNodeKind = AstNodeKind::BasicTypeExpression;
@@ -2993,28 +2834,28 @@ impl BasicTypeExpression {
     #[inline]
     pub unsafe fn with_namespace_qualification(
         pos: SourcePosition,
-        namespace_qualification: *mut vector<string, allocator<string>>,
-        name: *mut Identifier,
-        generic_arguments: *mut vector<*mut TypeExpression, allocator<*mut TypeExpression>>,
+        namespace_qualification: Ptr<vector<string, allocator<string>>>,
+        name: Ptr<Identifier>,
+        generic_arguments: Ptr<vector<Ptr<TypeExpression>, allocator<Ptr<TypeExpression>>>>,
     ) -> Self {
         let mut this = Self {
             base: TypeExpression::new(Self::KIND, pos),
             namespace_qualification: vector::new_move(namespace_qualification),
-            is_constexpr: is_constexpr_name(string::to_basic_string_view(&raw const (*name).value)),
+            is_constexpr: is_constexpr_name(name.value.to_basic_string_view()),
             name,
             generic_arguments: vector::new_move(generic_arguments),
         };
-        this.base.base.vptr = rt::table!(BASIC_TYPE_EXPRESSION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(BASIC_TYPE_EXPRESSION_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn new(pos: SourcePosition, name: *mut Identifier) -> Self {
+    pub unsafe fn new(pos: SourcePosition, name: Ptr<Identifier>) -> Self {
         Self::with_namespace_qualification(
             pos,
-            &mut rt::scoped(vector::<string, allocator<string>>::new()).0,
+            Ptr::to(&mut rt::scoped(vector::<string, allocator<string>>::new()).0),
             name,
-            &mut rt::scoped(vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::new()).0,
+            Ptr::to(&mut rt::scoped(vector::<Ptr<TypeExpression>, allocator<Ptr<TypeExpression>>>::new()).0),
         )
     }
 }
@@ -3022,7 +2863,7 @@ impl BasicTypeExpression {
 pub static BASIC_TYPE_EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque19BasicTypeExpressionE",
-        TYPE_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        TYPE_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -3034,57 +2875,55 @@ pub struct BasicTypeExpressionVtable {
 
 impl rt::Destroy for BasicTypeExpression {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BasicTypeExpression) { BasicTypeExpression::destroy(this) }
+    unsafe fn destroy(this: *mut BasicTypeExpression) { BasicTypeExpression::destroy(&*this) }
 }
 
 pub static BASIC_TYPE_EXPRESSION_VTABLE: rt::Const<(rt::VTable<BasicTypeExpressionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: BASIC_TYPE_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: BASIC_TYPE_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: BasicTypeExpressionVtable {
-            destroy: BasicTypeExpression::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BasicTypeExpression::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
 
-rt::forward!(BasicTypeExpression as NewWithPosAndNamespaceQualification: new(pos: SourcePosition, namespace_qualification: *mut vector<string, allocator<string>>, name: *mut Identifier, generic_arguments: *mut vector<*mut TypeExpression, allocator<*mut TypeExpression>>) -> Self = Self::with_namespace_qualification);
-rt::forward!(BasicTypeExpression as NewWithPosAndCall<*mut Identifier>: new(pos: SourcePosition, name: *mut Identifier) -> Self = Self::new);
+rt::forward!(BasicTypeExpression as NewWithPosAndNamespaceQualification: new(pos: SourcePosition, namespace_qualification: Ptr<vector<string, allocator<string>>>, name: Ptr<Identifier>, generic_arguments: Ptr<vector<Ptr<TypeExpression>, allocator<Ptr<TypeExpression>>>>) -> Self = Self::with_namespace_qualification);
+rt::forward!(BasicTypeExpression as NewWithPosAndCall<Ptr<Identifier>>: new(pos: SourcePosition, name: Ptr<Identifier>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionTypeExpression {
     pub base: TypeExpression,
-    pub parameters: vector<*mut TypeExpression, allocator<*mut TypeExpression>>,
-    pub return_type: *mut TypeExpression,
+    pub parameters: vector<Ptr<TypeExpression>, allocator<Ptr<TypeExpression>>>,
+    pub return_type: Ptr<TypeExpression>,
 }
+
+rt::derives!(FunctionTypeExpression, base: TypeExpression);
 
 impl FunctionTypeExpression {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const FunctionTypeExpressionVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<FunctionTypeExpressionVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(FUNCTION_TYPE_EXPRESSION_VTABLE);
-        vector::destroy_3(&raw mut (*this).parameters);
-        TypeExpression::destroy(this as *mut TypeExpression);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(FUNCTION_TYPE_EXPRESSION_VTABLE));
+        self.parameters.destroy_3();
+        TypeExpression::destroy(self);
     }
-}
 
-rt::forward!(FunctionTypeExpression as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl FunctionTypeExpression {
     #[inline]
-    pub unsafe fn dynamic_cast(node: *mut AstNode) -> *mut Self {
+    pub unsafe fn dynamic_cast(node: Ptr<AstNode>) -> Ptr<Self> {
         if node.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if (*node).kind != Self::KIND {
-            return ptr::null_mut();
+        if node.kind != Self::KIND {
+            return Ptr::null();
         }
-        node as *mut Self
+        node.cast()
     }
 
     pub const KIND: AstNodeKind = AstNodeKind::FunctionTypeExpression;
@@ -3092,12 +2931,12 @@ impl FunctionTypeExpression {
     #[inline]
     pub unsafe fn new(
         pos: SourcePosition,
-        parameters: *mut vector<*mut TypeExpression, allocator<*mut TypeExpression>>,
-        return_type: *mut TypeExpression,
+        parameters: Ptr<vector<Ptr<TypeExpression>, allocator<Ptr<TypeExpression>>>>,
+        return_type: Ptr<TypeExpression>,
     ) -> Self {
         let mut this =
             Self { base: TypeExpression::new(Self::KIND, pos), parameters: vector::new_move(parameters), return_type };
-        this.base.base.vptr = rt::table!(FUNCTION_TYPE_EXPRESSION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(FUNCTION_TYPE_EXPRESSION_VTABLE));
         this
     }
 }
@@ -3105,7 +2944,7 @@ impl FunctionTypeExpression {
 pub static FUNCTION_TYPE_EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque22FunctionTypeExpressionE",
-        TYPE_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        TYPE_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -3118,46 +2957,44 @@ pub struct FunctionTypeExpressionVtable {
 pub static FUNCTION_TYPE_EXPRESSION_VTABLE: rt::Const<(rt::VTable<FunctionTypeExpressionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: FUNCTION_TYPE_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: FUNCTION_TYPE_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: FunctionTypeExpressionVtable {
-            destroy: FunctionTypeExpression::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                FunctionTypeExpression::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
 
-rt::forward!(FunctionTypeExpression as NewWithPosAndIncludePath<vector<*mut TypeExpression, allocator<*mut TypeExpression>>, *mut TypeExpression>: new(pos: SourcePosition, parameters: *mut vector<*mut TypeExpression, allocator<*mut TypeExpression>>, return_type: *mut TypeExpression) -> Self = Self::new);
+rt::forward!(FunctionTypeExpression as NewWithPosAndIncludePath<vector<Ptr<TypeExpression>, allocator<Ptr<TypeExpression>>>, Ptr<TypeExpression>>: new(pos: SourcePosition, parameters: Ptr<vector<Ptr<TypeExpression>, allocator<Ptr<TypeExpression>>>>, return_type: Ptr<TypeExpression>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PrecomputedTypeExpression {
     pub base: TypeExpression,
-    pub type_: *const Type,
+    pub type_: Ptr<Type>,
 }
+
+rt::derives!(PrecomputedTypeExpression, base: TypeExpression);
 
 impl PrecomputedTypeExpression {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const PrecomputedTypeExpressionVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<PrecomputedTypeExpressionVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TypeExpression::destroy(this as *mut TypeExpression); }
-}
+    pub unsafe fn destroy(&self) { TypeExpression::destroy(self); }
 
-rt::forward!(PrecomputedTypeExpression as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl PrecomputedTypeExpression {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::PrecomputedTypeExpression;
 
     #[inline]
-    pub unsafe fn new(pos: SourcePosition, type_: *const Type) -> Self {
+    pub unsafe fn new(pos: SourcePosition, type_: Ptr<Type>) -> Self {
         let mut this = Self { base: TypeExpression::new(Self::KIND, pos), type_ };
-        this.base.base.vptr = rt::table!(PRECOMPUTED_TYPE_EXPRESSION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(PRECOMPUTED_TYPE_EXPRESSION_VTABLE));
         this
     }
 }
@@ -3165,7 +3002,7 @@ impl PrecomputedTypeExpression {
 pub static PRECOMPUTED_TYPE_EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque25PrecomputedTypeExpressionE",
-        TYPE_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        TYPE_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -3178,54 +3015,52 @@ pub struct PrecomputedTypeExpressionVtable {
 pub static PRECOMPUTED_TYPE_EXPRESSION_VTABLE: rt::Const<(rt::VTable<PrecomputedTypeExpressionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: PRECOMPUTED_TYPE_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: PRECOMPUTED_TYPE_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: PrecomputedTypeExpressionVtable {
-            destroy: PrecomputedTypeExpression::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                PrecomputedTypeExpression::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
 
-rt::forward!(PrecomputedTypeExpression as NewWithPosAndCall<*const Type>: new(pos: SourcePosition, type_: *const Type) -> Self = Self::new);
+rt::forward!(PrecomputedTypeExpression as NewWithPosAndCall<Ptr<Type>>: new(pos: SourcePosition, type_: Ptr<Type>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnionTypeExpression {
     pub base: TypeExpression,
-    pub a: *mut TypeExpression,
-    pub b: *mut TypeExpression,
+    pub a: Ptr<TypeExpression>,
+    pub b: Ptr<TypeExpression>,
 }
+
+rt::derives!(UnionTypeExpression, base: TypeExpression);
 
 impl UnionTypeExpression {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const UnionTypeExpressionVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<UnionTypeExpressionVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TypeExpression::destroy(this as *mut TypeExpression); }
-}
+    pub unsafe fn destroy(&self) { TypeExpression::destroy(self); }
 
-rt::forward!(UnionTypeExpression as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl UnionTypeExpression {
     #[inline]
-    pub unsafe fn dynamic_cast(node: *mut AstNode) -> *mut Self {
+    pub unsafe fn dynamic_cast(node: Ptr<AstNode>) -> Ptr<Self> {
         if node.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if (*node).kind != Self::KIND {
-            return ptr::null_mut();
+        if node.kind != Self::KIND {
+            return Ptr::null();
         }
-        node as *mut Self
+        node.cast()
     }
 
     pub const KIND: AstNodeKind = AstNodeKind::UnionTypeExpression;
 
     #[inline]
-    pub unsafe fn new(pos: SourcePosition, a: *mut TypeExpression, b: *mut TypeExpression) -> Self {
+    pub unsafe fn new(pos: SourcePosition, a: Ptr<TypeExpression>, b: Ptr<TypeExpression>) -> Self {
         let mut this = Self { base: TypeExpression::new(Self::KIND, pos), a, b };
-        this.base.base.vptr = rt::table!(UNION_TYPE_EXPRESSION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(UNION_TYPE_EXPRESSION_VTABLE));
         this
     }
 }
@@ -3233,7 +3068,7 @@ impl UnionTypeExpression {
 pub static UNION_TYPE_EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque19UnionTypeExpressionE",
-        TYPE_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        TYPE_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -3246,57 +3081,55 @@ pub struct UnionTypeExpressionVtable {
 pub static UNION_TYPE_EXPRESSION_VTABLE: rt::Const<(rt::VTable<UnionTypeExpressionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: UNION_TYPE_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: UNION_TYPE_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: UnionTypeExpressionVtable {
-            destroy: UnionTypeExpression::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                UnionTypeExpression::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
 
-rt::forward!(UnionTypeExpression as NewWithPosAndLeft<TypeExpression, TypeExpression>: new(pos: SourcePosition, a: *mut TypeExpression, b: *mut TypeExpression) -> Self = Self::new);
+rt::forward!(UnionTypeExpression as NewWithPosAndLeft<TypeExpression, TypeExpression>: new(pos: SourcePosition, a: Ptr<TypeExpression>, b: Ptr<TypeExpression>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExpressionStatement {
     pub base: Statement,
-    pub expression: *mut Expression,
+    pub expression: Ptr<Expression>,
 }
+
+rt::derives!(ExpressionStatement, base: Statement);
 
 impl ExpressionStatement {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ExpressionStatementVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ExpressionStatementVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Statement::destroy(this as *mut Statement); }
-}
+    pub unsafe fn destroy(&self) { Statement::destroy(self); }
 
-rt::forward!(ExpressionStatement as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl ExpressionStatement {
     #[inline]
-    pub unsafe fn dynamic_cast(node: *mut AstNode) -> *mut Self {
+    pub unsafe fn dynamic_cast(node: Ptr<AstNode>) -> Ptr<Self> {
         if node.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if (*node).kind != Self::KIND {
-            return ptr::null_mut();
+        if node.kind != Self::KIND {
+            return Ptr::null();
         }
-        node as *mut Self
+        node.cast()
     }
 
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::ExpressionStatement;
 
     #[inline]
-    pub unsafe fn new(pos: SourcePosition, expression: *mut Expression) -> Self {
+    pub unsafe fn new(pos: SourcePosition, expression: Ptr<Expression>) -> Self {
         let mut this = Self { base: Statement::new(Self::KIND, pos), expression };
-        this.base.base.vptr = rt::table!(EXPRESSION_STATEMENT_VTABLE);
+        this.vptr = Ptr::new(rt::table!(EXPRESSION_STATEMENT_VTABLE));
         this
     }
 }
@@ -3304,7 +3137,7 @@ impl ExpressionStatement {
 pub static EXPRESSION_STATEMENT_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque19ExpressionStatementE",
-        STATEMENT_TYPE_INFO.p() as *const rt::TypeInfo,
+        STATEMENT_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -3317,53 +3150,51 @@ pub struct ExpressionStatementVtable {
 pub static EXPRESSION_STATEMENT_VTABLE: rt::Const<(rt::VTable<ExpressionStatementVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: EXPRESSION_STATEMENT_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: EXPRESSION_STATEMENT_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: ExpressionStatementVtable {
-            destroy: ExpressionStatement::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ExpressionStatement::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
 
-rt::forward!(ExpressionStatement as NewWithPosAndCall<*mut Expression>: new(pos: SourcePosition, expression: *mut Expression) -> Self = Self::new);
+rt::forward!(ExpressionStatement as NewWithPosAndCall<Ptr<Expression>>: new(pos: SourcePosition, expression: Ptr<Expression>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IfStatement {
     pub base: Statement,
-    pub condition: *mut Expression,
+    pub condition: Ptr<Expression>,
     pub is_constexpr: bool,
-    pub if_true: *mut Statement,
-    pub if_false: optional<*mut Statement>,
+    pub if_true: Ptr<Statement>,
+    pub if_false: optional_2<Ptr<Statement>>,
 }
+
+rt::derives!(IfStatement, base: Statement);
 
 impl IfStatement {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const IfStatementVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<IfStatementVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Statement::destroy(this as *mut Statement); }
-}
+    pub unsafe fn destroy(&self) { Statement::destroy(self); }
 
-rt::forward!(IfStatement as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl IfStatement {
     #[inline]
-    pub unsafe fn dynamic_cast(node: *mut AstNode) -> *mut Self {
+    pub unsafe fn dynamic_cast(node: Ptr<AstNode>) -> Ptr<Self> {
         if node.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if (*node).kind != Self::KIND {
-            return ptr::null_mut();
+        if node.kind != Self::KIND {
+            return Ptr::null();
         }
-        node as *mut Self
+        node.cast()
     }
 
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::IfStatement;
 
@@ -3371,19 +3202,21 @@ impl IfStatement {
     pub unsafe fn new(
         pos: SourcePosition,
         is_constexpr: bool,
-        condition: *mut Expression,
-        if_true: *mut Statement,
-        if_false: optional<*mut Statement>,
+        condition: Ptr<Expression>,
+        if_true: Ptr<Statement>,
+        if_false: optional_2<Ptr<Statement>>,
     ) -> Self {
         let mut this = Self { base: Statement::new(Self::KIND, pos), condition, is_constexpr, if_true, if_false };
-        this.base.base.vptr = rt::table!(IF_STATEMENT_VTABLE);
+        this.vptr = Ptr::new(rt::table!(IF_STATEMENT_VTABLE));
         this
     }
 }
 
-pub static IF_STATEMENT_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
-    rt::TypeInfo::with_base(c"N2v88internal6torque11IfStatementE", STATEMENT_TYPE_INFO.p() as *const rt::TypeInfo),
-);
+pub static IF_STATEMENT_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+    rt::Const::new(rt::TypeInfo::with_base(
+        c"N2v88internal6torque11IfStatementE",
+        STATEMENT_TYPE_INFO.p().raw() as *const rt::TypeInfo,
+    ));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3394,54 +3227,54 @@ pub struct IfStatementVtable {
 
 pub static IF_STATEMENT_VTABLE: rt::Const<(rt::VTable<IfStatementVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: IF_STATEMENT_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: IF_STATEMENT_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: IfStatementVtable {
-        destroy: IfStatement::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            IfStatement::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
 
-rt::forward!(IfStatement as NewWithPosAndIsConstexpr<Expression, *mut Statement, Statement>: new(pos: SourcePosition, is_constexpr: bool, condition: *mut Expression, if_true: *mut Statement, if_false: optional<*mut Statement>) -> Self = Self::new);
+rt::forward!(IfStatement as NewWithPosAndIsConstexpr<Expression, Ptr<Statement>, Statement>: new(pos: SourcePosition, is_constexpr: bool, condition: Ptr<Expression>, if_true: Ptr<Statement>, if_false: optional_2<Ptr<Statement>>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WhileStatement {
     pub base: Statement,
-    pub condition: *mut Expression,
-    pub body: *mut Statement,
+    pub condition: Ptr<Expression>,
+    pub body: Ptr<Statement>,
 }
+
+rt::derives!(WhileStatement, base: Statement);
 
 impl WhileStatement {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const WhileStatementVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<WhileStatementVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Statement::destroy(this as *mut Statement); }
-}
+    pub unsafe fn destroy(&self) { Statement::destroy(self); }
 
-rt::forward!(WhileStatement as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl WhileStatement {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::WhileStatement;
 
     #[inline]
-    pub unsafe fn new(pos: SourcePosition, condition: *mut Expression, body: *mut Statement) -> Self {
+    pub unsafe fn new(pos: SourcePosition, condition: Ptr<Expression>, body: Ptr<Statement>) -> Self {
         let mut this = Self { base: Statement::new(Self::KIND, pos), condition, body };
-        this.base.base.vptr = rt::table!(WHILE_STATEMENT_VTABLE);
+        this.vptr = Ptr::new(rt::table!(WHILE_STATEMENT_VTABLE));
         this
     }
 }
 
-pub static WHILE_STATEMENT_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
-    rt::TypeInfo::with_base(c"N2v88internal6torque14WhileStatementE", STATEMENT_TYPE_INFO.p() as *const rt::TypeInfo),
-);
+pub static WHILE_STATEMENT_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+    rt::Const::new(rt::TypeInfo::with_base(
+        c"N2v88internal6torque14WhileStatementE",
+        STATEMENT_TYPE_INFO.p().raw() as *const rt::TypeInfo,
+    ));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3452,76 +3285,78 @@ pub struct WhileStatementVtable {
 
 pub static WHILE_STATEMENT_VTABLE: rt::Const<(rt::VTable<WhileStatementVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: WHILE_STATEMENT_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: WHILE_STATEMENT_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: WhileStatementVtable {
-        destroy: WhileStatement::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WhileStatement::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
 
-rt::forward!(WhileStatement as NewWithPosAndLeft<Expression, Statement>: new(pos: SourcePosition, condition: *mut Expression, body: *mut Statement) -> Self = Self::new);
+rt::forward!(WhileStatement as NewWithPosAndLeft<Expression, Statement>: new(pos: SourcePosition, condition: Ptr<Expression>, body: Ptr<Statement>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypeswitchCase {
     pub pos: SourcePosition,
-    pub name: optional<*mut Identifier>,
-    pub type_: *mut TypeExpression,
-    pub block: *mut Statement,
+    pub name: optional_2<Ptr<Identifier>>,
+    pub type_: Ptr<TypeExpression>,
+    pub block: Ptr<Statement>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypeswitchStatement {
     pub base: Statement,
-    pub expr: *mut Expression,
+    pub expr: Ptr<Expression>,
     pub cases: vector<TypeswitchCase, allocator<TypeswitchCase>>,
 }
+
+rt::derives!(TypeswitchStatement, base: Statement);
 
 impl TypeswitchStatement {
     #[inline]
     // DCHECK_EQ(node->kind, kKind);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReturnStatement {
     pub base: Statement,
-    pub value: optional<*mut Expression>,
+    pub value: optional_2<Ptr<Expression>>,
 }
+
+rt::derives!(ReturnStatement, base: Statement);
 
 impl ReturnStatement {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ReturnStatementVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ReturnStatementVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Statement::destroy(this as *mut Statement); }
-}
+    pub unsafe fn destroy(&self) { Statement::destroy(self); }
 
-rt::forward!(ReturnStatement as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl ReturnStatement {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::ReturnStatement;
 
     #[inline]
-    pub unsafe fn new(pos: SourcePosition, value: optional<*mut Expression>) -> Self {
+    pub unsafe fn new(pos: SourcePosition, value: optional_2<Ptr<Expression>>) -> Self {
         let mut this = Self { base: Statement::new(Self::KIND, pos), value };
-        this.base.base.vptr = rt::table!(RETURN_STATEMENT_VTABLE);
+        this.vptr = Ptr::new(rt::table!(RETURN_STATEMENT_VTABLE));
         this
     }
 }
 
-pub static RETURN_STATEMENT_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
-    rt::TypeInfo::with_base(c"N2v88internal6torque15ReturnStatementE", STATEMENT_TYPE_INFO.p() as *const rt::TypeInfo),
-);
+pub static RETURN_STATEMENT_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+    rt::Const::new(rt::TypeInfo::with_base(
+        c"N2v88internal6torque15ReturnStatementE",
+        STATEMENT_TYPE_INFO.p().raw() as *const rt::TypeInfo,
+    ));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3532,17 +3367,17 @@ pub struct ReturnStatementVtable {
 
 pub static RETURN_STATEMENT_VTABLE: rt::Const<(rt::VTable<ReturnStatementVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: RETURN_STATEMENT_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: RETURN_STATEMENT_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: ReturnStatementVtable {
-        destroy: ReturnStatement::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ReturnStatement::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
 
-rt::forward!(ReturnStatement as NewWithPosAndCall<optional<*mut Expression>>: new(pos: SourcePosition, value: optional<*mut Expression>) -> Self = Self::new);
+rt::forward!(ReturnStatement as NewWithPosAndCall<optional_2<Ptr<Expression>>>: new(pos: SourcePosition, value: optional_2<Ptr<Expression>>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3551,15 +3386,15 @@ pub struct DebugStatement {
     pub kind: DebugStatementKind,
 }
 
+rt::derives!(DebugStatement, base: Statement);
+
 impl DebugStatement {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const DebugStatementVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<DebugStatementVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Statement::destroy(this as *mut Statement); }
+    pub unsafe fn destroy(&self) { Statement::destroy(self); }
 }
-
-rt::forward!(DebugStatement as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -3571,21 +3406,23 @@ pub enum DebugStatementKind {
 impl DebugStatement {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::DebugStatement;
 
     #[inline]
     pub unsafe fn new(pos: SourcePosition, kind: DebugStatementKind) -> Self {
         let mut this = Self { base: Statement::new(Self::KIND, pos), kind };
-        this.base.base.vptr = rt::table!(DEBUG_STATEMENT_VTABLE);
+        this.vptr = Ptr::new(rt::table!(DEBUG_STATEMENT_VTABLE));
         this
     }
 }
 
-pub static DEBUG_STATEMENT_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
-    rt::TypeInfo::with_base(c"N2v88internal6torque14DebugStatementE", STATEMENT_TYPE_INFO.p() as *const rt::TypeInfo),
-);
+pub static DEBUG_STATEMENT_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+    rt::Const::new(rt::TypeInfo::with_base(
+        c"N2v88internal6torque14DebugStatementE",
+        STATEMENT_TYPE_INFO.p().raw() as *const rt::TypeInfo,
+    ));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3596,12 +3433,12 @@ pub struct DebugStatementVtable {
 
 pub static DEBUG_STATEMENT_VTABLE: rt::Const<(rt::VTable<DebugStatementVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: DEBUG_STATEMENT_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: DEBUG_STATEMENT_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: DebugStatementVtable {
-        destroy: DebugStatement::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DebugStatement::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
@@ -3613,23 +3450,23 @@ rt::forward!(DebugStatement as NewWithPosAndCall<DebugStatementKind>: new(pos: S
 pub struct AssertStatement {
     pub base: Statement,
     pub kind: AssertKind,
-    pub expression: *mut Expression,
+    pub expression: Ptr<Expression>,
     pub source: string,
 }
 
+rt::derives!(AssertStatement, base: Statement);
+
 impl AssertStatement {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const AssertStatementVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<AssertStatementVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(ASSERT_STATEMENT_VTABLE);
-        string::destroy(&raw mut (*this).source);
-        Statement::destroy(this as *mut Statement);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(ASSERT_STATEMENT_VTABLE));
+        self.source.destroy();
+        Statement::destroy(self);
     }
 }
-
-rt::forward!(AssertStatement as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -3643,22 +3480,24 @@ pub enum AssertKind {
 impl AssertStatement {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::AssertStatement;
 
     #[inline]
-    pub unsafe fn new(pos: SourcePosition, kind: AssertKind, expression: *mut Expression, source: *mut string) -> Self {
+    pub unsafe fn new(pos: SourcePosition, kind: AssertKind, expression: Ptr<Expression>, source: Ptr<string>) -> Self {
         let mut this =
             Self { base: Statement::new(Self::KIND, pos), kind, expression, source: string::new_move(source) };
-        this.base.base.vptr = rt::table!(ASSERT_STATEMENT_VTABLE);
+        this.vptr = Ptr::new(rt::table!(ASSERT_STATEMENT_VTABLE));
         this
     }
 }
 
-pub static ASSERT_STATEMENT_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
-    rt::TypeInfo::with_base(c"N2v88internal6torque15AssertStatementE", STATEMENT_TYPE_INFO.p() as *const rt::TypeInfo),
-);
+pub static ASSERT_STATEMENT_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+    rt::Const::new(rt::TypeInfo::with_base(
+        c"N2v88internal6torque15AssertStatementE",
+        STATEMENT_TYPE_INFO.p().raw() as *const rt::TypeInfo,
+    ));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3669,46 +3508,44 @@ pub struct AssertStatementVtable {
 
 pub static ASSERT_STATEMENT_VTABLE: rt::Const<(rt::VTable<AssertStatementVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: ASSERT_STATEMENT_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: ASSERT_STATEMENT_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: AssertStatementVtable {
-        destroy: AssertStatement::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            AssertStatement::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
 
-rt::forward!(AssertStatement as NewWithPosAndKind<AssertKind, Expression>: new(pos: SourcePosition, kind: AssertKind, expression: *mut Expression, source: *mut string) -> Self = Self::new);
+rt::forward!(AssertStatement as NewWithPosAndKind<AssertKind, Expression>: new(pos: SourcePosition, kind: AssertKind, expression: Ptr<Expression>, source: Ptr<string>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TailCallStatement {
     pub base: Statement,
-    pub call: *mut CallExpression,
+    pub call: Ptr<CallExpression>,
 }
+
+rt::derives!(TailCallStatement, base: Statement);
 
 impl TailCallStatement {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TailCallStatementVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<TailCallStatementVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Statement::destroy(this as *mut Statement); }
-}
+    pub unsafe fn destroy(&self) { Statement::destroy(self); }
 
-rt::forward!(TailCallStatement as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl TailCallStatement {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::TailCallStatement;
 
     #[inline]
-    pub unsafe fn new(pos: SourcePosition, call: *mut CallExpression) -> Self {
+    pub unsafe fn new(pos: SourcePosition, call: Ptr<CallExpression>) -> Self {
         let mut this = Self { base: Statement::new(Self::KIND, pos), call };
-        this.base.base.vptr = rt::table!(TAIL_CALL_STATEMENT_VTABLE);
+        this.vptr = Ptr::new(rt::table!(TAIL_CALL_STATEMENT_VTABLE));
         this
     }
 }
@@ -3716,7 +3553,7 @@ impl TailCallStatement {
 pub static TAIL_CALL_STATEMENT_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17TailCallStatementE",
-        STATEMENT_TYPE_INFO.p() as *const rt::TypeInfo,
+        STATEMENT_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -3729,53 +3566,51 @@ pub struct TailCallStatementVtable {
 pub static TAIL_CALL_STATEMENT_VTABLE: rt::Const<(rt::VTable<TailCallStatementVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: TAIL_CALL_STATEMENT_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: TAIL_CALL_STATEMENT_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: TailCallStatementVtable {
-            destroy: TailCallStatement::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TailCallStatement::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
 
-rt::forward!(TailCallStatement as NewWithPosAndCall<*mut CallExpression>: new(pos: SourcePosition, call: *mut CallExpression) -> Self = Self::new);
+rt::forward!(TailCallStatement as NewWithPosAndCall<Ptr<CallExpression>>: new(pos: SourcePosition, call: Ptr<CallExpression>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VarDeclarationStatement {
     pub base: Statement,
     pub const_qualified: bool,
-    pub name: *mut Identifier,
-    pub type_: optional<*mut TypeExpression>,
-    pub initializer: optional<*mut Expression>,
+    pub name: Ptr<Identifier>,
+    pub type_: optional_2<Ptr<TypeExpression>>,
+    pub initializer: optional_2<Ptr<Expression>>,
 }
+
+rt::derives!(VarDeclarationStatement, base: Statement);
 
 impl VarDeclarationStatement {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const VarDeclarationStatementVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<VarDeclarationStatementVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Statement::destroy(this as *mut Statement); }
-}
+    pub unsafe fn destroy(&self) { Statement::destroy(self); }
 
-rt::forward!(VarDeclarationStatement as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl VarDeclarationStatement {
     #[inline]
-    pub unsafe fn dynamic_cast(node: *mut AstNode) -> *mut Self {
+    pub unsafe fn dynamic_cast(node: Ptr<AstNode>) -> Ptr<Self> {
         if node.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if (*node).kind != Self::KIND {
-            return ptr::null_mut();
+        if node.kind != Self::KIND {
+            return Ptr::null();
         }
-        node as *mut Self
+        node.cast()
     }
 
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::VarDeclarationStatement;
 
@@ -3783,12 +3618,12 @@ impl VarDeclarationStatement {
     pub unsafe fn new(
         pos: SourcePosition,
         const_qualified: bool,
-        name: *mut Identifier,
-        type_: optional<*mut TypeExpression>,
-        initializer: optional<*mut Expression>,
+        name: Ptr<Identifier>,
+        type_: optional_2<Ptr<TypeExpression>>,
+        initializer: optional_2<Ptr<Expression>>,
     ) -> Self {
         let mut this = Self { base: Statement::new(Self::KIND, pos), const_qualified, name, type_, initializer };
-        this.base.base.vptr = rt::table!(VAR_DECLARATION_STATEMENT_VTABLE);
+        this.vptr = Ptr::new(rt::table!(VAR_DECLARATION_STATEMENT_VTABLE));
         this
     }
 }
@@ -3796,7 +3631,7 @@ impl VarDeclarationStatement {
 pub static VAR_DECLARATION_STATEMENT_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque23VarDeclarationStatementE",
-        STATEMENT_TYPE_INFO.p() as *const rt::TypeInfo,
+        STATEMENT_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -3809,17 +3644,17 @@ pub struct VarDeclarationStatementVtable {
 pub static VAR_DECLARATION_STATEMENT_VTABLE: rt::Const<(rt::VTable<VarDeclarationStatementVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: VAR_DECLARATION_STATEMENT_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: VAR_DECLARATION_STATEMENT_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: VarDeclarationStatementVtable {
-            destroy: VarDeclarationStatement::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                VarDeclarationStatement::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
 
-rt::forward!(VarDeclarationStatement as NewWithPosAndIsConstexpr<Identifier, optional<*mut TypeExpression>, Expression>: new(pos: SourcePosition, const_qualified: bool, name: *mut Identifier, type_: optional<*mut TypeExpression>, initializer: optional<*mut Expression>) -> Self = Self::new);
+rt::forward!(VarDeclarationStatement as NewWithPosAndIsConstexpr<Identifier, optional_2<Ptr<TypeExpression>>, Expression>: new(pos: SourcePosition, const_qualified: bool, name: Ptr<Identifier>, type_: optional_2<Ptr<TypeExpression>>, initializer: optional_2<Ptr<Expression>>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3827,34 +3662,34 @@ pub struct BreakStatement {
     pub base: Statement,
 }
 
+rt::derives!(BreakStatement, base: Statement);
+
 impl BreakStatement {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const BreakStatementVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<BreakStatementVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Statement::destroy(this as *mut Statement); }
-}
+    pub unsafe fn destroy(&self) { Statement::destroy(self); }
 
-rt::forward!(BreakStatement as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl BreakStatement {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::BreakStatement;
 
     #[inline]
     pub unsafe fn new(pos: SourcePosition) -> Self {
         let mut this = Self { base: Statement::new(Self::KIND, pos) };
-        this.base.base.vptr = rt::table!(BREAK_STATEMENT_VTABLE);
+        this.vptr = Ptr::new(rt::table!(BREAK_STATEMENT_VTABLE));
         this
     }
 }
 
-pub static BREAK_STATEMENT_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
-    rt::TypeInfo::with_base(c"N2v88internal6torque14BreakStatementE", STATEMENT_TYPE_INFO.p() as *const rt::TypeInfo),
-);
+pub static BREAK_STATEMENT_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+    rt::Const::new(rt::TypeInfo::with_base(
+        c"N2v88internal6torque14BreakStatementE",
+        STATEMENT_TYPE_INFO.p().raw() as *const rt::TypeInfo,
+    ));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3865,12 +3700,12 @@ pub struct BreakStatementVtable {
 
 pub static BREAK_STATEMENT_VTABLE: rt::Const<(rt::VTable<BreakStatementVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: BREAK_STATEMENT_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: BREAK_STATEMENT_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: BreakStatementVtable {
-        destroy: BreakStatement::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BreakStatement::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
@@ -3883,27 +3718,25 @@ pub struct ContinueStatement {
     pub base: Statement,
 }
 
+rt::derives!(ContinueStatement, base: Statement);
+
 impl ContinueStatement {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ContinueStatementVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ContinueStatementVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Statement::destroy(this as *mut Statement); }
-}
+    pub unsafe fn destroy(&self) { Statement::destroy(self); }
 
-rt::forward!(ContinueStatement as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl ContinueStatement {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::ContinueStatement;
 
     #[inline]
     pub unsafe fn new(pos: SourcePosition) -> Self {
         let mut this = Self { base: Statement::new(Self::KIND, pos) };
-        this.base.base.vptr = rt::table!(CONTINUE_STATEMENT_VTABLE);
+        this.vptr = Ptr::new(rt::table!(CONTINUE_STATEMENT_VTABLE));
         this
     }
 }
@@ -3911,7 +3744,7 @@ impl ContinueStatement {
 pub static CONTINUE_STATEMENT_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ContinueStatementE",
-        STATEMENT_TYPE_INFO.p() as *const rt::TypeInfo,
+        STATEMENT_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -3924,12 +3757,12 @@ pub struct ContinueStatementVtable {
 pub static CONTINUE_STATEMENT_VTABLE: rt::Const<(rt::VTable<ContinueStatementVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: CONTINUE_STATEMENT_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: CONTINUE_STATEMENT_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: ContinueStatementVtable {
-            destroy: ContinueStatement::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ContinueStatement::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
@@ -3940,46 +3773,46 @@ rt::forward!(ContinueStatement as NewWithPos: new(pos: SourcePosition) -> Self =
 #[derive(Clone, Copy)]
 pub struct GotoStatement {
     pub base: Statement,
-    pub label: *mut Identifier,
-    pub arguments: vector<*mut Expression, allocator<*mut Expression>>,
+    pub label: Ptr<Identifier>,
+    pub arguments: vector<Ptr<Expression>, allocator<Ptr<Expression>>>,
 }
+
+rt::derives!(GotoStatement, base: Statement);
 
 impl GotoStatement {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const GotoStatementVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<GotoStatementVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(GOTO_STATEMENT_VTABLE);
-        vector::destroy_3(&raw mut (*this).arguments);
-        Statement::destroy(this as *mut Statement);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(GOTO_STATEMENT_VTABLE));
+        self.arguments.destroy_3();
+        Statement::destroy(self);
     }
-}
 
-rt::forward!(GotoStatement as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl GotoStatement {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::GotoStatement;
 
     #[inline]
     pub unsafe fn new(
         pos: SourcePosition,
-        label: *mut Identifier,
-        arguments: *const vector<*mut Expression, allocator<*mut Expression>>,
+        label: Ptr<Identifier>,
+        arguments: Ptr<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>,
     ) -> Self {
         let mut this = Self { base: Statement::new(Self::KIND, pos), label, arguments: vector::new_copy_2(arguments) };
-        this.base.base.vptr = rt::table!(GOTO_STATEMENT_VTABLE);
+        this.vptr = Ptr::new(rt::table!(GOTO_STATEMENT_VTABLE));
         this
     }
 }
 
-pub static GOTO_STATEMENT_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
-    rt::TypeInfo::with_base(c"N2v88internal6torque13GotoStatementE", STATEMENT_TYPE_INFO.p() as *const rt::TypeInfo),
-);
+pub static GOTO_STATEMENT_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+    rt::Const::new(rt::TypeInfo::with_base(
+        c"N2v88internal6torque13GotoStatementE",
+        STATEMENT_TYPE_INFO.p().raw() as *const rt::TypeInfo,
+    ));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3990,70 +3823,72 @@ pub struct GotoStatementVtable {
 
 pub static GOTO_STATEMENT_VTABLE: rt::Const<(rt::VTable<GotoStatementVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: GOTO_STATEMENT_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: GOTO_STATEMENT_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: GotoStatementVtable {
-        destroy: GotoStatement::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GotoStatement::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
+
+rt::forward!(GotoStatement as NewWithPosAndLeft<Identifier, vector<Ptr<Expression>, allocator<Ptr<Expression>>>>: new(pos: SourcePosition, label: Ptr<Identifier>, arguments: Ptr<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ForLoopStatement {
     pub base: Statement,
-    pub var_declaration: optional<*mut VarDeclarationStatement>,
-    pub test: optional<*mut Expression>,
-    pub action: optional<*mut Statement>,
-    pub body: *mut Statement,
+    pub var_declaration: optional_2<Ptr<VarDeclarationStatement>>,
+    pub test: optional_2<Ptr<Expression>>,
+    pub action: optional_2<Ptr<Statement>>,
+    pub body: Ptr<Statement>,
 }
+
+rt::derives!(ForLoopStatement, base: Statement);
 
 impl ForLoopStatement {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ForLoopStatementVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ForLoopStatementVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Statement::destroy(this as *mut Statement); }
-}
+    pub unsafe fn destroy(&self) { Statement::destroy(self); }
 
-rt::forward!(ForLoopStatement as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl ForLoopStatement {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::ForLoopStatement;
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         pos: SourcePosition,
-        mut declaration: optional<*mut Statement>,
-        test: optional<*mut Expression>,
-        action: optional<*mut Statement>,
-        body: *mut Statement,
+        declaration: optional_2<Ptr<Statement>>,
+        test: optional_2<Ptr<Expression>>,
+        action: optional_2<Ptr<Statement>>,
+        body: Ptr<Statement>,
     ) {
-        *(this as *mut Statement) = Statement::new(Self::KIND, pos);
+        *self.p().cast::<Statement>().m() = Statement::new(Self::KIND, pos);
 
-        (*this).base.base.vptr = rt::table!(FOR_LOOP_STATEMENT_VTABLE);
-        (*this).var_declaration = optional::<*mut VarDeclarationStatement>::new_2();
-        (*this).test = test;
-        (*this).action = action;
-        (*this).body = body;
+        self.m().vptr = Ptr::new(rt::table!(FOR_LOOP_STATEMENT_VTABLE));
+        self.m().var_declaration = optional_2::<Ptr<VarDeclarationStatement>>::new();
+        self.m().test = test;
+        self.m().action = action;
+        self.m().body = body;
         if declaration.to_bool() {
-            (*this).var_declaration = optional::<*mut VarDeclarationStatement>::from_value(
-                VarDeclarationStatement::cast(*optional::deref_mut(&raw mut declaration) as *mut AstNode),
+            self.m().var_declaration = optional_2::<Ptr<VarDeclarationStatement>>::from_value(
+                VarDeclarationStatement::cast((*declaration.deref_mut()).cast()),
             );
         }
     }
 }
 
-pub static FOR_LOOP_STATEMENT_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
-    rt::TypeInfo::with_base(c"N2v88internal6torque16ForLoopStatementE", STATEMENT_TYPE_INFO.p() as *const rt::TypeInfo),
-);
+pub static FOR_LOOP_STATEMENT_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+    rt::Const::new(rt::TypeInfo::with_base(
+        c"N2v88internal6torque16ForLoopStatementE",
+        STATEMENT_TYPE_INFO.p().raw() as *const rt::TypeInfo,
+    ));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4064,12 +3899,12 @@ pub struct ForLoopStatementVtable {
 
 pub static FOR_LOOP_STATEMENT_VTABLE: rt::Const<(rt::VTable<ForLoopStatementVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: FOR_LOOP_STATEMENT_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: FOR_LOOP_STATEMENT_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: ForLoopStatementVtable {
-        destroy: ForLoopStatement::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ForLoopStatement::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
@@ -4079,24 +3914,24 @@ pub static FOR_LOOP_STATEMENT_VTABLE: rt::Const<(rt::VTable<ForLoopStatementVtab
 pub struct TryHandler {
     pub base: AstNode,
     pub handler_kind: HandlerKind,
-    pub label: *mut Identifier,
+    pub label: Ptr<Identifier>,
     pub parameters: ParameterList,
-    pub body: *mut Statement,
+    pub body: Ptr<Statement>,
 }
+
+rt::derives!(TryHandler, base: AstNode);
 
 impl TryHandler {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TryHandlerVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<TryHandlerVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(TRY_HANDLER_VTABLE);
-        ParameterList::destroy(&raw mut (*this).parameters);
-        AstNode::destroy(this as *mut AstNode);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(TRY_HANDLER_VTABLE));
+        self.parameters.destroy();
+        AstNode::destroy(self);
     }
 }
-
-rt::forward!(TryHandler as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -4110,24 +3945,25 @@ impl TryHandler {
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         pos: SourcePosition,
         handler_kind: HandlerKind,
-        label: *mut Identifier,
-        parameters: *const ParameterList,
-        body: *mut Statement,
+        label: Ptr<Identifier>,
+        parameters: Ptr<ParameterList>,
+        body: Ptr<Statement>,
     ) {
-        *(this as *mut AstNode) = AstNode::new(Self::KIND, pos);
-        (*this).base.vptr = rt::table!(TRY_HANDLER_VTABLE);
-        (*this).handler_kind = handler_kind;
-        (*this).label = label;
-        (*this).parameters = ParameterList::new_copy(parameters);
-        (*this).body = body;
+        *self.p().cast::<AstNode>().m() = AstNode::new(Self::KIND, pos);
+        self.m().vptr = Ptr::new(rt::table!(TRY_HANDLER_VTABLE));
+        self.m().handler_kind = handler_kind;
+        self.m().label = label;
+        self.m().parameters = ParameterList::new_copy(parameters);
+        self.m().body = body;
     }
 }
 
-pub static TRY_HANDLER_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
-    rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal6torque10TryHandlerE", AST_NODE_TYPE_INFO.p()));
+pub static TRY_HANDLER_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
+    rt::TypeInfo::with_base(c"N2v88internal6torque10TryHandlerE", AST_NODE_TYPE_INFO.p().raw() as *const rt::TypeInfo),
+);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4138,12 +3974,12 @@ pub struct TryHandlerVtable {
 
 pub static TRY_HANDLER_VTABLE: rt::Const<(rt::VTable<TryHandlerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: TRY_HANDLER_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: TRY_HANDLER_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: TryHandlerVtable {
-        destroy: TryHandler::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TryHandler::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
@@ -4152,30 +3988,28 @@ pub static TRY_HANDLER_VTABLE: rt::Const<(rt::VTable<TryHandlerVtable>,)> = rt::
 #[derive(Clone, Copy)]
 pub struct StatementExpression {
     pub base: Expression,
-    pub statement: *mut Statement,
+    pub statement: Ptr<Statement>,
 }
+
+rt::derives!(StatementExpression, base: Expression);
 
 impl StatementExpression {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const StatementExpressionVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<StatementExpressionVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Expression::destroy(this as *mut Expression); }
-}
+    pub unsafe fn destroy(&self) { Expression::destroy(self); }
 
-rt::forward!(StatementExpression as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl StatementExpression {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::StatementExpression;
 
     #[inline]
-    pub unsafe fn new(pos: SourcePosition, statement: *mut Statement) -> Self {
+    pub unsafe fn new(pos: SourcePosition, statement: Ptr<Statement>) -> Self {
         let mut this = Self { base: Expression::new(Self::KIND, pos), statement };
-        this.base.base.vptr = rt::table!(STATEMENT_EXPRESSION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(STATEMENT_EXPRESSION_VTABLE));
         this
     }
 }
@@ -4183,7 +4017,7 @@ impl StatementExpression {
 pub static STATEMENT_EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque19StatementExpressionE",
-        EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -4198,50 +4032,48 @@ pub struct StatementExpressionVtable {
 pub static STATEMENT_EXPRESSION_VTABLE: rt::Const<(rt::VTable<StatementExpressionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: STATEMENT_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: STATEMENT_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: StatementExpressionVtable {
-            destroy: StatementExpression::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                StatementExpression::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             visit_all_sub_expressions: |p0, p1| unsafe {
-                Expression::visit_all_sub_expressions(p0 as *mut Expression, p1)
+                Ptr::new(p0 as *mut Expression).visit_all_sub_expressions(Ptr::new(p1))
             },
         },
     },));
 
-rt::forward!(StatementExpression as NewWithPosAndCall<*mut Statement>: new(pos: SourcePosition, statement: *mut Statement) -> Self = Self::new);
+rt::forward!(StatementExpression as NewWithPosAndCall<Ptr<Statement>>: new(pos: SourcePosition, statement: Ptr<Statement>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TryLabelExpression {
     pub base: Expression,
-    pub try_expression: *mut Expression,
-    pub label_block: *mut TryHandler,
+    pub try_expression: Ptr<Expression>,
+    pub label_block: Ptr<TryHandler>,
 }
+
+rt::derives!(TryLabelExpression, base: Expression);
 
 impl TryLabelExpression {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TryLabelExpressionVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<TryLabelExpressionVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Expression::destroy(this as *mut Expression); }
-}
+    pub unsafe fn destroy(&self) { Expression::destroy(self); }
 
-rt::forward!(TryLabelExpression as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl TryLabelExpression {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::TryLabelExpression;
 
     #[inline]
-    pub unsafe fn new(pos: SourcePosition, try_expression: *mut Expression, label_block: *mut TryHandler) -> Self {
+    pub unsafe fn new(pos: SourcePosition, try_expression: Ptr<Expression>, label_block: Ptr<TryHandler>) -> Self {
         let mut this = Self { base: Expression::new(Self::KIND, pos), try_expression, label_block };
-        this.base.base.vptr = rt::table!(TRY_LABEL_EXPRESSION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(TRY_LABEL_EXPRESSION_VTABLE));
         this
     }
 }
@@ -4249,7 +4081,7 @@ impl TryLabelExpression {
 pub static TRY_LABEL_EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque18TryLabelExpressionE",
-        EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -4264,58 +4096,56 @@ pub struct TryLabelExpressionVtable {
 pub static TRY_LABEL_EXPRESSION_VTABLE: rt::Const<(rt::VTable<TryLabelExpressionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: TRY_LABEL_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: TRY_LABEL_EXPRESSION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: TryLabelExpressionVtable {
-            destroy: TryLabelExpression::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TryLabelExpression::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             visit_all_sub_expressions: |p0, p1| unsafe {
-                Expression::visit_all_sub_expressions(p0 as *mut Expression, p1)
+                Ptr::new(p0 as *mut Expression).visit_all_sub_expressions(Ptr::new(p1))
             },
         },
     },));
 
-rt::forward!(TryLabelExpression as NewWithPosAndLeft<Expression, TryHandler>: new(pos: SourcePosition, try_expression: *mut Expression, label_block: *mut TryHandler) -> Self = Self::new);
+rt::forward!(TryLabelExpression as NewWithPosAndLeft<Expression, TryHandler>: new(pos: SourcePosition, try_expression: Ptr<Expression>, label_block: Ptr<TryHandler>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BlockStatement {
     pub base: Statement,
     pub deferred: bool,
-    pub statements: vector<*mut Statement, allocator<*mut Statement>>,
+    pub statements: vector<Ptr<Statement>, allocator<Ptr<Statement>>>,
 }
+
+rt::derives!(BlockStatement, base: Statement);
 
 impl BlockStatement {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const BlockStatementVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<BlockStatementVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(BLOCK_STATEMENT_VTABLE);
-        vector::destroy_3(&raw mut (*this).statements);
-        Statement::destroy(this as *mut Statement);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(BLOCK_STATEMENT_VTABLE));
+        self.statements.destroy_3();
+        Statement::destroy(self);
     }
-}
 
-rt::forward!(BlockStatement as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl BlockStatement {
     #[inline]
-    pub unsafe fn dynamic_cast(node: *mut AstNode) -> *mut Self {
+    pub unsafe fn dynamic_cast(node: Ptr<AstNode>) -> Ptr<Self> {
         if node.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if (*node).kind != Self::KIND {
-            return ptr::null_mut();
+        if node.kind != Self::KIND {
+            return Ptr::null();
         }
-        node as *mut Self
+        node.cast()
     }
 
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::BlockStatement;
 
@@ -4323,18 +4153,20 @@ impl BlockStatement {
     pub unsafe fn new(
         pos: SourcePosition,
         deferred: bool,
-        statements: *mut vector<*mut Statement, allocator<*mut Statement>>,
+        statements: Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>,
     ) -> Self {
         let mut this =
             Self { base: Statement::new(Self::KIND, pos), deferred, statements: vector::new_move(statements) };
-        this.base.base.vptr = rt::table!(BLOCK_STATEMENT_VTABLE);
+        this.vptr = Ptr::new(rt::table!(BLOCK_STATEMENT_VTABLE));
         this
     }
 }
 
-pub static BLOCK_STATEMENT_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
-    rt::TypeInfo::with_base(c"N2v88internal6torque14BlockStatementE", STATEMENT_TYPE_INFO.p() as *const rt::TypeInfo),
-);
+pub static BLOCK_STATEMENT_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+    rt::Const::new(rt::TypeInfo::with_base(
+        c"N2v88internal6torque14BlockStatementE",
+        STATEMENT_TYPE_INFO.p().raw() as *const rt::TypeInfo,
+    ));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4345,33 +4177,35 @@ pub struct BlockStatementVtable {
 
 pub static BLOCK_STATEMENT_VTABLE: rt::Const<(rt::VTable<BlockStatementVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: BLOCK_STATEMENT_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: BLOCK_STATEMENT_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: BlockStatementVtable {
-        destroy: BlockStatement::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BlockStatement::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
 
-rt::forward!(BlockStatement as NewWithPosAndName<bool, *mut Statement>: new(pos: SourcePosition, deferred: bool, statements: *mut vector<*mut Statement, allocator<*mut Statement>>) -> Self = Self::new);
+rt::forward!(BlockStatement as NewWithPosAndName<bool, Ptr<Statement>>: new(pos: SourcePosition, deferred: bool, statements: Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypeDeclaration {
     pub base: Declaration,
-    pub name: *mut Identifier,
+    pub name: Ptr<Identifier>,
 }
+
+rt::derives!(TypeDeclaration, base: Declaration);
 
 impl TypeDeclaration {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Declaration::destroy(this as *mut Declaration); }
+    pub unsafe fn destroy(&self) { Declaration::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(kind: AstNodeKind, pos: SourcePosition, name: *mut Identifier) -> Self {
+    pub unsafe fn new(kind: AstNodeKind, pos: SourcePosition, name: Ptr<Identifier>) -> Self {
         let mut this = Self { base: Declaration::new(kind, pos), name };
-        this.base.base.vptr = rt::table!(TYPE_DECLARATION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(TYPE_DECLARATION_VTABLE));
         this
     }
 }
@@ -4379,7 +4213,7 @@ impl TypeDeclaration {
 pub static TYPE_DECLARATION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque15TypeDeclarationE",
-        DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -4391,17 +4225,17 @@ pub struct TypeDeclarationVtable {
 
 impl rt::Destroy for TypeDeclaration {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TypeDeclaration) { TypeDeclaration::destroy(this) }
+    unsafe fn destroy(this: *mut TypeDeclaration) { TypeDeclaration::destroy(&*this) }
 }
 
 pub static TYPE_DECLARATION_VTABLE: rt::Const<(rt::VTable<TypeDeclarationVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: TYPE_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: TYPE_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: TypeDeclarationVtable {
-        destroy: TypeDeclaration::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TypeDeclaration::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
@@ -4423,69 +4257,63 @@ impl InstanceTypeConstraints {
 pub struct AbstractTypeDeclaration {
     pub base: TypeDeclaration,
     pub flags: AbstractTypeFlags,
-    pub extends: optional<*mut TypeExpression>,
+    pub extends: optional_2<Ptr<TypeExpression>>,
     pub generates: OptionalStringBasicString,
 }
 
+rt::derives!(AbstractTypeDeclaration, base: TypeDeclaration);
+
 impl AbstractTypeDeclaration {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const AbstractTypeDeclarationVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<AbstractTypeDeclarationVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = rt::table!(ABSTRACT_TYPE_DECLARATION_VTABLE);
-        OptionalStringBasicString::destroy(&raw mut (*this).generates);
-        TypeDeclaration::destroy(this as *mut TypeDeclaration);
+    pub unsafe fn destroy(&self) {
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(ABSTRACT_TYPE_DECLARATION_VTABLE));
+        self.generates.destroy();
+        TypeDeclaration::destroy(self);
     }
-}
 
-rt::forward!(AbstractTypeDeclaration as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl AbstractTypeDeclaration {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::AbstractTypeDeclaration;
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         pos: SourcePosition,
-        name: *mut Identifier,
+        name: Ptr<Identifier>,
         flags: AbstractTypeFlags,
-        extends: optional<*mut TypeExpression>,
-        generates: *mut OptionalStringBasicString,
+        extends: optional_2<Ptr<TypeExpression>>,
+        generates: Ptr<OptionalStringBasicString>,
     ) {
-        *(this as *mut TypeDeclaration) = TypeDeclaration::new(Self::KIND, pos, name);
+        *self.p().cast::<TypeDeclaration>().m() = TypeDeclaration::new(Self::KIND, pos, name);
 
-        *(this as *mut *const rt::Table) = rt::table!(ABSTRACT_TYPE_DECLARATION_VTABLE);
-        (*this).flags = flags;
-        (*this).extends = extends;
-        OptionalStringBasicString::construct_move_optional_move(&raw mut (*this).generates, generates);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(ABSTRACT_TYPE_DECLARATION_VTABLE));
+        self.m().flags = flags;
+        self.m().extends = extends;
+        self.generates.construct_move_optional_move(generates);
 
-        let _cmp: bool = cmp_eq_impl_bool(
-            is_constexpr_name(string::to_basic_string_view(&raw const (*name).value)),
+        check_eq!(
+            is_constexpr_name(name.value.to_basic_string_view()),
             !bitand_4(flags, AbstractTypeFlag::Constexpr).not(),
+            c"IsConstexprName(name->value) == !!(flags & AbstractTypeFlag::kConstexpr)"
         );
-        rt::check!(_cmp, v8_fatal, c"IsConstexprName(name->value) == !!(flags & AbstractTypeFlag::kConstexpr)");
     }
 
     #[inline]
-    pub unsafe fn is_constexpr(this: *const Self) -> bool {
-        bitand_4((*this).flags, AbstractTypeFlag::Constexpr).to_mask_type() != 0
-    }
+    pub unsafe fn is_constexpr(&self) -> bool { bitand_4(self.flags, AbstractTypeFlag::Constexpr).to_mask_type() != 0 }
 
     #[inline]
-    pub unsafe fn is_transient(this: *const Self) -> bool {
-        bitand_4((*this).flags, AbstractTypeFlag::Transient).to_mask_type() != 0
-    }
+    pub unsafe fn is_transient(&self) -> bool { bitand_4(self.flags, AbstractTypeFlag::Transient).to_mask_type() != 0 }
 }
 
 pub static ABSTRACT_TYPE_DECLARATION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque23AbstractTypeDeclarationE",
-        TYPE_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        TYPE_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -4498,12 +4326,12 @@ pub struct AbstractTypeDeclarationVtable {
 pub static ABSTRACT_TYPE_DECLARATION_VTABLE: rt::Const<(rt::VTable<AbstractTypeDeclarationVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: ABSTRACT_TYPE_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: ABSTRACT_TYPE_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: AbstractTypeDeclarationVtable {
-            destroy: AbstractTypeDeclaration::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                AbstractTypeDeclaration::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
@@ -4512,30 +4340,28 @@ pub static ABSTRACT_TYPE_DECLARATION_VTABLE: rt::Const<(rt::VTable<AbstractTypeD
 #[derive(Clone, Copy)]
 pub struct TypeAliasDeclaration {
     pub base: TypeDeclaration,
-    pub type_: *mut TypeExpression,
+    pub type_: Ptr<TypeExpression>,
 }
+
+rt::derives!(TypeAliasDeclaration, base: TypeDeclaration);
 
 impl TypeAliasDeclaration {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TypeAliasDeclarationVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<TypeAliasDeclarationVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TypeDeclaration::destroy(this as *mut TypeDeclaration); }
-}
+    pub unsafe fn destroy(&self) { TypeDeclaration::destroy(self); }
 
-rt::forward!(TypeAliasDeclaration as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl TypeAliasDeclaration {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::TypeAliasDeclaration;
 
     #[inline]
-    pub unsafe fn new(pos: SourcePosition, name: *mut Identifier, type_: *mut TypeExpression) -> Self {
+    pub unsafe fn new(pos: SourcePosition, name: Ptr<Identifier>, type_: Ptr<TypeExpression>) -> Self {
         let mut this = Self { base: TypeDeclaration::new(Self::KIND, pos, name), type_ };
-        *(&raw mut this as *mut *const rt::Table) = rt::table!(TYPE_ALIAS_DECLARATION_VTABLE);
+        *this.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(TYPE_ALIAS_DECLARATION_VTABLE));
         this
     }
 }
@@ -4543,7 +4369,7 @@ impl TypeAliasDeclaration {
 pub static TYPE_ALIAS_DECLARATION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque20TypeAliasDeclarationE",
-        TYPE_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        TYPE_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -4556,48 +4382,47 @@ pub struct TypeAliasDeclarationVtable {
 pub static TYPE_ALIAS_DECLARATION_VTABLE: rt::Const<(rt::VTable<TypeAliasDeclarationVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: TYPE_ALIAS_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: TYPE_ALIAS_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: TypeAliasDeclarationVtable {
-            destroy: TypeAliasDeclaration::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TypeAliasDeclaration::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
 
-rt::forward!(TypeAliasDeclaration as NewWithPosAndLeft<Identifier, TypeExpression>: new(pos: SourcePosition, name: *mut Identifier, type_: *mut TypeExpression) -> Self = Self::new);
+rt::forward!(TypeAliasDeclaration as NewWithPosAndLeft<Identifier, TypeExpression>: new(pos: SourcePosition, name: Ptr<Identifier>, type_: Ptr<TypeExpression>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NameAndTypeExpression {
-    pub name: *mut Identifier,
-    pub type_: *mut TypeExpression,
+    pub name: Ptr<Identifier>,
+    pub type_: Ptr<TypeExpression>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ImplicitParameters {
-    pub kind: *mut Identifier,
+    pub kind: Ptr<Identifier>,
     pub parameters: vector<NameAndTypeExpression, allocator<NameAndTypeExpression>>,
 }
 
 impl ImplicitParameters {
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { kind: (*other).kind, parameters: vector::new_move(&raw mut (*other).parameters) }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        Self { kind: other.kind, parameters: vector::new_move(other.parameters.p()) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::destroy_3(&raw mut (*this).parameters); }
+    pub unsafe fn destroy(&self) { self.parameters.destroy_3(); }
 }
 
-rt::forward!(ImplicitParameters as NewWithZone<*mut ImplicitParameters, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(ImplicitParameters as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(ImplicitParameters as NewWithZone<Ptr<ImplicitParameters>, false, (), (), (), false>: new(other: Ptr<ImplicitParameters>) -> Self = Self::new_move);
 
 impl rt::Destroy for ImplicitParameters {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ImplicitParameters) { ImplicitParameters::destroy(this) }
+    unsafe fn destroy(this: *mut ImplicitParameters) { ImplicitParameters::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -4612,7 +4437,7 @@ pub struct StructFieldExpression {
 pub struct BitFieldDeclaration {
     pub name_and_type: NameAndTypeExpression,
     pub num_bits: i32,
-    pub offset: optional<i32>,
+    pub offset: optional_2<i32>,
 }
 
 #[repr(i32)]
@@ -4631,34 +4456,31 @@ pub struct ConditionalAnnotation {
 
 impl ConditionalAnnotation {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { condition: string::new_copy(&raw const (*other).condition), type_: (*other).type_ }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        Self { condition: string::new_move(other.condition.p()), type_: other.type_ }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { condition: string::new_move(&raw mut (*other).condition), type_: (*other).type_ }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
+        Self { condition: string::new_copy(other.condition.p()), type_: other.type_ }
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        string::assign_str_str_2(&raw mut (*this).condition, &raw const (*other).condition);
-        (*this).type_ = (*other).type_;
-        this
+    pub unsafe fn assign(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.condition.assign_str_str_2(other.condition.p());
+        self.m().type_ = other.type_;
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).condition); }
+    pub unsafe fn destroy(&self) { self.condition.destroy(); }
 }
 
-rt::forward!(ConditionalAnnotation as NewWithZone<*const ConditionalAnnotation, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
-rt::forward!(ConditionalAnnotation as NewWithZone<*mut ConditionalAnnotation, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(ConditionalAnnotation as OpAssign<*const ConditionalAnnotation, (), (), ()>: op_assign(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
-rt::forward!(ConditionalAnnotation as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(ConditionalAnnotation as NewWithZone<Ptr<ConditionalAnnotation>, false, (), (), (), false>: new(other: Ptr<ConditionalAnnotation>) -> Self = Self::new_move);
 
 impl rt::Destroy for ConditionalAnnotation {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ConditionalAnnotation) { ConditionalAnnotation::destroy(this) }
+    unsafe fn destroy(this: *mut ConditionalAnnotation) { ConditionalAnnotation::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -4671,67 +4493,62 @@ pub struct AnnotationParameter {
 
 impl AnnotationParameter {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            string_value: string::new_copy(&raw const (*other).string_value),
-            int_value: (*other).int_value,
-            is_int: (*other).is_int,
+            string_value: string::new_move(other.string_value.p()),
+            int_value: other.int_value,
+            is_int: other.is_int,
         }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
         Self {
-            string_value: string::new_move(&raw mut (*other).string_value),
-            int_value: (*other).int_value,
-            is_int: (*other).is_int,
+            string_value: string::new_copy(other.string_value.p()),
+            int_value: other.int_value,
+            is_int: other.is_int,
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).string_value); }
+    pub unsafe fn destroy(&self) { self.string_value.destroy(); }
 }
 
-rt::forward!(AnnotationParameter as NewWithZone<*const AnnotationParameter, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
-rt::forward!(AnnotationParameter as NewWithZone<*mut AnnotationParameter, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(AnnotationParameter as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(AnnotationParameter as NewWithZone<Ptr<AnnotationParameter>, false, (), (), (), false>: new(other: Ptr<AnnotationParameter>) -> Self = Self::new_move);
 
 impl rt::Destroy for AnnotationParameter {
     #[inline(always)]
-    unsafe fn destroy(this: *mut AnnotationParameter) { AnnotationParameter::destroy(this) }
+    unsafe fn destroy(this: *mut AnnotationParameter) { AnnotationParameter::destroy(&*this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Annotation {
-    pub name: *mut Identifier,
+    pub name: Ptr<Identifier>,
     pub param: OptionalAnnotationParameter,
 }
 
 impl Annotation {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        (*this).name = (*other).name;
-        OptionalAnnotationParameter::construct_move_optional_move(&raw mut (*this).param, &raw mut (*other).param);
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        self.m().name = other.name;
+        self.param.construct_move_optional_move(other.param.p());
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { OptionalAnnotationParameter::destroy(&raw mut (*this).param); }
+    pub unsafe fn destroy(&self) { self.param.destroy(); }
 }
-
-rt::forward!(Annotation as Ctor<*mut Annotation, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
-rt::forward!(Annotation as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for Annotation {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Annotation) { Annotation::destroy(this) }
+    unsafe fn destroy(this: *mut Annotation) { Annotation::destroy(&*this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClassFieldIndexInfo {
     /// The expression that can compute how many items are in the indexed field.
-    pub expr: *mut Expression,
+    pub expr: Ptr<Expression>,
     /// Whether the field was declared as optional, meaning it can only hold zero
     /// or one values, and thus should not require an index expression to access.
     pub optional: bool,
@@ -4741,7 +4558,7 @@ pub struct ClassFieldIndexInfo {
 #[derive(Clone, Copy)]
 pub struct ClassFieldExpression {
     pub name_and_type: NameAndTypeExpression,
-    pub index: optional<ClassFieldIndexInfo>,
+    pub index: optional_3<ClassFieldIndexInfo>,
     pub conditions: vector<ConditionalAnnotation, allocator<ConditionalAnnotation>>,
     pub custom_weak_marking: bool,
     pub const_qualified: bool,
@@ -4750,77 +4567,73 @@ pub struct ClassFieldExpression {
 
 impl ClassFieldExpression {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
         Self {
-            name_and_type: (*other).name_and_type,
-            index: (*other).index,
-            conditions: vector::new_copy_3(&raw const (*other).conditions),
-            custom_weak_marking: (*other).custom_weak_marking,
-            const_qualified: (*other).const_qualified,
-            synchronization: (*other).synchronization,
+            name_and_type: other.name_and_type,
+            index: other.index,
+            conditions: vector::new_copy_3(other.conditions.p()),
+            custom_weak_marking: other.custom_weak_marking,
+            const_qualified: other.const_qualified,
+            synchronization: other.synchronization,
         }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            name_and_type: (*other).name_and_type,
-            index: (*other).index,
-            conditions: vector::new_move(&raw mut (*other).conditions),
-            custom_weak_marking: (*other).custom_weak_marking,
-            const_qualified: (*other).const_qualified,
-            synchronization: (*other).synchronization,
+            name_and_type: other.name_and_type,
+            index: other.index,
+            conditions: vector::new_move(other.conditions.p()),
+            custom_weak_marking: other.custom_weak_marking,
+            const_qualified: other.const_qualified,
+            synchronization: other.synchronization,
         }
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        (*this).name_and_type = (*other).name_and_type;
-        (*this).index = (*other).index;
-        vector::assign_value_vector(&raw mut (*this).conditions, &raw const (*other).conditions);
-        (*this).custom_weak_marking = (*other).custom_weak_marking;
-        (*this).const_qualified = (*other).const_qualified;
-        (*this).synchronization = (*other).synchronization;
-        this
+    pub unsafe fn assign(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().name_and_type = other.name_and_type;
+        self.m().index = other.index;
+        self.conditions.assign_value_vector_3(other.conditions.p());
+        self.m().custom_weak_marking = other.custom_weak_marking;
+        self.m().const_qualified = other.const_qualified;
+        self.m().synchronization = other.synchronization;
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::destroy_4(&raw mut (*this).conditions); }
+    pub unsafe fn destroy(&self) { self.conditions.destroy_4(); }
 }
 
-rt::forward!(ClassFieldExpression as NewWithZone<*const ClassFieldExpression, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
-rt::forward!(ClassFieldExpression as NewWithZone<*mut ClassFieldExpression, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(ClassFieldExpression as OpAssign<*const ClassFieldExpression, (), (), ()>: op_assign(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
-rt::forward!(ClassFieldExpression as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(ClassFieldExpression as NewWithZone<Ptr<ClassFieldExpression>, false, (), (), (), false>: new(other: Ptr<ClassFieldExpression>) -> Self = Self::new_copy);
 
 impl rt::Destroy for ClassFieldExpression {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ClassFieldExpression) { ClassFieldExpression::destroy(this) }
+    unsafe fn destroy(this: *mut ClassFieldExpression) { ClassFieldExpression::destroy(&*this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LabelAndTypes {
-    pub name: *mut Identifier,
-    pub types: vector<*mut TypeExpression, allocator<*mut TypeExpression>>,
+    pub name: Ptr<Identifier>,
+    pub types: vector<Ptr<TypeExpression>, allocator<Ptr<TypeExpression>>>,
 }
 
 impl LabelAndTypes {
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { name: (*other).name, types: vector::new_move(&raw mut (*other).types) }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        Self { name: other.name, types: vector::new_move(other.types.p()) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::destroy_3(&raw mut (*this).types); }
+    pub unsafe fn destroy(&self) { self.types.destroy_3(); }
 }
 
-rt::forward!(LabelAndTypes as NewWithZone<*mut LabelAndTypes, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(LabelAndTypes as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(LabelAndTypes as NewWithZone<Ptr<LabelAndTypes>, false, (), (), (), false>: new(other: Ptr<LabelAndTypes>) -> Self = Self::new_move);
 
 impl rt::Destroy for LabelAndTypes {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LabelAndTypes) { LabelAndTypes::destroy(this) }
+    unsafe fn destroy(this: *mut LabelAndTypes) { LabelAndTypes::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -4828,48 +4641,50 @@ impl rt::Destroy for LabelAndTypes {
 pub struct CallableDeclaration {
     pub base: Declaration,
     pub transitioning: bool,
-    pub name: *mut Identifier,
+    pub name: Ptr<Identifier>,
     pub parameters: ParameterList,
-    pub return_type: *mut TypeExpression,
+    pub return_type: Ptr<TypeExpression>,
     pub labels: LabelAndTypesVector,
 }
 
+rt::derives!(CallableDeclaration, base: Declaration);
+
 impl CallableDeclaration {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(CALLABLE_DECLARATION_VTABLE);
-        LabelAndTypesVector::destroy_4(&raw mut (*this).labels);
-        ParameterList::destroy(&raw mut (*this).parameters);
-        Declaration::destroy(this as *mut Declaration);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(CALLABLE_DECLARATION_VTABLE));
+        self.labels.destroy_4();
+        self.parameters.destroy();
+        Declaration::destroy(self);
     }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         kind: AstNodeKind,
         pos: SourcePosition,
         transitioning: bool,
-        name: *mut Identifier,
-        parameters: *mut ParameterList,
-        return_type: *mut TypeExpression,
-        labels: *mut LabelAndTypesVector,
+        name: Ptr<Identifier>,
+        parameters: Ptr<ParameterList>,
+        return_type: Ptr<TypeExpression>,
+        labels: Ptr<LabelAndTypesVector>,
     ) {
-        *(this as *mut Declaration) = Declaration::new(kind, pos);
+        *self.p().cast::<Declaration>().m() = Declaration::new(kind, pos);
 
-        (*this).base.base.vptr = rt::table!(CALLABLE_DECLARATION_VTABLE);
-        (*this).transitioning = transitioning;
-        (*this).name = name;
-        (*this).parameters = ParameterList::new_move(parameters);
+        self.m().vptr = Ptr::new(rt::table!(CALLABLE_DECLARATION_VTABLE));
+        self.m().transitioning = transitioning;
+        self.m().name = name;
+        self.m().parameters = ParameterList::new_move(parameters);
 
-        (*this).return_type = return_type;
-        (*this).labels = LabelAndTypesVector::new_move(labels);
+        self.m().return_type = return_type;
+        self.m().labels = LabelAndTypesVector::new_move(labels);
     }
 }
 
 pub static CALLABLE_DECLARATION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque19CallableDeclarationE",
-        DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -4881,18 +4696,18 @@ pub struct CallableDeclarationVtable {
 
 impl rt::Destroy for CallableDeclaration {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CallableDeclaration) { CallableDeclaration::destroy(this) }
+    unsafe fn destroy(this: *mut CallableDeclaration) { CallableDeclaration::destroy(&*this) }
 }
 
 pub static CALLABLE_DECLARATION_VTABLE: rt::Const<(rt::VTable<CallableDeclarationVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: CALLABLE_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: CALLABLE_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: CallableDeclarationVtable {
-            destroy: CallableDeclaration::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                CallableDeclaration::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
@@ -4904,64 +4719,64 @@ pub struct MacroDeclaration {
     pub op: OptionalStringBasicString,
 }
 
+rt::derives!(MacroDeclaration, base: CallableDeclaration);
+
 impl MacroDeclaration {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = rt::table!(MACRO_DECLARATION_VTABLE);
-        OptionalStringBasicString::destroy(&raw mut (*this).op);
-        CallableDeclaration::destroy(this as *mut CallableDeclaration);
+    pub unsafe fn destroy(&self) {
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(MACRO_DECLARATION_VTABLE));
+        self.op.destroy();
+        CallableDeclaration::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn dynamic_cast(node: *mut AstNode) -> *mut Self {
+    pub unsafe fn dynamic_cast(node: Ptr<AstNode>) -> Ptr<Self> {
         if node.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
         if !AstNodeClassCheck::is_instance_of::<false, true>(node) {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        node as *mut Self
+        node.cast()
     }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         kind: AstNodeKind,
         pos: SourcePosition,
         transitioning: bool,
-        name: *mut Identifier,
-        op: *mut OptionalStringBasicString,
-        parameters: *mut ParameterList,
-        return_type: *mut TypeExpression,
-        labels: *mut LabelAndTypesVector,
+        name: Ptr<Identifier>,
+        op: Ptr<OptionalStringBasicString>,
+        parameters: Ptr<ParameterList>,
+        return_type: Ptr<TypeExpression>,
+        labels: Ptr<LabelAndTypesVector>,
     ) {
         CallableDeclaration::construct(
-            this as *mut CallableDeclaration,
+            self,
             kind,
             pos,
             transitioning,
             name,
-            &mut rt::scoped(ParameterList::new_move(parameters)).0,
+            Ptr::to(&mut rt::scoped(ParameterList::new_move(parameters)).0),
             return_type,
-            &mut rt::scoped(LabelAndTypesVector::new_move(labels)).0,
+            Ptr::to(&mut rt::scoped(LabelAndTypesVector::new_move(labels)).0),
         );
 
-        *(this as *mut *const rt::Table) = rt::table!(MACRO_DECLARATION_VTABLE);
-        OptionalStringBasicString::construct_move_optional_move(&raw mut (*this).op, op);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(MACRO_DECLARATION_VTABLE));
+        self.op.construct_move_optional_move(op);
 
-        if matches!((*parameters).implicit_kind, ImplicitKind::JSImplicit) {
+        if matches!(parameters.implicit_kind, ImplicitKind::JSImplicit) {
             {
                 rt::temp!(t, MessageBuilder);
-                MessageBuilder::position(
-                    {
-                        error_with_arg::<*const [i8; 62], _>(
-                            t.p(),
-                            rt::literal(b"Cannot use \"js-implicit\" with macros, use \"implicit\" instead.\0"),
-                        );
-                        t.live()
-                    },
-                    (*parameters).implicit_kind_pos,
-                );
+                ({
+                    error_with_arg::<Ptr<[i8; 62]>, [i8; 62]>(
+                        t.p(),
+                        Ptr::new(rt::literal(b"Cannot use \"js-implicit\" with macros, use \"implicit\" instead.\0")),
+                    );
+                    t.live()
+                })
+                .position(parameters.implicit_kind_pos);
             }
         }
     }
@@ -4970,7 +4785,7 @@ impl MacroDeclaration {
 pub static MACRO_DECLARATION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque16MacroDeclarationE",
-        CALLABLE_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        CALLABLE_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -4982,17 +4797,17 @@ pub struct MacroDeclarationVtable {
 
 impl rt::Destroy for MacroDeclaration {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MacroDeclaration) { MacroDeclaration::destroy(this) }
+    unsafe fn destroy(this: *mut MacroDeclaration) { MacroDeclaration::destroy(&*this) }
 }
 
 pub static MACRO_DECLARATION_VTABLE: rt::Const<(rt::VTable<MacroDeclarationVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: MACRO_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: MACRO_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: MacroDeclarationVtable {
-        destroy: MacroDeclaration::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MacroDeclaration::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
@@ -5004,74 +4819,72 @@ pub struct ExternalMacroDeclaration {
     pub external_assembler_name: string,
 }
 
+rt::derives!(ExternalMacroDeclaration, base: MacroDeclaration);
+
 impl ExternalMacroDeclaration {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ExternalMacroDeclarationVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ExternalMacroDeclarationVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = rt::table!(EXTERNAL_MACRO_DECLARATION_VTABLE);
-        string::destroy(&raw mut (*this).external_assembler_name);
-        MacroDeclaration::destroy(this as *mut MacroDeclaration);
+    pub unsafe fn destroy(&self) {
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(EXTERNAL_MACRO_DECLARATION_VTABLE));
+        self.external_assembler_name.destroy();
+        MacroDeclaration::destroy(self);
     }
-}
 
-rt::forward!(ExternalMacroDeclaration as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl ExternalMacroDeclaration {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::ExternalMacroDeclaration;
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         pos: SourcePosition,
         transitioning: bool,
-        external_assembler_name: *mut string,
-        name: *mut Identifier,
-        op: *mut OptionalStringBasicString,
-        parameters: *mut ParameterList,
-        return_type: *mut TypeExpression,
-        labels: *mut LabelAndTypesVector,
+        external_assembler_name: Ptr<string>,
+        name: Ptr<Identifier>,
+        op: Ptr<OptionalStringBasicString>,
+        parameters: Ptr<ParameterList>,
+        return_type: Ptr<TypeExpression>,
+        labels: Ptr<LabelAndTypesVector>,
     ) {
         {
             rt::temp!(t, OptionalStringBasicString);
             rt::temp!(t_2, ParameterList);
             rt::temp!(t_3, LabelAndTypesVector);
             MacroDeclaration::construct(
-                this as *mut MacroDeclaration,
+                self,
                 Self::KIND,
                 pos,
                 transitioning,
                 name,
                 {
-                    OptionalStringBasicString::construct_move_optional_move(t.p(), op);
+                    t.p().construct_move_optional_move(op);
                     t.live()
                 },
                 {
-                    *t_2.p() = ParameterList::new_move(parameters);
+                    *t_2.p().m() = ParameterList::new_move(parameters);
                     t_2.live()
                 },
                 return_type,
                 {
-                    *t_3.p() = LabelAndTypesVector::new_move(labels);
+                    *t_3.p().m() = LabelAndTypesVector::new_move(labels);
                     t_3.live()
                 },
             );
         }
 
-        *(this as *mut *const rt::Table) = rt::table!(EXTERNAL_MACRO_DECLARATION_VTABLE);
-        (*this).external_assembler_name = string::new_move(external_assembler_name);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(EXTERNAL_MACRO_DECLARATION_VTABLE));
+        self.m().external_assembler_name = string::new_move(external_assembler_name);
     }
 }
 
 pub static EXTERNAL_MACRO_DECLARATION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque24ExternalMacroDeclarationE",
-        MACRO_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        MACRO_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -5084,12 +4897,12 @@ pub struct ExternalMacroDeclarationVtable {
 pub static EXTERNAL_MACRO_DECLARATION_VTABLE: rt::Const<(rt::VTable<ExternalMacroDeclarationVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: EXTERNAL_MACRO_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: EXTERNAL_MACRO_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: ExternalMacroDeclarationVtable {
-            destroy: ExternalMacroDeclaration::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ExternalMacroDeclaration::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
@@ -5100,60 +4913,58 @@ pub struct IntrinsicDeclaration {
     pub base: CallableDeclaration,
 }
 
+rt::derives!(IntrinsicDeclaration, base: CallableDeclaration);
+
 impl IntrinsicDeclaration {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const IntrinsicDeclarationVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<IntrinsicDeclarationVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CallableDeclaration::destroy(this as *mut CallableDeclaration); }
-}
+    pub unsafe fn destroy(&self) { CallableDeclaration::destroy(self); }
 
-rt::forward!(IntrinsicDeclaration as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl IntrinsicDeclaration {
     #[inline]
-    pub unsafe fn dynamic_cast(node: *mut AstNode) -> *mut Self {
+    pub unsafe fn dynamic_cast(node: Ptr<AstNode>) -> Ptr<Self> {
         if node.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if (*node).kind != Self::KIND {
-            return ptr::null_mut();
+        if node.kind != Self::KIND {
+            return Ptr::null();
         }
-        node as *mut Self
+        node.cast()
     }
 
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::IntrinsicDeclaration;
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         pos: SourcePosition,
-        name: *mut Identifier,
-        parameters: *mut ParameterList,
-        return_type: *mut TypeExpression,
+        name: Ptr<Identifier>,
+        parameters: Ptr<ParameterList>,
+        return_type: Ptr<TypeExpression>,
     ) {
         CallableDeclaration::construct(
-            this as *mut CallableDeclaration,
+            self,
             Self::KIND,
             pos,
             false,
             name,
-            &mut rt::scoped(ParameterList::new_move(parameters)).0,
+            Ptr::to(&mut rt::scoped(ParameterList::new_move(parameters)).0),
             return_type,
-            &mut rt::scoped(LabelAndTypesVector::new()).0,
+            Ptr::to(&mut rt::scoped(LabelAndTypesVector::new()).0),
         );
 
-        *(this as *mut *const rt::Table) = rt::table!(INTRINSIC_DECLARATION_VTABLE);
-        if !matches!((*parameters).implicit_kind, ImplicitKind::NoImplicit) {
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(INTRINSIC_DECLARATION_VTABLE));
+        if !matches!(parameters.implicit_kind, ImplicitKind::NoImplicit) {
             {
                 rt::temp!(t, MessageBuilder);
-                error_with_arg::<*const [i8; 43], _>(
+                error_with_arg::<Ptr<[i8; 43]>, [i8; 43]>(
                     t.p(),
-                    rt::literal(b"Intinsics cannot have implicit parameters.\0"),
+                    Ptr::new(rt::literal(b"Intinsics cannot have implicit parameters.\0")),
                 );
                 t.live();
             }
@@ -5164,7 +4975,7 @@ impl IntrinsicDeclaration {
 pub static INTRINSIC_DECLARATION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque20IntrinsicDeclarationE",
-        CALLABLE_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        CALLABLE_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -5177,12 +4988,12 @@ pub struct IntrinsicDeclarationVtable {
 pub static INTRINSIC_DECLARATION_VTABLE: rt::Const<(rt::VTable<IntrinsicDeclarationVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: INTRINSIC_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: INTRINSIC_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: IntrinsicDeclarationVtable {
-            destroy: IntrinsicDeclaration::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                IntrinsicDeclaration::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
@@ -5193,87 +5004,85 @@ pub struct TorqueMacroDeclaration {
     pub base: MacroDeclaration,
     pub export_to_csa: bool,
     pub supports_tsa: bool,
-    pub body: optional<*mut Statement>,
+    pub body: optional_2<Ptr<Statement>>,
 }
+
+rt::derives!(TorqueMacroDeclaration, base: MacroDeclaration);
 
 impl TorqueMacroDeclaration {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TorqueMacroDeclarationVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<TorqueMacroDeclarationVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { MacroDeclaration::destroy(this as *mut MacroDeclaration); }
-}
+    pub unsafe fn destroy(&self) { MacroDeclaration::destroy(self); }
 
-rt::forward!(TorqueMacroDeclaration as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl TorqueMacroDeclaration {
     #[inline]
-    pub unsafe fn dynamic_cast(node: *mut AstNode) -> *mut Self {
+    pub unsafe fn dynamic_cast(node: Ptr<AstNode>) -> Ptr<Self> {
         if node.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if (*node).kind != Self::KIND {
-            return ptr::null_mut();
+        if node.kind != Self::KIND {
+            return Ptr::null();
         }
-        node as *mut Self
+        node.cast()
     }
 
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::TorqueMacroDeclaration;
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         pos: SourcePosition,
         transitioning: bool,
-        name: *mut Identifier,
-        op: *mut OptionalStringBasicString,
-        parameters: *mut ParameterList,
-        return_type: *mut TypeExpression,
-        labels: *mut LabelAndTypesVector,
+        name: Ptr<Identifier>,
+        op: Ptr<OptionalStringBasicString>,
+        parameters: Ptr<ParameterList>,
+        return_type: Ptr<TypeExpression>,
+        labels: Ptr<LabelAndTypesVector>,
         export_to_csa: bool,
         supports_tsa: bool,
-        body: optional<*mut Statement>,
+        body: optional_2<Ptr<Statement>>,
     ) {
         {
             rt::temp!(t, OptionalStringBasicString);
             rt::temp!(t_2, ParameterList);
             rt::temp!(t_3, LabelAndTypesVector);
             MacroDeclaration::construct(
-                this as *mut MacroDeclaration,
+                self,
                 Self::KIND,
                 pos,
                 transitioning,
                 name,
                 {
-                    OptionalStringBasicString::construct_move_optional_move(t.p(), op);
+                    t.p().construct_move_optional_move(op);
                     t.live()
                 },
                 {
-                    *t_2.p() = ParameterList::new_move(parameters);
+                    *t_2.p().m() = ParameterList::new_move(parameters);
                     t_2.live()
                 },
                 return_type,
                 {
-                    *t_3.p() = LabelAndTypesVector::new_move(labels);
+                    *t_3.p().m() = LabelAndTypesVector::new_move(labels);
                     t_3.live()
                 },
             );
         }
-        *(this as *mut *const rt::Table) = rt::table!(TORQUE_MACRO_DECLARATION_VTABLE);
-        (*this).export_to_csa = export_to_csa;
-        (*this).supports_tsa = supports_tsa;
-        (*this).body = body;
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(TORQUE_MACRO_DECLARATION_VTABLE));
+        self.m().export_to_csa = export_to_csa;
+        self.m().supports_tsa = supports_tsa;
+        self.m().body = body;
     }
 }
 
 pub static TORQUE_MACRO_DECLARATION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque22TorqueMacroDeclarationE",
-        MACRO_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        MACRO_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -5286,12 +5095,12 @@ pub struct TorqueMacroDeclarationVtable {
 pub static TORQUE_MACRO_DECLARATION_VTABLE: rt::Const<(rt::VTable<TorqueMacroDeclarationVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: TORQUE_MACRO_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: TORQUE_MACRO_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: TorqueMacroDeclarationVtable {
-            destroy: TorqueMacroDeclaration::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TorqueMacroDeclaration::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
@@ -5303,55 +5112,54 @@ pub struct BuiltinDeclaration {
     pub javascript_linkage: bool,
 }
 
+rt::derives!(BuiltinDeclaration, base: CallableDeclaration);
+
 impl BuiltinDeclaration {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CallableDeclaration::destroy(this as *mut CallableDeclaration); }
+    pub unsafe fn destroy(&self) { CallableDeclaration::destroy(self); }
 
     #[inline]
     // DCHECK(AstNodeClassCheck::is_instance_of<T>(node));
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         kind: AstNodeKind,
         pos: SourcePosition,
         javascript_linkage: bool,
         transitioning: bool,
-        name: *mut Identifier,
-        parameters: *mut ParameterList,
-        return_type: *mut TypeExpression,
+        name: Ptr<Identifier>,
+        parameters: Ptr<ParameterList>,
+        return_type: Ptr<TypeExpression>,
     ) {
         CallableDeclaration::construct(
-            this as *mut CallableDeclaration,
+            self,
             kind,
             pos,
             transitioning,
             name,
-            &mut rt::scoped(ParameterList::new_move(parameters)).0,
+            Ptr::to(&mut rt::scoped(ParameterList::new_move(parameters)).0),
             return_type,
-            &mut rt::scoped(LabelAndTypesVector::new()).0,
+            Ptr::to(&mut rt::scoped(LabelAndTypesVector::new()).0),
         );
 
-        *(this as *mut *const rt::Table) = rt::table!(BUILTIN_DECLARATION_VTABLE);
-        (*this).javascript_linkage = javascript_linkage;
-        if matches!((*parameters).implicit_kind, ImplicitKind::JSImplicit) && !javascript_linkage {
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(BUILTIN_DECLARATION_VTABLE));
+        self.m().javascript_linkage = javascript_linkage;
+        if matches!(parameters.implicit_kind, ImplicitKind::JSImplicit) && !javascript_linkage {
             {
                 rt::temp!(t, MessageBuilder);
-                error_with_arg::<*const [i8; 120], _>(t.p(), rt::literal(b"\"js-implicit\" is for implicit parameters passed according to the JavaScript calling convention. Use \"implicit\" instead.\0"));
+                error_with_arg::<Ptr<[i8; 120]>, [i8; 120]>(t.p(), Ptr::new(rt::literal(b"\"js-implicit\" is for implicit parameters passed according to the JavaScript calling convention. Use \"implicit\" instead.\0")));
                 t.live();
             }
         }
-        if matches!((*parameters).implicit_kind, ImplicitKind::Implicit) && javascript_linkage {
+        if matches!(parameters.implicit_kind, ImplicitKind::Implicit) && javascript_linkage {
             {
                 rt::temp!(t, MessageBuilder);
-                MessageBuilder::position(
-                    {
-                        error_with_arg::<*const [i8; 112], _>(t.p(), rt::literal(b"The JavaScript calling convention implicitly passes a fixed set of values. Use \"js-implicit\" to refer to those.\0"));
-                        t.live()
-                    },
-                    (*parameters).implicit_kind_pos,
-                );
+                ({
+                    error_with_arg::<Ptr<[i8; 112]>, [i8; 112]>(t.p(), Ptr::new(rt::literal(b"The JavaScript calling convention implicitly passes a fixed set of values. Use \"js-implicit\" to refer to those.\0")));
+                    t.live()
+                }).position(parameters.implicit_kind_pos);
             }
         }
     }
@@ -5360,7 +5168,7 @@ impl BuiltinDeclaration {
 pub static BUILTIN_DECLARATION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque18BuiltinDeclarationE",
-        CALLABLE_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        CALLABLE_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -5372,18 +5180,18 @@ pub struct BuiltinDeclarationVtable {
 
 impl rt::Destroy for BuiltinDeclaration {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BuiltinDeclaration) { BuiltinDeclaration::destroy(this) }
+    unsafe fn destroy(this: *mut BuiltinDeclaration) { BuiltinDeclaration::destroy(&*this) }
 }
 
 pub static BUILTIN_DECLARATION_VTABLE: rt::Const<(rt::VTable<BuiltinDeclarationVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: BUILTIN_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: BUILTIN_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: BuiltinDeclarationVtable {
-            destroy: BuiltinDeclaration::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BuiltinDeclaration::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
@@ -5394,53 +5202,49 @@ pub struct ExternalBuiltinDeclaration {
     pub base: BuiltinDeclaration,
 }
 
+rt::derives!(ExternalBuiltinDeclaration, base: BuiltinDeclaration);
+
 impl ExternalBuiltinDeclaration {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) {
-        ((**(this as *const *const ExternalBuiltinDeclarationVtable)).delete)(this)
-    }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ExternalBuiltinDeclarationVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { BuiltinDeclaration::destroy(this as *mut BuiltinDeclaration); }
-}
+    pub unsafe fn destroy(&self) { BuiltinDeclaration::destroy(self); }
 
-rt::forward!(ExternalBuiltinDeclaration as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl ExternalBuiltinDeclaration {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::ExternalBuiltinDeclaration;
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         pos: SourcePosition,
         transitioning: bool,
         javascript_linkage: bool,
-        name: *mut Identifier,
-        parameters: *mut ParameterList,
-        return_type: *mut TypeExpression,
+        name: Ptr<Identifier>,
+        parameters: Ptr<ParameterList>,
+        return_type: Ptr<TypeExpression>,
     ) {
         BuiltinDeclaration::construct(
-            this as *mut BuiltinDeclaration,
+            self,
             Self::KIND,
             pos,
             javascript_linkage,
             transitioning,
             name,
-            &mut rt::scoped(ParameterList::new_move(parameters)).0,
+            Ptr::to(&mut rt::scoped(ParameterList::new_move(parameters)).0),
             return_type,
         );
-        *(this as *mut *const rt::Table) = rt::table!(EXTERNAL_BUILTIN_DECLARATION_VTABLE);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(EXTERNAL_BUILTIN_DECLARATION_VTABLE));
     }
 }
 
 pub static EXTERNAL_BUILTIN_DECLARATION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque26ExternalBuiltinDeclarationE",
-        BUILTIN_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        BUILTIN_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -5453,12 +5257,12 @@ pub struct ExternalBuiltinDeclarationVtable {
 pub static EXTERNAL_BUILTIN_DECLARATION_VTABLE: rt::Const<(rt::VTable<ExternalBuiltinDeclarationVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: EXTERNAL_BUILTIN_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: EXTERNAL_BUILTIN_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: ExternalBuiltinDeclarationVtable {
-            destroy: ExternalBuiltinDeclaration::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ExternalBuiltinDeclaration::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
@@ -5471,78 +5275,75 @@ pub struct TorqueBuiltinDeclaration {
     pub has_custom_interface_descriptor: bool,
     pub supports_tsa: bool,
     pub use_counter_name: OptionalStringBasicString,
-    pub body: optional<*mut Statement>,
+    pub body: optional_2<Ptr<Statement>>,
 }
+
+rt::derives!(TorqueBuiltinDeclaration, base: CallableDeclaration);
 
 impl TorqueBuiltinDeclaration {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TorqueBuiltinDeclarationVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<TorqueBuiltinDeclarationVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = rt::table!(TORQUE_BUILTIN_DECLARATION_VTABLE);
-        OptionalStringBasicString::destroy(&raw mut (*this).use_counter_name);
-        BuiltinDeclaration::destroy(this as *mut BuiltinDeclaration);
+    pub unsafe fn destroy(&self) {
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(TORQUE_BUILTIN_DECLARATION_VTABLE));
+        self.use_counter_name.destroy();
+        self.p().cast::<BuiltinDeclaration>().destroy();
     }
-}
 
-rt::forward!(TorqueBuiltinDeclaration as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl TorqueBuiltinDeclaration {
     #[inline]
-    pub unsafe fn dynamic_cast(node: *mut AstNode) -> *mut Self {
+    pub unsafe fn dynamic_cast(node: Ptr<AstNode>) -> Ptr<Self> {
         if node.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if (*node).kind != Self::KIND {
-            return ptr::null_mut();
+        if node.kind != Self::KIND {
+            return Ptr::null();
         }
-        node as *mut Self
+        node.cast()
     }
 
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::TorqueBuiltinDeclaration;
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         pos: SourcePosition,
         transitioning: bool,
         javascript_linkage: bool,
-        name: *mut Identifier,
-        parameters: *mut ParameterList,
-        return_type: *mut TypeExpression,
+        name: Ptr<Identifier>,
+        parameters: Ptr<ParameterList>,
+        return_type: Ptr<TypeExpression>,
         has_custom_interface_descriptor: bool,
         supports_tsa: bool,
-        use_counter_name: *mut OptionalStringBasicString,
-        body: optional<*mut Statement>,
+        use_counter_name: Ptr<OptionalStringBasicString>,
+        body: optional_2<Ptr<Statement>>,
     ) {
-        BuiltinDeclaration::construct(
-            this as *mut BuiltinDeclaration,
+        self.p().cast::<BuiltinDeclaration>().construct(
             Self::KIND,
             pos,
             javascript_linkage,
             transitioning,
             name,
-            &mut rt::scoped(ParameterList::new_move(parameters)).0,
+            Ptr::to(&mut rt::scoped(ParameterList::new_move(parameters)).0),
             return_type,
         );
 
-        *(this as *mut *const rt::Table) = rt::table!(TORQUE_BUILTIN_DECLARATION_VTABLE);
-        (*this).has_custom_interface_descriptor = has_custom_interface_descriptor;
-        (*this).supports_tsa = supports_tsa;
-        OptionalStringBasicString::construct_copy(&raw mut (*this).use_counter_name, use_counter_name);
-        (*this).body = body;
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(TORQUE_BUILTIN_DECLARATION_VTABLE));
+        self.m().has_custom_interface_descriptor = has_custom_interface_descriptor;
+        self.m().supports_tsa = supports_tsa;
+        self.use_counter_name.construct_copy(use_counter_name);
+        self.m().body = body;
     }
 }
 
 pub static TORQUE_BUILTIN_DECLARATION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque24TorqueBuiltinDeclarationE",
-        BUILTIN_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        BUILTIN_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -5555,12 +5356,12 @@ pub struct TorqueBuiltinDeclarationVtable {
 pub static TORQUE_BUILTIN_DECLARATION_VTABLE: rt::Const<(rt::VTable<TorqueBuiltinDeclarationVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: TORQUE_BUILTIN_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: TORQUE_BUILTIN_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: TorqueBuiltinDeclarationVtable {
-            destroy: TorqueBuiltinDeclaration::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TorqueBuiltinDeclaration::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
@@ -5571,52 +5372,48 @@ pub struct ExternalRuntimeDeclaration {
     pub base: CallableDeclaration,
 }
 
+rt::derives!(ExternalRuntimeDeclaration, base: CallableDeclaration);
+
 impl ExternalRuntimeDeclaration {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) {
-        ((**(this as *const *const ExternalRuntimeDeclarationVtable)).delete)(this)
-    }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ExternalRuntimeDeclarationVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CallableDeclaration::destroy(this as *mut CallableDeclaration); }
-}
+    pub unsafe fn destroy(&self) { CallableDeclaration::destroy(self); }
 
-rt::forward!(ExternalRuntimeDeclaration as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl ExternalRuntimeDeclaration {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::ExternalRuntimeDeclaration;
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         pos: SourcePosition,
         transitioning: bool,
-        name: *mut Identifier,
-        parameters: *mut ParameterList,
-        return_type: *mut TypeExpression,
+        name: Ptr<Identifier>,
+        parameters: Ptr<ParameterList>,
+        return_type: Ptr<TypeExpression>,
     ) {
         CallableDeclaration::construct(
-            this as *mut CallableDeclaration,
+            self,
             Self::KIND,
             pos,
             transitioning,
             name,
-            &mut rt::scoped(ParameterList::new_copy(parameters)).0,
+            Ptr::to(&mut rt::scoped(ParameterList::new_copy(parameters)).0),
             return_type,
-            &mut rt::scoped(LabelAndTypesVector::new()).0,
+            Ptr::to(&mut rt::scoped(LabelAndTypesVector::new()).0),
         );
-        *(this as *mut *const rt::Table) = rt::table!(EXTERNAL_RUNTIME_DECLARATION_VTABLE);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(EXTERNAL_RUNTIME_DECLARATION_VTABLE));
     }
 }
 
 pub static EXTERNAL_RUNTIME_DECLARATION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque26ExternalRuntimeDeclarationE",
-        CALLABLE_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        CALLABLE_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -5629,12 +5426,12 @@ pub struct ExternalRuntimeDeclarationVtable {
 pub static EXTERNAL_RUNTIME_DECLARATION_VTABLE: rt::Const<(rt::VTable<ExternalRuntimeDeclarationVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: EXTERNAL_RUNTIME_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: EXTERNAL_RUNTIME_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: ExternalRuntimeDeclarationVtable {
-            destroy: ExternalRuntimeDeclaration::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ExternalRuntimeDeclaration::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
@@ -5643,37 +5440,35 @@ pub static EXTERNAL_RUNTIME_DECLARATION_VTABLE: rt::Const<(rt::VTable<ExternalRu
 #[derive(Clone, Copy)]
 pub struct ConstDeclaration {
     pub base: Declaration,
-    pub name: *mut Identifier,
-    pub type_: *mut TypeExpression,
-    pub expression: *mut Expression,
+    pub name: Ptr<Identifier>,
+    pub type_: Ptr<TypeExpression>,
+    pub expression: Ptr<Expression>,
 }
+
+rt::derives!(ConstDeclaration, base: Declaration);
 
 impl ConstDeclaration {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ConstDeclarationVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ConstDeclarationVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Declaration::destroy(this as *mut Declaration); }
-}
+    pub unsafe fn destroy(&self) { Declaration::destroy(self); }
 
-rt::forward!(ConstDeclaration as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl ConstDeclaration {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::ConstDeclaration;
 
     #[inline]
     pub unsafe fn new(
         pos: SourcePosition,
-        name: *mut Identifier,
-        type_: *mut TypeExpression,
-        expression: *mut Expression,
+        name: Ptr<Identifier>,
+        type_: Ptr<TypeExpression>,
+        expression: Ptr<Expression>,
     ) -> Self {
         let mut this = Self { base: Declaration::new(Self::KIND, pos), name, type_, expression };
-        this.base.base.vptr = rt::table!(CONST_DECLARATION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(CONST_DECLARATION_VTABLE));
         this
     }
 }
@@ -5681,7 +5476,7 @@ impl ConstDeclaration {
 pub static CONST_DECLARATION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque16ConstDeclarationE",
-        DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -5693,23 +5488,23 @@ pub struct ConstDeclarationVtable {
 
 pub static CONST_DECLARATION_VTABLE: rt::Const<(rt::VTable<ConstDeclarationVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: CONST_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: CONST_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: ConstDeclarationVtable {
-        destroy: ConstDeclaration::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ConstDeclaration::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
 
-rt::forward!(ConstDeclaration as NewWithPosAndCondition<Identifier, *mut TypeExpression, *mut Expression>: new(pos: SourcePosition, name: *mut Identifier, type_: *mut TypeExpression, expression: *mut Expression) -> Self = Self::new);
+rt::forward!(ConstDeclaration as NewWithPosAndCondition<Identifier, Ptr<TypeExpression>, Ptr<Expression>>: new(pos: SourcePosition, name: Ptr<Identifier>, type_: Ptr<TypeExpression>, expression: Ptr<Expression>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GenericParameter {
-    pub name: *mut Identifier,
-    pub constraint: optional<*mut TypeExpression>,
+    pub name: Ptr<Identifier>,
+    pub constraint: optional_2<Ptr<TypeExpression>>,
 }
 
 // The AST re-shuffles generics from the concrete syntax:
@@ -5723,44 +5518,40 @@ pub struct GenericParameter {
 pub struct GenericCallableDeclaration {
     pub base: Declaration,
     pub generic_parameters: GenericParameters,
-    pub declaration: *mut CallableDeclaration,
+    pub declaration: Ptr<CallableDeclaration>,
 }
+
+rt::derives!(GenericCallableDeclaration, base: Declaration);
 
 impl GenericCallableDeclaration {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) {
-        ((**(this as *const *const GenericCallableDeclarationVtable)).delete)(this)
-    }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<GenericCallableDeclarationVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(GENERIC_CALLABLE_DECLARATION_VTABLE);
-        GenericParameters::destroy_3(&raw mut (*this).generic_parameters);
-        Declaration::destroy(this as *mut Declaration);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(GENERIC_CALLABLE_DECLARATION_VTABLE));
+        self.generic_parameters.destroy_3();
+        Declaration::destroy(self);
     }
-}
 
-rt::forward!(GenericCallableDeclaration as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl GenericCallableDeclaration {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::GenericCallableDeclaration;
 
     #[inline]
     pub unsafe fn new(
         pos: SourcePosition,
-        generic_parameters: *mut GenericParameters,
-        declaration: *mut CallableDeclaration,
+        generic_parameters: Ptr<GenericParameters>,
+        declaration: Ptr<CallableDeclaration>,
     ) -> Self {
         let mut this = Self {
             base: Declaration::new(Self::KIND, pos),
             generic_parameters: GenericParameters::new_move(generic_parameters),
             declaration,
         };
-        this.base.base.vptr = rt::table!(GENERIC_CALLABLE_DECLARATION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(GENERIC_CALLABLE_DECLARATION_VTABLE));
         this
     }
 }
@@ -5768,7 +5559,7 @@ impl GenericCallableDeclaration {
 pub static GENERIC_CALLABLE_DECLARATION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque26GenericCallableDeclarationE",
-        DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -5781,59 +5572,57 @@ pub struct GenericCallableDeclarationVtable {
 pub static GENERIC_CALLABLE_DECLARATION_VTABLE: rt::Const<(rt::VTable<GenericCallableDeclarationVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: GENERIC_CALLABLE_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: GENERIC_CALLABLE_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: GenericCallableDeclarationVtable {
-            destroy: GenericCallableDeclaration::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GenericCallableDeclaration::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
 
-rt::forward!(GenericCallableDeclaration as NewWithPosAndIncludePath<GenericParameters, *mut CallableDeclaration>: new(pos: SourcePosition, generic_parameters: *mut GenericParameters, declaration: *mut CallableDeclaration) -> Self = Self::new);
+rt::forward!(GenericCallableDeclaration as NewWithPosAndIncludePath<GenericParameters, Ptr<CallableDeclaration>>: new(pos: SourcePosition, generic_parameters: Ptr<GenericParameters>, declaration: Ptr<CallableDeclaration>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GenericTypeDeclaration {
     pub base: Declaration,
     pub generic_parameters: GenericParameters,
-    pub declaration: *mut TypeDeclaration,
+    pub declaration: Ptr<TypeDeclaration>,
 }
+
+rt::derives!(GenericTypeDeclaration, base: Declaration);
 
 impl GenericTypeDeclaration {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const GenericTypeDeclarationVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<GenericTypeDeclarationVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(GENERIC_TYPE_DECLARATION_VTABLE);
-        GenericParameters::destroy_3(&raw mut (*this).generic_parameters);
-        Declaration::destroy(this as *mut Declaration);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(GENERIC_TYPE_DECLARATION_VTABLE));
+        self.generic_parameters.destroy_3();
+        Declaration::destroy(self);
     }
-}
 
-rt::forward!(GenericTypeDeclaration as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl GenericTypeDeclaration {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::GenericTypeDeclaration;
 
     #[inline]
     pub unsafe fn new(
         pos: SourcePosition,
-        generic_parameters: *mut GenericParameters,
-        declaration: *mut TypeDeclaration,
+        generic_parameters: Ptr<GenericParameters>,
+        declaration: Ptr<TypeDeclaration>,
     ) -> Self {
         let mut this = Self {
             base: Declaration::new(Self::KIND, pos),
             generic_parameters: GenericParameters::new_move(generic_parameters),
             declaration,
         };
-        this.base.base.vptr = rt::table!(GENERIC_TYPE_DECLARATION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(GENERIC_TYPE_DECLARATION_VTABLE));
         this
     }
 }
@@ -5841,7 +5630,7 @@ impl GenericTypeDeclaration {
 pub static GENERIC_TYPE_DECLARATION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque22GenericTypeDeclarationE",
-        DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -5854,80 +5643,78 @@ pub struct GenericTypeDeclarationVtable {
 pub static GENERIC_TYPE_DECLARATION_VTABLE: rt::Const<(rt::VTable<GenericTypeDeclarationVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: GENERIC_TYPE_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: GENERIC_TYPE_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: GenericTypeDeclarationVtable {
-            destroy: GenericTypeDeclaration::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GenericTypeDeclaration::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
 
-rt::forward!(GenericTypeDeclaration as NewWithPosAndIncludePath<GenericParameters, *mut TypeDeclaration>: new(pos: SourcePosition, generic_parameters: *mut GenericParameters, declaration: *mut TypeDeclaration) -> Self = Self::new);
+rt::forward!(GenericTypeDeclaration as NewWithPosAndIncludePath<GenericParameters, Ptr<TypeDeclaration>>: new(pos: SourcePosition, generic_parameters: Ptr<GenericParameters>, declaration: Ptr<TypeDeclaration>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpecializationDeclaration {
     pub base: CallableDeclaration,
-    pub generic_parameters: vector<*mut TypeExpression, allocator<*mut TypeExpression>>,
-    pub body: *mut Statement,
+    pub generic_parameters: vector<Ptr<TypeExpression>, allocator<Ptr<TypeExpression>>>,
+    pub body: Ptr<Statement>,
 }
+
+rt::derives!(SpecializationDeclaration, base: CallableDeclaration);
 
 impl SpecializationDeclaration {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const SpecializationDeclarationVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<SpecializationDeclarationVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = rt::table!(SPECIALIZATION_DECLARATION_VTABLE);
-        vector::destroy_3(&raw mut (*this).generic_parameters);
-        CallableDeclaration::destroy(this as *mut CallableDeclaration);
+    pub unsafe fn destroy(&self) {
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(SPECIALIZATION_DECLARATION_VTABLE));
+        self.generic_parameters.destroy_3();
+        CallableDeclaration::destroy(self);
     }
-}
 
-rt::forward!(SpecializationDeclaration as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl SpecializationDeclaration {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::SpecializationDeclaration;
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         pos: SourcePosition,
         transitioning: bool,
-        name: *mut Identifier,
-        generic_parameters: *mut vector<*mut TypeExpression, allocator<*mut TypeExpression>>,
-        parameters: *mut ParameterList,
-        return_type: *mut TypeExpression,
-        labels: *mut LabelAndTypesVector,
-        body: *mut Statement,
+        name: Ptr<Identifier>,
+        generic_parameters: Ptr<vector<Ptr<TypeExpression>, allocator<Ptr<TypeExpression>>>>,
+        parameters: Ptr<ParameterList>,
+        return_type: Ptr<TypeExpression>,
+        labels: Ptr<LabelAndTypesVector>,
+        body: Ptr<Statement>,
     ) {
         CallableDeclaration::construct(
-            this as *mut CallableDeclaration,
+            self,
             Self::KIND,
             pos,
             transitioning,
             name,
-            &mut rt::scoped(ParameterList::new_move(parameters)).0,
+            Ptr::to(&mut rt::scoped(ParameterList::new_move(parameters)).0),
             return_type,
-            &mut rt::scoped(LabelAndTypesVector::new_move(labels)).0,
+            Ptr::to(&mut rt::scoped(LabelAndTypesVector::new_move(labels)).0),
         );
 
-        *(this as *mut *const rt::Table) = rt::table!(SPECIALIZATION_DECLARATION_VTABLE);
-        (*this).generic_parameters = vector::new_move(generic_parameters);
-        (*this).body = body;
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(SPECIALIZATION_DECLARATION_VTABLE));
+        self.m().generic_parameters = vector::new_move(generic_parameters);
+        self.m().body = body;
     }
 }
 
 pub static SPECIALIZATION_DECLARATION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque25SpecializationDeclarationE",
-        CALLABLE_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        CALLABLE_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -5940,12 +5727,12 @@ pub struct SpecializationDeclarationVtable {
 pub static SPECIALIZATION_DECLARATION_VTABLE: rt::Const<(rt::VTable<SpecializationDeclarationVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: SPECIALIZATION_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: SPECIALIZATION_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: SpecializationDeclarationVtable {
-            destroy: SpecializationDeclaration::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                SpecializationDeclaration::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
@@ -5954,42 +5741,40 @@ pub static SPECIALIZATION_DECLARATION_VTABLE: rt::Const<(rt::VTable<Specializati
 #[derive(Clone, Copy)]
 pub struct ExternConstDeclaration {
     pub base: Declaration,
-    pub name: *mut Identifier,
-    pub type_: *mut TypeExpression,
+    pub name: Ptr<Identifier>,
+    pub type_: Ptr<TypeExpression>,
     pub literal: string,
 }
 
+rt::derives!(ExternConstDeclaration, base: Declaration);
+
 impl ExternConstDeclaration {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ExternConstDeclarationVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ExternConstDeclarationVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(EXTERN_CONST_DECLARATION_VTABLE);
-        string::destroy(&raw mut (*this).literal);
-        Declaration::destroy(this as *mut Declaration);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(EXTERN_CONST_DECLARATION_VTABLE));
+        self.literal.destroy();
+        Declaration::destroy(self);
     }
-}
 
-rt::forward!(ExternConstDeclaration as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl ExternConstDeclaration {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::ExternConstDeclaration;
 
     #[inline]
     pub unsafe fn new(
         pos: SourcePosition,
-        name: *mut Identifier,
-        type_: *mut TypeExpression,
-        literal: *mut string,
+        name: Ptr<Identifier>,
+        type_: Ptr<TypeExpression>,
+        literal: Ptr<string>,
     ) -> Self {
         let mut this =
             Self { base: Declaration::new(Self::KIND, pos), name, type_, literal: string::new_move(literal) };
-        this.base.base.vptr = rt::table!(EXTERN_CONST_DECLARATION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(EXTERN_CONST_DECLARATION_VTABLE));
         this
     }
 }
@@ -5997,7 +5782,7 @@ impl ExternConstDeclaration {
 pub static EXTERN_CONST_DECLARATION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque22ExternConstDeclarationE",
-        DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -6010,57 +5795,55 @@ pub struct ExternConstDeclarationVtable {
 pub static EXTERN_CONST_DECLARATION_VTABLE: rt::Const<(rt::VTable<ExternConstDeclarationVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: EXTERN_CONST_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: EXTERN_CONST_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: ExternConstDeclarationVtable {
-            destroy: ExternConstDeclaration::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ExternConstDeclaration::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
 
-rt::forward!(ExternConstDeclaration as NewWithPosAndKind<*mut Identifier, TypeExpression>: new(pos: SourcePosition, name: *mut Identifier, type_: *mut TypeExpression, literal: *mut string) -> Self = Self::new);
+rt::forward!(ExternConstDeclaration as NewWithPosAndKind<Ptr<Identifier>, TypeExpression>: new(pos: SourcePosition, name: Ptr<Identifier>, type_: Ptr<TypeExpression>, literal: Ptr<string>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StructDeclaration {
     pub base: TypeDeclaration,
     pub flags: StructFlags,
-    pub methods: vector<*mut Declaration, allocator<*mut Declaration>>,
+    pub methods: vector<Ptr<Declaration>, allocator<Ptr<Declaration>>>,
     pub fields: vector<StructFieldExpression, allocator<StructFieldExpression>>,
 }
 
+rt::derives!(StructDeclaration, base: TypeDeclaration);
+
 impl StructDeclaration {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const StructDeclarationVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<StructDeclarationVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = rt::table!(STRUCT_DECLARATION_VTABLE);
-        vector::destroy_3(&raw mut (*this).fields);
-        vector::destroy_3(&raw mut (*this).methods);
-        TypeDeclaration::destroy(this as *mut TypeDeclaration);
+    pub unsafe fn destroy(&self) {
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(STRUCT_DECLARATION_VTABLE));
+        self.fields.destroy_3();
+        self.methods.destroy_3();
+        TypeDeclaration::destroy(self);
     }
-}
 
-rt::forward!(StructDeclaration as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl StructDeclaration {
     #[inline]
-    pub unsafe fn dynamic_cast(node: *mut AstNode) -> *mut Self {
+    pub unsafe fn dynamic_cast(node: Ptr<AstNode>) -> Ptr<Self> {
         if node.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if (*node).kind != Self::KIND {
-            return ptr::null_mut();
+        if node.kind != Self::KIND {
+            return Ptr::null();
         }
-        node as *mut Self
+        node.cast()
     }
 
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::StructDeclaration;
 
@@ -6068,9 +5851,9 @@ impl StructDeclaration {
     pub unsafe fn new(
         pos: SourcePosition,
         flags: StructFlags,
-        name: *mut Identifier,
-        methods: *mut vector<*mut Declaration, allocator<*mut Declaration>>,
-        fields: *mut vector<StructFieldExpression, allocator<StructFieldExpression>>,
+        name: Ptr<Identifier>,
+        methods: Ptr<vector<Ptr<Declaration>, allocator<Ptr<Declaration>>>>,
+        fields: Ptr<vector<StructFieldExpression, allocator<StructFieldExpression>>>,
     ) -> Self {
         let mut this = Self {
             base: TypeDeclaration::new(Self::KIND, pos, name),
@@ -6078,7 +5861,7 @@ impl StructDeclaration {
             methods: vector::new_move(methods),
             fields: vector::new_move(fields),
         };
-        *(&raw mut this as *mut *const rt::Table) = rt::table!(STRUCT_DECLARATION_VTABLE);
+        *this.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(STRUCT_DECLARATION_VTABLE));
         this
     }
 }
@@ -6086,7 +5869,7 @@ impl StructDeclaration {
 pub static STRUCT_DECLARATION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17StructDeclarationE",
-        TYPE_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        TYPE_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -6099,23 +5882,23 @@ pub struct StructDeclarationVtable {
 pub static STRUCT_DECLARATION_VTABLE: rt::Const<(rt::VTable<StructDeclarationVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: STRUCT_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: STRUCT_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: StructDeclarationVtable {
-            destroy: StructDeclaration::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                StructDeclaration::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
 
-rt::forward!(StructDeclaration as NewWithPosAndTarget<StructFlags, Identifier, Declaration, StructFieldExpression>: new(pos: SourcePosition, flags: StructFlags, name: *mut Identifier, methods: *mut vector<*mut Declaration, allocator<*mut Declaration>>, fields: *mut vector<StructFieldExpression, allocator<StructFieldExpression>>) -> Self = Self::new);
+rt::forward!(StructDeclaration as NewWithPosAndTarget<StructFlags, Identifier, Declaration, StructFieldExpression>: new(pos: SourcePosition, flags: StructFlags, name: Ptr<Identifier>, methods: Ptr<vector<Ptr<Declaration>, allocator<Ptr<Declaration>>>>, fields: Ptr<vector<StructFieldExpression, allocator<StructFieldExpression>>>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitFieldStructDeclaration {
     pub base: TypeDeclaration,
-    pub parent: *mut TypeExpression,
+    pub parent: Ptr<TypeExpression>,
     pub fields: vector<BitFieldDeclaration, allocator<BitFieldDeclaration>>,
     /// C++ scope (class or nested struct) where the hand-written
     /// `base::BitField<...>` typedefs live, harvested from `@cppScope('...')`.
@@ -6123,62 +5906,60 @@ pub struct BitFieldStructDeclaration {
     pub cpp_scope: OptionalStringBasicString,
 }
 
+rt::derives!(BitFieldStructDeclaration, base: TypeDeclaration);
+
 impl BitFieldStructDeclaration {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const BitFieldStructDeclarationVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<BitFieldStructDeclarationVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = rt::table!(BIT_FIELD_STRUCT_DECLARATION_VTABLE);
-        OptionalStringBasicString::destroy(&raw mut (*this).cpp_scope);
-        vector::destroy_3(&raw mut (*this).fields);
-        TypeDeclaration::destroy(this as *mut TypeDeclaration);
+    pub unsafe fn destroy(&self) {
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(BIT_FIELD_STRUCT_DECLARATION_VTABLE));
+        self.cpp_scope.destroy();
+        self.fields.destroy_3();
+        TypeDeclaration::destroy(self);
     }
-}
 
-rt::forward!(BitFieldStructDeclaration as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl BitFieldStructDeclaration {
     #[inline]
-    pub unsafe fn dynamic_cast(node: *mut AstNode) -> *mut Self {
+    pub unsafe fn dynamic_cast(node: Ptr<AstNode>) -> Ptr<Self> {
         if node.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if (*node).kind != Self::KIND {
-            return ptr::null_mut();
+        if node.kind != Self::KIND {
+            return Ptr::null();
         }
-        node as *mut Self
+        node.cast()
     }
 
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::BitFieldStructDeclaration;
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         pos: SourcePosition,
-        name: *mut Identifier,
-        parent: *mut TypeExpression,
-        fields: *mut vector<BitFieldDeclaration, allocator<BitFieldDeclaration>>,
-        cpp_scope: *mut OptionalStringBasicString,
+        name: Ptr<Identifier>,
+        parent: Ptr<TypeExpression>,
+        fields: Ptr<vector<BitFieldDeclaration, allocator<BitFieldDeclaration>>>,
+        cpp_scope: Ptr<OptionalStringBasicString>,
     ) {
-        *(this as *mut TypeDeclaration) = TypeDeclaration::new(Self::KIND, pos, name);
+        *self.p().cast::<TypeDeclaration>().m() = TypeDeclaration::new(Self::KIND, pos, name);
 
-        *(this as *mut *const rt::Table) = rt::table!(BIT_FIELD_STRUCT_DECLARATION_VTABLE);
-        (*this).parent = parent;
-        (*this).fields = vector::new_move(fields);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(BIT_FIELD_STRUCT_DECLARATION_VTABLE));
+        self.m().parent = parent;
+        self.m().fields = vector::new_move(fields);
 
-        OptionalStringBasicString::construct_move_optional_move(&raw mut (*this).cpp_scope, cpp_scope);
+        self.cpp_scope.construct_move_optional_move(cpp_scope);
     }
 }
 
 pub static BIT_FIELD_STRUCT_DECLARATION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque25BitFieldStructDeclarationE",
-        TYPE_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        TYPE_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -6191,12 +5972,12 @@ pub struct BitFieldStructDeclarationVtable {
 pub static BIT_FIELD_STRUCT_DECLARATION_VTABLE: rt::Const<(rt::VTable<BitFieldStructDeclarationVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: BIT_FIELD_STRUCT_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: BIT_FIELD_STRUCT_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: BitFieldStructDeclarationVtable {
-            destroy: BitFieldStructDeclaration::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitFieldStructDeclaration::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
@@ -6205,46 +5986,45 @@ pub static BIT_FIELD_STRUCT_DECLARATION_VTABLE: rt::Const<(rt::VTable<BitFieldSt
 #[derive(Clone, Copy)]
 pub struct ClassBody {
     pub base: AstNode,
-    pub methods: vector<*mut Declaration, allocator<*mut Declaration>>,
+    pub methods: vector<Ptr<Declaration>, allocator<Ptr<Declaration>>>,
     pub fields: vector<ClassFieldExpression, allocator<ClassFieldExpression>>,
 }
 
+rt::derives!(ClassBody, base: AstNode);
+
 impl ClassBody {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ClassBodyVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ClassBodyVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(CLASS_BODY_VTABLE);
-        vector::destroy_4(&raw mut (*this).fields);
-        vector::destroy_3(&raw mut (*this).methods);
-        AstNode::destroy(this as *mut AstNode);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(CLASS_BODY_VTABLE));
+        self.fields.destroy_4();
+        self.methods.destroy_3();
+        AstNode::destroy(self);
     }
-}
 
-rt::forward!(ClassBody as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl ClassBody {
     pub const KIND: AstNodeKind = AstNodeKind::ClassBody;
 
     #[inline]
     pub unsafe fn new(
         pos: SourcePosition,
-        methods: *mut vector<*mut Declaration, allocator<*mut Declaration>>,
-        fields: *mut vector<ClassFieldExpression, allocator<ClassFieldExpression>>,
+        methods: Ptr<vector<Ptr<Declaration>, allocator<Ptr<Declaration>>>>,
+        fields: Ptr<vector<ClassFieldExpression, allocator<ClassFieldExpression>>>,
     ) -> Self {
         let mut this = Self {
             base: AstNode::new(Self::KIND, pos),
             methods: vector::new_move(methods),
             fields: vector::new_move(fields),
         };
-        this.base.vptr = rt::table!(CLASS_BODY_VTABLE);
+        this.vptr = Ptr::new(rt::table!(CLASS_BODY_VTABLE));
         this
     }
 }
 
-pub static CLASS_BODY_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
-    rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal6torque9ClassBodyE", AST_NODE_TYPE_INFO.p()));
+pub static CLASS_BODY_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
+    rt::TypeInfo::with_base(c"N2v88internal6torque9ClassBodyE", AST_NODE_TYPE_INFO.p().raw() as *const rt::TypeInfo),
+);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6255,94 +6035,92 @@ pub struct ClassBodyVtable {
 
 pub static CLASS_BODY_VTABLE: rt::Const<(rt::VTable<ClassBodyVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: CLASS_BODY_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: CLASS_BODY_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: ClassBodyVtable {
-        destroy: ClassBody::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ClassBody::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
 
-rt::forward!(ClassBody as NewWithPosAndNameString<vector<*mut Declaration, allocator<*mut Declaration>>, ClassFieldExpression>: new(pos: SourcePosition, methods: *mut vector<*mut Declaration, allocator<*mut Declaration>>, fields: *mut vector<ClassFieldExpression, allocator<ClassFieldExpression>>) -> Self = Self::new);
+rt::forward!(ClassBody as NewWithPosAndNameString<vector<Ptr<Declaration>, allocator<Ptr<Declaration>>>, ClassFieldExpression>: new(pos: SourcePosition, methods: Ptr<vector<Ptr<Declaration>, allocator<Ptr<Declaration>>>>, fields: Ptr<vector<ClassFieldExpression, allocator<ClassFieldExpression>>>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClassDeclaration {
     pub base: TypeDeclaration,
     pub flags: ClassFlags,
-    pub super_: *mut TypeExpression,
+    pub super_: Ptr<TypeExpression>,
     pub generates: OptionalStringBasicString,
-    pub methods: vector<*mut Declaration, allocator<*mut Declaration>>,
+    pub methods: vector<Ptr<Declaration>, allocator<Ptr<Declaration>>>,
     pub fields: vector<ClassFieldExpression, allocator<ClassFieldExpression>>,
     pub instance_type_constraints: InstanceTypeConstraints,
 }
 
+rt::derives!(ClassDeclaration, base: TypeDeclaration);
+
 impl ClassDeclaration {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ClassDeclarationVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ClassDeclarationVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = rt::table!(CLASS_DECLARATION_VTABLE);
-        vector::destroy_4(&raw mut (*this).fields);
-        vector::destroy_3(&raw mut (*this).methods);
-        OptionalStringBasicString::destroy(&raw mut (*this).generates);
-        TypeDeclaration::destroy(this as *mut TypeDeclaration);
+    pub unsafe fn destroy(&self) {
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(CLASS_DECLARATION_VTABLE));
+        self.fields.destroy_4();
+        self.methods.destroy_3();
+        self.generates.destroy();
+        TypeDeclaration::destroy(self);
     }
-}
 
-rt::forward!(ClassDeclaration as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl ClassDeclaration {
     #[inline]
-    pub unsafe fn dynamic_cast(node: *mut AstNode) -> *mut Self {
+    pub unsafe fn dynamic_cast(node: Ptr<AstNode>) -> Ptr<Self> {
         if node.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if (*node).kind != Self::KIND {
-            return ptr::null_mut();
+        if node.kind != Self::KIND {
+            return Ptr::null();
         }
-        node as *mut Self
+        node.cast()
     }
 
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::ClassDeclaration;
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         pos: SourcePosition,
-        name: *mut Identifier,
+        name: Ptr<Identifier>,
         flags: ClassFlags,
-        super_: *mut TypeExpression,
-        generates: *mut OptionalStringBasicString,
-        methods: *mut vector<*mut Declaration, allocator<*mut Declaration>>,
-        fields: *mut vector<ClassFieldExpression, allocator<ClassFieldExpression>>,
+        super_: Ptr<TypeExpression>,
+        generates: Ptr<OptionalStringBasicString>,
+        methods: Ptr<vector<Ptr<Declaration>, allocator<Ptr<Declaration>>>>,
+        fields: Ptr<vector<ClassFieldExpression, allocator<ClassFieldExpression>>>,
         instance_type_constraints: InstanceTypeConstraints,
     ) {
-        *(this as *mut TypeDeclaration) = TypeDeclaration::new(Self::KIND, pos, name);
+        *self.p().cast::<TypeDeclaration>().m() = TypeDeclaration::new(Self::KIND, pos, name);
 
-        *(this as *mut *const rt::Table) = rt::table!(CLASS_DECLARATION_VTABLE);
-        (*this).flags = flags;
-        (*this).super_ = super_;
-        OptionalStringBasicString::construct_move_optional_move(&raw mut (*this).generates, generates);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(CLASS_DECLARATION_VTABLE));
+        self.m().flags = flags;
+        self.m().super_ = super_;
+        self.generates.construct_move_optional_move(generates);
 
-        (*this).methods = vector::new_move(methods);
+        self.m().methods = vector::new_move(methods);
 
-        (*this).fields = vector::new_move(fields);
-        (*this).instance_type_constraints = instance_type_constraints;
+        self.m().fields = vector::new_move(fields);
+        self.m().instance_type_constraints = instance_type_constraints;
     }
 }
 
 pub static CLASS_DECLARATION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque16ClassDeclarationE",
-        TYPE_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        TYPE_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -6354,12 +6132,12 @@ pub struct ClassDeclarationVtable {
 
 pub static CLASS_DECLARATION_VTABLE: rt::Const<(rt::VTable<ClassDeclarationVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: CLASS_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: CLASS_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: ClassDeclarationVtable {
-        destroy: ClassDeclaration::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ClassDeclaration::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
@@ -6380,35 +6158,33 @@ pub struct CppIncludeDeclaration {
     pub include_selector: IncludeSelector,
 }
 
+rt::derives!(CppIncludeDeclaration, base: Declaration);
+
 impl CppIncludeDeclaration {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const CppIncludeDeclarationVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<CppIncludeDeclarationVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(CPP_INCLUDE_DECLARATION_VTABLE);
-        string::destroy(&raw mut (*this).include_path);
-        Declaration::destroy(this as *mut Declaration);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(CPP_INCLUDE_DECLARATION_VTABLE));
+        self.include_path.destroy();
+        Declaration::destroy(self);
     }
-}
 
-rt::forward!(CppIncludeDeclaration as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl CppIncludeDeclaration {
     #[inline]
     // DCHECK_EQ(node->kind, KIND);
-    pub unsafe fn cast(node: *mut AstNode) -> *mut Self { node as *mut Self }
+    pub unsafe fn cast(node: Ptr<AstNode>) -> Ptr<Self> { node.cast() }
 
     pub const KIND: AstNodeKind = AstNodeKind::CppIncludeDeclaration;
 
     #[inline]
-    pub unsafe fn new(pos: SourcePosition, include_path: *mut string, include_selector: IncludeSelector) -> Self {
+    pub unsafe fn new(pos: SourcePosition, include_path: Ptr<string>, include_selector: IncludeSelector) -> Self {
         let mut this = Self {
             base: Declaration::new(Self::KIND, pos),
             include_path: string::new_move(include_path),
             include_selector,
         };
-        this.base.base.vptr = rt::table!(CPP_INCLUDE_DECLARATION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(CPP_INCLUDE_DECLARATION_VTABLE));
         this
     }
 }
@@ -6416,7 +6192,7 @@ impl CppIncludeDeclaration {
 pub static CPP_INCLUDE_DECLARATION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque21CppIncludeDeclarationE",
-        DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
 #[repr(C)]
@@ -6429,21 +6205,21 @@ pub struct CppIncludeDeclarationVtable {
 pub static CPP_INCLUDE_DECLARATION_VTABLE: rt::Const<(rt::VTable<CppIncludeDeclarationVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: CPP_INCLUDE_DECLARATION_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: CPP_INCLUDE_DECLARATION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: CppIncludeDeclarationVtable {
-            destroy: CppIncludeDeclaration::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                CppIncludeDeclaration::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
 
-rt::forward!(CppIncludeDeclaration as NewWithPosAndIncludePath<string, IncludeSelector>: new(pos: SourcePosition, include_path: *mut string, include_selector: IncludeSelector) -> Self = Self::new);
+rt::forward!(CppIncludeDeclaration as NewWithPosAndIncludePath<string, IncludeSelector>: new(pos: SourcePosition, include_path: Ptr<string>, include_selector: IncludeSelector) -> Self = Self::new);
 
 impl AstNodeClassCheck {
-    pub unsafe fn is_instance_of<const N: bool, const M: bool>(node: *mut AstNode) -> bool {
-        match (*node).kind {
+    pub unsafe fn is_instance_of<const N: bool, const M: bool>(node: Ptr<AstNode>) -> bool {
+        match node.kind {
             AstNodeKind::CallExpression => false,
             AstNodeKind::CallMethodExpression => false,
             AstNodeKind::IntrinsicCallExpression => false,
@@ -6509,10 +6285,10 @@ impl AstNodeClassCheck {
 }
 
 #[inline]
-pub unsafe fn is_deferred(stmt: *mut Statement) -> bool {
-    let block: *mut BlockStatement = BlockStatement::dynamic_cast(stmt as *mut AstNode);
+pub unsafe fn is_deferred(stmt: Ptr<Statement>) -> bool {
+    let block: Ptr<BlockStatement> = BlockStatement::dynamic_cast(stmt.cast());
     if !block.is_null() {
-        return (*block).deferred;
+        return block.deferred;
     }
     false
 }
@@ -6524,11 +6300,11 @@ pub struct CurrentAst {
 }
 
 pub trait AddNodeBreakStatement<T>: Sized {
-    unsafe fn add_node(this: *mut Ast, node: unique_ptr<T, default_delete<T>>) -> *mut T;
+    unsafe fn add_node(&self, node: unique_ptr<T, default_delete<T>>) -> Ptr<T>;
 }
 
 pub trait AddNode<T>: Sized {
-    unsafe fn add_node(this: *mut Ast, node: unique_ptr<T, default_delete<T>>) -> *mut T;
+    unsafe fn add_node(&self, node: unique_ptr<T, default_delete<T>>) -> Ptr<T>;
 }
 
 pub unsafe fn make_node<T_2: Copy, Args0: Copy, Args1: Copy, Args2: Copy, Args3: Copy, T: Copy, U: Copy>(
@@ -6536,14 +6312,13 @@ pub unsafe fn make_node<T_2: Copy, Args0: Copy, Args1: Copy, Args2: Copy, Args3:
     args_2: Args1,
     args_3: T,
     args_4: U,
-) -> *mut T_2
+) -> Ptr<T_2>
 where
     unique_ptr<T_2, default_delete<T_2>>: rt::Destroy,
-    *mut SourcePosition: MakeUniqueIdentifierExpression<Args0, Args1, T, U, T_2, Args2, Args3>,
+    Ptr<SourcePosition>: MakeUniqueIdentifierExpression<Args0, Args1, T, U, T_2, Args2, Args3>,
 {
-    Ast::add_node::<T_2>(
-        ContextualVariable::<CurrentAst, Ast>::get(),
-        <*mut SourcePosition as MakeUniqueIdentifierExpression<Args0, Args1, T, U, T_2, Args2, Args3>>::make_unique(
+    ContextualVariable::<CurrentAst, Ast>::get().add_node::<T_2>(
+        <Ptr<SourcePosition> as MakeUniqueIdentifierExpression<Args0, Args1, T, U, T_2, Args2, Args3>>::make_unique(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
             args_2,
@@ -6555,50 +6330,49 @@ where
 
 pub unsafe fn make_node_ptr_3<T_2: Copy, Args0: Copy, T: Copy>(
     args: Args0,
-    args_2: *mut T,
-    args_3: *mut string,
-) -> *mut T_2
+    args_2: Ptr<T>,
+    args_3: Ptr<string>,
+) -> Ptr<T_2>
 where
     unique_ptr<T_2, default_delete<T_2>>: rt::Destroy,
     T_2: NewWithPosAndKind<Args0, T>,
 {
-    Ast::add_node::<T_2>(
-        ContextualVariable::<CurrentAst, Ast>::get(),
-        make_unique_with_args_0_2::<T_2, _, _>(
-            ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
-            args,
-            args_2,
-            args_3,
-        ),
-    )
+    ContextualVariable::<CurrentAst, Ast>::get().add_node::<T_2>(make_unique_with_args_0_2::<T_2, _, _>(
+        ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
+        args,
+        args_2,
+        args_3,
+    ))
 }
 
 pub unsafe fn make_node_ptr_2<T_2: Copy, Args1: Copy, Args2: Copy, T: Copy>(
-    args: *mut T,
-    args_2: *mut Args1,
+    args: Ptr<T>,
+    args_2: Ptr<Args1>,
     mut args_3: Args2,
-) -> *mut T_2
+) -> Ptr<T_2>
 where
     unique_ptr<T_2, default_delete<T_2>>: rt::Destroy,
-    *mut SourcePosition: MakeUnique<T, Args1, Args2, T_2, *mut T>,
+    Ptr<SourcePosition>: MakeUnique<T, Args1, Args2, T_2, Ptr<T>>,
 {
-    Ast::add_node::<T_2>(
-        ContextualVariable::<CurrentAst, Ast>::get(),
-        <*mut SourcePosition as MakeUnique<T, Args1, Args2, T_2, *mut T>>::make_unique(
-            ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
-            args,
-            args_2,
-            &raw mut args_3,
-        ),
-    )
+    ContextualVariable::<CurrentAst, Ast>::get().add_node::<T_2>(<Ptr<SourcePosition> as MakeUnique<
+        T,
+        Args1,
+        Args2,
+        T_2,
+        Ptr<T>,
+    >>::make_unique(
+        ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
+        args,
+        args_2,
+        args_3.p(),
+    ))
 }
 
 pub unsafe fn make_node_assignment_expression(
-    args: *mut Expression,
-    args_2: *mut IdentifierExpression,
-) -> *mut AssignmentExpression {
-    Ast::add_node::<AssignmentExpression>(
-        ContextualVariable::<CurrentAst, Ast>::get(),
+    args: Ptr<Expression>,
+    args_2: Ptr<IdentifierExpression>,
+) -> Ptr<AssignmentExpression> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node::<AssignmentExpression>(
         make_unique_assignment_expression_identifier_expression(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
@@ -6608,11 +6382,10 @@ pub unsafe fn make_node_assignment_expression(
 }
 
 pub unsafe fn make_node_assume_type_impossible_expression(
-    args: *mut TypeExpression,
-    args_2: *mut Expression,
-) -> *mut AssumeTypeImpossibleExpression {
-    Ast::add_node_assume_type_impossible_expression(
-        ContextualVariable::<CurrentAst, Ast>::get(),
+    args: Ptr<TypeExpression>,
+    args_2: Ptr<Expression>,
+) -> Ptr<AssumeTypeImpossibleExpression> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node_assume_type_impossible_expression(
         make_unique_with_args_source_position_ptr(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
@@ -6622,28 +6395,24 @@ pub unsafe fn make_node_assume_type_impossible_expression(
 }
 
 pub unsafe fn make_node_identifier<T: Copy>(
-    args: *mut vector<string, allocator<string>>,
-    mut args_2: *mut Identifier,
-    args_3: *mut vector<*mut TypeExpression, allocator<*mut TypeExpression>>,
-) -> *mut T
+    args: Ptr<vector<string, allocator<string>>>,
+    mut args_2: Ptr<Identifier>,
+    args_3: Ptr<vector<Ptr<TypeExpression>, allocator<Ptr<TypeExpression>>>>,
+) -> Ptr<T>
 where
     unique_ptr<T, default_delete<T>>: rt::Destroy,
     T: NewWithPosAndNamespaceQualification,
 {
-    Ast::add_node::<T>(
-        ContextualVariable::<CurrentAst, Ast>::get(),
-        make_unique_with_args_0_identifier::<T>(
-            ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
-            args,
-            &raw mut args_2,
-            args_3,
-        ),
-    )
+    ContextualVariable::<CurrentAst, Ast>::get().add_node::<T>(make_unique_with_args_0_identifier::<T>(
+        ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
+        args,
+        args_2.p(),
+        args_3,
+    ))
 }
 
-pub unsafe fn make_node_basic_type_expression(args: *mut Identifier) -> *mut BasicTypeExpression {
-    Ast::add_node::<BasicTypeExpression>(
-        ContextualVariable::<CurrentAst, Ast>::get(),
+pub unsafe fn make_node_basic_type_expression(args: Ptr<Identifier>) -> Ptr<BasicTypeExpression> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node::<BasicTypeExpression>(
         make_unique_with_args_move_source_position::<BasicTypeExpression, _>(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
@@ -6653,118 +6422,113 @@ pub unsafe fn make_node_basic_type_expression(args: *mut Identifier) -> *mut Bas
 
 pub unsafe fn make_node_vector_2<T_2: Copy, Args0: Copy, T: Copy>(
     args: Args0,
-    args_2: *mut vector<T, allocator<T>>,
-) -> *mut T_2
+    args_2: Ptr<vector<T, allocator<T>>>,
+) -> Ptr<T_2>
 where
     unique_ptr<T_2, default_delete<T_2>>: rt::Destroy,
     vector<T, allocator<T>>: rt::Destroy,
     T_2: NewWithPosAndName<Args0, T>,
 {
-    Ast::add_node::<T_2>(
-        ContextualVariable::<CurrentAst, Ast>::get(),
-        make_unique_with_args_source_position_vector::<T_2, _, _>(
-            ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
-            args,
-            args_2,
-        ),
-    )
+    ContextualVariable::<CurrentAst, Ast>::get().add_node::<T_2>(make_unique_with_args_source_position_vector::<
+        T_2,
+        _,
+        _,
+    >(
+        ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
+        args,
+        args_2,
+    ))
 }
 
-pub unsafe fn make_node_block_statement() -> *mut BlockStatement {
-    Ast::add_node::<BlockStatement>(
-        ContextualVariable::<CurrentAst, Ast>::get(),
-        make_unique_block_statement(ContextualVariable::<CurrentSourcePosition, SourcePosition>::get()),
-    )
+pub unsafe fn make_node_block_statement() -> Ptr<BlockStatement> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node::<BlockStatement>(make_unique_block_statement(
+        ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
+    ))
 }
 
-pub unsafe fn make_node_2<T: Copy>() -> *mut T
+pub unsafe fn make_node_2<T: Copy>() -> Ptr<T>
 where
     Ast: AddNodeBreakStatement<T>,
     T: NewWithPos,
 {
     <Ast as AddNodeBreakStatement<T>>::add_node(
-        ContextualVariable::<CurrentAst, Ast>::get(),
+        &ContextualVariable::<CurrentAst, Ast>::get(),
         make_unique_with_args_source_position::<T>(ContextualVariable::<CurrentSourcePosition, SourcePosition>::get()),
     )
 }
 
 pub unsafe fn make_node_ptr_vector<T_2: Copy, T: Copy, U: Copy, V: Copy>(
-    args: *mut T,
-    args_2: *mut vector<*mut U, allocator<*mut U>>,
-    args_3: *mut vector<*mut V, allocator<*mut V>>,
-) -> *mut T_2
+    args: Ptr<T>,
+    args_2: Ptr<vector<Ptr<U>, allocator<Ptr<U>>>>,
+    args_3: Ptr<vector<Ptr<V>, allocator<Ptr<V>>>>,
+) -> Ptr<T_2>
 where
     unique_ptr<T_2, default_delete<T_2>>: rt::Destroy,
-    vector<*mut U, allocator<*mut U>>: rt::Destroy,
-    vector<*mut V, allocator<*mut V>>: rt::Destroy,
+    vector<Ptr<U>, allocator<Ptr<U>>>: rt::Destroy,
+    vector<Ptr<V>, allocator<Ptr<V>>>: rt::Destroy,
     T_2: NewWithPosAndCallee<T, U, V>,
 {
-    Ast::add_node::<T_2>(
-        ContextualVariable::<CurrentAst, Ast>::get(),
-        make_unique_with_args_0_vector::<T_2, _, _, _>(
-            ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
-            args,
-            args_2,
-            args_3,
-        ),
-    )
+    ContextualVariable::<CurrentAst, Ast>::get().add_node::<T_2>(make_unique_with_args_0_vector::<T_2, _, _, _>(
+        ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
+        args,
+        args_2,
+        args_3,
+    ))
 }
 
 pub unsafe fn make_node_vector<T_2: Copy, Args0: Copy, T: Copy>(
-    args: *mut Args0,
-    args_2: *mut vector<T, allocator<T>>,
-) -> *mut T_2
+    args: Ptr<Args0>,
+    args_2: Ptr<vector<T, allocator<T>>>,
+) -> Ptr<T_2>
 where
     unique_ptr<T_2, default_delete<T_2>>: rt::Destroy,
-    Args0: rt::Destroy + NewWithZone<*mut Args0, (), false, (), (), false>,
+    Args0: rt::Destroy + NewWithZone<Ptr<Args0>, false, (), (), (), false>,
     vector<T, allocator<T>>: rt::Destroy,
     T_2: NewWithPosAndNameString<Args0, T>,
 {
-    Ast::add_node::<T_2>(
-        ContextualVariable::<CurrentAst, Ast>::get(),
-        make_unique_with_args_source_position_vector_2::<T_2, _, _>(
-            ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
-            args,
-            args_2,
-        ),
-    )
+    ContextualVariable::<CurrentAst, Ast>::get().add_node::<T_2>(make_unique_with_args_source_position_vector_2::<
+        T_2,
+        _,
+        _,
+    >(
+        ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
+        args,
+        args_2,
+    ))
 }
 
 pub unsafe fn make_node_class_declaration(
-    args: *mut Identifier,
+    args: Ptr<Identifier>,
     args_2: ClassFlags,
-    args_3: *mut TypeExpression,
-    args_4: *mut OptionalStringBasicString,
-    args_5: *mut vector<*mut Declaration, allocator<*mut Declaration>>,
-    args_6: *mut vector<ClassFieldExpression, allocator<ClassFieldExpression>>,
+    args_3: Ptr<TypeExpression>,
+    args_4: Ptr<OptionalStringBasicString>,
+    args_5: Ptr<vector<Ptr<Declaration>, allocator<Ptr<Declaration>>>>,
+    args_6: Ptr<vector<ClassFieldExpression, allocator<ClassFieldExpression>>>,
     mut args_7: InstanceTypeConstraints,
-) -> *mut ClassDeclaration {
-    Ast::add_node::<ClassDeclaration>(
-        ContextualVariable::<CurrentAst, Ast>::get(),
-        make_unique_class_declaration(
-            ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-            &raw mut args_7,
-        ),
-    )
+) -> Ptr<ClassDeclaration> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node::<ClassDeclaration>(make_unique_class_declaration(
+        ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
+        args,
+        args_2,
+        args_3,
+        args_4,
+        args_5,
+        args_6,
+        args_7.p(),
+    ))
 }
 
 pub unsafe fn make_node_ptr<T_2: Copy, Args1: Copy, Args2: Copy, T: Copy>(
-    args: *mut T,
+    args: Ptr<T>,
     args_2: Args1,
     args_3: Args2,
-) -> *mut T_2
+) -> Ptr<T_2>
 where
     Ast: AddNode<T_2>,
     T_2: NewWithPosAndCondition<T, Args1, Args2>,
 {
     <Ast as AddNode<T_2>>::add_node(
-        ContextualVariable::<CurrentAst, Ast>::get(),
+        &ContextualVariable::<CurrentAst, Ast>::get(),
         make_unique_with_args_0::<T_2, _, _, _>(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
@@ -6775,50 +6539,40 @@ where
 }
 
 pub unsafe fn make_node_const_declaration(
-    args: *mut Identifier,
-    args_2: *mut TypeExpression,
-    args_3: *mut IntrinsicCallExpression,
-) -> *mut ConstDeclaration {
-    Ast::add_node_const_declaration(
-        ContextualVariable::<CurrentAst, Ast>::get(),
-        make_unique_const_declaration(
-            ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
-            args,
-            args_2,
-            args_3,
-        ),
-    )
+    args: Ptr<Identifier>,
+    args_2: Ptr<TypeExpression>,
+    args_3: Ptr<IntrinsicCallExpression>,
+) -> Ptr<ConstDeclaration> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node_const_declaration(make_unique_const_declaration(
+        ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
+        args,
+        args_2,
+        args_3,
+    ))
 }
 
-pub unsafe fn make_node_3<T: Copy, Args0: Copy, Args1: Copy>(args: *mut Args0, mut args_2: Args1) -> *mut T
+pub unsafe fn make_node_3<T: Copy, Args0: Copy, Args1: Copy>(args: Ptr<Args0>, mut args_2: Args1) -> Ptr<T>
 where
     unique_ptr<T, default_delete<T>>: rt::Destroy,
-    Args0: rt::Destroy + NewWithZone<*mut Args0, (), false, (), (), false>,
+    Args0: rt::Destroy + NewWithZone<Ptr<Args0>, false, (), (), (), false>,
     T: NewWithPosAndIncludePath<Args0, Args1>,
 {
-    Ast::add_node::<T>(
-        ContextualVariable::<CurrentAst, Ast>::get(),
-        make_unique_with_args_source_position_2::<T, _, _>(
-            ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
-            args,
-            &raw mut args_2,
-        ),
-    )
+    ContextualVariable::<CurrentAst, Ast>::get().add_node::<T>(make_unique_with_args_source_position_2::<T, _, _>(
+        ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
+        args,
+        args_2.p(),
+    ))
 }
 
-pub unsafe fn make_node_debug_statement(args: DebugStatementKind) -> *mut DebugStatement {
-    Ast::add_node_debug_statement(
-        ContextualVariable::<CurrentAst, Ast>::get(),
-        make_unique_with_args_move_source_position(
-            ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
-            args,
-        ),
-    )
+pub unsafe fn make_node_debug_statement(args: DebugStatementKind) -> Ptr<DebugStatement> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node_debug_statement(make_unique_with_args_move_source_position(
+        ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
+        args,
+    ))
 }
 
-pub unsafe fn make_node_dereference_expression(args: *mut Expression) -> *mut DereferenceExpression {
-    Ast::add_node_dereference_expression(
-        ContextualVariable::<CurrentAst, Ast>::get(),
+pub unsafe fn make_node_dereference_expression(args: Ptr<Expression>) -> Ptr<DereferenceExpression> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node_dereference_expression(
         make_unique_with_args_move_source_position(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
@@ -6827,11 +6581,10 @@ pub unsafe fn make_node_dereference_expression(args: *mut Expression) -> *mut De
 }
 
 pub unsafe fn make_node_element_access_expression_expression(
-    args: *mut Expression,
-    args_2: *mut Expression,
-) -> *mut ElementAccessExpression {
-    Ast::add_node_element_access_expression(
-        ContextualVariable::<CurrentAst, Ast>::get(),
+    args: Ptr<Expression>,
+    args_2: Ptr<Expression>,
+) -> Ptr<ElementAccessExpression> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node_element_access_expression(
         make_unique_with_args_source_position_ptr(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
@@ -6841,11 +6594,10 @@ pub unsafe fn make_node_element_access_expression_expression(
 }
 
 pub unsafe fn make_node_element_access_expression_identifier_expression(
-    args: *mut Expression,
-    args_2: *mut IdentifierExpression,
-) -> *mut ElementAccessExpression {
-    Ast::add_node_element_access_expression(
-        ContextualVariable::<CurrentAst, Ast>::get(),
+    args: Ptr<Expression>,
+    args_2: Ptr<IdentifierExpression>,
+) -> Ptr<ElementAccessExpression> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node_element_access_expression(
         make_unique_with_args_source_position_ptr_2(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
@@ -6854,16 +6606,15 @@ pub unsafe fn make_node_element_access_expression_identifier_expression(
     )
 }
 
-pub unsafe fn make_node_expression_statement_ptr<T: Copy>(args: *mut T) -> *mut ExpressionStatement {
-    Ast::add_node_expression_statement(
-        ContextualVariable::<CurrentAst, Ast>::get(),
-        make_unique_with_args_ptr_move(ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(), args),
-    )
+pub unsafe fn make_node_expression_statement_ptr<T: Copy>(args: Ptr<T>) -> Ptr<ExpressionStatement> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node_expression_statement(make_unique_with_args_ptr_move(
+        ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
+        args,
+    ))
 }
 
-pub unsafe fn make_node_expression_statement_expression(args: *mut Expression) -> *mut ExpressionStatement {
-    Ast::add_node_expression_statement(
-        ContextualVariable::<CurrentAst, Ast>::get(),
+pub unsafe fn make_node_expression_statement_expression(args: Ptr<Expression>) -> Ptr<ExpressionStatement> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node_expression_statement(
         make_unique_with_args_move_source_position(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
@@ -6872,12 +6623,11 @@ pub unsafe fn make_node_expression_statement_expression(args: *mut Expression) -
 }
 
 pub unsafe fn make_node_extern_const_declaration(
-    args: *mut Identifier,
-    args_2: *mut BasicTypeExpression,
-    args_3: *mut string,
-) -> *mut ExternConstDeclaration {
-    Ast::add_node::<ExternConstDeclaration>(
-        ContextualVariable::<CurrentAst, Ast>::get(),
+    args: Ptr<Identifier>,
+    args_2: Ptr<BasicTypeExpression>,
+    args_3: Ptr<string>,
+) -> Ptr<ExternConstDeclaration> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node::<ExternConstDeclaration>(
         make_unique_extern_const_declaration(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
@@ -6890,42 +6640,40 @@ pub unsafe fn make_node_extern_const_declaration(
 pub unsafe fn make_node_external_builtin_declaration(
     args: bool,
     args_2: bool,
-    args_3: *mut Identifier,
-    args_4: *mut ParameterList,
-    mut args_5: *mut TypeExpression,
-) -> *mut ExternalBuiltinDeclaration {
-    Ast::add_node::<ExternalBuiltinDeclaration>(
-        ContextualVariable::<CurrentAst, Ast>::get(),
+    args_3: Ptr<Identifier>,
+    args_4: Ptr<ParameterList>,
+    mut args_5: Ptr<TypeExpression>,
+) -> Ptr<ExternalBuiltinDeclaration> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node::<ExternalBuiltinDeclaration>(
         make_unique_external_builtin_declaration(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
             args_2,
             args_3,
             args_4,
-            &raw mut args_5,
+            args_5.p(),
         ),
     )
 }
 
 pub unsafe fn make_node_external_macro_declaration(
     args: bool,
-    args_2: *mut string,
-    mut args_3: *mut Identifier,
-    args_4: *mut OptionalStringBasicString,
-    args_5: *mut ParameterList,
-    mut args_6: *mut TypeExpression,
-    args_7: *mut LabelAndTypesVector,
-) -> *mut ExternalMacroDeclaration {
-    Ast::add_node::<ExternalMacroDeclaration>(
-        ContextualVariable::<CurrentAst, Ast>::get(),
+    args_2: Ptr<string>,
+    mut args_3: Ptr<Identifier>,
+    args_4: Ptr<OptionalStringBasicString>,
+    args_5: Ptr<ParameterList>,
+    mut args_6: Ptr<TypeExpression>,
+    args_7: Ptr<LabelAndTypesVector>,
+) -> Ptr<ExternalMacroDeclaration> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node::<ExternalMacroDeclaration>(
         make_unique_external_macro_declaration(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
             args_2,
-            &raw mut args_3,
+            args_3.p(),
             args_4,
             args_5,
-            &raw mut args_6,
+            args_6.p(),
             args_7,
         ),
     )
@@ -6933,28 +6681,26 @@ pub unsafe fn make_node_external_macro_declaration(
 
 pub unsafe fn make_node_external_runtime_declaration(
     args: bool,
-    args_2: *mut Identifier,
-    args_3: *mut ParameterList,
-    mut args_4: *mut TypeExpression,
-) -> *mut ExternalRuntimeDeclaration {
-    Ast::add_node::<ExternalRuntimeDeclaration>(
-        ContextualVariable::<CurrentAst, Ast>::get(),
+    args_2: Ptr<Identifier>,
+    args_3: Ptr<ParameterList>,
+    mut args_4: Ptr<TypeExpression>,
+) -> Ptr<ExternalRuntimeDeclaration> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node::<ExternalRuntimeDeclaration>(
         make_unique_external_runtime_declaration(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
             args_2,
             args_3,
-            &raw mut args_4,
+            args_4.p(),
         ),
     )
 }
 
 pub unsafe fn make_node_field_access_expression(
-    args: *mut Expression,
-    args_2: *mut Identifier,
-) -> *mut FieldAccessExpression {
-    Ast::add_node_field_access_expression(
-        ContextualVariable::<CurrentAst, Ast>::get(),
+    args: Ptr<Expression>,
+    args_2: Ptr<Identifier>,
+) -> Ptr<FieldAccessExpression> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node_field_access_expression(
         make_unique_with_args_source_position_ptr(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
@@ -6963,9 +6709,8 @@ pub unsafe fn make_node_field_access_expression(
     )
 }
 
-pub unsafe fn make_node_floating_point_literal_expression(args: f64) -> *mut FloatingPointLiteralExpression {
-    Ast::add_node_floating_point_literal_expression(
-        ContextualVariable::<CurrentAst, Ast>::get(),
+pub unsafe fn make_node_floating_point_literal_expression(args: f64) -> Ptr<FloatingPointLiteralExpression> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node_floating_point_literal_expression(
         make_unique_with_args_move_source_position(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
@@ -6974,25 +6719,29 @@ pub unsafe fn make_node_floating_point_literal_expression(args: f64) -> *mut Flo
 }
 
 pub unsafe fn make_node_goto_statement(
-    args: *mut Identifier,
-    args_2: *mut vector<*mut Expression, allocator<*mut Expression>>,
-) -> *mut GotoStatement {
-    Ast::add_node::<GotoStatement>(
-        ContextualVariable::<CurrentAst, Ast>::get(),
-        make_unique_goto_statement(ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(), args, args_2),
-    )
+    args: Ptr<Identifier>,
+    args_2: Ptr<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>,
+) -> Ptr<GotoStatement> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node::<GotoStatement>(make_unique_with_args_source_position_ptr::<
+        GotoStatement,
+        _,
+        _,
+    >(
+        ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
+        args,
+        args_2,
+    ))
 }
 
-pub unsafe fn make_node_identifier_str(args: *const i8) -> *mut Identifier {
-    Ast::add_node::<Identifier>(
-        ContextualVariable::<CurrentAst, Ast>::get(),
-        make_unique_identifier(ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(), args),
-    )
+pub unsafe fn make_node_identifier_str(args: Ptr<i8>) -> Ptr<Identifier> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node::<Identifier>(make_unique_identifier(
+        ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
+        args,
+    ))
 }
 
-pub unsafe fn make_node_identifier_string(args: *mut string) -> *mut Identifier {
-    Ast::add_node::<Identifier>(
-        ContextualVariable::<CurrentAst, Ast>::get(),
+pub unsafe fn make_node_identifier_string(args: Ptr<string>) -> Ptr<Identifier> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node::<Identifier>(
         make_unique_with_args_string_move::<Identifier>(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
@@ -7001,22 +6750,20 @@ pub unsafe fn make_node_identifier_string(args: *mut string) -> *mut Identifier 
 }
 
 pub unsafe fn make_node_identifier_expression_string(
-    args: *mut vector<string, allocator<string>>,
-    mut args_2: *mut Identifier,
-) -> *mut IdentifierExpression {
-    Ast::add_node::<IdentifierExpression>(
-        ContextualVariable::<CurrentAst, Ast>::get(),
+    args: Ptr<vector<string, allocator<string>>>,
+    mut args_2: Ptr<Identifier>,
+) -> Ptr<IdentifierExpression> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node::<IdentifierExpression>(
         make_unique_identifier_expression_string(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
-            &raw mut args_2,
+            args_2.p(),
         ),
     )
 }
 
-pub unsafe fn make_node_identifier_expression_identifier(args: *mut Identifier) -> *mut IdentifierExpression {
-    Ast::add_node::<IdentifierExpression>(
-        ContextualVariable::<CurrentAst, Ast>::get(),
+pub unsafe fn make_node_identifier_expression_identifier(args: Ptr<Identifier>) -> Ptr<IdentifierExpression> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node::<IdentifierExpression>(
         make_unique_identifier_expression_identifier(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
@@ -7024,9 +6771,8 @@ pub unsafe fn make_node_identifier_expression_identifier(args: *mut Identifier) 
     )
 }
 
-pub unsafe fn make_node_integer_literal_expression(args: IntegerLiteral) -> *mut IntegerLiteralExpression {
-    Ast::add_node_integer_literal_expression(
-        ContextualVariable::<CurrentAst, Ast>::get(),
+pub unsafe fn make_node_integer_literal_expression(args: IntegerLiteral) -> Ptr<IntegerLiteralExpression> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node_integer_literal_expression(
         make_unique_with_args_move_source_position(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
@@ -7035,11 +6781,10 @@ pub unsafe fn make_node_integer_literal_expression(args: IntegerLiteral) -> *mut
 }
 
 pub unsafe fn make_node_logical_and_expression(
-    args: *mut Expression,
-    args_2: *mut Expression,
-) -> *mut LogicalAndExpression {
-    Ast::add_node_logical_and_expression(
-        ContextualVariable::<CurrentAst, Ast>::get(),
+    args: Ptr<Expression>,
+    args_2: Ptr<Expression>,
+) -> Ptr<LogicalAndExpression> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node_logical_and_expression(
         make_unique_with_args_source_position_ptr(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
@@ -7049,11 +6794,10 @@ pub unsafe fn make_node_logical_and_expression(
 }
 
 pub unsafe fn make_node_logical_or_expression(
-    args: *mut Expression,
-    args_2: *mut Expression,
-) -> *mut LogicalOrExpression {
-    Ast::add_node_logical_or_expression(
-        ContextualVariable::<CurrentAst, Ast>::get(),
+    args: Ptr<Expression>,
+    args_2: Ptr<Expression>,
+) -> Ptr<LogicalOrExpression> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node_logical_or_expression(
         make_unique_with_args_source_position_ptr(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
@@ -7062,9 +6806,8 @@ pub unsafe fn make_node_logical_or_expression(
     )
 }
 
-pub unsafe fn make_node_precomputed_type_expression_type(args: *const Type) -> *mut PrecomputedTypeExpression {
-    Ast::add_node_precomputed_type_expression(
-        ContextualVariable::<CurrentAst, Ast>::get(),
+pub unsafe fn make_node_precomputed_type_expression_type(args: Ptr<Type>) -> Ptr<PrecomputedTypeExpression> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node_precomputed_type_expression(
         make_unique_with_args_move_source_position(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
@@ -7072,41 +6815,33 @@ pub unsafe fn make_node_precomputed_type_expression_type(args: *const Type) -> *
     )
 }
 
-pub unsafe fn make_node_precomputed_type_expression_class_type(args: *mut ClassType) -> *mut PrecomputedTypeExpression {
-    Ast::add_node_precomputed_type_expression(
-        ContextualVariable::<CurrentAst, Ast>::get(),
-        make_unique_precomputed_type_expression(
-            ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
-            args,
-        ),
-    )
+pub unsafe fn make_node_precomputed_type_expression_class_type(args: Ptr<ClassType>) -> Ptr<PrecomputedTypeExpression> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node_precomputed_type_expression(make_unique_with_args_ptr_move(
+        ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
+        args,
+    ))
 }
 
-pub unsafe fn make_node_return_statement_expression_optional(args: optional<*mut Expression>) -> *mut ReturnStatement {
-    Ast::add_node_return_statement(
-        ContextualVariable::<CurrentAst, Ast>::get(),
-        make_unique_with_args_move_source_position(
-            ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
-            args,
-        ),
-    )
+pub unsafe fn make_node_return_statement_expression_optional(
+    args: optional_2<Ptr<Expression>>,
+) -> Ptr<ReturnStatement> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node_return_statement(make_unique_with_args_move_source_position(
+        ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
+        args,
+    ))
 }
 
-pub unsafe fn make_node_return_statement_expression(args: *mut Expression) -> *mut ReturnStatement {
-    Ast::add_node_return_statement(
-        ContextualVariable::<CurrentAst, Ast>::get(),
-        make_unique_return_statement_expression(
-            ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
-            args,
-        ),
-    )
+pub unsafe fn make_node_return_statement_expression(args: Ptr<Expression>) -> Ptr<ReturnStatement> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node_return_statement(make_unique_return_statement_expression(
+        ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
+        args,
+    ))
 }
 
 pub unsafe fn make_node_return_statement_intrinsic_call_expression(
-    args: *mut IntrinsicCallExpression,
-) -> *mut ReturnStatement {
-    Ast::add_node_return_statement(
-        ContextualVariable::<CurrentAst, Ast>::get(),
+    args: Ptr<IntrinsicCallExpression>,
+) -> Ptr<ReturnStatement> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node_return_statement(
         make_unique_return_statement_intrinsic_call_expression(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
@@ -7116,34 +6851,46 @@ pub unsafe fn make_node_return_statement_intrinsic_call_expression(
 
 pub unsafe fn make_node_specialization_declaration<T: Copy>(
     args: bool,
-    args_2: *mut Identifier,
-    args_3: *mut vector<*mut TypeExpression, allocator<*mut TypeExpression>>,
-    args_4: *mut ParameterList,
-    mut args_5: *mut TypeExpression,
-    args_6: *mut LabelAndTypesVector,
-    mut args_7: *mut T,
-) -> *mut SpecializationDeclaration
+    args_2: Ptr<Identifier>,
+    args_3: Ptr<vector<Ptr<TypeExpression>, allocator<Ptr<TypeExpression>>>>,
+    args_4: Ptr<ParameterList>,
+    mut args_5: Ptr<TypeExpression>,
+    args_6: Ptr<LabelAndTypesVector>,
+    mut args_7: Ptr<T>,
+) -> Ptr<SpecializationDeclaration>
 where
-    *mut SourcePosition: MakeUniqueBool<T, *mut T>,
+    Ptr<SourcePosition>: MakeUniqueBool<T, Ptr<T>>,
 {
-    Ast::add_node::<SpecializationDeclaration>(
-        ContextualVariable::<CurrentAst, Ast>::get(),
-        <*mut SourcePosition as MakeUniqueBool<T, *mut T>>::make_unique(
+    ContextualVariable::<CurrentAst, Ast>::get().add_node::<SpecializationDeclaration>(
+        <Ptr<SourcePosition> as MakeUniqueBool<T, Ptr<T>>>::make_unique(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
             args_2,
             args_3,
             args_4,
-            &raw mut args_5,
+            args_5.p(),
             args_6,
-            &raw mut args_7,
+            args_7.p(),
         ),
     )
 }
 
-pub unsafe fn make_node_spread_expression(args: *mut Expression) -> *mut SpreadExpression {
-    Ast::add_node_spread_expression(
-        ContextualVariable::<CurrentAst, Ast>::get(),
+pub unsafe fn make_node_spread_expression(args: Ptr<Expression>) -> Ptr<SpreadExpression> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node_spread_expression(make_unique_with_args_move_source_position(
+        ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
+        args,
+    ))
+}
+
+pub unsafe fn make_node_statement_expression_block_statement(args: Ptr<BlockStatement>) -> Ptr<StatementExpression> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node_statement_expression(make_unique_with_args_ptr_move(
+        ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
+        args,
+    ))
+}
+
+pub unsafe fn make_node_statement_expression_statement(args: Ptr<Statement>) -> Ptr<StatementExpression> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node_statement_expression(
         make_unique_with_args_move_source_position(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
@@ -7151,33 +6898,15 @@ pub unsafe fn make_node_spread_expression(args: *mut Expression) -> *mut SpreadE
     )
 }
 
-pub unsafe fn make_node_statement_expression_block_statement(args: *mut BlockStatement) -> *mut StatementExpression {
-    Ast::add_node_statement_expression(
-        ContextualVariable::<CurrentAst, Ast>::get(),
-        make_unique_with_args_ptr_move(ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(), args),
-    )
+pub unsafe fn make_node_string_literal_expression(args: Ptr<string>) -> Ptr<StringLiteralExpression> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node_string_literal_expression(make_unique_with_args_string_move(
+        ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
+        args,
+    ))
 }
 
-pub unsafe fn make_node_statement_expression_statement(args: *mut Statement) -> *mut StatementExpression {
-    Ast::add_node_statement_expression(
-        ContextualVariable::<CurrentAst, Ast>::get(),
-        make_unique_with_args_move_source_position(
-            ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
-            args,
-        ),
-    )
-}
-
-pub unsafe fn make_node_string_literal_expression(args: *mut string) -> *mut StringLiteralExpression {
-    Ast::add_node_string_literal_expression(
-        ContextualVariable::<CurrentAst, Ast>::get(),
-        make_unique_with_args_string_move(ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(), args),
-    )
-}
-
-pub unsafe fn make_node_tail_call_statement(args: *mut CallExpression) -> *mut TailCallStatement {
-    Ast::add_node_tail_call_statement(
-        ContextualVariable::<CurrentAst, Ast>::get(),
+pub unsafe fn make_node_tail_call_statement(args: Ptr<CallExpression>) -> Ptr<TailCallStatement> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node_tail_call_statement(
         make_unique_with_args_move_source_position(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
@@ -7188,68 +6917,65 @@ pub unsafe fn make_node_tail_call_statement(args: *mut CallExpression) -> *mut T
 pub unsafe fn make_node_torque_builtin_declaration(
     args: bool,
     args_2: bool,
-    args_3: *mut Identifier,
-    args_4: *mut ParameterList,
-    mut args_5: *mut TypeExpression,
+    args_3: Ptr<Identifier>,
+    args_4: Ptr<ParameterList>,
+    mut args_5: Ptr<TypeExpression>,
     mut args_6: bool,
     mut args_7: bool,
-    args_8: *mut OptionalStringBasicString,
-    mut args_9: optional<*mut Statement>,
-) -> *mut TorqueBuiltinDeclaration {
-    Ast::add_node::<TorqueBuiltinDeclaration>(
-        ContextualVariable::<CurrentAst, Ast>::get(),
+    args_8: Ptr<OptionalStringBasicString>,
+    mut args_9: optional_2<Ptr<Statement>>,
+) -> Ptr<TorqueBuiltinDeclaration> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node::<TorqueBuiltinDeclaration>(
         make_unique_torque_builtin_declaration(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
             args_2,
             args_3,
             args_4,
-            &raw mut args_5,
-            &raw mut args_6,
-            &raw mut args_7,
+            args_5.p(),
+            args_6.p(),
+            args_7.p(),
             args_8,
-            &raw mut args_9,
+            args_9.p(),
         ),
     )
 }
 
 pub unsafe fn make_node_torque_macro_declaration<Args8: Copy>(
     args: bool,
-    args_2: *mut Identifier,
-    args_3: *mut OptionalStringBasicString,
-    args_4: *mut ParameterList,
-    mut args_5: *mut TypeExpression,
-    args_6: *mut LabelAndTypesVector,
+    args_2: Ptr<Identifier>,
+    args_3: Ptr<OptionalStringBasicString>,
+    args_4: Ptr<ParameterList>,
+    mut args_5: Ptr<TypeExpression>,
+    args_6: Ptr<LabelAndTypesVector>,
     mut args_7: bool,
     mut args_8: bool,
     mut args_9: Args8,
-) -> *mut TorqueMacroDeclaration
+) -> Ptr<TorqueMacroDeclaration>
 where
-    *mut SourcePosition: MakeUniqueBoolString<Args8>,
+    Ptr<SourcePosition>: MakeUniqueBoolString<Args8>,
 {
-    Ast::add_node::<TorqueMacroDeclaration>(
-        ContextualVariable::<CurrentAst, Ast>::get(),
-        <*mut SourcePosition as MakeUniqueBoolString<Args8>>::make_unique(
+    ContextualVariable::<CurrentAst, Ast>::get().add_node::<TorqueMacroDeclaration>(
+        <Ptr<SourcePosition> as MakeUniqueBoolString<Args8>>::make_unique(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
             args_2,
             args_3,
             args_4,
-            &raw mut args_5,
+            args_5.p(),
             args_6,
-            &raw mut args_7,
-            &raw mut args_8,
-            &raw mut args_9,
+            args_7.p(),
+            args_8.p(),
+            args_9.p(),
         ),
     )
 }
 
 pub unsafe fn make_node_try_label_expression_expression(
-    args: *mut Expression,
-    args_2: *mut TryHandler,
-) -> *mut TryLabelExpression {
-    Ast::add_node_try_label_expression(
-        ContextualVariable::<CurrentAst, Ast>::get(),
+    args: Ptr<Expression>,
+    args_2: Ptr<TryHandler>,
+) -> Ptr<TryLabelExpression> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node_try_label_expression(
         make_unique_with_args_source_position_ptr(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
@@ -7259,25 +6985,21 @@ pub unsafe fn make_node_try_label_expression_expression(
 }
 
 pub unsafe fn make_node_try_label_expression_statement_expression(
-    args: *mut StatementExpression,
-    args_2: *mut TryHandler,
-) -> *mut TryLabelExpression {
-    Ast::add_node_try_label_expression(
-        ContextualVariable::<CurrentAst, Ast>::get(),
-        make_unique_try_label_expression(
-            ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
-            args,
-            args_2,
-        ),
-    )
+    args: Ptr<StatementExpression>,
+    args_2: Ptr<TryHandler>,
+) -> Ptr<TryLabelExpression> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node_try_label_expression(make_unique_try_label_expression(
+        ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
+        args,
+        args_2,
+    ))
 }
 
 pub unsafe fn make_node_type_alias_declaration(
-    args: *mut Identifier,
-    args_2: *mut TypeExpression,
-) -> *mut TypeAliasDeclaration {
-    Ast::add_node_type_alias_declaration(
-        ContextualVariable::<CurrentAst, Ast>::get(),
+    args: Ptr<Identifier>,
+    args_2: Ptr<TypeExpression>,
+) -> Ptr<TypeAliasDeclaration> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node_type_alias_declaration(
         make_unique_with_args_source_position_ptr(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
@@ -7287,25 +7009,21 @@ pub unsafe fn make_node_type_alias_declaration(
 }
 
 pub unsafe fn make_node_union_type_expression_basic_type_expression(
-    args: *mut BasicTypeExpression,
-    args_2: *mut BasicTypeExpression,
-) -> *mut UnionTypeExpression {
-    Ast::add_node_union_type_expression(
-        ContextualVariable::<CurrentAst, Ast>::get(),
-        make_unique_union_type_expression(
-            ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
-            args,
-            args_2,
-        ),
-    )
+    args: Ptr<BasicTypeExpression>,
+    args_2: Ptr<BasicTypeExpression>,
+) -> Ptr<UnionTypeExpression> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node_union_type_expression(make_unique_union_type_expression(
+        ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
+        args,
+        args_2,
+    ))
 }
 
 pub unsafe fn make_node_union_type_expression_type_expression_basic_type_expression(
-    args: *mut TypeExpression,
-    args_2: *mut BasicTypeExpression,
-) -> *mut UnionTypeExpression {
-    Ast::add_node_union_type_expression(
-        ContextualVariable::<CurrentAst, Ast>::get(),
+    args: Ptr<TypeExpression>,
+    args_2: Ptr<BasicTypeExpression>,
+) -> Ptr<UnionTypeExpression> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node_union_type_expression(
         make_unique_with_args_source_position_ptr_2(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
@@ -7315,11 +7033,10 @@ pub unsafe fn make_node_union_type_expression_type_expression_basic_type_express
 }
 
 pub unsafe fn make_node_union_type_expression_type_expression_type_expression(
-    args: *mut TypeExpression,
-    args_2: *mut TypeExpression,
-) -> *mut UnionTypeExpression {
-    Ast::add_node_union_type_expression(
-        ContextualVariable::<CurrentAst, Ast>::get(),
+    args: Ptr<TypeExpression>,
+    args_2: Ptr<TypeExpression>,
+) -> Ptr<UnionTypeExpression> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node_union_type_expression(
         make_unique_with_args_source_position_ptr(
             ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             args,
@@ -7328,20 +7045,17 @@ pub unsafe fn make_node_union_type_expression_type_expression_type_expression(
     )
 }
 
-pub unsafe fn make_node_while_statement(args: *mut Expression, args_2: *mut Statement) -> *mut WhileStatement {
-    Ast::add_node_while_statement(
-        ContextualVariable::<CurrentAst, Ast>::get(),
-        make_unique_with_args_source_position_ptr(
-            ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
-            args,
-            args_2,
-        ),
-    )
+pub unsafe fn make_node_while_statement(args: Ptr<Expression>, args_2: Ptr<Statement>) -> Ptr<WhileStatement> {
+    ContextualVariable::<CurrentAst, Ast>::get().add_node_while_statement(make_unique_with_args_source_position_ptr(
+        ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
+        args,
+        args_2,
+    ))
 }
 
 pub trait MakeUniqueIdentifierExpression<_Args1, _Args2, T, U, _Tp, _Args3, _Args4>: Sized {
     unsafe fn make_unique(
-        __args: *mut SourcePosition,
+        __args: Ptr<SourcePosition>,
         __args_2: _Args1,
         __args_3: _Args2,
         __args_4: T,
@@ -7351,103 +7065,106 @@ pub trait MakeUniqueIdentifierExpression<_Args1, _Args2, T, U, _Tp, _Args3, _Arg
 
 pub trait MakeUnique<T, _Args2, _Args3, _Tp, _Args1>: Sized {
     unsafe fn make_unique(
-        __args: *mut SourcePosition,
+        __args: Ptr<SourcePosition>,
         __args_2: _Args1,
-        __args_3: *mut _Args2,
-        __args_4: *mut _Args3,
+        __args_3: Ptr<_Args2>,
+        __args_4: Ptr<_Args3>,
     ) -> unique_ptr<_Tp, default_delete<_Tp>>;
 }
 
 pub trait MakeUniqueBool<T, _Args7>: Sized {
     unsafe fn make_unique(
-        __args: *mut SourcePosition,
+        __args: Ptr<SourcePosition>,
         __args_2: bool,
-        __args_3: *mut Identifier,
-        __args_4: *mut vector<*mut TypeExpression, allocator<*mut TypeExpression>>,
-        __args_5: *mut ParameterList,
-        __args_6: *mut *mut TypeExpression,
-        __args_7: *mut LabelAndTypesVector,
-        __args_8: *mut _Args7,
+        __args_3: Ptr<Identifier>,
+        __args_4: Ptr<vector<Ptr<TypeExpression>, allocator<Ptr<TypeExpression>>>>,
+        __args_5: Ptr<ParameterList>,
+        __args_6: Ptr<Ptr<TypeExpression>>,
+        __args_7: Ptr<LabelAndTypesVector>,
+        __args_8: Ptr<_Args7>,
     ) -> unique_ptr<SpecializationDeclaration, default_delete<SpecializationDeclaration>>;
 }
 
 pub trait MakeUniqueBoolString<_Args9>: Sized {
     unsafe fn make_unique(
-        __args: *mut SourcePosition,
+        __args: Ptr<SourcePosition>,
         __args_2: bool,
-        __args_3: *mut Identifier,
-        __args_4: *mut OptionalStringBasicString,
-        __args_5: *mut ParameterList,
-        __args_6: *mut *mut TypeExpression,
-        __args_7: *mut LabelAndTypesVector,
-        __args_8: *mut bool,
-        __args_9: *mut bool,
-        __args_10: *mut _Args9,
+        __args_3: Ptr<Identifier>,
+        __args_4: Ptr<OptionalStringBasicString>,
+        __args_5: Ptr<ParameterList>,
+        __args_6: Ptr<Ptr<TypeExpression>>,
+        __args_7: Ptr<LabelAndTypesVector>,
+        __args_8: Ptr<bool>,
+        __args_9: Ptr<bool>,
+        __args_10: Ptr<_Args9>,
     ) -> unique_ptr<TorqueMacroDeclaration, default_delete<TorqueMacroDeclaration>>;
 }
 
 #[inline]
-pub unsafe fn make_field_access_expression(object: *mut Expression, field: *mut string) -> *mut FieldAccessExpression {
-    make_node_field_access_expression(object, make_node_identifier_string(&mut rt::scoped(string::new_move(field)).0))
-}
-
-#[inline]
-pub unsafe fn make_identifier_expression_vector(
-    namespace_qualification: *mut vector<string, allocator<string>>,
-    name: *mut string,
-    args: *mut vector<*mut TypeExpression, allocator<*mut TypeExpression>>,
-) -> *mut IdentifierExpression {
-    make_node_identifier::<IdentifierExpression>(
-        &mut rt::scoped(vector::new_move(namespace_qualification)).0,
-        make_node_identifier_string(&mut rt::scoped(string::new_move(name)).0),
-        &mut rt::scoped(vector::new_move(args)).0,
+pub unsafe fn make_field_access_expression(object: Ptr<Expression>, field: Ptr<string>) -> Ptr<FieldAccessExpression> {
+    make_node_field_access_expression(
+        object,
+        make_node_identifier_string(Ptr::to(&mut rt::scoped(string::new_move(field)).0)),
     )
 }
 
 #[inline]
-pub unsafe fn make_identifier_expression(name: *mut string) -> *mut IdentifierExpression {
+pub unsafe fn make_identifier_expression_vector(
+    namespace_qualification: Ptr<vector<string, allocator<string>>>,
+    name: Ptr<string>,
+    args: Ptr<vector<Ptr<TypeExpression>, allocator<Ptr<TypeExpression>>>>,
+) -> Ptr<IdentifierExpression> {
+    make_node_identifier::<IdentifierExpression>(
+        Ptr::to(&mut rt::scoped(vector::new_move(namespace_qualification)).0),
+        make_node_identifier_string(Ptr::to(&mut rt::scoped(string::new_move(name)).0)),
+        Ptr::to(&mut rt::scoped(vector::new_move(args)).0),
+    )
+}
+
+#[inline]
+pub unsafe fn make_identifier_expression(name: Ptr<string>) -> Ptr<IdentifierExpression> {
     make_identifier_expression_vector(
-        &mut rt::scoped(vector::<string, allocator<string>>::new()).0,
-        &mut rt::scoped(string::new_move(name)).0,
-        &mut rt::scoped(vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::new()).0,
+        Ptr::to(&mut rt::scoped(vector::<string, allocator<string>>::new()).0),
+        Ptr::to(&mut rt::scoped(string::new_move(name)).0),
+        Ptr::to(&mut rt::scoped(vector::<Ptr<TypeExpression>, allocator<Ptr<TypeExpression>>>::new()).0),
     )
 }
 
 #[inline]
 pub unsafe fn make_call_expression(
-    callee: *mut IdentifierExpression,
-    arguments: *mut vector<*mut Expression, allocator<*mut Expression>>,
-    labels: *mut NameVector,
-) -> *mut CallExpression {
+    callee: Ptr<IdentifierExpression>,
+    arguments: Ptr<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>,
+    labels: Ptr<NameVector>,
+) -> Ptr<CallExpression> {
     make_node_ptr_vector::<CallExpression, _, _, _>(
         callee,
-        &mut rt::scoped(vector::new_move(arguments)).0,
-        &mut rt::scoped(NameVector::new_move(labels)).0,
+        Ptr::to(&mut rt::scoped(vector::new_move(arguments)).0),
+        Ptr::to(&mut rt::scoped(NameVector::new_move(labels)).0),
     )
 }
 
 #[inline]
 pub unsafe fn make_call_expression_string(
-    callee: *mut string,
-    arguments: *mut vector<*mut Expression, allocator<*mut Expression>>,
-    labels: *mut NameVector,
-) -> *mut CallExpression {
+    callee: Ptr<string>,
+    arguments: Ptr<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>,
+    labels: Ptr<NameVector>,
+) -> Ptr<CallExpression> {
     make_call_expression(
-        make_identifier_expression(&mut rt::scoped(string::new_move(callee)).0),
-        &mut rt::scoped(vector::new_move(arguments)).0,
-        &mut rt::scoped(NameVector::new_move(labels)).0,
+        make_identifier_expression(Ptr::to(&mut rt::scoped(string::new_move(callee)).0)),
+        Ptr::to(&mut rt::scoped(vector::new_move(arguments)).0),
+        Ptr::to(&mut rt::scoped(NameVector::new_move(labels)).0),
     )
 }
 
 #[inline]
 pub unsafe fn make_const_declaration_statement(
-    name: *mut string,
-    initializer: *mut Expression,
-) -> *mut VarDeclarationStatement {
-    make_node::<VarDeclarationStatement, _, *mut Identifier, _, _, optional<*mut TypeExpression>, _>(
+    name: Ptr<string>,
+    initializer: Ptr<Expression>,
+) -> Ptr<VarDeclarationStatement> {
+    make_node::<VarDeclarationStatement, _, Ptr<Identifier>, _, _, optional_2<Ptr<TypeExpression>>, _>(
         /* const_qualified= */ true,
-        make_node_identifier_string(&mut rt::scoped(string::new_move(name)).0),
-        optional::<*mut TypeExpression>::new_2(),
+        make_node_identifier_string(Ptr::to(&mut rt::scoped(string::new_move(name)).0)),
+        optional_2::<Ptr<TypeExpression>>::new(),
         initializer,
     )
 }

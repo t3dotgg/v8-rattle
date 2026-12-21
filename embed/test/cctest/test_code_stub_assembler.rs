@@ -9,6 +9,6 @@ use super::*;
 
 pub unsafe extern "C" fn test_short_builtin_calls_threshold_c() { test_short_builtin_calls_threshold() }
 
-pub unsafe extern "C" fn custom_promise_hook_c(p0: i32, p1: usize, p2: usize) {
+pub unsafe extern "C" fn custom_promise_hook_c(p0: i32, p1: u64, p2: u64) {
     custom_promise_hook(PromiseHookType::from_raw(p0), rt::same_bytes(p1), rt::same_bytes(p2))
 }

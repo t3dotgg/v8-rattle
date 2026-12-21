@@ -15,14 +15,15 @@
 // From third_party/abseil-cpp/absl/strings/internal/cord_internal.h
 
 use crate::imports::increment_overflow;
-use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED, atomic};
+use crate::lib::atomic::{MEMORY_ORDER_RELAXED, __atomic_base, atomic};
+use rt::{Place as _, Ptr, Text as _};
 
 /// Compact class for tracking the reference count and state flags for CordRep
 /// instances.  Data is stored in an atomic int32_t for compactness and speed.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RefcountAndFlags {
-    pub count: atomic<i32, AtomicBaseTrue<i32>>,
+    pub count: atomic<i32, __atomic_base<i32>>,
 }
 
 /// We reserve the bottom bit for flag.
@@ -37,9 +38,8 @@ impl RefcountAndFlags {
 
     /// Increments the reference count. Imposes no memory ordering.
     #[inline]
-    pub unsafe fn increment(this: *mut Self) {
-        let prev_count =
-            AtomicBaseTrue::fetch_add(&raw mut (*this).count.base, Self::REF_INCREMENT as i32, MEMORY_ORDER_RELAXED);
+    pub unsafe fn increment(&self) {
+        let prev_count = self.count.fetch_add(Self::REF_INCREMENT as i32, MEMORY_ORDER_RELAXED);
         if prev_count >= i32::MAX / 3 * 2 {
             increment_overflow();
         }
@@ -85,7 +85,7 @@ pub struct InlineDataRep {
 
 impl InlineDataRep {
     #[inline(always)]
-    pub unsafe fn data(&self) -> *mut [i8; 16] { &raw const self.as_tree as *mut [i8; 16] }
+    pub unsafe fn data(&self) -> Ptr<[i8; 16]> { Ptr::new(&raw const self.as_tree as *mut [i8; 16]) }
 }
 
 /// See cordz_info_t for forced alignment and size of `cordz_info` details.
@@ -93,26 +93,26 @@ impl InlineDataRep {
 #[derive(Clone, Copy)]
 pub struct AsTree {
     pub cordz_info: isize,
-    pub rep: *mut CordRep,
+    pub rep: Ptr<CordRep>,
 }
 
 impl InlineDataRep {
     #[inline]
-    pub unsafe fn tag(this: *const Self) -> i8 { *(this as *const i8).add(0) }
+    pub unsafe fn tag(&self) -> i8 { *self.p().cast::<i8>().add(0) }
 
     #[inline]
-    pub unsafe fn inline_size(this: *const Self) -> usize { Self::tag(this) as usize >> 1 }
+    pub unsafe fn inline_size(&self) -> usize { self.tag() as usize >> 1 }
 
     #[inline]
-    pub unsafe fn tree(self) -> *mut CordRep { self.as_tree.rep }
+    pub unsafe fn tree(self) -> Ptr<CordRep> { self.as_tree.rep }
 
     #[inline]
     pub unsafe fn cordz_info(self) -> isize { self.as_tree.cordz_info }
 
     #[inline]
-    pub unsafe fn make_tree(this: *mut Self, tree: *mut CordRep) {
-        (*this).as_tree.rep = tree;
-        (*this).as_tree.cordz_info = InlineData::NULL_CORDZ_INFO;
+    pub unsafe fn make_tree(&self, tree: Ptr<CordRep>) {
+        self.m().as_tree.rep = tree;
+        self.m().as_tree.cordz_info = InlineData::NULL_CORDZ_INFO;
     }
 }
 
@@ -125,14 +125,14 @@ impl InlineData {
 }
 
 #[inline]
-pub unsafe fn eq(lhs: *const InlineData, rhs: *const InlineData) -> bool {
-    rt::memcmp(lhs as *const rt::c_void, rhs as *const rt::c_void, size_of::<InlineData>()) == 0
+pub unsafe fn eq(lhs: Ptr<InlineData>, rhs: Ptr<InlineData>) -> bool {
+    rt::memcmp(lhs.cast::<rt::c_void>(), rhs.cast::<rt::c_void>(), size_of::<InlineData>()) == 0
 }
 
 impl InlineData {
     /// Returns true if the current instance holds a tree value.
     #[inline]
-    pub unsafe fn is_tree(this: *const Self) -> bool { (InlineDataRep::tag(&raw const (*this).rep) & 1) != 0 }
+    pub unsafe fn is_tree(&self) -> bool { (self.rep.tag() & 1) != 0 }
 
     /// Returns true if either of the provided instances hold a cordz_info value.
     /// This method is more efficient than the equivalent `data1.is_profiled() ||
@@ -145,27 +145,27 @@ impl InlineData {
     /// Returns the tree value of this value.
     /// Requires the current instance to hold a tree value.
     #[inline]
-    pub unsafe fn as_tree(self) -> *mut CordRep { self.rep.tree() }
+    pub unsafe fn as_tree(self) -> Ptr<CordRep> { self.rep.tree() }
 
     /// Initialize this instance to holding the tree value `rep`,
     /// initializing the cordz_info to null, i.e.: 'not profiled'.
     #[inline]
-    pub unsafe fn make_tree(this: *mut Self, rep: *mut CordRep) { InlineDataRep::make_tree(&raw mut (*this).rep, rep); }
+    pub unsafe fn make_tree(&self, rep: Ptr<CordRep>) { self.rep.make_tree(rep); }
 
     /// Returns the size of the inlined character data inside this instance.
     /// Requires the current instance to hold inline data.
     #[inline]
-    pub unsafe fn inline_size(this: *const Self) -> usize { InlineDataRep::inline_size(&raw const (*this).rep) }
+    pub unsafe fn inline_size(&self) -> usize { self.rep.inline_size() }
 }
 
 impl CordRep {
     /// Increments the reference count of `rep`.
     /// Requires `rep` to be a non-null pointer value.
     #[inline]
-    pub unsafe fn ref_(rep: *mut Self) -> *mut Self {
+    pub unsafe fn ref_(rep: Ptr<Self>) -> Ptr<Self> {
         // ABSL_ASSUME is a workaround for
         // https://gcc.gnu.org/bugzilla/show_bug.cgi?id=105585
-        RefcountAndFlags::increment(&raw mut (*rep).refcount);
+        rep.refcount.increment();
         rep
     }
 }

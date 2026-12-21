@@ -33,51 +33,30 @@ use crate::lib::memory::unique_ptr;
 use crate::lib::string::wstring;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+use rt::{Place as _, Ptr, Text as _};
 
 impl AssertionResult {
     /// Similar to the mutable overload, but for cases where mutability is
     /// unnecessary or problematic (e.g., bitfields).
     #[inline]
-    pub unsafe fn from_bool_2(success: bool) -> Self { Self { success, message: unique_ptr::new() } }
+    pub unsafe fn from_bool(success: bool) -> Self { Self { success, message: unique_ptr::new() } }
 
     /// Streams a custom failure message into this object.
     #[inline]
-    pub unsafe fn shl_str(this: *mut Self, value: *const *const i8) -> *mut Self {
+    pub unsafe fn shl_i32(&self, value: Ptr<Ptr<i32>>) -> Ptr<Self> {
         {
-            rt::temp!(t, Message);
-            Message::construct(t.p());
-            Self::append_message(this, Message::shl_i8_const(t.live(), *value));
+            rt::object!(t = Message::construct());
+            self.append_message(t.shl_i32(*value));
         }
-        this
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn shl_i32(this: *mut Self, value: *const *const i32) -> *mut Self {
+    pub unsafe fn shl_wstring(&self, value: Ptr<wstring>) -> Ptr<Self> {
         {
-            rt::temp!(t, Message);
-            Message::construct(t.p());
-            Self::append_message(this, Message::shl_i32(t.live(), *value));
+            rt::object!(t = Message::construct());
+            self.append_message(t.shl_wstring(value));
         }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn shl_f64(this: *mut Self, value: *const f64) -> *mut Self {
-        {
-            rt::temp!(t, Message);
-            Message::construct(t.p());
-            Self::append_message(this, Message::shl(t.live(), *value));
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn shl_wstring(this: *mut Self, value: *const wstring) -> *mut Self {
-        {
-            rt::temp!(t, Message);
-            Message::construct(t.p());
-            Self::append_message(this, Message::shl_wstring(t.live(), value));
-        }
-        this
+        self.p()
     }
 }

@@ -19,6 +19,7 @@ use crate::lib::system_error::errc_;
 use crate::lib::type_traits::false_type;
 use crate::src::copies::lib::charconv::{__to_chars_itoa_false_type_u32, __to_chars_itoa_false_type_usize};
 use crate::test_::shared::copies::lib::bit::__countl_zero;
+use rt::{Place as _, Ptr, Text as _};
 
 impl __integral_2 {
     #[inline]
@@ -43,7 +44,7 @@ impl __integral_2 {
     }
 
     #[inline]
-    pub unsafe fn __to_chars_u128(__first: *mut i8, mut __last: *mut i8, mut __value: u128) -> __to_chars_result {
+    pub unsafe fn __to_chars_u128(__first: Ptr<i8>, mut __last: Ptr<i8>, mut __value: u128) -> __to_chars_result {
         let cap: isize = rt::ptr_diff(__last, __first);
         let n = Self::__width_u128(__value);
         if n as isize > cap {
@@ -56,13 +57,13 @@ impl __integral_2 {
             let c = (__value % divisor as u128) as u32;
             __value = __value / divisor as u128;
             p = p.sub(4);
-            rt::memmove_inline(p, (BASE_2_LUT.p() as *const i8).offset(4u32.wrapping_mul(c) as isize), 4usize);
+            rt::memmove_inline(p, BASE_2_LUT.p().cast::<i8>().offset(4u32.wrapping_mul(c) as isize), 4usize);
         }
         loop {
             let c = (__value % 2) as u32;
             __value = __value / 2;
             p = p.sub(1);
-            *p = *c"01".as_ptr().offset(c as isize);
+            *p.m() = *c"01".p().offset(c as isize);
             if __value == 0 {
                 break;
             }
@@ -71,7 +72,7 @@ impl __integral_2 {
     }
 
     #[inline]
-    pub unsafe fn __to_chars_u32(__first: *mut i8, mut __last: *mut i8, mut __value: u32) -> __to_chars_result {
+    pub unsafe fn __to_chars_u32(__first: Ptr<i8>, mut __last: Ptr<i8>, mut __value: u32) -> __to_chars_result {
         let cap: isize = rt::ptr_diff(__last, __first);
         let n = Self::__width_u32(__value);
         if n as isize > cap {
@@ -84,13 +85,13 @@ impl __integral_2 {
             let c = __value % divisor;
             __value /= divisor;
             p = p.sub(4);
-            rt::memmove_inline(p, (BASE_2_LUT.p() as *const i8).offset((4 * c) as isize), 4usize);
+            rt::memmove_inline(p, BASE_2_LUT.p().cast::<i8>().offset((4 * c) as isize), 4usize);
         }
         loop {
             let c = __value % 2;
             __value /= 2;
             p = p.sub(1);
-            *p = *c"01".as_ptr().offset(c as isize);
+            *p.m() = *c"01".p().offset(c as isize);
             if __value == 0 {
                 break;
             }
@@ -99,7 +100,7 @@ impl __integral_2 {
     }
 
     #[inline]
-    pub unsafe fn __to_chars_usize(__first: *mut i8, mut __last: *mut i8, mut __value: usize) -> __to_chars_result {
+    pub unsafe fn __to_chars_usize(__first: Ptr<i8>, mut __last: Ptr<i8>, mut __value: usize) -> __to_chars_result {
         let cap: isize = rt::ptr_diff(__last, __first);
         let n = Self::__width_usize(__value);
         if n as isize > cap {
@@ -112,13 +113,13 @@ impl __integral_2 {
             let c = (__value % divisor as usize) as u32;
             __value /= divisor as usize;
             p = p.sub(4);
-            rt::memmove_inline(p, (BASE_2_LUT.p() as *const i8).offset((4 * c) as isize), 4usize);
+            rt::memmove_inline(p, BASE_2_LUT.p().cast::<i8>().offset((4 * c) as isize), 4usize);
         }
         loop {
             let c = (__value % 2) as u32;
             __value /= 2;
             p = p.sub(1);
-            *p = *c"01".as_ptr().offset(c as isize);
+            *p.m() = *c"01".p().offset(c as isize);
             if __value == 0 {
                 break;
             }
@@ -150,7 +151,7 @@ impl __integral_8 {
     }
 
     #[inline]
-    pub unsafe fn __to_chars_u128(__first: *mut i8, mut __last: *mut i8, mut __value: u128) -> __to_chars_result {
+    pub unsafe fn __to_chars_u128(__first: Ptr<i8>, mut __last: Ptr<i8>, mut __value: u128) -> __to_chars_result {
         let cap: isize = rt::ptr_diff(__last, __first);
         let n = Self::__width_u128(__value);
         if n as isize > cap {
@@ -163,13 +164,13 @@ impl __integral_8 {
             let c = rt::rem(__value, divisor as u128) as u32;
             __value = rt::div(__value, divisor as u128);
             p = p.sub(2);
-            rt::memmove_inline(p, (BASE_8_LUT.p() as *const i8).offset(2u32.wrapping_mul(c) as isize), 2usize);
+            rt::memmove_inline(p, BASE_8_LUT.p().cast::<i8>().offset(2u32.wrapping_mul(c) as isize), 2usize);
         }
         loop {
             let c = (__value % 8) as u32;
             __value = __value / 8;
             p = p.sub(1);
-            *p = *c"01234567".as_ptr().offset(c as isize);
+            *p.m() = *c"01234567".p().offset(c as isize);
             if __value == 0 {
                 break;
             }
@@ -178,7 +179,7 @@ impl __integral_8 {
     }
 
     #[inline]
-    pub unsafe fn __to_chars_u32(__first: *mut i8, mut __last: *mut i8, mut __value: u32) -> __to_chars_result {
+    pub unsafe fn __to_chars_u32(__first: Ptr<i8>, mut __last: Ptr<i8>, mut __value: u32) -> __to_chars_result {
         let cap: isize = rt::ptr_diff(__last, __first);
         let n = Self::__width_u32(__value);
         if n as isize > cap {
@@ -191,13 +192,13 @@ impl __integral_8 {
             let c = __value % divisor;
             __value /= divisor;
             p = p.sub(2);
-            rt::memmove_inline(p, (BASE_8_LUT.p() as *const i8).offset((2 * c) as isize), 2usize);
+            rt::memmove_inline(p, BASE_8_LUT.p().cast::<i8>().offset((2 * c) as isize), 2usize);
         }
         loop {
             let c = __value % 8;
             __value /= 8;
             p = p.sub(1);
-            *p = *c"01234567".as_ptr().offset(c as isize);
+            *p.m() = *c"01234567".p().offset(c as isize);
             if __value == 0 {
                 break;
             }
@@ -206,7 +207,7 @@ impl __integral_8 {
     }
 
     #[inline]
-    pub unsafe fn __to_chars_usize(__first: *mut i8, mut __last: *mut i8, mut __value: usize) -> __to_chars_result {
+    pub unsafe fn __to_chars_usize(__first: Ptr<i8>, mut __last: Ptr<i8>, mut __value: usize) -> __to_chars_result {
         let cap: isize = rt::ptr_diff(__last, __first);
         let n = Self::__width_usize(__value);
         if n as isize > cap {
@@ -219,13 +220,13 @@ impl __integral_8 {
             let c = (__value % divisor as usize) as u32;
             __value /= divisor as usize;
             p = p.sub(2);
-            rt::memmove_inline(p, (BASE_8_LUT.p() as *const i8).offset((2 * c) as isize), 2usize);
+            rt::memmove_inline(p, BASE_8_LUT.p().cast::<i8>().offset((2 * c) as isize), 2usize);
         }
         loop {
             let c = (__value % 8) as u32;
             __value /= 8;
             p = p.sub(1);
-            *p = *c"01234567".as_ptr().offset(c as isize);
+            *p.m() = *c"01234567".p().offset(c as isize);
             if __value == 0 {
                 break;
             }
@@ -257,7 +258,7 @@ impl __integral_16 {
     }
 
     #[inline]
-    pub unsafe fn __to_chars_u128(__first: *mut i8, mut __last: *mut i8, mut __value: u128) -> __to_chars_result {
+    pub unsafe fn __to_chars_u128(__first: Ptr<i8>, mut __last: Ptr<i8>, mut __value: u128) -> __to_chars_result {
         let cap: isize = rt::ptr_diff(__last, __first);
         let n = Self::__width_u128(__value);
         if n as isize > cap {
@@ -270,14 +271,14 @@ impl __integral_16 {
             let c = rt::rem(__value, divisor as u128) as u32;
             __value = rt::div(__value, divisor as u128);
             p = p.sub(2);
-            rt::memmove_inline(p, (BASE_16_LUT.p() as *const i8).offset(2u32.wrapping_mul(c) as isize), 2usize);
+            rt::memmove_inline(p, BASE_16_LUT.p().cast::<i8>().offset(2u32.wrapping_mul(c) as isize), 2usize);
         }
         if __first != __last {
             loop {
                 let c = (__value % 16) as u32;
                 __value = __value / 16;
                 p = p.sub(1);
-                *p = *c"0123456789abcdef".as_ptr().offset(c as isize);
+                *p.m() = *c"0123456789abcdef".p().offset(c as isize);
                 if __value == 0 {
                     break;
                 }
@@ -287,7 +288,7 @@ impl __integral_16 {
     }
 
     #[inline]
-    pub unsafe fn __to_chars_u32(__first: *mut i8, mut __last: *mut i8, mut __value: u32) -> __to_chars_result {
+    pub unsafe fn __to_chars_u32(__first: Ptr<i8>, mut __last: Ptr<i8>, mut __value: u32) -> __to_chars_result {
         let cap: isize = rt::ptr_diff(__last, __first);
         let n = Self::__width_u32(__value);
         if n as isize > cap {
@@ -300,14 +301,14 @@ impl __integral_16 {
             let c = __value % divisor;
             __value /= divisor;
             p = p.sub(2);
-            rt::memmove_inline(p, (BASE_16_LUT.p() as *const i8).offset((2 * c) as isize), 2usize);
+            rt::memmove_inline(p, BASE_16_LUT.p().cast::<i8>().offset((2 * c) as isize), 2usize);
         }
         if __first != __last {
             loop {
                 let c = __value % 16;
                 __value /= 16;
                 p = p.sub(1);
-                *p = *c"0123456789abcdef".as_ptr().offset(c as isize);
+                *p.m() = *c"0123456789abcdef".p().offset(c as isize);
                 if __value == 0 {
                     break;
                 }
@@ -317,7 +318,7 @@ impl __integral_16 {
     }
 
     #[inline]
-    pub unsafe fn __to_chars_usize(__first: *mut i8, mut __last: *mut i8, mut __value: usize) -> __to_chars_result {
+    pub unsafe fn __to_chars_usize(__first: Ptr<i8>, mut __last: Ptr<i8>, mut __value: usize) -> __to_chars_result {
         let cap: isize = rt::ptr_diff(__last, __first);
         let n = Self::__width_usize(__value);
         if n as isize > cap {
@@ -330,14 +331,14 @@ impl __integral_16 {
             let c = (__value % divisor as usize) as u32;
             __value /= divisor as usize;
             p = p.sub(2);
-            rt::memmove_inline(p, (BASE_16_LUT.p() as *const i8).offset((2 * c) as isize), 2usize);
+            rt::memmove_inline(p, BASE_16_LUT.p().cast::<i8>().offset((2 * c) as isize), 2usize);
         }
         if __first != __last {
             loop {
                 let c = (__value % 16) as u32;
                 __value /= 16;
                 p = p.sub(1);
-                *p = *c"0123456789abcdef".as_ptr().offset(c as isize);
+                *p.m() = *c"0123456789abcdef".p().offset(c as isize);
                 if __value == 0 {
                     break;
                 }
@@ -418,8 +419,8 @@ pub unsafe fn __to_chars_integral_width_usize(mut __value: usize, __base: u32) -
 
 #[inline]
 pub unsafe fn __to_chars_integral_u128(
-    __first: *mut i8,
-    mut __last: *mut i8,
+    __first: Ptr<i8>,
+    mut __last: Ptr<i8>,
     mut __value: u128,
     __base: i32,
 ) -> __to_chars_result {
@@ -443,7 +444,7 @@ pub unsafe fn __to_chars_integral_u128(
         let c = rt::rem(__value, __base as u128) as u32;
         __value = rt::div(__value, __base as u128);
         p = p.sub(1);
-        *p = *c"0123456789abcdefghijklmnopqrstuvwxyz".as_ptr().offset(c as isize);
+        *p.m() = *c"0123456789abcdefghijklmnopqrstuvwxyz".p().offset(c as isize);
         if __value == 0 {
             break;
         }
@@ -453,8 +454,8 @@ pub unsafe fn __to_chars_integral_u128(
 
 #[inline]
 pub unsafe fn __to_chars_integral_u32(
-    __first: *mut i8,
-    mut __last: *mut i8,
+    __first: Ptr<i8>,
+    mut __last: Ptr<i8>,
     mut __value: u32,
     __base: i32,
 ) -> __to_chars_result {
@@ -478,7 +479,7 @@ pub unsafe fn __to_chars_integral_u32(
         let c: u32 = rt::rem(__value, __base as u32);
         __value = rt::div(__value, __base as u32);
         p = p.sub(1);
-        *p = *c"0123456789abcdefghijklmnopqrstuvwxyz".as_ptr().offset(c as isize);
+        *p.m() = *c"0123456789abcdefghijklmnopqrstuvwxyz".p().offset(c as isize);
         if __value == 0 {
             break;
         }
@@ -488,8 +489,8 @@ pub unsafe fn __to_chars_integral_u32(
 
 #[inline]
 pub unsafe fn __to_chars_integral_usize(
-    __first: *mut i8,
-    mut __last: *mut i8,
+    __first: Ptr<i8>,
+    mut __last: Ptr<i8>,
     mut __value: usize,
     __base: i32,
 ) -> __to_chars_result {
@@ -513,7 +514,7 @@ pub unsafe fn __to_chars_integral_usize(
         let c = rt::rem(__value, __base as usize) as u32;
         __value = rt::div(__value, __base as usize);
         p = p.sub(1);
-        *p = *c"0123456789abcdefghijklmnopqrstuvwxyz".as_ptr().offset(c as isize);
+        *p.m() = *c"0123456789abcdefghijklmnopqrstuvwxyz".p().offset(c as isize);
         if __value == 0 {
             break;
         }
@@ -538,11 +539,11 @@ impl TraitsBaseU128 {
         // There's always a bit set in the upper 64-bits.
         let t: i32 = 128i32.wrapping_sub(bit::__countl_zero((__v >> 64) as usize)).wrapping_mul(1233) >> 12;
         // __t is adjusted since the lookup table misses the lower entries.
-        t - (__v < *(POW10_128.p() as *const u128).offset((t - POW10_128_OFFSET) as isize)) as i32 + 1
+        t - (__v < *POW10_128.p().cast::<u128>().offset((t - POW10_128_OFFSET) as isize)) as i32 + 1
     }
 
     #[inline]
-    pub unsafe fn __convert(__p: *mut i8, __v: u128) -> *mut i8 { __base_10_u128(__p, __v) }
+    pub unsafe fn __convert(__p: Ptr<i8>, __v: u128) -> Ptr<i8> { __base_10_u128(__p, __v) }
 }
 
 #[inline]

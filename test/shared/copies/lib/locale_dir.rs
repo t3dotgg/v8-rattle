@@ -11,6 +11,9 @@
 use crate::imports;
 use crate::imports::id_4;
 use crate::lib::locale_dir::{locale, numpunct};
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
-pub unsafe fn use_facet(__l: *const locale) -> *const numpunct { imports::use_facet(__l, id_4.p()) as *const numpunct }
+pub unsafe fn use_facet(__l: Ptr<locale>) -> Ptr<numpunct> {
+    Ptr::new(imports::use_facet(__l.raw(), id_4.p().raw()) as *mut numpunct)
+}

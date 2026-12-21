@@ -7,20 +7,19 @@
 use std::marker::PhantomData;
 use std::ptr;
 use crate::imports::{clock_gettime, gettimeofday};
-use crate::lib::algorithm::Cmp;
-use crate::lib::atomic::New_2;
+use crate::lib::atomic::New_3;
 use crate::lib::compare::{CmpUnspecifiedParam, eq_strong_ordering_2, strong_ordering};
 use crate::lib::ostream::ostream;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_timespec::timespec;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_timeval::timeval;
 use crate::src::base::bits::{signed_saturated_add64, signed_saturated_sub64};
-use crate::src::base::flags::Eq;
-use crate::src::base::logging::{cmp_gt_impl_lhs_isize, unreachable, v8_fatal};
+use crate::src::base::logging::{unreachable, v8_fatal};
 use crate::src::compiler::operator::OpShl;
 #[cfg(feature = "v8")]
 use crate::src::base::numerics::safe_conversions::{SATURATE_FAST_OP_IS_SUPPORTED, SaturateFastOpF64, saturated_cast};
 #[cfg(feature = "v8")]
 use crate::src::base::numerics::safe_conversions_impl::DstRangeRelationToSrcRangeImpl;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -64,9 +63,6 @@ pub struct TimeDelta {
     /// Delta in microseconds.
     pub delta: isize,
 }
-
-#[cfg(feature = "v8")]
-rt::forward!(TimeDelta as Eq<TimeDelta>: eq(this: Self, other: Self) -> bool = Self::eq);
 
 impl TimeDelta {
     #[inline]
@@ -137,15 +133,15 @@ impl TimeDelta {
     pub unsafe fn sub(self, other: Self) -> Self { Self::with_delta(self.delta.wrapping_sub(other.delta)) }
 
     #[inline]
-    pub unsafe fn add_assign(this: *mut Self, other: Self) -> *mut Self {
-        (*this).delta = (*this).delta.wrapping_add(other.delta);
-        this
+    pub unsafe fn add_assign(&self, other: Self) -> Ptr<Self> {
+        self.m().delta = self.delta.wrapping_add(other.delta);
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn sub_assign(this: *mut Self, other: Self) -> *mut Self {
-        (*this).delta = (*this).delta.wrapping_sub(other.delta);
-        this
+    pub unsafe fn sub_assign(&self, other: Self) -> Ptr<Self> {
+        self.m().delta = self.delta.wrapping_sub(other.delta);
+        self.p()
     }
 
     #[inline]
@@ -166,15 +162,15 @@ impl TimeDelta {
     pub unsafe fn div(self, a: isize) -> Self { Self::with_delta(rt::div(self.delta, a)) }
 
     #[inline]
-    pub unsafe fn mul_assign(this: *mut Self, a: isize) -> *mut Self {
-        (*this).delta = (*this).delta.wrapping_mul(a);
-        this
+    pub unsafe fn mul_assign(&self, a: isize) -> Ptr<Self> {
+        self.m().delta = self.delta.wrapping_mul(a);
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn div_assign(this: *mut Self, a: isize) -> *mut Self {
-        (*this).delta = rt::div((*this).delta, a);
-        this
+    pub unsafe fn div_assign(&self, a: isize) -> Ptr<Self> {
+        self.m().delta = rt::div(self.delta, a);
+        self.p()
     }
 
     #[inline]
@@ -197,11 +193,7 @@ impl TimeDelta {
     /// from_seconds, from_milliseconds, etc. instead.
     #[inline]
     pub unsafe fn with_delta(delta: isize) -> Self { Self { delta } }
-}
 
-rt::forward!(TimeDelta as Cmp: cmp(this: Self, other: Self) -> strong_ordering = Self::cmp);
-
-impl TimeDelta {
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn from_double(value: f64) -> Self {
@@ -311,7 +303,7 @@ impl TimeBase<TimeTicks> {
     /// Compute the difference between two times.
     #[inline]
     pub unsafe fn sub(self, other: TimeTicks) -> TimeDelta {
-        TimeDelta::from_microseconds(self.us.wrapping_sub(other.base.us))
+        TimeDelta::from_microseconds(self.us.wrapping_sub(other.us))
     }
 }
 
@@ -331,6 +323,8 @@ pub struct Time {
     pub base: TimeBase<Time>,
 }
 
+rt::derives!(Time, base: TimeBase<Time>);
+
 impl Time {
     /// Contains the nullptr time. Use Time::now() to get the current time.
     #[inline]
@@ -347,7 +341,7 @@ impl Time {
 rt::forward!(Time as New: new(us: isize) -> Self = Self::with_us);
 
 #[inline]
-pub unsafe fn add(delta: TimeDelta, time: Time) -> Time { time.base.add(delta) }
+pub unsafe fn add(delta: TimeDelta, time: Time) -> Time { time.add(delta) }
 
 // -----------------------------------------------------------------------------
 // TimeTicks
@@ -365,6 +359,8 @@ pub struct TimeTicks {
     pub base: TimeBase<TimeTicks>,
 }
 
+rt::derives!(TimeTicks, base: TimeBase<TimeTicks>);
+
 impl TimeTicks {
     #[inline]
     pub unsafe fn new() -> Self { Self { base: TimeBase::new(0) } }
@@ -380,11 +376,11 @@ impl TimeTicks {
     pub unsafe fn with_ticks(ticks: isize) -> Self { Self { base: TimeBase::new(ticks) } }
 }
 
-rt::forward!(TimeTicks as New_2: new() -> Self = Self::new);
+rt::forward!(TimeTicks as New_3: new() -> Self = Self::new);
 rt::forward!(TimeTicks as New: new(ticks: isize) -> Self = Self::with_ticks);
 
 #[inline]
-pub unsafe fn add_time_ticks(delta: TimeDelta, ticks: TimeTicks) -> TimeTicks { ticks.base.add(delta) }
+pub unsafe fn add_time_ticks(delta: TimeDelta, ticks: TimeTicks) -> TimeTicks { ticks.add(delta) }
 
 // ThreadTicks ----------------------------------------------------------------
 
@@ -395,6 +391,8 @@ pub unsafe fn add_time_ticks(delta: TimeDelta, ticks: TimeTicks) -> TimeTicks { 
 pub struct ThreadTicks {
     pub base: TimeBase<ThreadTicks>,
 }
+
+rt::derives!(ThreadTicks, base: TimeBase<ThreadTicks>);
 
 impl ThreadTicks {
     #[inline]
@@ -413,12 +411,12 @@ impl ThreadTicks {
 #[inline(always)]
 pub unsafe fn clock_now(clk_id: i32) -> isize {
     let mut ts = rt::room!(timespec);
-    if clock_gettime(clk_id, &raw mut ts) != 0 {
+    if clock_gettime(clk_id, ts.p().raw()) != 0 {
         unreachable!();
     }
     // Multiplying the seconds by {MICROSECONDS_PER_SECOND}, and adding something
     // in [0, MICROSECONDS_PER_SECOND) must result in a valid {int64_t}.
-    let _cmp = cmp_gt_impl_lhs_isize(SECONDS_LIMIT, ts.tv_sec);
+    let _cmp = SECONDS_LIMIT > ts.tv_sec;
     rt::check!(_cmp, v8_fatal, c"kSecondsLimit > ts.tv_sec");
     let mut result = ts.tv_sec.wrapping_mul(TimeConstants::MICROSECONDS_PER_SECOND);
     result = result.wrapping_add(ts.tv_nsec / TimeConstants::NANOSECONDS_PER_MICROSECOND);
@@ -432,7 +430,7 @@ pub const SECONDS_LIMIT: isize = isize::MAX / TimeConstants::MICROSECONDS_PER_SE
 #[inline(always)]
 pub unsafe fn nanoseconds_now() -> isize {
     let mut ts = rt::room!(timespec);
-    clock_gettime(1, &raw mut ts);
+    clock_gettime(1, ts.p().raw());
     ts.tv_sec.wrapping_mul(TimeConstants::NANOSECONDS_PER_SECOND).wrapping_add(ts.tv_nsec)
 }
 
@@ -471,85 +469,85 @@ impl TimeDelta {
     ///
     /// in_milliseconds_rounded_up() instead returns an integer that is rounded up
     /// to the next full millisecond.
-    pub unsafe fn in_days(this: *const Self) -> i32 {
-        if (*this).is_max() {
+    pub unsafe fn in_days(&self) -> i32 {
+        if self.is_max() {
             // Preserve max to prevent overflow.
             return i32::MAX;
         }
-        ((*this).delta / TimeConstants::MICROSECONDS_PER_DAY) as i32
+        (self.delta / TimeConstants::MICROSECONDS_PER_DAY) as i32
     }
 
-    pub unsafe fn in_hours(this: *const Self) -> i32 {
-        if (*this).is_max() {
+    pub unsafe fn in_hours(&self) -> i32 {
+        if self.is_max() {
             // Preserve max to prevent overflow.
             return i32::MAX;
         }
-        ((*this).delta / TimeConstants::MICROSECONDS_PER_HOUR) as i32
+        (self.delta / TimeConstants::MICROSECONDS_PER_HOUR) as i32
     }
 
-    pub unsafe fn in_minutes(this: *const Self) -> i32 {
-        if (*this).is_max() {
+    pub unsafe fn in_minutes(&self) -> i32 {
+        if self.is_max() {
             // Preserve max to prevent overflow.
             return i32::MAX;
         }
-        ((*this).delta / TimeConstants::MICROSECONDS_PER_MINUTE) as i32
+        (self.delta / TimeConstants::MICROSECONDS_PER_MINUTE) as i32
     }
 
-    pub unsafe fn in_seconds_f(this: *const Self) -> f64 {
-        if (*this).is_max() {
+    pub unsafe fn in_seconds_f(&self) -> f64 {
+        if self.is_max() {
             // Preserve max to prevent overflow.
             return f64::INFINITY;
         }
-        (*this).delta as f64 / TimeConstants::MICROSECONDS_PER_SECOND as f64
+        self.delta as f64 / TimeConstants::MICROSECONDS_PER_SECOND as f64
     }
 
-    pub unsafe fn in_seconds(this: *const Self) -> isize {
-        if (*this).is_max() {
+    pub unsafe fn in_seconds(&self) -> isize {
+        if self.is_max() {
             // Preserve max to prevent overflow.
             return isize::MAX;
         }
-        (*this).delta / TimeConstants::MICROSECONDS_PER_SECOND
+        self.delta / TimeConstants::MICROSECONDS_PER_SECOND
     }
 
-    pub unsafe fn in_milliseconds_f(this: *const Self) -> f64 {
-        if (*this).is_max() {
+    pub unsafe fn in_milliseconds_f(&self) -> f64 {
+        if self.is_max() {
             // Preserve max to prevent overflow.
             return f64::INFINITY;
         }
-        (*this).delta as f64 / TimeConstants::MICROSECONDS_PER_MILLISECOND as f64
+        self.delta as f64 / TimeConstants::MICROSECONDS_PER_MILLISECOND as f64
     }
 
-    pub unsafe fn in_milliseconds(this: *const Self) -> isize {
-        if (*this).is_max() {
+    pub unsafe fn in_milliseconds(&self) -> isize {
+        if self.is_max() {
             // Preserve max to prevent overflow.
             return isize::MAX;
         }
-        (*this).delta / TimeConstants::MICROSECONDS_PER_MILLISECOND
+        self.delta / TimeConstants::MICROSECONDS_PER_MILLISECOND
     }
 
-    pub unsafe fn in_milliseconds_rounded_up(this: *const Self) -> isize {
-        if (*this).is_max() {
+    pub unsafe fn in_milliseconds_rounded_up(&self) -> isize {
+        if self.is_max() {
             // Preserve max to prevent overflow.
             return isize::MAX;
         }
-        (*this).delta.wrapping_add(TimeConstants::MICROSECONDS_PER_MILLISECOND).wrapping_sub(1)
+        self.delta.wrapping_add(TimeConstants::MICROSECONDS_PER_MILLISECOND).wrapping_sub(1)
             / TimeConstants::MICROSECONDS_PER_MILLISECOND
     }
 
-    pub unsafe fn in_microseconds(this: *const Self) -> isize {
-        if (*this).is_max() {
+    pub unsafe fn in_microseconds(&self) -> isize {
+        if self.is_max() {
             // Preserve max to prevent overflow.
             return isize::MAX;
         }
-        (*this).delta
+        self.delta
     }
 
-    pub unsafe fn in_nanoseconds(this: *const Self) -> isize {
-        if (*this).is_max() {
+    pub unsafe fn in_nanoseconds(&self) -> isize {
+        if self.is_max() {
             // Preserve max to prevent overflow.
             return isize::MAX;
         }
-        (*this).delta.wrapping_mul(TimeConstants::NANOSECONDS_PER_MICROSECOND)
+        self.delta.wrapping_mul(TimeConstants::NANOSECONDS_PER_MICROSECOND)
     }
 
     /// Converts to/from POSIX time specs.
@@ -563,11 +561,10 @@ impl TimeDelta {
         )
     }
 
-    pub unsafe fn to_timespec(this: *const Self) -> timespec {
+    pub unsafe fn to_timespec(&self) -> timespec {
         let mut ts = rt::room!(timespec);
-        ts.tv_sec = (*this).delta / TimeConstants::MICROSECONDS_PER_SECOND;
-        ts.tv_nsec =
-            (*this).delta % TimeConstants::MICROSECONDS_PER_SECOND * TimeConstants::NANOSECONDS_PER_MICROSECOND;
+        ts.tv_sec = self.delta / TimeConstants::MICROSECONDS_PER_SECOND;
+        ts.tv_nsec = self.delta % TimeConstants::MICROSECONDS_PER_SECOND * TimeConstants::NANOSECONDS_PER_MICROSECOND;
         ts
     }
 }
@@ -578,7 +575,7 @@ impl Time {
     /// times are increasing, or that two calls to now() won't be the same.
     pub unsafe fn now() -> Self {
         let mut tv = rt::room!(timeval);
-        gettimeofday(&raw mut tv, ptr::null_mut());
+        gettimeofday(tv.p().raw(), ptr::null_mut());
         // DCHECK_EQ(0, result);
         Self::from_timeval(tv)
     }
@@ -607,21 +604,20 @@ impl Time {
         )
     }
 
-    pub unsafe fn to_timespec(this: *const Self) -> timespec {
+    pub unsafe fn to_timespec(&self) -> timespec {
         let mut ts = rt::room!(timespec);
-        if (*this).base.is_null() {
+        if (*self).is_null() {
             ts.tv_sec = 0;
             ts.tv_nsec = 0;
             return ts;
         }
-        if (*this).base.is_max() {
+        if self.is_max() {
             ts.tv_sec = isize::MAX;
             ts.tv_nsec = TimeConstants::NANOSECONDS_PER_SECOND - 1; // NOLINT
             return ts;
         }
-        ts.tv_sec = (*this).base.us / TimeConstants::MICROSECONDS_PER_SECOND;
-        ts.tv_nsec =
-            (*this).base.us % TimeConstants::MICROSECONDS_PER_SECOND * TimeConstants::NANOSECONDS_PER_MICROSECOND;
+        ts.tv_sec = self.us / TimeConstants::MICROSECONDS_PER_SECOND;
+        ts.tv_nsec = self.us % TimeConstants::MICROSECONDS_PER_SECOND * TimeConstants::NANOSECONDS_PER_MICROSECOND;
         ts
     }
 
@@ -638,20 +634,20 @@ impl Time {
         Self::with_us(tv.tv_sec.wrapping_mul(TimeConstants::MICROSECONDS_PER_SECOND).wrapping_add(tv.tv_usec))
     }
 
-    pub unsafe fn to_timeval(this: *const Self) -> timeval {
+    pub unsafe fn to_timeval(&self) -> timeval {
         let mut tv = rt::room!(timeval);
-        if (*this).base.is_null() {
+        if (*self).is_null() {
             tv.tv_sec = 0;
             tv.tv_usec = 0;
             return tv;
         }
-        if (*this).base.is_max() {
+        if self.is_max() {
             tv.tv_sec = isize::MAX;
             tv.tv_usec = TimeConstants::MICROSECONDS_PER_SECOND - 1;
             return tv;
         }
-        tv.tv_sec = (*this).base.us / TimeConstants::MICROSECONDS_PER_SECOND;
-        tv.tv_usec = (*this).base.us % TimeConstants::MICROSECONDS_PER_SECOND;
+        tv.tv_sec = self.us / TimeConstants::MICROSECONDS_PER_SECOND;
+        tv.tv_usec = self.us % TimeConstants::MICROSECONDS_PER_SECOND;
         tv
     }
 
@@ -666,24 +662,22 @@ impl Time {
         Self::with_us(rt::f64_to_isize(ms_since_epoch * TimeConstants::MICROSECONDS_PER_MILLISECOND as f64))
     }
 
-    pub unsafe fn to_js_time(this: *const Self) -> f64 {
-        if (*this).base.is_null() {
+    pub unsafe fn to_js_time(&self) -> f64 {
+        if (*self).is_null() {
             // Preserve 0 so the invalid result doesn't depend on the platform.
             return 0.0;
         }
-        if (*this).base.is_max() {
+        if self.is_max() {
             // Preserve max without offset to prevent overflow.
             return f64::MAX;
         }
-        (*this).base.us as f64 / TimeConstants::MICROSECONDS_PER_MILLISECOND as f64
+        self.us as f64 / TimeConstants::MICROSECONDS_PER_MILLISECOND as f64
     }
 }
 
-pub unsafe fn print_time(os: *mut ostream, time: *const Time) -> *mut ostream {
-    ostream::shl_f64(os, Time::to_js_time(time))
-}
+pub unsafe fn print_time(os: Ptr<ostream>, time: Ptr<Time>) -> Ptr<ostream> { os.shl_f64(time.to_js_time()) }
 
-rt::forward!(*mut ostream as OpShl<*const Time>: op_shl(os: Self, time: *const Time) -> Self = print_time);
+rt::forward!(Ptr<ostream> as OpShl<Ptr<Time>>: op_shl(os: Self, time: Ptr<Time>) -> Self = print_time);
 
 impl TimeTicks {
     /// Platform-dependent tick count representing "right now." When
@@ -700,7 +694,7 @@ impl TimeTicks {
     /// Returns true if the high-resolution clock is working on this system.
     pub unsafe fn is_high_resolution() -> bool {
         if IS_HIGH_RESOLUTION_GUARD.begin() {
-            *IS_HIGH_RESOLUTION.start() = is_high_resolution_timer(1);
+            *IS_HIGH_RESOLUTION.start().m() = is_high_resolution_timer(1);
             IS_HIGH_RESOLUTION_GUARD.end();
         }
         *IS_HIGH_RESOLUTION.p()

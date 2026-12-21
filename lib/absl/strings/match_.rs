@@ -34,6 +34,7 @@
 // From third_party/abseil-cpp/absl/strings/match.h
 
 use crate::lib::string_view::{eq, string_view};
+use rt::{Place as _, Ptr, Text as _};
 
 /// str_contains()
 ///

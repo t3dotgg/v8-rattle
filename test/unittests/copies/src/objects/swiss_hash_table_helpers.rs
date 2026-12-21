@@ -6,13 +6,14 @@
 
 use crate::src::copies::base::bits::count_trailing_zeros_non_zero_usize;
 use crate::src::objects::swiss_hash_table_helpers::BitMask;
+use rt::{Place as _, Ptr, Text as _};
 
 impl BitMask<usize, 8, 3> {
     #[inline]
-    pub unsafe fn inc(this: *mut Self) -> *mut Self {
+    pub unsafe fn inc(&self) -> Ptr<Self> {
         // Clear the least significant bit that is set.
-        (*this).mask &= (*this).mask.wrapping_sub(1);
-        this
+        self.m().mask &= self.mask.wrapping_sub(1);
+        self.p()
     }
 
     #[inline]

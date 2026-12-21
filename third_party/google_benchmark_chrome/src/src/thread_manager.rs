@@ -1,12 +1,12 @@
 // From third_party/google_benchmark_chrome/src/src/thread_manager.h
 
-use crate::include::v8_maybe::Dtor;
 use crate::lib::map::UserCounters;
 use crate::lib::memory::{allocator, unique_ptr_2};
 use crate::lib::string::string;
 use crate::lib::tree::{TreeNodeCounter, __tree_node_destructor};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::statistics::Skipped;
 use crate::third_party::google_benchmark_chrome::src::src::mutex::{Barrier, Mutex};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -18,13 +18,11 @@ pub struct ThreadManager {
 
 impl ThreadManager {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        Barrier::destroy(&raw mut (*this).start_stop_barrier);
-        ThreadManagerResult::destroy(&raw mut (*this).results);
+    pub unsafe fn destroy(&self) {
+        self.start_stop_barrier.destroy();
+        self.results.destroy();
     }
 }
-
-rt::forward!(ThreadManager as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -42,75 +40,70 @@ pub struct ThreadManagerResult {
 
 impl ThreadManager {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, num_threads: i32) {
-        ThreadManagerResult::construct(&raw mut (*this).results);
-        (*this).benchmark_mutex = Mutex::new();
-        (*this).start_stop_barrier = Barrier::new(num_threads);
+    pub unsafe fn construct(&self, num_threads: i32) {
+        self.results.construct();
+        self.m().benchmark_mutex = Mutex::new();
+        self.m().start_stop_barrier = Barrier::new(num_threads);
     }
 
     #[inline]
-    pub unsafe fn get_benchmark_mutex(this: *const Self) -> *mut Mutex {
-        &raw mut (*(this as *mut Self)).benchmark_mutex
-    }
+    pub unsafe fn get_benchmark_mutex(&self) -> Ptr<Mutex> { self.benchmark_mutex.p() }
 
     #[inline]
-    pub unsafe fn start_stop_barrier(this: *mut Self) -> bool { Barrier::wait(&raw mut (*this).start_stop_barrier) }
+    pub unsafe fn start_stop_barrier(&self) -> bool { self.start_stop_barrier.wait() }
 
     #[inline]
-    pub unsafe fn notify_thread_complete(this: *mut Self) {
-        Barrier::remove_thread(&raw mut (*this).start_stop_barrier);
-    }
+    pub unsafe fn notify_thread_complete(&self) { self.start_stop_barrier.remove_thread(); }
 }
 
 impl ThreadManagerResult {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).iterations = 0;
-        (*this).real_time_used = 0.0;
-        (*this).cpu_time_used = 0.0;
-        (*this).manual_time_used = 0.0;
-        (*this).complexity_n = 0;
-        (*this).report_label = string::new();
-        (*this).skip_message = string::new();
-        (*this).skipped = Skipped::NotSkipped;
-        UserCounters::construct(&raw mut (*this).counters);
+    pub unsafe fn construct(&self) {
+        self.m().iterations = 0;
+        self.m().real_time_used = 0.0;
+        self.m().cpu_time_used = 0.0;
+        self.m().manual_time_used = 0.0;
+        self.m().complexity_n = 0;
+        self.m().report_label = string::new();
+        self.m().skip_message = string::new();
+        self.m().skipped = Skipped::NotSkipped;
+        self.counters.construct();
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        (*this).iterations = (*other).iterations;
-        (*this).real_time_used = (*other).real_time_used;
-        (*this).cpu_time_used = (*other).cpu_time_used;
-        (*this).manual_time_used = (*other).manual_time_used;
-        (*this).complexity_n = (*other).complexity_n;
-        string::assign_str_str_2(&raw mut (*this).report_label, &raw const (*other).report_label);
-        string::assign_str_str_2(&raw mut (*this).skip_message, &raw const (*other).skip_message);
-        (*this).skipped = (*other).skipped;
-        UserCounters::assign::<unique_ptr_2<TreeNodeCounter, __tree_node_destructor<allocator<TreeNodeCounter>>>>(
-            &raw mut (*this).counters,
-            &raw const (*other).counters,
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().iterations = other.iterations;
+        self.m().real_time_used = other.real_time_used;
+        self.m().cpu_time_used = other.cpu_time_used;
+        self.m().manual_time_used = other.manual_time_used;
+        self.m().complexity_n = other.complexity_n;
+        self.report_label.assign_move(other.report_label.p());
+        self.skip_message.assign_move(other.skip_message.p());
+        self.m().skipped = other.skipped;
+        self.counters.assign_move::<()>(other.counters.p());
+        self.p()
+    }
+
+    #[inline]
+    pub unsafe fn assign(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().iterations = other.iterations;
+        self.m().real_time_used = other.real_time_used;
+        self.m().cpu_time_used = other.cpu_time_used;
+        self.m().manual_time_used = other.manual_time_used;
+        self.m().complexity_n = other.complexity_n;
+        self.report_label.assign_str_str_2(other.report_label.p());
+        self.skip_message.assign_str_str_2(other.skip_message.p());
+        self.m().skipped = other.skipped;
+        self.counters.assign::<unique_ptr_2<TreeNodeCounter, __tree_node_destructor<allocator<TreeNodeCounter>>>>(
+            other.counters.p(),
         );
-        this
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        (*this).iterations = (*other).iterations;
-        (*this).real_time_used = (*other).real_time_used;
-        (*this).cpu_time_used = (*other).cpu_time_used;
-        (*this).manual_time_used = (*other).manual_time_used;
-        (*this).complexity_n = (*other).complexity_n;
-        string::assign_move(&raw mut (*this).report_label, &raw mut (*other).report_label);
-        string::assign_move(&raw mut (*this).skip_message, &raw mut (*other).skip_message);
-        (*this).skipped = (*other).skipped;
-        UserCounters::assign_move(&raw mut (*this).counters, &raw mut (*other).counters);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        UserCounters::destroy_3(&raw mut (*this).counters);
-        string::destroy(&raw mut (*this).skip_message);
-        string::destroy(&raw mut (*this).report_label);
+    pub unsafe fn destroy(&self) {
+        self.counters.destroy();
+        self.skip_message.destroy();
+        self.report_label.destroy();
     }
 }

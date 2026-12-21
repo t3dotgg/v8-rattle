@@ -10,6 +10,9 @@
 // From third_party/icu/source/i18n/unicode/tznames.h
 
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// <code>TimeZoneNames</code> is an abstract class representing the time zone display name data model defined
 /// by <a href="http://www.unicode.org/reports/tr35/">UTS#35 Unicode Locale Data Markup Language (LDML)</a>.
@@ -64,3 +67,5 @@ use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 pub struct TimeZoneNames {
     pub base: UObject,
 }
+
+rt::derives!(TimeZoneNames, base: UObject);

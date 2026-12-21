@@ -4,10 +4,9 @@
 //
 // From src/wasm/wasm-module-builder.cc, src/wasm/wasm-module-builder.h
 
-use crate::lib::absl::types::internal::span::Data;
-use crate::lib::array::array;
+use crate::lib::algorithm::any_of;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::optional::optional;
+use crate::lib::optional::optional_3;
 use crate::lib::string_view::string_view;
 use crate::lib::unordered_map::{UnorderedMapModuleTypeIndex, eq};
 use crate::src::base::logging::unreachable;
@@ -17,14 +16,10 @@ use crate::src::base::numerics::safe_conversions::checked_cast_i32_usize;
 use crate::src::base::strong_alias::SharedFlag;
 use crate::src::codegen::signature::FunctionSig;
 use crate::src::common::globals::SIMD128_SIZE;
-use crate::src::copies::lib::algorithm::any_of_wasm_data_segment;
-use crate::src::heap::memory_pool::Ctor;
 use crate::src::wasm::leb_helper::{LEBHelper, MAX_VAR_INT32_SIZE, MAX_VAR_INT64_SIZE, PADDED_VAR_INT32_SIZE};
 use crate::src::wasm::local_decl_encoder::LocalDeclEncoder;
-use crate::src::wasm::struct_types::{ArrayType, StructType, StructTypeBase};
-use crate::src::wasm::value_type::{
-    HeapType, ModuleTypeIndex, NO_SUPER_TYPE, TypeIndex, ValueType, ValueTypeBase, WASM_FUNC_REF,
-};
+use crate::src::wasm::struct_types::{ArrayType, StructType};
+use crate::src::wasm::value_type::{HeapType, ModuleTypeIndex, NO_SUPER_TYPE, TypeIndex, ValueType, WASM_FUNC_REF};
 use crate::src::wasm::wasm_constants::{
     CODE_SECTION_CODE, COMPACT_IMPORT_BY_MODULE, COMPACT_IMPORT_BY_MODULE_AND_TYPE, DATA_COUNT_SECTION_CODE,
     DATA_SECTION_CODE, ELEMENT_SECTION_CODE, EXACT_CODE, EXCEPTION_ATTRIBUTE, EXPORT_SECTION_CODE,
@@ -46,130 +41,122 @@ use crate::src::wasm::wasm_opcodes::{
     EXPR_STRUCT_NEW, EXPR_STRUCT_NEW_DEFAULT, EXPR_STRUCT_NEW_DEFAULT_DESC, EXPR_STRUCT_NEW_DESC, GC_PREFIX,
     SIMD_PREFIX, WasmOpcode,
 };
-use crate::src::zone::zone::{ConstructWithZone, Zone};
+use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{NewWithKind, ZoneUnorderedMapModuleTypeIndex, ZoneVector};
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers::Size;
-use std::ptr;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::base::numerics::safe_conversions::checked_cast_u32_usize;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneBuffer {
-    pub zone: *mut Zone,
-    pub buffer: *mut u8,
-    pub pos: *mut u8,
-    pub end: *mut u8,
+    pub zone: Ptr<Zone>,
+    pub buffer: Ptr<u8>,
+    pub pos: Ptr<u8>,
+    pub end: Ptr<u8>,
 }
 
 impl ZoneBuffer {
     pub const INITIAL_SIZE: usize = 1024;
 
     #[inline]
-    pub unsafe fn new(zone: *mut Zone, initial: usize) -> Self {
-        let mut this = Self {
-            zone,
-            buffer: Zone::allocate_array::<u8>(zone, initial),
-            pos: ptr::null_mut(),
-            end: ptr::null_mut(),
-        };
+    pub unsafe fn new(zone: Ptr<Zone>, initial: usize) -> Self {
+        let mut this = Self { zone, buffer: zone.allocate_array::<u8>(initial), pos: Ptr::null(), end: Ptr::null() };
         this.pos = this.buffer;
         this.end = this.buffer.add(initial);
         this
     }
 
     #[inline]
-    pub unsafe fn write_u8(this: *mut Self, x: u8) {
-        Self::ensure_space(this, 1);
-        let v = (*this).pos;
-        (*this).pos = v.add(1);
-        *v = x;
+    pub unsafe fn write_u8(&self, x: u8) {
+        self.ensure_space(1);
+        let v = self.pos;
+        self.m().pos = v.add(1);
+        *v.m() = x;
     }
 
     #[inline]
-    pub unsafe fn write_u32(this: *mut Self, x: u32) {
-        Self::ensure_space(this, 4);
-        write_little_endian_value((*this).pos as usize, x);
-        (*this).pos = (*this).pos.add(4);
+    pub unsafe fn write_u32(&self, x: u32) {
+        self.ensure_space(4);
+        write_little_endian_value(self.pos.raw() as usize, x);
+        self.m().pos = self.pos.add(4);
     }
 
     #[inline]
-    pub unsafe fn write_u64(this: *mut Self, x: usize) {
-        Self::ensure_space(this, 8);
-        write_little_endian_value((*this).pos as usize, x);
-        (*this).pos = (*this).pos.add(8);
+    pub unsafe fn write_u64(&self, x: usize) {
+        self.ensure_space(8);
+        write_little_endian_value(self.pos.raw() as usize, x);
+        self.m().pos = self.pos.add(8);
     }
 
     #[inline]
-    pub unsafe fn write_u32v(this: *mut Self, val: u32) {
-        Self::ensure_space(this, MAX_VAR_INT32_SIZE);
-        LEBHelper::write_u32v(&raw mut (*this).pos, val);
+    pub unsafe fn write_u32v(&self, val: u32) {
+        self.ensure_space(MAX_VAR_INT32_SIZE);
+        LEBHelper::write_u32v(self.pos.p(), val);
     }
 
     #[inline]
-    pub unsafe fn write_u32v_module_type_index(this: *mut Self, index: ModuleTypeIndex) {
-        Self::write_u32v(this, index.base.index);
+    pub unsafe fn write_u32v_module_type_index(&self, index: ModuleTypeIndex) { self.write_u32v(index.index); }
+
+    #[inline]
+    pub unsafe fn write_i32v(&self, val: i32) {
+        self.ensure_space(MAX_VAR_INT32_SIZE);
+        LEBHelper::write_i32v(self.pos.p(), val);
     }
 
     #[inline]
-    pub unsafe fn write_i32v(this: *mut Self, val: i32) {
-        Self::ensure_space(this, MAX_VAR_INT32_SIZE);
-        LEBHelper::write_i32v(&raw mut (*this).pos, val);
+    pub unsafe fn write_u64v(&self, val: usize) {
+        self.ensure_space(MAX_VAR_INT64_SIZE);
+        LEBHelper::write_u64v(self.pos.p(), val);
     }
 
     #[inline]
-    pub unsafe fn write_u64v(this: *mut Self, val: usize) {
-        Self::ensure_space(this, MAX_VAR_INT64_SIZE);
-        LEBHelper::write_u64v(&raw mut (*this).pos, val);
+    pub unsafe fn write_i64v(&self, val: isize) {
+        self.ensure_space(MAX_VAR_INT64_SIZE);
+        LEBHelper::write_i64v(self.pos.p(), val);
     }
 
     #[inline]
-    pub unsafe fn write_i64v(this: *mut Self, val: isize) {
-        Self::ensure_space(this, MAX_VAR_INT64_SIZE);
-        LEBHelper::write_i64v(&raw mut (*this).pos, val);
-    }
-
-    #[inline]
-    pub unsafe fn write_size(this: *mut Self, val: usize) {
-        Self::ensure_space(this, MAX_VAR_INT32_SIZE);
+    pub unsafe fn write_size(&self, val: usize) {
+        self.ensure_space(MAX_VAR_INT32_SIZE);
         rt::dcheck!(val == val as u32 as usize);
-        LEBHelper::write_u32v(&raw mut (*this).pos, val as u32);
+        LEBHelper::write_u32v(self.pos.p(), val as u32);
     }
 
     #[inline]
-    pub unsafe fn write_f32(this: *mut Self, val: f32) { Self::write_u32(this, bit_cast::<u32, _>(&raw const val)); }
+    pub unsafe fn write_f32(&self, val: f32) { self.write_u32(bit_cast::<u32, _>(val.p())); }
 
     #[inline]
-    pub unsafe fn write_f64(this: *mut Self, val: f64) { Self::write_u64(this, bit_cast::<usize, _>(&raw const val)); }
+    pub unsafe fn write_f64(&self, val: f64) { self.write_u64(bit_cast::<usize, _>(val.p())); }
 
     #[inline]
-    pub unsafe fn write(this: *mut Self, data: *const u8, size: usize) {
+    pub unsafe fn write(&self, data: Ptr<u8>, size: usize) {
         if size == 0 {
             return;
         }
-        Self::ensure_space(this, size);
-        rt::memcpy((*this).pos as *mut rt::c_void, data as *const rt::c_void, size);
-        (*this).pos = (*this).pos.add(size);
+        self.ensure_space(size);
+        rt::memcpy(self.pos.cast::<rt::c_void>(), data.cast::<rt::c_void>(), size);
+        self.m().pos = self.pos.add(size);
     }
 
     #[inline]
-    pub unsafe fn write_string(this: *mut Self, name: string_view) {
-        Self::write_size(this, name.size());
-        Self::write(this, name.data() as *const u8, name.size());
+    pub unsafe fn write_string(&self, name: string_view) {
+        self.write_size(name.size());
+        self.write(name.data().cast(), name.size());
     }
 
     #[inline]
-    pub unsafe fn reserve_u32v(this: *mut Self) -> usize {
-        let off = Self::offset(this);
-        Self::ensure_space(this, MAX_VAR_INT32_SIZE);
-        (*this).pos = (*this).pos.add(MAX_VAR_INT32_SIZE);
+    pub unsafe fn reserve_u32v(&self) -> usize {
+        let off = self.offset();
+        self.ensure_space(MAX_VAR_INT32_SIZE);
+        self.m().pos = self.pos.add(MAX_VAR_INT32_SIZE);
         off
     }
 
     /// Patch a (padded) u32v at the given offset to be the given value.
     #[inline]
-    pub unsafe fn patch_u32v(this: *mut Self, offset: usize, mut val: u32) {
-        let mut ptr = (*this).buffer.add(offset);
+    pub unsafe fn patch_u32v(&self, offset: usize, mut val: u32) {
+        let mut ptr = self.buffer.add(offset);
         let mut pos: usize = 0;
         while pos != PADDED_VAR_INT32_SIZE {
             let next = val >> 7;
@@ -177,72 +164,69 @@ impl ZoneBuffer {
             if pos != PADDED_VAR_INT32_SIZE - 1 {
                 let v = ptr;
                 ptr = v.add(1);
-                *v = 0x80 | out;
+                *v.m() = 0x80 | out;
                 val = next;
             } else {
                 let v = ptr;
                 ptr = v.add(1);
-                *v = out;
+                *v.m() = out;
             }
             pos = pos.wrapping_add(1);
         }
     }
 
     #[inline]
-    pub unsafe fn patch_u8(this: *mut Self, offset: usize, val: u8) {
-        rt::dcheck!(Self::size(this) >= offset);
-        *(*this).buffer.add(offset) = val;
+    pub unsafe fn patch_u8(&self, offset: usize, val: u8) {
+        rt::dcheck!(self.size() >= offset);
+        *self.buffer.add(offset).m() = val;
     }
 
     #[inline]
-    pub unsafe fn offset(this: *const Self) -> usize { rt::ptr_diff((*this).pos, (*this).buffer) as usize }
+    pub unsafe fn offset(&self) -> usize { rt::ptr_diff(self.pos, self.buffer) as usize }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { rt::ptr_diff((*this).pos, (*this).buffer) as usize }
+    pub unsafe fn size(&self) -> usize { rt::ptr_diff(self.pos, self.buffer) as usize }
 
     #[inline]
-    pub unsafe fn data(this: *const Self) -> *mut u8 { (*this).buffer }
+    pub unsafe fn data(&self) -> Ptr<u8> { self.buffer }
 
     #[inline]
-    pub unsafe fn begin(this: *const Self) -> *mut u8 { (*this).buffer }
+    pub unsafe fn begin(&self) -> Ptr<u8> { self.buffer }
 
     #[inline]
-    pub unsafe fn end(this: *const Self) -> *mut u8 { (*this).pos }
+    pub unsafe fn end(&self) -> Ptr<u8> { self.pos }
 
     #[inline]
-    pub unsafe fn ensure_space(this: *mut Self, size: usize) {
-        if (*this).pos.add(size) > (*this).end {
-            let new_size = size.wrapping_add(rt::ptr_diff((*this).end, (*this).buffer).wrapping_mul(2) as usize);
-            let new_buffer = Zone::allocate_array::<u8>((*this).zone, new_size);
+    pub unsafe fn ensure_space(&self, size: usize) {
+        if self.pos.add(size) > self.end {
+            let new_size = size.wrapping_add(rt::ptr_diff(self.end, self.buffer).wrapping_mul(2) as usize);
+            let new_buffer = self.zone.allocate_array::<u8>(new_size);
             rt::memcpy(
-                new_buffer as *mut rt::c_void,
-                (*this).buffer as *const rt::c_void,
-                rt::ptr_diff((*this).pos, (*this).buffer) as usize,
+                new_buffer.cast::<rt::c_void>(),
+                self.buffer.cast::<rt::c_void>(),
+                rt::ptr_diff(self.pos, self.buffer) as usize,
             );
-            (*this).pos = new_buffer.offset(rt::ptr_diff((*this).pos, (*this).buffer));
-            (*this).buffer = new_buffer;
-            (*this).end = new_buffer.add(new_size);
+            self.m().pos = new_buffer.offset(rt::ptr_diff(self.pos, self.buffer));
+            self.m().buffer = new_buffer;
+            self.m().end = new_buffer.add(new_size);
         }
-        rt::dcheck!((*this).pos.add(size) <= (*this).end);
+        rt::dcheck!(self.pos.add(size) <= self.end);
     }
 
     #[inline]
-    pub unsafe fn truncate(this: *mut Self, size: usize) {
-        rt::dcheck!(Self::offset(this) >= size);
-        (*this).pos = (*this).buffer.add(size);
+    pub unsafe fn truncate(&self, size: usize) {
+        rt::dcheck!(self.offset() >= size);
+        self.m().pos = self.buffer.add(size);
     }
 
     #[inline]
-    pub unsafe fn pos_ptr(this: *mut Self) -> *mut *mut u8 { &raw mut (*this).pos }
+    pub unsafe fn pos_ptr(&self) -> Ptr<Ptr<u8>> { self.pos.p() }
 }
-
-rt::forward!(ZoneBuffer as Size: size(this: *const Self) -> usize = Self::size);
-rt::forward!(ZoneBuffer as Data<*const ZoneBuffer, *mut u8>: data(this: *const Self) -> *mut u8 = Self::data);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmFunctionBuilder {
-    pub builder: *mut WasmModuleBuilder,
+    pub builder: Ptr<WasmModuleBuilder>,
     pub locals: LocalDeclEncoder,
     pub signature_index: ModuleTypeIndex,
     pub func_index: u32,
@@ -265,38 +249,36 @@ pub struct DirectCallIndex {
 impl WasmFunctionBuilder {
     /// Some instructions need an "s33" heaptype immediate.
     #[inline]
-    pub unsafe fn emit_i32_v(this: *mut Self, index: ModuleTypeIndex) {
-        Self::emit_i32_v_i32(this, index.base.index as i32);
-    }
+    pub unsafe fn emit_i32_v(&self, index: ModuleTypeIndex) { self.emit_i32_v_i32(index.index as i32); }
 
     /// Some instructions need a u32 type index immediate.
     #[inline]
-    pub unsafe fn emit_u32_v(this: *mut Self, index: ModuleTypeIndex) { Self::emit_u32_v_u32(this, index.base.index); }
+    pub unsafe fn emit_u32_v(&self, index: ModuleTypeIndex) { self.emit_u32_v_u32(index.index); }
 
     #[inline]
-    pub unsafe fn emit_with_u32_v(this: *mut Self, opcode: WasmOpcode, index: ModuleTypeIndex) {
-        Self::emit_with_u32_v_u32(this, opcode, index.base.index);
+    pub unsafe fn emit_with_u32_v(&self, opcode: WasmOpcode, index: ModuleTypeIndex) {
+        self.emit_with_u32_v_u32(opcode, index.index);
     }
 
     #[inline]
-    pub unsafe fn builder(this: *const Self) -> *mut WasmModuleBuilder { (*this).builder }
+    pub unsafe fn builder(&self) -> Ptr<WasmModuleBuilder> { self.builder }
 
     #[inline]
-    pub unsafe fn func_index(this: *const Self) -> u32 { (*this).func_index }
+    pub unsafe fn func_index(&self) -> u32 { self.func_index }
 
     #[inline]
-    pub unsafe fn sig_index(this: *const Self) -> ModuleTypeIndex { (*this).signature_index }
+    pub unsafe fn sig_index(&self) -> ModuleTypeIndex { self.signature_index }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmModuleBuilder {
-    pub zone: *mut Zone,
+    pub zone: Ptr<Zone>,
     pub types: ZoneVector<TypeDefinition>,
     pub function_imports: ZoneVector<WasmFunctionImport>,
     pub global_imports: ZoneVector<WasmGlobalImport>,
     pub exports: ZoneVector<WasmModuleBuilderWasmExport>,
-    pub functions: ZoneVector<*mut WasmFunctionBuilder>,
+    pub functions: ZoneVector<Ptr<WasmFunctionBuilder>>,
     pub tables: ZoneVector<WasmModuleBuilderWasmTable>,
     pub memories: ZoneVector<WasmModuleBuilderWasmMemory>,
     pub data_segments: ZoneVector<WasmModuleBuilderWasmDataSegment>,
@@ -311,7 +293,7 @@ pub struct WasmModuleBuilder {
 
 impl WasmModuleBuilder {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ZoneUnorderedMapModuleTypeIndex::destroy(&raw mut (*this).signature_map); }
+    pub unsafe fn destroy(&self) { self.signature_map.destroy(); }
 }
 
 /// Static representation of wasm element segment (table initializer). This is
@@ -360,18 +342,12 @@ impl WasmElemSegmentEntry {
 impl WasmModuleBuilderWasmElemSegment {
     /// Construct an active segment.
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        zone: *mut Zone,
-        type_: ValueType,
-        table_index: u32,
-        offset: WasmInitExpr,
-    ) {
-        (*this).type_ = type_;
-        (*this).table_index = table_index;
-        (*this).offset = offset;
-        (*this).entries = ZoneVector::new(zone);
-        (*this).status = WasmModuleBuilderWasmElemSegmentStatus::StatusActive;
+    pub unsafe fn construct(&self, zone: Ptr<Zone>, type_: ValueType, table_index: u32, offset: WasmInitExpr) {
+        self.m().type_ = type_;
+        self.m().table_index = table_index;
+        self.m().offset = offset;
+        self.m().entries = ZoneVector::<WasmElemSegmentEntry>::new(zone);
+        self.m().status = WasmModuleBuilderWasmElemSegmentStatus::StatusActive;
         // DCHECK(IsValidOffsetKind(offset.kind()));
     }
 
@@ -379,17 +355,17 @@ impl WasmModuleBuilderWasmElemSegment {
     /// index or offset.
     #[inline]
     pub unsafe fn construct_with_declarative(
-        this: *mut Self,
-        zone: *mut Zone,
+        &self,
+        zone: Ptr<Zone>,
         type_: ValueType,
         declarative: bool,
         offset: WasmInitExpr,
     ) {
-        (*this).type_ = type_;
-        (*this).table_index = 0;
-        (*this).offset = offset;
-        (*this).entries = ZoneVector::new(zone);
-        (*this).status = if declarative {
+        self.m().type_ = type_;
+        self.m().table_index = 0;
+        self.m().offset = offset;
+        self.m().entries = ZoneVector::<WasmElemSegmentEntry>::new(zone);
+        self.m().status = if declarative {
             WasmModuleBuilderWasmElemSegmentStatus::StatusDeclarative
         } else {
             WasmModuleBuilderWasmElemSegmentStatus::StatusPassive
@@ -398,12 +374,12 @@ impl WasmModuleBuilderWasmElemSegment {
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        (*this).type_ = (*other).type_;
-        (*this).table_index = (*other).table_index;
-        (*this).offset = (*other).offset;
-        ZoneVector::construct_move(&raw mut (*this).entries, &raw mut (*other).entries);
-        (*this).status = (*other).status;
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        self.m().type_ = other.type_;
+        self.m().table_index = other.table_index;
+        self.m().offset = other.offset;
+        self.entries.construct_move(other.entries.p());
+        self.m().status = other.status;
     }
 }
 
@@ -461,12 +437,12 @@ pub struct WasmModuleBuilderWasmTable {
     pub has_maximum: bool,
     pub is_shared: bool,
     pub address_type: AddressType,
-    pub init: optional<WasmInitExpr>,
+    pub init: optional_3<WasmInitExpr>,
 }
 
 impl WasmModuleBuilderWasmTable {
     #[inline]
-    pub unsafe fn is_table64(this: *const Self) -> bool { matches!((*this).address_type, AddressType::I64) }
+    pub unsafe fn is_table64(&self) -> bool { matches!(self.address_type, AddressType::I64) }
 }
 
 #[repr(C)]
@@ -501,64 +477,49 @@ pub struct WasmModuleBuilderRecGroup {
 
 impl WasmModuleBuilder {
     #[inline]
-    pub unsafe fn add_export(this: *mut Self, name: string_view, builder: *mut WasmFunctionBuilder) {
-        Self::add_export_import_export_kind_code(
-            this,
-            name,
-            EXTERNAL_FUNCTION,
-            WasmFunctionBuilder::func_index(builder),
-        );
+    pub unsafe fn add_export(&self, name: string_view, builder: Ptr<WasmFunctionBuilder>) {
+        self.add_export_import_export_kind_code(name, EXTERNAL_FUNCTION, builder.func_index());
     }
 
     /// Start a recursive type group; must be followed by `end_recursive_type_group()`
     /// after adding all types of the recursion group.
     #[inline]
-    pub unsafe fn start_recursive_type_group(this: *mut Self) {
-        rt::dcheck!((*this).current_recursive_group_start == -1);
-        (*this).current_recursive_group_start = checked_cast_i32_usize(ZoneVector::size(&raw const (*this).types));
+    pub unsafe fn start_recursive_type_group(&self) {
+        rt::dcheck!(self.current_recursive_group_start == -1);
+        self.m().current_recursive_group_start = checked_cast_i32_usize(self.types.size());
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn end_recursive_type_group(this: *mut Self) {
+    pub unsafe fn end_recursive_type_group(&self) {
         // Make sure we are in a recursive group.
-        rt::dcheck!((*this).current_recursive_group_start != -1);
-        let mut num_types_in_recgroup = checked_cast_u32_usize(
-            ZoneVector::size(&raw const (*this).types).wrapping_sub((*this).current_recursive_group_start as usize),
-        );
-        ZoneVector::<WasmModuleBuilderRecGroup>::emplace_back_i32(
-            &raw mut (*this).recursive_groups,
-            &raw mut (*this).current_recursive_group_start,
-            &raw mut num_types_in_recgroup,
-        );
-        (*this).current_recursive_group_start = -1;
+        rt::dcheck!(self.current_recursive_group_start != -1);
+        let mut num_types_in_recgroup =
+            checked_cast_u32_usize(self.types.size().wrapping_sub(self.current_recursive_group_start as usize));
+        self.recursive_groups
+            .emplace_back_rec_group_i32(self.current_recursive_group_start.p(), num_types_in_recgroup.p());
+        self.m().current_recursive_group_start = -1;
     }
 
     #[inline]
-    pub unsafe fn add_recursive_type_group(this: *mut Self, mut start: u32, mut size: u32) {
-        ZoneVector::<WasmModuleBuilderRecGroup>::emplace_back_u32(
-            &raw mut (*this).recursive_groups,
-            &raw mut start,
-            &raw mut size,
-        );
+    pub unsafe fn add_recursive_type_group(&self, mut start: u32, mut size: u32) {
+        self.recursive_groups.emplace_back_rec_group_u32(start.p(), size.p());
     }
 
     #[inline]
-    pub unsafe fn zone(this: *mut Self) -> *mut Zone { (*this).zone }
+    pub unsafe fn zone(&self) -> Ptr<Zone> { self.zone }
 
     #[inline]
-    pub unsafe fn get_table_type(this: *mut Self, index: u32) -> ValueType {
-        (*ZoneVector::index_mut(&raw mut (*this).tables, index as usize)).type_
+    pub unsafe fn get_table_type(&self, index: u32) -> ValueType { self.tables.index_mut(index as usize).type_ }
+
+    #[inline]
+    pub unsafe fn is_signature(&self, index: u32) -> bool {
+        self.types.index_mut(index as usize).kind == TypeDefinition::FUNCTION
     }
 
     #[inline]
-    pub unsafe fn is_signature(this: *mut Self, index: u32) -> bool {
-        (*ZoneVector::index_mut(&raw mut (*this).types, index as usize)).kind == TypeDefinition::FUNCTION
-    }
-
-    #[inline]
-    pub unsafe fn is_signature_module_type_index(this: *mut Self, index: ModuleTypeIndex) -> bool {
-        Self::is_signature(this, index.base.index)
+    pub unsafe fn is_signature_module_type_index(&self, index: ModuleTypeIndex) -> bool {
+        self.is_signature(index.index)
     }
 
     /// Useful both for retrieving generated types, and for setting rarely-used
@@ -567,198 +528,165 @@ impl WasmModuleBuilder {
     /// are added. (We could devise a more robust mechanism, but for fuzzer-only
     /// code we don't want to over-engineer it.)
     #[inline]
-    pub unsafe fn get_type_unsafe(this: *mut Self, index: ModuleTypeIndex) -> *mut TypeDefinition {
-        ZoneVector::index_mut(&raw mut (*this).types, index.base.index as usize)
+    pub unsafe fn get_type_unsafe(&self, index: ModuleTypeIndex) -> Ptr<TypeDefinition> {
+        self.types.index_mut(index.index as usize)
     }
 
     #[inline]
     // DCHECK(types[index].kind == TypeDefinition::FUNCTION);
-    pub unsafe fn get_signature(this: *mut Self, index: u32) -> *const FunctionSig {
-        (*ZoneVector::index_mut(&raw mut (*this).types, index as usize)).function_sig
+    pub unsafe fn get_signature(&self, index: u32) -> Ptr<FunctionSig> {
+        self.types.index_mut(index as usize).function_sig
     }
 
     #[inline]
-    pub unsafe fn get_signature_module_type_index(this: *mut Self, index: ModuleTypeIndex) -> *const FunctionSig {
-        Self::get_signature(this, index.base.index)
+    pub unsafe fn get_signature_module_type_index(&self, index: ModuleTypeIndex) -> Ptr<FunctionSig> {
+        self.get_signature(index.index)
     }
 
     #[inline]
-    pub unsafe fn is_struct_type(this: *mut Self, index: u32) -> bool {
-        (*ZoneVector::index_mut(&raw mut (*this).types, index as usize)).kind == TypeDefinition::STRUCT
+    pub unsafe fn is_struct_type(&self, index: u32) -> bool {
+        self.types.index_mut(index as usize).kind == TypeDefinition::STRUCT
     }
 
     #[inline]
-    pub unsafe fn is_struct_type_module_type_index(this: *mut Self, index: ModuleTypeIndex) -> bool {
-        Self::is_struct_type(this, index.base.index)
+    pub unsafe fn is_struct_type_module_type_index(&self, index: ModuleTypeIndex) -> bool {
+        self.is_struct_type(index.index)
     }
 
     #[inline]
-    pub unsafe fn get_struct_type(this: *mut Self, index: u32) -> *const StructType {
-        *(*ZoneVector::index_mut(&raw mut (*this).types, index as usize)).struct_type()
+    pub unsafe fn get_struct_type(&self, index: u32) -> Ptr<StructType> {
+        *self.types.index_mut(index as usize).struct_type()
     }
 
     #[inline]
-    pub unsafe fn get_struct_type_module_type_index(this: *mut Self, index: ModuleTypeIndex) -> *const StructType {
-        Self::get_struct_type(this, index.base.index)
+    pub unsafe fn get_struct_type_module_type_index(&self, index: ModuleTypeIndex) -> Ptr<StructType> {
+        self.get_struct_type(index.index)
     }
 
     #[inline]
-    pub unsafe fn is_array_type(this: *mut Self, index: u32) -> bool {
-        (*ZoneVector::index_mut(&raw mut (*this).types, index as usize)).kind == TypeDefinition::ARRAY
+    pub unsafe fn is_array_type(&self, index: u32) -> bool {
+        self.types.index_mut(index as usize).kind == TypeDefinition::ARRAY
     }
 
     #[inline]
-    pub unsafe fn is_array_type_module_type_index(this: *mut Self, index: ModuleTypeIndex) -> bool {
-        Self::is_array_type(this, index.base.index)
+    pub unsafe fn is_array_type_module_type_index(&self, index: ModuleTypeIndex) -> bool {
+        self.is_array_type(index.index)
     }
 
     #[inline]
-    pub unsafe fn get_array_type(this: *mut Self, index: u32) -> *const ArrayType {
-        *(*ZoneVector::index_mut(&raw mut (*this).types, index as usize)).array_type()
+    pub unsafe fn get_array_type(&self, index: u32) -> Ptr<ArrayType> {
+        *self.types.index_mut(index as usize).array_type()
     }
 
     #[inline]
-    pub unsafe fn get_array_type_module_type_index(this: *mut Self, index: ModuleTypeIndex) -> *const ArrayType {
-        Self::get_array_type(this, index.base.index)
+    pub unsafe fn get_array_type_module_type_index(&self, index: ModuleTypeIndex) -> Ptr<ArrayType> {
+        self.get_array_type(index.index)
     }
 
     #[inline]
-    pub unsafe fn get_super_type(this: *mut Self, index: u32) -> ModuleTypeIndex {
-        (*ZoneVector::index_mut(&raw mut (*this).types, index as usize)).supertype
+    pub unsafe fn get_super_type(&self, index: u32) -> ModuleTypeIndex {
+        self.types.index_mut(index as usize).supertype
     }
 
     #[inline]
-    pub unsafe fn has_descriptor(this: *mut Self, index: ModuleTypeIndex) -> bool {
-        TypeDefinition::has_descriptor(ZoneVector::index_mut(&raw mut (*this).types, index.base.index as usize))
+    pub unsafe fn has_descriptor(&self, index: ModuleTypeIndex) -> bool {
+        self.types.index_mut(index.index as usize).has_descriptor()
     }
 
     #[inline]
-    pub unsafe fn get_descriptor(this: *mut Self, index: ModuleTypeIndex) -> ModuleTypeIndex {
-        (*ZoneVector::index_mut(&raw mut (*this).types, index.base.index as usize)).descriptor
+    pub unsafe fn get_descriptor(&self, index: ModuleTypeIndex) -> ModuleTypeIndex {
+        self.types.index_mut(index.index as usize).descriptor
     }
 
     #[inline]
-    pub unsafe fn get_function(this: *mut Self, index: u32) -> *mut WasmFunctionBuilder {
-        *ZoneVector::index_mut(&raw mut (*this).functions, index as usize)
+    pub unsafe fn get_function(&self, index: u32) -> Ptr<WasmFunctionBuilder> {
+        *self.functions.index_mut(index as usize)
     }
 
     #[inline]
-    pub unsafe fn num_tags(this: *mut Self) -> i32 { checked_cast_i32_usize(ZoneVector::size(&raw const (*this).tags)) }
+    pub unsafe fn num_tags(&self) -> i32 { checked_cast_i32_usize(self.tags.size()) }
 
     #[inline]
-    pub unsafe fn num_types(this: *mut Self) -> i32 {
-        checked_cast_i32_usize(ZoneVector::size(&raw const (*this).types))
+    pub unsafe fn num_types(&self) -> i32 { checked_cast_i32_usize(self.types.size()) }
+
+    #[inline]
+    pub unsafe fn num_tables(&self) -> i32 { checked_cast_i32_usize(self.tables.size()) }
+
+    #[inline]
+    pub unsafe fn num_memories(&self) -> i32 { checked_cast_i32_usize(self.memories.size()) }
+
+    #[inline]
+    pub unsafe fn num_globals(&self) -> i32 { checked_cast_i32_usize(self.globals.size()) }
+
+    #[inline]
+    pub unsafe fn num_imported_functions(&self) -> i32 { checked_cast_i32_usize(self.function_imports.size()) }
+
+    #[inline]
+    pub unsafe fn num_declared_functions(&self) -> i32 { checked_cast_i32_usize(self.functions.size()) }
+
+    #[inline]
+    pub unsafe fn num_data_segments(&self) -> i32 { checked_cast_i32_usize(self.data_segments.size()) }
+
+    #[inline]
+    pub unsafe fn is_memory64(&self, index: u32) -> bool { self.memories.index_mut(index as usize).is_memory64() }
+
+    #[inline]
+    pub unsafe fn is_table64(&self, index: u32) -> bool { self.tables.index_mut(index as usize).is_table64() }
+
+    #[inline]
+    pub unsafe fn get_tag_type(&self, index: i32) -> Ptr<FunctionSig> {
+        self.types.index_mut(self.tags.index_mut(index as usize).index as usize).function_sig
     }
 
     #[inline]
-    pub unsafe fn num_tables(this: *mut Self) -> i32 {
-        checked_cast_i32_usize(ZoneVector::size(&raw const (*this).tables))
-    }
+    pub unsafe fn get_global_type(&self, index: u32) -> ValueType { self.globals.index(index as usize).type_ }
 
     #[inline]
-    pub unsafe fn num_memories(this: *mut Self) -> i32 {
-        checked_cast_i32_usize(ZoneVector::size(&raw const (*this).memories))
-    }
-
-    #[inline]
-    pub unsafe fn num_globals(this: *mut Self) -> i32 {
-        checked_cast_i32_usize(ZoneVector::size(&raw const (*this).globals))
-    }
-
-    #[inline]
-    pub unsafe fn num_imported_functions(this: *mut Self) -> i32 {
-        checked_cast_i32_usize(ZoneVector::size(&raw const (*this).function_imports))
-    }
-
-    #[inline]
-    pub unsafe fn num_declared_functions(this: *mut Self) -> i32 {
-        checked_cast_i32_usize(ZoneVector::size(&raw const (*this).functions))
-    }
-
-    #[inline]
-    pub unsafe fn num_data_segments(this: *mut Self) -> i32 {
-        checked_cast_i32_usize(ZoneVector::size(&raw const (*this).data_segments))
-    }
-
-    #[inline]
-    pub unsafe fn is_memory64(this: *mut Self, index: u32) -> bool {
-        (*ZoneVector::index_mut(&raw mut (*this).memories, index as usize)).is_memory64()
-    }
-
-    #[inline]
-    pub unsafe fn is_table64(this: *mut Self, index: u32) -> bool {
-        WasmModuleBuilderWasmTable::is_table64(ZoneVector::index_mut(&raw mut (*this).tables, index as usize))
-    }
-
-    #[inline]
-    pub unsafe fn get_tag_type(this: *mut Self, index: i32) -> *const FunctionSig {
-        (*ZoneVector::index_mut(
-            &raw mut (*this).types,
-            (*(ZoneVector::index_mut(&raw mut (*this).tags, index as usize) as *mut TypeIndex)).index as usize,
-        ))
-        .function_sig
-    }
-
-    #[inline]
-    pub unsafe fn get_global_type(this: *const Self, index: u32) -> ValueType {
-        (*ZoneVector::index(&raw const (*this).globals, index as usize)).type_
-    }
-
-    #[inline]
-    pub unsafe fn is_mutable_global(this: *const Self, index: u32) -> bool {
-        (*ZoneVector::index(&raw const (*this).globals, index as usize)).mutability
-    }
+    pub unsafe fn is_mutable_global(&self, index: u32) -> bool { self.globals.index(index as usize).mutability }
 }
 
 impl WasmModuleBuilderWasmDataSegment {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        ZoneVector::construct_copy(&raw mut (*this).data, &raw const (*other).data);
-        (*this).dest = (*other).dest;
-        (*this).is_active = (*other).is_active;
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        self.data.construct_move(other.data.p());
+        self.m().dest = other.dest;
+        self.m().is_active = other.is_active;
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        ZoneVector::construct_move(&raw mut (*this).data, &raw mut (*other).data);
-        (*this).dest = (*other).dest;
-        (*this).is_active = (*other).is_active;
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        self.data.construct_copy(other.data.p());
+        self.m().dest = other.dest;
+        self.m().is_active = other.is_active;
     }
 }
 
 impl rt::Destroy for WasmModuleBuilder {
     #[inline(always)]
-    unsafe fn destroy(this: *mut WasmModuleBuilder) { WasmModuleBuilder::destroy(this) }
+    unsafe fn destroy(this: *mut WasmModuleBuilder) { WasmModuleBuilder::destroy(&*this) }
 }
 
 rt::forward!(WasmElemSegmentEntry as NewWithKind<WasmElemSegmentEntryKind, u32>: new(kind: WasmElemSegmentEntryKind, index: u32) -> Self = Self::new);
-rt::forward!(WasmModuleBuilderWasmElemSegment as Ctor<*mut WasmModuleBuilderWasmElemSegment, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
-rt::forward!(WasmModuleBuilderWasmDataSegment as Ctor<*mut WasmModuleBuilderWasmDataSegment, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
 
 impl WasmFunctionBuilder {
     #[inline]
-    pub unsafe fn signature(this: *const Self) -> *const FunctionSig {
-        (*ZoneVector::index_mut(&raw mut (*(*this).builder).types, (*this).signature_index.base.index as usize))
-            .function_sig
+    pub unsafe fn signature(&self) -> Ptr<FunctionSig> {
+        self.builder.types.index_mut(self.signature_index.index as usize).function_sig
     }
 }
 
 /// Emit a section code and the size as a padded varint that can be patched
 /// later.
-pub unsafe fn emit_section(code: SectionCode, buffer: *mut ZoneBuffer) -> usize {
+pub unsafe fn emit_section(code: SectionCode, buffer: Ptr<ZoneBuffer>) -> usize {
     // Emit the section code.
-    ZoneBuffer::write_u8(buffer, code as u8);
+    buffer.write_u8(code as u8);
     // Emit a placeholder for the length.
-    ZoneBuffer::reserve_u32v(buffer)
+    buffer.reserve_u32v()
 }
 
 /// Patch the size of a section after it's finished.
-pub unsafe fn fixup_section(buffer: *mut ZoneBuffer, start: usize) {
-    ZoneBuffer::patch_u32v(
-        buffer,
-        start,
-        ZoneBuffer::offset(buffer).wrapping_sub(start).wrapping_sub(PADDED_VAR_INT32_SIZE) as u32,
-    );
+pub unsafe fn fixup_section(buffer: Ptr<ZoneBuffer>, start: usize) {
+    buffer.patch_u32v(start, (*buffer).offset().wrapping_sub(start).wrapping_sub(PADDED_VAR_INT32_SIZE) as u32);
 }
 
 pub unsafe fn from_init_expr_operator(op: WasmInitExprOperator) -> WasmOpcode {
@@ -791,32 +719,28 @@ pub unsafe fn from_init_expr_operator(op: WasmInitExprOperator) -> WasmOpcode {
     }
 }
 
-pub unsafe fn write_initializer_expression_without_end(buffer: *mut ZoneBuffer, init: *const WasmInitExpr) {
-    match WasmInitExpr::kind(init) {
+pub unsafe fn write_initializer_expression_without_end(buffer: Ptr<ZoneBuffer>, init: Ptr<WasmInitExpr>) {
+    match init.kind() {
         WasmInitExprOperator::I32Const => {
-            ZoneBuffer::write_u8(buffer, EXPR_I32_CONST as u8);
-            ZoneBuffer::write_i32v(buffer, *WasmInitExpr::immediate(init).i32_const());
+            buffer.write_u8(EXPR_I32_CONST as u8);
+            buffer.write_i32v(*init.immediate().i32_const());
         }
         WasmInitExprOperator::I64Const => {
-            ZoneBuffer::write_u8(buffer, EXPR_I64_CONST as u8);
-            ZoneBuffer::write_i64v(buffer, *WasmInitExpr::immediate(init).i64_const());
+            buffer.write_u8(EXPR_I64_CONST as u8);
+            buffer.write_i64v(*init.immediate().i64_const());
         }
         WasmInitExprOperator::F32Const => {
-            ZoneBuffer::write_u8(buffer, EXPR_F32_CONST as u8);
-            ZoneBuffer::write_f32(buffer, *WasmInitExpr::immediate(init).f32_const());
+            buffer.write_u8(EXPR_F32_CONST as u8);
+            buffer.write_f32(*init.immediate().f32_const());
         }
         WasmInitExprOperator::F64Const => {
-            ZoneBuffer::write_u8(buffer, EXPR_F64_CONST as u8);
-            ZoneBuffer::write_f64(buffer, *WasmInitExpr::immediate(init).f64_const());
+            buffer.write_u8(EXPR_F64_CONST as u8);
+            buffer.write_f64(*init.immediate().f64_const());
         }
         WasmInitExprOperator::S128Const => {
-            ZoneBuffer::write_u8(buffer, SIMD_PREFIX as u8);
-            ZoneBuffer::write_u8(buffer, EXPR_S128_CONST as u8 & 0xFF);
-            ZoneBuffer::write(
-                buffer,
-                array::<u8, 16>::data_mut_u8(&mut WasmInitExpr::immediate(init).s128_const),
-                SIMD128_SIZE as usize,
-            );
+            buffer.write_u8(SIMD_PREFIX as u8);
+            buffer.write_u8(EXPR_S128_CONST as u8 & 0xFF);
+            buffer.write(Ptr::to(&mut init.immediate().s128_const).data_mut(), SIMD128_SIZE as usize);
         }
         WasmInitExprOperator::I32Add
         | WasmInitExprOperator::I32Sub
@@ -824,24 +748,24 @@ pub unsafe fn write_initializer_expression_without_end(buffer: *mut ZoneBuffer, 
         | WasmInitExprOperator::I64Add
         | WasmInitExprOperator::I64Sub
         | WasmInitExprOperator::I64Mul => {
-            write_initializer_expression_without_end(buffer, ZoneVector::index(WasmInitExpr::operands(init), 0));
-            write_initializer_expression_without_end(buffer, ZoneVector::index(WasmInitExpr::operands(init), 1));
-            ZoneBuffer::write_u8(buffer, from_init_expr_operator(WasmInitExpr::kind(init)) as u8);
+            write_initializer_expression_without_end(buffer, init.operands().index(0));
+            write_initializer_expression_without_end(buffer, init.operands().index(1));
+            buffer.write_u8(from_init_expr_operator(init.kind()) as u8);
         }
         WasmInitExprOperator::GlobalGet => {
-            ZoneBuffer::write_u8(buffer, EXPR_GLOBAL_GET as u8);
-            ZoneBuffer::write_u32v(buffer, *WasmInitExpr::immediate(init).index());
+            buffer.write_u8(EXPR_GLOBAL_GET as u8);
+            buffer.write_u32v(*init.immediate().index());
         }
         WasmInitExprOperator::RefNullConst => {
-            ZoneBuffer::write_u8(buffer, EXPR_REF_NULL as u8);
-            if WasmInitExpr::heap_type(init).base.encoding_needs_exact() {
-                ZoneBuffer::write_u8(buffer, EXACT_CODE);
+            buffer.write_u8(EXPR_REF_NULL as u8);
+            if init.heap_type().encoding_needs_exact() {
+                buffer.write_u8(EXACT_CODE);
             }
-            ZoneBuffer::write_i32v(buffer, HeapType::code(&WasmInitExpr::heap_type(init)));
+            buffer.write_i32v(init.heap_type().code());
         }
         WasmInitExprOperator::RefFuncConst => {
-            ZoneBuffer::write_u8(buffer, EXPR_REF_FUNC as u8);
-            ZoneBuffer::write_u32v(buffer, *WasmInitExpr::immediate(init).index());
+            buffer.write_u8(EXPR_REF_FUNC as u8);
+            buffer.write_u32v(*init.immediate().index());
         }
         WasmInitExprOperator::StructNew
         | WasmInitExprOperator::StructNewDefault
@@ -849,250 +773,220 @@ pub unsafe fn write_initializer_expression_without_end(buffer: *mut ZoneBuffer, 
         | WasmInitExprOperator::StructNewDefaultDesc
         | WasmInitExprOperator::ArrayNew
         | WasmInitExprOperator::ArrayNewDefault => {
-            if !WasmInitExpr::operands(init).is_null() {
-                let range = WasmInitExpr::operands(init);
-                for operand in rt::each(ZoneVector::begin(range), ZoneVector::end(range)) {
+            if !init.operands().is_null() {
+                let range = init.operands();
+                for operand in rt::each(range.begin(), range.end()) {
                     write_initializer_expression_without_end(buffer, operand);
                 }
             }
-            let opcode = from_init_expr_operator(WasmInitExpr::kind(init));
+            let opcode = from_init_expr_operator(init.kind());
             rt::dcheck!(opcode as i32 >> 8 == GC_PREFIX as i32);
             rt::dcheck!((opcode & 0x80) == 0);
-            ZoneBuffer::write_u8(buffer, GC_PREFIX as u8);
-            ZoneBuffer::write_u8(buffer, opcode as u8);
-            ZoneBuffer::write_u32v(buffer, *WasmInitExpr::immediate(init).index());
+            buffer.write_u8(GC_PREFIX as u8);
+            buffer.write_u8(opcode as u8);
+            buffer.write_u32v(*init.immediate().index());
         }
         WasmInitExprOperator::ArrayNewFixed => {
             const { assert!(EXPR_ARRAY_NEW_FIXED as i32 >> 8 == GC_PREFIX as i32) };
             const { assert!((EXPR_ARRAY_NEW_FIXED as i32 & 0x80) == 0) };
-            let range = WasmInitExpr::operands(init);
-            for operand in rt::each(ZoneVector::begin(range), ZoneVector::end(range)) {
+            let range = init.operands();
+            for operand in rt::each(range.begin(), range.end()) {
                 write_initializer_expression_without_end(buffer, operand);
             }
-            ZoneBuffer::write_u8(buffer, GC_PREFIX as u8);
-            ZoneBuffer::write_u8(buffer, EXPR_ARRAY_NEW_FIXED as u8);
-            ZoneBuffer::write_u32v(buffer, *WasmInitExpr::immediate(init).index());
-            ZoneBuffer::write_u32v(buffer, ZoneVector::size(WasmInitExpr::operands(init)) as u32);
+            buffer.write_u8(GC_PREFIX as u8);
+            buffer.write_u8(EXPR_ARRAY_NEW_FIXED as u8);
+            buffer.write_u32v(*init.immediate().index());
+            buffer.write_u32v(init.operands().size() as u32);
         }
         WasmInitExprOperator::RefI31
         | WasmInitExprOperator::AnyConvertExtern
         | WasmInitExprOperator::ExternConvertAny => {
-            write_initializer_expression_without_end(buffer, ZoneVector::index(WasmInitExpr::operands(init), 0));
-            let opcode = from_init_expr_operator(WasmInitExpr::kind(init));
+            write_initializer_expression_without_end(buffer, init.operands().index(0));
+            let opcode = from_init_expr_operator(init.kind());
             rt::dcheck!(opcode as i32 >> 8 == GC_PREFIX as i32);
             rt::dcheck!((opcode & 0x80) == 0);
-            ZoneBuffer::write_u8(buffer, GC_PREFIX as u8);
-            ZoneBuffer::write_u8(buffer, opcode as u8);
+            buffer.write_u8(GC_PREFIX as u8);
+            buffer.write_u8(opcode as u8);
         }
         WasmInitExprOperator::StringConst => {
-            ZoneBuffer::write_u8(buffer, GC_PREFIX as u8);
-            ZoneBuffer::write_u32v(buffer, EXPR_STRING_CONST & 0xFF);
-            ZoneBuffer::write_u32v(buffer, *WasmInitExpr::immediate(init).index());
+            buffer.write_u8(GC_PREFIX as u8);
+            buffer.write_u32v(EXPR_STRING_CONST & 0xFF);
+            buffer.write_u32v(*init.immediate().index());
         }
     }
 }
 
-pub unsafe fn write_initializer_expression(buffer: *mut ZoneBuffer, init: *const WasmInitExpr) {
+pub unsafe fn write_initializer_expression(buffer: Ptr<ZoneBuffer>, init: Ptr<WasmInitExpr>) {
     write_initializer_expression_without_end(buffer, init);
-    ZoneBuffer::write_u8(buffer, EXPR_END as u8);
+    buffer.write_u8(EXPR_END as u8);
 }
 
 impl WasmFunctionBuilder {
-    pub unsafe fn construct(this: *mut Self, builder: *mut WasmModuleBuilder) {
-        (*this).builder = builder;
-        (*this).locals = LocalDeclEncoder::new(WasmModuleBuilder::zone(builder), ptr::null());
-        (*this).signature_index = ModuleTypeIndex { base: TypeIndex { index: 0 } };
-        (*this).func_index = ZoneVector::size(&raw const (*builder).functions) as u32;
-        (*this).body = ZoneBuffer::new(WasmModuleBuilder::zone(builder), 256);
-        (*this).name = string_view::new();
-        (*this).i32_temps = ZoneVector::new(WasmModuleBuilder::zone(builder));
-        (*this).i64_temps = ZoneVector::new(WasmModuleBuilder::zone(builder));
-        (*this).f32_temps = ZoneVector::new(WasmModuleBuilder::zone(builder));
-        (*this).f64_temps = ZoneVector::new(WasmModuleBuilder::zone(builder));
-        (*this).direct_calls = ZoneVector::new(WasmModuleBuilder::zone(builder));
+    pub unsafe fn construct(&self, builder: Ptr<WasmModuleBuilder>) {
+        self.m().builder = builder;
+        self.m().locals = LocalDeclEncoder::new(builder.zone(), Ptr::null());
+        self.m().signature_index = ModuleTypeIndex { base: TypeIndex { index: 0 } };
+        self.m().func_index = builder.functions.size() as u32;
+        self.m().body = ZoneBuffer::new(builder.zone(), 256);
+        self.m().name = string_view::new();
+        self.m().i32_temps = ZoneVector::<u32>::new(builder.zone());
+        self.m().i64_temps = ZoneVector::<u32>::new(builder.zone());
+        self.m().f32_temps = ZoneVector::<u32>::new(builder.zone());
+        self.m().f64_temps = ZoneVector::<u32>::new(builder.zone());
+        self.m().direct_calls = ZoneVector::<DirectCallIndex>::new(builder.zone());
     }
 
-    pub unsafe fn emit_byte(this: *mut Self, val: u8) { ZoneBuffer::write_u8(&raw mut (*this).body, val); }
+    pub unsafe fn emit_byte(&self, val: u8) { self.body.write_u8(val); }
 
-    pub unsafe fn emit_i32_v_i32(this: *mut Self, val: i32) { ZoneBuffer::write_i32v(&raw mut (*this).body, val); }
+    pub unsafe fn emit_i32_v_i32(&self, val: i32) { self.body.write_i32v(val); }
 
-    pub unsafe fn emit_u32_v_u32(this: *mut Self, val: u32) { ZoneBuffer::write_u32v(&raw mut (*this).body, val); }
+    pub unsafe fn emit_u32_v_u32(&self, val: u32) { self.body.write_u32v(val); }
 
-    pub unsafe fn emit_u64_v(this: *mut Self, val: usize) { ZoneBuffer::write_u64v(&raw mut (*this).body, val); }
+    pub unsafe fn emit_u64_v(&self, val: usize) { self.body.write_u64v(val); }
 
     /// Building methods.
-    pub unsafe fn set_signature(this: *mut Self, sig: *const FunctionSig) {
+    pub unsafe fn set_signature(&self, sig: Ptr<FunctionSig>) {
         // DCHECK(!locals.has_sig());
-        LocalDeclEncoder::set_sig(&raw mut (*this).locals, sig);
-        (*this).signature_index = WasmModuleBuilder::add_signature((*this).builder, sig, true, NO_SUPER_TYPE);
+        self.locals.set_sig(sig);
+        self.m().signature_index = self.builder.add_signature(sig, true, NO_SUPER_TYPE);
     }
 
-    pub unsafe fn set_signature_module_type_index(this: *mut Self, sig_index: ModuleTypeIndex) {
+    pub unsafe fn set_signature_module_type_index(&self, sig_index: ModuleTypeIndex) {
         // DCHECK(!locals.has_sig());
         // DCHECK_EQ(builder->types[sig_index.index].kind, TypeDefinition::FUNCTION);
-        (*this).signature_index = sig_index;
-        LocalDeclEncoder::set_sig(
-            &raw mut (*this).locals,
-            (*ZoneVector::index_mut(&raw mut (*(*this).builder).types, sig_index.base.index as usize)).function_sig,
-        );
+        self.m().signature_index = sig_index;
+        self.locals.set_sig(self.builder.types.index_mut(sig_index.index as usize).function_sig);
     }
 
     // DCHECK(locals.has_sig());
-    pub unsafe fn add_local(this: *mut Self, type_: ValueType) -> u32 {
-        LocalDeclEncoder::add_locals(&raw mut (*this).locals, 1, type_)
-    }
+    pub unsafe fn add_local(&self, type_: ValueType) -> u32 { self.locals.add_locals(1, type_) }
 
-    pub unsafe fn emit_get_local(this: *mut Self, local_index: u32) {
-        Self::emit_with_u32_v_u32(this, EXPR_LOCAL_GET, local_index);
-    }
+    pub unsafe fn emit_get_local(&self, local_index: u32) { self.emit_with_u32_v_u32(EXPR_LOCAL_GET, local_index); }
 
-    pub unsafe fn emit_set_local(this: *mut Self, local_index: u32) {
-        Self::emit_with_u32_v_u32(this, EXPR_LOCAL_SET, local_index);
-    }
+    pub unsafe fn emit_set_local(&self, local_index: u32) { self.emit_with_u32_v_u32(EXPR_LOCAL_SET, local_index); }
 
-    pub unsafe fn emit_tee_local(this: *mut Self, local_index: u32) {
-        Self::emit_with_u32_v_u32(this, EXPR_LOCAL_TEE, local_index);
-    }
+    pub unsafe fn emit_tee_local(&self, local_index: u32) { self.emit_with_u32_v_u32(EXPR_LOCAL_TEE, local_index); }
 
-    pub unsafe fn emit_code_str(this: *mut Self, code: *const u8, code_size: u32) {
-        ZoneBuffer::write(&raw mut (*this).body, code, code_size as usize);
-    }
+    pub unsafe fn emit_code_str(&self, code: Ptr<u8>, code_size: u32) { self.body.write(code, code_size as usize); }
 
-    pub unsafe fn emit_code(this: *mut Self, code: initializer_list<u8>) {
-        ZoneBuffer::write(&raw mut (*this).body, code.begin(), code.size());
-    }
+    pub unsafe fn emit_code(&self, code: initializer_list<u8>) { self.body.write(code.begin(), code.size()); }
 
-    pub unsafe fn emit(this: *mut Self, opcode: WasmOpcode) {
+    pub unsafe fn emit(&self, opcode: WasmOpcode) {
         rt::dcheck!(opcode as i32 <= 0xFF);
-        ZoneBuffer::write_u8(&raw mut (*this).body, opcode as u8);
+        self.body.write_u8(opcode as u8);
     }
 
-    pub unsafe fn emit_with_prefix(this: *mut Self, opcode: WasmOpcode) {
+    pub unsafe fn emit_with_prefix(&self, opcode: WasmOpcode) {
         rt::dcheck!(opcode as i32 > 0xFF);
         if opcode as i32 > 0xFFFF {
             rt::dcheck!(SIMD_PREFIX as i32 == opcode as i32 >> 12);
-            ZoneBuffer::write_u8(&raw mut (*this).body, SIMD_PREFIX as u8);
-            ZoneBuffer::write_u32v(&raw mut (*this).body, opcode & 0xFFF);
+            self.body.write_u8(SIMD_PREFIX as u8);
+            self.body.write_u32v(opcode & 0xFFF);
         } else {
-            ZoneBuffer::write_u8(&raw mut (*this).body, (opcode as i32 >> 8) as u8); // Prefix.
-            ZoneBuffer::write_u32v(&raw mut (*this).body, opcode & 0xff); // LEB encoded tail.
+            self.body.write_u8((opcode as i32 >> 8) as u8); // Prefix.
+            self.body.write_u32v(opcode & 0xff); // LEB encoded tail.
         }
     }
 
-    pub unsafe fn emit_with_u8(this: *mut Self, opcode: WasmOpcode, immediate: u8) {
-        ZoneBuffer::write_u8(&raw mut (*this).body, opcode as u8);
-        ZoneBuffer::write_u8(&raw mut (*this).body, immediate);
+    pub unsafe fn emit_with_u8(&self, opcode: WasmOpcode, immediate: u8) {
+        self.body.write_u8(opcode as u8);
+        self.body.write_u8(immediate);
     }
 
-    pub unsafe fn emit_with_u8_u8(this: *mut Self, opcode: WasmOpcode, imm1: u8, imm2: u8) {
-        ZoneBuffer::write_u8(&raw mut (*this).body, opcode as u8);
-        ZoneBuffer::write_u8(&raw mut (*this).body, imm1);
-        ZoneBuffer::write_u8(&raw mut (*this).body, imm2);
+    pub unsafe fn emit_with_u8_u8(&self, opcode: WasmOpcode, imm1: u8, imm2: u8) {
+        self.body.write_u8(opcode as u8);
+        self.body.write_u8(imm1);
+        self.body.write_u8(imm2);
     }
 
-    pub unsafe fn emit_with_i32_v(this: *mut Self, opcode: WasmOpcode, immediate: i32) {
-        ZoneBuffer::write_u8(&raw mut (*this).body, opcode as u8);
-        ZoneBuffer::write_i32v(&raw mut (*this).body, immediate);
+    pub unsafe fn emit_with_i32_v(&self, opcode: WasmOpcode, immediate: i32) {
+        self.body.write_u8(opcode as u8);
+        self.body.write_i32v(immediate);
     }
 
-    pub unsafe fn emit_with_u32_v_u32(this: *mut Self, opcode: WasmOpcode, immediate: u32) {
-        ZoneBuffer::write_u8(&raw mut (*this).body, opcode as u8);
-        ZoneBuffer::write_u32v(&raw mut (*this).body, immediate);
+    pub unsafe fn emit_with_u32_v_u32(&self, opcode: WasmOpcode, immediate: u32) {
+        self.body.write_u8(opcode as u8);
+        self.body.write_u32v(immediate);
     }
 }
 
-pub unsafe fn write_heap_type(buffer: *mut ZoneBuffer, type_: HeapType) {
-    if type_.base.encoding_needs_exact() {
-        ZoneBuffer::write_u8(buffer, EXACT_CODE);
+pub unsafe fn write_heap_type(buffer: Ptr<ZoneBuffer>, type_: HeapType) {
+    if type_.encoding_needs_exact() {
+        buffer.write_u8(EXACT_CODE);
     }
-    ZoneBuffer::write_i32v(buffer, HeapType::code(&raw const type_));
+    buffer.write_i32v(type_.code());
 }
 
-pub unsafe fn write_value_type(buffer: *mut ZoneBuffer, type_: *const ValueType) {
-    ZoneBuffer::write_u8(buffer, ValueTypeBase::value_type_code(type_ as *const ValueTypeBase));
-    if (*type_).base.encoding_needs_shared() {
-        ZoneBuffer::write_u8(buffer, SHARED_FLAG_CODE);
+pub unsafe fn write_value_type(buffer: Ptr<ZoneBuffer>, type_: Ptr<ValueType>) {
+    buffer.write_u8(type_.value_type_code());
+    if type_.encoding_needs_shared() {
+        buffer.write_u8(SHARED_FLAG_CODE);
     }
-    if (*type_).base.encoding_needs_heap_type() {
-        write_heap_type(buffer, (*type_).heap_type());
+    if type_.encoding_needs_heap_type() {
+        write_heap_type(buffer, type_.heap_type());
     }
 }
 
 impl WasmFunctionBuilder {
-    pub unsafe fn emit_heap_type(this: *mut Self, type_: HeapType) { write_heap_type(&raw mut (*this).body, type_); }
+    pub unsafe fn emit_heap_type(&self, type_: HeapType) { write_heap_type(self.body.p(), type_); }
 
-    pub unsafe fn emit_value_type(this: *mut Self, type_: ValueType) {
-        write_value_type(&raw mut (*this).body, &raw const type_);
+    pub unsafe fn emit_value_type(&self, type_: ValueType) { write_value_type(self.body.p(), type_.p()); }
+
+    pub unsafe fn emit_i32_const(&self, value: i32) { self.emit_with_i32_v(EXPR_I32_CONST, value); }
+
+    pub unsafe fn emit_i64_const(&self, value: isize) {
+        self.body.write_u8(EXPR_I64_CONST as u8);
+        self.body.write_i64v(value);
     }
 
-    pub unsafe fn emit_i32_const(this: *mut Self, value: i32) { Self::emit_with_i32_v(this, EXPR_I32_CONST, value); }
-
-    pub unsafe fn emit_i64_const(this: *mut Self, value: isize) {
-        ZoneBuffer::write_u8(&raw mut (*this).body, EXPR_I64_CONST as u8);
-        ZoneBuffer::write_i64v(&raw mut (*this).body, value);
+    pub unsafe fn emit_f32_const(&self, value: f32) {
+        self.body.write_u8(EXPR_F32_CONST as u8);
+        self.body.write_f32(value);
     }
 
-    pub unsafe fn emit_f32_const(this: *mut Self, value: f32) {
-        ZoneBuffer::write_u8(&raw mut (*this).body, EXPR_F32_CONST as u8);
-        ZoneBuffer::write_f32(&raw mut (*this).body, value);
+    pub unsafe fn emit_f64_const(&self, value: f64) {
+        self.body.write_u8(EXPR_F64_CONST as u8);
+        self.body.write_f64(value);
     }
 
-    pub unsafe fn emit_f64_const(this: *mut Self, value: f64) {
-        ZoneBuffer::write_u8(&raw mut (*this).body, EXPR_F64_CONST as u8);
-        ZoneBuffer::write_f64(&raw mut (*this).body, value);
-    }
-
-    pub unsafe fn emit_direct_call_index(this: *mut Self, index: u32) {
+    pub unsafe fn emit_direct_call_index(&self, index: u32) {
         let mut call = rt::room!(DirectCallIndex);
-        call.offset = ZoneBuffer::size(&raw const (*this).body);
+        call.offset = self.body.size();
         call.direct_index = index;
-        ZoneVector::push_back_copy(&raw mut (*this).direct_calls, &raw const call);
+        self.direct_calls.push_back_copy(call.p());
         let mut placeholder_bytes: [u8; MAX_VAR_INT32_SIZE] = [0; MAX_VAR_INT32_SIZE];
-        Self::emit_code_str(
-            this,
-            &raw mut placeholder_bytes as *const u8,
-            rt::len(&raw const placeholder_bytes) as u32,
-        );
+        self.emit_code_str(placeholder_bytes.p().cast(), rt::len(placeholder_bytes.p()) as u32);
     }
 
-    pub unsafe fn emit_from_initializer_expression(this: *mut Self, init_expr: *const WasmInitExpr) {
-        write_initializer_expression(&raw mut (*this).body, init_expr);
+    pub unsafe fn emit_from_initializer_expression(&self, init_expr: Ptr<WasmInitExpr>) {
+        write_initializer_expression(self.body.p(), init_expr);
     }
 
-    pub unsafe fn set_name(this: *mut Self, name: string_view) { (*this).name = name; }
+    pub unsafe fn set_name(&self, name: string_view) { self.m().name = name; }
 
-    pub unsafe fn delete_code_after(this: *mut Self, position: usize) {
-        rt::dcheck!(position <= ZoneBuffer::size(&raw const (*this).body));
-        ZoneBuffer::truncate(&raw mut (*this).body, position);
+    pub unsafe fn delete_code_after(&self, position: usize) {
+        rt::dcheck!(position <= self.body.size());
+        self.body.truncate(position);
     }
 
-    pub unsafe fn write_signature(this: *const Self, buffer: *mut ZoneBuffer) {
-        ZoneBuffer::write_u32v_module_type_index(buffer, (*this).signature_index);
+    pub unsafe fn write_signature(&self, buffer: Ptr<ZoneBuffer>) {
+        buffer.write_u32v_module_type_index(self.signature_index);
     }
 
-    pub unsafe fn write_body(this: *const Self, buffer: *mut ZoneBuffer) {
-        let locals_size = LocalDeclEncoder::size(&raw const (*this).locals);
-        ZoneBuffer::write_size(buffer, locals_size.wrapping_add(ZoneBuffer::size(&raw const (*this).body)));
-        ZoneBuffer::ensure_space(buffer, locals_size);
-        let ptr = ZoneBuffer::pos_ptr(buffer);
-        LocalDeclEncoder::emit(&raw const (*this).locals, *ptr);
-        *ptr = (*ptr).add(locals_size); // UGLY: manual bump of position pointer
-        if ZoneBuffer::size(&raw const (*this).body) > 0 {
-            let base = ZoneBuffer::offset(buffer);
-            ZoneBuffer::write(
-                buffer,
-                ZoneBuffer::begin(&raw const (*this).body),
-                ZoneBuffer::size(&raw const (*this).body),
-            );
-            for call in rt::values(
-                ZoneVector::begin(&raw const (*this).direct_calls),
-                ZoneVector::end(&raw const (*this).direct_calls),
-            ) {
-                ZoneBuffer::patch_u32v(
-                    buffer,
+    pub unsafe fn write_body(&self, buffer: Ptr<ZoneBuffer>) {
+        let locals_size = self.locals.size();
+        buffer.write_size(locals_size.wrapping_add(self.body.size()));
+        buffer.ensure_space(locals_size);
+        let ptr = buffer.pos_ptr();
+        self.locals.emit(*ptr);
+        *ptr.m() = (*ptr).add(locals_size); // UGLY: manual bump of position pointer
+        if self.body.size() > 0 {
+            let base = (*buffer).offset();
+            buffer.write(self.body.begin(), self.body.size());
+            for call in rt::values(self.direct_calls.begin(), self.direct_calls.end()) {
+                buffer.patch_u32v(
                     base.wrapping_add(call.offset),
-                    call.direct_index
-                        .wrapping_add(ZoneVector::size(&raw const (*(*this).builder).function_imports) as u32),
+                    call.direct_index.wrapping_add(self.builder.function_imports.size() as u32),
                 );
             }
         }
@@ -1100,149 +994,118 @@ impl WasmFunctionBuilder {
 }
 
 impl WasmModuleBuilder {
-    pub unsafe fn construct(this: *mut Self, zone: *mut Zone) {
-        (*this).zone = zone;
-        (*this).types = ZoneVector::new(zone);
-        (*this).function_imports = ZoneVector::new(zone);
-        (*this).global_imports = ZoneVector::new(zone);
-        (*this).exports = ZoneVector::new(zone);
-        (*this).functions = ZoneVector::new(zone);
-        (*this).tables = ZoneVector::new(zone);
-        (*this).memories = ZoneVector::new(zone);
-        (*this).data_segments = ZoneVector::new(zone);
-        (*this).element_segments = ZoneVector::new(zone);
-        (*this).globals = ZoneVector::new(zone);
-        (*this).tags = ZoneVector::new(zone);
-        ZoneUnorderedMapModuleTypeIndex::construct(&raw mut (*this).signature_map, zone, 0);
-        (*this).current_recursive_group_start = -1;
-        (*this).recursive_groups = ZoneVector::new(zone);
-        (*this).start_function_index = -1;
+    pub unsafe fn construct(&self, zone: Ptr<Zone>) {
+        self.m().zone = zone;
+        self.m().types = ZoneVector::<TypeDefinition>::new(zone);
+        self.m().function_imports = ZoneVector::<WasmFunctionImport>::new(zone);
+        self.m().global_imports = ZoneVector::<WasmGlobalImport>::new(zone);
+        self.m().exports = ZoneVector::<WasmModuleBuilderWasmExport>::new(zone);
+        self.m().functions = ZoneVector::<Ptr<WasmFunctionBuilder>>::new(zone);
+        self.m().tables = ZoneVector::<WasmModuleBuilderWasmTable>::new(zone);
+        self.m().memories = ZoneVector::<WasmModuleBuilderWasmMemory>::new(zone);
+        self.m().data_segments = ZoneVector::<WasmModuleBuilderWasmDataSegment>::new(zone);
+        self.m().element_segments = ZoneVector::<WasmModuleBuilderWasmElemSegment>::new(zone);
+        self.m().globals = ZoneVector::<WasmModuleBuilderWasmGlobal>::new(zone);
+        self.m().tags = ZoneVector::<ModuleTypeIndex>::new(zone);
+        self.signature_map.construct(zone, 0);
+        self.m().current_recursive_group_start = -1;
+        self.m().recursive_groups = ZoneVector::<WasmModuleBuilderRecGroup>::new(zone);
+        self.m().start_function_index = -1;
     }
-}
 
-rt::forward!(WasmModuleBuilder as ConstructWithZone: construct(this: *mut Self, zone: *mut Zone) = Self::construct);
-
-impl WasmModuleBuilder {
-    pub unsafe fn add_function(this: *mut Self, sig: *const FunctionSig) -> *mut WasmFunctionBuilder {
-        ZoneVector::push_back(&raw mut (*this).functions, &mut Zone::make_wasm_function_builder((*this).zone, this));
+    pub unsafe fn add_function(&self, sig: Ptr<FunctionSig>) -> Ptr<WasmFunctionBuilder> {
+        self.functions.push_back(Ptr::to(&mut self.zone.make_wasm_function_builder(self.p())));
         // Add the signature if one was provided here.
         if !sig.is_null() {
-            WasmFunctionBuilder::set_signature(*ZoneVector::back_mut(&raw mut (*this).functions), sig);
+            (*self.functions.back_mut()).set_signature(sig);
         }
-        *ZoneVector::back_mut(&raw mut (*this).functions)
+        *self.functions.back_mut()
     }
 
-    pub unsafe fn add_function_module_type_index(
-        this: *mut Self,
-        sig_index: ModuleTypeIndex,
-    ) -> *mut WasmFunctionBuilder {
-        ZoneVector::push_back(&raw mut (*this).functions, &mut Zone::make_wasm_function_builder((*this).zone, this));
-        WasmFunctionBuilder::set_signature_module_type_index(
-            *ZoneVector::back_mut(&raw mut (*this).functions),
-            sig_index,
-        );
-        *ZoneVector::back_mut(&raw mut (*this).functions)
+    pub unsafe fn add_function_module_type_index(&self, sig_index: ModuleTypeIndex) -> Ptr<WasmFunctionBuilder> {
+        self.functions.push_back(Ptr::to(&mut self.zone.make_wasm_function_builder(self.p())));
+        (*self.functions.back_mut()).set_signature_module_type_index(sig_index);
+        *self.functions.back_mut()
     }
 
-    pub unsafe fn add_data_segment(this: *mut Self, data: *const u8, size: u32, dest: u32) {
-        ZoneVector::push_back_3(
-            &raw mut (*this).data_segments,
-            &mut WasmModuleBuilderWasmDataSegment { data: ZoneVector::new(Self::zone(this)), dest, is_active: true },
-        );
-        let vec = &raw mut (*ZoneVector::back_mut(&raw mut (*this).data_segments)).data;
+    pub unsafe fn add_data_segment(&self, data: Ptr<u8>, size: u32, dest: u32) {
+        self.data_segments.push_back_wasm_data_segment(Ptr::to(&mut WasmModuleBuilderWasmDataSegment {
+            data: ZoneVector::new(self.zone()),
+            dest,
+            is_active: true,
+        }));
+        let vec = self.data_segments.back_mut().data.p();
         for i in 0..size {
-            ZoneVector::push_back_copy(vec, data.offset(i as isize));
+            vec.push_back_copy(data.offset(i as isize));
         }
     }
 
-    pub unsafe fn add_passive_data_segment(this: *mut Self, data: *const u8, size: u32) {
-        ZoneVector::push_back_3(
-            &raw mut (*this).data_segments,
-            &mut WasmModuleBuilderWasmDataSegment {
-                data: ZoneVector::new(Self::zone(this)),
-                dest: 0,
-                is_active: false,
-            },
-        );
-        let vec = &raw mut (*ZoneVector::back_mut(&raw mut (*this).data_segments)).data;
+    pub unsafe fn add_passive_data_segment(&self, data: Ptr<u8>, size: u32) {
+        self.data_segments.push_back_wasm_data_segment(Ptr::to(&mut WasmModuleBuilderWasmDataSegment {
+            data: ZoneVector::new(self.zone()),
+            dest: 0,
+            is_active: false,
+        }));
+        let vec = self.data_segments.back_mut().data.p();
         for i in 0..size {
-            ZoneVector::push_back_copy(vec, data.offset(i as isize));
+            vec.push_back_copy(data.offset(i as isize));
         }
     }
 
     /// Does not deduplicate function signatures.
     pub unsafe fn force_add_signature(
-        this: *mut Self,
-        mut sig: *const FunctionSig,
+        &self,
+        mut sig: Ptr<FunctionSig>,
         mut is_final: bool,
         mut supertype: ModuleTypeIndex,
     ) -> ModuleTypeIndex {
-        let mut index =
-            ModuleTypeIndex { base: TypeIndex { index: ZoneVector::size(&raw const (*this).types) as u32 } };
-        UnorderedMapModuleTypeIndex::emplace_function_sig(&raw mut (*this).signature_map.base, sig, &raw mut index);
-        ZoneVector::emplace_back_2(
-            &raw mut (*this).types,
-            &raw mut sig,
-            &raw mut supertype,
-            &raw mut is_final,
-            &mut SharedFlag::new(false),
-        );
+        let mut index = ModuleTypeIndex { base: TypeIndex { index: self.types.size() as u32 } };
+        UnorderedMapModuleTypeIndex::emplace(&self.signature_map, sig, index.p());
+        self.types.emplace_back_2(sig.p(), supertype.p(), is_final.p(), Ptr::to(&mut SharedFlag::new(false)));
         index
     }
 
     /// Adds the signature to the module if it does not already exist.
     pub unsafe fn add_signature(
-        this: *mut Self,
-        sig: *const FunctionSig,
+        &self,
+        sig: Ptr<FunctionSig>,
         is_final: bool,
         supertype: ModuleTypeIndex,
     ) -> ModuleTypeIndex {
-        let sig_entry = UnorderedMapModuleTypeIndex::find_mut_3(&raw mut (*this).signature_map.base, sig);
-        if !eq(sig_entry, UnorderedMapModuleTypeIndex::end_mut(&raw mut (*this).signature_map.base)) {
-            return (*sig_entry.arrow()).second;
+        let sig_entry = UnorderedMapModuleTypeIndex::find_mut_3(&self.signature_map, sig);
+        if !eq(sig_entry, UnorderedMapModuleTypeIndex::end_mut(&self.signature_map)) {
+            return sig_entry.second;
         }
-        Self::force_add_signature(this, sig, is_final, supertype)
+        self.force_add_signature(sig, is_final, supertype)
     }
 
-    pub unsafe fn add_tag(this: *mut Self, type_: *const FunctionSig) -> u32 {
+    pub unsafe fn add_tag(&self, type_: Ptr<FunctionSig>) -> u32 {
         // DCHECK_EQ(0, type->return_count());
-        let type_index = Self::add_signature(this, type_, true, NO_SUPER_TYPE);
-        let except_index = ZoneVector::size(&raw const (*this).tags) as u32;
-        ZoneVector::push_back_copy(&raw mut (*this).tags, &raw const type_index);
+        let type_index = self.add_signature(type_, true, NO_SUPER_TYPE);
+        let except_index = self.tags.size() as u32;
+        self.tags.push_back_copy(type_index.p());
         except_index
     }
 
     pub unsafe fn add_struct_type(
-        this: *mut Self,
-        mut type_: *mut StructType,
+        &self,
+        mut type_: Ptr<StructType>,
         mut is_final: bool,
         mut supertype: ModuleTypeIndex,
     ) -> ModuleTypeIndex {
-        let index = ZoneVector::size(&raw const (*this).types) as u32;
-        ZoneVector::emplace_back_shared_flag(
-            &raw mut (*this).types,
-            &raw mut type_,
-            &raw mut supertype,
-            &raw mut is_final,
-            &mut StructTypeBase::is_shared(type_ as *const StructTypeBase),
-        );
+        let index = self.types.size() as u32;
+        self.types.emplace_back_2(type_.p(), supertype.p(), is_final.p(), Ptr::to(&mut type_.is_shared()));
         ModuleTypeIndex { base: TypeIndex { index } }
     }
 
     pub unsafe fn add_array_type(
-        this: *mut Self,
-        mut type_: *mut ArrayType,
+        &self,
+        mut type_: Ptr<ArrayType>,
         mut is_final: bool,
         mut supertype: ModuleTypeIndex,
     ) -> ModuleTypeIndex {
-        let index = ZoneVector::size(&raw const (*this).types) as u32;
-        ZoneVector::emplace_back_shared_flag(
-            &raw mut (*this).types,
-            &raw mut type_,
-            &raw mut supertype,
-            &raw mut is_final,
-            &mut (*type_).base.is_shared(),
-        );
+        let index = self.types.size() as u32;
+        self.types.emplace_back_2(type_.p(), supertype.p(), is_final.p(), Ptr::to(&mut type_.is_shared()));
         ModuleTypeIndex { base: TypeIndex { index } }
     }
 
@@ -1250,289 +1113,241 @@ impl WasmModuleBuilder {
     /// increases the maximum table size if needed. Returns the former starting
     /// size, or the maximum uint32_t value if the maximum table size has been
     /// exceeded.
-    pub unsafe fn increase_table_min_size(this: *mut Self, table_index: u32, count: u32) -> u32 {
+    pub unsafe fn increase_table_min_size(&self, table_index: u32, count: u32) -> u32 {
         // DCHECK_LT(table_index, tables.size());
-        let old_min_size = (*ZoneVector::index_mut(&raw mut (*this).tables, table_index as usize)).min_size;
+        let old_min_size = self.tables.index_mut(table_index as usize).min_size;
         if count > max_table_size().wrapping_sub(old_min_size) {
             return u32::MAX;
         }
-        (*ZoneVector::index_mut(&raw mut (*this).tables, table_index as usize)).min_size =
-            old_min_size.wrapping_add(count);
-        (*ZoneVector::index_mut(&raw mut (*this).tables, table_index as usize)).max_size = old_min_size
-            .wrapping_add(count)
-            .max((*ZoneVector::index_mut(&raw mut (*this).tables, table_index as usize)).max_size);
+        self.tables.index_mut(table_index as usize).m().min_size = old_min_size.wrapping_add(count);
+        self.tables.index_mut(table_index as usize).m().max_size =
+            old_min_size.wrapping_add(count).max(self.tables.index_mut(table_index as usize).max_size);
         old_min_size
     }
 
-    pub unsafe fn add_table(this: *mut Self, type_: ValueType, min_size: u32) -> u32 {
-        ZoneVector::push_back(
-            &raw mut (*this).tables,
-            &mut WasmModuleBuilderWasmTable {
-                type_,
-                min_size,
-                max_size: 0,
-                has_maximum: false,
-                is_shared: false,
-                address_type: AddressType::I32,
-                init: optional::new(),
-            },
-        );
-        ZoneVector::size(&raw const (*this).tables).wrapping_sub(1) as u32
+    pub unsafe fn add_table(&self, type_: ValueType, min_size: u32) -> u32 {
+        self.tables.push_back(Ptr::to(&mut WasmModuleBuilderWasmTable {
+            type_,
+            min_size,
+            max_size: 0,
+            has_maximum: false,
+            is_shared: false,
+            address_type: AddressType::I32,
+            init: optional_3::new(),
+        }));
+        self.tables.size().wrapping_sub(1) as u32
     }
 
     pub unsafe fn add_table_with_max_size(
-        this: *mut Self,
+        &self,
         type_: ValueType,
         min_size: u32,
         max_size: u32,
         address_type: AddressType,
     ) -> u32 {
-        ZoneVector::push_back(
-            &raw mut (*this).tables,
-            &mut WasmModuleBuilderWasmTable {
-                type_,
-                min_size,
-                max_size,
-                has_maximum: true,
-                is_shared: false,
-                address_type,
-                init: optional::new(),
-            },
-        );
-        ZoneVector::size(&raw const (*this).tables).wrapping_sub(1) as u32
+        self.tables.push_back(Ptr::to(&mut WasmModuleBuilderWasmTable {
+            type_,
+            min_size,
+            max_size,
+            has_maximum: true,
+            is_shared: false,
+            address_type,
+            init: optional_3::new(),
+        }));
+        self.tables.size().wrapping_sub(1) as u32
     }
 
     pub unsafe fn add_table_with_max_size_wasm_init_expr(
-        this: *mut Self,
+        &self,
         type_: ValueType,
         min_size: u32,
         max_size: u32,
         mut init: WasmInitExpr,
         address_type: AddressType,
     ) -> u32 {
-        ZoneVector::push_back(
-            &raw mut (*this).tables,
-            &mut WasmModuleBuilderWasmTable {
-                type_,
-                min_size,
-                max_size,
-                has_maximum: true,
-                is_shared: false,
-                address_type,
-                init: optional::from_value_4(&raw mut init),
-            },
-        );
-        ZoneVector::size(&raw const (*this).tables).wrapping_sub(1) as u32
+        self.tables.push_back(Ptr::to(&mut WasmModuleBuilderWasmTable {
+            type_,
+            min_size,
+            max_size,
+            has_maximum: true,
+            is_shared: false,
+            address_type,
+            init: optional_3::from_value_4(init.p()),
+        }));
+        self.tables.size().wrapping_sub(1) as u32
     }
 
-    pub unsafe fn add_memory(this: *mut Self, min_pages: u32) -> u32 {
-        ZoneVector::push_back(
-            &raw mut (*this).memories,
-            &mut WasmModuleBuilderWasmMemory {
-                min_pages,
-                max_pages: 0,
-                has_max_pages: false,
-                is_shared: false,
-                address_type: AddressType::I32,
-            },
-        );
-        ZoneVector::size(&raw const (*this).memories).wrapping_sub(1) as u32
+    pub unsafe fn add_memory(&self, min_pages: u32) -> u32 {
+        self.memories.push_back(Ptr::to(&mut WasmModuleBuilderWasmMemory {
+            min_pages,
+            max_pages: 0,
+            has_max_pages: false,
+            is_shared: false,
+            address_type: AddressType::I32,
+        }));
+        self.memories.size().wrapping_sub(1) as u32
     }
 
-    pub unsafe fn add_memory_with_max_pages(this: *mut Self, min_pages: u32, max_pages: u32) -> u32 {
-        ZoneVector::push_back(
-            &raw mut (*this).memories,
-            &mut WasmModuleBuilderWasmMemory {
-                min_pages,
-                max_pages,
-                has_max_pages: true,
-                is_shared: false,
-                address_type: AddressType::I32,
-            },
-        );
-        ZoneVector::size(&raw const (*this).memories).wrapping_sub(1) as u32
+    pub unsafe fn add_memory_with_max_pages(&self, min_pages: u32, max_pages: u32) -> u32 {
+        self.memories.push_back(Ptr::to(&mut WasmModuleBuilderWasmMemory {
+            min_pages,
+            max_pages,
+            has_max_pages: true,
+            is_shared: false,
+            address_type: AddressType::I32,
+        }));
+        self.memories.size().wrapping_sub(1) as u32
     }
 
-    pub unsafe fn add_memory64(this: *mut Self, min_pages: u32) -> u32 {
-        ZoneVector::push_back(
-            &raw mut (*this).memories,
-            &mut WasmModuleBuilderWasmMemory {
-                min_pages,
-                max_pages: 0,
-                has_max_pages: false,
-                is_shared: false,
-                address_type: AddressType::I64,
-            },
-        );
-        ZoneVector::size(&raw const (*this).memories).wrapping_sub(1) as u32
+    pub unsafe fn add_memory64(&self, min_pages: u32) -> u32 {
+        self.memories.push_back(Ptr::to(&mut WasmModuleBuilderWasmMemory {
+            min_pages,
+            max_pages: 0,
+            has_max_pages: false,
+            is_shared: false,
+            address_type: AddressType::I64,
+        }));
+        self.memories.size().wrapping_sub(1) as u32
     }
 
-    pub unsafe fn add_memory64_with_max_pages(this: *mut Self, min_pages: u32, max_pages: u32) -> u32 {
-        ZoneVector::push_back(
-            &raw mut (*this).memories,
-            &mut WasmModuleBuilderWasmMemory {
-                min_pages,
-                max_pages,
-                has_max_pages: true,
-                is_shared: false,
-                address_type: AddressType::I64,
-            },
-        );
-        ZoneVector::size(&raw const (*this).memories).wrapping_sub(1) as u32
+    pub unsafe fn add_memory64_with_max_pages(&self, min_pages: u32, max_pages: u32) -> u32 {
+        self.memories.push_back(Ptr::to(&mut WasmModuleBuilderWasmMemory {
+            min_pages,
+            max_pages,
+            has_max_pages: true,
+            is_shared: false,
+            address_type: AddressType::I64,
+        }));
+        self.memories.size().wrapping_sub(1) as u32
     }
 
     /// Add an element segment to this {WasmModuleBuilder}. {segment}'s enties
     /// have to be initialized.
-    pub unsafe fn add_element_segment(this: *mut Self, segment: *mut WasmModuleBuilderWasmElemSegment) -> u32 {
-        ZoneVector::push_back_3(&raw mut (*this).element_segments, segment);
-        ZoneVector::size(&raw const (*this).element_segments).wrapping_sub(1) as u32
+    pub unsafe fn add_element_segment(&self, segment: Ptr<WasmModuleBuilderWasmElemSegment>) -> u32 {
+        self.element_segments.push_back_wasm_elem_segment(segment);
+        self.element_segments.size().wrapping_sub(1) as u32
     }
 
     /// Helper method to create an active segment with one function. Assumes that
     /// table segment at {table_index} is typed as funcref.
-    pub unsafe fn set_indirect_function(
-        this: *mut Self,
-        table_index: u32,
-        index_in_table: u32,
-        mut direct_function_index: u32,
-    ) {
+    pub unsafe fn set_indirect_function(&self, table_index: u32, index_in_table: u32, mut direct_function_index: u32) {
         rt::local!(
             segment = WasmModuleBuilderWasmElemSegment::construct(
-                (*this).zone,
-                WASM_FUNC_REF.base.to_value_type(),
+                self.zone,
+                WASM_FUNC_REF.to_value_type(),
                 table_index,
                 WasmInitExpr::new(index_in_table as i32)
             )
         );
-        ZoneVector::emplace_back_3(
-            &raw mut (*segment).entries,
-            &mut WasmElemSegmentEntryKind::RefFuncEntry,
-            &raw mut direct_function_index,
-        );
-        {
-            rt::local!(t = WasmModuleBuilderWasmElemSegment::construct_move(segment));
-            Self::add_element_segment(this, t);
-        }
+        segment.entries.emplace_back_4(Ptr::to(&mut WasmElemSegmentEntryKind::RefFuncEntry), direct_function_index.p());
+        rt::local!(t, WasmModuleBuilderWasmElemSegment);
+        self.add_element_segment({
+            t.construct_move(segment);
+            t
+        });
     }
 
     /// Building methods.
     pub unsafe fn add_import_function_sig(
-        this: *mut Self,
+        &self,
         name: string_view,
-        sig: *const FunctionSig,
+        sig: Ptr<FunctionSig>,
         module: string_view,
         force_new_sig: bool,
         encoding: ImportEncoding,
     ) -> u32 {
         // DCHECK(adding_imports_allowed);
         let sig_index: ModuleTypeIndex = if force_new_sig {
-            Self::force_add_signature(this, sig, true, NO_SUPER_TYPE)
+            self.force_add_signature(sig, true, NO_SUPER_TYPE)
         } else {
-            Self::add_signature(this, sig, true, NO_SUPER_TYPE)
+            self.add_signature(sig, true, NO_SUPER_TYPE)
         };
-        Self::add_import(this, name, sig_index, module, encoding)
+        self.add_import(name, sig_index, module, encoding)
     }
 
     pub unsafe fn add_import(
-        this: *mut Self,
+        &self,
         name: string_view,
         sig_index: ModuleTypeIndex,
         module: string_view,
         encoding: ImportEncoding,
     ) -> u32 {
         // DCHECK(adding_imports_allowed);
-        ZoneVector::push_back(
-            &raw mut (*this).function_imports,
-            &mut WasmFunctionImport { module, name, sig_index, encoding },
-        );
-        ZoneVector::size(&raw const (*this).function_imports).wrapping_sub(1) as u32
+        self.function_imports.push_back(Ptr::to(&mut WasmFunctionImport { module, name, sig_index, encoding }));
+        self.function_imports.size().wrapping_sub(1) as u32
     }
 
     pub unsafe fn add_global_import(
-        this: *mut Self,
+        &self,
         name: string_view,
         type_: ValueType,
         mutability: bool,
         module: string_view,
         encoding: ImportEncoding,
     ) -> u32 {
-        ZoneVector::push_back(
-            &raw mut (*this).global_imports,
-            &mut WasmGlobalImport {
-                module,
-                name,
-                type_code: ValueTypeBase::value_type_code(&raw const type_.base),
-                mutability,
-                encoding,
-            },
-        );
-        ZoneVector::size(&raw const (*this).global_imports).wrapping_sub(1) as u32
+        self.global_imports.push_back(Ptr::to(&mut WasmGlobalImport {
+            module,
+            name,
+            type_code: type_.value_type_code(),
+            mutability,
+            encoding,
+        }));
+        self.global_imports.size().wrapping_sub(1) as u32
     }
 
-    pub unsafe fn mark_start_function(this: *mut Self, function: *mut WasmFunctionBuilder) {
-        (*this).start_function_index = WasmFunctionBuilder::func_index(function) as i32;
+    pub unsafe fn mark_start_function(&self, function: Ptr<WasmFunctionBuilder>) {
+        self.m().start_function_index = function.func_index() as i32;
     }
 
-    pub unsafe fn add_export_import_export_kind_code(
-        this: *mut Self,
-        name: string_view,
-        kind: ImportExportKindCode,
-        index: u32,
-    ) {
+    pub unsafe fn add_export_import_export_kind_code(&self, name: string_view, kind: ImportExportKindCode, index: u32) {
         rt::dcheck!(index <= i32::MAX as u32);
-        ZoneVector::push_back(
-            &raw mut (*this).exports,
-            &mut WasmModuleBuilderWasmExport { name, kind, index: index as i32 },
-        );
+        self.exports.push_back(Ptr::to(&mut WasmModuleBuilderWasmExport { name, kind, index: index as i32 }));
     }
 
     pub unsafe fn add_exported_global(
-        this: *mut Self,
+        &self,
         type_: ValueType,
         mutability: bool,
         init: WasmInitExpr,
         name: string_view,
     ) -> u32 {
-        let index = Self::add_global(this, type_, mutability, init);
-        Self::add_export_import_export_kind_code(this, name, EXTERNAL_GLOBAL, index);
+        let index = self.add_global(type_, mutability, init);
+        self.add_export_import_export_kind_code(name, EXTERNAL_GLOBAL, index);
         index
     }
 
-    pub unsafe fn export_imported_function(this: *mut Self, name: string_view, import_index: i32) {
-        ZoneVector::push_back(
-            &raw mut (*this).exports,
-            &mut WasmModuleBuilderWasmExport {
-                name,
-                kind: EXTERNAL_FUNCTION,
-                index: import_index.wrapping_sub(ZoneVector::size(&raw const (*this).function_imports) as i32),
-            },
-        );
+    pub unsafe fn export_imported_function(&self, name: string_view, import_index: i32) {
+        self.exports.push_back(Ptr::to(&mut WasmModuleBuilderWasmExport {
+            name,
+            kind: EXTERNAL_FUNCTION,
+            index: import_index.wrapping_sub(self.function_imports.size() as i32),
+        }));
     }
 
-    pub unsafe fn add_global(this: *mut Self, type_: ValueType, mutability: bool, init: WasmInitExpr) -> u32 {
-        ZoneVector::push_back(&raw mut (*this).globals, &mut WasmModuleBuilderWasmGlobal { type_, mutability, init });
-        ZoneVector::size(&raw const (*this).globals).wrapping_sub(1) as u32
+    pub unsafe fn add_global(&self, type_: ValueType, mutability: bool, init: WasmInitExpr) -> u32 {
+        self.globals.push_back(Ptr::to(&mut WasmModuleBuilderWasmGlobal { type_, mutability, init }));
+        self.globals.size().wrapping_sub(1) as u32
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ImportWriter {
-    pub buffer: *mut ZoneBuffer,
+    pub buffer: Ptr<ZoneBuffer>,
 }
 
 impl ImportWriter {
     #[inline]
-    pub unsafe fn new(buffer: *mut ZoneBuffer) -> Self { Self { buffer } }
+    pub unsafe fn new(buffer: Ptr<ZoneBuffer>) -> Self { Self { buffer } }
 
     #[inline]
-    pub unsafe fn count_groups<Import: Copy>(self, imports: *const ZoneVector<Import>) -> usize
+    pub unsafe fn count_groups<Import: Copy>(self, imports: Ptr<ZoneVector<Import>>) -> usize
     where
         Self: NextGroupEnd<Import>,
     {
         let mut count: usize = 0;
         let mut i: usize = 0;
-        while i < ZoneVector::size(imports) {
+        while i < imports.size() {
             count = count.wrapping_add(1);
             i = <Self as NextGroupEnd<Import>>::next_group_end(imports, i);
         }
@@ -1540,35 +1355,35 @@ impl ImportWriter {
     }
 
     #[inline]
-    pub unsafe fn write_wasm_function_import(this: *mut Self, imports: *const ZoneVector<WasmFunctionImport>) {
+    pub unsafe fn write_wasm_function_import(&self, imports: Ptr<ZoneVector<WasmFunctionImport>>) {
         let mut i: usize = 0;
         let mut end: usize = 0;
-        while i < ZoneVector::size(imports) {
+        while i < imports.size() {
             end = Self::next_group_end_wasm_function_import(imports, i);
-            let first = ZoneVector::index(imports, i);
-            ZoneBuffer::write_string((*this).buffer, (*first).module); // module name
-            match (*first).encoding {
+            let first = imports.index(i);
+            self.buffer.write_string(first.module); // module name
+            match first.encoding {
                 ImportEncoding::Regular => {
                     // DCHECK_EQ(end, i + 1);
-                    ZoneBuffer::write_string((*this).buffer, (*first).name); // field name
-                    Self::write_type_wasm_function_import(this, first);
+                    self.buffer.write_string(first.name); // field name
+                    self.write_type_wasm_function_import(first);
                 }
                 ImportEncoding::CompactByModule => {
-                    ZoneBuffer::write_u8((*this).buffer, 0); // empty field name
-                    ZoneBuffer::write_u8((*this).buffer, COMPACT_IMPORT_BY_MODULE);
-                    ZoneBuffer::write_size((*this).buffer, end.wrapping_sub(i));
+                    self.buffer.write_u8(0); // empty field name
+                    self.buffer.write_u8(COMPACT_IMPORT_BY_MODULE);
+                    self.buffer.write_size(end.wrapping_sub(i));
                     for j in i..end {
-                        ZoneBuffer::write_string((*this).buffer, (*ZoneVector::index(imports, j)).name); // field name
-                        Self::write_type_wasm_function_import(this, ZoneVector::index(imports, j));
+                        self.buffer.write_string(imports.index(j).name); // field name
+                        self.write_type_wasm_function_import(imports.index(j));
                     }
                 }
                 ImportEncoding::CompactByModuleAndType => {
-                    ZoneBuffer::write_u8((*this).buffer, 0); // empty field name
-                    ZoneBuffer::write_u8((*this).buffer, COMPACT_IMPORT_BY_MODULE_AND_TYPE);
-                    Self::write_type_wasm_function_import(this, first);
-                    ZoneBuffer::write_size((*this).buffer, end.wrapping_sub(i));
+                    self.buffer.write_u8(0); // empty field name
+                    self.buffer.write_u8(COMPACT_IMPORT_BY_MODULE_AND_TYPE);
+                    self.write_type_wasm_function_import(first);
+                    self.buffer.write_size(end.wrapping_sub(i));
                     for j in i..end {
-                        ZoneBuffer::write_string((*this).buffer, (*ZoneVector::index(imports, j)).name); // field name
+                        self.buffer.write_string(imports.index(j).name); // field name
                     }
                 }
             }
@@ -1577,35 +1392,35 @@ impl ImportWriter {
     }
 
     #[inline]
-    pub unsafe fn write_wasm_global_import(this: *mut Self, imports: *const ZoneVector<WasmGlobalImport>) {
+    pub unsafe fn write_wasm_global_import(&self, imports: Ptr<ZoneVector<WasmGlobalImport>>) {
         let mut i: usize = 0;
         let mut end: usize = 0;
-        while i < ZoneVector::size(imports) {
+        while i < imports.size() {
             end = Self::next_group_end_wasm_global_import(imports, i);
-            let first = ZoneVector::index(imports, i);
-            ZoneBuffer::write_string((*this).buffer, (*first).module); // module name
-            match (*first).encoding {
+            let first = imports.index(i);
+            self.buffer.write_string(first.module); // module name
+            match first.encoding {
                 ImportEncoding::Regular => {
                     // DCHECK_EQ(end, i + 1);
-                    ZoneBuffer::write_string((*this).buffer, (*first).name); // field name
-                    Self::write_type(this, first);
+                    self.buffer.write_string(first.name); // field name
+                    self.write_type(first);
                 }
                 ImportEncoding::CompactByModule => {
-                    ZoneBuffer::write_u8((*this).buffer, 0); // empty field name
-                    ZoneBuffer::write_u8((*this).buffer, COMPACT_IMPORT_BY_MODULE);
-                    ZoneBuffer::write_size((*this).buffer, end.wrapping_sub(i));
+                    self.buffer.write_u8(0); // empty field name
+                    self.buffer.write_u8(COMPACT_IMPORT_BY_MODULE);
+                    self.buffer.write_size(end.wrapping_sub(i));
                     for j in i..end {
-                        ZoneBuffer::write_string((*this).buffer, (*ZoneVector::index(imports, j)).name); // field name
-                        Self::write_type(this, ZoneVector::index(imports, j));
+                        self.buffer.write_string(imports.index(j).name); // field name
+                        self.write_type(imports.index(j));
                     }
                 }
                 ImportEncoding::CompactByModuleAndType => {
-                    ZoneBuffer::write_u8((*this).buffer, 0); // empty field name
-                    ZoneBuffer::write_u8((*this).buffer, COMPACT_IMPORT_BY_MODULE_AND_TYPE);
-                    Self::write_type(this, first);
-                    ZoneBuffer::write_size((*this).buffer, end.wrapping_sub(i));
+                    self.buffer.write_u8(0); // empty field name
+                    self.buffer.write_u8(COMPACT_IMPORT_BY_MODULE_AND_TYPE);
+                    self.write_type(first);
+                    self.buffer.write_size(end.wrapping_sub(i));
                     for j in i..end {
-                        ZoneBuffer::write_string((*this).buffer, (*ZoneVector::index(imports, j)).name); // field name
+                        self.buffer.write_string(imports.index(j).name); // field name
                     }
                 }
             }
@@ -1614,20 +1429,17 @@ impl ImportWriter {
     }
 
     #[inline]
-    pub unsafe fn next_group_end_wasm_function_import(
-        imports: *const ZoneVector<WasmFunctionImport>,
-        i: usize,
-    ) -> usize {
-        let first = ZoneVector::index(imports, i);
+    pub unsafe fn next_group_end_wasm_function_import(imports: Ptr<ZoneVector<WasmFunctionImport>>, i: usize) -> usize {
+        let first = imports.index(i);
         let mut j = i.wrapping_add(1);
-        if matches!((*first).encoding, ImportEncoding::Regular) {
+        if matches!(first.encoding, ImportEncoding::Regular) {
             return j;
         }
-        while j < ZoneVector::size(imports)
-            && (*ZoneVector::index(imports, j)).encoding == (*first).encoding
-            && crate::lib::string_view::eq((*ZoneVector::index(imports, j)).module, (*first).module)
-            && (matches!((*first).encoding, ImportEncoding::CompactByModule)
-                || Self::same_type_wasm_function_import(ZoneVector::index(imports, j), first))
+        while j < imports.size()
+            && imports.index(j).encoding == first.encoding
+            && crate::lib::string_view::eq(imports.index(j).module, first.module)
+            && (matches!(first.encoding, ImportEncoding::CompactByModule)
+                || Self::same_type_wasm_function_import(imports.index(j), first))
         {
             j += 1;
         }
@@ -1635,17 +1447,16 @@ impl ImportWriter {
     }
 
     #[inline]
-    pub unsafe fn next_group_end_wasm_global_import(imports: *const ZoneVector<WasmGlobalImport>, i: usize) -> usize {
-        let first = ZoneVector::index(imports, i);
+    pub unsafe fn next_group_end_wasm_global_import(imports: Ptr<ZoneVector<WasmGlobalImport>>, i: usize) -> usize {
+        let first = imports.index(i);
         let mut j = i.wrapping_add(1);
-        if matches!((*first).encoding, ImportEncoding::Regular) {
+        if matches!(first.encoding, ImportEncoding::Regular) {
             return j;
         }
-        while j < ZoneVector::size(imports)
-            && (*ZoneVector::index(imports, j)).encoding == (*first).encoding
-            && crate::lib::string_view::eq((*ZoneVector::index(imports, j)).module, (*first).module)
-            && (matches!((*first).encoding, ImportEncoding::CompactByModule)
-                || Self::same_type(ZoneVector::index(imports, j), first))
+        while j < imports.size()
+            && imports.index(j).encoding == first.encoding
+            && crate::lib::string_view::eq(imports.index(j).module, first.module)
+            && (matches!(first.encoding, ImportEncoding::CompactByModule) || Self::same_type(imports.index(j), first))
         {
             j += 1;
         }
@@ -1653,147 +1464,126 @@ impl ImportWriter {
     }
 
     #[inline]
-    pub unsafe fn same_type(a: *const WasmGlobalImport, b: *const WasmGlobalImport) -> bool {
-        (*a).type_code == (*b).type_code && (*a).mutability == (*b).mutability
+    pub unsafe fn same_type(a: Ptr<WasmGlobalImport>, b: Ptr<WasmGlobalImport>) -> bool {
+        a.type_code == b.type_code && a.mutability == b.mutability
     }
 
     #[inline]
-    pub unsafe fn same_type_wasm_function_import(a: *const WasmFunctionImport, b: *const WasmFunctionImport) -> bool {
-        (*a).sig_index.eq((*b).sig_index)
+    pub unsafe fn same_type_wasm_function_import(a: Ptr<WasmFunctionImport>, b: Ptr<WasmFunctionImport>) -> bool {
+        a.sig_index.eq(b.sig_index)
     }
 
     #[inline]
-    pub unsafe fn write_type(this: *mut Self, import: *const WasmGlobalImport) {
-        ZoneBuffer::write_u8((*this).buffer, EXTERNAL_GLOBAL);
-        ZoneBuffer::write_u8((*this).buffer, (*import).type_code);
-        ZoneBuffer::write_u8((*this).buffer, if (*import).mutability { 1i32 } else { 0i32 } as u8);
+    pub unsafe fn write_type(&self, import: Ptr<WasmGlobalImport>) {
+        self.buffer.write_u8(EXTERNAL_GLOBAL);
+        self.buffer.write_u8(import.type_code);
+        self.buffer.write_u8(if import.mutability { 1i32 } else { 0i32 } as u8);
     }
 
     #[inline]
-    pub unsafe fn write_type_wasm_function_import(this: *mut Self, import: *const WasmFunctionImport) {
-        ZoneBuffer::write_u8((*this).buffer, EXTERNAL_FUNCTION);
-        ZoneBuffer::write_u32v_module_type_index((*this).buffer, (*import).sig_index);
+    pub unsafe fn write_type_wasm_function_import(&self, import: Ptr<WasmFunctionImport>) {
+        self.buffer.write_u8(EXTERNAL_FUNCTION);
+        self.buffer.write_u32v_module_type_index(import.sig_index);
     }
 }
 
 pub trait NextGroupEnd<Import>: Sized {
-    unsafe fn next_group_end(imports: *const ZoneVector<Import>, i: usize) -> usize;
+    unsafe fn next_group_end(imports: Ptr<ZoneVector<Import>>, i: usize) -> usize;
 }
 
-rt::forward!(ImportWriter as NextGroupEnd<WasmFunctionImport>: next_group_end(imports: *const ZoneVector<WasmFunctionImport>, i: usize) -> usize = Self::next_group_end_wasm_function_import);
-rt::forward!(ImportWriter as NextGroupEnd<WasmGlobalImport>: next_group_end(imports: *const ZoneVector<WasmGlobalImport>, i: usize) -> usize = Self::next_group_end_wasm_global_import);
+rt::forward!(ImportWriter as NextGroupEnd<WasmFunctionImport>: next_group_end(imports: Ptr<ZoneVector<WasmFunctionImport>>, i: usize) -> usize = Self::next_group_end_wasm_function_import);
+rt::forward!(ImportWriter as NextGroupEnd<WasmGlobalImport>: next_group_end(imports: Ptr<ZoneVector<WasmGlobalImport>>, i: usize) -> usize = Self::next_group_end_wasm_global_import);
 
 impl WasmModuleBuilder {
     /// Writing methods.
-    pub unsafe fn write_to(this: *const Self, buffer: *mut ZoneBuffer) {
+    pub unsafe fn write_to(&self, buffer: Ptr<ZoneBuffer>) {
         // == Emit magic =============================================================
-        ZoneBuffer::write_u32(buffer, WASM_MAGIC);
-        ZoneBuffer::write_u32(buffer, WASM_VERSION);
+        buffer.write_u32(WASM_MAGIC);
+        buffer.write_u32(WASM_VERSION);
         // == Emit types =============================================================
         // Check that the last `start_recursive_type_group()` was followed by
         // `end_recursive_type_group()`.
-        rt::dcheck!(-1 == (*this).current_recursive_group_start);
-        if !ZoneVector::empty(&raw const (*this).types) {
+        rt::dcheck!(-1 == self.current_recursive_group_start);
+        if !self.types.empty() {
             let start = emit_section(TYPE_SECTION_CODE, buffer);
             // Every recursion group occupies one type entry.
-            let mut type_count = ZoneVector::size(&raw const (*this).types)
-                .wrapping_add(ZoneVector::size(&raw const (*this).recursive_groups));
+            let mut type_count = self.types.size().wrapping_add(self.recursive_groups.size());
             // Types inside recursion groups occupy no additional type entry.
-            for at_1 in rt::each(
-                ZoneVector::begin(&raw const (*this).recursive_groups),
-                ZoneVector::end(&raw const (*this).recursive_groups),
-            ) {
-                let size = (*at_1).size;
+            for at_1 in rt::each(self.recursive_groups.begin(), self.recursive_groups.end()) {
+                let size = at_1.size;
                 type_count = type_count.wrapping_sub(size as usize);
             }
-            ZoneBuffer::write_size(buffer, type_count);
-            let mut next_rec_group: *const WasmModuleBuilderRecGroup =
-                if ZoneVector::empty(&raw const (*this).recursive_groups) {
-                    ptr::null()
-                } else {
-                    ZoneVector::data(&raw const (*this).recursive_groups)
-                };
+            buffer.write_size(type_count);
+            let mut next_rec_group: Ptr<WasmModuleBuilderRecGroup> =
+                if self.recursive_groups.empty() { Ptr::null() } else { self.recursive_groups.data() };
             let mut i: u32 = 0;
-            while (i as usize) < ZoneVector::size(&raw const (*this).types) {
+            while (i as usize) < self.types.size() {
                 // Note: while loop, because recgroups can be empty.
-                while !next_rec_group.is_null() && i == (*next_rec_group).start_index {
-                    ZoneBuffer::write_u8(buffer, WASM_RECURSIVE_TYPE_GROUP_CODE);
-                    ZoneBuffer::write_u32v(buffer, (*next_rec_group).size);
-                    next_rec_group = if next_rec_group == ZoneVector::back(&raw const (*this).recursive_groups) {
-                        ptr::null()
+                while !next_rec_group.is_null() && i == next_rec_group.start_index {
+                    buffer.write_u8(WASM_RECURSIVE_TYPE_GROUP_CODE);
+                    buffer.write_u32v(next_rec_group.size);
+                    next_rec_group = if next_rec_group == self.recursive_groups.back() {
+                        Ptr::null()
                     } else {
                         next_rec_group.add(1)
                     };
                 }
-                let type_ = ZoneVector::index(&raw const (*this).types, i as usize);
-                if (*type_).supertype.base.valid() {
-                    ZoneBuffer::write_u8(
-                        buffer,
-                        if (*type_).is_final { WASM_SUBTYPE_FINAL_CODE } else { WASM_SUBTYPE_CODE },
-                    );
-                    ZoneBuffer::write_u8(buffer, 1);
-                    ZoneBuffer::write_u32v_module_type_index(buffer, (*type_).supertype);
-                } else if !(*type_).is_final {
-                    ZoneBuffer::write_u8(buffer, WASM_SUBTYPE_CODE);
-                    ZoneBuffer::write_u8(buffer, 0);
+                let type_ = self.types.index(i as usize);
+                if type_.supertype.valid() {
+                    buffer.write_u8(if type_.is_final { WASM_SUBTYPE_FINAL_CODE } else { WASM_SUBTYPE_CODE });
+                    buffer.write_u8(1);
+                    buffer.write_u32v_module_type_index(type_.supertype);
+                } else if !type_.is_final {
+                    buffer.write_u8(WASM_SUBTYPE_CODE);
+                    buffer.write_u8(0);
                 }
-                if *SharedFlag::to_ref(&raw const (*type_).is_shared) {
-                    ZoneBuffer::write_u8(buffer, SHARED_FLAG_CODE);
+                if *type_.is_shared.to_ref() {
+                    buffer.write_u8(SHARED_FLAG_CODE);
                 }
-                if TypeDefinition::is_descriptor(type_) {
-                    ZoneBuffer::write_u8(buffer, WASM_DESCRIBES_CODE);
-                    ZoneBuffer::write_u32v_module_type_index(buffer, (*type_).describes);
+                if type_.is_descriptor() {
+                    buffer.write_u8(WASM_DESCRIBES_CODE);
+                    buffer.write_u32v_module_type_index(type_.describes);
                 }
-                if TypeDefinition::has_descriptor(type_) {
-                    ZoneBuffer::write_u8(buffer, WASM_DESCRIPTOR_CODE);
-                    ZoneBuffer::write_u32v_module_type_index(buffer, (*type_).descriptor);
+                if type_.has_descriptor() {
+                    buffer.write_u8(WASM_DESCRIPTOR_CODE);
+                    buffer.write_u32v_module_type_index(type_.descriptor);
                 }
-                match (*type_).kind {
+                match type_.kind {
                     TypeDefinition::FUNCTION => {
-                        let sig = (*type_).function_sig;
-                        ZoneBuffer::write_u8(buffer, WASM_FUNCTION_TYPE_CODE);
-                        ZoneBuffer::write_size(buffer, FunctionSig::parameter_count_value_type(sig));
-                        let range = FunctionSig::parameters(sig);
+                        let sig = type_.function_sig;
+                        buffer.write_u8(WASM_FUNCTION_TYPE_CODE);
+                        buffer.write_size(sig.parameter_count());
+                        let range = sig.parameters();
                         for param in rt::values(range.begin(), range.end()) {
-                            write_value_type(buffer, &raw const param);
+                            write_value_type(buffer, param.p());
                         }
-                        ZoneBuffer::write_size(buffer, FunctionSig::return_count(sig));
-                        let range_2 = FunctionSig::returns(sig);
+                        buffer.write_size(sig.return_count());
+                        let range_2 = sig.returns();
                         for ret_ in rt::values(range_2.begin(), range_2.end()) {
-                            write_value_type(buffer, &raw const ret_);
+                            write_value_type(buffer, ret_.p());
                         }
                     }
                     TypeDefinition::STRUCT => {
-                        let struct_type = *(*type_).struct_type();
-                        ZoneBuffer::write_u8(buffer, WASM_STRUCT_TYPE_CODE);
-                        ZoneBuffer::write_size(
-                            buffer,
-                            StructTypeBase::field_count(struct_type as *const StructTypeBase) as usize,
-                        );
+                        let struct_type = *type_.struct_type();
+                        buffer.write_u8(WASM_STRUCT_TYPE_CODE);
+                        buffer.write_size(struct_type.field_count() as usize);
                         let mut j: u32 = 0;
-                        while j < StructTypeBase::field_count(struct_type as *const StructTypeBase) {
-                            write_value_type(buffer, &StructType::field(struct_type, j));
-                            ZoneBuffer::write_u8(
-                                buffer,
-                                if StructTypeBase::mutability(struct_type as *const StructTypeBase, j) {
-                                    1i32
-                                } else {
-                                    0i32
-                                } as u8,
-                            );
+                        while j < struct_type.field_count() {
+                            write_value_type(buffer, Ptr::to(&mut struct_type.field(j)));
+                            buffer.write_u8(if struct_type.mutability(j) { 1i32 } else { 0i32 } as u8);
                             j += 1;
                         }
                     }
                     TypeDefinition::ARRAY => {
-                        let array_type = *(*type_).array_type();
-                        ZoneBuffer::write_u8(buffer, WASM_ARRAY_TYPE_CODE);
-                        write_value_type(buffer, &(*array_type).element_type());
-                        ZoneBuffer::write_u8(buffer, if (*array_type).base.mutability() { 1i32 } else { 0i32 } as u8);
+                        let array_type = *type_.array_type();
+                        buffer.write_u8(WASM_ARRAY_TYPE_CODE);
+                        write_value_type(buffer, Ptr::to(&mut array_type.element_type()));
+                        buffer.write_u8(if array_type.mutability() { 1i32 } else { 0i32 } as u8);
                     }
                     TypeDefinition::CONT => {
-                        let cont_type = *(*type_).cont_type();
-                        ZoneBuffer::write_u8(buffer, WASM_CONT_TYPE_CODE);
-                        ZoneBuffer::write_u32v_module_type_index(buffer, (*cont_type).contfun_typeindex());
+                        let cont_type = *type_.cont_type();
+                        buffer.write_u8(WASM_CONT_TYPE_CODE);
+                        buffer.write_u32v_module_type_index(cont_type.contfun_typeindex());
                     }
                     _ => {}
                 }
@@ -1802,10 +1592,10 @@ impl WasmModuleBuilder {
             // Handle empty recursion groups defined after all types.
             while !next_rec_group.is_null() {
                 // DCHECK_EQ(types.size(), next_rec_group->start_index);
-                rt::dcheck!(0 == (*next_rec_group).size);
-                ZoneBuffer::write_u8(buffer, WASM_RECURSIVE_TYPE_GROUP_CODE);
-                ZoneBuffer::write_u32v(buffer, 0);
-                if next_rec_group == ZoneVector::back(&raw const (*this).recursive_groups) {
+                rt::dcheck!(0 == next_rec_group.size);
+                buffer.write_u8(WASM_RECURSIVE_TYPE_GROUP_CODE);
+                buffer.write_u32v(0);
+                if next_rec_group == self.recursive_groups.back() {
                     break;
                 }
                 next_rec_group = next_rec_group.add(1);
@@ -1813,147 +1603,124 @@ impl WasmModuleBuilder {
             fixup_section(buffer, start);
         }
         // == Emit imports ===========================================================
-        if ZoneVector::size(&raw const (*this).global_imports)
-            .wrapping_add(ZoneVector::size(&raw const (*this).function_imports))
-            > 0
-        {
+        if self.global_imports.size().wrapping_add(self.function_imports.size()) > 0 {
             let start = emit_section(IMPORT_SECTION_CODE, buffer);
-            let mut writer = ImportWriter::new(buffer);
-            ZoneBuffer::write_size(
-                buffer,
+            let writer = ImportWriter::new(buffer);
+            buffer.write_size(
                 writer
-                    .count_groups(&raw const (*this).global_imports)
-                    .wrapping_add(writer.count_groups(&raw const (*this).function_imports)),
+                    .count_groups(self.global_imports.p())
+                    .wrapping_add(writer.count_groups(self.function_imports.p())),
             );
-            ImportWriter::write_wasm_global_import(&raw mut writer, &raw const (*this).global_imports);
-            ImportWriter::write_wasm_function_import(&raw mut writer, &raw const (*this).function_imports);
+            writer.write_wasm_global_import(self.global_imports.p());
+            writer.write_wasm_function_import(self.function_imports.p());
             fixup_section(buffer, start);
         }
         // == Emit function signatures ===============================================
         let mut num_function_names: u32 = 0;
-        if !ZoneVector::empty(&raw const (*this).functions) {
+        if !self.functions.empty() {
             let start = emit_section(FUNCTION_SECTION_CODE, buffer);
-            ZoneBuffer::write_size(buffer, ZoneVector::size(&raw const (*this).functions));
-            for function in rt::values(
-                ZoneVector::begin(&raw const (*this).functions),
-                ZoneVector::end(&raw const (*this).functions),
-            ) {
-                WasmFunctionBuilder::write_signature(function, buffer);
-                if !(*function).name.empty() {
+            buffer.write_size(self.functions.size());
+            for function in rt::values(self.functions.begin(), self.functions.end()) {
+                function.write_signature(buffer);
+                if !function.name.empty() {
                     num_function_names = num_function_names.wrapping_add(1);
                 }
             }
             fixup_section(buffer, start);
         }
         // == Emit tables ============================================================
-        if !ZoneVector::empty(&raw const (*this).tables) {
+        if !self.tables.empty() {
             let start = emit_section(TABLE_SECTION_CODE, buffer);
-            ZoneBuffer::write_size(buffer, ZoneVector::size(&raw const (*this).tables));
-            for table in
-                rt::each(ZoneVector::begin(&raw const (*this).tables), ZoneVector::end(&raw const (*this).tables))
-            {
-                if optional::to_bool_2(&raw const (*table).init) {
-                    ZoneBuffer::write_u8(buffer, 0x40); // table-with-initializer
-                    ZoneBuffer::write_u8(buffer, 0); // reserved byte
+            buffer.write_size(self.tables.size());
+            for table in rt::each(self.tables.begin(), self.tables.end()) {
+                if table.init.to_bool_2() {
+                    buffer.write_u8(0x40); // table-with-initializer
+                    buffer.write_u8(0); // reserved byte
                 }
-                write_value_type(buffer, &raw const (*table).type_);
-                let limits_byte = (if WasmModuleBuilderWasmTable::is_table64(table) { 4i32 } else { 0i32 }
-                    | if (*table).is_shared { 2 } else { 0 }
-                    | if (*table).has_maximum { 1 } else { 0 }) as u8;
-                ZoneBuffer::write_u8(buffer, limits_byte);
+                write_value_type(buffer, table.type_.p());
+                let limits_byte = (if table.is_table64() { 4i32 } else { 0i32 }
+                    | if table.is_shared { 2 } else { 0 }
+                    | if table.has_maximum { 1 } else { 0 }) as u8;
+                buffer.write_u8(limits_byte);
                 let write_val_to_buffer = move |val: u32| {
-                    if WasmModuleBuilderWasmTable::is_table64(table) {
-                        ZoneBuffer::write_u64v(buffer, val as usize);
+                    if table.is_table64() {
+                        buffer.write_u64v(val as usize);
                     } else {
-                        ZoneBuffer::write_u32v(buffer, val);
+                        buffer.write_u32v(val);
                     }
                 };
-                write_val_to_buffer((*table).min_size);
-                if (*table).has_maximum {
-                    write_val_to_buffer((*table).max_size);
+                write_val_to_buffer(table.min_size);
+                if table.has_maximum {
+                    write_val_to_buffer(table.max_size);
                 }
-                if optional::to_bool_2(&raw const (*table).init) {
-                    write_initializer_expression(buffer, optional::deref_2(&raw const (*table).init));
+                if table.init.to_bool_2() {
+                    write_initializer_expression(buffer, table.init.deref_2());
                 }
             }
             fixup_section(buffer, start);
         }
         // == Emit memory declaration ================================================
-        if !ZoneVector::empty(&raw const (*this).memories) {
+        if !self.memories.empty() {
             let start = emit_section(MEMORY_SECTION_CODE, buffer);
-            ZoneBuffer::write_size(buffer, ZoneVector::size(&raw const (*this).memories));
-            for memory in
-                rt::each(ZoneVector::begin(&raw const (*this).memories), ZoneVector::end(&raw const (*this).memories))
-            {
-                let limits_byte = (if (*memory).is_memory64() { 4i32 } else { 0i32 }
-                    | if (*memory).is_shared { 2 } else { 0 }
-                    | if (*memory).has_max_pages { 1 } else { 0 }) as u8;
-                ZoneBuffer::write_u8(buffer, limits_byte);
+            buffer.write_size(self.memories.size());
+            for memory in rt::each(self.memories.begin(), self.memories.end()) {
+                let limits_byte = (if memory.is_memory64() { 4i32 } else { 0i32 }
+                    | if memory.is_shared { 2 } else { 0 }
+                    | if memory.has_max_pages { 1 } else { 0 }) as u8;
+                buffer.write_u8(limits_byte);
                 let write_val_to_buffer = move |val: u32| {
-                    if (*memory).is_memory64() {
-                        ZoneBuffer::write_u64v(buffer, val as usize);
+                    if memory.is_memory64() {
+                        buffer.write_u64v(val as usize);
                     } else {
-                        ZoneBuffer::write_u32v(buffer, val);
+                        buffer.write_u32v(val);
                     }
                 };
-                write_val_to_buffer((*memory).min_pages);
-                if (*memory).has_max_pages {
-                    write_val_to_buffer((*memory).max_pages);
+                write_val_to_buffer(memory.min_pages);
+                if memory.has_max_pages {
+                    write_val_to_buffer(memory.max_pages);
                 }
             }
             fixup_section(buffer, start);
         }
         // == Emit event section =====================================================
-        if !ZoneVector::empty(&raw const (*this).tags) {
+        if !self.tags.empty() {
             let start = emit_section(TAG_SECTION_CODE, buffer);
-            ZoneBuffer::write_size(buffer, ZoneVector::size(&raw const (*this).tags));
-            for type_ in
-                rt::values(ZoneVector::begin(&raw const (*this).tags), ZoneVector::end(&raw const (*this).tags))
-            {
-                ZoneBuffer::write_u32v(buffer, EXCEPTION_ATTRIBUTE);
-                ZoneBuffer::write_u32v_module_type_index(buffer, type_);
+            buffer.write_size(self.tags.size());
+            for type_ in rt::values(self.tags.begin(), self.tags.end()) {
+                buffer.write_u32v(EXCEPTION_ATTRIBUTE);
+                buffer.write_u32v_module_type_index(type_);
             }
             fixup_section(buffer, start);
         }
         // == Emit globals ===========================================================
-        if !ZoneVector::empty(&raw const (*this).globals) {
+        if !self.globals.empty() {
             let start = emit_section(GLOBAL_SECTION_CODE, buffer);
-            ZoneBuffer::write_size(buffer, ZoneVector::size(&raw const (*this).globals));
-            for global in
-                rt::each(ZoneVector::begin(&raw const (*this).globals), ZoneVector::end(&raw const (*this).globals))
-            {
-                write_value_type(buffer, &raw const (*global).type_);
-                ZoneBuffer::write_u8(buffer, if (*global).mutability { 1i32 } else { 0i32 } as u8);
-                write_initializer_expression(buffer, &raw const (*global).init);
+            buffer.write_size(self.globals.size());
+            for global in rt::each(self.globals.begin(), self.globals.end()) {
+                write_value_type(buffer, global.type_.p());
+                buffer.write_u8(if global.mutability { 1i32 } else { 0i32 } as u8);
+                write_initializer_expression(buffer, global.init.p());
             }
             fixup_section(buffer, start);
         }
         // == Emit exports ===========================================================
-        if !ZoneVector::empty(&raw const (*this).exports) {
+        if !self.exports.empty() {
             let start = emit_section(EXPORT_SECTION_CODE, buffer);
-            ZoneBuffer::write_size(buffer, ZoneVector::size(&raw const (*this).exports));
-            for ex in
-                rt::values(ZoneVector::begin(&raw const (*this).exports), ZoneVector::end(&raw const (*this).exports))
-            {
-                ZoneBuffer::write_string(buffer, ex.name);
-                ZoneBuffer::write_u8(buffer, ex.kind);
+            buffer.write_size(self.exports.size());
+            for ex in rt::values(self.exports.begin(), self.exports.end()) {
+                buffer.write_string(ex.name);
+                buffer.write_u8(ex.kind);
                 match ex.kind {
                     EXTERNAL_FUNCTION => {
-                        ZoneBuffer::write_size(
-                            buffer,
-                            (ex.index as usize).wrapping_add(ZoneVector::size(&raw const (*this).function_imports)),
-                        );
+                        buffer.write_size((ex.index as usize).wrapping_add(self.function_imports.size()));
                     }
                     EXTERNAL_GLOBAL => {
-                        ZoneBuffer::write_size(
-                            buffer,
-                            (ex.index as usize).wrapping_add(ZoneVector::size(&raw const (*this).global_imports)),
-                        );
+                        buffer.write_size((ex.index as usize).wrapping_add(self.global_imports.size()));
                     }
                     EXTERNAL_MEMORY | EXTERNAL_TABLE => {
                         // The WasmModuleBuilder doesn't support importing tables or memories
                         // yet, so there is no index offset to add.
-                        ZoneBuffer::write_size(buffer, ex.index as usize);
+                        buffer.write_size(ex.index as usize);
                     }
                     EXTERNAL_TAG | EXTERNAL_EXACT_FUNCTION => {
                         unreachable!();
@@ -1964,46 +1731,36 @@ impl WasmModuleBuilder {
             fixup_section(buffer, start);
         }
         // == Emit start function index ==============================================
-        if (*this).start_function_index >= 0 {
+        if self.start_function_index >= 0 {
             let start = emit_section(START_SECTION_CODE, buffer);
-            ZoneBuffer::write_size(
-                buffer,
-                ((*this).start_function_index as usize)
-                    .wrapping_add(ZoneVector::size(&raw const (*this).function_imports)),
-            );
+            buffer.write_size((self.start_function_index as usize).wrapping_add(self.function_imports.size()));
             fixup_section(buffer, start);
         }
         // == Emit element segments ==================================================
-        if !ZoneVector::empty(&raw const (*this).element_segments) {
+        if !self.element_segments.empty() {
             let start = emit_section(ELEMENT_SECTION_CODE, buffer);
-            ZoneBuffer::write_size(buffer, ZoneVector::size(&raw const (*this).element_segments));
-            for segment in rt::each(
-                ZoneVector::begin(&raw const (*this).element_segments),
-                ZoneVector::end(&raw const (*this).element_segments),
-            ) {
-                let is_active = matches!((*segment).status, WasmModuleBuilderWasmElemSegmentStatus::StatusActive);
+            buffer.write_size(self.element_segments.size());
+            for segment in rt::each(self.element_segments.begin(), self.element_segments.end()) {
+                let is_active = matches!(segment.status, WasmModuleBuilderWasmElemSegmentStatus::StatusActive);
                 // We pick the most general syntax, i.e., we always explicitly emit the
                 // table index and the type, and use the expressions-as-elements syntax.
                 // The initial byte is one of 0x05, 0x06, and 0x07.
-                let kind_mask = if matches!((*segment).status, WasmModuleBuilderWasmElemSegmentStatus::StatusActive) {
+                let kind_mask = if matches!(segment.status, WasmModuleBuilderWasmElemSegmentStatus::StatusActive) {
                     2i32
-                } else if matches!((*segment).status, WasmModuleBuilderWasmElemSegmentStatus::StatusDeclarative) {
+                } else if matches!(segment.status, WasmModuleBuilderWasmElemSegmentStatus::StatusDeclarative) {
                     3i32
                 } else {
                     1i32
                 } as u8;
                 let expressions_as_elements_mask: u8 = 4;
-                ZoneBuffer::write_u8(buffer, kind_mask | expressions_as_elements_mask);
+                buffer.write_u8(kind_mask | expressions_as_elements_mask);
                 if is_active {
-                    ZoneBuffer::write_u32v(buffer, (*segment).table_index);
-                    write_initializer_expression(buffer, &raw const (*segment).offset);
+                    buffer.write_u32v(segment.table_index);
+                    write_initializer_expression(buffer, segment.offset.p());
                 }
-                write_value_type(buffer, &raw const (*segment).type_);
-                ZoneBuffer::write_size(buffer, ZoneVector::size(&raw const (*segment).entries));
-                for entry in rt::values(
-                    ZoneVector::begin(&raw const (*segment).entries),
-                    ZoneVector::end(&raw const (*segment).entries),
-                ) {
+                write_value_type(buffer, segment.type_.p());
+                buffer.write_size(segment.entries.size());
+                for entry in rt::values(segment.entries.begin(), segment.entries.end()) {
                     let opcode = if matches!(entry.kind, WasmElemSegmentEntryKind::GlobalGetEntry) {
                         EXPR_GLOBAL_GET
                     } else if matches!(entry.kind, WasmElemSegmentEntryKind::RefFuncEntry) {
@@ -2011,94 +1768,81 @@ impl WasmModuleBuilder {
                     } else {
                         EXPR_REF_NULL
                     } as u8;
-                    ZoneBuffer::write_u8(buffer, opcode);
-                    ZoneBuffer::write_u32v(buffer, entry.index);
-                    ZoneBuffer::write_u8(buffer, EXPR_END as u8);
+                    buffer.write_u8(opcode);
+                    buffer.write_u32v(entry.index);
+                    buffer.write_u8(EXPR_END as u8);
                 }
             }
             fixup_section(buffer, start);
         }
         // == Emit data segment count section ========================================
-        if any_of_wasm_data_segment(
-            ZoneVector::begin(&raw const (*this).data_segments),
-            ZoneVector::end(&raw const (*this).data_segments),
-            |segment: *const WasmModuleBuilderWasmDataSegment| !(*segment).is_active,
+        if any_of(
+            self.data_segments.begin(),
+            self.data_segments.end(),
+            |segment: Ptr<WasmModuleBuilderWasmDataSegment>| !segment.is_active,
         ) {
-            ZoneBuffer::write_u8(buffer, DATA_COUNT_SECTION_CODE as u8);
-            ZoneBuffer::write_u32v(buffer, 1); // section length
-            ZoneBuffer::write_u32v(buffer, ZoneVector::size(&raw const (*this).data_segments) as u32);
+            buffer.write_u8(DATA_COUNT_SECTION_CODE as u8);
+            buffer.write_u32v(1); // section length
+            buffer.write_u32v(self.data_segments.size() as u32);
         }
         // == Emit code ==============================================================
-        if !ZoneVector::empty(&raw const (*this).functions) {
+        if !self.functions.empty() {
             let start = emit_section(CODE_SECTION_CODE, buffer);
-            ZoneBuffer::write_size(buffer, ZoneVector::size(&raw const (*this).functions));
-            for function in rt::values(
-                ZoneVector::begin(&raw const (*this).functions),
-                ZoneVector::end(&raw const (*this).functions),
-            ) {
-                WasmFunctionBuilder::write_body(function, buffer);
+            buffer.write_size(self.functions.size());
+            for function in rt::values(self.functions.begin(), self.functions.end()) {
+                function.write_body(buffer);
             }
             fixup_section(buffer, start);
         }
         // == Emit data segments =====================================================
-        if !ZoneVector::empty(&raw const (*this).data_segments) {
+        if !self.data_segments.empty() {
             let start = emit_section(DATA_SECTION_CODE, buffer);
-            ZoneBuffer::write_size(buffer, ZoneVector::size(&raw const (*this).data_segments));
-            for at_13 in rt::each(
-                ZoneVector::begin(&raw const (*this).data_segments),
-                ZoneVector::end(&raw const (*this).data_segments),
-            ) {
+            buffer.write_size(self.data_segments.size());
+            for at_13 in rt::each(self.data_segments.begin(), self.data_segments.end()) {
                 rt::local!(segment = WasmModuleBuilderWasmDataSegment::construct_copy(at_13));
-                if (*segment).is_active {
-                    ZoneBuffer::write_u8(buffer, 0); // linear memory segment
-                    ZoneBuffer::write_u8(buffer, EXPR_I32_CONST as u8); // constant expression for dest
-                    ZoneBuffer::write_u32v(buffer, (*segment).dest);
-                    ZoneBuffer::write_u8(buffer, EXPR_END as u8);
+                if segment.is_active {
+                    buffer.write_u8(0); // linear memory segment
+                    buffer.write_u8(EXPR_I32_CONST as u8); // constant expression for dest
+                    buffer.write_u32v(segment.dest);
+                    buffer.write_u8(EXPR_END as u8);
                 } else {
-                    ZoneBuffer::write_u8(buffer, SegmentFlags::Passive as u8);
+                    buffer.write_u8(SegmentFlags::Passive as u8);
                 }
-                ZoneBuffer::write_u32v(buffer, ZoneVector::size(&raw const (*segment).data) as u32);
-                ZoneBuffer::write(
-                    buffer,
-                    ZoneVector::data_mut(&raw mut (*segment).data),
-                    ZoneVector::size(&raw const (*segment).data),
-                );
+                buffer.write_u32v(segment.data.size() as u32);
+                buffer.write(segment.data.data_mut(), segment.data.size());
             }
             fixup_section(buffer, start);
         }
         // == Emit names =============================================================
-        if num_function_names > 0 || !ZoneVector::empty(&raw const (*this).function_imports) {
+        if num_function_names > 0 || !self.function_imports.empty() {
             // Emit the section code.
-            ZoneBuffer::write_u8(buffer, UNKNOWN_SECTION_CODE as u8);
+            buffer.write_u8(UNKNOWN_SECTION_CODE as u8);
             // Emit a placeholder for the length.
-            let start = ZoneBuffer::reserve_u32v(buffer);
+            let start = buffer.reserve_u32v();
             // Emit the section string.
-            ZoneBuffer::write_string(buffer, string_view::of(c"name"));
+            buffer.write_string(string_view::of(c"name"));
             // Emit a subsection for the function names.
-            ZoneBuffer::write_u8(buffer, NameSectionKindCode::FunctionCode as u8);
+            buffer.write_u8(NameSectionKindCode::FunctionCode as u8);
             // Emit a placeholder for the subsection length.
-            let functions_start = ZoneBuffer::reserve_u32v(buffer);
+            let functions_start = buffer.reserve_u32v();
             // Emit the function names.
             // Imports are always named.
-            let num_imports = ZoneVector::size(&raw const (*this).function_imports) as u32;
-            ZoneBuffer::write_size(buffer, num_imports.wrapping_add(num_function_names) as usize);
+            let num_imports = self.function_imports.size() as u32;
+            buffer.write_size(num_imports.wrapping_add(num_function_names) as usize);
             let mut function_index: u32 = 0;
             while function_index < num_imports {
-                let import = ZoneVector::index(&raw const (*this).function_imports, function_index as usize);
+                let import = self.function_imports.index(function_index as usize);
                 // DCHECK(!import->name.empty());
-                ZoneBuffer::write_u32v(buffer, function_index);
-                ZoneBuffer::write_string(buffer, (*import).name);
+                buffer.write_u32v(function_index);
+                buffer.write_string(import.name);
                 function_index += 1;
             }
             if num_function_names > 0 {
-                for function in rt::values(
-                    ZoneVector::begin(&raw const (*this).functions),
-                    ZoneVector::end(&raw const (*this).functions),
-                ) {
+                for function in rt::values(self.functions.begin(), self.functions.end()) {
                     // DCHECK_EQ(function_index, function->func_index() + function_imports.size());
-                    if !(*function).name.empty() {
-                        ZoneBuffer::write_u32v(buffer, function_index);
-                        ZoneBuffer::write_string(buffer, (*function).name);
+                    if !function.name.empty() {
+                        buffer.write_u32v(function_index);
+                        buffer.write_string(function.name);
                     }
                     function_index = function_index.wrapping_add(1);
                 }

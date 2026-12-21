@@ -4,6 +4,10 @@
 //
 // From src/bigint/util.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 // "Generic" helper functions (not specific to BigInts).
 
 /// Rounds up x to a multiple of y.

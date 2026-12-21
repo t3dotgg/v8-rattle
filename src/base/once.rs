@@ -5,15 +5,9 @@
 // From src/base/once.cc, src/base/once.h
 
 use crate::imports::sched_yield;
-use crate::lib::atomic::{
-    AtomicBaseTrue, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_ACQ_REL, MEMORY_ORDER_RELEASE, __atomic_base, atomic,
-};
+use crate::lib::atomic::{MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_ACQ_REL, MEMORY_ORDER_RELEASE, __atomic_base, atomic};
 use crate::lib::functional::{ConstructFuzzOneClosure, __policy_func, __policy_storage, function_6};
-use crate::lib::type_traits::Call_2;
-#[cfg(feature = "v8")]
-use crate::src::copies::base::once;
-#[cfg(feature = "v8")]
-use crate::src::copies::base::once::CallOnceClosureCodeRange;
+use rt::{Place as _, Ptr, Text as _};
 
 pub type Enum = u8;
 pub const ONCE_STATE_UNINITIALIZED: Enum = 0;
@@ -22,46 +16,36 @@ pub const ONCE_STATE_DONE: Enum = 2;
 
 #[inline]
 pub unsafe fn call_once<T: Copy>(
-    once: *mut atomic<u8, AtomicBaseTrue<u8>>,
+    once: Ptr<atomic<u8, __atomic_base<u8>>>,
     init_func: Option<unsafe fn(*mut T)>,
-    args: *mut T,
+    args: Ptr<T>,
 ) where
-    __policy_func<unsafe fn(*const __policy_storage)>: ConstructFuzzOneClosure<CallOnceClosure<*mut T>>,
+    __policy_func<unsafe fn(*const __policy_storage)>: ConstructFuzzOneClosure<CallOnceClosure<T>>,
 {
-    if __atomic_base::load(&raw const (*once).base.base, MEMORY_ORDER_ACQUIRE) != ONCE_STATE_DONE {
-        {
-            rt::temp!(t, function_6);
-            function_6::construct(t.p(), CallOnceClosure::<*mut T> { init_func, args });
-            call_once_impl(once, t.live());
-        }
+    if once.load(MEMORY_ORDER_ACQUIRE) != ONCE_STATE_DONE {
+        rt::object!(
+            function_6,
+            t = function_6::construct::<CallOnceClosure<T>>(CallOnceClosure::<T> { init_func, args })
+        );
+        call_once_impl(once, t);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CallOnceClosure<Args0> {
-    pub init_func: Option<unsafe fn(Args0)>,
-    pub args: Args0,
+pub struct CallOnceClosure<T> {
+    pub init_func: Option<unsafe fn(*mut T)>,
+    pub args: Ptr<T>,
 }
 
-impl<T: Copy> CallOnceClosure<*mut T> {
+impl<T: Copy> CallOnceClosure<T> {
     #[inline]
-    pub unsafe fn call(this: *const Self) { rt::known((*this).init_func)((*this).args); }
+    pub unsafe fn call(&self) { rt::known(self.init_func)(self.args.raw()); }
 }
 
-#[cfg(feature = "v8")]
-rt::forward!(once::CallOnceClosure as Call_2: call(this: *const Self) = Self::call);
-#[cfg(feature = "v8")]
-rt::forward!(CallOnceClosureCodeRange as Call_2: call(this: *const Self) = Self::call);
-
-impl<T: Copy> Call_2 for CallOnceClosure<*mut T> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { CallOnceClosure::<*mut T>::call(this) }
-}
-
-pub unsafe fn call_once_impl(once: *mut atomic<u8, AtomicBaseTrue<u8>>, init_func: *mut function_6) {
+pub unsafe fn call_once_impl(once: Ptr<atomic<u8, __atomic_base<u8>>>, init_func: Ptr<function_6>) {
     // Fast path. The provided function was already executed.
-    if __atomic_base::load(&raw const (*once).base.base, MEMORY_ORDER_ACQUIRE) == ONCE_STATE_DONE {
+    if once.load(MEMORY_ORDER_ACQUIRE) == ONCE_STATE_DONE {
         return;
     }
     // The function execution did not complete yet. The once object can be in one
@@ -72,20 +56,15 @@ pub unsafe fn call_once_impl(once: *mut atomic<u8, AtomicBaseTrue<u8>>, init_fun
     // First, try to change the state from UNINITIALIZED to EXECUTING_FUNCTION
     // atomically.
     let mut expected = ONCE_STATE_UNINITIALIZED;
-    if __atomic_base::compare_exchange_strong(
-        &raw mut (*once).base.base,
-        &raw mut expected,
-        ONCE_STATE_EXECUTING_FUNCTION,
-        MEMORY_ORDER_ACQ_REL,
-    ) {
+    if once.compare_exchange_strong(expected.p(), ONCE_STATE_EXECUTING_FUNCTION, MEMORY_ORDER_ACQ_REL) {
         // We are the first thread to call this function, so we have to call the
         // function.
-        function_6::call(init_func);
-        __atomic_base::store(&raw mut (*once).base.base, ONCE_STATE_DONE, MEMORY_ORDER_RELEASE);
+        init_func.call();
+        once.store(ONCE_STATE_DONE, MEMORY_ORDER_RELEASE);
     } else {
         // Another thread has already started executing the function. We need to
         // wait until it completes the initialization.
-        while __atomic_base::load(&raw const (*once).base.base, MEMORY_ORDER_ACQUIRE) == ONCE_STATE_EXECUTING_FUNCTION {
+        while once.load(MEMORY_ORDER_ACQUIRE) == ONCE_STATE_EXECUTING_FUNCTION {
             sched_yield();
         }
     }

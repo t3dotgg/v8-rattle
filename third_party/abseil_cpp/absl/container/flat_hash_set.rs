@@ -32,23 +32,27 @@
 // From third_party/abseil-cpp/absl/container/flat_hash_set.h
 
 use crate::include::v8_maybe;
-use crate::include::v8_maybe::{Dtor, NewWithZone, OpAssign};
-use crate::lib::functional::{Eq, equal_to};
-use crate::lib::memory::{allocator, allocator_traits};
+use crate::include::v8_maybe::NewWithZone;
+use crate::lib::functional::equal_to;
+use crate::lib::memory::{ConstructAtChunkSourceChunk, DestroyAt, allocator, allocator_traits};
 use crate::lib::string::string;
 use crate::lib::type_traits::false_type;
+use crate::lib::utility::pair;
 use crate::lib::vector::vector;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::DestroyWithAlloc;
 use crate::third_party::abseil_cpp::absl::container::internal::common_policy_traits;
 use crate::third_party::abseil_cpp::absl::container::internal::common_policy_traits::Element;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    CallHeapObjectHeader, CallWithLhs, decompose_value, decompose_value_ref_2, is_destruction_trivial,
+    CallWithHeapObjectHeader, CallWithLhs, EqualElement, HashElement, decompose_value_emplace_decomposable,
+    decompose_value_equal_element, decompose_value_hash_element, is_destruction_trivial,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::Apply;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    DtorPolicy, GetDeallocBackingArrayFn, POf, ROf, Value_2, raw_hash_set_2,
+    DtorPolicy, EmplaceDecomposable, FindOrPrepareInsert, GetDeallocBackingArrayFn, POf, ROf, Value_2, raw_hash_set_2,
+    raw_hash_set_2_2, raw_hash_set_iterator,
 };
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
+use rt::{Place as _, Ptr, Text as _};
 use std::marker::PhantomData;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::fast::ast::Node;
@@ -58,10 +62,6 @@ use crate::experimental::redline::fast::scope::Binding;
 use crate::lib::functional::{EqualToI32, EqualToU16, EqualToU8};
 #[cfg(feature = "unittests")]
 use crate::lib::memory::{AllocatorI32DictionaryEntry, AllocatorU16DictionaryEntry, AllocatorU8DictionaryEntry};
-#[cfg(feature = "unittests")]
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::decompose_value_dictionary_entry;
-#[cfg(feature = "unittests")]
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::FindOrPrepareInsertSmallString;
 #[cfg(feature = "unittests")]
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::{HashI32, HashU16, HashU8};
 #[cfg(feature = "unittests")]
@@ -87,7 +87,7 @@ use crate::src::heap::normal_page::NormalPage;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_basic_block::BasicBlock;
 #[cfg(feature = "v8")]
-use crate::src::maglev::maglev_ir::{DeoptFrame, Phi, ValueNode, VirtualObject};
+use crate::src::maglev::maglev_ir::{DeoptFrame, InlinedAllocation, Phi, ValueNode, VirtualObject};
 #[cfg(feature = "v8")]
 use crate::src::objects::objects::{KeyEqualSafe, ObjectHasher};
 #[cfg(feature = "v8")]
@@ -99,31 +99,17 @@ use crate::src::objects::union::UnionCppGCManagedBase;
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_allocator::ZoneAllocator;
 #[cfg(feature = "v8")]
+use crate::src::zone::zone_containers::Destroy;
+#[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEqEq, HashEqHash};
 #[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     RawHashSetBasicBlockBasicBlockFlatHashSetPolicy, RawHashSetDeoptFrame, RawHashSetJSObject, RawHashSetNone,
     RawHashSetObjectHasher, RawHashSetPhiFlatHashSetPolicy, RawHashSetU32U32FlatHashSetPolicy,
-    RawHashSetValueNodeValueNodeFlatHashSetPolicy, raw_hash_set,
+    RawHashSetValueNodeValueNodeFlatHashSetPolicy, RawHashSetVirtualObject, raw_hash_set,
 };
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::absl::functional::function_ref;
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::absl::functional::function_ref::FunctionRef;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::string_view::string_view;
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::utility::pair;
-#[cfg(not(feature = "libv8.so"))]
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory;
-#[cfg(not(feature = "libv8.so"))]
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::HashKey;
-#[cfg(not(feature = "libv8.so"))]
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    EmplaceDecomposable, Value, raw_hash_set_2_2, raw_hash_set_iterator,
-};
-#[cfg(not(feature = "libv8.so"))]
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::HashWithSeed;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{StringEq, StringHash};
@@ -212,36 +198,44 @@ pub struct flat_hash_set<T, Hash, Eq, Allocator, U> {
     pub _of: PhantomData<(T, Hash, Eq, Allocator)>,
 }
 
+rt::derives!([T: Copy, Hash: Copy, Eq: Copy, Allocator: Copy, U: Copy] flat_hash_set<T, Hash, Eq, Allocator, U>, base: U);
+
 #[cfg(feature = "v8")]
 pub type FlatHashSetHeapObjectHeader = flat_hash_set<
-    *const HeapObjectHeader,
-    HashEqHash<*const HeapObjectHeader>,
-    HashEqEq<*const HeapObjectHeader>,
-    allocator<*const HeapObjectHeader>,
-    raw_hash_set_2<FlatHashSetPolicy<*const HeapObjectHeader>>,
+    Ptr<HeapObjectHeader>,
+    HashEqHash<Ptr<HeapObjectHeader>>,
+    HashEqEq<Ptr<HeapObjectHeader>>,
+    allocator<Ptr<HeapObjectHeader>>,
+    raw_hash_set_2<FlatHashSetPolicy<Ptr<HeapObjectHeader>>>,
 >;
 
 #[cfg(feature = "v8")]
-impl<T: Copy> flat_hash_set<T, HashEqHash<T>, HashEqEq<T>, allocator<T>, raw_hash_set_2<FlatHashSetPolicy<T>>> {
+impl<T: Copy>
+    flat_hash_set<
+        Ptr<T>,
+        HashEqHash<Ptr<T>>,
+        HashEqEq<Ptr<T>>,
+        allocator<Ptr<T>>,
+        raw_hash_set_2<FlatHashSetPolicy<Ptr<T>>>,
+    >
+{
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        raw_hash_set_2::destroy_4(this as *mut raw_hash_set_2<FlatHashSetPolicy<T>>);
-    }
+    pub unsafe fn destroy(&self) { raw_hash_set_2::<FlatHashSetPolicy<Ptr<T>>>::destroy_4(self); }
 }
 
 #[cfg(feature = "redline")]
 pub type FlatHashSetBinding = flat_hash_set<
-    *const Binding,
-    HashEqHash<*const Binding>,
-    HashEqEq<*const Binding>,
-    allocator<*const Binding>,
-    raw_hash_set_2<FlatHashSetPolicy<*const Binding>>,
+    Ptr<Binding>,
+    HashEqHash<Ptr<Binding>>,
+    HashEqEq<Ptr<Binding>>,
+    allocator<Ptr<Binding>>,
+    raw_hash_set_2<FlatHashSetPolicy<Ptr<Binding>>>,
 >;
 
 impl<T: Copy, Hash: Copy, Eq: Copy> flat_hash_set<T, Hash, Eq, allocator<T>, raw_hash_set_2<FlatHashSetPolicy<T>>> {
     #[inline]
     pub unsafe fn construct<U: Copy, V: Copy, W: Copy, X: Copy, const N: bool>(
-        this: *mut Self,
+        &self,
         p1: U,
         p2: U,
         p3: usize,
@@ -251,23 +245,15 @@ impl<T: Copy, Hash: Copy, Eq: Copy> flat_hash_set<T, Hash, Eq, allocator<T>, raw
     ) where
         raw_hash_set_2<FlatHashSetPolicy<T>>: Construct<U, V, W, X, N>,
     {
-        <raw_hash_set_2<FlatHashSetPolicy<T>> as Construct<U, V, W, X, N>>::construct(
-            this as *mut raw_hash_set_2<FlatHashSetPolicy<T>>,
-            p1,
-            p2,
-            p3,
-            p4,
-            p5,
-            p6,
-        );
+        <raw_hash_set_2<FlatHashSetPolicy<T>> as Construct<U, V, W, X, N>>::construct(self, p1, p2, p3, p4, p5, p6);
     }
 
     #[inline]
-    pub unsafe fn destroy_3(this: *mut Self)
+    pub unsafe fn destroy_2(&self)
     where
         raw_hash_set_2<FlatHashSetPolicy<T>>: POf,
     {
-        raw_hash_set_2::<FlatHashSetPolicy<T>>::destroy(this as *mut raw_hash_set_2<FlatHashSetPolicy<T>>);
+        raw_hash_set_2::<FlatHashSetPolicy<T>>::destroy_2(self);
     }
 
     /// Constructors and Assignment Operators
@@ -329,55 +315,38 @@ impl<T: Copy, Hash: Copy, Eq: Copy> flat_hash_set<T, Hash, Eq, allocator<T>, raw
 
 #[cfg(feature = "redline")]
 pub type FlatHashSetNode = flat_hash_set<
-    *const Node,
-    HashEqHash<*const Node>,
-    HashEqEq<*const Node>,
-    allocator<*const Node>,
-    raw_hash_set_2<FlatHashSetPolicy<*const Node>>,
+    Ptr<Node>,
+    HashEqHash<Ptr<Node>>,
+    HashEqEq<Ptr<Node>>,
+    allocator<Ptr<Node>>,
+    raw_hash_set_2<FlatHashSetPolicy<Ptr<Node>>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type FlatHashSetAstRawString = flat_hash_set<
-    *const AstRawString,
-    HashEqHash<*const AstRawString>,
-    HashEqEq<*const AstRawString>,
-    allocator<*const AstRawString>,
-    raw_hash_set_2<FlatHashSetPolicy<*const AstRawString>>,
+    Ptr<AstRawString>,
+    HashEqHash<Ptr<AstRawString>>,
+    HashEqEq<Ptr<AstRawString>>,
+    allocator<Ptr<AstRawString>>,
+    raw_hash_set_2<FlatHashSetPolicy<Ptr<AstRawString>>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type FlatHashSetPackNode = flat_hash_set<
-    *const PackNode,
-    HashEqHash<*const PackNode>,
-    HashEqEq<*const PackNode>,
-    allocator<*const PackNode>,
-    raw_hash_set_2<FlatHashSetPolicy<*const PackNode>>,
->;
-
-#[cfg(feature = "v8")]
-pub type FlatHashSetHeapObjectHeader_2 = flat_hash_set<
-    *mut HeapObjectHeader,
-    HashEqHash<*mut HeapObjectHeader>,
-    HashEqEq<*mut HeapObjectHeader>,
-    allocator<*mut HeapObjectHeader>,
-    raw_hash_set_2<FlatHashSetPolicy<*mut HeapObjectHeader>>,
+    Ptr<PackNode>,
+    HashEqHash<Ptr<PackNode>>,
+    HashEqEq<Ptr<PackNode>>,
+    allocator<Ptr<PackNode>>,
+    raw_hash_set_2<FlatHashSetPolicy<Ptr<PackNode>>>,
 >;
 
 impl<T: Copy, Hash: Copy, Eq: Copy, Allocator: Copy, U: Copy> flat_hash_set<T, Hash, Eq, Allocator, U> {
     #[inline]
-    pub unsafe fn new_move<const N: bool, V: Copy, W: Copy, X: Copy, const M: bool>(other: *mut Self) -> Self
+    pub unsafe fn new_move<const N: bool, V: Copy, W: Copy, X: Copy, const M: bool>(other: Ptr<Self>) -> Self
     where
         U: NewMove<N, V, W, X, M>,
     {
-        Self { base: <U as NewMove<N, V, W, X, M>>::new_move(other as *mut U), _of: PhantomData }
-    }
-
-    #[inline]
-    pub unsafe fn destroy_2<const N: u32>(this: *mut Self)
-    where
-        U: Destroy<N>,
-    {
-        <U as Destroy<N>>::destroy(this as *mut U);
+        Self { base: <U as NewMove<N, V, W, X, M>>::new_move(other.cast()), _of: PhantomData }
     }
 }
 
@@ -420,52 +389,41 @@ pub type FlatHashSetU16Vector = flat_hash_set<
 pub type FlatHashSetI32Allocator =
     flat_hash_set<i32, Hash<i32>, equal_to<i32>, allocator<i32>, raw_hash_set_2<FlatHashSetPolicy<i32>>>;
 
-impl<T: Copy, Allocator: Copy, U: Copy> flat_hash_set<T, Hash<T>, equal_to<T>, Allocator, U> {
-    #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
-    where
-        U: ConstructCopy,
-    {
-        <U as ConstructCopy>::construct_copy(this as *mut U, other as *const U);
-    }
-}
-
 impl<T: Copy> flat_hash_set<T, Hash<T>, equal_to<T>, allocator<T>, raw_hash_set_2<FlatHashSetPolicy<T>>> {
     #[inline]
-    pub unsafe fn destroy<const N: u32, const M: u16>(this: *mut Self)
+    pub unsafe fn destroy<const N: u32, const M: u16>(&self)
     where
         DtorPolicy: ROf<N, M>,
         raw_hash_set_2<FlatHashSetPolicy<T>>: GetDeallocBackingArrayFn,
     {
-        raw_hash_set_2::<FlatHashSetPolicy<T>>::destroy_2::<N, M>(this as *mut raw_hash_set_2<FlatHashSetPolicy<T>>);
+        raw_hash_set_2::<FlatHashSetPolicy<T>>::destroy_3::<N, M>(self);
     }
 }
 
 #[cfg(feature = "unittests")]
 pub type FlatHashSetDFAState = flat_hash_set<
-    *mut DFAState,
+    Ptr<DFAState>,
     StateHash,
     StateEqual,
-    allocator<*mut DFAState>,
-    raw_hash_set_2_2<FlatHashSetPolicy<*mut DFAState>, StateHash, StateEqual>,
+    allocator<Ptr<DFAState>>,
+    raw_hash_set_2_2<FlatHashSetPolicy<Ptr<DFAState>>, StateHash, StateEqual>,
 >;
+
+impl<T: Copy, Hash: Copy, Eq: Copy>
+    flat_hash_set<T, Hash, Eq, allocator<T>, raw_hash_set_2_2<FlatHashSetPolicy<T>, Hash, Eq>>
+{
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn destroy(&self) { raw_hash_set_2_2::<FlatHashSetPolicy<T>, Hash, Eq>::destroy(self); }
+}
 
 #[cfg(feature = "unittests")]
 pub type FlatHashSetPrefilter = flat_hash_set<
-    *mut Prefilter,
+    Ptr<Prefilter>,
     PrefilterHash,
     PrefilterEqual,
-    allocator<*mut Prefilter>,
-    raw_hash_set_2_2<FlatHashSetPolicy<*mut Prefilter>, PrefilterHash, PrefilterEqual>,
->;
-
-#[cfg(feature = "redline")]
-pub type FlatHashSetBinding_2 = flat_hash_set<
-    *mut Binding,
-    HashEqHash<*mut Binding>,
-    HashEqEq<*mut Binding>,
-    allocator<*mut Binding>,
-    raw_hash_set_2<FlatHashSetPolicy<*mut Binding>>,
+    allocator<Ptr<Prefilter>>,
+    raw_hash_set_2_2<FlatHashSetPolicy<Ptr<Prefilter>>, PrefilterHash, PrefilterEqual>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -496,16 +454,12 @@ impl<T: Copy, Hash: Copy, Eq: Copy>
     flat_hash_set<T, Hash, Eq, ZoneAllocator<T>, raw_hash_set<FlatHashSetPolicy<T>, Hash, Eq, ZoneAllocator<T>>>
 {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, p1: usize, p2: Hash, p3: Eq, p4: ZoneAllocator<T>)
+    pub unsafe fn construct(&self, p1: usize, p2: Hash, p3: Eq, p4: ZoneAllocator<T>)
     where
         FlatHashSetPolicy<T>: Value_2<Hash, Eq, ZoneAllocator<T>>,
     {
         raw_hash_set::<FlatHashSetPolicy<T>, Hash, Eq, ZoneAllocator<T>>::construct_with_reservation_size::<true, T>(
-            this as *mut raw_hash_set<FlatHashSetPolicy<T>, Hash, Eq, ZoneAllocator<T>>,
-            p1,
-            p2,
-            p3,
-            p4,
+            self, p1, p2, p3, p4,
         );
     }
 }
@@ -521,13 +475,11 @@ impl<T: Copy>
     >
 {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self)
+    pub unsafe fn destroy(&self)
     where
         raw_hash_set<FlatHashSetPolicy<T>, Hash<T>, equal_to<T>, ZoneAllocator<T>>: POf,
     {
-        raw_hash_set::<FlatHashSetPolicy<T>, Hash<T>, equal_to<T>, ZoneAllocator<T>>::destroy(
-            this as *mut raw_hash_set<FlatHashSetPolicy<T>, Hash<T>, equal_to<T>, ZoneAllocator<T>>,
-        );
+        raw_hash_set::<FlatHashSetPolicy<T>, Hash<T>, equal_to<T>, ZoneAllocator<T>>::destroy(self);
     }
 }
 
@@ -536,20 +488,20 @@ pub type FlatHashSetU16Allocator =
 
 #[cfg(feature = "v8")]
 pub type FlatHashSetIsolate = flat_hash_set<
-    *mut Isolate,
-    HashEqHash<*mut Isolate>,
-    HashEqEq<*mut Isolate>,
-    allocator<*mut Isolate>,
-    raw_hash_set_2<FlatHashSetPolicy<*mut Isolate>>,
+    Ptr<Isolate>,
+    HashEqHash<Ptr<Isolate>>,
+    HashEqEq<Ptr<Isolate>>,
+    allocator<Ptr<Isolate>>,
+    raw_hash_set_2<FlatHashSetPolicy<Ptr<Isolate>>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type FlatHashSetNormalPage = flat_hash_set<
-    *mut NormalPage,
-    HashEqHash<*mut NormalPage>,
-    HashEqEq<*mut NormalPage>,
-    allocator<*mut NormalPage>,
-    raw_hash_set_2<FlatHashSetPolicy<*mut NormalPage>>,
+    Ptr<NormalPage>,
+    HashEqHash<Ptr<NormalPage>>,
+    HashEqEq<Ptr<NormalPage>>,
+    allocator<Ptr<NormalPage>>,
+    raw_hash_set_2<FlatHashSetPolicy<Ptr<NormalPage>>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -571,95 +523,154 @@ pub type FlatHashSetNone =
 
 #[cfg(feature = "v8")]
 pub type FlatHashSetBasicBlock = flat_hash_set<
-    *mut BasicBlock,
-    HashEqHash<*mut BasicBlock>,
-    HashEqEq<*mut BasicBlock>,
-    ZoneAllocator<*mut BasicBlock>,
+    Ptr<BasicBlock>,
+    HashEqHash<Ptr<BasicBlock>>,
+    HashEqEq<Ptr<BasicBlock>>,
+    ZoneAllocator<Ptr<BasicBlock>>,
     RawHashSetBasicBlockBasicBlockFlatHashSetPolicy,
 >;
 
 #[cfg(feature = "v8")]
+impl<T: Copy>
+    flat_hash_set<
+        Ptr<T>,
+        HashEqHash<Ptr<T>>,
+        HashEqEq<Ptr<T>>,
+        ZoneAllocator<Ptr<T>>,
+        raw_hash_set<FlatHashSetPolicy<Ptr<T>>, HashEqHash<Ptr<T>>, HashEqEq<Ptr<T>>, ZoneAllocator<Ptr<T>>>,
+    >
+{
+    #[inline]
+    pub unsafe fn destroy(&self)
+    where
+        raw_hash_set<FlatHashSetPolicy<Ptr<T>>, HashEqHash<Ptr<T>>, HashEqEq<Ptr<T>>, ZoneAllocator<Ptr<T>>>: POf,
+    {
+        raw_hash_set::<FlatHashSetPolicy<Ptr<T>>, HashEqHash<Ptr<T>>, HashEqEq<Ptr<T>>, ZoneAllocator<Ptr<T>>>::destroy(
+            self,
+        );
+    }
+}
+
+#[cfg(feature = "v8")]
 pub type FlatHashSetDeoptFrame = flat_hash_set<
-    *mut DeoptFrame,
-    HashEqHash<*mut DeoptFrame>,
-    HashEqEq<*mut DeoptFrame>,
-    ZoneAllocator<*mut DeoptFrame>,
+    Ptr<DeoptFrame>,
+    HashEqHash<Ptr<DeoptFrame>>,
+    HashEqEq<Ptr<DeoptFrame>>,
+    ZoneAllocator<Ptr<DeoptFrame>>,
     RawHashSetDeoptFrame,
 >;
 
 #[cfg(feature = "v8")]
+pub type FlatHashSetInlinedAllocation = flat_hash_set<
+    Ptr<InlinedAllocation>,
+    HashEqHash<Ptr<InlinedAllocation>>,
+    HashEqEq<Ptr<InlinedAllocation>>,
+    allocator<Ptr<InlinedAllocation>>,
+    raw_hash_set_2<FlatHashSetPolicy<Ptr<InlinedAllocation>>>,
+>;
+
+#[cfg(feature = "v8")]
 pub type FlatHashSetPhi = flat_hash_set<
-    *mut Phi,
-    HashEqHash<*mut Phi>,
-    HashEqEq<*mut Phi>,
-    ZoneAllocator<*mut Phi>,
+    Ptr<Phi>,
+    HashEqHash<Ptr<Phi>>,
+    HashEqEq<Ptr<Phi>>,
+    ZoneAllocator<Ptr<Phi>>,
     RawHashSetPhiFlatHashSetPolicy,
 >;
 
 #[cfg(feature = "v8")]
-pub type FlatHashSetValueNode = flat_hash_set<
-    *mut ValueNode,
-    HashEqHash<*mut ValueNode>,
-    HashEqEq<*mut ValueNode>,
-    ZoneAllocator<*mut ValueNode>,
+pub type FlatHashSetValueNodeAllocator = flat_hash_set<
+    Ptr<ValueNode>,
+    HashEqHash<Ptr<ValueNode>>,
+    HashEqEq<Ptr<ValueNode>>,
+    allocator<Ptr<ValueNode>>,
+    raw_hash_set_2<FlatHashSetPolicy<Ptr<ValueNode>>>,
+>;
+
+#[cfg(feature = "v8")]
+pub type FlatHashSetValueNodeZoneAllocator = flat_hash_set<
+    Ptr<ValueNode>,
+    HashEqHash<Ptr<ValueNode>>,
+    HashEqEq<Ptr<ValueNode>>,
+    ZoneAllocator<Ptr<ValueNode>>,
     RawHashSetValueNodeValueNodeFlatHashSetPolicy,
 >;
 
 #[cfg(feature = "v8")]
 pub type FlatHashSetVirtualObject = flat_hash_set<
-    *mut VirtualObject,
-    HashEqHash<*mut VirtualObject>,
-    HashEqEq<*mut VirtualObject>,
-    allocator<*mut VirtualObject>,
-    raw_hash_set_2<FlatHashSetPolicy<*mut VirtualObject>>,
+    Ptr<VirtualObject>,
+    HashEqHash<Ptr<VirtualObject>>,
+    HashEqEq<Ptr<VirtualObject>>,
+    ZoneAllocator<Ptr<VirtualObject>>,
+    RawHashSetVirtualObject,
 >;
 
 pub trait Construct<InputIter, T, U, V, const N: bool>: Sized {
-    unsafe fn construct(
-        this: *mut Self,
-        first: InputIter,
-        last: InputIter,
-        reservation_size: usize,
-        hash: T,
-        eq: U,
-        alloc_: V,
-    );
-}
-
-pub trait ConstructCopy: Sized {
-    unsafe fn construct_copy(this: *mut Self, that: *const Self);
+    unsafe fn construct(&self, first: InputIter, last: InputIter, reservation_size: usize, hash: T, eq: U, alloc_: V);
 }
 
 pub trait NewMove<const N: bool, T, U, V, const M: bool>: Sized {
-    unsafe fn new_move(that: *mut Self) -> Self;
-}
-
-pub trait Destroy<const N: u32>: Sized {
-    unsafe fn destroy(this: *mut Self);
+    unsafe fn new_move(that: Ptr<Self>) -> Self;
 }
 
 impl<T: Copy, Hash: Copy, Eq: Copy, Allocator: Copy, U: Copy, const N: bool, V: Copy, W: Copy, X: Copy, const M: bool>
-    NewWithZone<*mut flat_hash_set<T, Hash, Eq, Allocator, U>, V, N, W, X, M>
+    NewWithZone<Ptr<flat_hash_set<T, Hash, Eq, Allocator, U>>, N, V, W, X, M>
     for flat_hash_set<T, Hash, Eq, Allocator, U>
 where
     U: NewMove<N, V, W, X, M>,
 {
     #[inline(always)]
-    unsafe fn new(other: *mut Self) -> Self {
+    unsafe fn new(other: Ptr<flat_hash_set<T, Hash, Eq, Allocator, U>>) -> Self {
         flat_hash_set::<T, Hash, Eq, Allocator, U>::new_move::<N, V, W, X, M>(other)
     }
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(FlatHashSetHeapObjectHeader_2 as OpAssign<*mut FlatHashSetHeapObjectHeader_2, (), (), ()>: op_assign(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
-
-impl<T: Copy, Hash: Copy, Eq: Copy, Allocator: Copy, U: Copy, const N: u32> Dtor<(), (), (), 0, 0, N>
-    for flat_hash_set<T, Hash, Eq, Allocator, U>
+impl<T: Copy> Destroy
+    for flat_hash_set<
+        T,
+        Hash<T>,
+        equal_to<T>,
+        ZoneAllocator<T>,
+        raw_hash_set<FlatHashSetPolicy<T>, Hash<T>, equal_to<T>, ZoneAllocator<T>>,
+    >
 where
-    U: Destroy<N>,
+    raw_hash_set<FlatHashSetPolicy<T>, Hash<T>, equal_to<T>, ZoneAllocator<T>>: POf,
 {
     #[inline(always)]
-    unsafe fn dtor(this: *mut Self) { flat_hash_set::<T, Hash, Eq, Allocator, U>::destroy_2::<N>(this) }
+    unsafe fn destroy(&self) {
+        flat_hash_set::<
+            T,
+            Hash<T>,
+            equal_to<T>,
+            ZoneAllocator<T>,
+            raw_hash_set<FlatHashSetPolicy<T>, Hash<T>, equal_to<T>, ZoneAllocator<T>>,
+        >::destroy(self)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> Destroy
+    for flat_hash_set<
+        Ptr<T>,
+        HashEqHash<Ptr<T>>,
+        HashEqEq<Ptr<T>>,
+        ZoneAllocator<Ptr<T>>,
+        raw_hash_set<FlatHashSetPolicy<Ptr<T>>, HashEqHash<Ptr<T>>, HashEqEq<Ptr<T>>, ZoneAllocator<Ptr<T>>>,
+    >
+where
+    raw_hash_set<FlatHashSetPolicy<Ptr<T>>, HashEqHash<Ptr<T>>, HashEqEq<Ptr<T>>, ZoneAllocator<Ptr<T>>>: POf,
+{
+    #[inline(always)]
+    unsafe fn destroy(&self) {
+        flat_hash_set::<
+            Ptr<T>,
+            HashEqHash<Ptr<T>>,
+            HashEqEq<Ptr<T>>,
+            ZoneAllocator<Ptr<T>>,
+            raw_hash_set<FlatHashSetPolicy<Ptr<T>>, HashEqHash<Ptr<T>>, HashEqEq<Ptr<T>>, ZoneAllocator<Ptr<T>>>,
+        >::destroy(self)
+    }
 }
 
 impl<T: Copy, Hash: Copy, Eq: Copy, U: Copy> flat_hash_set<T, Hash, Eq, allocator<T>, U> {
@@ -704,153 +715,118 @@ pub type FlatHashSetPolicyU16 = FlatHashSetPolicy<DictionaryEntry<vector<u16, al
 
 impl<T: Copy> FlatHashSetPolicy<T> {
     #[inline]
-    pub unsafe fn construct(alloc_: *mut allocator<T>, slot: *mut T, args: T) {
-        allocator_traits::<allocator<T>>::construct_with_arg_ref(*alloc_, slot, args);
-    }
-
-    #[inline]
-    pub unsafe fn construct_allocator<U: Copy>(alloc_: *mut allocator<T>, slot: *mut T, args: U)
+    pub unsafe fn construct<Args0: Copy, U: Copy>(alloc_: Ptr<allocator<T>>, slot: Ptr<T>, args: U)
     where
-        T: NewWithZone<U, (), false, (), (), false>,
+        Ptr<T>: ConstructAtChunkSourceChunk<U, Args0, 0, 0, false>,
     {
-        allocator_traits::construct_with_arg::<_, _, (), false, (), (), false>(*alloc_, slot, args);
+        allocator_traits::<allocator<T>>::construct_with_arg::<_, Args0, _, _, 0, 0, false>(*alloc_, slot, args);
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn construct_zone_allocator(alloc_: *mut ZoneAllocator<T>, slot: *mut T, args: T) {
-        allocator_traits::<ZoneAllocator<T>>::construct_with_arg_ref(alloc_, slot, args);
+    pub unsafe fn construct_zone_allocator<Args0: Copy, U: Copy>(alloc_: Ptr<ZoneAllocator<T>>, slot: Ptr<T>, args: U)
+    where
+        Ptr<T>: ConstructAtChunkSourceChunk<U, Args0, 0, 0, false>,
+    {
+        allocator_traits::<ZoneAllocator<T>>::construct_with_arg::<_, Args0, _, _, 0, 0, false>(alloc_, slot, args);
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     /// Return std::true_type in case destroy is trivial.
     #[inline]
-    pub unsafe fn destroy(alloc_: *mut allocator<T>, slot: *mut T) -> false_type
+    pub unsafe fn destroy(alloc_: Ptr<allocator<T>>, slot: Ptr<T>) -> false_type
     where
-        T: Dtor<(), (), (), 0, 0, 0>,
+        Ptr<T>: DestroyAt<()>,
     {
-        allocator_traits::<allocator<T>>::destroy::<_, (), (), 0>(*alloc_, slot);
+        allocator_traits::<allocator<T>>::destroy::<T, allocator<T>, ()>(*alloc_, slot);
         is_destruction_trivial()
     }
 
     #[inline]
-    pub unsafe fn element(slot: *mut T) -> *mut T { slot }
+    pub unsafe fn element(slot: Ptr<T>) -> Ptr<T> { slot }
 
     #[inline]
-    pub unsafe fn apply<F: Copy, Args0: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy>(
-        f: U,
-        args: Args0,
-    ) -> V
+    pub unsafe fn apply<F: Copy, Args0: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(f: U, args: Ptr<V>) -> W
     where
-        U: DecomposeValue<Args0, V, F, Args0, W, X, Y, Z>,
+        U: DecomposeValue<V, W, F, Args0, X>,
     {
-        <U as DecomposeValue<Args0, V, F, Args0, W, X, Y, Z>>::decompose_value(f, args)
+        <U as DecomposeValue<V, W, F, Args0, X>>::decompose_value(f, args)
     }
 
     #[inline]
-    pub unsafe fn apply_2<F: Copy, Args0: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(f: *mut F, args: *mut T) -> U
+    pub unsafe fn apply_equal_element<U: Copy>(f: Ptr<EqualElement<T, U, Ptr<T>>>, args: Ptr<T>) -> bool
     where
-        F: CallHeapObjectHeader<*const T, T, U, Args0, V, W, X>,
+        EqualElement<T, U, Ptr<T>>: CallWithLhs<Ptr<T>, T, Ptr<T>>,
     {
-        decompose_value::<_, Args0, _, _, V, W, X>(f, args)
+        decompose_value_equal_element(f, args)
     }
 
     #[inline]
-    pub unsafe fn apply_ref<F: Copy, U: Copy>(f: F, args: *mut T) -> U
+    pub unsafe fn apply_hash_element<U: Copy>(f: Ptr<HashElement<U, true, 0>>, args: Ptr<T>) -> usize
     where
-        F: CallWithLhs<T, U, *mut T>,
+        HashElement<U, true, 0>: CallWithHeapObjectHeader<Ptr<T>, T, Ptr<T>>,
     {
-        decompose_value_ref_2(f, args)
+        decompose_value_hash_element(f, args)
     }
-}
 
-impl<T: Copy> FlatHashSetPolicy<*const T> {
     #[inline]
-    pub unsafe fn construct_ptr(alloc_: *mut allocator<*const T>, slot: *mut *const T, args: *mut T) {
-        allocator_traits::<allocator<*const T>>::construct_ptr(*alloc_, slot, args);
-    }
-}
-
-#[cfg(feature = "v8")]
-impl FlatHashSetPolicy<TaggedUnion<UnionCppGCManagedBase>> {
-    #[inline]
-    pub unsafe fn construct_js_object<T: Copy>(
-        alloc_: *mut allocator<TaggedUnion<UnionCppGCManagedBase>>,
-        slot: *mut TaggedUnion<UnionCppGCManagedBase>,
-        args: Tagged<T>,
-    ) {
-        allocator_traits::construct_tagged(*alloc_, slot, args);
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<T: Copy> FlatHashSetPolicy<DictionaryEntry<T>> {
-    #[inline]
-    pub unsafe fn apply_dictionary_entry(
-        f: *mut EmplaceDecomposable<raw_hash_set_2<Self>>,
-        args: *const DictionaryEntry<T>,
-    ) -> pair<raw_hash_set_iterator<Self, DictionaryEntry<T>>, bool>
+    pub unsafe fn apply_emplace_decomposable<U: Copy>(
+        f: Ptr<EmplaceDecomposable<raw_hash_set_2<Self>>>,
+        args: Ptr<T>,
+    ) -> pair<raw_hash_set_iterator<Self, T>, bool>
     where
-        raw_hash_set_2<Self>: FindOrPrepareInsertSmallString<T>,
-        HashWithSeed: container_memory::Hash<DictionaryEntry<T>, *const DictionaryEntry<T>, Hash<DictionaryEntry<T>>>,
-        *const DictionaryEntry<T>: Eq<T>,
-        Self: Value,
-        FunctionRef<unsafe fn(usize, usize) -> usize>: function_ref::New<
-                *mut HashKey<Hash<DictionaryEntry<T>>, DictionaryEntry<T>, true, 0, *const DictionaryEntry<T>>,
-                HashKey<Hash<DictionaryEntry<T>>, DictionaryEntry<T>, true, 0, *const DictionaryEntry<T>>,
-            >,
-        DictionaryEntry<T>: NewWithZone<*const DictionaryEntry<T>, (), false, (), (), false>,
+        raw_hash_set_2<Self>: FindOrPrepareInsert<T, T, U>,
+        Ptr<T>: ConstructAtChunkSourceChunk<Ptr<T>, Ptr<T>, 0, 0, false>,
     {
-        decompose_value_dictionary_entry::<T>(f, args)
+        decompose_value_emplace_decomposable::<T, U>(f, args)
     }
 }
 
-impl<T: Copy, U: Copy> common_policy_traits::Construct<allocator<T>, T, T, U> for FlatHashSetPolicy<T> {
-    #[inline(always)]
-    unsafe fn construct(alloc_: *mut allocator<T>, slot: *mut T, args: T) {
-        FlatHashSetPolicy::<T>::construct(alloc_, slot, args)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy, U: Copy> common_policy_traits::Construct<ZoneAllocator<T>, T, T, U> for FlatHashSetPolicy<T> {
-    #[inline(always)]
-    unsafe fn construct(alloc_: *mut ZoneAllocator<T>, slot: *mut T, args: T) {
-        FlatHashSetPolicy::<T>::construct_zone_allocator(alloc_, slot, args)
-    }
-}
-
-#[cfg(not(feature = "libv8.so"))]
-impl<T: Copy> flat_hash_map::Destroy<allocator<T>, T> for FlatHashSetPolicy<T>
+impl<T: Copy, U: Copy, Args0: Copy> common_policy_traits::Construct<allocator<T>, T, U, Args0> for FlatHashSetPolicy<T>
 where
-    T: Dtor<(), (), (), 0, 0, 0>,
+    Ptr<T>: ConstructAtChunkSourceChunk<U, Args0, 0, 0, false>,
 {
     #[inline(always)]
-    unsafe fn destroy(alloc_: *mut allocator<T>, slot: *mut T) -> false_type {
+    unsafe fn construct(alloc_: Ptr<allocator<T>>, slot: Ptr<T>, args: U) {
+        FlatHashSetPolicy::<T>::construct::<Args0, U>(alloc_, slot, args)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, U: Copy, Args0: Copy> common_policy_traits::Construct<ZoneAllocator<T>, T, U, Args0>
+    for FlatHashSetPolicy<T>
+where
+    Ptr<T>: ConstructAtChunkSourceChunk<U, Args0, 0, 0, false>,
+{
+    #[inline(always)]
+    unsafe fn construct(alloc_: Ptr<ZoneAllocator<T>>, slot: Ptr<T>, args: U) {
+        FlatHashSetPolicy::<T>::construct_zone_allocator::<Args0, U>(alloc_, slot, args)
+    }
+}
+
+impl<T: Copy> DestroyWithAlloc<allocator<T>, T> for FlatHashSetPolicy<T>
+where
+    Ptr<T>: DestroyAt<()>,
+{
+    #[inline(always)]
+    unsafe fn destroy(alloc_: Ptr<allocator<T>>, slot: Ptr<T>) -> false_type {
         FlatHashSetPolicy::<T>::destroy(alloc_, slot)
     }
 }
 
 impl<T: Copy> Element<T, T> for FlatHashSetPolicy<T> {
     #[inline(always)]
-    unsafe fn element(slot: *mut T) -> *mut T { FlatHashSetPolicy::<T>::element(slot) }
+    unsafe fn element(slot: Ptr<T>) -> Ptr<T> { FlatHashSetPolicy::<T>::element(slot) }
 }
 
-pub trait DecomposeValue<T, U, F, Arg, V, W, X, Y>: Sized {
-    unsafe fn decompose_value(f: Self, arg: T) -> U;
+pub trait DecomposeValue<T, U, F, Arg, V>: Sized {
+    unsafe fn decompose_value(f: Self, arg: Ptr<T>) -> U;
 }
 
-impl<U: Copy, Args0: Copy, V: Copy, F: Copy, T: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy>
-    Apply<U, Args0, V, F, Args0, W, X, Y, Z> for FlatHashSetPolicy<T>
+impl<U: Copy, V: Copy, W: Copy, F: Copy, Args0: Copy, T: Copy, X: Copy> Apply<U, V, W, F, Args0, X>
+    for FlatHashSetPolicy<T>
 where
-    U: DecomposeValue<Args0, V, F, Args0, W, X, Y, Z>,
+    U: DecomposeValue<V, W, F, Args0, X>,
 {
     #[inline(always)]
-    unsafe fn apply(f: U, args: Args0) -> V { FlatHashSetPolicy::<T>::apply::<F, Args0, U, V, W, X, Y, Z>(f, args) }
+    unsafe fn apply(f: U, args: Ptr<V>) -> W { FlatHashSetPolicy::<T>::apply::<F, Args0, U, V, W, X>(f, args) }
 }
-
-#[cfg(feature = "libv8.so")]
-#[path = "../../../../embed/third_party/abseil_cpp/absl/container/flat_hash_set.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;

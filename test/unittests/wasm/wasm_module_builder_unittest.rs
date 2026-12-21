@@ -14,9 +14,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -24,15 +25,17 @@ pub struct WasmModuleBuilderTest {
     pub base: TestWithZone,
 }
 
+rt::derives!(WasmModuleBuilderTest, base: TestWithZone);
+
 impl WasmModuleBuilderTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_MODULE_BUILDER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(WASM_MODULE_BUILDER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
+    pub unsafe fn destroy(&self) { TestWithZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -51,15 +54,18 @@ pub static WASM_MODULE_BUILDER_TEST_VTABLE: rt::Const<(rt::VTable<WasmModuleBuil
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WasmModuleBuilderTestVtable {
-            destroy: WasmModuleBuilderTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WasmModuleBuilderTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -69,33 +75,36 @@ pub struct WasmModuleBuilderTestRegression647329Test {
     pub base: WasmModuleBuilderTest,
 }
 
+rt::derives!(WasmModuleBuilderTestRegression647329Test, base: WasmModuleBuilderTest);
+
 impl WasmModuleBuilderTestRegression647329Test {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // Test crashed with asan.
-        let mut buffer = ZoneBuffer::new(TestWithZone::zone(this as *mut TestWithZone), ZoneBuffer::INITIAL_SIZE);
+        let buffer = ZoneBuffer::new(self.zone(), ZoneBuffer::INITIAL_SIZE);
         let size = ZoneBuffer::INITIAL_SIZE * 3 + 4096 + 100;
         let mut data: [u8; 7268] = [0; 7268];
-        ZoneBuffer::write(&raw mut buffer, &raw mut data as *const u8, size);
+        buffer.write(data.p().cast(), size);
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmModuleBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Regression_647329".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-module-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 27)).0, get_type_id_wasm_module_builder_test(), SuiteApiResolver::<WasmModuleBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-module-builder-unittest.cc".as_ptr(), 27), SuiteApiResolver::<WasmModuleBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-module-builder-unittest.cc".as_ptr(), 27), UniquePtrWasmModuleBuilderTestRegression647329Test::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmModuleBuilderTestRegression647329Test>(TestFactoryImpl::<WasmModuleBuilderTestRegression647329Test>::new_wasm_module_builder_test_regression_647329_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmModuleBuilderTest".p(), rt::zeroed!(allocator<i8>))).0), c"Regression_647329".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-module-builder-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 27)).0), get_type_id_wasm_module_builder_test(), SuiteApiResolver::<WasmModuleBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-module-builder-unittest.cc".p(), 27), SuiteApiResolver::<WasmModuleBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-module-builder-unittest.cc".p(), 27), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmModuleBuilderTestRegression647329Test>(TestFactoryImpl::<WasmModuleBuilderTestRegression647329Test>::new_wasm_module_builder_test_regression_647329_test())).0).release().cast())
     };
 }
 
 impl WasmModuleBuilderTestRegression647329Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmModuleBuilderTest::construct(this as *mut WasmModuleBuilderTest);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_MODULE_BUILDER_TEST_REGRESSION647329_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmModuleBuilderTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WASM_MODULE_BUILDER_TEST_REGRESSION647329_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmModuleBuilderTest::destroy(this as *mut WasmModuleBuilderTest); }
+    pub unsafe fn destroy(&self) { WasmModuleBuilderTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -115,14 +124,17 @@ pub static WASM_MODULE_BUILDER_TEST_REGRESSION647329_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmModuleBuilderTestRegression647329TestVtable {
-        destroy: WasmModuleBuilderTestRegression647329Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmModuleBuilderTestRegression647329Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmModuleBuilderTestRegression647329Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

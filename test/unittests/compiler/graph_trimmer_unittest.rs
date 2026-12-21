@@ -10,34 +10,33 @@ use crate::lib::memory::{
     UniquePtrGraphTrimmerTestEmptyTest, UniquePtrGraphTrimmerTestRootsTest, allocator, make_unique,
 };
 use crate::lib::string::string;
-use crate::lib::tuple::{tuple_1_2, tuple_2};
+use crate::lib::tuple::tuple_1;
 use crate::src::base::flags::Flags;
 use crate::src::base::macros::arraysize;
-use crate::src::compiler::common_operator::CommonOperatorBuilder;
 use crate::src::compiler::graph_trimmer::GraphTrimmer;
 use crate::src::compiler::node::{Node, NodeInputs, NodeUses};
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::operator::{Operator, OperatorProperty};
-use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::test_::unittests::compiler::graph_unittest::GraphTest;
-use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::unordered_elements_are_with_2_matchers;
+use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
+    elements_are_ptrrtcvoid, unordered_elements_are_with_2_matchers,
+};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_graph_trimmer_test;
-use crate::test_::unittests::test_utils::TestWithNativeContextAndZone;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    ElementsAreMatcher, PredicateFormatterFromMatcher, UnorderedElementsAreMatcher, elements_are_with_matcher,
-    make_predicate_formatter_from_matcher_2,
+    elements_are_with_matcher, make_predicate_formatter_from_matcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq_4, expect_eq_5,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -45,41 +44,29 @@ pub struct GraphTrimmerTest {
     pub base: GraphTest,
 }
 
+rt::derives!(GraphTrimmerTest, base: GraphTest);
+
 impl GraphTrimmerTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GraphTest::destroy(this as *mut GraphTest); }
+    pub unsafe fn destroy(&self) { GraphTest::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GraphTest::construct(this as *mut GraphTest, 1);
-        *(this as *mut *const rt::Table) = rt::table!(GRAPH_TRIMMER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GraphTest::construct(self, 1);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(GRAPH_TRIMMER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn trim_graph_with_root(this: *mut Self, root: *mut Node) {
-        let roots: [*mut Node; 1] = [root];
-        rt::object!(
-            trimmer = GraphTrimmer::construct(
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-                GraphTest::graph(this as *mut GraphTest)
-            )
-        );
-        GraphTrimmer::trim_graph_with_begin_2(
-            trimmer,
-            &raw const roots[0],
-            (&raw const roots as *const *mut Node).add(arraysize!(roots)),
-        );
+    pub unsafe fn trim_graph_with_root(&self, root: Ptr<Node>) {
+        let roots: [Ptr<Node>; 1] = [root];
+        rt::object!(trimmer = GraphTrimmer::construct(self.zone(), self.graph()));
+        trimmer.trim_graph_with_begin(roots[0].p(), roots.p().cast::<Ptr<Node>>().add(arraysize!(roots)));
     }
 
     #[inline]
-    pub unsafe fn trim_graph(this: *mut Self) {
-        rt::object!(
-            trimmer = GraphTrimmer::construct(
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-                GraphTest::graph(this as *mut GraphTest)
-            )
-        );
-        GraphTrimmer::trim_graph(trimmer);
+    pub unsafe fn trim_graph(&self) {
+        rt::object!(trimmer = GraphTrimmer::construct(self.zone(), self.graph()));
+        trimmer.trim_graph();
     }
 }
 
@@ -98,26 +85,28 @@ pub static GRAPH_TRIMMER_TEST_VTABLE: rt::Const<(rt::VTable<GraphTrimmerTestVtab
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GraphTrimmerTestVtable {
-        destroy: GraphTrimmerTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GraphTrimmerTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
         test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
 pub static DEAD0: rt::Late<Operator> = rt::Late::zeroed();
 
 pub unsafe fn start_dead0() {
-    Operator::construct(
-        DEAD0.start(),
+    DEAD0.start().construct(
         IrOpcodeValue::Dead as u16,
         <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-        c"Dead0".as_ptr(),
+        c"Dead0".p(),
         0,
         0,
         1,
@@ -130,11 +119,10 @@ pub unsafe fn start_dead0() {
 pub static LIVE0: rt::Late<Operator> = rt::Late::zeroed();
 
 pub unsafe fn start_live0() {
-    Operator::construct(
-        LIVE0.start(),
+    LIVE0.start().construct(
         IrOpcodeValue::Dead as u16,
         <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-        c"Live0".as_ptr(),
+        c"Live0".p(),
         0,
         0,
         1,
@@ -150,150 +138,94 @@ pub struct GraphTrimmerTestEmptyTest {
     pub base: GraphTrimmerTest,
 }
 
+rt::derives!(GraphTrimmerTestEmptyTest, base: GraphTrimmerTest);
+
 impl GraphTrimmerTestEmptyTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let start = TFGraph::new_node_2(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::start(GraphTest::common(this as *mut GraphTest), 0),
+    pub unsafe fn test_body(&self) {
+        let start = self.graph().new_node_2(self.common().start(0));
+        let end = self.graph().new_node_with_node(self.common().end(1), start);
+        self.graph().set_start(start);
+        self.graph().set_end(end);
+        self.trim_graph();
+        expect_eq_4!(
+            end.p(),
+            Ptr::to(&mut self.graph().end()),
+            c"end",
+            c"graph()->end()",
+            c"../../test/unittests/compiler/graph-trimmer-unittest.cc",
+            49
         );
-        let end = TFGraph::new_node_with_node(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::end(GraphTest::common(this as *mut GraphTest), 1),
-            start,
+        expect_eq_4!(
+            start.p(),
+            Ptr::to(&mut self.graph().start()),
+            c"start",
+            c"graph()->start()",
+            c"../../test/unittests/compiler/graph-trimmer-unittest.cc",
+            50
         );
-        TFGraph::set_start(GraphTest::graph(this as *mut GraphTest), start);
-        TFGraph::set_end(GraphTest::graph(this as *mut GraphTest), end);
-        GraphTrimmerTest::trim_graph(this as *mut GraphTrimmerTest);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"end".as_ptr(),
-                c"graph()->end()".as_ptr(),
-                &raw const end,
-                &TFGraph::end(GraphTest::graph(this as *mut GraphTest)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-trimmer-unittest.cc".as_ptr(),
-                        49,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"start".as_ptr(),
-                c"graph()->start()".as_ptr(),
-                &raw const start,
-                &TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-trimmer-unittest.cc".as_ptr(),
-                        50,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"start".as_ptr(),
-                c"end->InputAt(0)".as_ptr(),
-                &raw const start,
-                &Node::input_at(end, 0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-trimmer-unittest.cc".as_ptr(),
-                        51,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq_5!(
+            start.p(),
+            Ptr::to(&mut end.input_at(0)),
+            c"start",
+            c"end->InputAt(0)",
+            c"../../test/unittests/compiler/graph-trimmer-unittest.cc",
+            51
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"GraphTrimmerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Empty".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/graph-trimmer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"GraphTrimmerTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Empty".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/graph-trimmer-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    43,
                 ))
                 .0,
-                43,
-            ))
-            .0,
+            ),
             get_type_id_graph_trimmer_test(),
             SuiteApiResolver::<GraphTrimmerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/graph-trimmer-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/graph-trimmer-unittest.cc".p(),
                 43,
             ),
             SuiteApiResolver::<GraphTrimmerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/graph-trimmer-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/graph-trimmer-unittest.cc".p(),
                 43,
             ),
-            UniquePtrGraphTrimmerTestEmptyTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrGraphTrimmerTestEmptyTest>(
                     TestFactoryImpl::<GraphTrimmerTestEmptyTest>::new_graph_trimmer_test_empty_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl GraphTrimmerTestEmptyTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GraphTrimmerTest::construct(this as *mut GraphTrimmerTest);
-        *(this as *mut *const rt::Table) = rt::table!(GRAPH_TRIMMER_TEST_EMPTY_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GraphTrimmerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(GRAPH_TRIMMER_TEST_EMPTY_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GraphTrimmerTest::destroy(this as *mut GraphTrimmerTest); }
+    pub unsafe fn destroy(&self) { GraphTrimmerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -312,15 +244,18 @@ pub static GRAPH_TRIMMER_TEST_EMPTY_TEST_VTABLE: rt::Const<(rt::VTable<GraphTrim
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: GraphTrimmerTestEmptyTestVtable {
-            destroy: GraphTrimmerTestEmptyTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GraphTrimmerTestEmptyTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: GraphTrimmerTestEmptyTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -330,111 +265,61 @@ pub struct GraphTrimmerTestDeadUseOfStartTest {
     pub base: GraphTrimmerTest,
 }
 
+rt::derives!(GraphTrimmerTestDeadUseOfStartTest, base: GraphTrimmerTest);
+
 impl GraphTrimmerTestDeadUseOfStartTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let dead0 = TFGraph::new_node_with_node(
-            GraphTest::graph(this as *mut GraphTest),
-            DEAD0.p(),
-            TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
-        );
-        TFGraph::set_end(
-            GraphTest::graph(this as *mut GraphTest),
-            TFGraph::new_node_with_node(
-                GraphTest::graph(this as *mut GraphTest),
-                CommonOperatorBuilder::end(GraphTest::common(this as *mut GraphTest), 1),
-                TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
-            ),
-        );
-        GraphTrimmerTest::trim_graph(this as *mut GraphTrimmerTest);
+    pub unsafe fn test_body(&self) {
+        let dead0 = self.graph().new_node_with_node(DEAD0.p(), self.graph().start());
+        self.graph().set_end(self.graph().new_node_with_node(self.common().end(1), self.graph().start()));
+        self.trim_graph();
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut rt::c_void>>>::call::<
-                NodeInputs,
-                ElementsAreMatcher<tuple_1_2<*mut rt::c_void>>,
-                Matcher<*const *mut Node, *mut Node>,
-                1,
-                *mut Node,
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<
-                    *const *mut rt::c_void,
-                    tuple_1_2<*mut rt::c_void>,
-                >(&ptr::null_mut::<rt::c_void>())),
-                c"dead0->inputs()".as_ptr(),
-                &Node::inputs(dead0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(elements_are_ptrrtcvoid(Ptr::to(&mut Ptr::null()))).call_2::<NodeInputs, Matcher<Ptr<Ptr<Node>>, Ptr<Node>>, Ptr<Node>, 0>(c"dead0->inputs()".p(), Ptr::to(&mut dead0.inputs())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-trimmer-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/graph-trimmer-unittest.cc".p(),
                         59,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
-                NodeUses,
-                ElementsAreMatcher<tuple_1_2<*mut Node>>,
-                Matcher<*const *mut Node, *mut Node>,
-                1,
-                *mut Node,
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut Node>>(
-                    TFGraph::end(GraphTest::graph(this as *mut GraphTest)),
-                )),
-                c"graph()->start()->uses()".as_ptr(),
-                &Node::uses(TFGraph::start(GraphTest::graph(this as *mut GraphTest))),
+        rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(elements_are_with_matcher::<_, tuple_1<Ptr<Node>>>(self.graph().end())).call_2::<NodeUses, Matcher<Ptr<Ptr<Node>>, Ptr<Node>>, Ptr<Node>, 0>(c"graph()->start()->uses()".p(), Ptr::to(&mut self.graph().start().uses())));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/graph-trimmer-unittest.cc".p(),
+                    60,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-trimmer-unittest.cc".as_ptr(),
-                        60,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static GRAPH_TRIMMER_TEST_DEAD_USE_OF_START_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GRAPH_TRIMMER_TEST_DEAD_USE_OF_START_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_graph_trimmer_test_dead_use_of_start_test_test_info() {
-    *GRAPH_TRIMMER_TEST_DEAD_USE_OF_START_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GraphTrimmerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeadUseOfStart".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-trimmer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 55)).0, get_type_id_graph_trimmer_test(), SuiteApiResolver::<GraphTrimmerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/graph-trimmer-unittest.cc".as_ptr(), 55), SuiteApiResolver::<GraphTrimmerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/graph-trimmer-unittest.cc".as_ptr(), 55), UniquePtrGraphTrimmerTestDeadUseOfStartTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGraphTrimmerTestDeadUseOfStartTest>(TestFactoryImpl::<GraphTrimmerTestDeadUseOfStartTest>::new_graph_trimmer_test_dead_use_of_start_test())).0) as *mut TestFactoryBase)
+    *GRAPH_TRIMMER_TEST_DEAD_USE_OF_START_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GraphTrimmerTest".p(), rt::zeroed!(allocator<i8>))).0), c"DeadUseOfStart".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-trimmer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 55)).0), get_type_id_graph_trimmer_test(), SuiteApiResolver::<GraphTrimmerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/graph-trimmer-unittest.cc".p(), 55), SuiteApiResolver::<GraphTrimmerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/graph-trimmer-unittest.cc".p(), 55), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGraphTrimmerTestDeadUseOfStartTest>(TestFactoryImpl::<GraphTrimmerTestDeadUseOfStartTest>::new_graph_trimmer_test_dead_use_of_start_test())).0).release().cast())
     };
 }
 
 impl GraphTrimmerTestDeadUseOfStartTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GraphTrimmerTest::construct(this as *mut GraphTrimmerTest);
-        *(this as *mut *const rt::Table) = rt::table!(GRAPH_TRIMMER_TEST_DEAD_USE_OF_START_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GraphTrimmerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(GRAPH_TRIMMER_TEST_DEAD_USE_OF_START_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GraphTrimmerTest::destroy(this as *mut GraphTrimmerTest); }
+    pub unsafe fn destroy(&self) { GraphTrimmerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -454,15 +339,18 @@ pub static GRAPH_TRIMMER_TEST_DEAD_USE_OF_START_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GraphTrimmerTestDeadUseOfStartTestVtable {
-        destroy: GraphTrimmerTestDeadUseOfStartTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GraphTrimmerTestDeadUseOfStartTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GraphTrimmerTestDeadUseOfStartTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -472,148 +360,78 @@ pub struct GraphTrimmerTestDeadAndLiveUsesOfStartTest {
     pub base: GraphTrimmerTest,
 }
 
+rt::derives!(GraphTrimmerTestDeadAndLiveUsesOfStartTest, base: GraphTrimmerTest);
+
 impl GraphTrimmerTestDeadAndLiveUsesOfStartTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let dead0 = TFGraph::new_node_with_node(
-            GraphTest::graph(this as *mut GraphTest),
-            DEAD0.p(),
-            TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
-        );
-        let live0 = TFGraph::new_node_with_node(
-            GraphTest::graph(this as *mut GraphTest),
-            LIVE0.p(),
-            TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
-        );
-        TFGraph::set_end(
-            GraphTest::graph(this as *mut GraphTest),
-            TFGraph::new_node_with_node(
-                GraphTest::graph(this as *mut GraphTest),
-                CommonOperatorBuilder::end(GraphTest::common(this as *mut GraphTest), 1),
-                live0,
-            ),
-        );
-        GraphTrimmerTest::trim_graph(this as *mut GraphTrimmerTest);
+    pub unsafe fn test_body(&self) {
+        let dead0 = self.graph().new_node_with_node(DEAD0.p(), self.graph().start());
+        let live0 = self.graph().new_node_with_node(LIVE0.p(), self.graph().start());
+        self.graph().set_end(self.graph().new_node_with_node(self.common().end(1), live0));
+        self.trim_graph();
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut rt::c_void>>>::call::<
-                NodeInputs,
-                ElementsAreMatcher<tuple_1_2<*mut rt::c_void>>,
-                Matcher<*const *mut Node, *mut Node>,
-                1,
-                *mut Node,
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<
-                    *const *mut rt::c_void,
-                    tuple_1_2<*mut rt::c_void>,
-                >(&ptr::null_mut::<rt::c_void>())),
-                c"dead0->inputs()".as_ptr(),
-                &Node::inputs(dead0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(elements_are_ptrrtcvoid(Ptr::to(&mut Ptr::null()))).call_2::<NodeInputs, Matcher<Ptr<Ptr<Node>>, Ptr<Node>>, Ptr<Node>, 0>(c"dead0->inputs()".p(), Ptr::to(&mut dead0.inputs())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-trimmer-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/graph-trimmer-unittest.cc".p(),
                         69,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
-                NodeUses,
-                ElementsAreMatcher<tuple_1_2<*mut Node>>,
-                Matcher<*const *mut Node, *mut Node>,
-                1,
-                *mut Node,
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut Node>>(live0)),
-                c"graph()->start()->uses()".as_ptr(),
-                &Node::uses(TFGraph::start(GraphTest::graph(this as *mut GraphTest))),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(elements_are_with_matcher::<_, tuple_1<Ptr<Node>>>(live0)).call_2::<NodeUses, Matcher<Ptr<Ptr<Node>>, Ptr<Node>>, Ptr<Node>, 0>(c"graph()->start()->uses()".p(), Ptr::to(&mut self.graph().start().uses())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-trimmer-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/graph-trimmer-unittest.cc".p(),
                         70,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
-                NodeUses,
-                ElementsAreMatcher<tuple_1_2<*mut Node>>,
-                Matcher<*const *mut Node, *mut Node>,
-                1,
-                *mut Node,
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut Node>>(
-                    TFGraph::end(GraphTest::graph(this as *mut GraphTest)),
-                )),
-                c"live0->uses()".as_ptr(),
-                &Node::uses(live0),
+        rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(elements_are_with_matcher::<_, tuple_1<Ptr<Node>>>(self.graph().end())).call_2::<NodeUses, Matcher<Ptr<Ptr<Node>>, Ptr<Node>>, Ptr<Node>, 0>(c"live0->uses()".p(), Ptr::to(&mut live0.uses())));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/graph-trimmer-unittest.cc".p(),
+                    71,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-trimmer-unittest.cc".as_ptr(),
-                        71,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static GRAPH_TRIMMER_TEST_DEAD_AND_LIVE_USES_OF_START_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GRAPH_TRIMMER_TEST_DEAD_AND_LIVE_USES_OF_START_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_graph_trimmer_test_dead_and_live_uses_of_start_test_test_info() {
-    *GRAPH_TRIMMER_TEST_DEAD_AND_LIVE_USES_OF_START_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GraphTrimmerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeadAndLiveUsesOfStart".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-trimmer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 64)).0, get_type_id_graph_trimmer_test(), SuiteApiResolver::<GraphTrimmerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/graph-trimmer-unittest.cc".as_ptr(), 64), SuiteApiResolver::<GraphTrimmerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/graph-trimmer-unittest.cc".as_ptr(), 64), UniquePtrGraphTrimmerTestDeadAndLiveUsesOfStartTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGraphTrimmerTestDeadAndLiveUsesOfStartTest>(TestFactoryImpl::<GraphTrimmerTestDeadAndLiveUsesOfStartTest>::new_graph_trimmer_test_dead_and_live_uses_of_start_test())).0) as *mut TestFactoryBase)
+    *GRAPH_TRIMMER_TEST_DEAD_AND_LIVE_USES_OF_START_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GraphTrimmerTest".p(), rt::zeroed!(allocator<i8>))).0), c"DeadAndLiveUsesOfStart".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-trimmer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 64)).0), get_type_id_graph_trimmer_test(), SuiteApiResolver::<GraphTrimmerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/graph-trimmer-unittest.cc".p(), 64), SuiteApiResolver::<GraphTrimmerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/graph-trimmer-unittest.cc".p(), 64), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGraphTrimmerTestDeadAndLiveUsesOfStartTest>(TestFactoryImpl::<GraphTrimmerTestDeadAndLiveUsesOfStartTest>::new_graph_trimmer_test_dead_and_live_uses_of_start_test())).0).release().cast())
     };
 }
 
 impl GraphTrimmerTestDeadAndLiveUsesOfStartTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GraphTrimmerTest::construct(this as *mut GraphTrimmerTest);
-        *(this as *mut *const rt::Table) = rt::table!(GRAPH_TRIMMER_TEST_DEAD_AND_LIVE_USES_OF_START_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GraphTrimmerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GRAPH_TRIMMER_TEST_DEAD_AND_LIVE_USES_OF_START_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GraphTrimmerTest::destroy(this as *mut GraphTrimmerTest); }
+    pub unsafe fn destroy(&self) { GraphTrimmerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -633,15 +451,18 @@ pub static GRAPH_TRIMMER_TEST_DEAD_AND_LIVE_USES_OF_START_TEST_VTABLE: rt::Const
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GraphTrimmerTestDeadAndLiveUsesOfStartTestVtable {
-        destroy: GraphTrimmerTestDeadAndLiveUsesOfStartTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GraphTrimmerTestDeadAndLiveUsesOfStartTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GraphTrimmerTestDeadAndLiveUsesOfStartTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -651,108 +472,82 @@ pub struct GraphTrimmerTestRootsTest {
     pub base: GraphTrimmerTest,
 }
 
+rt::derives!(GraphTrimmerTestRootsTest, base: GraphTrimmerTest);
+
 impl GraphTrimmerTestRootsTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let live0 = TFGraph::new_node_with_node(
-            GraphTest::graph(this as *mut GraphTest),
-            LIVE0.p(),
-            TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
-        );
-        let live1 = TFGraph::new_node_with_node(
-            GraphTest::graph(this as *mut GraphTest),
-            LIVE0.p(),
-            TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
-        );
-        TFGraph::set_end(
-            GraphTest::graph(this as *mut GraphTest),
-            TFGraph::new_node_with_node(
-                GraphTest::graph(this as *mut GraphTest),
-                CommonOperatorBuilder::end(GraphTest::common(this as *mut GraphTest), 1),
-                live0,
-            ),
-        );
-        GraphTrimmerTest::trim_graph_with_root(this as *mut GraphTrimmerTest, live1);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<UnorderedElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>::call::<
-                NodeUses,
-                UnorderedElementsAreMatcher<tuple_2<*mut Node, *mut Node>>,
-                (),
-                2,
-                (),
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(unordered_elements_are_with_2_matchers(live0, live1)),
-                c"graph()->start()->uses()".as_ptr(),
-                &Node::uses(TFGraph::start(GraphTest::graph(this as *mut GraphTest))),
+    pub unsafe fn test_body(&self) {
+        let live0 = self.graph().new_node_with_node(LIVE0.p(), self.graph().start());
+        let live1 = self.graph().new_node_with_node(LIVE0.p(), self.graph().start());
+        self.graph().set_end(self.graph().new_node_with_node(self.common().end(1), live0));
+        self.trim_graph_with_root(live1);
+        rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(unordered_elements_are_with_2_matchers(live0, live1)).call_2::<NodeUses, (), (), 2>(c"graph()->start()->uses()".p(), Ptr::to(&mut self.graph().start().uses())));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/graph-trimmer-unittest.cc".p(),
+                    80,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-trimmer-unittest.cc".as_ptr(),
-                        80,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static GRAPH_TRIMMER_TEST_ROOTS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GRAPH_TRIMMER_TEST_ROOTS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_graph_trimmer_test_roots_test_test_info() {
-    *GRAPH_TRIMMER_TEST_ROOTS_TEST_TEST_INFO.start() = {
+    *GRAPH_TRIMMER_TEST_ROOTS_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"GraphTrimmerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Roots".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/graph-trimmer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"GraphTrimmerTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Roots".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/graph-trimmer-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    75,
                 ))
                 .0,
-                75,
-            ))
-            .0,
+            ),
             get_type_id_graph_trimmer_test(),
             SuiteApiResolver::<GraphTrimmerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/graph-trimmer-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/graph-trimmer-unittest.cc".p(),
                 75,
             ),
             SuiteApiResolver::<GraphTrimmerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/graph-trimmer-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/graph-trimmer-unittest.cc".p(),
                 75,
             ),
-            UniquePtrGraphTrimmerTestRootsTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrGraphTrimmerTestRootsTest>(
                     TestFactoryImpl::<GraphTrimmerTestRootsTest>::new_graph_trimmer_test_roots_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl GraphTrimmerTestRootsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GraphTrimmerTest::construct(this as *mut GraphTrimmerTest);
-        *(this as *mut *const rt::Table) = rt::table!(GRAPH_TRIMMER_TEST_ROOTS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GraphTrimmerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(GRAPH_TRIMMER_TEST_ROOTS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GraphTrimmerTest::destroy(this as *mut GraphTrimmerTest); }
+    pub unsafe fn destroy(&self) { GraphTrimmerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -771,14 +566,17 @@ pub static GRAPH_TRIMMER_TEST_ROOTS_TEST_VTABLE: rt::Const<(rt::VTable<GraphTrim
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: GraphTrimmerTestRootsTestVtable {
-            destroy: GraphTrimmerTestRootsTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GraphTrimmerTestRootsTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: GraphTrimmerTestRootsTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));

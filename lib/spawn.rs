@@ -21,6 +21,7 @@
 use crate::lib::x86_64_linux_gnu::bits::types::sigset_t::__sigset_t;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_sched_param::sched_param;
 use crate::opaque::__spawn_action;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -39,6 +40,6 @@ pub struct posix_spawnattr_t {
 pub struct posix_spawn_file_actions_t {
     pub __allocated: i32,
     pub __used: i32,
-    pub __actions: *mut __spawn_action,
+    pub __actions: Ptr<__spawn_action>,
     pub __pad: [i32; 16],
 }

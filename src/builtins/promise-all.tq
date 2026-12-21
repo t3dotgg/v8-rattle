@@ -142,15 +142,18 @@ struct PromiseAllSettledRejectElementFunctor {
 }
 
 transitioning macro PerformPromiseAll<F1: type, F2: type>(
-    implicit context: Context)(nativeContext: NativeContext,
-    iter: iterator::IteratorRecord, constructor: Constructor,
-    capability: PromiseCapability, promiseResolveFunction: JSAny,
-    createResolveElementFunctor: F1,
+    implicit context: Context)(nativeContext: NativeContext, iterable: JSAny,
+    constructor: Constructor, capability: PromiseCapability,
+    promiseResolveFunction: JSAny, createResolveElementFunctor: F1,
     createRejectElementFunctor: F2): JSAny labels
 Reject(JSAny) {
   const promise = capability.promise;
   const resolve = capability.resolve;
   const reject = capability.reject;
+
+  // Let iterator be GetIterator(iterable).
+  // IfAbruptRejectPromise(iterator, promiseCapability).
+  let iter = iterator::GetLazyIterator(iterable);
 
   // For catch prediction, don't treat the .then calls as handling it;
   // instead, recurse outwards.
@@ -169,19 +172,23 @@ Reject(JSAny) {
     while (true) {
       let nextValue: JSAny;
       try {
-        // Let next be IteratorStep(iteratorRecord.[[Iterator]]).
-        // If next is an abrupt completion, set iteratorRecord.[[Done]] to
-        // true. ReturnIfAbrupt(next).
-        const next: JSReceiver = iterator::IteratorStep(
-            iter, fastIteratorResultMap) otherwise goto Done;
+        nextValue = iter.NextElement() otherwise Done, HasIterator;
+      } label HasIterator {
+        try {
+          // Let next be IteratorStep(iteratorRecord.[[Iterator]]).
+          // If next is an abrupt completion, set iteratorRecord.[[Done]] to
+          // true. ReturnIfAbrupt(next).
+          const next: JSReceiver = iterator::IteratorStep(
+              iter.record, fastIteratorResultMap) otherwise goto Done;
 
-        // Let nextValue be IteratorValue(next).
-        // If nextValue is an abrupt completion, set iteratorRecord.[[Done]]
-        // to true.
-        // ReturnIfAbrupt(nextValue).
-        nextValue = iterator::IteratorValue(next, fastIteratorResultMap);
-      } catch (e, _message) {
-        goto Reject(e);
+          // Let nextValue be IteratorValue(next).
+          // If nextValue is an abrupt completion, set iteratorRecord.[[Done]]
+          // to true.
+          // ReturnIfAbrupt(nextValue).
+          nextValue = iterator::IteratorValue(next, fastIteratorResultMap);
+        } catch (e, _message) {
+          goto Reject(e);
+        }
       }
 
       // Check if we reached the limit.
@@ -194,6 +201,7 @@ Reject(JSAny) {
         // separate context, but it doesn't seem likely that we need this,
         // and it's unclear how the rest of the system deals with 2**21 live
         // Promises anyway.
+        iter = iterator::EnsureIterator(iter);
         ThrowRangeError(
             MessageTemplate::kTooManyElementsInPromiseCombinator, 'all');
       }
@@ -222,27 +230,13 @@ Reject(JSAny) {
       const rejectElementFun = createRejectElementFunctor.Call(
           resolveElementContext, nativeContext, index, capability);
 
-      // We can skip the "then" lookup on the result of the "resolve" call and
-      // immediately chain the continuation onto the {next_value} if:
-      //
-      //   (a) The {constructor} is the intrinsic %Promise% function, and
-      //       looking up "resolve" on {constructor} yields the initial
-      //       Promise.resolve() builtin, and
-      //   (b) the promise @@species protector cell is valid, meaning that
-      //       no one messed with the Symbol.species property on any
-      //       intrinsic promise or on the Promise.prototype, and
-      //   (c) the {next_value} is a JSPromise whose [[Prototype]] field
-      //       contains the intrinsic %PromisePrototype%, and
-      //   (d) we're not running with async_hooks or DevTools enabled.
-      //
-      // In that case we also don't need to allocate a chained promise for
-      // the PromiseReaction (aka we can pass undefined to
-      // PerformPromiseThen), since this is only necessary for DevTools and
-      // PromiseHooks.
-      if (promiseResolveFunction != Undefined || NeedsAnyPromiseHooks() ||
-          IsPromiseSpeciesProtectorCellInvalid() || Is<Smi>(nextValue) ||
-          !IsPromiseThenLookupChainIntact(
-              nativeContext, UnsafeCast<HeapObject>(nextValue).map)) {
+      try {
+        ResolveThenDirectly(
+            nativeContext, promiseResolveFunction, nextValue, resolveElementFun,
+            rejectElementFun) otherwise Slow;
+      } label Slow {
+        iter = iterator::EnsureIterator(iter);
+
         // Let nextPromise be ? Call(constructor, _promiseResolve_, «
         // nextValue »).
         const nextPromise =
@@ -261,17 +255,13 @@ Reject(JSAny) {
           SetPropertyStrict(
               context, thenResult, kPromiseHandledBySymbol, promise);
         }
-      } else {
-        PerformPromiseThenImpl(
-            UnsafeCast<JSPromise>(nextValue), resolveElementFun,
-            rejectElementFun, Undefined);
       }
 
       // Set index to index + 1.
       index += 1;
     }
   } catch (e, _message) deferred {
-    iterator::IteratorCloseOnException(iter.object);
+    iterator::IteratorCloseOnException(iter.record.object);
     goto Reject(e);
   } label Done {}
 
@@ -349,18 +339,15 @@ transitioning macro GeneratePromiseAll<F1: type, F2: type>(
     const promiseResolveFunction =
         GetPromiseResolve(nativeContext, constructor);
 
-    // Let iterator be GetIterator(iterable).
-    // IfAbruptRejectPromise(iterator, promiseCapability).
-    let i = iterator::GetIterator(iterable);
-
     // Let result be PerformPromiseAll(iteratorRecord, C,
     // promiseCapability). If result is an abrupt completion, then
     //   If iteratorRecord.[[Done]] is false, let result be
     //       IteratorClose(iterator, result).
     //    IfAbruptRejectPromise(result, promiseCapability).
     return PerformPromiseAll(
-        nativeContext, i, constructor, capability, promiseResolveFunction,
-        createResolveElementFunctor, createRejectElementFunctor)
+        nativeContext, iterable, constructor, capability,
+        promiseResolveFunction, createResolveElementFunctor,
+        createRejectElementFunctor)
         otherwise Reject;
   } catch (e, _message) deferred {
     goto Reject(e);

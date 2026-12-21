@@ -9,7 +9,7 @@ use crate::src::base::logging::unreachable;
 use crate::src::common::globals::TAGGED_SIZE;
 use crate::src::compiler::operator::OpShl;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::DirectHandle;
+use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::handles::maybe_handles::MaybeObjectDirectHandle;
 use crate::src::objects::field_type::FieldType;
 use crate::src::objects::name::Name;
@@ -19,6 +19,7 @@ use crate::src::objects::property_details::{
     PropertyDetailsPrintMode, PropertyKind, PropertyLocation, READ_ONLY, Representation, RepresentationKind,
 };
 use crate::src::objects::smi::Smi;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Abstraction for elements in instance-descriptor arrays.
 ///
@@ -35,21 +36,19 @@ pub struct Descriptor {
 
 impl Descriptor {
     #[inline]
-    pub unsafe fn get_key(this: *const Self) -> DirectHandle<Name> { (*this).key }
+    pub unsafe fn get_key(&self) -> DirectHandle<Name> { self.key }
 
     #[inline]
-    pub unsafe fn get_value(this: *const Self) -> MaybeObjectDirectHandle { (*this).value }
+    pub unsafe fn get_value(&self) -> MaybeObjectDirectHandle { self.value }
 
     #[inline]
-    pub unsafe fn get_details(this: *const Self) -> PropertyDetails { (*this).details }
+    pub unsafe fn get_details(&self) -> PropertyDetails { self.details }
 
     #[inline]
-    pub unsafe fn get_sorted_key_index(this: *const Self) -> i32 { (*this).details.pointer() }
+    pub unsafe fn get_sorted_key_index(&self) -> i32 { self.details.pointer() }
 
     #[inline]
-    pub unsafe fn set_sorted_key_index(this: *mut Self, index: i32) {
-        (*this).details = (*this).details.set_pointer(index);
-    }
+    pub unsafe fn set_sorted_key_index(&self, index: i32) { self.m().details = self.details.set_pointer(index); }
 
     #[inline]
     pub unsafe fn data_field(
@@ -58,7 +57,7 @@ impl Descriptor {
         attributes: PropertyAttributes,
         constness: PropertyConstness,
         representation: Representation,
-        wrapped_field_type: *const MaybeObjectDirectHandle,
+        wrapped_field_type: Ptr<MaybeObjectDirectHandle>,
     ) -> Self {
         Self::data_field_i32(
             key,
@@ -72,50 +71,59 @@ impl Descriptor {
     }
 }
 
-pub unsafe fn print_representation(os: *mut ostream, representation: *const Representation) -> *mut ostream {
-    match (*representation).kind() {
-        RepresentationKind::None => print_str(os, c"none".as_ptr()),
-        RepresentationKind::Smi => print_str(os, c"smi".as_ptr()),
-        RepresentationKind::Double => print_str(os, c"double".as_ptr()),
-        RepresentationKind::HeapObject => print_str(os, c"heap-object".as_ptr()),
-        RepresentationKind::Tagged => print_str(os, c"tagged".as_ptr()),
-        RepresentationKind::WasmValue => print_str(os, c"wasm-value".as_ptr()),
+pub unsafe fn print_representation(os: Ptr<ostream>, representation: Ptr<Representation>) -> Ptr<ostream> {
+    match representation.kind() {
+        RepresentationKind::None => print_str(os, c"none".p()),
+        RepresentationKind::Smi => print_str(os, c"smi".p()),
+        RepresentationKind::Double => print_str(os, c"double".p()),
+        RepresentationKind::HeapObject => print_str(os, c"heap-object".p()),
+        RepresentationKind::Tagged => print_str(os, c"tagged".p()),
+        RepresentationKind::WasmValue => print_str(os, c"wasm-value".p()),
         RepresentationKind::NumRepresentations => unreachable!(),
     }
 }
 
-rt::forward!(*mut ostream as OpShl<*const Representation>: op_shl(os: Self, representation: *const Representation) -> Self = print_representation);
+rt::forward!(Ptr<ostream> as OpShl<Ptr<Representation>>: op_shl(os: Self, representation: Ptr<Representation>) -> Self = print_representation);
 
-pub unsafe fn print_property_attributes(os: *mut ostream, attributes: *const PropertyAttributes) -> *mut ostream {
-    print_str(os, c"[".as_ptr());
-    print_str(os, if (*attributes & READ_ONLY) == 0 { rt::literal(b"W\0") } else { rt::literal(b"_\0") } as *const i8); // writable
-    print_str(os, if (*attributes & DONT_ENUM) == 0 { rt::literal(b"E\0") } else { rt::literal(b"_\0") } as *const i8); // enumerable
+pub unsafe fn print_property_attributes(os: Ptr<ostream>, attributes: Ptr<PropertyAttributes>) -> Ptr<ostream> {
+    print_str(os, c"[".p());
     print_str(
         os,
-        if (*attributes & DONT_DELETE) == 0 { rt::literal(b"C\0") } else { rt::literal(b"_\0") } as *const i8,
+        (if (*attributes & READ_ONLY) == 0 { Ptr::new(rt::literal(b"W\0")) } else { Ptr::new(rt::literal(b"_\0")) })
+            .cast(),
+    ); // writable
+    print_str(
+        os,
+        (if (*attributes & DONT_ENUM) == 0 { Ptr::new(rt::literal(b"E\0")) } else { Ptr::new(rt::literal(b"_\0")) })
+            .cast(),
+    ); // enumerable
+    print_str(
+        os,
+        (if (*attributes & DONT_DELETE) == 0 { Ptr::new(rt::literal(b"C\0")) } else { Ptr::new(rt::literal(b"_\0")) })
+            .cast(),
     ); // configurable
-    print_str(os, c"]".as_ptr());
+    print_str(os, c"]".p());
     os
 }
 
-pub unsafe fn print_property_constness(os: *mut ostream, constness: PropertyConstness) -> *mut ostream {
+pub unsafe fn print_property_constness(os: Ptr<ostream>, constness: PropertyConstness) -> Ptr<ostream> {
     match constness {
-        PropertyConstness::Mutable => print_str(os, c"mutable".as_ptr()),
-        PropertyConstness::Const => print_str(os, c"const".as_ptr()),
+        PropertyConstness::Mutable => print_str(os, c"mutable".p()),
+        PropertyConstness::Const => print_str(os, c"const".p()),
     }
 }
 
 impl Descriptor {
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).key = DirectHandle::new();
-        (*this).value = MaybeObjectDirectHandle::new();
-        (*this).details = PropertyDetails::from_smi(Smi::zero());
+    pub unsafe fn construct(&self) {
+        self.m().key = <DirectHandle<Name>>::new();
+        self.m().value = MaybeObjectDirectHandle::new();
+        self.m().details = PropertyDetails::from_smi(Smi::zero());
     }
 
     pub unsafe fn construct_with_key_and_kind(
-        this: *mut Self,
+        &self,
         key: DirectHandle<Name>,
-        value: *const MaybeObjectDirectHandle,
+        value: Ptr<MaybeObjectDirectHandle>,
         kind: PropertyKind,
         attributes: PropertyAttributes,
         location: PropertyLocation,
@@ -124,9 +132,9 @@ impl Descriptor {
         field_offset: i32,
         in_object: bool,
     ) {
-        (*this).key = key;
-        (*this).value = *value;
-        (*this).details = PropertyDetails::with_kind_and_location_and_field_offset(
+        self.m().key = key;
+        self.m().value = *value;
+        self.m().details = PropertyDetails::with_kind_and_location_and_field_offset(
             kind,
             attributes,
             location,
@@ -140,20 +148,20 @@ impl Descriptor {
     }
 
     pub unsafe fn construct_with_key(
-        this: *mut Self,
+        &self,
         key: DirectHandle<Name>,
-        value: *const MaybeObjectDirectHandle,
+        value: Ptr<MaybeObjectDirectHandle>,
         details: PropertyDetails,
     ) {
-        (*this).key = key;
-        (*this).value = *value;
-        (*this).details = details;
+        self.m().key = key;
+        self.m().value = *value;
+        self.m().details = details;
         // DCHECK(is_unique_name(*key));
         // DCHECK_IMPLIES(key->is_any_private(), !details.is_enumerable());
     }
 
     pub unsafe fn data_field_isolate(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         key: DirectHandle<Name>,
         field_offset: i32,
         attributes: PropertyAttributes,
@@ -166,8 +174,10 @@ impl Descriptor {
             attributes,
             PropertyConstness::Mutable,
             representation,
-            &MaybeObjectDirectHandle::with_object(DirectHandle::<Object>::from_direct_handle_field_type(
-                FieldType::any_with_isolate(isolate),
+            Ptr::to(&mut MaybeObjectDirectHandle::with_object(
+                DirectHandle::<Object, Handle<Object>>::from_direct_handle_field_type(FieldType::any_with_isolate(
+                    isolate,
+                )),
             )),
             in_object,
         )
@@ -179,7 +189,7 @@ impl Descriptor {
         attributes: PropertyAttributes,
         constness: PropertyConstness,
         representation: Representation,
-        wrapped_field_type: *const MaybeObjectDirectHandle,
+        wrapped_field_type: Ptr<MaybeObjectDirectHandle>,
         in_object: bool,
     ) -> Self {
         // DCHECK(is_smi(*wrapped_field_type) || IsWeak(*wrapped_field_type));
@@ -192,114 +202,103 @@ impl Descriptor {
             field_offset,
             in_object,
         );
-        {
-            rt::local!(v = Self::construct_with_key(key, wrapped_field_type, details));
-            *v
-        }
+        rt::local!(v = Self::construct_with_key(key, wrapped_field_type, details));
+        *v
     }
 
     pub unsafe fn data_constant(
         key: DirectHandle<Name>,
-        value: DirectHandle<Object>,
+        value: DirectHandle<Object, Handle<Object>>,
         attributes: PropertyAttributes,
     ) -> Self {
         let mut t = rt::room!(MaybeObjectDirectHandle);
-        {
-            rt::local!(v, Self);
-            t = MaybeObjectDirectHandle::with_object(value);
-            Self::construct_with_key_and_kind(
-                v,
+        rt::local!(
+            v = Self::construct_with_key_and_kind(
                 key,
-                &raw const t,
+                {
+                    t = MaybeObjectDirectHandle::with_object(value);
+                    t.p()
+                },
                 PropertyKind::Data,
                 attributes,
                 PropertyLocation::Descriptor,
                 PropertyConstness::Const,
                 Object::optimal_representation(value.deref_object()),
                 0,
-                false,
-            );
-            *v
-        }
+                false
+            )
+        );
+        *v
     }
 
     pub unsafe fn accessor_constant(
         key: DirectHandle<Name>,
-        foreign: DirectHandle<Object>,
+        foreign: DirectHandle<Object, Handle<Object>>,
         attributes: PropertyAttributes,
     ) -> Self {
         let mut t = rt::room!(MaybeObjectDirectHandle);
-        {
-            rt::local!(v, Self);
-            t = MaybeObjectDirectHandle::with_object(foreign);
-            Self::construct_with_key_and_kind(
-                v,
+        rt::local!(
+            v = Self::construct_with_key_and_kind(
                 key,
-                &raw const t,
+                {
+                    t = MaybeObjectDirectHandle::with_object(foreign);
+                    t.p()
+                },
                 PropertyKind::Accessor,
                 attributes,
                 PropertyLocation::Descriptor,
                 PropertyConstness::Const,
                 Representation::tagged(),
                 0,
-                false,
-            );
-            *v
-        }
+                false
+            )
+        );
+        *v
     }
 }
 
 impl PropertyDetails {
     /// Outputs PropertyDetails as a dictionary details.
-    pub unsafe fn print_as_slow_to(this: *mut Self, os: *mut ostream, print_dict_index: bool) {
-        print_str(os, c"(".as_ptr());
-        if matches!((*this).constness(), PropertyConstness::Const) {
-            print_str(os, c"const ".as_ptr());
+    pub unsafe fn print_as_slow_to(&self, os: Ptr<ostream>, print_dict_index: bool) {
+        print_str(os, c"(".p());
+        if matches!(self.constness(), PropertyConstness::Const) {
+            print_str(os, c"const ".p());
         }
-        print_str(
-            os,
-            if matches!((*this).kind(), PropertyKind::Data) { c"data".as_ptr() } else { c"accessor".as_ptr() },
-        );
+        print_str(os, if matches!(self.kind(), PropertyKind::Data) { c"data".p() } else { c"accessor".p() });
         if print_dict_index {
-            ostream::shl_i32(print_str(os, c", dict_index: ".as_ptr()), (*this).dictionary_index());
+            print_str(os, c", dict_index: ".p()).shl_i32(self.dictionary_index());
         }
         print_str(
-            print_property_attributes(print_str(os, c", attrs: ".as_ptr()), &(*this).attributes()),
-            c")".as_ptr(),
+            print_property_attributes(print_str(os, c", attrs: ".p()), Ptr::to(&mut self.attributes())),
+            c")".p(),
         );
     }
 
     /// Outputs PropertyDetails as a descriptor array details.
-    pub unsafe fn print_as_fast_to(this: *mut Self, os: *mut ostream, mode: PropertyDetailsPrintMode) {
-        print_str(os, c"(".as_ptr());
-        if matches!((*this).constness(), PropertyConstness::Const) {
-            print_str(os, c"const ".as_ptr());
+    pub unsafe fn print_as_fast_to(&self, os: Ptr<ostream>, mode: PropertyDetailsPrintMode) {
+        print_str(os, c"(".p());
+        if matches!(self.constness(), PropertyConstness::Const) {
+            print_str(os, c"const ".p());
         }
-        print_str(
-            os,
-            if matches!((*this).kind(), PropertyKind::Data) { c"data".as_ptr() } else { c"accessor".as_ptr() },
-        );
-        if matches!((*this).location(), PropertyLocation::Field) {
-            print_str(os, c" field".as_ptr());
+        print_str(os, if matches!(self.kind(), PropertyKind::Data) { c"data".p() } else { c"accessor".p() });
+        if matches!(self.location(), PropertyLocation::Field) {
+            print_str(os, c" field".p());
             if (mode & Self::PRINT_OFFSET_IN_WORDS) != 0 {
-                ostream::shl_u16(print_str(os, c" ".as_ptr()), (*this).field_offset());
+                print_str(os, c" ".p()).shl_u16(self.field_offset());
             }
             if (mode & Self::PRINT_REPRESENTATION) != 0 {
-                print_str(print_str(os, c":".as_ptr()), (*this).representation().mnemonic());
+                print_str(print_str(os, c":".p()), self.representation().mnemonic());
             }
-            print_str(
-                print_str(os, c", ".as_ptr()),
-                if (*this).is_in_object() { c"in-obj".as_ptr() } else { c"ooo".as_ptr() },
-            );
+            print_str(print_str(os, c", ".p()), if self.is_in_object() { c"in-obj".p() } else { c"ooo".p() });
         } else {
-            print_str(os, c" descriptor".as_ptr());
+            print_str(os, c" descriptor".p());
         }
         if (mode & Self::PRINT_POINTER) != 0 {
-            ostream::shl_i32(print_str(os, c", p: ".as_ptr()), (*this).pointer());
+            print_str(os, c", p: ".p()).shl_i32(self.pointer());
         }
         if (mode & Self::PRINT_ATTRIBUTES) != 0 {
-            print_property_attributes(print_str(os, c", attrs: ".as_ptr()), &(*this).attributes());
+            print_property_attributes(print_str(os, c", attrs: ".p()), Ptr::to(&mut self.attributes()));
         }
-        print_str(os, c")".as_ptr());
+        print_str(os, c")".p());
     }
 }

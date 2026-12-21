@@ -33,6 +33,9 @@ use crate::src::codegen::x64::register_x64::{
     INTERPRETER_BYTECODE_OFFSET_REGISTER, INTERPRETER_DISPATCH_TABLE_REGISTER, R11, R8, R9, RAX, RBX, RCX, RDI, RDX,
     RSI, Register, XMM0, XMM1, XMM2, XMM3, XMM4, XMM5, XMM6, XMMRegister,
 };
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 impl CallInterfaceDescriptor {
     /// Helper for defining the default register set.
@@ -156,7 +159,7 @@ impl StoreTransitionDescriptor {
 
 impl CallApiGetterDescriptor {
     #[inline]
-    pub unsafe fn name_register() -> Register { (*C_ARG_REGS.p())[0] }
+    pub unsafe fn name_register() -> Register { C_ARG_REGS.p()[0] }
 
     #[inline]
     pub unsafe fn callback_register() -> Register { RBX }
@@ -524,7 +527,7 @@ rt::forward!(ResumeGeneratorDescriptor as Registers<2>: registers() -> array<Reg
 impl RunMicrotasksEntryDescriptor {
     #[inline]
     pub unsafe fn registers() -> array<Register, 2> {
-        register_array_with_first_reg_with_reg((*C_ARG_REGS.p())[0], (*C_ARG_REGS.p())[1])
+        register_array_with_first_reg_with_reg(C_ARG_REGS.p()[0], C_ARG_REGS.p()[1])
     }
 }
 

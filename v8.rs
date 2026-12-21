@@ -60,13 +60,17 @@ pub mod third_party;
 #[cfg(feature = "v8")]
 pub mod tools;
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 #[cfg(feature = "redline")]
 fn main() {
     unsafe {
         rt::prepare_thread();
         start_statics();
         let (count, list) = rt::args();
-        rt::exit(crate::experimental::redline::main_::main_i8(count, list.cast()));
+        rt::exit(crate::experimental::redline::main_::main_i8(count, Ptr::new(list.cast())));
     }
 }
 
@@ -76,7 +80,7 @@ fn main() {
         rt::prepare_thread();
         start_statics();
         let (count, list) = rt::args();
-        rt::exit(crate::samples::cppgc::hello_world::main_(count, list.cast()));
+        rt::exit(crate::samples::cppgc::hello_world::main_(count, Ptr::new(list.cast())));
     }
 }
 
@@ -86,7 +90,7 @@ fn main() {
         rt::prepare_thread();
         start_statics();
         let (count, list) = rt::args();
-        rt::exit(crate::samples::hello_world::main_(count, list.cast()));
+        rt::exit(crate::samples::hello_world::main_(count, Ptr::new(list.cast())));
     }
 }
 
@@ -96,7 +100,7 @@ fn main() {
         rt::prepare_thread();
         start_statics();
         let (count, list) = rt::args();
-        rt::exit(crate::samples::process::main_(count, list.cast()));
+        rt::exit(crate::samples::process::main_(count, Ptr::new(list.cast())));
     }
 }
 
@@ -106,7 +110,7 @@ fn main() {
         rt::prepare_thread();
         start_statics();
         let (count, list) = rt::args();
-        rt::exit(crate::samples::shell::main_(count, list.cast()));
+        rt::exit(crate::samples::shell::main_(count, Ptr::new(list.cast())));
     }
 }
 
@@ -116,7 +120,7 @@ fn main() {
         rt::prepare_thread();
         start_statics();
         let (count, list) = rt::args();
-        rt::exit(crate::src::builtins::generate_bytecodes_builtins_list::main_(count, list.cast()));
+        rt::exit(crate::src::builtins::generate_bytecodes_builtins_list::main_(count, Ptr::new(list.cast())));
     }
 }
 
@@ -126,7 +130,7 @@ fn main() {
         rt::prepare_thread();
         start_statics();
         let (count, list) = rt::args();
-        rt::exit(crate::src::d8::d8::main_(count, list.cast()));
+        rt::exit(crate::src::d8::d8::main_(count, Ptr::new(list.cast())));
     }
 }
 
@@ -136,7 +140,7 @@ fn main() {
         rt::prepare_thread();
         start_statics();
         let (count, list) = rt::args();
-        rt::exit(crate::src::objects::metagen::main_(count, list.cast()));
+        rt::exit(crate::src::objects::metagen::main_(count, Ptr::new(list.cast())));
     }
 }
 
@@ -146,7 +150,7 @@ fn main() {
         rt::prepare_thread();
         start_statics();
         let (count, list) = rt::args();
-        rt::exit(crate::src::regexp::gen_regexp_special_case::main_(count, list.cast()));
+        rt::exit(crate::src::regexp::gen_regexp_special_case::main_(count, Ptr::new(list.cast())));
     }
 }
 
@@ -156,7 +160,7 @@ fn main() {
         rt::prepare_thread();
         start_statics();
         let (count, list) = rt::args();
-        rt::exit(crate::src::snapshot::mksnapshot::main_(count, list.cast()));
+        rt::exit(crate::src::snapshot::mksnapshot::main_(count, Ptr::new(list.cast())));
     }
 }
 
@@ -166,7 +170,7 @@ fn main() {
         rt::prepare_thread();
         start_statics();
         let (count, list) = rt::args();
-        rt::exit(crate::src::torque::ls::torque_language_server::main_(count, list.cast()));
+        rt::exit(crate::src::torque::ls::torque_language_server::main_(count, Ptr::new(list.cast())));
     }
 }
 
@@ -176,7 +180,7 @@ fn main() {
         rt::prepare_thread();
         start_statics();
         let (count, list) = rt::args();
-        rt::exit(crate::src::torque::torque::main_(count, list.cast()));
+        rt::exit(crate::src::torque::torque::main_(count, Ptr::new(list.cast())));
     }
 }
 
@@ -186,7 +190,7 @@ fn main() {
         rt::prepare_thread();
         start_statics();
         let (count, list) = rt::args();
-        rt::exit(crate::test_::benchmarks::cpp::benchmark_main::main_(count, list.cast()));
+        rt::exit(crate::test_::benchmarks::cpp::benchmark_main::main_(count, Ptr::new(list.cast())));
     }
 }
 
@@ -196,7 +200,7 @@ fn main() {
         rt::prepare_thread();
         start_statics();
         let (count, list) = rt::args();
-        rt::exit(crate::test_::benchmarks::cpp::cppgc::benchmark_main::main_(count, list.cast()));
+        rt::exit(crate::test_::benchmarks::cpp::cppgc::benchmark_main::main_(count, Ptr::new(list.cast())));
     }
 }
 
@@ -206,7 +210,7 @@ fn main() {
         rt::prepare_thread();
         start_statics();
         let (count, list) = rt::args();
-        rt::exit(crate::test_::bigint::bigint_shell::main_(count, list.cast()));
+        rt::exit(crate::test_::bigint::bigint_shell::main_(count, Ptr::new(list.cast())));
     }
 }
 
@@ -216,7 +220,7 @@ fn main() {
         rt::prepare_thread();
         start_statics();
         let (count, list) = rt::args();
-        rt::exit(crate::test_::cctest::cctest::main_(count, list.cast()));
+        rt::exit(crate::test_::cctest::cctest::main_(count, Ptr::new(list.cast())));
     }
 }
 
@@ -243,7 +247,7 @@ fn main() {
         rt::prepare_thread();
         start_statics();
         let (count, list) = rt::args();
-        rt::exit(crate::test_::fuzzer::fuzzer::main_(count, list.cast()));
+        rt::exit(crate::test_::fuzzer::fuzzer::main_(count, Ptr::new(list.cast())));
     }
 }
 
@@ -253,7 +257,7 @@ fn main() {
         rt::prepare_thread();
         start_statics();
         let (count, list) = rt::args();
-        rt::exit(crate::test_::inspector::inspector_test::main_(count, list.cast()));
+        rt::exit(crate::test_::inspector::inspector_test::main_(count, Ptr::new(list.cast())));
     }
 }
 
@@ -263,7 +267,7 @@ fn main() {
         rt::prepare_thread();
         start_statics();
         let (count, list) = rt::args();
-        rt::exit(crate::test_::mkgrokdump::mkgrokdump::main_(count, list.cast()));
+        rt::exit(crate::test_::mkgrokdump::mkgrokdump::main_(count, Ptr::new(list.cast())));
     }
 }
 
@@ -273,7 +277,7 @@ fn main() {
         rt::prepare_thread();
         start_statics();
         let (count, list) = rt::args();
-        rt::exit(crate::test_::unittests::heap::base::run_all_unittests::main_(count, list.cast()));
+        rt::exit(crate::test_::unittests::heap::base::run_all_unittests::main_(count, Ptr::new(list.cast())));
     }
 }
 
@@ -283,7 +287,10 @@ fn main() {
         rt::prepare_thread();
         start_statics();
         let (count, list) = rt::args();
-        rt::exit(crate::test_::unittests::interpreter::generate_bytecode_expectations::main_(count, list.cast()));
+        rt::exit(crate::test_::unittests::interpreter::generate_bytecode_expectations::main_(
+            count,
+            Ptr::new(list.cast()),
+        ));
     }
 }
 
@@ -293,7 +300,7 @@ fn main() {
         rt::prepare_thread();
         start_statics();
         let (count, list) = rt::args();
-        rt::exit(crate::test_::unittests::run_all_unittests::main_(count, list.cast()));
+        rt::exit(crate::test_::unittests::run_all_unittests::main_(count, Ptr::new(list.cast())));
     }
 }
 
@@ -303,7 +310,7 @@ fn main() {
         rt::prepare_thread();
         start_statics();
         let (count, list) = rt::args();
-        rt::exit(crate::test_::wasm_api_tests::run_all_wasm_api_tests::main_(count, list.cast()));
+        rt::exit(crate::test_::wasm_api_tests::run_all_wasm_api_tests::main_(count, Ptr::new(list.cast())));
     }
 }
 
@@ -313,7 +320,10 @@ fn main() {
         rt::prepare_thread();
         start_statics();
         let (count, list) = rt::args();
-        rt::exit(crate::third_party::google_benchmark_chrome::src::src::benchmark_main::main_(count, list.cast()));
+        rt::exit(crate::third_party::google_benchmark_chrome::src::src::benchmark_main::main_(
+            count,
+            Ptr::new(list.cast()),
+        ));
     }
 }
 
@@ -323,7 +333,7 @@ fn main() {
         rt::prepare_thread();
         start_statics();
         let (count, list) = rt::args();
-        rt::exit(crate::tools::debug_helper::corruption_harness::main_(count, list.cast()));
+        rt::exit(crate::tools::debug_helper::corruption_harness::main_(count, Ptr::new(list.cast())));
     }
 }
 
@@ -333,7 +343,7 @@ fn main() {
         rt::prepare_thread();
         start_statics();
         let (count, list) = rt::args();
-        rt::exit(crate::tools::wasm::module_inspector::main_(count, list.cast()));
+        rt::exit(crate::tools::wasm::module_inspector::main_(count, Ptr::new(list.cast())));
     }
 }
 
@@ -513,6 +523,10 @@ unsafe fn start_statics() {
         crate::test_::unittests::heap::base::worklist_unittest::start_work_list_test_clear_test_test_info();
         crate::test_::unittests::heap::base::worklist_unittest::start_work_list_test_single_segment_steal_test_test_info();
         crate::test_::unittests::heap::base::worklist_unittest::start_work_list_test_multiple_segments_stolen_test_test_info();
+        crate::test_::unittests::heap::base::worklist_unittest::start_work_list_test_push_newest_pop_newest_test_test_info();
+        crate::test_::unittests::heap::base::worklist_unittest::start_work_list_test_push_newest_publishes_oldest_test_test_info();
+        crate::test_::unittests::heap::base::worklist_unittest::start_work_list_test_share_oldest_test_test_info();
+        crate::test_::unittests::heap::base::worklist_unittest::start_work_list_test_share_oldest_segment_test_test_info();
         crate::test_::unittests::heap::base::worklist_unittest::start_work_list_test_merge_global_pool_test_test_info();
     }
     #[cfg(feature = "wasm_api")]
@@ -3291,6 +3305,7 @@ unsafe fn start_statics() {
         crate::test_::unittests::common::thread_isolation_unittest::start_thread_isolation_free_range_test_test_info();
         crate::test_::unittests::common::thread_isolation_unittest::start_thread_isolation_invalid_free_range_test_test_info();
         crate::test_::unittests::common::thread_isolation_unittest::start_thread_isolation_try_lookup_start_of_jit_allocation_at_test_test_info();
+        crate::test_::unittests::common::thread_isolation_unittest::start_rwx_memory_write_scope_test_closed_by_the_outermost_scope_test_test_info();
         crate::test_::unittests::compiler_dispatcher::compiler_dispatcher_unittest::start_test_info();
         crate::test_::unittests::compiler_dispatcher::compiler_dispatcher_unittest::start_lazy_compile_dispatcher_test_is_enqueued_test_test_info();
         crate::test_::unittests::compiler_dispatcher::compiler_dispatcher_unittest::start_lazy_compile_dispatcher_test_finish_now_test_test_info();
@@ -3916,6 +3931,7 @@ unsafe fn start_statics() {
         crate::test_::unittests::heap::heap_unittest::start_heap_test_collecting_all_available_garbage_shrinks_new_space_test_test_info();
         crate::test_::unittests::heap::heap_unittest::start_heap_test_optimized_allocation_always_in_new_space_test_test_info();
         crate::test_::unittests::heap::heap_unittest::start_heap_test_remembered_set_insert_on_promoting_object_to_old_test_test_info();
+        crate::test_::unittests::heap::heap_unittest::start_heap_test_old_to_new_pages_test_test_info();
         crate::test_::unittests::heap::heap_unittest::start_heap_test_regress978156_test_test_info();
         crate::test_::unittests::heap::heap_unittest::start_heap_test_semi_space_new_space_grows_during_full_gc_incremental_marking_test_test_info();
         crate::test_::unittests::heap::heap_unittest::start_heap_test_with_random_gc_interval_allocation_timeout_test_test_info();
@@ -3932,6 +3948,7 @@ unsafe fn start_statics() {
         crate::test_::unittests::heap::heap_unittest::start_heap_test_conservative_pinning_scope_scavenge_doesnt_move_object_reachable_from_stack_no_promotion_test_test_info();
         crate::test_::unittests::heap::heap_unittest::start_heap_test_conservative_pinning_scope_scavenge_doesnt_move_object_reachable_from_stack_test_test_info();
         crate::test_::unittests::heap::heap_unittest::start_heap_test_conservative_pinning_scope_mark_compact_doesnt_move_object_reachable_from_stack_test_test_info();
+        crate::test_::unittests::heap::heap_unittest::start_heap_test_scavenger_copies_depth_first_test_test_info();
         crate::test_::unittests::heap::heap_unittest::start_heap_test_scavenger_doesnt_strongify_weak_globals_test_test_info();
         crate::test_::unittests::heap::heap_unittest::start_heap_test_conservative_pinning_scope_scavenge_retains_object_reachable_from_stack_test_test_info();
         crate::test_::unittests::heap::heap_unittest::start_heap_test_conservative_pinning_scope_mark_compact_retains_object_reachable_from_stack_test_test_info();
@@ -3946,6 +3963,7 @@ unsafe fn start_statics() {
         crate::test_::unittests::heap::heap_unittest::start_heap_test_js_interceptor_map_test_test_info();
         crate::test_::unittests::heap::heap_unittest::start_heap_test_compilation_cache_caching_behavior_discard_script_test_test_info();
         crate::test_::unittests::heap::heap_unittest::start_heap_test_compilation_cache_caching_behavior_retain_script_test_test_info();
+        crate::test_::unittests::heap::heap_unittest::start_heap_test_eval_cache_keeps_what_was_used_again_test_test_info();
         crate::test_::unittests::heap::heap_unittest::start_heap_test_optimize_after_bytecode_flushing_candidate_test_test_info();
         crate::test_::unittests::heap::heap_unittest::start_heap_test_multi_referenced_bytecode_flushing_both_old_test_test_info();
         crate::test_::unittests::heap::heap_unittest::start_test_with_platform_regress10843_test_test_info();
@@ -4070,6 +4088,7 @@ unsafe fn start_statics() {
         crate::test_::unittests::heap::heap_unittest::start_heap_test_is_pending_allocation_lo_space_test_test_info();
         crate::test_::unittests::heap::heap_unittest::start_heap_test_regress10900_test_test_info();
         crate::test_::unittests::heap::heap_unittest::start_heap_test_regress11181_test_test_info();
+        crate::test_::unittests::heap::heap_unittest::start_heap_test_frees_buckets_of_remembered_sets_without_slots_test_test_info();
         crate::test_::unittests::heap::heap_unittest::start_heap_test_long_task_stats_full_atomic_test_test_info();
         crate::test_::unittests::heap::heap_unittest::start_heap_test_long_task_stats_full_incremental_test_test_info();
         crate::test_::unittests::heap::heap_unittest::start_heap_test_long_task_stats_young_test_test_info();
@@ -4261,6 +4280,7 @@ unsafe fn start_statics() {
         crate::test_::unittests::heap::slot_set_unittest::start_test_info();
         crate::test_::unittests::heap::slot_set_unittest::start_slot_set_buckets_for_size_test_test_info();
         crate::test_::unittests::heap::slot_set_unittest::start_possibly_empty_buckets_contains_and_insert_test_test_info();
+        crate::test_::unittests::heap::slot_set_unittest::start_slot_set_keeps_buckets_that_had_slots_test_test_info();
         crate::test_::unittests::heap::slot_set_unittest::start_typed_slot_set_iterate_test_test_info();
         crate::test_::unittests::heap::slot_set_unittest::start_typed_slot_set_clear_invalid_slots_test_test_info();
         crate::test_::unittests::heap::slot_set_unittest::start_typed_slot_set_merge_test_test_info();
@@ -4286,6 +4306,7 @@ unsafe fn start_statics() {
         crate::test_::unittests::heap::spaces_unittest::start_spaces_test_read_only_space_metrics_one_page_test_test_info();
         crate::test_::unittests::heap::spaces_unittest::start_spaces_test_read_only_space_metrics_aligned_allocations_test_test_info();
         crate::test_::unittests::heap::spaces_unittest::start_spaces_test_read_only_space_metrics_two_pages_test_test_info();
+        crate::test_::unittests::heap::spaces_unittest::start_spaces_test_prepared_pages_test_test_info();
         crate::test_::unittests::heap::spaces_unittest::start_spaces_test_eager_discarding_in_collect_all_available_garbage_test_test_info();
         crate::test_::unittests::heap::strong_root_allocator_unittest::start_test_info();
         crate::test_::unittests::heap::strong_root_allocator_unittest::start_strong_root_allocator_test_struct_not_retained_test_test_info();
@@ -4545,6 +4566,11 @@ unsafe fn start_statics() {
         crate::test_::unittests::libplatform::default_worker_threads_task_runner_unittest::start_default_worker_threads_task_runner_unittest_post_delayed_task_order_test_test_info();
         crate::test_::unittests::libplatform::default_worker_threads_task_runner_unittest::start_default_worker_threads_task_runner_unittest_post_delayed_task_order2_test_test_info();
         crate::test_::unittests::libplatform::default_worker_threads_task_runner_unittest::start_default_worker_threads_task_runner_unittest_post_after_terminate_test_test_info();
+        crate::test_::unittests::libplatform::default_worker_threads_task_runner_unittest::start_default_worker_threads_task_runner_unittest_starts_a_thread_for_each_busy_one_test_test_info();
+        crate::test_::unittests::libplatform::default_worker_threads_task_runner_unittest::start_default_worker_threads_task_runner_unittest_delayed_task_is_no_idle_thread_test_test_info();
+        crate::test_::unittests::libplatform::default_worker_threads_task_runner_unittest::start_default_worker_threads_task_runner_unittest_no_room_for_another_thread_test_test_info();
+        crate::test_::unittests::libplatform::default_worker_threads_task_runner_unittest::start_default_worker_threads_task_runner_unittest_new_threads_cannot_write_code_test_test_info();
+        crate::test_::unittests::libplatform::default_worker_threads_task_runner_unittest::start_default_worker_threads_task_runner_unittest_post_while_terminating_test_test_info();
         crate::test_::unittests::libplatform::default_worker_threads_task_runner_unittest::start_default_worker_threads_task_runner_unittest_no_idle_tasks_test_test_info();
         crate::test_::unittests::libplatform::single_threaded_default_platform_unittest::start_test_info();
         crate::test_::unittests::libplatform::task_queue_unittest::start_test_info();
@@ -5814,6 +5840,9 @@ unsafe fn start_statics() {
         crate::test_::unittests::sandbox::pointer_table_unittest::start_pointer_table_test_cpp_heap_pointer_table_handle_overwrite_bailouts_test_test_info();
         crate::test_::unittests::sandbox::pointer_table_unittest::start_pointer_table_test_external_pointer_table_field_invalidation_test_test_info();
         crate::test_::unittests::sandbox::pointer_table_unittest::start_pointer_table_test_external_pointer_table_handle_overwrite_bailouts_test_test_info();
+        crate::test_::unittests::sandbox::pointer_table_unittest::start_pointer_table_test_external_pointer_table_new_segment_is_freelist_test_test_info();
+        crate::test_::unittests::sandbox::pointer_table_unittest::start_pointer_table_test_external_pointer_table_random_sweeps_test_test_info();
+        crate::test_::unittests::sandbox::pointer_table_unittest::start_pointer_table_test_cpp_heap_pointer_table_random_sweeps_test_test_info();
         crate::test_::unittests::sandbox::sandbox_crash_filter_unittest::start_test_info();
         crate::test_::unittests::sandbox::sandbox_crash_filter_unittest::start_sandbox_crash_filter_test_sandbox_crash_filter_zero_segment_base_access_test_test_info();
         crate::test_::unittests::sandbox::sandbox_crash_filter_unittest::start_sandbox_crash_filter_test_sandbox_crash_filter_zero_segment_padding_access_test_test_info();
@@ -5829,6 +5858,7 @@ unsafe fn start_statics() {
         crate::test_::unittests::sandbox::segmented_table_unittest::start_segmented_table_base_test_initialization_and_tear_down_test_test_info();
         crate::test_::unittests::sandbox::segmented_table_unittest::start_segmented_table_base_test_allocate_and_free_segment_test_test_info();
         crate::test_::unittests::sandbox::segmented_table_unittest::start_segmented_table_base_test_allocate_multiple_segments_test_test_info();
+        crate::test_::unittests::sandbox::segmented_table_unittest::start_segmented_table_base_test_new_segments_are_zero_filled_test_test_info();
         crate::test_::unittests::sandbox::segmented_table_unittest::start_segmented_table_base_test_read_only_segments_test_test_info();
         crate::test_::unittests::sandbox::segmented_table_unittest::start_segmented_table_base_test_unseal_read_only_segments_scope_test_test_info();
         crate::test_::unittests::sandbox::segmented_table_unittest::start_segmented_table_base_death_test_write_to_freed_segment_crashes_test_test_info();
@@ -5879,6 +5909,7 @@ unsafe fn start_statics() {
         crate::test_::unittests::strings::strings_unittest::start_strings_uninitialized_test_one_byte_array_join_test_test_info();
         crate::test_::unittests::strings::strings_unittest::start_strings_test_count_break_iterator_test_test_info();
         crate::test_::unittests::strings::strings_unittest::start_strings_test_string_replace_atom_two_byte_result_test_test_info();
+        crate::test_::unittests::strings::strings_unittest::start_strings_test_line_ends_test_test_info();
         crate::test_::unittests::strings::strings_unittest::start_strings_test_is_ascii_test_test_info();
         crate::test_::unittests::strings::strings_unittest::start_strings_test_invalid_external_string_test_test_info();
         crate::test_::unittests::strings::strings_unittest::start_strings_test_string_oom_new_string_from_utf8_test_test_info();
@@ -5902,6 +5933,7 @@ unsafe fn start_statics() {
         crate::test_::unittests::strings::unicode_unittest::start_test_info();
         crate::test_::unittests::strings::unicode_unittest::start_unicode_test_surrogate_overruns_buffer_test_test_info(
         );
+        crate::test_::unittests::strings::unicode_unittest::start_unicode_test_encode_utf16_like_one_character_at_a_time_test_test_info();
         crate::test_::unittests::strings::unicode_unittest::start_unicode_test_incremental_utf8_decoding_vs_non_incremental_utf8_decoding_test_test_info();
         crate::test_::unittests::tasks::background_compile_task_unittest::start_test_info();
         crate::test_::unittests::tasks::background_compile_task_unittest::start_background_compile_task_test_syntax_error_test_test_info();
@@ -6722,6 +6754,20 @@ unsafe fn start_statics() {
         crate::test_::unittests::compiler::load_elimination_unittest::start_load_elimination_test_load_field_with_type_mismatch_test_test_info();
         crate::test_::unittests::compiler::load_elimination_unittest::start_load_elimination_test_load_element_with_type_mismatch_test_test_info();
         crate::test_::unittests::compiler::load_elimination_unittest::start_load_elimination_test_alias_analysis_for_finish_region_test_test_info();
+        crate::test_::unittests::compiler::load_elimination_unittest::start_load_elimination_maps_test_merge_keeps_the_maps_of_both_sides_test_test_info();
+        crate::test_::unittests::compiler::load_elimination_unittest::start_load_elimination_maps_test_merge_with_a_side_that_knows_no_maps_test_test_info();
+        crate::test_::unittests::compiler::load_elimination_unittest::start_load_elimination_maps_test_merge_of_too_many_maps_test_test_info();
+        crate::test_::unittests::compiler::load_elimination_unittest::start_load_elimination_maps_test_phi_has_the_maps_of_its_inputs_test_test_info();
+        crate::test_::unittests::compiler::load_elimination_unittest::start_load_elimination_maps_test_compare_maps_with_maps_that_the_object_has_not_test_test_info();
+        crate::test_::unittests::compiler::load_elimination_unittest::start_load_elimination_maps_test_store_field_of_an_object_with_another_map_test_test_info();
+        crate::test_::unittests::compiler::load_elimination_unittest::start_load_elimination_maps_test_store_field_of_an_object_that_can_have_the_same_map_test_test_info();
+        crate::test_::unittests::compiler::load_elimination_unittest::start_load_elimination_maps_test_store_field_of_an_object_whose_maps_are_unknown_test_test_info();
+        crate::test_::unittests::compiler::load_elimination_unittest::start_load_elimination_maps_test_object_with_a_deprecated_map_test_test_info();
+        crate::test_::unittests::compiler::load_elimination_unittest::start_load_elimination_maps_test_strings_change_their_maps_test_test_info();
+        crate::test_::unittests::compiler::load_elimination_unittest::start_load_elimination_maps_test_transition_of_an_object_that_can_be_the_same_test_test_info();
+        crate::test_::unittests::compiler::load_elimination_unittest::start_load_elimination_maps_test_store_element_of_another_representation_test_test_info();
+        crate::test_::unittests::compiler::load_elimination_unittest::start_load_elimination_maps_test_loop_that_stores_to_an_object_with_another_map_test_test_info();
+        crate::test_::unittests::compiler::load_elimination_unittest::start_load_elimination_maps_test_loop_that_changes_the_map_first_test_test_info();
         crate::test_::unittests::compiler::loop_analysis_unittest::start_int_add();
         crate::test_::unittests::compiler::loop_analysis_unittest::start_int_lt();
         crate::test_::unittests::compiler::loop_analysis_unittest::start_store();
@@ -7043,6 +7089,8 @@ unsafe fn start_statics() {
         );
         crate::test_::unittests::compiler::persistent_unittest::start_test_info();
         crate::test_::unittests::compiler::persistent_unittest::start_persistent_map_test_zip_test_test_info();
+        crate::test_::unittests::compiler::persistent_unittest::start_persistent_map_test_for_each_difference_test_test_info();
+        crate::test_::unittests::compiler::persistent_unittest::start_persistent_map_test_iteration_order_test_test_info();
         crate::test_::unittests::compiler::redundancy_elimination_unittest::start_test_info();
         crate::test_::unittests::compiler::redundancy_elimination_unittest::start_redundancy_elimination_test_check_number_subsumed_by_check_smi_test_test_info();
         crate::test_::unittests::compiler::redundancy_elimination_unittest::start_redundancy_elimination_test_check_receiver_test_test_info();
@@ -8014,6 +8062,8 @@ unsafe fn start_statics() {
         crate::test_::unittests::compiler::turboshaft::load_store_address_hoisting_unittest::start_test_info();
         crate::test_::unittests::compiler::turboshaft::load_store_address_hoisting_unittest::start_reducer_test_simplify_atomic_store_scaled_index_and_offset_test_test_info();
         crate::test_::unittests::compiler::turboshaft::load_store_address_hoisting_unittest::start_reducer_test_simplify_atomic_store_unencodable_offset_test_test_info();
+        crate::test_::unittests::compiler::turboshaft::load_store_address_hoisting_unittest::start_reducer_test_share_tagged_bitcasts_until_gc_test_test_info();
+        crate::test_::unittests::compiler::turboshaft::load_store_address_hoisting_unittest::start_reducer_test_dont_share_tagged_bitcasts_with_loop_test_test_info();
         crate::test_::unittests::compiler::turboshaft::loop_unrolling_analyzer_unittest::start_gtest_registering_dummy(
         );
         crate::test_::unittests::compiler::turboshaft::loop_unrolling_analyzer_unittest::start_gtest_loop_unrolling_analyzer_test_loop_unrolling_analyzer_small_loop_test_dummy();
@@ -8035,6 +8085,7 @@ unsafe fn start_statics() {
         crate::test_::unittests::compiler::turboshaft::machine_optimization_reducer_unittest::start_machine_optimization_reducer_test_self_comparison_less_than_or_equal_test_test_info();
         crate::test_::unittests::compiler::turboshaft::machine_optimization_reducer_unittest::start_machine_optimization_reducer_test_self_comparison_less_than_test_test_info();
         crate::test_::unittests::compiler::turboshaft::machine_optimization_reducer_unittest::start_machine_optimization_reducer_test_float64_to_int64_to_float64_reversibility_test_test_info();
+        crate::test_::unittests::compiler::turboshaft::machine_optimization_reducer_unittest::start_machine_optimization_reducer_test_bit_field_of_smi_test_test_info();
         crate::test_::unittests::compiler::turboshaft::opmask_unittest::start_test_info();
         crate::test_::unittests::compiler::turboshaft::opmask_unittest::start_opmask_test_partial_mask_test_test_info();
         crate::test_::unittests::compiler::turboshaft::snapshot_table_unittest::start_test_info();

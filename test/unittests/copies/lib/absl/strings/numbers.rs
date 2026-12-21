@@ -27,10 +27,11 @@ use crate::imports::{
     safe_strtou64_base, safe_strtou8_base,
 };
 use crate::lib::string_view::string_view;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Implementation of simple_atoi, generalized to support arbitrary base (used
 /// with base different from 10 elsewhere in Abseil implementation).
-pub unsafe fn safe_strtoi_base_i32(s: string_view, out: *mut i32, base: i32) -> bool {
+pub unsafe fn safe_strtoi_base_i32(s: string_view, out: Ptr<i32>, base: i32) -> bool {
     let mut parsed = false;
     // These conditions are constexpr bools to suppress MSVC warning C4127.
     let is_signed = true;
@@ -38,42 +39,42 @@ pub unsafe fn safe_strtoi_base_i32(s: string_view, out: *mut i32, base: i32) -> 
     if is_signed {
         if int_type_size == 64 {
             let mut val: isize = 0;
-            parsed = safe_strto64_base(s, &raw mut val, base);
-            *out = val as i32;
+            parsed = safe_strto64_base(rt::same_bytes(s), val.p().raw(), base);
+            *out.m() = val as i32;
         } else if int_type_size == 32 {
             let mut val: i32 = 0;
-            parsed = safe_strto32_base(s, &raw mut val, base);
-            *out = val;
+            parsed = safe_strto32_base(rt::same_bytes(s), val.p().raw(), base);
+            *out.m() = val;
         } else if int_type_size == 16 {
             let mut val: i16 = 0;
-            parsed = safe_strto16_base(s, &raw mut val, base);
-            *out = val as i32;
+            parsed = safe_strto16_base(rt::same_bytes(s), val.p().raw(), base);
+            *out.m() = val as i32;
         } else if int_type_size == 8 {
             let mut val: i8 = 0;
-            parsed = safe_strto8_base(s, &raw mut val, base);
-            *out = val as i32;
+            parsed = safe_strto8_base(rt::same_bytes(s), val.p().raw(), base);
+            *out.m() = val as i32;
         }
     } else if int_type_size == 64 {
         let mut val: usize = 0;
-        parsed = safe_strtou64_base(s, &raw mut val, base);
-        *out = val as i32;
+        parsed = safe_strtou64_base(rt::same_bytes(s), val.p().raw(), base);
+        *out.m() = val as i32;
     } else if int_type_size == 32 {
         let mut val: u32 = 0;
-        parsed = safe_strtou32_base(s, &raw mut val, base);
-        *out = val as i32;
+        parsed = safe_strtou32_base(rt::same_bytes(s), val.p().raw(), base);
+        *out.m() = val as i32;
     } else if int_type_size == 16 {
         let mut val: u16 = 0;
-        parsed = safe_strtou16_base(s, &raw mut val, base);
-        *out = val as i32;
+        parsed = safe_strtou16_base(rt::same_bytes(s), val.p().raw(), base);
+        *out.m() = val as i32;
     } else if int_type_size == 8 {
         let mut val: u8 = 0;
-        parsed = safe_strtou8_base(s, &raw mut val, base);
-        *out = val as i32;
+        parsed = safe_strtou8_base(rt::same_bytes(s), val.p().raw(), base);
+        *out.m() = val as i32;
     }
     parsed
 }
 
-pub unsafe fn safe_strtoi_base_usize(s: string_view, out: *mut usize, base: i32) -> bool {
+pub unsafe fn safe_strtoi_base_usize(s: string_view, out: Ptr<usize>, base: i32) -> bool {
     let mut parsed = false;
     // These conditions are constexpr bools to suppress MSVC warning C4127.
     let is_signed = false;
@@ -81,37 +82,37 @@ pub unsafe fn safe_strtoi_base_usize(s: string_view, out: *mut usize, base: i32)
     if is_signed {
         if int_type_size == 64 {
             let mut val: isize = 0;
-            parsed = safe_strto64_base(s, &raw mut val, base);
-            *out = val as usize;
+            parsed = safe_strto64_base(rt::same_bytes(s), val.p().raw(), base);
+            *out.m() = val as usize;
         } else if int_type_size == 32 {
             let mut val: i32 = 0;
-            parsed = safe_strto32_base(s, &raw mut val, base);
-            *out = val as usize;
+            parsed = safe_strto32_base(rt::same_bytes(s), val.p().raw(), base);
+            *out.m() = val as usize;
         } else if int_type_size == 16 {
             let mut val: i16 = 0;
-            parsed = safe_strto16_base(s, &raw mut val, base);
-            *out = val as usize;
+            parsed = safe_strto16_base(rt::same_bytes(s), val.p().raw(), base);
+            *out.m() = val as usize;
         } else if int_type_size == 8 {
             let mut val: i8 = 0;
-            parsed = safe_strto8_base(s, &raw mut val, base);
-            *out = val as usize;
+            parsed = safe_strto8_base(rt::same_bytes(s), val.p().raw(), base);
+            *out.m() = val as usize;
         }
     } else if int_type_size == 64 {
         let mut val: usize = 0;
-        parsed = safe_strtou64_base(s, &raw mut val, base);
-        *out = val;
+        parsed = safe_strtou64_base(rt::same_bytes(s), val.p().raw(), base);
+        *out.m() = val;
     } else if int_type_size == 32 {
         let mut val: u32 = 0;
-        parsed = safe_strtou32_base(s, &raw mut val, base);
-        *out = val as usize;
+        parsed = safe_strtou32_base(rt::same_bytes(s), val.p().raw(), base);
+        *out.m() = val as usize;
     } else if int_type_size == 16 {
         let mut val: u16 = 0;
-        parsed = safe_strtou16_base(s, &raw mut val, base);
-        *out = val as usize;
+        parsed = safe_strtou16_base(rt::same_bytes(s), val.p().raw(), base);
+        *out.m() = val as usize;
     } else if int_type_size == 8 {
         let mut val: u8 = 0;
-        parsed = safe_strtou8_base(s, &raw mut val, base);
-        *out = val as usize;
+        parsed = safe_strtou8_base(rt::same_bytes(s), val.p().raw(), base);
+        *out.m() = val as usize;
     }
     parsed
 }

@@ -9,10 +9,7 @@ use std::ptr;
 use crate::lib::map;
 use crate::lib::deque::deque;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::map::{
-    MapConstIteratorConstant, MapConstIteratorI32U32, MapConstant, MapI32U32, MapIteratorI32U32,
-    eq_tree_const_iterator, ne,
-};
+use crate::lib::map::{MapConstIteratorConstant, MapConstant, MapI32U32, eq_tree_const_iterator, ne};
 use crate::lib::memory::{
     UniquePtrTurboshaftInstructionSelectorTestDoubleParameterTest,
     UniquePtrTurboshaftInstructionSelectorTestReferenceParameterTest,
@@ -23,10 +20,9 @@ use crate::lib::memory::{
     make_unique, unique_ptr,
 };
 use crate::lib::ostream::{ostream, shl};
-use crate::lib::set::SetI32Allocator;
+use crate::lib::set::SetI32AllocatorI32;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::lib::tree::{TreeNodeConstant, TreeNodeI32U32, ne_tree_const_iterator};
+use crate::lib::tree::{TreeNodeConstant, __tree_node_2, ne_tree_const_iterator};
 use crate::lib::utility::make_pair;
 use crate::src::base::enum_set::CpuFeatureSet;
 use crate::src::base::flags::Flags;
@@ -45,9 +41,8 @@ use crate::src::common::globals::{
     BranchHint, INVALID_WASM_SIGNATURE_HASH, NO_SOURCE_POSITION, SYSTEM_POINTER_SIZE, kDontAdaptArgumentsSentinel,
 };
 use crate::src::compiler::backend::instruction::{
-    Constant, ConstantOperand, DeoptimizationEntry, FrameStateDescriptor, ImmediateOperand, ImmediateType, Instruction,
-    InstructionBlock, InstructionOperand, InstructionOperandKind, InstructionSequence, UnallocatedOperand,
-    print_instruction_sequence,
+    Constant, ConstantOperand, FrameStateDescriptor, ImmediateOperand, ImmediateType, Instruction, InstructionBlock,
+    InstructionOperand, InstructionOperandKind, InstructionSequence, UnallocatedOperand, print_instruction_sequence,
 };
 use crate::src::compiler::backend::instruction_codes::ArchOpcode;
 use crate::src::compiler::backend::instruction_selector::{
@@ -59,27 +54,23 @@ use crate::src::compiler::linkage::{CallDescriptor, CallDescriptorFlag, CallDesc
 use crate::src::compiler::operator::OperatorProperty;
 use crate::src::compiler::turboshaft::assembler::{
     AssemblerData, AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-    EmitProjectionReducer,
 };
 use crate::src::compiler::turboshaft::graph::{Graph, GraphOrigin, print_graph};
 use crate::src::compiler::turboshaft::index::{
-    ConstOrV, Float32, Float64, OpIndex, OptionalOpIndex, Simd128, V, Word32, Word64, WordWithBits,
+    ConstOrV, OpIndex, OptionalOpIndex, Simd128, V, Word32, Word64, WordWithBits,
 };
-use crate::src::compiler::turboshaft::instruction_selection_normalization_reducer::InstructionSelectionNormalizationReducer;
 use crate::src::compiler::turboshaft::instruction_selection_phase::{TurboshaftSpecialRPONumberer, propagate_deferred};
-use crate::src::compiler::turboshaft::load_store_simplification_reducer::LoadStoreSimplificationReducer;
 use crate::src::compiler::turboshaft::operations::{
-    LoadOpKind, MakeTupleOp, Operation, OperationT, Simd128BinopOpKind, Simd128ShiftOpKind, Simd128SplatOpKind,
-    Simd128UnaryOpKind,
+    LoadOpKind, MakeTupleOp, OperationT, Simd128BinopOpKind, Simd128ShiftOpKind, Simd128SplatOpKind, Simd128UnaryOpKind,
 };
 use crate::src::compiler::turboshaft::phase::{PipelineData, TurboshaftPipelineKind};
 use crate::src::compiler::turboshaft::representations::{MemoryRepresentation, RegisterRepresentation};
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
 use crate::src::compiler::zone_stats::ZoneStats;
-use crate::src::copies::lib::ostream::endl;
+use crate::src::copies::lib::ostream::endl_plain;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::handles::handles::Handle;
+use crate::src::handles::handles::Handle_2;
 use crate::src::handles::maybe_handles::MaybeHandle;
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::sandbox::code_entrypoint_tag::CODE_ENTRYPOINT_TAG_FOR_TESTING;
@@ -91,34 +82,29 @@ use crate::test_::unittests::compiler::x64::turboshaft_instruction_selector_x64_
     AddOrSub128, ArchShuffle, BinaryOperation, LoadWithToInt64Extension, MachInst2, MemoryAccess, OverflowBinopOp,
     ShuffleWithZeroInput, SwizzleConstants,
 };
-use crate::test_::unittests::copies::lib::memory::make_unique_0_pipeline_data;
+use crate::test_::unittests::copies::lib::memory::make_unique_pipeline_data;
 use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
-    cmp_helper_lt_usize_usize, cmp_helper_ne_instruction_operand_kind, cmp_helper_ne_usize_u32,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ne_instruction_operand_kind;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_turboshaft_instruction_selector_test;
 use crate::test_::unittests::test_utils::{TestWithNativeContext, TestWithNativeContextAndZone};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, UnitTest, WithParamInterface,
-    WithParamInterfaceVtable, cmp_helper_floating_point_eq,
+    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, UnitTest, WithParamInterface,
+    WithParamInterfaceVtable, assert_eq, cmp_helper_floating_point_eq, expect_eq, expect_eq_2, expect_false,
+    expect_false_2, expect_lt, expect_ne_5, expect_true, expect_true_2,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_param_test::values_with_11_args;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, FlatTuple11, SuiteApiResolver, TestFactoryBase, TestFactoryImpl, always_false,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl, always_false,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{
-    ParamGenerator, ParameterizedTestSuiteInfo, ParameterizedTestSuiteRegistry, TestMetaFactory, TestMetaFactoryBase,
-    TestParamInfo, ValueArray, default_param_name_2,
+    ParamGenerator, TestMetaFactory, TestParamInfo, default_param_name_2,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -338,9 +324,11 @@ pub struct TurboshaftInstructionSelectorTest {
     pub base: TestWithNativeContextAndZone,
     pub zone_stats: ZoneStats,
     pub rng: RandomNumberGenerator,
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub pipeline_data: unique_ptr<PipelineData, default_delete<PipelineData>>,
 }
+
+rt::derives!(TurboshaftInstructionSelectorTest, base: TestWithNativeContextAndZone);
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -354,133 +342,117 @@ pub enum StreamBuilderMode {
 #[derive(Clone, Copy)]
 pub struct StreamBuilder {
     pub base: AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-    pub test: *mut TurboshaftInstructionSelectorTest,
-    pub call_descriptor: *mut CallDescriptor,
+    pub test: Ptr<TurboshaftInstructionSelectorTest>,
+    pub call_descriptor: Ptr<CallDescriptor>,
 }
+
+rt::derives!(StreamBuilder, base: AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer);
 
 impl StreamBuilder {
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        test: *mut TurboshaftInstructionSelectorTest,
-        call_descriptor: *mut CallDescriptor,
-    ) {
+    pub unsafe fn construct(&self, test: Ptr<TurboshaftInstructionSelectorTest>, call_descriptor: Ptr<CallDescriptor>) {
         AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::construct(
-            this as *mut AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            TurboshaftInstructionSelectorTest::data(test),
-            TurboshaftInstructionSelectorTest::graph(test),
-            TurboshaftInstructionSelectorTest::graph(test),
-            TestWithNativeContextAndZone::zone(test as *mut TestWithNativeContextAndZone),
+            self,
+            test.data(),
+            test.graph(),
+            test.graph(),
+            test.zone(),
         );
-        (*this).test = test;
-        (*this).call_descriptor = call_descriptor;
-        Self::init(this);
+        self.m().test = test;
+        self.m().call_descriptor = call_descriptor;
+        self.init();
     }
 
     #[inline]
     pub unsafe fn construct_with_return_type(
-        this: *mut Self,
-        test: *mut TurboshaftInstructionSelectorTest,
+        &self,
+        test: Ptr<TurboshaftInstructionSelectorTest>,
         return_type: MachineType,
     ) {
         AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::construct(
-            this as *mut AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            TurboshaftInstructionSelectorTest::data(test),
-            TurboshaftInstructionSelectorTest::graph(test),
-            TurboshaftInstructionSelectorTest::graph(test),
-            TestWithNativeContextAndZone::zone(test as *mut TestWithNativeContextAndZone),
+            self,
+            test.data(),
+            test.graph(),
+            test.graph(),
+            test.zone(),
         );
-        (*this).test = test;
-        (*this).call_descriptor = Self::make_call_descriptor(
-            this,
-            TestWithNativeContextAndZone::zone(test as *mut TestWithNativeContextAndZone),
-            return_type,
-        );
-        Self::init(this);
+        self.m().test = test;
+        self.m().call_descriptor = self.make_call_descriptor(test.zone(), return_type);
+        self.init();
     }
 
     #[inline]
     pub unsafe fn construct_with_return_type_and_parameter0_type(
-        this: *mut Self,
-        test: *mut TurboshaftInstructionSelectorTest,
+        &self,
+        test: Ptr<TurboshaftInstructionSelectorTest>,
         return_type: MachineType,
         parameter0_type: MachineType,
     ) {
         AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::construct(
-            this as *mut AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            TurboshaftInstructionSelectorTest::data(test),
-            TurboshaftInstructionSelectorTest::graph(test),
-            TurboshaftInstructionSelectorTest::graph(test),
-            TestWithNativeContextAndZone::zone(test as *mut TestWithNativeContextAndZone),
+            self,
+            test.data(),
+            test.graph(),
+            test.graph(),
+            test.zone(),
         );
-        (*this).test = test;
-        (*this).call_descriptor = Self::make_call_descriptor_with_parameter_type(
-            this,
-            TestWithNativeContextAndZone::zone(test as *mut TestWithNativeContextAndZone),
-            return_type,
-            parameter0_type,
-        );
-        Self::init(this);
+        self.m().test = test;
+        self.m().call_descriptor =
+            self.make_call_descriptor_with_parameter_type(test.zone(), return_type, parameter0_type);
+        self.init();
     }
 
     #[inline]
     pub unsafe fn construct_with_return_type_and_parameter0_type_and_parameter1_type(
-        this: *mut Self,
-        test: *mut TurboshaftInstructionSelectorTest,
+        &self,
+        test: Ptr<TurboshaftInstructionSelectorTest>,
         return_type: MachineType,
         parameter0_type: MachineType,
         parameter1_type: MachineType,
     ) {
         AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::construct(
-            this as *mut AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            TurboshaftInstructionSelectorTest::data(test),
-            TurboshaftInstructionSelectorTest::graph(test),
-            TurboshaftInstructionSelectorTest::graph(test),
-            TestWithNativeContextAndZone::zone(test as *mut TestWithNativeContextAndZone),
+            self,
+            test.data(),
+            test.graph(),
+            test.graph(),
+            test.zone(),
         );
-        (*this).test = test;
-        (*this).call_descriptor = Self::make_call_descriptor_with_2_parameter_type(
-            this,
-            TestWithNativeContextAndZone::zone(test as *mut TestWithNativeContextAndZone),
-            return_type,
-            parameter0_type,
-            parameter1_type,
-        );
-        Self::init(this);
+        self.m().test = test;
+        self.m().call_descriptor =
+            self.make_call_descriptor_with_2_parameter_type(test.zone(), return_type, parameter0_type, parameter1_type);
+        self.init();
     }
 
     #[inline]
     pub unsafe fn construct_with_return_type_and_parameter0_type_and_parameter1_type_and_parameter2_type(
-        this: *mut Self,
-        test: *mut TurboshaftInstructionSelectorTest,
+        &self,
+        test: Ptr<TurboshaftInstructionSelectorTest>,
         return_type: MachineType,
         parameter0_type: MachineType,
         parameter1_type: MachineType,
         parameter2_type: MachineType,
     ) {
         AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::construct(
-            this as *mut AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            TurboshaftInstructionSelectorTest::data(test),
-            TurboshaftInstructionSelectorTest::graph(test),
-            TurboshaftInstructionSelectorTest::graph(test),
-            TestWithNativeContextAndZone::zone(test as *mut TestWithNativeContextAndZone),
+            self,
+            test.data(),
+            test.graph(),
+            test.graph(),
+            test.zone(),
         );
-        (*this).test = test;
-        (*this).call_descriptor = Self::make_call_descriptor_with_3_parameter_type(
-            this,
-            TestWithNativeContextAndZone::zone(test as *mut TestWithNativeContextAndZone),
+        self.m().test = test;
+        self.m().call_descriptor = self.make_call_descriptor_with_3_parameter_type(
+            test.zone(),
             return_type,
             parameter0_type,
             parameter1_type,
             parameter2_type,
         );
-        Self::init(this);
+        self.init();
     }
 
     #[inline]
     pub unsafe fn construct_with_return_type_and_parameter0_type_and_parameter1_type_and_parameter2_type_and_parameter3_type(
-        this: *mut Self,
-        test: *mut TurboshaftInstructionSelectorTest,
+        &self,
+        test: Ptr<TurboshaftInstructionSelectorTest>,
         return_type: MachineType,
         parameter0_type: MachineType,
         parameter1_type: MachineType,
@@ -488,30 +460,28 @@ impl StreamBuilder {
         parameter3_type: MachineType,
     ) {
         AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::construct(
-            this as *mut AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            TurboshaftInstructionSelectorTest::data(test),
-            TurboshaftInstructionSelectorTest::graph(test),
-            TurboshaftInstructionSelectorTest::graph(test),
-            TestWithNativeContextAndZone::zone(test as *mut TestWithNativeContextAndZone),
+            self,
+            test.data(),
+            test.graph(),
+            test.graph(),
+            test.zone(),
         );
-        (*this).test = test;
-        (*this).call_descriptor = Self::make_call_descriptor_with_4_parameter_type(
-            this,
-            TestWithNativeContextAndZone::zone(test as *mut TestWithNativeContextAndZone),
+        self.m().test = test;
+        self.m().call_descriptor = self.make_call_descriptor_with_4_parameter_type(
+            test.zone(),
             return_type,
             parameter0_type,
             parameter1_type,
             parameter2_type,
             parameter3_type,
         );
-        Self::init(this);
+        self.init();
     }
 
     #[inline]
-    pub unsafe fn build(ret: *mut TurboshaftInstructionSelectorTestStream, this: *mut Self, feature: CpuFeature) {
-        Self::build_cpu_feature_set(
+    pub unsafe fn build(&self, ret: Ptr<TurboshaftInstructionSelectorTestStream>, feature: CpuFeature) {
+        self.build_cpu_feature_set(
             ret,
-            this,
             CpuFeatureSet::from_initializer_list(initializer_list::of(&[feature])),
             StreamBuilderMode::TargetInstructions,
             SourcePositionMode::AllSourcePositions,
@@ -521,13 +491,12 @@ impl StreamBuilder {
 
     #[inline]
     pub unsafe fn build_stream_builder_mode(
-        ret: *mut TurboshaftInstructionSelectorTestStream,
-        this: *mut Self,
+        &self,
+        ret: Ptr<TurboshaftInstructionSelectorTestStream>,
         mode: StreamBuilderMode,
     ) {
-        Self::build_cpu_feature_set(
+        self.build_cpu_feature_set(
             ret,
-            this,
             CpuFeatureSet::new(),
             mode,
             SourcePositionMode::AllSourcePositions,
@@ -537,37 +506,33 @@ impl StreamBuilder {
 
     /// Create a simple call descriptor for testing.
     #[inline]
-    pub unsafe fn make_simple_call_descriptor(zone: *mut Zone, msig: *mut MachineSignature) -> *mut CallDescriptor {
-        let mut locations = SignatureBuilder::<LocationSignature, LinkageLocation>::new(
+    pub unsafe fn make_simple_call_descriptor(zone: Ptr<Zone>, msig: Ptr<MachineSignature>) -> Ptr<CallDescriptor> {
+        let locations = SignatureBuilder::<LocationSignature, LinkageLocation>::new(
             zone,
-            MachineSignature::return_count(msig),
-            MachineSignature::parameter_count(msig),
+            msig.return_count(),
+            msig.parameter_count(),
         );
         // Add return location(s).
-        let return_count = MachineSignature::return_count(msig) as i32;
+        let return_count = msig.return_count() as i32;
         for i in 0..return_count {
-            SignatureBuilder::<LocationSignature, LinkageLocation>::add_return_location_signature(
-                &raw mut locations,
-                LinkageLocation::for_caller_frame_slot(-1 - i, MachineSignature::get_return(msig, i as usize)),
-            );
+            locations.add_return_location_signature(LinkageLocation::for_caller_frame_slot(
+                -1 - i,
+                msig.get_return(i as usize),
+            ));
         }
         // Just put all parameters on the stack.
-        let parameter_count = MachineSignature::parameter_count(msig) as i32;
+        let parameter_count = msig.parameter_count() as i32;
         let mut slot_index: u32 = u32::MAX;
         for i in 0..parameter_count {
-            SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_location_signature(
-                &raw mut locations,
-                LinkageLocation::for_caller_frame_slot(
-                    slot_index as i32,
-                    MachineSignature::get_param(msig, i as usize),
-                ),
-            );
+            locations.add_param_location_signature(LinkageLocation::for_caller_frame_slot(
+                slot_index as i32,
+                msig.get_param(i as usize),
+            ));
             // Slots are SYSTEM_POINTER_SIZE sized. This reserves enough for space
             // for types that might be bigger, eg. Simd128.
             slot_index = slot_index.wrapping_sub(
-                (element_size_in_bytes(MachineSignature::get_param(msig, i as usize).representation())
-                    / SYSTEM_POINTER_SIZE)
-                    .max(1) as u32,
+                (element_size_in_bytes(msig.get_param(i as usize).representation()) / SYSTEM_POINTER_SIZE).max(1)
+                    as u32,
             );
         }
         let callee_save_registers = RegListBase::<Register>::new();
@@ -583,13 +548,12 @@ impl StreamBuilder {
         // stack_parameter_count
         // callee-saved registers
         // callee-saved fp regs
-        Zone::make_call_descriptor_2(
-            zone,
+        zone.make_call_descriptor(
             CallDescriptorKind::CallAddress,
             CODE_ENTRYPOINT_TAG_FOR_TESTING,
             target_type,
             target_loc,
-            SignatureBuilder::get(&raw const locations),
+            locations.get(),
             0,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 /* properties */ OperatorProperty::NoProperties,
@@ -599,7 +563,7 @@ impl StreamBuilder {
             <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
                 /* flags */ CallDescriptorFlag::NoFlags,
             ),
-            c"iselect-test-call".as_ptr(),
+            c"iselect-test-call".p(),
             RegListBase::new(),
             0,
             INVALID_WASM_SIGNATURE_HASH,
@@ -608,391 +572,620 @@ impl StreamBuilder {
     }
 
     #[inline]
-    pub unsafe fn call_descriptor(this: *mut Self) -> *mut CallDescriptor { (*this).call_descriptor }
+    pub unsafe fn call_descriptor(&self) -> Ptr<CallDescriptor> { self.call_descriptor }
 
     #[inline]
-    pub unsafe fn emit(this: *mut Self, op: TSBinop, left: OpIndex, right: OpIndex) -> OpIndex {
+    pub unsafe fn emit(&self, op: TSBinop, left: OpIndex, right: OpIndex) -> OpIndex {
         match op {
-            TSBinop::I8x16Eq => Self::i8x16_eq(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I8x16Ne => Self::i8x16_ne(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I8x16GtS => Self::i8x16_gt_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I8x16GtU => Self::i8x16_gt_u(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I8x16GeS => Self::i8x16_ge_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I8x16GeU => Self::i8x16_ge_u(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I16x8Eq => Self::i16x8_eq(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I16x8Ne => Self::i16x8_ne(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I16x8GtS => Self::i16x8_gt_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I16x8GtU => Self::i16x8_gt_u(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I16x8GeS => Self::i16x8_ge_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I16x8GeU => Self::i16x8_ge_u(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I32x4Eq => Self::i32x4_eq(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I32x4Ne => Self::i32x4_ne(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I32x4GtS => Self::i32x4_gt_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I32x4GtU => Self::i32x4_gt_u(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I32x4GeS => Self::i32x4_ge_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I32x4GeU => Self::i32x4_ge_u(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F32x4Eq => Self::f32x4_eq(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F32x4Ne => Self::f32x4_ne(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F32x4Lt => Self::f32x4_lt(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F32x4Le => Self::f32x4_le(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F64x2Eq => Self::f64x2_eq(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F64x2Ne => Self::f64x2_ne(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F64x2Lt => Self::f64x2_lt(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F64x2Le => Self::f64x2_le(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::S128And => Self::s128_and(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::S128AndNot => Self::s128_and_not(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::S128Or => Self::s128_or(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::S128Xor => Self::s128_xor(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I8x16SConvertI16x8 => Self::i8x16_s_convert_i16x8(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I8x16UConvertI16x8 => Self::i8x16_u_convert_i16x8(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I8x16Add => Self::i8x16_add(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I8x16AddSatS => Self::i8x16_add_sat_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I8x16AddSatU => Self::i8x16_add_sat_u(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I8x16Sub => Self::i8x16_sub(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I8x16SubSatS => Self::i8x16_sub_sat_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I8x16SubSatU => Self::i8x16_sub_sat_u(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I8x16MinS => Self::i8x16_min_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I8x16MinU => Self::i8x16_min_u(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I8x16MaxS => Self::i8x16_max_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I8x16MaxU => Self::i8x16_max_u(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I8x16RoundingAverageU => Self::i8x16_rounding_average_u(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I16x8Q15MulRSatS => Self::i16x8_q15_mul_r_sat_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I16x8SConvertI32x4 => Self::i16x8_s_convert_i32x4(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I16x8UConvertI32x4 => Self::i16x8_u_convert_i32x4(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I16x8Add => Self::i16x8_add(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I16x8AddSatS => Self::i16x8_add_sat_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I16x8AddSatU => Self::i16x8_add_sat_u(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I16x8Sub => Self::i16x8_sub(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I16x8SubSatS => Self::i16x8_sub_sat_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I16x8SubSatU => Self::i16x8_sub_sat_u(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I16x8Mul => Self::i16x8_mul(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I16x8MinS => Self::i16x8_min_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I16x8MinU => Self::i16x8_min_u(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I16x8MaxS => Self::i16x8_max_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I16x8MaxU => Self::i16x8_max_u(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I16x8RoundingAverageU => Self::i16x8_rounding_average_u(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I32x4Add => Self::i32x4_add(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I32x4Sub => Self::i32x4_sub(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I32x4Mul => Self::i32x4_mul(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I32x4MinS => Self::i32x4_min_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I32x4MinU => Self::i32x4_min_u(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I32x4MaxS => Self::i32x4_max_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I32x4MaxU => Self::i32x4_max_u(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I32x4DotI16x8S => Self::i32x4_dot_i16x8_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I64x2Add => Self::i64x2_add(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I64x2Sub => Self::i64x2_sub(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I64x2Mul => Self::i64x2_mul(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I64x2Eq => Self::i64x2_eq(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I64x2Ne => Self::i64x2_ne(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I64x2GtS => Self::i64x2_gt_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I64x2GeS => Self::i64x2_ge_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F32x4Add => Self::f32x4_add(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F32x4Sub => Self::f32x4_sub(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F32x4Mul => Self::f32x4_mul(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F32x4Div => Self::f32x4_div(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F32x4Min => Self::f32x4_min(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F32x4Max => Self::f32x4_max(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F32x4Pmin => Self::f32x4_pmin(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F32x4Pmax => Self::f32x4_pmax(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F64x2Add => Self::f64x2_add(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F64x2Sub => Self::f64x2_sub(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F64x2Mul => Self::f64x2_mul(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F64x2Div => Self::f64x2_div(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F64x2Min => Self::f64x2_min(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F64x2Max => Self::f64x2_max(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F64x2Pmin => Self::f64x2_pmin(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F64x2Pmax => Self::f64x2_pmax(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F32x4RelaxedMin => Self::f32x4_relaxed_min(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F32x4RelaxedMax => Self::f32x4_relaxed_max(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F64x2RelaxedMin => Self::f64x2_relaxed_min(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F64x2RelaxedMax => Self::f64x2_relaxed_max(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I16x8RelaxedQ15MulRS => Self::i16x8_relaxed_q15_mul_rs(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I16x8DotI8x16I7x16S => Self::i16x8_dot_i8x16_i7x16_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I16x8ExtMulLowI8x16S => Self::i16x8_ext_mul_low_i8x16_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I16x8ExtMulHighI8x16S => Self::i16x8_ext_mul_high_i8x16_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I16x8ExtMulLowI8x16U => Self::i16x8_ext_mul_low_i8x16_u(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I16x8ExtMulHighI8x16U => Self::i16x8_ext_mul_high_i8x16_u(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I32x4ExtMulLowI16x8S => Self::i32x4_ext_mul_low_i16x8_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I32x4ExtMulHighI16x8S => Self::i32x4_ext_mul_high_i16x8_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I32x4ExtMulLowI16x8U => Self::i32x4_ext_mul_low_i16x8_u(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I32x4ExtMulHighI16x8U => Self::i32x4_ext_mul_high_i16x8_u(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I64x2ExtMulLowI32x4S => Self::i64x2_ext_mul_low_i32x4_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I64x2ExtMulHighI32x4S => Self::i64x2_ext_mul_high_i32x4_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I64x2ExtMulLowI32x4U => Self::i64x2_ext_mul_low_i32x4_u(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I64x2ExtMulHighI32x4U => Self::i64x2_ext_mul_high_i32x4_u(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I8x16Swizzle => Self::i8x16_swizzle(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I8x16RelaxedSwizzle => Self::i8x16_relaxed_swizzle(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F16x8Add => Self::f16x8_add(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F16x8Sub => Self::f16x8_sub(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F16x8Mul => Self::f16x8_mul(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F16x8Div => Self::f16x8_div(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F16x8Min => Self::f16x8_min(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F16x8Max => Self::f16x8_max(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F16x8Pmin => Self::f16x8_pmin(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F16x8Pmax => Self::f16x8_pmax(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F16x8Eq => Self::f16x8_eq(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F16x8Ne => Self::f16x8_ne(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F16x8Lt => Self::f16x8_lt(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::F16x8Le => Self::f16x8_le(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I32x4AddPairwise => Self::i32x4_add_pairwise(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I32x4DotI8x16S => Self::i32x4_dot_i8x16_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I8x16Shl => Self::i8x16_shl(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I8x16ShrS => Self::i8x16_shr_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I8x16ShrU => Self::i8x16_shr_u(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I16x8Shl => Self::i16x8_shl(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I16x8ShrS => Self::i16x8_shr_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I16x8ShrU => Self::i16x8_shr_u(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I32x4Shl => Self::i32x4_shl(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I32x4ShrS => Self::i32x4_shr_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I32x4ShrU => Self::i32x4_shr_u(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I64x2Shl => Self::i64x2_shl(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I64x2ShrS => Self::i64x2_shr_s(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::I64x2ShrU => Self::i64x2_shr_u(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::Word32BitwiseAnd => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_bitwise_and(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(left), ConstOrV::<Word32, u32>::from_op_index(right)).base,
-            TSBinop::Word64BitwiseAnd => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word64_bitwise_and(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word64, usize>::from_op_index(left), ConstOrV::<Word64, usize>::from_op_index(right)).base,
-            TSBinop::Word32BitwiseOr => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_bitwise_or(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(left), ConstOrV::<Word32, u32>::from_op_index(right)).base,
-            TSBinop::Word64BitwiseOr => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word64_bitwise_or(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word64, usize>::from_op_index(left), ConstOrV::<Word64, usize>::from_op_index(right)).base,
-            TSBinop::Word32BitwiseXor => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_bitwise_xor(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(left), ConstOrV::<Word32, u32>::from_op_index(right)).base,
-            TSBinop::Word64BitwiseXor => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word64_bitwise_xor(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word64, usize>::from_op_index(left), ConstOrV::<Word64, usize>::from_op_index(right)).base,
-            TSBinop::Word32Add => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_add(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(left), ConstOrV::<Word32, u32>::from_op_index(right)).base,
-            TSBinop::Word64Add => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word64_add(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word64, usize>::from_op_index(left), ConstOrV::<Word64, usize>::from_op_index(right)).base,
-            TSBinop::Word32Sub => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_sub(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(left), ConstOrV::<Word32, u32>::from_op_index(right)).base,
-            TSBinop::Word64Sub => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word64_sub(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word64, usize>::from_op_index(left), ConstOrV::<Word64, usize>::from_op_index(right)).base,
-            TSBinop::Word32Mul => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_mul(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(left), ConstOrV::<Word32, u32>::from_op_index(right)).base,
-            TSBinop::Word64Mul => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word64_mul(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word64, usize>::from_op_index(left), ConstOrV::<Word64, usize>::from_op_index(right)).base,
-            TSBinop::Int32MulOverflownBits => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::int32_mul_overflown_bits(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(left), ConstOrV::<Word32, u32>::from_op_index(right)).base,
-            TSBinop::Int64MulOverflownBits => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::int64_mul_overflown_bits(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word64, usize>::from_op_index(left), ConstOrV::<Word64, usize>::from_op_index(right)).base,
-            TSBinop::Int32Div => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::int32_div(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(left), ConstOrV::<Word32, u32>::from_op_index(right)).base,
-            TSBinop::Int64Div => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::int64_div(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word64, usize>::from_op_index(left), ConstOrV::<Word64, usize>::from_op_index(right)).base,
-            TSBinop::Int32Mod => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::int32_mod(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(left), ConstOrV::<Word32, u32>::from_op_index(right)).base,
-            TSBinop::Int64Mod => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::int64_mod(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word64, usize>::from_op_index(left), ConstOrV::<Word64, usize>::from_op_index(right)).base,
-            TSBinop::Uint32MulOverflownBits => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::uint32_mul_overflown_bits(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(left), ConstOrV::<Word32, u32>::from_op_index(right)).base,
-            TSBinop::Uint64MulOverflownBits => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::uint64_mul_overflown_bits(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word64, usize>::from_op_index(left), ConstOrV::<Word64, usize>::from_op_index(right)).base,
-            TSBinop::Uint32Div => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::uint32_div(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(left), ConstOrV::<Word32, u32>::from_op_index(right)).base,
-            TSBinop::Uint64Div => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::uint64_div(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word64, usize>::from_op_index(left), ConstOrV::<Word64, usize>::from_op_index(right)).base,
-            TSBinop::Uint32Mod => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::uint32_mod(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(left), ConstOrV::<Word32, u32>::from_op_index(right)).base,
-            TSBinop::Uint64Mod => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::uint64_mod(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word64, usize>::from_op_index(left), ConstOrV::<Word64, usize>::from_op_index(right)).base,
-            TSBinop::Word32ShiftLeft => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_left(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(left), ConstOrV::<Word32, u32>::from_op_index(right)).base,
-            TSBinop::Word64ShiftLeft => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word64_shift_left(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word64, usize>::from_op_index(left), ConstOrV::<Word32, u32>::from_op_index(right)).base,
-            TSBinop::Word32ShiftRightLogical => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_right_logical(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(left), ConstOrV::<Word32, u32>::from_op_index(right)).base,
-            TSBinop::Word64ShiftRightLogical => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word64_shift_right_logical(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word64, usize>::from_op_index(left), ConstOrV::<Word32, u32>::from_op_index(right)).base,
-            TSBinop::Word32ShiftRightArithmetic => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_shift_right_arithmetic(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(left), ConstOrV::<Word32, u32>::from_op_index(right)).base,
-            TSBinop::Word64ShiftRightArithmetic => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word64_shift_right_arithmetic(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word64, usize>::from_op_index(left), ConstOrV::<Word32, u32>::from_op_index(right)).base,
-            TSBinop::Word32RotateRight => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_rotate_right(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(left), ConstOrV::<Word32, u32>::from_op_index(right)).base,
-            TSBinop::Word64RotateRight => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word64_rotate_right(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word64, usize>::from_op_index(left), ConstOrV::<Word32, u32>::from_op_index(right)).base,
-            TSBinop::Int32AddCheckOverflow => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::int32_add_check_overflow(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(left), ConstOrV::<Word32, u32>::from_op_index(right)).base,
-            TSBinop::Int64AddCheckOverflow => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::int64_add_check_overflow(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word64, usize>::from_op_index(left), ConstOrV::<Word64, usize>::from_op_index(right)).base,
-            TSBinop::Int32SubCheckOverflow => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::int32_sub_check_overflow(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(left), ConstOrV::<Word32, u32>::from_op_index(right)).base,
-            TSBinop::Int64SubCheckOverflow => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::int64_sub_check_overflow(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word64, usize>::from_op_index(left), ConstOrV::<Word64, usize>::from_op_index(right)).base,
-            TSBinop::Int32MulCheckOverflow => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::int32_mul_check_overflow(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(left), ConstOrV::<Word32, u32>::from_op_index(right)).base,
-            TSBinop::Int64MulCheckOverflow => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::int64_mul_check_overflow(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word64, usize>::from_op_index(left), ConstOrV::<Word64, usize>::from_op_index(right)).base,
-            TSBinop::Word32Equal => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_equal(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(left), ConstOrV::<Word32, u32>::from_op_index(right)).base,
-            TSBinop::Word64Equal => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word64_equal(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word64, usize>::from_op_index(left), ConstOrV::<Word64, usize>::from_op_index(right)).base,
-            TSBinop::Word32NotEqual => Self::word32_not_equal(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::Word64NotEqual => Self::word64_not_equal(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::Int32LessThan => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::int32_less_than(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(left), ConstOrV::<Word32, u32>::from_op_index(right)).base,
-            TSBinop::Int32LessThanOrEqual => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::int32_less_than_or_equal(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(left), ConstOrV::<Word32, u32>::from_op_index(right)).base,
-            TSBinop::Uint32LessThan => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::uint32_less_than(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(left), ConstOrV::<Word32, u32>::from_op_index(right)).base,
-            TSBinop::Uint32LessThanOrEqual => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::uint32_less_than_or_equal(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_op_index(left), ConstOrV::<Word32, u32>::from_op_index(right)).base,
-            TSBinop::Int32GreaterThanOrEqual => Self::int32_greater_than_or_equal(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::Int32GreaterThan => Self::int32_greater_than(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::Uint32GreaterThanOrEqual => Self::uint32_greater_than_or_equal(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::Uint32GreaterThan => Self::uint32_greater_than(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::Int64LessThan => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::int64_less_than(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word64, usize>::from_op_index(left), ConstOrV::<Word64, usize>::from_op_index(right)).base,
-            TSBinop::Int64LessThanOrEqual => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::int64_less_than_or_equal(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word64, usize>::from_op_index(left), ConstOrV::<Word64, usize>::from_op_index(right)).base,
-            TSBinop::Uint64LessThan => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::uint64_less_than(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word64, usize>::from_op_index(left), ConstOrV::<Word64, usize>::from_op_index(right)).base,
-            TSBinop::Uint64LessThanOrEqual => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::uint64_less_than_or_equal(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word64, usize>::from_op_index(left), ConstOrV::<Word64, usize>::from_op_index(right)).base,
-            TSBinop::Int64GreaterThanOrEqual => Self::int64_greater_than_or_equal(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::Int64GreaterThan => Self::int64_greater_than(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::Uint64GreaterThanOrEqual => Self::uint64_greater_than_or_equal(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::Uint64GreaterThan => Self::uint64_greater_than(this, V::from_op_index(left), V::from_op_index(right)).base,
-            TSBinop::Float64Add => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_add::<(), (), (), (), ()>(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(left), ConstOrV::<Float64, f64>::from_op_index(right)).base,
-            TSBinop::Float32Add => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float32_add::<(), (), (), (), (), ()>(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float32, f32>::from_op_index(left), ConstOrV::<Float32, f32>::from_op_index(right)).base,
-            TSBinop::Float64Sub => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_sub::<(), (), (), (), ()>(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(left), ConstOrV::<Float64, f64>::from_op_index(right)).base,
-            TSBinop::Float32Sub => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float32_sub::<(), (), (), (), (), ()>(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float32, f32>::from_op_index(left), ConstOrV::<Float32, f32>::from_op_index(right)).base,
-            TSBinop::Float64Mul => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_mul::<(), (), (), (), ()>(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(left), ConstOrV::<Float64, f64>::from_op_index(right)).base,
-            TSBinop::Float32Mul => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float32_mul::<(), (), (), (), (), ()>(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float32, f32>::from_op_index(left), ConstOrV::<Float32, f32>::from_op_index(right)).base,
-            TSBinop::Float64Div => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_div::<(), (), (), (), ()>(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(left), ConstOrV::<Float64, f64>::from_op_index(right)).base,
-            TSBinop::Float32Div => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float32_div::<(), (), (), (), (), ()>(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float32, f32>::from_op_index(left), ConstOrV::<Float32, f32>::from_op_index(right)).base,
-            TSBinop::Float64Equal => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_equal(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(left), ConstOrV::<Float64, f64>::from_op_index(right)).base,
-            TSBinop::Float64LessThan => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_less_than(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(left), ConstOrV::<Float64, f64>::from_op_index(right)).base,
-            TSBinop::Float64LessThanOrEqual => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float64_less_than_or_equal(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(left), ConstOrV::<Float64, f64>::from_op_index(right)).base,
-            TSBinop::Float32Equal => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float32_equal::<(), (), (), (), ()>(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float32, f32>::from_op_index(left), ConstOrV::<Float32, f32>::from_op_index(right)).base,
-            TSBinop::Float32LessThan => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float32_less_than::<(), (), (), (), ()>(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float32, f32>::from_op_index(left), ConstOrV::<Float32, f32>::from_op_index(right)).base,
-            TSBinop::Float32LessThanOrEqual => AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float32_less_than_or_equal::<(), (), (), (), ()>(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float32, f32>::from_op_index(left), ConstOrV::<Float32, f32>::from_op_index(right)).base,
+            TSBinop::I8x16Eq => self.i8x16_eq(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I8x16Ne => self.i8x16_ne(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I8x16GtS => self.i8x16_gt_s(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I8x16GtU => self.i8x16_gt_u(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I8x16GeS => self.i8x16_ge_s(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I8x16GeU => self.i8x16_ge_u(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I16x8Eq => self.i16x8_eq(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I16x8Ne => self.i16x8_ne(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I16x8GtS => self.i16x8_gt_s(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I16x8GtU => self.i16x8_gt_u(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I16x8GeS => self.i16x8_ge_s(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I16x8GeU => self.i16x8_ge_u(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I32x4Eq => self.i32x4_eq(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I32x4Ne => self.i32x4_ne(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I32x4GtS => self.i32x4_gt_s(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I32x4GtU => self.i32x4_gt_u(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I32x4GeS => self.i32x4_ge_s(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I32x4GeU => self.i32x4_ge_u(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F32x4Eq => self.f32x4_eq(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F32x4Ne => self.f32x4_ne(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F32x4Lt => self.f32x4_lt(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F32x4Le => self.f32x4_le(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F64x2Eq => self.f64x2_eq(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F64x2Ne => self.f64x2_ne(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F64x2Lt => self.f64x2_lt(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F64x2Le => self.f64x2_le(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::S128And => self.s128_and(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::S128AndNot => self.s128_and_not(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::S128Or => self.s128_or(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::S128Xor => self.s128_xor(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I8x16SConvertI16x8 => {
+                self.i8x16_s_convert_i16x8(V::from_op_index(left), V::from_op_index(right)).base
+            }
+            TSBinop::I8x16UConvertI16x8 => {
+                self.i8x16_u_convert_i16x8(V::from_op_index(left), V::from_op_index(right)).base
+            }
+            TSBinop::I8x16Add => self.i8x16_add(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I8x16AddSatS => self.i8x16_add_sat_s(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I8x16AddSatU => self.i8x16_add_sat_u(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I8x16Sub => self.i8x16_sub(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I8x16SubSatS => self.i8x16_sub_sat_s(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I8x16SubSatU => self.i8x16_sub_sat_u(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I8x16MinS => self.i8x16_min_s(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I8x16MinU => self.i8x16_min_u(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I8x16MaxS => self.i8x16_max_s(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I8x16MaxU => self.i8x16_max_u(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I8x16RoundingAverageU => {
+                self.i8x16_rounding_average_u(V::from_op_index(left), V::from_op_index(right)).base
+            }
+            TSBinop::I16x8Q15MulRSatS => {
+                self.i16x8_q15_mul_r_sat_s(V::from_op_index(left), V::from_op_index(right)).base
+            }
+            TSBinop::I16x8SConvertI32x4 => {
+                self.i16x8_s_convert_i32x4(V::from_op_index(left), V::from_op_index(right)).base
+            }
+            TSBinop::I16x8UConvertI32x4 => {
+                self.i16x8_u_convert_i32x4(V::from_op_index(left), V::from_op_index(right)).base
+            }
+            TSBinop::I16x8Add => self.i16x8_add(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I16x8AddSatS => self.i16x8_add_sat_s(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I16x8AddSatU => self.i16x8_add_sat_u(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I16x8Sub => self.i16x8_sub(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I16x8SubSatS => self.i16x8_sub_sat_s(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I16x8SubSatU => self.i16x8_sub_sat_u(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I16x8Mul => self.i16x8_mul(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I16x8MinS => self.i16x8_min_s(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I16x8MinU => self.i16x8_min_u(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I16x8MaxS => self.i16x8_max_s(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I16x8MaxU => self.i16x8_max_u(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I16x8RoundingAverageU => {
+                self.i16x8_rounding_average_u(V::from_op_index(left), V::from_op_index(right)).base
+            }
+            TSBinop::I32x4Add => self.i32x4_add(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I32x4Sub => self.i32x4_sub(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I32x4Mul => self.i32x4_mul(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I32x4MinS => self.i32x4_min_s(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I32x4MinU => self.i32x4_min_u(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I32x4MaxS => self.i32x4_max_s(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I32x4MaxU => self.i32x4_max_u(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I32x4DotI16x8S => self.i32x4_dot_i16x8_s(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I64x2Add => self.i64x2_add(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I64x2Sub => self.i64x2_sub(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I64x2Mul => self.i64x2_mul(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I64x2Eq => self.i64x2_eq(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I64x2Ne => self.i64x2_ne(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I64x2GtS => self.i64x2_gt_s(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I64x2GeS => self.i64x2_ge_s(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F32x4Add => self.f32x4_add(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F32x4Sub => self.f32x4_sub(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F32x4Mul => self.f32x4_mul(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F32x4Div => self.f32x4_div(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F32x4Min => self.f32x4_min(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F32x4Max => self.f32x4_max(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F32x4Pmin => self.f32x4_pmin(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F32x4Pmax => self.f32x4_pmax(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F64x2Add => self.f64x2_add(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F64x2Sub => self.f64x2_sub(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F64x2Mul => self.f64x2_mul(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F64x2Div => self.f64x2_div(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F64x2Min => self.f64x2_min(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F64x2Max => self.f64x2_max(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F64x2Pmin => self.f64x2_pmin(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F64x2Pmax => self.f64x2_pmax(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F32x4RelaxedMin => self.f32x4_relaxed_min(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F32x4RelaxedMax => self.f32x4_relaxed_max(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F64x2RelaxedMin => self.f64x2_relaxed_min(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F64x2RelaxedMax => self.f64x2_relaxed_max(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I16x8RelaxedQ15MulRS => {
+                self.i16x8_relaxed_q15_mul_rs(V::from_op_index(left), V::from_op_index(right)).base
+            }
+            TSBinop::I16x8DotI8x16I7x16S => {
+                self.i16x8_dot_i8x16_i7x16_s(V::from_op_index(left), V::from_op_index(right)).base
+            }
+            TSBinop::I16x8ExtMulLowI8x16S => {
+                self.i16x8_ext_mul_low_i8x16_s(V::from_op_index(left), V::from_op_index(right)).base
+            }
+            TSBinop::I16x8ExtMulHighI8x16S => {
+                self.i16x8_ext_mul_high_i8x16_s(V::from_op_index(left), V::from_op_index(right)).base
+            }
+            TSBinop::I16x8ExtMulLowI8x16U => {
+                self.i16x8_ext_mul_low_i8x16_u(V::from_op_index(left), V::from_op_index(right)).base
+            }
+            TSBinop::I16x8ExtMulHighI8x16U => {
+                self.i16x8_ext_mul_high_i8x16_u(V::from_op_index(left), V::from_op_index(right)).base
+            }
+            TSBinop::I32x4ExtMulLowI16x8S => {
+                self.i32x4_ext_mul_low_i16x8_s(V::from_op_index(left), V::from_op_index(right)).base
+            }
+            TSBinop::I32x4ExtMulHighI16x8S => {
+                self.i32x4_ext_mul_high_i16x8_s(V::from_op_index(left), V::from_op_index(right)).base
+            }
+            TSBinop::I32x4ExtMulLowI16x8U => {
+                self.i32x4_ext_mul_low_i16x8_u(V::from_op_index(left), V::from_op_index(right)).base
+            }
+            TSBinop::I32x4ExtMulHighI16x8U => {
+                self.i32x4_ext_mul_high_i16x8_u(V::from_op_index(left), V::from_op_index(right)).base
+            }
+            TSBinop::I64x2ExtMulLowI32x4S => {
+                self.i64x2_ext_mul_low_i32x4_s(V::from_op_index(left), V::from_op_index(right)).base
+            }
+            TSBinop::I64x2ExtMulHighI32x4S => {
+                self.i64x2_ext_mul_high_i32x4_s(V::from_op_index(left), V::from_op_index(right)).base
+            }
+            TSBinop::I64x2ExtMulLowI32x4U => {
+                self.i64x2_ext_mul_low_i32x4_u(V::from_op_index(left), V::from_op_index(right)).base
+            }
+            TSBinop::I64x2ExtMulHighI32x4U => {
+                self.i64x2_ext_mul_high_i32x4_u(V::from_op_index(left), V::from_op_index(right)).base
+            }
+            TSBinop::I8x16Swizzle => self.i8x16_swizzle(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I8x16RelaxedSwizzle => {
+                self.i8x16_relaxed_swizzle(V::from_op_index(left), V::from_op_index(right)).base
+            }
+            TSBinop::F16x8Add => self.f16x8_add(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F16x8Sub => self.f16x8_sub(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F16x8Mul => self.f16x8_mul(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F16x8Div => self.f16x8_div(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F16x8Min => self.f16x8_min(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F16x8Max => self.f16x8_max(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F16x8Pmin => self.f16x8_pmin(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F16x8Pmax => self.f16x8_pmax(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F16x8Eq => self.f16x8_eq(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F16x8Ne => self.f16x8_ne(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F16x8Lt => self.f16x8_lt(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::F16x8Le => self.f16x8_le(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I32x4AddPairwise => self.i32x4_add_pairwise(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I32x4DotI8x16S => self.i32x4_dot_i8x16_s(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I8x16Shl => self.i8x16_shl(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I8x16ShrS => self.i8x16_shr_s(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I8x16ShrU => self.i8x16_shr_u(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I16x8Shl => self.i16x8_shl(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I16x8ShrS => self.i16x8_shr_s(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I16x8ShrU => self.i16x8_shr_u(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I32x4Shl => self.i32x4_shl(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I32x4ShrS => self.i32x4_shr_s(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I32x4ShrU => self.i32x4_shr_u(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I64x2Shl => self.i64x2_shl(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I64x2ShrS => self.i64x2_shr_s(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::I64x2ShrU => self.i64x2_shr_u(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::Word32BitwiseAnd => {
+                self.base_reducer_stack
+                    .word32_bitwise_and(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Word64BitwiseAnd => {
+                self.base_reducer_stack
+                    .word64_bitwise_and(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Word32BitwiseOr => {
+                self.base_reducer_stack
+                    .word32_bitwise_or(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Word64BitwiseOr => {
+                self.base_reducer_stack
+                    .word64_bitwise_or(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Word32BitwiseXor => {
+                self.base_reducer_stack
+                    .word32_bitwise_xor(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Word64BitwiseXor => {
+                self.base_reducer_stack
+                    .word64_bitwise_xor(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Word32Add => {
+                self.base_reducer_stack.word32_add(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right)).base
+            }
+            TSBinop::Word64Add => {
+                self.base_reducer_stack.word64_add(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right)).base
+            }
+            TSBinop::Word32Sub => {
+                self.base_reducer_stack.word32_sub(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right)).base
+            }
+            TSBinop::Word64Sub => {
+                self.base_reducer_stack.word64_sub(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right)).base
+            }
+            TSBinop::Word32Mul => {
+                self.base_reducer_stack.word32_mul(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right)).base
+            }
+            TSBinop::Word64Mul => {
+                self.base_reducer_stack.word64_mul(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right)).base
+            }
+            TSBinop::Int32MulOverflownBits => {
+                self.base_reducer_stack
+                    .int32_mul_overflown_bits(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Int64MulOverflownBits => {
+                self.base_reducer_stack
+                    .int64_mul_overflown_bits(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Int32Div => {
+                self.base_reducer_stack.int32_div(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right)).base
+            }
+            TSBinop::Int64Div => {
+                self.base_reducer_stack.int64_div(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right)).base
+            }
+            TSBinop::Int32Mod => {
+                self.base_reducer_stack.int32_mod(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right)).base
+            }
+            TSBinop::Int64Mod => {
+                self.base_reducer_stack.int64_mod(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right)).base
+            }
+            TSBinop::Uint32MulOverflownBits => {
+                self.base_reducer_stack
+                    .uint32_mul_overflown_bits(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Uint64MulOverflownBits => {
+                self.base_reducer_stack
+                    .uint64_mul_overflown_bits(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Uint32Div => {
+                self.base_reducer_stack.uint32_div(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right)).base
+            }
+            TSBinop::Uint64Div => {
+                self.base_reducer_stack.uint64_div(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right)).base
+            }
+            TSBinop::Uint32Mod => {
+                self.base_reducer_stack.uint32_mod(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right)).base
+            }
+            TSBinop::Uint64Mod => {
+                self.base_reducer_stack.uint64_mod(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right)).base
+            }
+            TSBinop::Word32ShiftLeft => {
+                self.base_reducer_stack
+                    .word32_shift_left(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Word64ShiftLeft => {
+                self.base_reducer_stack
+                    .word64_shift_left(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Word32ShiftRightLogical => {
+                self.base_reducer_stack
+                    .word32_shift_right_logical(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Word64ShiftRightLogical => {
+                self.base_reducer_stack
+                    .word64_shift_right_logical(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Word32ShiftRightArithmetic => {
+                self.base_reducer_stack
+                    .word32_shift_right_arithmetic(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Word64ShiftRightArithmetic => {
+                self.base_reducer_stack
+                    .word64_shift_right_arithmetic(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Word32RotateRight => {
+                self.base_reducer_stack
+                    .word32_rotate_right(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Word64RotateRight => {
+                self.base_reducer_stack
+                    .word64_rotate_right(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Int32AddCheckOverflow => {
+                self.base_reducer_stack
+                    .int32_add_check_overflow(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Int64AddCheckOverflow => {
+                self.base_reducer_stack
+                    .int64_add_check_overflow(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Int32SubCheckOverflow => {
+                self.base_reducer_stack
+                    .int32_sub_check_overflow(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Int64SubCheckOverflow => {
+                self.base_reducer_stack
+                    .int64_sub_check_overflow(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Int32MulCheckOverflow => {
+                self.base_reducer_stack
+                    .int32_mul_check_overflow(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Int64MulCheckOverflow => {
+                self.base_reducer_stack
+                    .int64_mul_check_overflow(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Word32Equal => {
+                self.base_reducer_stack.word32_equal(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right)).base
+            }
+            TSBinop::Word64Equal => {
+                self.base_reducer_stack.word64_equal(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right)).base
+            }
+            TSBinop::Word32NotEqual => self.word32_not_equal(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::Word64NotEqual => self.word64_not_equal(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::Int32LessThan => {
+                self.base_reducer_stack
+                    .int32_less_than(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Int32LessThanOrEqual => {
+                self.base_reducer_stack
+                    .int32_less_than_or_equal(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Uint32LessThan => {
+                self.base_reducer_stack
+                    .uint32_less_than(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Uint32LessThanOrEqual => {
+                self.base_reducer_stack
+                    .uint32_less_than_or_equal(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Int32GreaterThanOrEqual => {
+                self.int32_greater_than_or_equal(V::from_op_index(left), V::from_op_index(right)).base
+            }
+            TSBinop::Int32GreaterThan => self.int32_greater_than(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::Uint32GreaterThanOrEqual => {
+                self.uint32_greater_than_or_equal(V::from_op_index(left), V::from_op_index(right)).base
+            }
+            TSBinop::Uint32GreaterThan => {
+                self.uint32_greater_than(V::from_op_index(left), V::from_op_index(right)).base
+            }
+            TSBinop::Int64LessThan => {
+                self.base_reducer_stack
+                    .int64_less_than(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Int64LessThanOrEqual => {
+                self.base_reducer_stack
+                    .int64_less_than_or_equal(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Uint64LessThan => {
+                self.base_reducer_stack
+                    .uint64_less_than(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Uint64LessThanOrEqual => {
+                self.base_reducer_stack
+                    .uint64_less_than_or_equal(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Int64GreaterThanOrEqual => {
+                self.int64_greater_than_or_equal(V::from_op_index(left), V::from_op_index(right)).base
+            }
+            TSBinop::Int64GreaterThan => self.int64_greater_than(V::from_op_index(left), V::from_op_index(right)).base,
+            TSBinop::Uint64GreaterThanOrEqual => {
+                self.uint64_greater_than_or_equal(V::from_op_index(left), V::from_op_index(right)).base
+            }
+            TSBinop::Uint64GreaterThan => {
+                self.uint64_greater_than(V::from_op_index(left), V::from_op_index(right)).base
+            }
+            TSBinop::Float64Add => {
+                self.base_reducer_stack.float64_add(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right)).base
+            }
+            TSBinop::Float32Add => {
+                self.base_reducer_stack.float32_add(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right)).base
+            }
+            TSBinop::Float64Sub => {
+                self.base_reducer_stack.float64_sub(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right)).base
+            }
+            TSBinop::Float32Sub => {
+                self.base_reducer_stack.float32_sub(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right)).base
+            }
+            TSBinop::Float64Mul => {
+                self.base_reducer_stack.float64_mul(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right)).base
+            }
+            TSBinop::Float32Mul => {
+                self.base_reducer_stack.float32_mul(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right)).base
+            }
+            TSBinop::Float64Div => {
+                self.base_reducer_stack.float64_div(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right)).base
+            }
+            TSBinop::Float32Div => {
+                self.base_reducer_stack.float32_div(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right)).base
+            }
+            TSBinop::Float64Equal => {
+                self.base_reducer_stack
+                    .float64_equal(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Float64LessThan => {
+                self.base_reducer_stack
+                    .float64_less_than(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Float64LessThanOrEqual => {
+                self.base_reducer_stack
+                    .float64_less_than_or_equal(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Float32Equal => {
+                self.base_reducer_stack
+                    .float32_equal(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Float32LessThan => {
+                self.base_reducer_stack
+                    .float32_less_than(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
+            TSBinop::Float32LessThanOrEqual => {
+                self.base_reducer_stack
+                    .float32_less_than_or_equal(ConstOrV::from_op_index(left), ConstOrV::from_op_index(right))
+                    .base
+            }
         }
     }
 
     /// Some helpers to have the same interface as the Turbofan instruction
     /// selector test had.
     #[inline]
-    pub unsafe fn int32_constant(this: *mut Self, c: i32) -> V<Word32> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_constant_i32(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            c,
+    pub unsafe fn int32_constant(&self, c: i32) -> V<Word32> { self.base_reducer_stack.word32_constant_i32(c) }
+
+    #[inline]
+    pub unsafe fn int64_constant(&self, c: isize) -> V<Word64> { self.base_reducer_stack.word64_constant_isize(c) }
+
+    #[inline]
+    pub unsafe fn word32_binary_not(&self, a: V<Word32>) -> V<Word32> {
+        self.base_reducer_stack.word32_equal(ConstOrV::from_v(a), <ConstOrV<Word32, u32>>::new(0))
+    }
+
+    #[inline]
+    pub unsafe fn word32_not_equal(&self, a: V<Word32>, b: V<Word32>) -> V<Word32> {
+        self.word32_binary_not(self.base_reducer_stack.word32_equal(ConstOrV::from_v(a), ConstOrV::from_v(b)))
+    }
+
+    #[inline]
+    pub unsafe fn word64_not_equal(&self, a: V<Word64>, b: V<Word64>) -> V<Word32> {
+        self.word32_binary_not(self.base_reducer_stack.word64_equal(ConstOrV::from_v(a), ConstOrV::from_v(b)))
+    }
+
+    #[inline]
+    pub unsafe fn int32_greater_than_or_equal(&self, a: V<Word32>, b: V<Word32>) -> V<Word32> {
+        self.base_reducer_stack.int32_less_than_or_equal(ConstOrV::from_v(b), ConstOrV::from_v(a))
+    }
+
+    #[inline]
+    pub unsafe fn uint32_greater_than_or_equal(&self, a: V<Word32>, b: V<Word32>) -> V<Word32> {
+        self.base_reducer_stack.uint32_less_than_or_equal(ConstOrV::from_v(b), ConstOrV::from_v(a))
+    }
+
+    #[inline]
+    pub unsafe fn int32_greater_than(&self, a: V<Word32>, b: V<Word32>) -> V<Word32> {
+        self.base_reducer_stack.int32_less_than(ConstOrV::from_v(b), ConstOrV::from_v(a))
+    }
+
+    #[inline]
+    pub unsafe fn uint32_greater_than(&self, a: V<Word32>, b: V<Word32>) -> V<Word32> {
+        self.base_reducer_stack.uint32_less_than(ConstOrV::from_v(b), ConstOrV::from_v(a))
+    }
+
+    #[inline]
+    pub unsafe fn int64_greater_than_or_equal(&self, a: V<Word64>, b: V<Word64>) -> V<Word32> {
+        self.base_reducer_stack.int64_less_than_or_equal(ConstOrV::from_v(b), ConstOrV::from_v(a))
+    }
+
+    #[inline]
+    pub unsafe fn uint64_greater_than_or_equal(&self, a: V<Word64>, b: V<Word64>) -> V<Word32> {
+        self.base_reducer_stack.uint64_less_than_or_equal(ConstOrV::from_v(b), ConstOrV::from_v(a))
+    }
+
+    #[inline]
+    pub unsafe fn int64_greater_than(&self, a: V<Word64>, b: V<Word64>) -> V<Word32> {
+        self.base_reducer_stack.int64_less_than(ConstOrV::from_v(b), ConstOrV::from_v(a))
+    }
+
+    #[inline]
+    pub unsafe fn uint64_greater_than(&self, a: V<Word64>, b: V<Word64>) -> V<Word32> {
+        self.base_reducer_stack.uint64_less_than(ConstOrV::from_v(b), ConstOrV::from_v(a))
+    }
+
+    #[inline]
+    pub unsafe fn parameter(&self, index: i32) -> OpIndex {
+        rt::base_after!(
+            self.p(),
+            AssemblerData,
+            AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer
+        )
+        .parameter_register_representation(
+            index,
+            RegisterRepresentation::from_machine_type(self.call_descriptor().get_parameter_type(index as usize)),
+            Ptr::null(),
         )
     }
 
     #[inline]
-    pub unsafe fn int64_constant(this: *mut Self, c: isize) -> V<Word64> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word64_constant_isize(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, c)
-    }
-
-    #[inline]
-    pub unsafe fn word32_binary_not(this: *mut Self, a: V<Word32>) -> V<Word32> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_equal(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            ConstOrV::<Word32, u32>::from_v(a),
-            ConstOrV::new(0),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn word32_not_equal(this: *mut Self, a: V<Word32>, b: V<Word32>) -> V<Word32> {
-        Self::word32_binary_not(
-            this,
-            AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word32_equal(
-                &raw mut (*this).base.base_reducer_stack
-                    as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-                ConstOrV::<Word32, u32>::from_v(a),
-                ConstOrV::<Word32, u32>::from_v(b),
-            ),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn word64_not_equal(this: *mut Self, a: V<Word64>, b: V<Word64>) -> V<Word32> {
-        Self::word32_binary_not(
-            this,
-            AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::word64_equal(
-                &raw mut (*this).base.base_reducer_stack
-                    as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-                ConstOrV::<Word64, usize>::from_v(a),
-                ConstOrV::<Word64, usize>::from_v(b),
-            ),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn int32_greater_than_or_equal(this: *mut Self, a: V<Word32>, b: V<Word32>) -> V<Word32> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::int32_less_than_or_equal(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_v(b), ConstOrV::<Word32, u32>::from_v(a))
-    }
-
-    #[inline]
-    pub unsafe fn uint32_greater_than_or_equal(this: *mut Self, a: V<Word32>, b: V<Word32>) -> V<Word32> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::uint32_less_than_or_equal(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word32, u32>::from_v(b), ConstOrV::<Word32, u32>::from_v(a))
-    }
-
-    #[inline]
-    pub unsafe fn int32_greater_than(this: *mut Self, a: V<Word32>, b: V<Word32>) -> V<Word32> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::int32_less_than(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            ConstOrV::<Word32, u32>::from_v(b),
-            ConstOrV::<Word32, u32>::from_v(a),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn uint32_greater_than(this: *mut Self, a: V<Word32>, b: V<Word32>) -> V<Word32> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::uint32_less_than(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            ConstOrV::<Word32, u32>::from_v(b),
-            ConstOrV::<Word32, u32>::from_v(a),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn int64_greater_than_or_equal(this: *mut Self, a: V<Word64>, b: V<Word64>) -> V<Word32> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::int64_less_than_or_equal(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word64, usize>::from_v(b), ConstOrV::<Word64, usize>::from_v(a))
-    }
-
-    #[inline]
-    pub unsafe fn uint64_greater_than_or_equal(this: *mut Self, a: V<Word64>, b: V<Word64>) -> V<Word32> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::uint64_less_than_or_equal(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Word64, usize>::from_v(b), ConstOrV::<Word64, usize>::from_v(a))
-    }
-
-    #[inline]
-    pub unsafe fn int64_greater_than(this: *mut Self, a: V<Word64>, b: V<Word64>) -> V<Word32> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::int64_less_than(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            ConstOrV::<Word64, usize>::from_v(b),
-            ConstOrV::<Word64, usize>::from_v(a),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn uint64_greater_than(this: *mut Self, a: V<Word64>, b: V<Word64>) -> V<Word32> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::uint64_less_than(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            ConstOrV::<Word64, usize>::from_v(b),
-            ConstOrV::<Word64, usize>::from_v(a),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn parameter(this: *mut Self, index: i32) -> OpIndex {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::parameter_register_representation_2::<AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer>(rt::base_after::<AssemblerData, _, _>(this as *mut AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer), index, RegisterRepresentation::from_machine_type(CallDescriptor::get_parameter_type(Self::call_descriptor(this), index as usize)), ptr::null())
-    }
-
-    #[inline]
-    pub unsafe fn parameter_word_with_bits<const N: usize>(this: *mut Self, index: i32) -> V<WordWithBits<N>> {
-        let rep = RegisterRepresentation::from_machine_type(CallDescriptor::get_parameter_type(
-            Self::call_descriptor(this),
-            index as usize,
-        ));
+    pub unsafe fn parameter_word_with_bits<const N: usize>(&self, index: i32) -> V<WordWithBits<N>> {
+        let rep = RegisterRepresentation::from_machine_type(self.call_descriptor().get_parameter_type(index as usize));
         // DCHECK_EQ(rep, v_traits<T>::rep);
-        V::from_op_index(AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::parameter_register_representation_2::<AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer>(rt::base_after::<AssemblerData, _, _>(this as *mut AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer), index, rep, ptr::null()))
+        V::from_op_index(
+            rt::base_after!(
+                self.p(),
+                AssemblerData,
+                AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer
+            )
+            .parameter_register_representation(index, rep, Ptr::null()),
+        )
     }
 
     #[inline]
-    pub unsafe fn phi_op_index(
-        this: *mut Self,
-        rep: MachineRepresentation,
-        inputs: OpIndex,
-        inputs_2: OpIndex,
-    ) -> OpIndex {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::phi_op_index_initializer_list(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, initializer_list::of(&[inputs, inputs_2]), RegisterRepresentation::from_machine_representation(rep))
+    pub unsafe fn phi_op_index(&self, rep: MachineRepresentation, inputs: OpIndex, inputs_2: OpIndex) -> OpIndex {
+        self.base_reducer_stack.phi_op_index_initializer_list(
+            initializer_list::of(&[inputs, inputs_2]),
+            RegisterRepresentation::from_machine_representation(rep),
+        )
     }
 
     #[inline]
-    pub unsafe fn phi_void(this: *mut Self, rep: MachineRepresentation, inputs: OpIndex) -> OpIndex {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::phi_op_index_initializer_list(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, initializer_list::of(&[inputs]), RegisterRepresentation::from_machine_representation(rep))
+    pub unsafe fn phi_void(&self, rep: MachineRepresentation, inputs: OpIndex) -> OpIndex {
+        self.base_reducer_stack.phi_op_index_initializer_list(
+            initializer_list::of(&[inputs]),
+            RegisterRepresentation::from_machine_representation(rep),
+        )
     }
 
     #[inline]
-    pub unsafe fn load_with_index(this: *mut Self, type_: MachineType, base: OpIndex, index: OpIndex) -> OpIndex {
+    pub unsafe fn load_with_index(&self, type_: MachineType, base: OpIndex, index: OpIndex) -> OpIndex {
         let mem_rep = MemoryRepresentation::from_machine_type(type_);
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::load_optional_op_index_register_representation_op_index_3::<LoadStoreSimplificationReducer<InstructionSelectionNormalizationReducer<EmitProjectionReducer<AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer>>>>(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, base, OptionalOpIndex::from_op_index(index), LoadOpKind::raw_aligned(), mem_rep, mem_rep.to_register_representation(), 0, 0)
-    }
-
-    #[inline]
-    pub unsafe fn load(this: *mut Self, type_: MachineType, base: OpIndex) -> OpIndex {
-        let mem_rep = MemoryRepresentation::from_machine_type(type_);
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::load(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
+        self.base_reducer_stack.load_optional_op_index_register_representation(
             base,
+            OptionalOpIndex::from_op_index(index),
             LoadOpKind::raw_aligned(),
             mem_rep,
+            mem_rep.to_register_representation(),
+            0,
             0,
         )
     }
 
     #[inline]
-    pub unsafe fn load_immutable(this: *mut Self, type_: MachineType, base: OpIndex, index: OpIndex) -> OpIndex {
+    pub unsafe fn load(&self, type_: MachineType, base: OpIndex) -> OpIndex {
         let mem_rep = MemoryRepresentation::from_machine_type(type_);
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::load_optional_op_index_op_index_4::<InstructionSelectionNormalizationReducer<EmitProjectionReducer<AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer>>>(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, base, OptionalOpIndex::from_op_index(index), LoadOpKind::raw_aligned().immutable(), mem_rep, 0, 0)
+        self.base_reducer_stack.load(base, LoadOpKind::raw_aligned(), mem_rep, 0)
+    }
+
+    #[inline]
+    pub unsafe fn load_immutable(&self, type_: MachineType, base: OpIndex, index: OpIndex) -> OpIndex {
+        let mem_rep = MemoryRepresentation::from_machine_type(type_);
+        self.base_reducer_stack.load_optional_op_index(
+            base,
+            OptionalOpIndex::from_op_index(index),
+            LoadOpKind::raw_aligned().immutable(),
+            mem_rep,
+            0,
+            0,
+        )
     }
 
     #[inline]
     pub unsafe fn store(
-        this: *mut Self,
+        &self,
         rep: MachineRepresentation,
         base: OpIndex,
         index: OpIndex,
@@ -1000,995 +1193,855 @@ impl StreamBuilder {
         write_barrier: WriteBarrierKind,
     ) {
         let mem_rep = MemoryRepresentation::from_machine_representation(rep);
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::store_optional_op_index_op_index_3::<InstructionSelectionNormalizationReducer<EmitProjectionReducer<AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer>>>(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, base, OptionalOpIndex::from_op_index(index), value, LoadOpKind::raw_aligned(), mem_rep, write_barrier, 0, 0, false, TRUSTED_POINTER_NULL_TAG);
+        self.base_reducer_stack.store_optional_op_index(
+            base,
+            OptionalOpIndex::from_op_index(index),
+            value,
+            LoadOpKind::raw_aligned(),
+            mem_rep,
+            write_barrier,
+            0,
+            0,
+            false,
+            TRUSTED_POINTER_NULL_TAG,
+        );
     }
 
     #[inline]
-    pub unsafe fn projection(this: *mut Self, input: OpIndex, index: i32) -> OpIndex {
-        let input_op = Graph::get_mut(
-            AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::output_graph(
-                this as *const AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            ),
-            input,
-        ) as *const Operation;
-        let tuple = Operation::try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(input_op);
+    pub unsafe fn projection(&self, input: OpIndex, index: i32) -> OpIndex {
+        let input_op = self.output_graph().get_mut(input);
+        let tuple = input_op.try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>();
         if !tuple.is_null() {
-            rt::dcheck!(index < (*tuple).base.base.input_count as i32);
-            return OperationT::input_usize_4(tuple as *const OperationT<MakeTupleOp>, index as usize).base;
+            rt::dcheck!(index < tuple.input_count as i32);
+            return tuple.input(index as usize).base;
         }
         // DCHECK_LT(index, input_op.outputs_rep().size());
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::projection_any_any(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            V::from_op_index(input),
-            index as u16,
-            *Operation::outputs_rep(input_op).index(index as usize),
-        )
-        .base
+        self.base_reducer_stack
+            .projection_any(V::from_op_index(input), index as u16, *input_op.outputs_rep().index(index as usize))
+            .base
     }
 
     #[inline]
-    pub unsafe fn i16x8_splat(this: *mut Self, input: OpIndex) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_splat(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            V::from_op_index(input),
-            Simd128SplatOpKind::I16x8,
-        )
+    pub unsafe fn i16x8_splat(&self, input: OpIndex) -> V<Simd128> {
+        self.base_reducer_stack.simd128_splat(V::from_op_index(input), Simd128SplatOpKind::I16x8)
     }
 
     #[inline]
-    pub unsafe fn i32x4_splat(this: *mut Self, input: OpIndex) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_splat(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            V::from_op_index(input),
-            Simd128SplatOpKind::I32x4,
-        )
+    pub unsafe fn i32x4_splat(&self, input: OpIndex) -> V<Simd128> {
+        self.base_reducer_stack.simd128_splat(V::from_op_index(input), Simd128SplatOpKind::I32x4)
     }
 
     #[inline]
-    pub unsafe fn i64x2_splat(this: *mut Self, input: OpIndex) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_splat(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            V::from_op_index(input),
-            Simd128SplatOpKind::I64x2,
-        )
+    pub unsafe fn i64x2_splat(&self, input: OpIndex) -> V<Simd128> {
+        self.base_reducer_stack.simd128_splat(V::from_op_index(input), Simd128SplatOpKind::I64x2)
     }
 
     #[inline]
-    pub unsafe fn i8x16_splat(this: *mut Self, input: OpIndex) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_splat(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            V::from_op_index(input),
-            Simd128SplatOpKind::I8x16,
-        )
+    pub unsafe fn i8x16_splat(&self, input: OpIndex) -> V<Simd128> {
+        self.base_reducer_stack.simd128_splat(V::from_op_index(input), Simd128SplatOpKind::I8x16)
     }
 
     #[inline]
-    pub unsafe fn f16x8_add(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F16x8Add)
+    pub unsafe fn f16x8_add(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F16x8Add)
     }
 
     #[inline]
-    pub unsafe fn f16x8_div(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F16x8Div)
+    pub unsafe fn f16x8_div(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F16x8Div)
     }
 
     #[inline]
-    pub unsafe fn f16x8_eq(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F16x8Eq)
+    pub unsafe fn f16x8_eq(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F16x8Eq)
     }
 
     #[inline]
-    pub unsafe fn f16x8_le(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F16x8Le)
+    pub unsafe fn f16x8_le(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F16x8Le)
     }
 
     #[inline]
-    pub unsafe fn f16x8_lt(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F16x8Lt)
+    pub unsafe fn f16x8_lt(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F16x8Lt)
     }
 
     #[inline]
-    pub unsafe fn f16x8_max(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F16x8Max)
+    pub unsafe fn f16x8_max(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F16x8Max)
     }
 
     #[inline]
-    pub unsafe fn f16x8_min(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F16x8Min)
+    pub unsafe fn f16x8_min(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F16x8Min)
     }
 
     #[inline]
-    pub unsafe fn f16x8_mul(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F16x8Mul)
+    pub unsafe fn f16x8_mul(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F16x8Mul)
     }
 
     #[inline]
-    pub unsafe fn f16x8_ne(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F16x8Ne)
+    pub unsafe fn f16x8_ne(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F16x8Ne)
     }
 
     #[inline]
-    pub unsafe fn f16x8_pmax(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F16x8Pmax)
+    pub unsafe fn f16x8_pmax(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F16x8Pmax)
     }
 
     #[inline]
-    pub unsafe fn f16x8_pmin(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F16x8Pmin)
+    pub unsafe fn f16x8_pmin(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F16x8Pmin)
     }
 
     #[inline]
-    pub unsafe fn f16x8_sub(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F16x8Sub)
+    pub unsafe fn f16x8_sub(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F16x8Sub)
     }
 
     #[inline]
-    pub unsafe fn f32x4_add(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F32x4Add)
+    pub unsafe fn f32x4_add(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F32x4Add)
     }
 
     #[inline]
-    pub unsafe fn f32x4_div(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F32x4Div)
+    pub unsafe fn f32x4_div(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F32x4Div)
     }
 
     #[inline]
-    pub unsafe fn f32x4_eq(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F32x4Eq)
+    pub unsafe fn f32x4_eq(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F32x4Eq)
     }
 
     #[inline]
-    pub unsafe fn f32x4_le(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F32x4Le)
+    pub unsafe fn f32x4_le(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F32x4Le)
     }
 
     #[inline]
-    pub unsafe fn f32x4_lt(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F32x4Lt)
+    pub unsafe fn f32x4_lt(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F32x4Lt)
     }
 
     #[inline]
-    pub unsafe fn f32x4_max(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F32x4Max)
+    pub unsafe fn f32x4_max(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F32x4Max)
     }
 
     #[inline]
-    pub unsafe fn f32x4_min(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F32x4Min)
+    pub unsafe fn f32x4_min(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F32x4Min)
     }
 
     #[inline]
-    pub unsafe fn f32x4_mul(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F32x4Mul)
+    pub unsafe fn f32x4_mul(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F32x4Mul)
     }
 
     #[inline]
-    pub unsafe fn f32x4_ne(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F32x4Ne)
+    pub unsafe fn f32x4_ne(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F32x4Ne)
     }
 
     #[inline]
-    pub unsafe fn f32x4_pmax(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F32x4Pmax)
+    pub unsafe fn f32x4_pmax(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F32x4Pmax)
     }
 
     #[inline]
-    pub unsafe fn f32x4_pmin(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F32x4Pmin)
+    pub unsafe fn f32x4_pmin(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F32x4Pmin)
     }
 
     #[inline]
-    pub unsafe fn f32x4_relaxed_max(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F32x4RelaxedMax)
+    pub unsafe fn f32x4_relaxed_max(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F32x4RelaxedMax)
     }
 
     #[inline]
-    pub unsafe fn f32x4_relaxed_min(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F32x4RelaxedMin)
+    pub unsafe fn f32x4_relaxed_min(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F32x4RelaxedMin)
     }
 
     #[inline]
-    pub unsafe fn f32x4_sub(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F32x4Sub)
+    pub unsafe fn f32x4_sub(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F32x4Sub)
     }
 
     #[inline]
-    pub unsafe fn f64x2_add(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F64x2Add)
+    pub unsafe fn f64x2_add(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F64x2Add)
     }
 
     #[inline]
-    pub unsafe fn f64x2_div(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F64x2Div)
+    pub unsafe fn f64x2_div(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F64x2Div)
     }
 
     #[inline]
-    pub unsafe fn f64x2_eq(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F64x2Eq)
+    pub unsafe fn f64x2_eq(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F64x2Eq)
     }
 
     #[inline]
-    pub unsafe fn f64x2_le(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F64x2Le)
+    pub unsafe fn f64x2_le(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F64x2Le)
     }
 
     #[inline]
-    pub unsafe fn f64x2_lt(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F64x2Lt)
+    pub unsafe fn f64x2_lt(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F64x2Lt)
     }
 
     #[inline]
-    pub unsafe fn f64x2_max(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F64x2Max)
+    pub unsafe fn f64x2_max(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F64x2Max)
     }
 
     #[inline]
-    pub unsafe fn f64x2_min(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F64x2Min)
+    pub unsafe fn f64x2_min(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F64x2Min)
     }
 
     #[inline]
-    pub unsafe fn f64x2_mul(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F64x2Mul)
+    pub unsafe fn f64x2_mul(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F64x2Mul)
     }
 
     #[inline]
-    pub unsafe fn f64x2_ne(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F64x2Ne)
+    pub unsafe fn f64x2_ne(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F64x2Ne)
     }
 
     #[inline]
-    pub unsafe fn f64x2_pmax(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F64x2Pmax)
+    pub unsafe fn f64x2_pmax(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F64x2Pmax)
     }
 
     #[inline]
-    pub unsafe fn f64x2_pmin(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F64x2Pmin)
+    pub unsafe fn f64x2_pmin(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F64x2Pmin)
     }
 
     #[inline]
-    pub unsafe fn f64x2_relaxed_max(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F64x2RelaxedMax)
+    pub unsafe fn f64x2_relaxed_max(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F64x2RelaxedMax)
     }
 
     #[inline]
-    pub unsafe fn f64x2_relaxed_min(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F64x2RelaxedMin)
+    pub unsafe fn f64x2_relaxed_min(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F64x2RelaxedMin)
     }
 
     #[inline]
-    pub unsafe fn f64x2_sub(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::F64x2Sub)
+    pub unsafe fn f64x2_sub(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::F64x2Sub)
     }
 
     #[inline]
-    pub unsafe fn i16x8_add(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I16x8Add)
+    pub unsafe fn i16x8_add(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I16x8Add)
     }
 
     #[inline]
-    pub unsafe fn i16x8_add_sat_s(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I16x8AddSatS)
+    pub unsafe fn i16x8_add_sat_s(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I16x8AddSatS)
     }
 
     #[inline]
-    pub unsafe fn i16x8_add_sat_u(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I16x8AddSatU)
+    pub unsafe fn i16x8_add_sat_u(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I16x8AddSatU)
     }
 
     #[inline]
-    pub unsafe fn i16x8_dot_i8x16_i7x16_s(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I16x8DotI8x16I7x16S)
+    pub unsafe fn i16x8_dot_i8x16_i7x16_s(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I16x8DotI8x16I7x16S)
     }
 
     #[inline]
-    pub unsafe fn i16x8_eq(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I16x8Eq)
+    pub unsafe fn i16x8_eq(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I16x8Eq)
     }
 
     #[inline]
-    pub unsafe fn i16x8_ext_mul_high_i8x16_s(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I16x8ExtMulHighI8x16S)
+    pub unsafe fn i16x8_ext_mul_high_i8x16_s(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I16x8ExtMulHighI8x16S)
     }
 
     #[inline]
-    pub unsafe fn i16x8_ext_mul_high_i8x16_u(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I16x8ExtMulHighI8x16U)
+    pub unsafe fn i16x8_ext_mul_high_i8x16_u(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I16x8ExtMulHighI8x16U)
     }
 
     #[inline]
-    pub unsafe fn i16x8_ext_mul_low_i8x16_s(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I16x8ExtMulLowI8x16S)
+    pub unsafe fn i16x8_ext_mul_low_i8x16_s(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I16x8ExtMulLowI8x16S)
     }
 
     #[inline]
-    pub unsafe fn i16x8_ext_mul_low_i8x16_u(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I16x8ExtMulLowI8x16U)
+    pub unsafe fn i16x8_ext_mul_low_i8x16_u(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I16x8ExtMulLowI8x16U)
     }
 
     #[inline]
-    pub unsafe fn i16x8_ge_s(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I16x8GeS)
+    pub unsafe fn i16x8_ge_s(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I16x8GeS)
     }
 
     #[inline]
-    pub unsafe fn i16x8_ge_u(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I16x8GeU)
+    pub unsafe fn i16x8_ge_u(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I16x8GeU)
     }
 
     #[inline]
-    pub unsafe fn i16x8_gt_s(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I16x8GtS)
+    pub unsafe fn i16x8_gt_s(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I16x8GtS)
     }
 
     #[inline]
-    pub unsafe fn i16x8_gt_u(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I16x8GtU)
+    pub unsafe fn i16x8_gt_u(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I16x8GtU)
     }
 
     #[inline]
-    pub unsafe fn i16x8_max_s(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I16x8MaxS)
+    pub unsafe fn i16x8_max_s(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I16x8MaxS)
     }
 
     #[inline]
-    pub unsafe fn i16x8_max_u(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I16x8MaxU)
+    pub unsafe fn i16x8_max_u(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I16x8MaxU)
     }
 
     #[inline]
-    pub unsafe fn i16x8_min_s(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I16x8MinS)
+    pub unsafe fn i16x8_min_s(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I16x8MinS)
     }
 
     #[inline]
-    pub unsafe fn i16x8_min_u(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I16x8MinU)
+    pub unsafe fn i16x8_min_u(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I16x8MinU)
     }
 
     #[inline]
-    pub unsafe fn i16x8_mul(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I16x8Mul)
+    pub unsafe fn i16x8_mul(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I16x8Mul)
     }
 
     #[inline]
-    pub unsafe fn i16x8_ne(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I16x8Ne)
+    pub unsafe fn i16x8_ne(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I16x8Ne)
     }
 
     #[inline]
-    pub unsafe fn i16x8_q15_mul_r_sat_s(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I16x8Q15MulRSatS)
+    pub unsafe fn i16x8_q15_mul_r_sat_s(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I16x8Q15MulRSatS)
     }
 
     #[inline]
-    pub unsafe fn i16x8_relaxed_q15_mul_rs(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I16x8RelaxedQ15MulRS)
+    pub unsafe fn i16x8_relaxed_q15_mul_rs(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I16x8RelaxedQ15MulRS)
     }
 
     #[inline]
-    pub unsafe fn i16x8_rounding_average_u(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I16x8RoundingAverageU)
+    pub unsafe fn i16x8_rounding_average_u(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I16x8RoundingAverageU)
     }
 
     #[inline]
-    pub unsafe fn i16x8_s_convert_i32x4(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I16x8SConvertI32x4)
+    pub unsafe fn i16x8_s_convert_i32x4(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I16x8SConvertI32x4)
     }
 
     #[inline]
-    pub unsafe fn i16x8_sub(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I16x8Sub)
+    pub unsafe fn i16x8_sub(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I16x8Sub)
     }
 
     #[inline]
-    pub unsafe fn i16x8_sub_sat_s(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I16x8SubSatS)
+    pub unsafe fn i16x8_sub_sat_s(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I16x8SubSatS)
     }
 
     #[inline]
-    pub unsafe fn i16x8_sub_sat_u(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I16x8SubSatU)
+    pub unsafe fn i16x8_sub_sat_u(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I16x8SubSatU)
     }
 
     #[inline]
-    pub unsafe fn i16x8_u_convert_i32x4(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I16x8UConvertI32x4)
+    pub unsafe fn i16x8_u_convert_i32x4(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I16x8UConvertI32x4)
     }
 
     #[inline]
-    pub unsafe fn i32x4_add(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I32x4Add)
+    pub unsafe fn i32x4_add(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I32x4Add)
     }
 
     #[inline]
-    pub unsafe fn i32x4_add_pairwise(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I32x4AddPairwise)
+    pub unsafe fn i32x4_add_pairwise(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I32x4AddPairwise)
     }
 
     #[inline]
-    pub unsafe fn i32x4_dot_i16x8_s(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I32x4DotI16x8S)
+    pub unsafe fn i32x4_dot_i16x8_s(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I32x4DotI16x8S)
     }
 
     #[inline]
-    pub unsafe fn i32x4_dot_i8x16_s(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I32x4DotI8x16S)
+    pub unsafe fn i32x4_dot_i8x16_s(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I32x4DotI8x16S)
     }
 
     #[inline]
-    pub unsafe fn i32x4_eq(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I32x4Eq)
+    pub unsafe fn i32x4_eq(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I32x4Eq)
     }
 
     #[inline]
-    pub unsafe fn i32x4_ext_mul_high_i16x8_s(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I32x4ExtMulHighI16x8S)
+    pub unsafe fn i32x4_ext_mul_high_i16x8_s(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I32x4ExtMulHighI16x8S)
     }
 
     #[inline]
-    pub unsafe fn i32x4_ext_mul_high_i16x8_u(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I32x4ExtMulHighI16x8U)
+    pub unsafe fn i32x4_ext_mul_high_i16x8_u(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I32x4ExtMulHighI16x8U)
     }
 
     #[inline]
-    pub unsafe fn i32x4_ext_mul_low_i16x8_s(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I32x4ExtMulLowI16x8S)
+    pub unsafe fn i32x4_ext_mul_low_i16x8_s(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I32x4ExtMulLowI16x8S)
     }
 
     #[inline]
-    pub unsafe fn i32x4_ext_mul_low_i16x8_u(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I32x4ExtMulLowI16x8U)
+    pub unsafe fn i32x4_ext_mul_low_i16x8_u(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I32x4ExtMulLowI16x8U)
     }
 
     #[inline]
-    pub unsafe fn i32x4_ge_s(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I32x4GeS)
+    pub unsafe fn i32x4_ge_s(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I32x4GeS)
     }
 
     #[inline]
-    pub unsafe fn i32x4_ge_u(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I32x4GeU)
+    pub unsafe fn i32x4_ge_u(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I32x4GeU)
     }
 
     #[inline]
-    pub unsafe fn i32x4_gt_s(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I32x4GtS)
+    pub unsafe fn i32x4_gt_s(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I32x4GtS)
     }
 
     #[inline]
-    pub unsafe fn i32x4_gt_u(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I32x4GtU)
+    pub unsafe fn i32x4_gt_u(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I32x4GtU)
     }
 
     #[inline]
-    pub unsafe fn i32x4_max_s(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I32x4MaxS)
+    pub unsafe fn i32x4_max_s(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I32x4MaxS)
     }
 
     #[inline]
-    pub unsafe fn i32x4_max_u(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I32x4MaxU)
+    pub unsafe fn i32x4_max_u(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I32x4MaxU)
     }
 
     #[inline]
-    pub unsafe fn i32x4_min_s(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I32x4MinS)
+    pub unsafe fn i32x4_min_s(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I32x4MinS)
     }
 
     #[inline]
-    pub unsafe fn i32x4_min_u(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I32x4MinU)
+    pub unsafe fn i32x4_min_u(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I32x4MinU)
     }
 
     #[inline]
-    pub unsafe fn i32x4_mul(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I32x4Mul)
+    pub unsafe fn i32x4_mul(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I32x4Mul)
     }
 
     #[inline]
-    pub unsafe fn i32x4_ne(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I32x4Ne)
+    pub unsafe fn i32x4_ne(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I32x4Ne)
     }
 
     #[inline]
-    pub unsafe fn i32x4_sub(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I32x4Sub)
+    pub unsafe fn i32x4_sub(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I32x4Sub)
     }
 
     #[inline]
-    pub unsafe fn i64x2_add(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I64x2Add)
+    pub unsafe fn i64x2_add(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I64x2Add)
     }
 
     #[inline]
-    pub unsafe fn i64x2_eq(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I64x2Eq)
+    pub unsafe fn i64x2_eq(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I64x2Eq)
     }
 
     #[inline]
-    pub unsafe fn i64x2_ext_mul_high_i32x4_s(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I64x2ExtMulHighI32x4S)
+    pub unsafe fn i64x2_ext_mul_high_i32x4_s(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I64x2ExtMulHighI32x4S)
     }
 
     #[inline]
-    pub unsafe fn i64x2_ext_mul_high_i32x4_u(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I64x2ExtMulHighI32x4U)
+    pub unsafe fn i64x2_ext_mul_high_i32x4_u(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I64x2ExtMulHighI32x4U)
     }
 
     #[inline]
-    pub unsafe fn i64x2_ext_mul_low_i32x4_s(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I64x2ExtMulLowI32x4S)
+    pub unsafe fn i64x2_ext_mul_low_i32x4_s(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I64x2ExtMulLowI32x4S)
     }
 
     #[inline]
-    pub unsafe fn i64x2_ext_mul_low_i32x4_u(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I64x2ExtMulLowI32x4U)
+    pub unsafe fn i64x2_ext_mul_low_i32x4_u(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I64x2ExtMulLowI32x4U)
     }
 
     #[inline]
-    pub unsafe fn i64x2_ge_s(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I64x2GeS)
+    pub unsafe fn i64x2_ge_s(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I64x2GeS)
     }
 
     #[inline]
-    pub unsafe fn i64x2_gt_s(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I64x2GtS)
+    pub unsafe fn i64x2_gt_s(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I64x2GtS)
     }
 
     #[inline]
-    pub unsafe fn i64x2_mul(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I64x2Mul)
+    pub unsafe fn i64x2_mul(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I64x2Mul)
     }
 
     #[inline]
-    pub unsafe fn i64x2_ne(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I64x2Ne)
+    pub unsafe fn i64x2_ne(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I64x2Ne)
     }
 
     #[inline]
-    pub unsafe fn i64x2_sub(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I64x2Sub)
+    pub unsafe fn i64x2_sub(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I64x2Sub)
     }
 
     #[inline]
-    pub unsafe fn i8x16_add(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I8x16Add)
+    pub unsafe fn i8x16_add(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I8x16Add)
     }
 
     #[inline]
-    pub unsafe fn i8x16_add_sat_s(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I8x16AddSatS)
+    pub unsafe fn i8x16_add_sat_s(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I8x16AddSatS)
     }
 
     #[inline]
-    pub unsafe fn i8x16_add_sat_u(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I8x16AddSatU)
+    pub unsafe fn i8x16_add_sat_u(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I8x16AddSatU)
     }
 
     #[inline]
-    pub unsafe fn i8x16_eq(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I8x16Eq)
+    pub unsafe fn i8x16_eq(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I8x16Eq)
     }
 
     #[inline]
-    pub unsafe fn i8x16_ge_s(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I8x16GeS)
+    pub unsafe fn i8x16_ge_s(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I8x16GeS)
     }
 
     #[inline]
-    pub unsafe fn i8x16_ge_u(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I8x16GeU)
+    pub unsafe fn i8x16_ge_u(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I8x16GeU)
     }
 
     #[inline]
-    pub unsafe fn i8x16_gt_s(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I8x16GtS)
+    pub unsafe fn i8x16_gt_s(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I8x16GtS)
     }
 
     #[inline]
-    pub unsafe fn i8x16_gt_u(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I8x16GtU)
+    pub unsafe fn i8x16_gt_u(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I8x16GtU)
     }
 
     #[inline]
-    pub unsafe fn i8x16_max_s(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I8x16MaxS)
+    pub unsafe fn i8x16_max_s(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I8x16MaxS)
     }
 
     #[inline]
-    pub unsafe fn i8x16_max_u(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I8x16MaxU)
+    pub unsafe fn i8x16_max_u(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I8x16MaxU)
     }
 
     #[inline]
-    pub unsafe fn i8x16_min_s(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I8x16MinS)
+    pub unsafe fn i8x16_min_s(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I8x16MinS)
     }
 
     #[inline]
-    pub unsafe fn i8x16_min_u(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I8x16MinU)
+    pub unsafe fn i8x16_min_u(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I8x16MinU)
     }
 
     #[inline]
-    pub unsafe fn i8x16_ne(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I8x16Ne)
+    pub unsafe fn i8x16_ne(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I8x16Ne)
     }
 
     #[inline]
-    pub unsafe fn i8x16_relaxed_swizzle(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I8x16RelaxedSwizzle)
+    pub unsafe fn i8x16_relaxed_swizzle(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I8x16RelaxedSwizzle)
     }
 
     #[inline]
-    pub unsafe fn i8x16_rounding_average_u(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I8x16RoundingAverageU)
+    pub unsafe fn i8x16_rounding_average_u(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I8x16RoundingAverageU)
     }
 
     #[inline]
-    pub unsafe fn i8x16_s_convert_i16x8(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I8x16SConvertI16x8)
+    pub unsafe fn i8x16_s_convert_i16x8(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I8x16SConvertI16x8)
     }
 
     #[inline]
-    pub unsafe fn i8x16_sub(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I8x16Sub)
+    pub unsafe fn i8x16_sub(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I8x16Sub)
     }
 
     #[inline]
-    pub unsafe fn i8x16_sub_sat_s(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I8x16SubSatS)
+    pub unsafe fn i8x16_sub_sat_s(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I8x16SubSatS)
     }
 
     #[inline]
-    pub unsafe fn i8x16_sub_sat_u(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I8x16SubSatU)
+    pub unsafe fn i8x16_sub_sat_u(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I8x16SubSatU)
     }
 
     #[inline]
-    pub unsafe fn i8x16_swizzle(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I8x16Swizzle)
+    pub unsafe fn i8x16_swizzle(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I8x16Swizzle)
     }
 
     #[inline]
-    pub unsafe fn i8x16_u_convert_i16x8(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::I8x16UConvertI16x8)
+    pub unsafe fn i8x16_u_convert_i16x8(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::I8x16UConvertI16x8)
     }
 
     #[inline]
-    pub unsafe fn s128_and(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::S128And)
+    pub unsafe fn s128_and(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::S128And)
     }
 
     #[inline]
-    pub unsafe fn s128_and_not(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::S128AndNot)
+    pub unsafe fn s128_and_not(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::S128AndNot)
     }
 
     #[inline]
-    pub unsafe fn s128_or(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::S128Or)
+    pub unsafe fn s128_or(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::S128Or)
     }
 
     #[inline]
-    pub unsafe fn s128_xor(this: *mut Self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_binop_load_store_simplification_reducer(&raw mut (*this).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, left, right, Simd128BinopOpKind::S128Xor)
+    pub unsafe fn s128_xor(&self, left: V<Simd128>, right: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_binop(left, right, Simd128BinopOpKind::S128Xor)
     }
 
     #[inline]
-    pub unsafe fn f16x8_ceil(this: *mut Self, input: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_unary(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            input,
-            Simd128UnaryOpKind::F16x8Ceil,
-        )
+    pub unsafe fn f16x8_ceil(&self, input: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_unary(input, Simd128UnaryOpKind::F16x8Ceil)
     }
 
     #[inline]
-    pub unsafe fn f16x8_floor(this: *mut Self, input: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_unary(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            input,
-            Simd128UnaryOpKind::F16x8Floor,
-        )
+    pub unsafe fn f16x8_floor(&self, input: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_unary(input, Simd128UnaryOpKind::F16x8Floor)
     }
 
     #[inline]
-    pub unsafe fn f16x8_nearest_int(this: *mut Self, input: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_unary(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            input,
-            Simd128UnaryOpKind::F16x8NearestInt,
-        )
+    pub unsafe fn f16x8_nearest_int(&self, input: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_unary(input, Simd128UnaryOpKind::F16x8NearestInt)
     }
 
     #[inline]
-    pub unsafe fn f16x8_sqrt(this: *mut Self, input: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_unary(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            input,
-            Simd128UnaryOpKind::F16x8Sqrt,
-        )
+    pub unsafe fn f16x8_sqrt(&self, input: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_unary(input, Simd128UnaryOpKind::F16x8Sqrt)
     }
 
     #[inline]
-    pub unsafe fn f16x8_trunc(this: *mut Self, input: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_unary(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            input,
-            Simd128UnaryOpKind::F16x8Trunc,
-        )
+    pub unsafe fn f16x8_trunc(&self, input: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_unary(input, Simd128UnaryOpKind::F16x8Trunc)
     }
 
     #[inline]
-    pub unsafe fn f32x4_u_convert_i32x4(this: *mut Self, input: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_unary(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            input,
-            Simd128UnaryOpKind::F32x4UConvertI32x4,
-        )
+    pub unsafe fn f32x4_u_convert_i32x4(&self, input: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_unary(input, Simd128UnaryOpKind::F32x4UConvertI32x4)
     }
 
     #[inline]
-    pub unsafe fn f64x2_promote_low_f32x4(this: *mut Self, input: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_unary(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            input,
-            Simd128UnaryOpKind::F64x2PromoteLowF32x4,
-        )
+    pub unsafe fn f64x2_promote_low_f32x4(&self, input: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_unary(input, Simd128UnaryOpKind::F64x2PromoteLowF32x4)
     }
 
     #[inline]
-    pub unsafe fn i32x4_u_convert_i16x8_low(this: *mut Self, input: V<Simd128>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_unary(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            input,
-            Simd128UnaryOpKind::I32x4UConvertI16x8Low,
-        )
+    pub unsafe fn i32x4_u_convert_i16x8_low(&self, input: V<Simd128>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_unary(input, Simd128UnaryOpKind::I32x4UConvertI16x8Low)
     }
 
     #[inline]
-    pub unsafe fn i16x8_shl(this: *mut Self, input: V<Simd128>, shift: V<Word32>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_shift_2(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            input,
-            shift,
-            Simd128ShiftOpKind::I16x8Shl,
-        )
+    pub unsafe fn i16x8_shl(&self, input: V<Simd128>, shift: V<Word32>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_shift(input, shift, Simd128ShiftOpKind::I16x8Shl)
     }
 
     #[inline]
-    pub unsafe fn i16x8_shr_s(this: *mut Self, input: V<Simd128>, shift: V<Word32>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_shift_2(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            input,
-            shift,
-            Simd128ShiftOpKind::I16x8ShrS,
-        )
+    pub unsafe fn i16x8_shr_s(&self, input: V<Simd128>, shift: V<Word32>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_shift(input, shift, Simd128ShiftOpKind::I16x8ShrS)
     }
 
     #[inline]
-    pub unsafe fn i16x8_shr_u(this: *mut Self, input: V<Simd128>, shift: V<Word32>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_shift_2(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            input,
-            shift,
-            Simd128ShiftOpKind::I16x8ShrU,
-        )
+    pub unsafe fn i16x8_shr_u(&self, input: V<Simd128>, shift: V<Word32>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_shift(input, shift, Simd128ShiftOpKind::I16x8ShrU)
     }
 
     #[inline]
-    pub unsafe fn i32x4_shl(this: *mut Self, input: V<Simd128>, shift: V<Word32>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_shift_2(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            input,
-            shift,
-            Simd128ShiftOpKind::I32x4Shl,
-        )
+    pub unsafe fn i32x4_shl(&self, input: V<Simd128>, shift: V<Word32>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_shift(input, shift, Simd128ShiftOpKind::I32x4Shl)
     }
 
     #[inline]
-    pub unsafe fn i32x4_shr_s(this: *mut Self, input: V<Simd128>, shift: V<Word32>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_shift_2(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            input,
-            shift,
-            Simd128ShiftOpKind::I32x4ShrS,
-        )
+    pub unsafe fn i32x4_shr_s(&self, input: V<Simd128>, shift: V<Word32>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_shift(input, shift, Simd128ShiftOpKind::I32x4ShrS)
     }
 
     #[inline]
-    pub unsafe fn i32x4_shr_u(this: *mut Self, input: V<Simd128>, shift: V<Word32>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_shift_2(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            input,
-            shift,
-            Simd128ShiftOpKind::I32x4ShrU,
-        )
+    pub unsafe fn i32x4_shr_u(&self, input: V<Simd128>, shift: V<Word32>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_shift(input, shift, Simd128ShiftOpKind::I32x4ShrU)
     }
 
     #[inline]
-    pub unsafe fn i64x2_shl(this: *mut Self, input: V<Simd128>, shift: V<Word32>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_shift_2(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            input,
-            shift,
-            Simd128ShiftOpKind::I64x2Shl,
-        )
+    pub unsafe fn i64x2_shl(&self, input: V<Simd128>, shift: V<Word32>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_shift(input, shift, Simd128ShiftOpKind::I64x2Shl)
     }
 
     #[inline]
-    pub unsafe fn i64x2_shr_s(this: *mut Self, input: V<Simd128>, shift: V<Word32>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_shift_2(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            input,
-            shift,
-            Simd128ShiftOpKind::I64x2ShrS,
-        )
+    pub unsafe fn i64x2_shr_s(&self, input: V<Simd128>, shift: V<Word32>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_shift(input, shift, Simd128ShiftOpKind::I64x2ShrS)
     }
 
     #[inline]
-    pub unsafe fn i64x2_shr_u(this: *mut Self, input: V<Simd128>, shift: V<Word32>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_shift_2(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            input,
-            shift,
-            Simd128ShiftOpKind::I64x2ShrU,
-        )
+    pub unsafe fn i64x2_shr_u(&self, input: V<Simd128>, shift: V<Word32>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_shift(input, shift, Simd128ShiftOpKind::I64x2ShrU)
     }
 
     #[inline]
-    pub unsafe fn i8x16_shl(this: *mut Self, input: V<Simd128>, shift: V<Word32>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_shift_2(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            input,
-            shift,
-            Simd128ShiftOpKind::I8x16Shl,
-        )
+    pub unsafe fn i8x16_shl(&self, input: V<Simd128>, shift: V<Word32>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_shift(input, shift, Simd128ShiftOpKind::I8x16Shl)
     }
 
     #[inline]
-    pub unsafe fn i8x16_shr_s(this: *mut Self, input: V<Simd128>, shift: V<Word32>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_shift_2(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            input,
-            shift,
-            Simd128ShiftOpKind::I8x16ShrS,
-        )
+    pub unsafe fn i8x16_shr_s(&self, input: V<Simd128>, shift: V<Word32>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_shift(input, shift, Simd128ShiftOpKind::I8x16ShrS)
     }
 
     #[inline]
-    pub unsafe fn i8x16_shr_u(this: *mut Self, input: V<Simd128>, shift: V<Word32>) -> V<Simd128> {
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::simd128_shift_2(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            input,
-            shift,
-            Simd128ShiftOpKind::I8x16ShrU,
-        )
+    pub unsafe fn i8x16_shr_u(&self, input: V<Simd128>, shift: V<Word32>) -> V<Simd128> {
+        self.base_reducer_stack.simd128_shift(input, shift, Simd128ShiftOpKind::I8x16ShrU)
     }
 
     #[inline]
-    pub unsafe fn make_call_descriptor(
-        this: *mut Self,
-        zone: *mut Zone,
-        return_type: MachineType,
-    ) -> *mut CallDescriptor {
-        let mut builder = SignatureBuilder::<MachineSignature, MachineType>::new(zone, 1, 0);
-        SignatureBuilder::add_return(&raw mut builder, return_type);
-        Self::make_simple_call_descriptor(zone, SignatureBuilder::get(&raw const builder))
+    pub unsafe fn make_call_descriptor(&self, zone: Ptr<Zone>, return_type: MachineType) -> Ptr<CallDescriptor> {
+        let builder = SignatureBuilder::<MachineSignature, MachineType>::new(zone, 1, 0);
+        builder.add_return(return_type);
+        Self::make_simple_call_descriptor(zone, builder.get())
     }
 
     #[inline]
     pub unsafe fn make_call_descriptor_with_4_parameter_type(
-        this: *mut Self,
-        zone: *mut Zone,
+        &self,
+        zone: Ptr<Zone>,
         return_type: MachineType,
         parameter_type: MachineType,
         parameter_type_2: MachineType,
         parameter_type_3: MachineType,
         parameter_type_4: MachineType,
-    ) -> *mut CallDescriptor {
-        let mut builder = SignatureBuilder::<MachineSignature, MachineType>::new(zone, 1, 4);
-        SignatureBuilder::add_return(&raw mut builder, return_type);
-        SignatureBuilder::add_param(&raw mut builder, parameter_type);
-        SignatureBuilder::add_param(&raw mut builder, parameter_type_2);
-        SignatureBuilder::add_param(&raw mut builder, parameter_type_3);
-        SignatureBuilder::add_param(&raw mut builder, parameter_type_4);
-        Self::make_simple_call_descriptor(zone, SignatureBuilder::get(&raw const builder))
+    ) -> Ptr<CallDescriptor> {
+        let builder = SignatureBuilder::<MachineSignature, MachineType>::new(zone, 1, 4);
+        builder.add_return(return_type);
+        builder.add_param(parameter_type);
+        builder.add_param(parameter_type_2);
+        builder.add_param(parameter_type_3);
+        builder.add_param(parameter_type_4);
+        Self::make_simple_call_descriptor(zone, builder.get())
     }
 
     #[inline]
     pub unsafe fn make_call_descriptor_with_3_parameter_type(
-        this: *mut Self,
-        zone: *mut Zone,
+        &self,
+        zone: Ptr<Zone>,
         return_type: MachineType,
         parameter_type: MachineType,
         parameter_type_2: MachineType,
         parameter_type_3: MachineType,
-    ) -> *mut CallDescriptor {
-        let mut builder = SignatureBuilder::<MachineSignature, MachineType>::new(zone, 1, 3);
-        SignatureBuilder::add_return(&raw mut builder, return_type);
-        SignatureBuilder::add_param(&raw mut builder, parameter_type);
-        SignatureBuilder::add_param(&raw mut builder, parameter_type_2);
-        SignatureBuilder::add_param(&raw mut builder, parameter_type_3);
-        Self::make_simple_call_descriptor(zone, SignatureBuilder::get(&raw const builder))
+    ) -> Ptr<CallDescriptor> {
+        let builder = SignatureBuilder::<MachineSignature, MachineType>::new(zone, 1, 3);
+        builder.add_return(return_type);
+        builder.add_param(parameter_type);
+        builder.add_param(parameter_type_2);
+        builder.add_param(parameter_type_3);
+        Self::make_simple_call_descriptor(zone, builder.get())
     }
 
     #[inline]
     pub unsafe fn make_call_descriptor_with_2_parameter_type(
-        this: *mut Self,
-        zone: *mut Zone,
+        &self,
+        zone: Ptr<Zone>,
         return_type: MachineType,
         parameter_type: MachineType,
         parameter_type_2: MachineType,
-    ) -> *mut CallDescriptor {
-        let mut builder = SignatureBuilder::<MachineSignature, MachineType>::new(zone, 1, 2);
-        SignatureBuilder::add_return(&raw mut builder, return_type);
-        SignatureBuilder::add_param(&raw mut builder, parameter_type);
-        SignatureBuilder::add_param(&raw mut builder, parameter_type_2);
-        Self::make_simple_call_descriptor(zone, SignatureBuilder::get(&raw const builder))
+    ) -> Ptr<CallDescriptor> {
+        let builder = SignatureBuilder::<MachineSignature, MachineType>::new(zone, 1, 2);
+        builder.add_return(return_type);
+        builder.add_param(parameter_type);
+        builder.add_param(parameter_type_2);
+        Self::make_simple_call_descriptor(zone, builder.get())
     }
 
     #[inline]
     pub unsafe fn make_call_descriptor_with_parameter_type(
-        this: *mut Self,
-        zone: *mut Zone,
+        &self,
+        zone: Ptr<Zone>,
         return_type: MachineType,
         parameter_type: MachineType,
-    ) -> *mut CallDescriptor {
-        let mut builder = SignatureBuilder::<MachineSignature, MachineType>::new(zone, 1, 1);
-        SignatureBuilder::add_return(&raw mut builder, return_type);
-        SignatureBuilder::add_param(&raw mut builder, parameter_type);
-        Self::make_simple_call_descriptor(zone, SignatureBuilder::get(&raw const builder))
+    ) -> Ptr<CallDescriptor> {
+        let builder = SignatureBuilder::<MachineSignature, MachineType>::new(zone, 1, 1);
+        builder.add_return(return_type);
+        builder.add_param(parameter_type);
+        Self::make_simple_call_descriptor(zone, builder.get())
     }
 
     #[inline]
-    pub unsafe fn init(this: *mut Self) {
+    pub unsafe fn init(&self) {
         // We reset the graph since the StreamBuilder is meant to create a new
         // fresh graph.
-        Graph::reset(TurboshaftInstructionSelectorTest::graph((*this).test));
+        self.test.graph().reset();
         // We bind a block right at the start so that test can start emitting
         // operations without always needing to bind a block first.
-        let start_block = AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::new_block(
-            this as *mut AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-        );
-        AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::bind(
-            this as *mut AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            start_block,
-        );
+        let start_block = self.new_block();
+        self.bind(start_block);
     }
 }
 
 impl rt::Destroy for StreamBuilder {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StreamBuilder) { StreamBuilder::destroy(this) }
+    unsafe fn destroy(this: *mut StreamBuilder) { StreamBuilder::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -1996,395 +2049,212 @@ impl rt::Destroy for StreamBuilder {
 pub struct TurboshaftInstructionSelectorTestStream {
     pub constants: MapConstant,
     pub immediates: MapConstant,
-    pub instructions: deque<*mut Instruction>,
-    pub instruction_blocks: *mut InstructionBlocks,
-    pub doubles: SetI32Allocator,
-    pub references: SetI32Allocator,
+    pub instructions: deque<Ptr<Instruction>>,
+    pub instruction_blocks: Ptr<InstructionBlocks>,
+    pub doubles: SetI32AllocatorI32,
+    pub references: SetI32AllocatorI32,
     pub virtual_registers: MapI32U32,
-    pub deoptimization_entries: deque<*mut FrameStateDescriptor>,
+    pub deoptimization_entries: deque<Ptr<FrameStateDescriptor>>,
 }
 
 impl TurboshaftInstructionSelectorTestStream {
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { deque::size(&raw const (*this).instructions) }
+    pub unsafe fn size(&self) -> usize { self.instructions.size() }
 
     #[inline]
-    pub unsafe fn index(this: *const Self, index: usize) -> *const Instruction {
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_lt_usize_usize(
-                &raw mut gtest_ar,
-                c"index".as_ptr(),
-                c"size()".as_ptr(),
-                &raw const index,
-                &Self::size(this),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.h".as_ptr(),
-                        597,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+    pub unsafe fn index(&self, index: usize) -> Ptr<Instruction> {
+        expect_lt!(
+            index.p(),
+            Ptr::to(&mut self.size()),
+            c"index",
+            c"size()",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.h",
+            597
+        );
+        *self.instructions.index::<64>(index)
+    }
+
+    #[inline]
+    pub unsafe fn block_at(&self, index: usize) -> Ptr<InstructionBlock> { *self.instruction_blocks.at_mut(index) }
+
+    #[inline]
+    pub unsafe fn is_double(&self, index: OpIndex) -> bool { self.is_double_i32(self.to_vreg_op_index(index)) }
+
+    #[inline]
+    pub unsafe fn is_reference(&self, index: OpIndex) -> bool { self.is_reference_i32(self.to_vreg_op_index(index)) }
+
+    #[inline]
+    pub unsafe fn to_float32(&self, operand: Ptr<InstructionOperand>) -> f32 { self.to_constant(operand).to_float32() }
+
+    #[inline]
+    pub unsafe fn to_int32(&self, operand: Ptr<InstructionOperand>) -> i32 { self.to_constant(operand).to_int32() }
+
+    #[inline]
+    pub unsafe fn to_vreg(&self, operand: Ptr<InstructionOperand>) -> i32 {
+        if operand.is_constant() {
+            return ConstantOperand::cast(operand).virtual_register();
         }
-        *deque::index::<64>(&raw const (*this).instructions, index)
+        expect_eq!(
+            Ptr::to(&mut InstructionOperandKind::UNALLOCATED),
+            Ptr::to(&mut operand.kind()),
+            InstructionOperandKind,
+            InstructionOperandKind,
+            c"InstructionOperand::UNALLOCATED",
+            c"operand->kind()",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.h",
+            648
+        );
+        UnallocatedOperand::cast(operand).virtual_register()
     }
 
     #[inline]
-    pub unsafe fn block_at(this: *mut Self, index: usize) -> *const InstructionBlock {
-        *InstructionBlocks::at_mut((*this).instruction_blocks, index)
+    pub unsafe fn is_double_i32(&self, virtual_register: i32) -> bool {
+        ne_tree_const_iterator(self.doubles.find::<__tree_node_2<i32>>(virtual_register.p()), self.doubles.end_2())
     }
 
     #[inline]
-    pub unsafe fn is_double(this: *const Self, index: OpIndex) -> bool {
-        Self::is_double_i32(this, Self::to_vreg_op_index(this, index))
-    }
-
-    #[inline]
-    pub unsafe fn is_reference(this: *const Self, index: OpIndex) -> bool {
-        Self::is_reference_i32(this, Self::to_vreg_op_index(this, index))
-    }
-
-    #[inline]
-    pub unsafe fn to_float32(this: *const Self, operand: *const InstructionOperand) -> f32 {
-        Self::to_constant(this, operand).to_float32()
-    }
-
-    #[inline]
-    pub unsafe fn to_int32(this: *const Self, operand: *const InstructionOperand) -> i32 {
-        Self::to_constant(this, operand).to_int32()
-    }
-
-    #[inline]
-    pub unsafe fn to_vreg(this: *const Self, operand: *const InstructionOperand) -> i32 {
-        if (*operand).is_constant() {
-            return (*ConstantOperand::cast(operand)).virtual_register();
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"InstructionOperand::UNALLOCATED".as_ptr(),
-                c"operand->kind()".as_ptr(),
-                &InstructionOperandKind::UNALLOCATED,
-                &(*operand).kind(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.h".as_ptr(),
-                        648,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        (*UnallocatedOperand::cast(operand)).virtual_register()
-    }
-
-    #[inline]
-    pub unsafe fn is_double_i32(this: *const Self, virtual_register: i32) -> bool {
+    pub unsafe fn is_reference_i32(&self, virtual_register: i32) -> bool {
         ne_tree_const_iterator(
-            SetI32Allocator::find_2(&raw const (*this).doubles, &raw const virtual_register),
-            SetI32Allocator::end_2(&raw const (*this).doubles),
+            self.references.find::<__tree_node_2<i32>>(virtual_register.p()),
+            self.references.end_2(),
         )
     }
 
     #[inline]
-    pub unsafe fn is_reference_i32(this: *const Self, virtual_register: i32) -> bool {
-        ne_tree_const_iterator(
-            SetI32Allocator::find_2(&raw const (*this).references, &raw const virtual_register),
-            SetI32Allocator::end_2(&raw const (*this).references),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn to_constant(this: *const Self, operand: *const InstructionOperand) -> Constant {
+    pub unsafe fn to_constant(&self, operand: Ptr<InstructionOperand>) -> Constant {
         let i: MapConstIteratorConstant;
-        if (*operand).is_constant() {
-            i = MapConstant::find(&raw const (*this).constants, &(*ConstantOperand::cast(operand)).virtual_register());
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"ConstantOperand::cast(operand)->virtual_register()".as_ptr(),
-                    c"i->first".as_ptr(),
-                    &(*ConstantOperand::cast(operand)).virtual_register(),
-                    &raw const (*MapConstIteratorConstant::arrow(&raw const i)).first,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.h"
-                                .as_ptr(),
-                            686,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(eq_tree_const_iterator(
-                            MapConstant::end(&raw const (*this).constants),
-                            i
-                        )),
-                        expected_result: false
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(
-                                c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.h",
-                            ),
-                            687,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"constants_.end() == i".as_ptr(),
-                                    c"true".as_ptr(),
-                                    c"false".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
+        if operand.is_constant() {
+            i = self.constants.find(Ptr::to(&mut ConstantOperand::cast(operand).virtual_register()));
+            expect_eq!(
+                Ptr::to(&mut ConstantOperand::cast(operand).virtual_register()),
+                i.arrow().first.p(),
+                i32,
+                i32,
+                c"ConstantOperand::cast(operand)->virtual_register()",
+                c"i->first",
+                c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.h",
+                686
+            );
+            expect_false_2!(
+                eq_tree_const_iterator(self.constants.end(), i),
+                c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.h",
+                c"constants_.end() == i",
+                687
+            );
         } else {
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"InstructionOperand::IMMEDIATE".as_ptr(),
-                    c"operand->kind()".as_ptr(),
-                    &InstructionOperandKind::IMMEDIATE,
-                    &(*operand).kind(),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.h"
-                                .as_ptr(),
-                            689,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
+            expect_eq!(
+                Ptr::to(&mut InstructionOperandKind::IMMEDIATE),
+                Ptr::to(&mut operand.kind()),
+                InstructionOperandKind,
+                InstructionOperandKind,
+                c"InstructionOperand::IMMEDIATE",
+                c"operand->kind()",
+                c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.h",
+                689
+            );
             let imm = ImmediateOperand::cast(operand);
-            if matches!((*imm).type_(), ImmediateType::INLINE_INT32) {
-                return {
-                    rt::local!(v = Constant::construct((*imm).inline_int32_value()));
-                    *v
-                };
-            } else if matches!((*imm).type_(), ImmediateType::INLINE_INT64) {
-                return Constant::new((*imm).inline_int64_value());
+            if matches!(imm.type_(), ImmediateType::INLINE_INT32) {
+                rt::local!(v = Constant::construct(imm.inline_int32_value()));
+                return *v;
+            } else if matches!(imm.type_(), ImmediateType::INLINE_INT64) {
+                return Constant::new(imm.inline_int64_value());
             }
-            i = MapConstant::find(&raw const (*this).immediates, &(*imm).indexed_value());
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"imm->indexed_value()".as_ptr(),
-                    c"i->first".as_ptr(),
-                    &(*imm).indexed_value(),
-                    &raw const (*MapConstIteratorConstant::arrow(&raw const i)).first,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.h"
-                                .as_ptr(),
-                            697,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(eq_tree_const_iterator(
-                            MapConstant::end(&raw const (*this).immediates),
-                            i
-                        )),
-                        expected_result: false
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(
-                                c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.h",
-                            ),
-                            698,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"immediates_.end() == i".as_ptr(),
-                                    c"true".as_ptr(),
-                                    c"false".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
+            i = self.immediates.find(Ptr::to(&mut imm.indexed_value()));
+            expect_eq!(
+                Ptr::to(&mut imm.indexed_value()),
+                i.arrow().first.p(),
+                i32,
+                i32,
+                c"imm->indexed_value()",
+                c"i->first",
+                c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.h",
+                697
+            );
+            expect_false_2!(
+                eq_tree_const_iterator(self.immediates.end(), i),
+                c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.h",
+                c"immediates_.end() == i",
+                698
+            );
         }
-        (*MapConstIteratorConstant::arrow(&raw const i)).second
+        i.arrow().second
     }
 }
 
 impl rt::Destroy for TurboshaftInstructionSelectorTestStream {
     #[inline(always)]
     unsafe fn destroy(this: *mut TurboshaftInstructionSelectorTestStream) {
-        TurboshaftInstructionSelectorTestStream::destroy(this)
+        TurboshaftInstructionSelectorTestStream::destroy(&*this)
     }
 }
 
 impl TurboshaftInstructionSelectorTest {
     #[inline]
-    pub unsafe fn set_up(this: *mut Self) {
+    pub unsafe fn set_up(&self) {
         {
             let mut t = rt::room!(AssemblerOptions);
-            let a = AssemblerOptions::default((*this).isolate);
-            unique_ptr::assign_move_unique_ptr(
-                &raw mut (*this).pipeline_data,
-                &mut rt::scoped(make_unique_0_pipeline_data(
-                    &raw mut (*this).zone_stats,
-                    TurboshaftPipelineKind::JS,
-                    (*this).isolate,
-                    ptr::null_mut(),
-                    {
-                        t = { a };
-                        &raw const t
-                    },
-                    NO_SOURCE_POSITION,
-                ))
+            self.pipeline_data.assign_move::<(), (), ()>(Ptr::to(
+                &mut rt::scoped({
+                    let a = AssemblerOptions::default(self.isolate);
+                    make_unique_pipeline_data(
+                        self.zone_stats.p(),
+                        TurboshaftPipelineKind::JS,
+                        self.isolate,
+                        Ptr::null(),
+                        {
+                            t = { a };
+                            t.p()
+                        },
+                        NO_SOURCE_POSITION,
+                    )
+                })
                 .0,
-            );
+            ));
         }
-        PipelineData::initialize_graph_component(
-            (*this).pipeline_data.arrow(),
-            ptr::null_mut(),
-            GraphOrigin::PureTurboshaft,
-        );
+        self.pipeline_data.initialize_graph_component(Ptr::null(), GraphOrigin::PureTurboshaft);
     }
 
     #[inline]
-    pub unsafe fn tear_down(this: *mut Self) {
-        unique_ptr::<PipelineData, default_delete<PipelineData>>::reset::<()>(
-            &raw mut (*this).pipeline_data,
-            ptr::null_mut(),
-        );
-    }
+    pub unsafe fn tear_down(&self) { self.pipeline_data.reset::<(), (), (), ()>(Ptr::null()); }
 
     #[inline]
-    pub unsafe fn data(this: *mut Self) -> *mut PipelineData { (*this).pipeline_data.get() }
+    pub unsafe fn data(&self) -> Ptr<PipelineData> { self.pipeline_data.get() }
 }
 
 impl StreamBuilder {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::destroy(
-            this as *mut AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-        );
+    pub unsafe fn destroy(&self) {
+        AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::destroy(self);
     }
 }
 
 impl TurboshaftInstructionSelectorTestStream {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        MapConstant::construct(&raw mut (*this).constants);
-        MapConstant::construct(&raw mut (*this).immediates);
-        (*this).instructions = deque::new();
-        SetI32Allocator::construct(&raw mut (*this).doubles);
-        SetI32Allocator::construct(&raw mut (*this).references);
-        MapI32U32::construct(&raw mut (*this).virtual_registers);
-        (*this).deoptimization_entries = deque::new();
+    pub unsafe fn construct(&self) {
+        self.constants.construct();
+        self.immediates.construct();
+        self.m().instructions = deque::<Ptr<Instruction>>::new();
+        self.doubles.construct();
+        self.references.construct();
+        self.virtual_registers.construct();
+        self.m().deoptimization_entries = deque::<Ptr<FrameStateDescriptor>>::new();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        deque::destroy::<64, 64>(&raw mut (*this).deoptimization_entries);
-        MapI32U32::destroy::<TreeNodeI32U32, ()>(&raw mut (*this).virtual_registers);
-        SetI32Allocator::destroy_2(&raw mut (*this).references);
-        SetI32Allocator::destroy_2(&raw mut (*this).doubles);
-        deque::destroy::<64, 64>(&raw mut (*this).instructions);
-        MapConstant::destroy_2::<allocator<TreeNodeConstant>>(&raw mut (*this).immediates);
-        MapConstant::destroy_2::<allocator<TreeNodeConstant>>(&raw mut (*this).constants);
+    pub unsafe fn destroy(&self) {
+        self.deoptimization_entries.destroy::<64, 64>();
+        self.virtual_registers.destroy_4();
+        self.references.destroy_2();
+        self.doubles.destroy_2();
+        self.instructions.destroy::<64, 64>();
+        self.immediates.destroy_3::<allocator<TreeNodeConstant>>();
+        self.constants.destroy_3::<allocator<TreeNodeConstant>>();
     }
 }
 
 impl TurboshaftInstructionSelectorTest {
     #[inline]
-    pub unsafe fn graph(this: *mut Self) -> *mut Graph { PipelineData::graph((*this).pipeline_data.arrow()) }
+    pub unsafe fn graph(&self) -> Ptr<Graph> { self.pipeline_data.graph() }
 }
 
 #[repr(C)]
@@ -2404,15 +2274,18 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestVtable {
-        destroy: TurboshaftInstructionSelectorTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TurboshaftInstructionSelectorTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: TurboshaftInstructionSelectorTest::set_up,
-        tear_down: TurboshaftInstructionSelectorTest::tear_down,
+        set_up: |p0| unsafe { (*p0).set_up() },
+        tear_down: |p0| unsafe { (*p0).tear_down() },
         test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2424,22 +2297,26 @@ pub struct TurboshaftInstructionSelectorTestWithParam<T> {
     pub _of: PhantomData<T>,
 }
 
+rt::derives!([T: Copy] TurboshaftInstructionSelectorTestWithParam<T>, base_turboshaft_instruction_selector_test: TurboshaftInstructionSelectorTest);
+
 impl TurboshaftInstructionSelectorTestWithParam<MachineType> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TurboshaftInstructionSelectorTest::construct(this as *mut TurboshaftInstructionSelectorTest);
-        *rt::base_after::<TurboshaftInstructionSelectorTest, _, WithParamInterface<MachineType>>(this) =
+    pub unsafe fn construct(&self) {
+        TurboshaftInstructionSelectorTest::construct(self);
+        *rt::base_after!(self.p(), TurboshaftInstructionSelectorTest, WithParamInterface<MachineType>).m() =
             WithParamInterface::<MachineType>::new();
-        *(this as *mut *const rt::Table) =
-            rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_MACHINE_TYPE_VTABLE);
-        (*this).base_with_param_interface.vptr =
-            rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_MACHINE_TYPE_VTABLE, 1);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_MACHINE_TYPE_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_MACHINE_TYPE_VTABLE, 1));
     }
+}
 
+impl<T: Copy> TurboshaftInstructionSelectorTestWithParam<T> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithParamInterface::<MachineType>::destroy(rt::base_after::<TurboshaftInstructionSelectorTest, _, _>(this));
-        TurboshaftInstructionSelectorTest::destroy(this as *mut TurboshaftInstructionSelectorTest);
+    pub unsafe fn destroy(&self) {
+        rt::base_after!(self.p(), TurboshaftInstructionSelectorTest, WithParamInterface<T>).destroy();
+        TurboshaftInstructionSelectorTest::destroy(self);
     }
 }
 
@@ -2448,20 +2325,14 @@ pub type TurboshaftInstructionSelectorChangeUint32ToUint64Test =
 
 impl TurboshaftInstructionSelectorChangeUint32ToUint64Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TurboshaftInstructionSelectorTest::construct(this as *mut TurboshaftInstructionSelectorTest);
-        *rt::base_after::<TurboshaftInstructionSelectorTest, _, WithParamInterface<BinaryOperation>>(this) =
+    pub unsafe fn construct(&self) {
+        TurboshaftInstructionSelectorTest::construct(self);
+        *rt::base_after!(self.p(), TurboshaftInstructionSelectorTest, WithParamInterface<BinaryOperation>).m() =
             WithParamInterface::<BinaryOperation>::new();
-        *(this as *mut *const rt::Table) =
-            rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_BINARY_OPERATION_VTABLE);
-        (*this).base_with_param_interface.vptr =
-            rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_BINARY_OPERATION_VTABLE, 1);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithParamInterface::<BinaryOperation>::destroy(rt::base_after::<TurboshaftInstructionSelectorTest, _, _>(this));
-        TurboshaftInstructionSelectorTest::destroy(this as *mut TurboshaftInstructionSelectorTest);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_BINARY_OPERATION_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_BINARY_OPERATION_VTABLE, 1));
     }
 }
 
@@ -2470,24 +2341,16 @@ pub type TurboshaftInstructionSelectorChangeInt32ToInt64Test =
 
 impl TurboshaftInstructionSelectorChangeInt32ToInt64Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TurboshaftInstructionSelectorTest::construct(this as *mut TurboshaftInstructionSelectorTest);
-        *rt::base_after::<TurboshaftInstructionSelectorTest, _, WithParamInterface<LoadWithToInt64Extension>>(this) =
-            WithParamInterface::<LoadWithToInt64Extension>::new();
-        *(this as *mut *const rt::Table) =
-            rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_LOAD_WITH_TO_INT64_EXTENSION_VTABLE);
-        (*this).base_with_param_interface.vptr =
-            rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_LOAD_WITH_TO_INT64_EXTENSION_VTABLE, 1);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithParamInterface::<LoadWithToInt64Extension>::destroy(rt::base_after::<
-            TurboshaftInstructionSelectorTest,
-            _,
-            _,
-        >(this));
-        TurboshaftInstructionSelectorTest::destroy(this as *mut TurboshaftInstructionSelectorTest);
+    pub unsafe fn construct(&self) {
+        TurboshaftInstructionSelectorTest::construct(self);
+        *rt::base_after!(self.p(), TurboshaftInstructionSelectorTest, WithParamInterface<LoadWithToInt64Extension>)
+            .m() = WithParamInterface::<LoadWithToInt64Extension>::new();
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_LOAD_WITH_TO_INT64_EXTENSION_VTABLE));
+        self.m().base_with_param_interface.vptr = Ptr::new(rt::table!(
+            TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_LOAD_WITH_TO_INT64_EXTENSION_VTABLE,
+            1
+        ));
     }
 }
 
@@ -2496,20 +2359,14 @@ pub type TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test =
 
 impl TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TurboshaftInstructionSelectorTest::construct(this as *mut TurboshaftInstructionSelectorTest);
-        *rt::base_after::<TurboshaftInstructionSelectorTest, _, WithParamInterface<MachInst2>>(this) =
+    pub unsafe fn construct(&self) {
+        TurboshaftInstructionSelectorTest::construct(self);
+        *rt::base_after!(self.p(), TurboshaftInstructionSelectorTest, WithParamInterface<MachInst2>).m() =
             WithParamInterface::<MachInst2>::new();
-        *(this as *mut *const rt::Table) =
-            rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_MACH_INST2_VTABLE);
-        (*this).base_with_param_interface.vptr =
-            rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_MACH_INST2_VTABLE, 1);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithParamInterface::<MachInst2>::destroy(rt::base_after::<TurboshaftInstructionSelectorTest, _, _>(this));
-        TurboshaftInstructionSelectorTest::destroy(this as *mut TurboshaftInstructionSelectorTest);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_MACH_INST2_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_MACH_INST2_VTABLE, 1));
     }
 }
 
@@ -2517,20 +2374,14 @@ pub type TurboshaftInstructionSelectorMemoryAccessTest = TurboshaftInstructionSe
 
 impl TurboshaftInstructionSelectorMemoryAccessTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TurboshaftInstructionSelectorTest::construct(this as *mut TurboshaftInstructionSelectorTest);
-        *rt::base_after::<TurboshaftInstructionSelectorTest, _, WithParamInterface<MemoryAccess>>(this) =
+    pub unsafe fn construct(&self) {
+        TurboshaftInstructionSelectorTest::construct(self);
+        *rt::base_after!(self.p(), TurboshaftInstructionSelectorTest, WithParamInterface<MemoryAccess>).m() =
             WithParamInterface::<MemoryAccess>::new();
-        *(this as *mut *const rt::Table) =
-            rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_MEMORY_ACCESS_VTABLE);
-        (*this).base_with_param_interface.vptr =
-            rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_MEMORY_ACCESS_VTABLE, 1);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithParamInterface::<MemoryAccess>::destroy(rt::base_after::<TurboshaftInstructionSelectorTest, _, _>(this));
-        TurboshaftInstructionSelectorTest::destroy(this as *mut TurboshaftInstructionSelectorTest);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_MEMORY_ACCESS_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_MEMORY_ACCESS_VTABLE, 1));
     }
 }
 
@@ -2538,20 +2389,14 @@ pub type TurboshaftInstructionSelectorAddSub128Test = TurboshaftInstructionSelec
 
 impl TurboshaftInstructionSelectorAddSub128Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TurboshaftInstructionSelectorTest::construct(this as *mut TurboshaftInstructionSelectorTest);
-        *rt::base_after::<TurboshaftInstructionSelectorTest, _, WithParamInterface<AddOrSub128>>(this) =
+    pub unsafe fn construct(&self) {
+        TurboshaftInstructionSelectorTest::construct(self);
+        *rt::base_after!(self.p(), TurboshaftInstructionSelectorTest, WithParamInterface<AddOrSub128>).m() =
             WithParamInterface::<AddOrSub128>::new();
-        *(this as *mut *const rt::Table) =
-            rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_ADD_OR_SUB128_VTABLE);
-        (*this).base_with_param_interface.vptr =
-            rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_ADD_OR_SUB128_VTABLE, 1);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithParamInterface::<AddOrSub128>::destroy(rt::base_after::<TurboshaftInstructionSelectorTest, _, _>(this));
-        TurboshaftInstructionSelectorTest::destroy(this as *mut TurboshaftInstructionSelectorTest);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_ADD_OR_SUB128_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_ADD_OR_SUB128_VTABLE, 1));
     }
 }
 
@@ -2559,20 +2404,14 @@ pub type TurboshaftInstructionSelectorSIMDArchShuffleTest = TurboshaftInstructio
 
 impl TurboshaftInstructionSelectorSIMDArchShuffleTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TurboshaftInstructionSelectorTest::construct(this as *mut TurboshaftInstructionSelectorTest);
-        *rt::base_after::<TurboshaftInstructionSelectorTest, _, WithParamInterface<ArchShuffle>>(this) =
+    pub unsafe fn construct(&self) {
+        TurboshaftInstructionSelectorTest::construct(self);
+        *rt::base_after!(self.p(), TurboshaftInstructionSelectorTest, WithParamInterface<ArchShuffle>).m() =
             WithParamInterface::<ArchShuffle>::new();
-        *(this as *mut *const rt::Table) =
-            rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_ARCH_SHUFFLE_VTABLE);
-        (*this).base_with_param_interface.vptr =
-            rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_ARCH_SHUFFLE_VTABLE, 1);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithParamInterface::<ArchShuffle>::destroy(rt::base_after::<TurboshaftInstructionSelectorTest, _, _>(this));
-        TurboshaftInstructionSelectorTest::destroy(this as *mut TurboshaftInstructionSelectorTest);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_ARCH_SHUFFLE_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_ARCH_SHUFFLE_VTABLE, 1));
     }
 }
 
@@ -2581,20 +2420,14 @@ pub type TurboshaftInstructionSelectorBranchIfOverflowTest =
 
 impl TurboshaftInstructionSelectorBranchIfOverflowTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TurboshaftInstructionSelectorTest::construct(this as *mut TurboshaftInstructionSelectorTest);
-        *rt::base_after::<TurboshaftInstructionSelectorTest, _, WithParamInterface<OverflowBinopOp>>(this) =
+    pub unsafe fn construct(&self) {
+        TurboshaftInstructionSelectorTest::construct(self);
+        *rt::base_after!(self.p(), TurboshaftInstructionSelectorTest, WithParamInterface<OverflowBinopOp>).m() =
             WithParamInterface::<OverflowBinopOp>::new();
-        *(this as *mut *const rt::Table) =
-            rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_OVERFLOW_BINOP_OP_VTABLE);
-        (*this).base_with_param_interface.vptr =
-            rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_OVERFLOW_BINOP_OP_VTABLE, 1);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithParamInterface::<OverflowBinopOp>::destroy(rt::base_after::<TurboshaftInstructionSelectorTest, _, _>(this));
-        TurboshaftInstructionSelectorTest::destroy(this as *mut TurboshaftInstructionSelectorTest);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_OVERFLOW_BINOP_OP_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_OVERFLOW_BINOP_OP_VTABLE, 1));
     }
 }
 
@@ -2603,22 +2436,14 @@ pub type TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest =
 
 impl TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TurboshaftInstructionSelectorTest::construct(this as *mut TurboshaftInstructionSelectorTest);
-        *rt::base_after::<TurboshaftInstructionSelectorTest, _, WithParamInterface<ShuffleWithZeroInput>>(this) =
+    pub unsafe fn construct(&self) {
+        TurboshaftInstructionSelectorTest::construct(self);
+        *rt::base_after!(self.p(), TurboshaftInstructionSelectorTest, WithParamInterface<ShuffleWithZeroInput>).m() =
             WithParamInterface::<ShuffleWithZeroInput>::new();
-        *(this as *mut *const rt::Table) =
-            rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_SHUFFLE_WITH_ZERO_INPUT_VTABLE);
-        (*this).base_with_param_interface.vptr =
-            rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_SHUFFLE_WITH_ZERO_INPUT_VTABLE, 1);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithParamInterface::<ShuffleWithZeroInput>::destroy(rt::base_after::<TurboshaftInstructionSelectorTest, _, _>(
-            this,
-        ));
-        TurboshaftInstructionSelectorTest::destroy(this as *mut TurboshaftInstructionSelectorTest);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_SHUFFLE_WITH_ZERO_INPUT_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_SHUFFLE_WITH_ZERO_INPUT_VTABLE, 1));
     }
 }
 
@@ -2627,22 +2452,14 @@ pub type TurboshaftInstructionSelectorSIMDSwizzleConstantTest =
 
 impl TurboshaftInstructionSelectorSIMDSwizzleConstantTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TurboshaftInstructionSelectorTest::construct(this as *mut TurboshaftInstructionSelectorTest);
-        *rt::base_after::<TurboshaftInstructionSelectorTest, _, WithParamInterface<SwizzleConstants>>(this) =
+    pub unsafe fn construct(&self) {
+        TurboshaftInstructionSelectorTest::construct(self);
+        *rt::base_after!(self.p(), TurboshaftInstructionSelectorTest, WithParamInterface<SwizzleConstants>).m() =
             WithParamInterface::<SwizzleConstants>::new();
-        *(this as *mut *const rt::Table) =
-            rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_SWIZZLE_CONSTANTS_VTABLE);
-        (*this).base_with_param_interface.vptr =
-            rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_SWIZZLE_CONSTANTS_VTABLE, 1);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithParamInterface::<SwizzleConstants>::destroy(rt::base_after::<TurboshaftInstructionSelectorTest, _, _>(
-            this,
-        ));
-        TurboshaftInstructionSelectorTest::destroy(this as *mut TurboshaftInstructionSelectorTest);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_SWIZZLE_CONSTANTS_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_SWIZZLE_CONSTANTS_VTABLE, 1));
     }
 }
 
@@ -2661,57 +2478,55 @@ pub struct TurboshaftInstructionSelectorTestWithParamVtable<T> {
 pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_MACHINE_TYPE_VTABLE: rt::Const<(
     rt::VTable<TurboshaftInstructionSelectorTestWithParamVtable<MachineType>>,
     rt::VTable<WithParamInterfaceVtable<MachineType>>,
-)> =
-    rt::Const::new((
-        rt::VTable {
-            offset_to_top: 0,
-            type_info: ptr::null(),
-            slots: TurboshaftInstructionSelectorTestWithParamVtable::<MachineType> {
-                destroy: TurboshaftInstructionSelectorTestWithParam::<MachineType>::destroy,
-                delete: |p0| unsafe {
-                    TurboshaftInstructionSelectorTestWithParam::<MachineType>::destroy(p0);
-                    rt::operator_delete(p0 as *mut rt::c_void);
-                },
-                set_up: |p0| unsafe {
-                    TurboshaftInstructionSelectorTest::set_up(p0 as *mut TurboshaftInstructionSelectorTest)
-                },
-                tear_down: |p0| unsafe {
-                    TurboshaftInstructionSelectorTest::tear_down(p0 as *mut TurboshaftInstructionSelectorTest)
-                },
-                test_body: |p0| rt::pure_virtual(),
-                setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-                _of: PhantomData,
+)> = rt::Const::new((
+    rt::VTable {
+        offset_to_top: 0,
+        type_info: ptr::null(),
+        slots: TurboshaftInstructionSelectorTestWithParamVtable::<MachineType> {
+            destroy: |p0| unsafe { (*p0).destroy() },
+            delete: |p0| unsafe {
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-        },
-        rt::VTable {
-            offset_to_top: -(offset_of!(
-                TurboshaftInstructionSelectorTestWithParam<MachineType>,
-                base_with_param_interface
-            ) as isize),
-            type_info: ptr::null(),
-            slots: WithParamInterfaceVtable::<MachineType> {
-                destroy: |p0| unsafe {
-                    TurboshaftInstructionSelectorTestWithParam::<MachineType>::destroy((p0 as *mut u8).sub(offset_of!(
-                        TurboshaftInstructionSelectorTestWithParam<MachineType>,
-                        base_with_param_interface
-                    ))
-                        as *mut TurboshaftInstructionSelectorTestWithParam<MachineType>)
-                },
-                delete: |p0| unsafe {
-                    TurboshaftInstructionSelectorTestWithParam::<MachineType>::destroy((p0 as *mut u8).sub(offset_of!(
-                        TurboshaftInstructionSelectorTestWithParam<MachineType>,
-                        base_with_param_interface
-                    ))
-                        as *mut TurboshaftInstructionSelectorTestWithParam<MachineType>);
-                    rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                        TurboshaftInstructionSelectorTestWithParam<MachineType>,
-                        base_with_param_interface
-                    )) as *mut rt::c_void);
-                },
-                _of: PhantomData,
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).tear_down() },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
             },
+            _of: PhantomData,
         },
-    ));
+    },
+    rt::VTable {
+        offset_to_top: -(offset_of!(TurboshaftInstructionSelectorTestWithParam<MachineType>, base_with_param_interface)
+            as isize),
+        type_info: ptr::null(),
+        slots: WithParamInterfaceVtable::<MachineType> {
+            destroy: |p0| unsafe {
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(TurboshaftInstructionSelectorTestWithParam<MachineType>, base_with_param_interface))
+                    .cast::<TurboshaftInstructionSelectorTestWithParam<MachineType>>()
+                    .destroy()
+            },
+            delete: |p0| unsafe {
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(TurboshaftInstructionSelectorTestWithParam<MachineType>, base_with_param_interface))
+                    .cast::<TurboshaftInstructionSelectorTestWithParam<MachineType>>()
+                    .destroy();
+                rt::operator_delete(
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(
+                            TurboshaftInstructionSelectorTestWithParam<MachineType>,
+                            base_with_param_interface
+                        ))
+                        .cast::<rt::c_void>(),
+                );
+            },
+            _of: PhantomData,
+        },
+    },
+));
 
 pub type TurboshaftInstructionSelectorChangeUint32ToUint64TestVtable =
     TurboshaftInstructionSelectorTestWithParamVtable<BinaryOperation>;
@@ -2719,57 +2534,55 @@ pub type TurboshaftInstructionSelectorChangeUint32ToUint64TestVtable =
 pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_BINARY_OPERATION_VTABLE: rt::Const<(
     rt::VTable<TurboshaftInstructionSelectorChangeUint32ToUint64TestVtable>,
     rt::VTable<WithParamInterfaceVtable<BinaryOperation>>,
-)> =
-    rt::Const::new((
-        rt::VTable {
-            offset_to_top: 0,
-            type_info: ptr::null(),
-            slots: TurboshaftInstructionSelectorChangeUint32ToUint64TestVtable {
-                destroy: TurboshaftInstructionSelectorChangeUint32ToUint64Test::destroy,
-                delete: |p0| unsafe {
-                    TurboshaftInstructionSelectorChangeUint32ToUint64Test::destroy(p0);
-                    rt::operator_delete(p0 as *mut rt::c_void);
-                },
-                set_up: |p0| unsafe {
-                    TurboshaftInstructionSelectorTest::set_up(p0 as *mut TurboshaftInstructionSelectorTest)
-                },
-                tear_down: |p0| unsafe {
-                    TurboshaftInstructionSelectorTest::tear_down(p0 as *mut TurboshaftInstructionSelectorTest)
-                },
-                test_body: |p0| rt::pure_virtual(),
-                setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-                _of: PhantomData,
+)> = rt::Const::new((
+    rt::VTable {
+        offset_to_top: 0,
+        type_info: ptr::null(),
+        slots: TurboshaftInstructionSelectorChangeUint32ToUint64TestVtable {
+            destroy: |p0| unsafe { (*p0).destroy() },
+            delete: |p0| unsafe {
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-        },
-        rt::VTable {
-            offset_to_top: -(offset_of!(
-                TurboshaftInstructionSelectorChangeUint32ToUint64Test,
-                base_with_param_interface
-            ) as isize),
-            type_info: ptr::null(),
-            slots: WithParamInterfaceVtable::<BinaryOperation> {
-                destroy: |p0| unsafe {
-                    TurboshaftInstructionSelectorChangeUint32ToUint64Test::destroy((p0 as *mut u8).sub(offset_of!(
-                        TurboshaftInstructionSelectorChangeUint32ToUint64Test,
-                        base_with_param_interface
-                    ))
-                        as *mut TurboshaftInstructionSelectorChangeUint32ToUint64Test)
-                },
-                delete: |p0| unsafe {
-                    TurboshaftInstructionSelectorChangeUint32ToUint64Test::destroy((p0 as *mut u8).sub(offset_of!(
-                        TurboshaftInstructionSelectorChangeUint32ToUint64Test,
-                        base_with_param_interface
-                    ))
-                        as *mut TurboshaftInstructionSelectorChangeUint32ToUint64Test);
-                    rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                        TurboshaftInstructionSelectorChangeUint32ToUint64Test,
-                        base_with_param_interface
-                    )) as *mut rt::c_void);
-                },
-                _of: PhantomData,
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).tear_down() },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
             },
+            _of: PhantomData,
         },
-    ));
+    },
+    rt::VTable {
+        offset_to_top: -(offset_of!(TurboshaftInstructionSelectorChangeUint32ToUint64Test, base_with_param_interface)
+            as isize),
+        type_info: ptr::null(),
+        slots: WithParamInterfaceVtable::<BinaryOperation> {
+            destroy: |p0| unsafe {
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(TurboshaftInstructionSelectorChangeUint32ToUint64Test, base_with_param_interface))
+                    .cast::<TurboshaftInstructionSelectorChangeUint32ToUint64Test>()
+                    .destroy()
+            },
+            delete: |p0| unsafe {
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(TurboshaftInstructionSelectorChangeUint32ToUint64Test, base_with_param_interface))
+                    .cast::<TurboshaftInstructionSelectorChangeUint32ToUint64Test>()
+                    .destroy();
+                rt::operator_delete(
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(
+                            TurboshaftInstructionSelectorChangeUint32ToUint64Test,
+                            base_with_param_interface
+                        ))
+                        .cast::<rt::c_void>(),
+                );
+            },
+            _of: PhantomData,
+        },
+    },
+));
 
 pub type TurboshaftInstructionSelectorChangeInt32ToInt64TestVtable =
     TurboshaftInstructionSelectorTestWithParamVtable<LoadWithToInt64Extension>;
@@ -2782,19 +2595,18 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_LOAD_WITH_TO_INT64_EX
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: TurboshaftInstructionSelectorChangeInt32ToInt64TestVtable {
-            destroy: TurboshaftInstructionSelectorChangeInt32ToInt64Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TurboshaftInstructionSelectorChangeInt32ToInt64Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe {
-                TurboshaftInstructionSelectorTest::set_up(p0 as *mut TurboshaftInstructionSelectorTest)
-            },
-            tear_down: |p0| unsafe {
-                TurboshaftInstructionSelectorTest::tear_down(p0 as *mut TurboshaftInstructionSelectorTest)
-            },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
             _of: PhantomData,
         },
     },
@@ -2804,22 +2616,20 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_LOAD_WITH_TO_INT64_EX
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<LoadWithToInt64Extension> {
             destroy: |p0| unsafe {
-                TurboshaftInstructionSelectorChangeInt32ToInt64Test::destroy(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(TurboshaftInstructionSelectorChangeInt32ToInt64Test, base_with_param_interface))
-                        as *mut TurboshaftInstructionSelectorChangeInt32ToInt64Test,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(TurboshaftInstructionSelectorChangeInt32ToInt64Test, base_with_param_interface))
+                    .cast::<TurboshaftInstructionSelectorChangeInt32ToInt64Test>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                TurboshaftInstructionSelectorChangeInt32ToInt64Test::destroy(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(TurboshaftInstructionSelectorChangeInt32ToInt64Test, base_with_param_interface))
-                        as *mut TurboshaftInstructionSelectorChangeInt32ToInt64Test,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(TurboshaftInstructionSelectorChangeInt32ToInt64Test, base_with_param_interface))
+                    .cast::<TurboshaftInstructionSelectorChangeInt32ToInt64Test>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8)
+                    Ptr::new(p0 as *mut u8)
                         .sub(offset_of!(TurboshaftInstructionSelectorChangeInt32ToInt64Test, base_with_param_interface))
-                        as *mut rt::c_void,
+                        .cast::<rt::c_void>(),
                 );
             },
             _of: PhantomData,
@@ -2838,19 +2648,18 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_MACH_INST2_VTABLE: rt
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: TurboshaftInstructionSelectorElidedChangeUint32ToUint64TestVtable {
-            destroy: TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe {
-                TurboshaftInstructionSelectorTest::set_up(p0 as *mut TurboshaftInstructionSelectorTest)
-            },
-            tear_down: |p0| unsafe {
-                TurboshaftInstructionSelectorTest::tear_down(p0 as *mut TurboshaftInstructionSelectorTest)
-            },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
             _of: PhantomData,
         },
     },
@@ -2862,22 +2671,30 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_MACH_INST2_VTABLE: rt
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<MachInst2> {
             destroy: |p0| unsafe {
-                TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test::destroy((p0 as *mut u8).sub(offset_of!(
-                    TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test,
-                    base_with_param_interface
-                ))
-                    as *mut TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test)
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
+                        TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test,
+                        base_with_param_interface
+                    ))
+                    .cast::<TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test::destroy((p0 as *mut u8).sub(offset_of!(
-                    TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test,
-                    base_with_param_interface
-                ))
-                    as *mut TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test);
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test,
-                    base_with_param_interface
-                )) as *mut rt::c_void);
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
+                        TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test,
+                        base_with_param_interface
+                    ))
+                    .cast::<TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test>()
+                    .destroy();
+                rt::operator_delete(
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(
+                            TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test,
+                            base_with_param_interface
+                        ))
+                        .cast::<rt::c_void>(),
+                );
             },
             _of: PhantomData,
         },
@@ -2895,19 +2712,18 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_MEMORY_ACCESS_VTABLE:
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: TurboshaftInstructionSelectorMemoryAccessTestVtable {
-            destroy: TurboshaftInstructionSelectorMemoryAccessTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TurboshaftInstructionSelectorMemoryAccessTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe {
-                TurboshaftInstructionSelectorTest::set_up(p0 as *mut TurboshaftInstructionSelectorTest)
-            },
-            tear_down: |p0| unsafe {
-                TurboshaftInstructionSelectorTest::tear_down(p0 as *mut TurboshaftInstructionSelectorTest)
-            },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
             _of: PhantomData,
         },
     },
@@ -2916,22 +2732,20 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_MEMORY_ACCESS_VTABLE:
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<MemoryAccess> {
             destroy: |p0| unsafe {
-                TurboshaftInstructionSelectorMemoryAccessTest::destroy(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(TurboshaftInstructionSelectorMemoryAccessTest, base_with_param_interface))
-                        as *mut TurboshaftInstructionSelectorMemoryAccessTest,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(TurboshaftInstructionSelectorMemoryAccessTest, base_with_param_interface))
+                    .cast::<TurboshaftInstructionSelectorMemoryAccessTest>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                TurboshaftInstructionSelectorMemoryAccessTest::destroy(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(TurboshaftInstructionSelectorMemoryAccessTest, base_with_param_interface))
-                        as *mut TurboshaftInstructionSelectorMemoryAccessTest,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(TurboshaftInstructionSelectorMemoryAccessTest, base_with_param_interface))
+                    .cast::<TurboshaftInstructionSelectorMemoryAccessTest>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8)
+                    Ptr::new(p0 as *mut u8)
                         .sub(offset_of!(TurboshaftInstructionSelectorMemoryAccessTest, base_with_param_interface))
-                        as *mut rt::c_void,
+                        .cast::<rt::c_void>(),
                 );
             },
             _of: PhantomData,
@@ -2950,19 +2764,18 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_ADD_OR_SUB128_VTABLE:
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: TurboshaftInstructionSelectorAddSub128TestVtable {
-            destroy: TurboshaftInstructionSelectorAddSub128Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TurboshaftInstructionSelectorAddSub128Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe {
-                TurboshaftInstructionSelectorTest::set_up(p0 as *mut TurboshaftInstructionSelectorTest)
-            },
-            tear_down: |p0| unsafe {
-                TurboshaftInstructionSelectorTest::tear_down(p0 as *mut TurboshaftInstructionSelectorTest)
-            },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
             _of: PhantomData,
         },
     },
@@ -2971,22 +2784,20 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_ADD_OR_SUB128_VTABLE:
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<AddOrSub128> {
             destroy: |p0| unsafe {
-                TurboshaftInstructionSelectorAddSub128Test::destroy(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(TurboshaftInstructionSelectorAddSub128Test, base_with_param_interface))
-                        as *mut TurboshaftInstructionSelectorAddSub128Test,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(TurboshaftInstructionSelectorAddSub128Test, base_with_param_interface))
+                    .cast::<TurboshaftInstructionSelectorAddSub128Test>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                TurboshaftInstructionSelectorAddSub128Test::destroy(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(TurboshaftInstructionSelectorAddSub128Test, base_with_param_interface))
-                        as *mut TurboshaftInstructionSelectorAddSub128Test,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(TurboshaftInstructionSelectorAddSub128Test, base_with_param_interface))
+                    .cast::<TurboshaftInstructionSelectorAddSub128Test>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8)
+                    Ptr::new(p0 as *mut u8)
                         .sub(offset_of!(TurboshaftInstructionSelectorAddSub128Test, base_with_param_interface))
-                        as *mut rt::c_void,
+                        .cast::<rt::c_void>(),
                 );
             },
             _of: PhantomData,
@@ -3005,19 +2816,18 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_ARCH_SHUFFLE_VTABLE: 
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: TurboshaftInstructionSelectorSIMDArchShuffleTestVtable {
-            destroy: TurboshaftInstructionSelectorSIMDArchShuffleTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TurboshaftInstructionSelectorSIMDArchShuffleTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe {
-                TurboshaftInstructionSelectorTest::set_up(p0 as *mut TurboshaftInstructionSelectorTest)
-            },
-            tear_down: |p0| unsafe {
-                TurboshaftInstructionSelectorTest::tear_down(p0 as *mut TurboshaftInstructionSelectorTest)
-            },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
             _of: PhantomData,
         },
     },
@@ -3027,22 +2837,20 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_ARCH_SHUFFLE_VTABLE: 
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<ArchShuffle> {
             destroy: |p0| unsafe {
-                TurboshaftInstructionSelectorSIMDArchShuffleTest::destroy(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(TurboshaftInstructionSelectorSIMDArchShuffleTest, base_with_param_interface))
-                        as *mut TurboshaftInstructionSelectorSIMDArchShuffleTest,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(TurboshaftInstructionSelectorSIMDArchShuffleTest, base_with_param_interface))
+                    .cast::<TurboshaftInstructionSelectorSIMDArchShuffleTest>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                TurboshaftInstructionSelectorSIMDArchShuffleTest::destroy(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(TurboshaftInstructionSelectorSIMDArchShuffleTest, base_with_param_interface))
-                        as *mut TurboshaftInstructionSelectorSIMDArchShuffleTest,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(TurboshaftInstructionSelectorSIMDArchShuffleTest, base_with_param_interface))
+                    .cast::<TurboshaftInstructionSelectorSIMDArchShuffleTest>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8)
+                    Ptr::new(p0 as *mut u8)
                         .sub(offset_of!(TurboshaftInstructionSelectorSIMDArchShuffleTest, base_with_param_interface))
-                        as *mut rt::c_void,
+                        .cast::<rt::c_void>(),
                 );
             },
             _of: PhantomData,
@@ -3061,19 +2869,18 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_OVERFLOW_BINOP_OP_VTA
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: TurboshaftInstructionSelectorBranchIfOverflowTestVtable {
-            destroy: TurboshaftInstructionSelectorBranchIfOverflowTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TurboshaftInstructionSelectorBranchIfOverflowTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe {
-                TurboshaftInstructionSelectorTest::set_up(p0 as *mut TurboshaftInstructionSelectorTest)
-            },
-            tear_down: |p0| unsafe {
-                TurboshaftInstructionSelectorTest::tear_down(p0 as *mut TurboshaftInstructionSelectorTest)
-            },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
             _of: PhantomData,
         },
     },
@@ -3083,22 +2890,20 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_OVERFLOW_BINOP_OP_VTA
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<OverflowBinopOp> {
             destroy: |p0| unsafe {
-                TurboshaftInstructionSelectorBranchIfOverflowTest::destroy(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(TurboshaftInstructionSelectorBranchIfOverflowTest, base_with_param_interface))
-                        as *mut TurboshaftInstructionSelectorBranchIfOverflowTest,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(TurboshaftInstructionSelectorBranchIfOverflowTest, base_with_param_interface))
+                    .cast::<TurboshaftInstructionSelectorBranchIfOverflowTest>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                TurboshaftInstructionSelectorBranchIfOverflowTest::destroy(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(TurboshaftInstructionSelectorBranchIfOverflowTest, base_with_param_interface))
-                        as *mut TurboshaftInstructionSelectorBranchIfOverflowTest,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(TurboshaftInstructionSelectorBranchIfOverflowTest, base_with_param_interface))
+                    .cast::<TurboshaftInstructionSelectorBranchIfOverflowTest>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8)
+                    Ptr::new(p0 as *mut u8)
                         .sub(offset_of!(TurboshaftInstructionSelectorBranchIfOverflowTest, base_with_param_interface))
-                        as *mut rt::c_void,
+                        .cast::<rt::c_void>(),
                 );
             },
             _of: PhantomData,
@@ -3117,19 +2922,18 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_SHUFFLE_WITH_ZERO_INP
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTestVtable {
-            destroy: TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe {
-                TurboshaftInstructionSelectorTest::set_up(p0 as *mut TurboshaftInstructionSelectorTest)
-            },
-            tear_down: |p0| unsafe {
-                TurboshaftInstructionSelectorTest::tear_down(p0 as *mut TurboshaftInstructionSelectorTest)
-            },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
             _of: PhantomData,
         },
     },
@@ -3141,22 +2945,30 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_SHUFFLE_WITH_ZERO_INP
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<ShuffleWithZeroInput> {
             destroy: |p0| unsafe {
-                TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest::destroy((p0 as *mut u8).sub(offset_of!(
-                    TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest,
-                    base_with_param_interface
-                ))
-                    as *mut TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest)
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
+                        TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest,
+                        base_with_param_interface
+                    ))
+                    .cast::<TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest::destroy((p0 as *mut u8).sub(offset_of!(
-                    TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest,
-                    base_with_param_interface
-                ))
-                    as *mut TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest);
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest,
-                    base_with_param_interface
-                )) as *mut rt::c_void);
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
+                        TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest,
+                        base_with_param_interface
+                    ))
+                    .cast::<TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest>()
+                    .destroy();
+                rt::operator_delete(
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(
+                            TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest,
+                            base_with_param_interface
+                        ))
+                        .cast::<rt::c_void>(),
+                );
             },
             _of: PhantomData,
         },
@@ -3169,164 +2981,118 @@ pub type TurboshaftInstructionSelectorSIMDSwizzleConstantTestVtable =
 pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_WITH_PARAM_SWIZZLE_CONSTANTS_VTABLE: rt::Const<(
     rt::VTable<TurboshaftInstructionSelectorSIMDSwizzleConstantTestVtable>,
     rt::VTable<WithParamInterfaceVtable<SwizzleConstants>>,
-)> =
-    rt::Const::new((
-        rt::VTable {
-            offset_to_top: 0,
-            type_info: ptr::null(),
-            slots: TurboshaftInstructionSelectorSIMDSwizzleConstantTestVtable {
-                destroy: TurboshaftInstructionSelectorSIMDSwizzleConstantTest::destroy,
-                delete: |p0| unsafe {
-                    TurboshaftInstructionSelectorSIMDSwizzleConstantTest::destroy(p0);
-                    rt::operator_delete(p0 as *mut rt::c_void);
-                },
-                set_up: |p0| unsafe {
-                    TurboshaftInstructionSelectorTest::set_up(p0 as *mut TurboshaftInstructionSelectorTest)
-                },
-                tear_down: |p0| unsafe {
-                    TurboshaftInstructionSelectorTest::tear_down(p0 as *mut TurboshaftInstructionSelectorTest)
-                },
-                test_body: |p0| rt::pure_virtual(),
-                setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-                _of: PhantomData,
+)> = rt::Const::new((
+    rt::VTable {
+        offset_to_top: 0,
+        type_info: ptr::null(),
+        slots: TurboshaftInstructionSelectorSIMDSwizzleConstantTestVtable {
+            destroy: |p0| unsafe { (*p0).destroy() },
+            delete: |p0| unsafe {
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-        },
-        rt::VTable {
-            offset_to_top: -(offset_of!(TurboshaftInstructionSelectorSIMDSwizzleConstantTest, base_with_param_interface)
-                as isize),
-            type_info: ptr::null(),
-            slots: WithParamInterfaceVtable::<SwizzleConstants> {
-                destroy: |p0| unsafe {
-                    TurboshaftInstructionSelectorSIMDSwizzleConstantTest::destroy((p0 as *mut u8).sub(offset_of!(
-                        TurboshaftInstructionSelectorSIMDSwizzleConstantTest,
-                        base_with_param_interface
-                    ))
-                        as *mut TurboshaftInstructionSelectorSIMDSwizzleConstantTest)
-                },
-                delete: |p0| unsafe {
-                    TurboshaftInstructionSelectorSIMDSwizzleConstantTest::destroy((p0 as *mut u8).sub(offset_of!(
-                        TurboshaftInstructionSelectorSIMDSwizzleConstantTest,
-                        base_with_param_interface
-                    ))
-                        as *mut TurboshaftInstructionSelectorSIMDSwizzleConstantTest);
-                    rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                        TurboshaftInstructionSelectorSIMDSwizzleConstantTest,
-                        base_with_param_interface
-                    )) as *mut rt::c_void);
-                },
-                _of: PhantomData,
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).tear_down() },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
             },
+            _of: PhantomData,
         },
-    ));
+    },
+    rt::VTable {
+        offset_to_top: -(offset_of!(TurboshaftInstructionSelectorSIMDSwizzleConstantTest, base_with_param_interface)
+            as isize),
+        type_info: ptr::null(),
+        slots: WithParamInterfaceVtable::<SwizzleConstants> {
+            destroy: |p0| unsafe {
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(TurboshaftInstructionSelectorSIMDSwizzleConstantTest, base_with_param_interface))
+                    .cast::<TurboshaftInstructionSelectorSIMDSwizzleConstantTest>()
+                    .destroy()
+            },
+            delete: |p0| unsafe {
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(TurboshaftInstructionSelectorSIMDSwizzleConstantTest, base_with_param_interface))
+                    .cast::<TurboshaftInstructionSelectorSIMDSwizzleConstantTest>()
+                    .destroy();
+                rt::operator_delete(
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(
+                            TurboshaftInstructionSelectorSIMDSwizzleConstantTest,
+                            base_with_param_interface
+                        ))
+                        .cast::<rt::c_void>(),
+                );
+            },
+            _of: PhantomData,
+        },
+    },
+));
 
 impl TurboshaftInstructionSelectorTest {
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_VTABLE);
-        ZoneStats::construct(
-            &raw mut (*this).zone_stats,
-            Zone::allocator(TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-        );
-        RandomNumberGenerator::construct_with_seed(&raw mut (*this).rng, V8_FLAGS.random_seed.to_value() as isize);
-        (*this).isolate = TestWithNativeContext::isolate(this as *const TestWithNativeContext);
-        (*this).pipeline_data = unique_ptr::new();
+    pub unsafe fn construct(&self) {
+        TestWithNativeContextAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_VTABLE));
+        self.zone_stats.construct(self.zone().allocator());
+        self.rng.construct_with_seed(V8_FLAGS.random_seed.to_value() as isize);
+        self.m().isolate = TestWithNativeContext::isolate(self);
+        self.m().pipeline_data = unique_ptr::<PipelineData, default_delete<PipelineData>>::new();
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_VTABLE);
-        unique_ptr::<PipelineData, default_delete<PipelineData>>::destroy_2::<()>(&raw mut (*this).pipeline_data);
-        ZoneStats::destroy(&raw mut (*this).zone_stats);
-        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
+    pub unsafe fn destroy(&self) {
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_VTABLE));
+        self.pipeline_data.destroy::<(), (), (), ()>();
+        self.zone_stats.destroy();
+        TestWithNativeContextAndZone::destroy(self);
     }
 }
 
 impl StreamBuilder {
     pub unsafe fn build_cpu_feature_set(
-        ret: *mut TurboshaftInstructionSelectorTestStream,
-        this: *mut Self,
+        &self,
+        ret: Ptr<TurboshaftInstructionSelectorTestStream>,
         features: CpuFeatureSet,
         mode: StreamBuilderMode,
         source_position_mode: SourcePositionMode,
         scheduling_mode: EnableScheduling,
     ) {
         if V8_FLAGS.trace_turbo.to_value() {
-            {
-                rt::temp!(t, StdoutStream);
-                StdoutStream::construct(t.p());
-                print_graph(
-                    ostream::shl(
-                        shl::<StdoutStream, _>(t.live(), rt::literal(b"=== Graph before instruction selection ===\0"))
-                            as *mut ostream,
-                        Some(endl),
-                    ),
-                    AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::output_graph(
-                        this as *const AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-                    ),
-                );
-            }
-        }
-        let node_count = Graph::number_of_operations_for_debugging(
-            AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::output_graph(
-                this as *const AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            ),
-        ) as usize;
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_usize_u32(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"node_count".as_ptr(),
-                &0,
-                &raw const node_count,
+            rt::object!(t = StdoutStream::construct());
+            print_graph(
+                shl::<_, 43>(t, Ptr::new(rt::literal(b"=== Graph before instruction selection ===\0")))
+                    .cast::<ostream>()
+                    .shl(Some(endl_plain)),
+                self.output_graph(),
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        38,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
         }
-        let mut linkage = Linkage::new(Self::call_descriptor(this));
-        let graph = AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::output_graph(
-            this as *const AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
+        let node_count = self.output_graph().number_of_operations_for_debugging() as usize;
+        expect_ne_5!(
+            Ptr::to(&mut 0),
+            node_count.p(),
+            c"node_count",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            38
         );
+        let mut linkage = Linkage::new(self.call_descriptor());
+        let graph = self.output_graph();
         // Compute special RPO order....
         rt::scoped!(
             TurboshaftSpecialRPONumberer,
-            numberer = TurboshaftSpecialRPONumberer::new(
-                graph,
-                TestWithNativeContextAndZone::zone((*this).test as *mut TestWithNativeContextAndZone)
-            )
+            numberer = TurboshaftSpecialRPONumberer::new(graph, self.test.zone())
         );
-        rt::local!(ZoneVector<u32>, schedule = TurboshaftSpecialRPONumberer::compute_special_rpo(&raw mut numberer));
-        Graph::reorder_blocks(graph, vector_of(schedule));
+        rt::local!(ZoneVector<u32>, schedule = numberer.compute_special_rpo());
+        graph.reorder_blocks(vector_of(schedule));
         // Determine deferred blocks.
         propagate_deferred(graph);
         // Initialize an instruction sequence.
-        let instruction_blocks = InstructionSequence::instruction_blocks_for_graph(
-            TestWithNativeContextAndZone::zone((*this).test as *mut TestWithNativeContextAndZone),
-            graph,
-        );
-        let is_wasm = CallDescriptor::is_any_wasm_function_call(Self::call_descriptor(this));
+        let instruction_blocks = InstructionSequence::instruction_blocks_for_graph(self.test.zone(), graph);
+        let is_wasm = self.call_descriptor().is_any_wasm_function_call();
         rt::object!(
             sequence = InstructionSequence::construct(
-                if is_wasm {
-                    ptr::null_mut()
-                } else {
-                    TestWithNativeContext::isolate((*this).test as *const TestWithNativeContext)
-                },
-                TestWithNativeContextAndZone::zone((*this).test as *mut TestWithNativeContextAndZone),
+                if is_wasm { Ptr::null() } else { TestWithNativeContext::isolate(&*self.test) },
+                self.test.zone(),
                 instruction_blocks
             )
         );
@@ -3335,17 +3101,17 @@ impl StreamBuilder {
         let mut max_pushed_argument_count: usize = 0;
         rt::object!(
             selector = InstructionSelector::for_turboshaft(
-                TestWithNativeContextAndZone::zone((*this).test as *mut TestWithNativeContextAndZone),
-                Graph::op_id_count(graph) as usize,
-                &raw mut linkage,
+                self.test.zone(),
+                graph.op_id_count() as usize,
+                linkage.p(),
                 sequence,
                 graph,
-                ptr::null_mut(),
+                Ptr::null(),
                 EnableSwitchJumpTable::EnableSwitchJumpTable,
-                &raw mut tick_counter,
-                ptr::null_mut(),
-                &raw mut max_unoptimized_frame_height,
-                &raw mut max_pushed_argument_count,
+                tick_counter.p(),
+                Ptr::null(),
+                max_unoptimized_frame_height.p(),
+                max_pushed_argument_count.p(),
                 source_position_mode,
                 features,
                 scheduling_mode,
@@ -3358,38 +3124,30 @@ impl StreamBuilder {
                 EnsureDeterministicNan::NoDeterministicNan
             )
         );
-        InstructionSelector::select_instructions(selector);
+        selector.select_instructions();
         if V8_FLAGS.trace_turbo.to_value() {
-            {
-                rt::temp!(t, StdoutStream);
-                StdoutStream::construct(t.p());
-                print_instruction_sequence(
-                    ostream::shl(
-                        shl::<StdoutStream, _>(
-                            t.live(),
-                            rt::literal(b"=== Code sequence after instruction selection ===\0"),
-                        ) as *mut ostream,
-                        Some(endl),
-                    ),
-                    sequence,
-                );
-            }
+            rt::object!(t = StdoutStream::construct());
+            print_instruction_sequence(
+                shl::<_, 50>(t, Ptr::new(rt::literal(b"=== Code sequence after instruction selection ===\0")))
+                    .cast::<ostream>()
+                    .shl(Some(endl_plain)),
+                sequence,
+            );
         }
-        TurboshaftInstructionSelectorTestStream::construct(ret);
+        ret.construct();
         let _s = rt::guard(ret);
         {
-            rt::temp!(t, MapI32U32);
-            InstructionSelector::get_virtual_registers_for_testing(t.p(), selector);
-            MapI32U32::assign::<()>(&raw mut (*ret).virtual_registers, t.live());
+            rt::object!(MapI32U32, t = selector.get_virtual_registers_for_testing());
+            ret.virtual_registers.assign::<()>(t);
         }
-        (*ret).instruction_blocks = instruction_blocks;
+        ret.m().instruction_blocks = instruction_blocks;
         // Map virtual registers.
-        for instr in rt::values(InstructionSequence::begin(sequence), InstructionSequence::end(sequence)) {
-            if Instruction::opcode(instr) < 0 {
+        for instr in rt::values(sequence.begin(), sequence.end()) {
+            if instr.opcode() < 0 {
                 continue;
             }
             if matches!(mode, StreamBuilderMode::TargetInstructions) {
-                match Instruction::arch_opcode(instr) {
+                match instr.arch_opcode() {
                     ArchOpcode::X64F64x2PromoteLowF32x4 => {}
                     ArchOpcode::X64Movb => {}
                     ArchOpcode::X64Movdqu => {}
@@ -3477,6 +3235,7 @@ impl StreamBuilder {
                     ArchOpcode::X64Cmp32 => {}
                     ArchOpcode::X64Cmp16 => {}
                     ArchOpcode::X64Cmp8 => {}
+                    ArchOpcode::X64Cmp32Any => {}
                     ArchOpcode::X64Test => {}
                     ArchOpcode::X64Test32 => {}
                     ArchOpcode::X64Test16 => {}
@@ -3647,6 +3406,8 @@ impl StreamBuilder {
                     ArchOpcode::X64I64x2ExtMulHighI32x4S => {}
                     ArchOpcode::X64I64x2ExtMulLowI32x4U => {}
                     ArchOpcode::X64I64x2ExtMulHighI32x4U => {}
+                    ArchOpcode::X64I64x2ExtMulEvenI32x4S => {}
+                    ArchOpcode::X64I64x2ExtMulEvenI32x4U => {}
                     ArchOpcode::X64I64x2SConvertI32x4Low => {}
                     ArchOpcode::X64I64x2SConvertI32x4High => {}
                     ArchOpcode::X64I64x4SConvertI32x4 => {}
@@ -3727,11 +3488,13 @@ impl StreamBuilder {
                     ArchOpcode::X64I8x16Swizzle => {}
                     ArchOpcode::X64I8x16Shuffle => {}
                     ArchOpcode::X64Vpshufd => {}
+                    ArchOpcode::X64Vpermq => {}
                     ArchOpcode::X64I8x16Popcnt => {}
                     ArchOpcode::X64Shufps => {}
                     ArchOpcode::X64S32x4Rotate => {}
                     ArchOpcode::X64S32x4Swizzle => {}
                     ArchOpcode::X64S32x4Shuffle => {}
+                    ArchOpcode::X64Vpshufb => {}
                     ArchOpcode::X64S16x8Blend => {}
                     ArchOpcode::X64S16x8HalfShuffle1 => {}
                     ArchOpcode::X64S16x8HalfShuffle2 => {}
@@ -3764,6 +3527,8 @@ impl StreamBuilder {
                     ArchOpcode::X64Pblendvb => {}
                     ArchOpcode::X64I64x4ExtMulI32x4S => {}
                     ArchOpcode::X64I64x4ExtMulI32x4U => {}
+                    ArchOpcode::X64I64x4MulEvenI32x8S => {}
+                    ArchOpcode::X64I64x4MulEvenI32x8U => {}
                     ArchOpcode::X64I32x8ExtMulI16x8S => {}
                     ArchOpcode::X64I32x8ExtMulI16x8U => {}
                     ArchOpcode::X64I16x16ExtMulI8x16S => {}
@@ -3786,162 +3551,100 @@ impl StreamBuilder {
                 }
             }
             if matches!(mode, StreamBuilderMode::AllExceptNopInstructions)
-                && matches!(Instruction::arch_opcode(instr), ArchOpcode::ArchNop)
+                && matches!(instr.arch_opcode(), ArchOpcode::ArchNop)
             {
                 continue;
             }
             let mut i: usize = 0;
-            while i < Instruction::output_count(instr) {
-                let output = Instruction::output_at_mut(instr, i);
+            while i < instr.output_count() {
+                let output = instr.output_at_mut(i);
                 {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    cmp_helper_ne_instruction_operand_kind(
-                        &raw mut gtest_ar,
-                        c"InstructionOperand::IMMEDIATE".as_ptr(),
-                        c"output->kind()".as_ptr(),
-                        &InstructionOperandKind::IMMEDIATE,
-                        &(*output).kind(),
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
+                    rt::object!(AssertionResult, mut gtest_ar = cmp_helper_ne_instruction_operand_kind(c"InstructionOperand::IMMEDIATE".p(), c"output->kind()".p(), Ptr::to(&mut InstructionOperandKind::IMMEDIATE), Ptr::to(&mut output.kind())));
+                    if !gtest_ar.to_bool() {
+                        rt::object!(t = Message::construct());
+                        rt::object!(
+                            t_2 = AssertHelper::construct(
                                 TestPartResultType::NonFatalFailure,
                                 c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc"
-                                    .as_ptr(),
+                                    .p(),
                                 103,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
+                                gtest_ar.failure_message()
+                            )
+                        );
+                        t_2.assign(t);
                     }
                 }
-                if (*output).is_constant() {
-                    let vreg = (*ConstantOperand::cast_mut(output)).virtual_register();
-                    let a = InstructionSequence::get_constant(sequence, vreg);
-                    MapConstant::insert_pair::<(), (), ()>(&raw mut (*ret).constants, &mut make_pair(vreg, a));
+                if output.is_constant() {
+                    let vreg = ConstantOperand::cast_mut(output).virtual_register();
+                    ret.constants.insert_pair(Ptr::to(&mut {
+                        let a = sequence.get_constant(vreg);
+                        make_pair::<Ptr<i32>, Constant, _, _, i32, Constant>(vreg, a)
+                    }));
                 }
                 i += 1;
             }
             let mut i: usize = 0;
-            while i < Instruction::input_count(instr) {
-                let input = Instruction::input_at_mut(instr, i);
+            while i < instr.input_count() {
+                let input = instr.input_at_mut(i);
                 {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    cmp_helper_ne_instruction_operand_kind(
-                        &raw mut gtest_ar,
-                        c"InstructionOperand::CONSTANT".as_ptr(),
-                        c"input->kind()".as_ptr(),
-                        &InstructionOperandKind::CONSTANT,
-                        &(*input).kind(),
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
+                    rt::object!(AssertionResult, mut gtest_ar = cmp_helper_ne_instruction_operand_kind(c"InstructionOperand::CONSTANT".p(), c"input->kind()".p(), Ptr::to(&mut InstructionOperandKind::CONSTANT), Ptr::to(&mut input.kind())));
+                    if !gtest_ar.to_bool() {
+                        rt::object!(t = Message::construct());
+                        rt::object!(
+                            t_2 = AssertHelper::construct(
                                 TestPartResultType::NonFatalFailure,
                                 c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc"
-                                    .as_ptr(),
+                                    .p(),
                                 111,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
+                                gtest_ar.failure_message()
+                            )
+                        );
+                        t_2.assign(t);
                     }
                 }
-                if (*input).is_immediate() {
+                if input.is_immediate() {
                     let imm = ImmediateOperand::cast_mut(input);
-                    if matches!((*imm).type_(), ImmediateType::INDEXED_IMM) {
-                        let index = (*imm).indexed_value();
-                        let a = InstructionSequence::get_immediate(sequence, imm);
-                        MapConstant::insert_pair::<(), (), ()>(&raw mut (*ret).immediates, &mut make_pair(index, a));
+                    if matches!(imm.type_(), ImmediateType::INDEXED_IMM) {
+                        let index = imm.indexed_value();
+                        ret.immediates.insert_pair(Ptr::to(&mut {
+                            let a = sequence.get_immediate(imm);
+                            make_pair::<Ptr<i32>, Constant, _, _, i32, Constant>(index, a)
+                        }));
                     }
                 }
                 i += 1;
             }
-            deque::push_back_copy::<64>(&raw mut (*ret).instructions, &raw const instr);
+            ret.instructions.push_back_copy::<64>(instr.p());
         }
-        let mut begin = MapI32U32::begin_mut_4(&raw mut (*ret).virtual_registers);
-        let end = MapI32U32::end_mut_4(&raw mut (*ret).virtual_registers);
+        let begin = ret.virtual_registers.begin_mut_4();
+        let end = ret.virtual_registers.end_mut_4();
         while ne(begin, end) {
-            let mut i = *MapIteratorI32U32::deref(&raw const begin);
+            let mut i = *begin.deref();
             let virtual_register = i.second;
-            if InstructionSequence::is_fp(sequence, virtual_register) {
-                {
-                    rt::scoped!(
-                        AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool_2(InstructionSequence::is_reference(
-                                sequence,
-                                virtual_register
-                            )),
-                            expected_result: false
-                        }
-                    );
-                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, string);
-                            rt::temp!(t_3, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct_string_view(t_3.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc"), 126, string::to_basic_string_view({
-                                get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"sequence.IsReference(virtual_register)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
-                                t_2.live()
-                            }));
-                            AssertHelper::assign(t_3.live(), a);
-                        }
-                    }
-                }
-                SetI32Allocator::insert_copy_2(&raw mut (*ret).doubles, &raw const virtual_register);
+            if sequence.is_fp(virtual_register) {
+                expect_false!(
+                    sequence.is_reference(virtual_register),
+                    c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+                    c"sequence.IsReference(virtual_register)",
+                    126
+                );
+                ret.doubles.insert_copy(virtual_register.p());
             }
-            if InstructionSequence::is_reference(sequence, virtual_register) {
-                {
-                    rt::scoped!(
-                        AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool_2(InstructionSequence::is_fp(
-                                sequence,
-                                virtual_register
-                            )),
-                            expected_result: false
-                        }
-                    );
-                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, string);
-                            rt::temp!(t_3, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct_string_view(t_3.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc"), 130, string::to_basic_string_view({
-                                get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"sequence.IsFP(virtual_register)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
-                                t_2.live()
-                            }));
-                            AssertHelper::assign(t_3.live(), a);
-                        }
-                    }
-                }
-                SetI32Allocator::insert_copy_2(&raw mut (*ret).references, &raw const virtual_register);
+            if sequence.is_reference(virtual_register) {
+                expect_false!(
+                    sequence.is_fp(virtual_register),
+                    c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+                    c"sequence.IsFP(virtual_register)",
+                    130
+                );
+                ret.references.insert_copy(virtual_register.p());
             }
-            MapIteratorI32U32::inc(&raw mut begin);
+            begin.inc();
         }
         let mut i: i32 = 0;
-        while i < InstructionSequence::get_deoptimization_entry_count(sequence) {
-            deque::push_back_move::<64>(
-                &raw mut (*ret).deoptimization_entries,
-                &mut DeoptimizationEntry::descriptor(InstructionSequence::get_deoptimization_entry(sequence, i)),
-            );
+        while i < sequence.get_deoptimization_entry_count() {
+            ret.deoptimization_entries
+                .push_back_move::<64>(Ptr::to(&mut sequence.get_deoptimization_entry(i).descriptor()));
             i += 1;
         }
         core::mem::forget(_s);
@@ -3949,71 +3652,65 @@ impl StreamBuilder {
 }
 
 impl TurboshaftInstructionSelectorTestStream {
-    pub unsafe fn to_vreg_op_index(this: *const Self, index: OpIndex) -> i32 {
-        let i = MapI32U32::find_u32(&raw const (*this).virtual_registers, &index.id());
-        check!(
-            map::ne_tree_const_iterator(i, MapI32U32::end_4(&raw const (*this).virtual_registers)),
-            c"i != virtual_registers_.end()"
-        );
-        (*MapConstIteratorI32U32::arrow(&raw const i)).second
+    pub unsafe fn to_vreg_op_index(&self, index: OpIndex) -> i32 {
+        let i = self.virtual_registers.find_u32(Ptr::to(&mut index.id()));
+        check!(map::ne_tree_const_iterator(i, self.virtual_registers.end_3()), c"i != virtual_registers_.end()");
+        i.arrow().second
     }
 
-    pub unsafe fn is_fixed(this: *const Self, operand: *const InstructionOperand, reg: Register) -> bool {
-        if !(*operand).is_unallocated() {
+    pub unsafe fn is_fixed(&self, operand: Ptr<InstructionOperand>, reg: Register) -> bool {
+        if !operand.is_unallocated() {
             return false;
         }
         let unallocated = UnallocatedOperand::cast(operand);
-        if !(*unallocated).has_fixed_register_policy() {
+        if !unallocated.has_fixed_register_policy() {
             return false;
         }
-        (*unallocated).fixed_register_index() == reg.base.code() as i32
+        unallocated.fixed_register_index() == reg.code() as i32
     }
 
-    pub unsafe fn is_same_as_first(this: *const Self, operand: *const InstructionOperand) -> bool {
-        if !(*operand).is_unallocated() {
+    pub unsafe fn is_same_as_first(&self, operand: Ptr<InstructionOperand>) -> bool {
+        if !operand.is_unallocated() {
             return false;
         }
         let unallocated = UnallocatedOperand::cast(operand);
-        (*unallocated).has_same_as_input_policy()
+        unallocated.has_same_as_input_policy()
     }
 
-    pub unsafe fn is_same_as_input(this: *const Self, operand: *const InstructionOperand, input_index: i32) -> bool {
-        if !(*operand).is_unallocated() {
+    pub unsafe fn is_same_as_input(&self, operand: Ptr<InstructionOperand>, input_index: i32) -> bool {
+        if !operand.is_unallocated() {
             return false;
         }
         let unallocated = UnallocatedOperand::cast(operand);
-        (*unallocated).has_same_as_input_policy() && (*unallocated).input_index() == input_index
+        unallocated.has_same_as_input_policy() && unallocated.input_index() == input_index
     }
 
-    pub unsafe fn is_used_at_start(this: *const Self, operand: *const InstructionOperand) -> bool {
-        if !(*operand).is_unallocated() {
+    pub unsafe fn is_used_at_start(&self, operand: Ptr<InstructionOperand>) -> bool {
+        if !operand.is_unallocated() {
             return false;
         }
         let unallocated = UnallocatedOperand::cast(operand);
-        (*unallocated).is_used_at_start()
+        unallocated.is_used_at_start()
     }
 }
 
 impl StreamBuilder {
     pub unsafe fn get_frame_state_function_info(
-        this: *mut Self,
+        &self,
         parameter_count: u16,
         local_count: i32,
-    ) -> *const FrameStateFunctionInfo {
+    ) -> Ptr<FrameStateFunctionInfo> {
         let max_arguments: u16 = 0;
-        Zone::make(
-            TestWithNativeContextAndZone::zone((*this).test as *mut TestWithNativeContextAndZone),
-            FrameStateFunctionInfo::new(
-                FrameStateType::UnoptimizedFunction,
-                parameter_count,
-                max_arguments,
-                local_count,
-                Handle::new(),
-                MaybeHandle::from_handle(Handle::<BytecodeArray>::new()),
-                0,
-                u32::MAX,
-            ),
-        )
+        self.test.zone().make(FrameStateFunctionInfo::new(
+            FrameStateType::UnoptimizedFunction,
+            parameter_count,
+            max_arguments,
+            local_count,
+            Handle_2::new(),
+            MaybeHandle::from_handle(Handle_2::<BytecodeArray>::new()),
+            0,
+            u32::MAX,
+        ))
     }
 }
 
@@ -4026,212 +3723,105 @@ pub struct TurboshaftInstructionSelectorTestReturnFloat32ConstantTest {
     pub base: TurboshaftInstructionSelectorTest,
 }
 
+rt::derives!(TurboshaftInstructionSelectorTestReturnFloat32ConstantTest, base: TurboshaftInstructionSelectorTest);
+
 impl TurboshaftInstructionSelectorTestReturnFloat32ConstantTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let value: f32 = 4.2;
-        rt::object!(
-            m = StreamBuilder::construct_with_return_type(
-                this as *mut TurboshaftInstructionSelectorTest,
-                MachineType::Float32()
-            )
-        );
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::float32_constant_f32_2(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, value).base);
+        rt::object!(m = StreamBuilder::construct_with_return_type(self.p().cast(), MachineType::Float32()));
+        m.base_reducer_stack.return_(m.base_reducer_stack.float32_constant_f32(value).base);
         rt::object!(
             TurboshaftInstructionSelectorTestStream,
-            s = StreamBuilder::build_stream_builder_mode(m, StreamBuilderMode::AllInstructions)
+            s = m.build_stream_builder_mode(StreamBuilderMode::AllInstructions)
+        );
+        assert_eq!(
+            Ptr::to(&mut 2),
+            Ptr::to(&mut s.size()),
+            u32,
+            usize,
+            c"2U",
+            c"s.size()",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            194
+        );
+        expect_eq!(
+            Ptr::to(&mut ArchOpcode::ArchNop),
+            Ptr::to(&mut s.index(0).arch_opcode()),
+            ArchOpcode,
+            ArchOpcode,
+            c"kArchNop",
+            c"s[0]->arch_opcode()",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            195
+        );
+        assert_eq!(
+            Ptr::to(&mut InstructionOperandKind::CONSTANT),
+            Ptr::to(&mut s.index(0).output_at(0).kind()),
+            InstructionOperandKind,
+            InstructionOperandKind,
+            c"InstructionOperand::CONSTANT",
+            c"s[0]->OutputAt(0)->kind()",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            196
         );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"2U".as_ptr(),
-                c"s.size()".as_ptr(),
-                &2,
-                &TurboshaftInstructionSelectorTestStream::size(s),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        194,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"kArchNop".as_ptr(),
-                c"s[0]->arch_opcode()".as_ptr(),
-                &ArchOpcode::ArchNop,
-                &Instruction::arch_opcode(TurboshaftInstructionSelectorTestStream::index(s, 0)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = cmp_helper_floating_point_eq::<f32, u32, 6>(c"kValue".p(), c"s.ToFloat32(s[0]->OutputAt(0))".p(), value, s.to_float32(s.index(0).output_at(0))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        195,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"InstructionOperand::CONSTANT".as_ptr(),
-                c"s[0]->OutputAt(0)->kind()".as_ptr(),
-                &InstructionOperandKind::CONSTANT,
-                &(*Instruction::output_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 0)).kind(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        196,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq::<_, u32, 6>(
-                &raw mut gtest_ar,
-                c"kValue".as_ptr(),
-                c"s.ToFloat32(s[0]->OutputAt(0))".as_ptr(),
-                value,
-                TurboshaftInstructionSelectorTestStream::to_float32(
-                    s,
-                    Instruction::output_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 0),
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".p(),
                         197,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"kArchRet".as_ptr(),
-                c"s[1]->arch_opcode()".as_ptr(),
-                &ArchOpcode::ArchRet,
-                &Instruction::arch_opcode(TurboshaftInstructionSelectorTestStream::index(s, 1)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        198,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"2U".as_ptr(),
-                c"s[1]->InputCount()".as_ptr(),
-                &2,
-                &Instruction::input_count(TurboshaftInstructionSelectorTestStream::index(s, 1)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        199,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut ArchOpcode::ArchRet),
+            Ptr::to(&mut s.index(1).arch_opcode()),
+            ArchOpcode,
+            ArchOpcode,
+            c"kArchRet",
+            c"s[1]->arch_opcode()",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            198
+        );
+        expect_eq_2!(
+            Ptr::to(&mut 2),
+            Ptr::to(&mut s.index(1).input_count()),
+            u32,
+            usize,
+            c"2U",
+            c"s[1]->InputCount()",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            199
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnFloat32Constant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 189)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(), 189), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(), 189), UniquePtrTurboshaftInstructionSelectorTestReturnFloat32ConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestReturnFloat32ConstantTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestReturnFloat32ConstantTest>::new_turboshaft_instruction_selector_test_return_float32_constant_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".p(), rt::zeroed!(allocator<i8>))).0), c"ReturnFloat32Constant".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 189)).0), get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".p(), 189), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".p(), 189), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestReturnFloat32ConstantTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestReturnFloat32ConstantTest>::new_turboshaft_instruction_selector_test_return_float32_constant_test())).0).release().cast())
     };
 }
 
 impl TurboshaftInstructionSelectorTestReturnFloat32ConstantTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TurboshaftInstructionSelectorTest::construct(this as *mut TurboshaftInstructionSelectorTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_RETURN_FLOAT32_CONSTANT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TurboshaftInstructionSelectorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_RETURN_FLOAT32_CONSTANT_TEST_VTABLE));
         // -----------------------------------------------------------------------------
         // Return.
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TurboshaftInstructionSelectorTest::destroy(this as *mut TurboshaftInstructionSelectorTest);
-    }
+    pub unsafe fn destroy(&self) { TurboshaftInstructionSelectorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -4253,17 +3843,18 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_RETURN_FLOAT32_CONSTANT_TEST_VTA
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestReturnFloat32ConstantTestVtable {
-        destroy: TurboshaftInstructionSelectorTestReturnFloat32ConstantTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TurboshaftInstructionSelectorTestReturnFloat32ConstantTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { TurboshaftInstructionSelectorTest::set_up(p0 as *mut TurboshaftInstructionSelectorTest) },
-        tear_down: |p0| unsafe {
-            TurboshaftInstructionSelectorTest::tear_down(p0 as *mut TurboshaftInstructionSelectorTest)
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
         },
-        test_body: TurboshaftInstructionSelectorTestReturnFloat32ConstantTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
@@ -4273,185 +3864,94 @@ pub struct TurboshaftInstructionSelectorTestReturnParameterTest {
     pub base: TurboshaftInstructionSelectorTest,
 }
 
+rt::derives!(TurboshaftInstructionSelectorTestReturnParameterTest, base: TurboshaftInstructionSelectorTest);
+
 impl TurboshaftInstructionSelectorTestReturnParameterTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(
             m = StreamBuilder::construct_with_return_type_and_parameter0_type(
-                this as *mut TurboshaftInstructionSelectorTest,
+                self.p().cast(),
                 MachineType::Int32(),
                 MachineType::Int32()
             )
         );
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(
-            &raw mut (*m).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            StreamBuilder::parameter(m, 0),
-        );
+        m.base_reducer_stack.return_(m.parameter(0));
         rt::object!(
             TurboshaftInstructionSelectorTestStream,
-            s = StreamBuilder::build_stream_builder_mode(m, StreamBuilderMode::AllInstructions)
+            s = m.build_stream_builder_mode(StreamBuilderMode::AllInstructions)
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"2U".as_ptr(),
-                c"s.size()".as_ptr(),
-                &2,
-                &TurboshaftInstructionSelectorTestStream::size(s),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        206,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"kArchNop".as_ptr(),
-                c"s[0]->arch_opcode()".as_ptr(),
-                &ArchOpcode::ArchNop,
-                &Instruction::arch_opcode(TurboshaftInstructionSelectorTestStream::index(s, 0)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        207,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1U".as_ptr(),
-                c"s[0]->OutputCount()".as_ptr(),
-                &1,
-                &Instruction::output_count(TurboshaftInstructionSelectorTestStream::index(s, 0)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        208,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"kArchRet".as_ptr(),
-                c"s[1]->arch_opcode()".as_ptr(),
-                &ArchOpcode::ArchRet,
-                &Instruction::arch_opcode(TurboshaftInstructionSelectorTestStream::index(s, 1)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        209,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"2U".as_ptr(),
-                c"s[1]->InputCount()".as_ptr(),
-                &2,
-                &Instruction::input_count(TurboshaftInstructionSelectorTestStream::index(s, 1)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        210,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        assert_eq!(
+            Ptr::to(&mut 2),
+            Ptr::to(&mut s.size()),
+            u32,
+            usize,
+            c"2U",
+            c"s.size()",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            206
+        );
+        expect_eq!(
+            Ptr::to(&mut ArchOpcode::ArchNop),
+            Ptr::to(&mut s.index(0).arch_opcode()),
+            ArchOpcode,
+            ArchOpcode,
+            c"kArchNop",
+            c"s[0]->arch_opcode()",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            207
+        );
+        assert_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut s.index(0).output_count()),
+            u32,
+            usize,
+            c"1U",
+            c"s[0]->OutputCount()",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            208
+        );
+        expect_eq!(
+            Ptr::to(&mut ArchOpcode::ArchRet),
+            Ptr::to(&mut s.index(1).arch_opcode()),
+            ArchOpcode,
+            ArchOpcode,
+            c"kArchRet",
+            c"s[1]->arch_opcode()",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            209
+        );
+        expect_eq_2!(
+            Ptr::to(&mut 2),
+            Ptr::to(&mut s.index(1).input_count()),
+            u32,
+            usize,
+            c"2U",
+            c"s[1]->InputCount()",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            210
+        );
     }
 }
 
-pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_RETURN_PARAMETER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_RETURN_PARAMETER_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_turboshaft_instruction_selector_test_return_parameter_test_test_info() {
-    *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_RETURN_PARAMETER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnParameter".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 202)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(), 202), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(), 202), UniquePtrTurboshaftInstructionSelectorTestReturnParameterTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestReturnParameterTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestReturnParameterTest>::new_turboshaft_instruction_selector_test_return_parameter_test())).0) as *mut TestFactoryBase)
+    *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_RETURN_PARAMETER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".p(), rt::zeroed!(allocator<i8>))).0), c"ReturnParameter".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 202)).0), get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".p(), 202), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".p(), 202), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestReturnParameterTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestReturnParameterTest>::new_turboshaft_instruction_selector_test_return_parameter_test())).0).release().cast())
     };
 }
 
 impl TurboshaftInstructionSelectorTestReturnParameterTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TurboshaftInstructionSelectorTest::construct(this as *mut TurboshaftInstructionSelectorTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_RETURN_PARAMETER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TurboshaftInstructionSelectorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_RETURN_PARAMETER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TurboshaftInstructionSelectorTest::destroy(this as *mut TurboshaftInstructionSelectorTest);
-    }
+    pub unsafe fn destroy(&self) { TurboshaftInstructionSelectorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -4472,17 +3972,18 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_RETURN_PARAMETER_TEST_VTABLE: rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestReturnParameterTestVtable {
-        destroy: TurboshaftInstructionSelectorTestReturnParameterTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TurboshaftInstructionSelectorTestReturnParameterTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { TurboshaftInstructionSelectorTest::set_up(p0 as *mut TurboshaftInstructionSelectorTest) },
-        tear_down: |p0| unsafe {
-            TurboshaftInstructionSelectorTest::tear_down(p0 as *mut TurboshaftInstructionSelectorTest)
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
         },
-        test_body: TurboshaftInstructionSelectorTestReturnParameterTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
@@ -4492,240 +3993,108 @@ pub struct TurboshaftInstructionSelectorTestReturnZeroTest {
     pub base: TurboshaftInstructionSelectorTest,
 }
 
+rt::derives!(TurboshaftInstructionSelectorTestReturnZeroTest, base: TurboshaftInstructionSelectorTest);
+
 impl TurboshaftInstructionSelectorTestReturnZeroTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            m = StreamBuilder::construct_with_return_type(
-                this as *mut TurboshaftInstructionSelectorTest,
-                MachineType::Int32()
-            )
-        );
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(
-            &raw mut (*m).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            StreamBuilder::int32_constant(m, 0).base,
-        );
+    pub unsafe fn test_body(&self) {
+        rt::object!(m = StreamBuilder::construct_with_return_type(self.p().cast(), MachineType::Int32()));
+        m.base_reducer_stack.return_(m.int32_constant(0).base);
         rt::object!(
             TurboshaftInstructionSelectorTestStream,
-            s = StreamBuilder::build_stream_builder_mode(m, StreamBuilderMode::AllInstructions)
+            s = m.build_stream_builder_mode(StreamBuilderMode::AllInstructions)
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"2U".as_ptr(),
-                c"s.size()".as_ptr(),
-                &2,
-                &TurboshaftInstructionSelectorTestStream::size(s),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        217,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"kArchNop".as_ptr(),
-                c"s[0]->arch_opcode()".as_ptr(),
-                &ArchOpcode::ArchNop,
-                &Instruction::arch_opcode(TurboshaftInstructionSelectorTestStream::index(s, 0)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        218,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1U".as_ptr(),
-                c"s[0]->OutputCount()".as_ptr(),
-                &1,
-                &Instruction::output_count(TurboshaftInstructionSelectorTestStream::index(s, 0)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        219,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"InstructionOperand::CONSTANT".as_ptr(),
-                c"s[0]->OutputAt(0)->kind()".as_ptr(),
-                &InstructionOperandKind::CONSTANT,
-                &(*Instruction::output_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 0)).kind(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        220,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"s.ToInt32(s[0]->OutputAt(0))".as_ptr(),
-                &0,
-                &TurboshaftInstructionSelectorTestStream::to_int32(
-                    s,
-                    Instruction::output_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 0),
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        221,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"kArchRet".as_ptr(),
-                c"s[1]->arch_opcode()".as_ptr(),
-                &ArchOpcode::ArchRet,
-                &Instruction::arch_opcode(TurboshaftInstructionSelectorTestStream::index(s, 1)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        222,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"2U".as_ptr(),
-                c"s[1]->InputCount()".as_ptr(),
-                &2,
-                &Instruction::input_count(TurboshaftInstructionSelectorTestStream::index(s, 1)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        223,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        assert_eq!(
+            Ptr::to(&mut 2),
+            Ptr::to(&mut s.size()),
+            u32,
+            usize,
+            c"2U",
+            c"s.size()",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            217
+        );
+        expect_eq!(
+            Ptr::to(&mut ArchOpcode::ArchNop),
+            Ptr::to(&mut s.index(0).arch_opcode()),
+            ArchOpcode,
+            ArchOpcode,
+            c"kArchNop",
+            c"s[0]->arch_opcode()",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            218
+        );
+        assert_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut s.index(0).output_count()),
+            u32,
+            usize,
+            c"1U",
+            c"s[0]->OutputCount()",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            219
+        );
+        expect_eq!(
+            Ptr::to(&mut InstructionOperandKind::CONSTANT),
+            Ptr::to(&mut s.index(0).output_at(0).kind()),
+            InstructionOperandKind,
+            InstructionOperandKind,
+            c"InstructionOperand::CONSTANT",
+            c"s[0]->OutputAt(0)->kind()",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            220
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut s.to_int32(s.index(0).output_at(0))),
+            i32,
+            i32,
+            c"0",
+            c"s.ToInt32(s[0]->OutputAt(0))",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            221
+        );
+        expect_eq!(
+            Ptr::to(&mut ArchOpcode::ArchRet),
+            Ptr::to(&mut s.index(1).arch_opcode()),
+            ArchOpcode,
+            ArchOpcode,
+            c"kArchRet",
+            c"s[1]->arch_opcode()",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            222
+        );
+        expect_eq_2!(
+            Ptr::to(&mut 2),
+            Ptr::to(&mut s.index(1).input_count()),
+            u32,
+            usize,
+            c"2U",
+            c"s[1]->InputCount()",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            223
+        );
     }
 }
 
-pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_RETURN_ZERO_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_RETURN_ZERO_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_turboshaft_instruction_selector_test_return_zero_test_test_info() {
-    *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_RETURN_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 213)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(), 213), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(), 213), UniquePtrTurboshaftInstructionSelectorTestReturnZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestReturnZeroTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestReturnZeroTest>::new_turboshaft_instruction_selector_test_return_zero_test())).0) as *mut TestFactoryBase)
+    *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_RETURN_ZERO_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".p(), rt::zeroed!(allocator<i8>))).0), c"ReturnZero".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 213)).0), get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".p(), 213), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".p(), 213), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestReturnZeroTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestReturnZeroTest>::new_turboshaft_instruction_selector_test_return_zero_test())).0).release().cast())
     };
 }
 
 impl TurboshaftInstructionSelectorTestReturnZeroTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TurboshaftInstructionSelectorTest::construct(this as *mut TurboshaftInstructionSelectorTest);
-        *(this as *mut *const rt::Table) = rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_RETURN_ZERO_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TurboshaftInstructionSelectorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_RETURN_ZERO_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TurboshaftInstructionSelectorTest::destroy(this as *mut TurboshaftInstructionSelectorTest);
-    }
+    pub unsafe fn destroy(&self) { TurboshaftInstructionSelectorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -4745,17 +4114,18 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_RETURN_ZERO_TEST_VTABLE: rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestReturnZeroTestVtable {
-        destroy: TurboshaftInstructionSelectorTestReturnZeroTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TurboshaftInstructionSelectorTestReturnZeroTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { TurboshaftInstructionSelectorTest::set_up(p0 as *mut TurboshaftInstructionSelectorTest) },
-        tear_down: |p0| unsafe {
-            TurboshaftInstructionSelectorTest::tear_down(p0 as *mut TurboshaftInstructionSelectorTest)
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
         },
-        test_body: TurboshaftInstructionSelectorTestReturnZeroTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
@@ -4768,210 +4138,109 @@ pub struct TurboshaftInstructionSelectorTestTruncateFloat64ToWord32WithParameter
     pub base: TurboshaftInstructionSelectorTest,
 }
 
+rt::derives!(TurboshaftInstructionSelectorTestTruncateFloat64ToWord32WithParameterTest, base: TurboshaftInstructionSelectorTest);
+
 impl TurboshaftInstructionSelectorTestTruncateFloat64ToWord32WithParameterTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(
             m = StreamBuilder::construct_with_return_type_and_parameter0_type(
-                this as *mut TurboshaftInstructionSelectorTest,
+                self.p().cast(),
                 MachineType::Int32(),
                 MachineType::Float64()
             )
         );
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::js_truncate_float64_to_word32(&raw mut (*m).base.base_reducer_stack as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, ConstOrV::<Float64, f64>::from_op_index(StreamBuilder::parameter(m, 0))).base);
+        m.base_reducer_stack
+            .return_(m.base_reducer_stack.js_truncate_float64_to_word32(ConstOrV::from_op_index(m.parameter(0))).base);
         rt::object!(
             TurboshaftInstructionSelectorTestStream,
-            s = StreamBuilder::build_stream_builder_mode(m, StreamBuilderMode::AllInstructions)
+            s = m.build_stream_builder_mode(StreamBuilderMode::AllInstructions)
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"3U".as_ptr(),
-                c"s.size()".as_ptr(),
-                &3,
-                &TurboshaftInstructionSelectorTestStream::size(s),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        234,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"kArchNop".as_ptr(),
-                c"s[0]->arch_opcode()".as_ptr(),
-                &ArchOpcode::ArchNop,
-                &Instruction::arch_opcode(TurboshaftInstructionSelectorTestStream::index(s, 0)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        235,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"kArchTruncateDoubleToI".as_ptr(),
-                c"s[1]->arch_opcode()".as_ptr(),
-                &ArchOpcode::ArchTruncateDoubleToI,
-                &Instruction::arch_opcode(TurboshaftInstructionSelectorTestStream::index(s, 1)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        236,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1U".as_ptr(),
-                c"s[1]->InputCount()".as_ptr(),
-                &1,
-                &Instruction::input_count(TurboshaftInstructionSelectorTestStream::index(s, 1)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        237,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1U".as_ptr(),
-                c"s[1]->OutputCount()".as_ptr(),
-                &1,
-                &Instruction::output_count(TurboshaftInstructionSelectorTestStream::index(s, 1)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        238,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"kArchRet".as_ptr(),
-                c"s[2]->arch_opcode()".as_ptr(),
-                &ArchOpcode::ArchRet,
-                &Instruction::arch_opcode(TurboshaftInstructionSelectorTestStream::index(s, 2)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        239,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        assert_eq!(
+            Ptr::to(&mut 3),
+            Ptr::to(&mut s.size()),
+            u32,
+            usize,
+            c"3U",
+            c"s.size()",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            234
+        );
+        expect_eq!(
+            Ptr::to(&mut ArchOpcode::ArchNop),
+            Ptr::to(&mut s.index(0).arch_opcode()),
+            ArchOpcode,
+            ArchOpcode,
+            c"kArchNop",
+            c"s[0]->arch_opcode()",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            235
+        );
+        expect_eq!(
+            Ptr::to(&mut ArchOpcode::ArchTruncateDoubleToI),
+            Ptr::to(&mut s.index(1).arch_opcode()),
+            ArchOpcode,
+            ArchOpcode,
+            c"kArchTruncateDoubleToI",
+            c"s[1]->arch_opcode()",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            236
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut s.index(1).input_count()),
+            u32,
+            usize,
+            c"1U",
+            c"s[1]->InputCount()",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            237
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut s.index(1).output_count()),
+            u32,
+            usize,
+            c"1U",
+            c"s[1]->OutputCount()",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            238
+        );
+        expect_eq_2!(
+            Ptr::to(&mut ArchOpcode::ArchRet),
+            Ptr::to(&mut s.index(2).arch_opcode()),
+            ArchOpcode,
+            ArchOpcode,
+            c"kArchRet",
+            c"s[2]->arch_opcode()",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            239
+        );
     }
 }
 
 pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TRUNCATE_FLOAT64_TO_WORD32_WITH_PARAMETER_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_turboshaft_instruction_selector_test_truncate_float64_to_word32_with_parameter_test_test_info() {
-    *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TRUNCATE_FLOAT64_TO_WORD32_WITH_PARAMETER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TruncateFloat64ToWord32WithParameter".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 230)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(), 230), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(), 230), UniquePtrTurboshaftInstructionSelectorTestTruncateFloat64ToWord32WithParameterTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestTruncateFloat64ToWord32WithParameterTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestTruncateFloat64ToWord32WithParameterTest>::new_turboshaft_instruction_selector_test_truncate_float64_to_word32_with_parameter_test())).0) as *mut TestFactoryBase)
+    *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TRUNCATE_FLOAT64_TO_WORD32_WITH_PARAMETER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".p(), rt::zeroed!(allocator<i8>))).0), c"TruncateFloat64ToWord32WithParameter".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 230)).0), get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".p(), 230), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".p(), 230), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestTruncateFloat64ToWord32WithParameterTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestTruncateFloat64ToWord32WithParameterTest>::new_turboshaft_instruction_selector_test_truncate_float64_to_word32_with_parameter_test())).0).release().cast())
     };
 }
 
 impl TurboshaftInstructionSelectorTestTruncateFloat64ToWord32WithParameterTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TurboshaftInstructionSelectorTest::construct(this as *mut TurboshaftInstructionSelectorTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TRUNCATE_FLOAT64_TO_WORD32_WITH_PARAMETER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TurboshaftInstructionSelectorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(
+            TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TRUNCATE_FLOAT64_TO_WORD32_WITH_PARAMETER_TEST_VTABLE
+        ));
         // -----------------------------------------------------------------------------
         // Conversions.
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TurboshaftInstructionSelectorTest::destroy(this as *mut TurboshaftInstructionSelectorTest);
-    }
+    pub unsafe fn destroy(&self) { TurboshaftInstructionSelectorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -4993,17 +4262,18 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TRUNCATE_FLOAT64_TO_WORD32_WITH_
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestTruncateFloat64ToWord32WithParameterTestVtable {
-        destroy: TurboshaftInstructionSelectorTestTruncateFloat64ToWord32WithParameterTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TurboshaftInstructionSelectorTestTruncateFloat64ToWord32WithParameterTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { TurboshaftInstructionSelectorTest::set_up(p0 as *mut TurboshaftInstructionSelectorTest) },
-        tear_down: |p0| unsafe {
-            TurboshaftInstructionSelectorTest::tear_down(p0 as *mut TurboshaftInstructionSelectorTest)
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
         },
-        test_body: TurboshaftInstructionSelectorTestTruncateFloat64ToWord32WithParameterTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
@@ -5016,90 +4286,53 @@ pub struct TurboshaftInstructionSelectorTestDoubleParameterTest {
     pub base: TurboshaftInstructionSelectorTest,
 }
 
+rt::derives!(TurboshaftInstructionSelectorTestDoubleParameterTest, base: TurboshaftInstructionSelectorTest);
+
 impl TurboshaftInstructionSelectorTestDoubleParameterTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(
             m = StreamBuilder::construct_with_return_type_and_parameter0_type(
-                this as *mut TurboshaftInstructionSelectorTest,
+                self.p().cast(),
                 MachineType::Float64(),
                 MachineType::Float64()
             )
         );
-        let param = StreamBuilder::parameter(m, 0);
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(
-            &raw mut (*m).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            param,
-        );
+        let param = m.parameter(0);
+        m.base_reducer_stack.return_(param);
         rt::object!(
             TurboshaftInstructionSelectorTestStream,
-            s = StreamBuilder::build_stream_builder_mode(m, StreamBuilderMode::AllInstructions)
+            s = m.build_stream_builder_mode(StreamBuilderMode::AllInstructions)
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(TurboshaftInstructionSelectorTestStream::is_double(
-                        s, param
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(
-                            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
-                        ),
-                        250,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"s.IsDouble(param)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true_2!(
+            s.is_double(param),
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            c"s.IsDouble(param)",
+            250
+        );
     }
 }
 
-pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_DOUBLE_PARAMETER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_DOUBLE_PARAMETER_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_turboshaft_instruction_selector_test_double_parameter_test_test_info() {
-    *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_DOUBLE_PARAMETER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DoubleParameter".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 245)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(), 245), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(), 245), UniquePtrTurboshaftInstructionSelectorTestDoubleParameterTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestDoubleParameterTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestDoubleParameterTest>::new_turboshaft_instruction_selector_test_double_parameter_test())).0) as *mut TestFactoryBase)
+    *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_DOUBLE_PARAMETER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".p(), rt::zeroed!(allocator<i8>))).0), c"DoubleParameter".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 245)).0), get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".p(), 245), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".p(), 245), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestDoubleParameterTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestDoubleParameterTest>::new_turboshaft_instruction_selector_test_double_parameter_test())).0).release().cast())
     };
 }
 
 impl TurboshaftInstructionSelectorTestDoubleParameterTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TurboshaftInstructionSelectorTest::construct(this as *mut TurboshaftInstructionSelectorTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_DOUBLE_PARAMETER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TurboshaftInstructionSelectorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_DOUBLE_PARAMETER_TEST_VTABLE));
         // -----------------------------------------------------------------------------
         // Parameters.
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TurboshaftInstructionSelectorTest::destroy(this as *mut TurboshaftInstructionSelectorTest);
-    }
+    pub unsafe fn destroy(&self) { TurboshaftInstructionSelectorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -5120,17 +4353,18 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_DOUBLE_PARAMETER_TEST_VTABLE: rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestDoubleParameterTestVtable {
-        destroy: TurboshaftInstructionSelectorTestDoubleParameterTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TurboshaftInstructionSelectorTestDoubleParameterTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { TurboshaftInstructionSelectorTest::set_up(p0 as *mut TurboshaftInstructionSelectorTest) },
-        tear_down: |p0| unsafe {
-            TurboshaftInstructionSelectorTest::tear_down(p0 as *mut TurboshaftInstructionSelectorTest)
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
         },
-        test_body: TurboshaftInstructionSelectorTestDoubleParameterTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
@@ -5140,88 +4374,51 @@ pub struct TurboshaftInstructionSelectorTestReferenceParameterTest {
     pub base: TurboshaftInstructionSelectorTest,
 }
 
+rt::derives!(TurboshaftInstructionSelectorTestReferenceParameterTest, base: TurboshaftInstructionSelectorTest);
+
 impl TurboshaftInstructionSelectorTestReferenceParameterTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(
             m = StreamBuilder::construct_with_return_type_and_parameter0_type(
-                this as *mut TurboshaftInstructionSelectorTest,
+                self.p().cast(),
                 MachineType::AnyTagged(),
                 MachineType::AnyTagged()
             )
         );
-        let param = StreamBuilder::parameter(m, 0);
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(
-            &raw mut (*m).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            param,
-        );
+        let param = m.parameter(0);
+        m.base_reducer_stack.return_(param);
         rt::object!(
             TurboshaftInstructionSelectorTestStream,
-            s = StreamBuilder::build_stream_builder_mode(m, StreamBuilderMode::AllInstructions)
+            s = m.build_stream_builder_mode(StreamBuilderMode::AllInstructions)
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        TurboshaftInstructionSelectorTestStream::is_reference(s, param)
-                    ),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(
-                            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
-                        ),
-                        258,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"s.IsReference(param)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true_2!(
+            s.is_reference(param),
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            c"s.IsReference(param)",
+            258
+        );
     }
 }
 
-pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_REFERENCE_PARAMETER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_REFERENCE_PARAMETER_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_turboshaft_instruction_selector_test_reference_parameter_test_test_info() {
-    *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_REFERENCE_PARAMETER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReferenceParameter".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 253)).0, get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(), 253), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(), 253), UniquePtrTurboshaftInstructionSelectorTestReferenceParameterTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestReferenceParameterTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestReferenceParameterTest>::new_turboshaft_instruction_selector_test_reference_parameter_test())).0) as *mut TestFactoryBase)
+    *TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_REFERENCE_PARAMETER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".p(), rt::zeroed!(allocator<i8>))).0), c"ReferenceParameter".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 253)).0), get_type_id_turboshaft_instruction_selector_test(), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".p(), 253), SuiteApiResolver::<TurboshaftInstructionSelectorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".p(), 253), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftInstructionSelectorTestReferenceParameterTest>(TestFactoryImpl::<TurboshaftInstructionSelectorTestReferenceParameterTest>::new_turboshaft_instruction_selector_test_reference_parameter_test())).0).release().cast())
     };
 }
 
 impl TurboshaftInstructionSelectorTestReferenceParameterTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TurboshaftInstructionSelectorTest::construct(this as *mut TurboshaftInstructionSelectorTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_REFERENCE_PARAMETER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TurboshaftInstructionSelectorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_REFERENCE_PARAMETER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TurboshaftInstructionSelectorTest::destroy(this as *mut TurboshaftInstructionSelectorTest);
-    }
+    pub unsafe fn destroy(&self) { TurboshaftInstructionSelectorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -5242,17 +4439,18 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_REFERENCE_PARAMETER_TEST_VTABLE:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TurboshaftInstructionSelectorTestReferenceParameterTestVtable {
-        destroy: TurboshaftInstructionSelectorTestReferenceParameterTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TurboshaftInstructionSelectorTestReferenceParameterTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { TurboshaftInstructionSelectorTest::set_up(p0 as *mut TurboshaftInstructionSelectorTest) },
-        tear_down: |p0| unsafe {
-            TurboshaftInstructionSelectorTest::tear_down(p0 as *mut TurboshaftInstructionSelectorTest)
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
         },
-        test_body: TurboshaftInstructionSelectorTestReferenceParameterTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
@@ -5262,187 +4460,130 @@ pub struct TurboshaftInstructionSelectorPhiTestDoublenessTest {
     pub base: TurboshaftInstructionSelectorTestWithParam<MachineType>,
 }
 
+rt::derives!(TurboshaftInstructionSelectorPhiTestDoublenessTest, base: TurboshaftInstructionSelectorTestWithParam<MachineType>);
+
 impl TurboshaftInstructionSelectorPhiTestDoublenessTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let type_ = *WithParamInterface::<MachineType>::get_param();
         rt::object!(
             m = StreamBuilder::construct_with_return_type_and_parameter0_type_and_parameter1_type(
-                this as *mut TurboshaftInstructionSelectorTest,
+                self.p().cast(),
                 type_,
                 type_,
                 type_
             )
         );
-        let param0 = StreamBuilder::parameter(m, 0);
-        let param1 = StreamBuilder::parameter(m, 1);
-        let a = AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::new_block(
-            m as *mut AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-        );
-        let b = AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::new_block(
-            m as *mut AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-        );
-        let c = AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::new_block(
-            m as *mut AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-        );
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::branch_word32(
-            &raw mut (*m).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            StreamBuilder::int32_constant(m, 0),
-            a,
-            b,
-            BranchHint::None,
-        );
-        AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::bind(
-            m as *mut AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            a,
-        );
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::goto_5(
-            &raw mut (*m).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            c,
-        );
-        AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::bind(
-            m as *mut AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            b,
-        );
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::goto_5(
-            &raw mut (*m).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            c,
-        );
-        AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::bind(
-            m as *mut AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            c,
-        );
-        let phi = StreamBuilder::phi_op_index(m, type_.representation(), param0, param1);
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(
-            &raw mut (*m).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            phi,
-        );
+        let param0 = m.parameter(0);
+        let param1 = m.parameter(1);
+        let a = m.new_block();
+        let b = m.new_block();
+        let c = m.new_block();
+        m.base_reducer_stack.branch_word32(m.int32_constant(0), a, b, BranchHint::None);
+        m.bind(a);
+        m.base_reducer_stack.goto(c);
+        m.bind(b);
+        m.base_reducer_stack.goto(c);
+        m.bind(c);
+        let phi = m.phi_op_index(type_.representation(), param0, param1);
+        m.base_reducer_stack.return_(phi);
         rt::object!(
             TurboshaftInstructionSelectorTestStream,
-            s = StreamBuilder::build_stream_builder_mode(m, StreamBuilderMode::AllInstructions)
+            s = m.build_stream_builder_mode(StreamBuilderMode::AllInstructions)
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"s.IsDouble(phi)".as_ptr(),
-                c"s.IsDouble(param0)".as_ptr(),
-                &TurboshaftInstructionSelectorTestStream::is_double(s, phi),
-                &TurboshaftInstructionSelectorTestStream::is_double(s, param0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        282,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a_2);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"s.IsDouble(phi)".as_ptr(),
-                c"s.IsDouble(param1)".as_ptr(),
-                &TurboshaftInstructionSelectorTestStream::is_double(s, phi),
-                &TurboshaftInstructionSelectorTestStream::is_double(s, param1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        283,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a_2);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut s.is_double(phi)),
+            Ptr::to(&mut s.is_double(param0)),
+            bool,
+            bool,
+            c"s.IsDouble(phi)",
+            c"s.IsDouble(param0)",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            282
+        );
+        expect_eq_2!(
+            Ptr::to(&mut s.is_double(phi)),
+            Ptr::to(&mut s.is_double(param1)),
+            bool,
+            bool,
+            c"s.IsDouble(phi)",
+            c"s.IsDouble(param1)",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            283
+        );
     }
 }
 
 pub static GTEST_REGISTERING_DUMMY: rt::Global<i32> = rt::Global::zeroed();
 
 pub unsafe fn start_gtest_registering_dummy() {
-    *GTEST_REGISTERING_DUMMY.p() = TurboshaftInstructionSelectorPhiTestDoublenessTest::add_to_registry();
+    *GTEST_REGISTERING_DUMMY.p().m() = TurboshaftInstructionSelectorPhiTestDoublenessTest::add_to_registry();
 }
 
 impl TurboshaftInstructionSelectorPhiTestDoublenessTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TurboshaftInstructionSelectorTestWithParam::<MachineType>::destroy(
-            this as *mut TurboshaftInstructionSelectorTestWithParam<MachineType>,
-        );
-    }
+    pub unsafe fn destroy(&self) { TurboshaftInstructionSelectorTestWithParam::<MachineType>::destroy(self); }
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::add_test_pattern(
-            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_machine_type(
-                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_value(
-                    c"TurboshaftInstructionSelectorPhiTest".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                &mut rt::scoped(CodeLocation::new(
+        UnitTest::get_instance()
+            .parameterized_test_registry()
+            .get_test_suite_pattern_holder_machine_type(
+                Ptr::to(
                     &mut rt::scoped(string::with_value(
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
+                        c"TurboshaftInstructionSelectorPhiTest".p(),
                         rt::zeroed!(allocator<i8>),
                     ))
                     .0,
-                    267,
-                ))
-                .0,
-            ),
-            c"TurboshaftInstructionSelectorPhiTest".as_ptr(),
-            c"Doubleness".as_ptr(),
-            rt::new_at(
-                rt::operator_new(size_of::<TestMetaFactory<Self, MachineType>>())
-                    as *mut TestMetaFactory<Self, MachineType>,
-                TestMetaFactory::<Self, MachineType>::new(),
-            ) as *mut TestMetaFactoryBase<MachineType>,
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                267,
-            ))
-            .0,
-        );
+                ),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc"
+                                    .p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        267,
+                    ))
+                    .0,
+                ),
+            )
+            .add_test_pattern(
+                c"TurboshaftInstructionSelectorPhiTest".p(),
+                c"Doubleness".p(),
+                rt::new_at(
+                    rt::operator_new(size_of::<TestMetaFactory<Self, MachineType>>())
+                        .cast::<TestMetaFactory<Self, MachineType>>(),
+                    TestMetaFactory::<Self, MachineType>::new(),
+                )
+                .cast(),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc"
+                                    .p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        267,
+                    ))
+                    .0,
+                ),
+            );
         0
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TurboshaftInstructionSelectorTestWithParam::<MachineType>::construct(
-            this as *mut TurboshaftInstructionSelectorTestWithParam<MachineType>,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_PHI_TEST_DOUBLENESS_TEST_VTABLE);
-        (*this).base.base_with_param_interface.vptr =
-            rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_PHI_TEST_DOUBLENESS_TEST_VTABLE, 1);
+    pub unsafe fn construct(&self) {
+        TurboshaftInstructionSelectorTestWithParam::<MachineType>::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_PHI_TEST_DOUBLENESS_TEST_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_PHI_TEST_DOUBLENESS_TEST_VTABLE, 1));
     }
 }
 
@@ -5460,56 +4601,54 @@ pub struct TurboshaftInstructionSelectorPhiTestDoublenessTestVtable {
 pub static TURBOSHAFT_INSTRUCTION_SELECTOR_PHI_TEST_DOUBLENESS_TEST_VTABLE: rt::Const<(
     rt::VTable<TurboshaftInstructionSelectorPhiTestDoublenessTestVtable>,
     rt::VTable<WithParamInterfaceVtable<MachineType>>,
-)> =
-    rt::Const::new((
-        rt::VTable {
-            offset_to_top: 0,
-            type_info: ptr::null(),
-            slots: TurboshaftInstructionSelectorPhiTestDoublenessTestVtable {
-                destroy: TurboshaftInstructionSelectorPhiTestDoublenessTest::destroy,
-                delete: |p0| unsafe {
-                    TurboshaftInstructionSelectorPhiTestDoublenessTest::destroy(p0);
-                    rt::operator_delete(p0 as *mut rt::c_void);
-                },
-                set_up: |p0| unsafe {
-                    TurboshaftInstructionSelectorTest::set_up(p0 as *mut TurboshaftInstructionSelectorTest)
-                },
-                tear_down: |p0| unsafe {
-                    TurboshaftInstructionSelectorTest::tear_down(p0 as *mut TurboshaftInstructionSelectorTest)
-                },
-                test_body: TurboshaftInstructionSelectorPhiTestDoublenessTest::test_body,
-                setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+)> = rt::Const::new((
+    rt::VTable {
+        offset_to_top: 0,
+        type_info: ptr::null(),
+        slots: TurboshaftInstructionSelectorPhiTestDoublenessTestVtable {
+            destroy: |p0| unsafe { (*p0).destroy() },
+            delete: |p0| unsafe {
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
+            },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
             },
         },
-        rt::VTable {
-            offset_to_top: -(offset_of!(
-                TurboshaftInstructionSelectorPhiTestDoublenessTest,
-                base.base_with_param_interface
-            ) as isize),
-            type_info: ptr::null(),
-            slots: WithParamInterfaceVtable::<MachineType> {
-                destroy: |p0| unsafe {
-                    TurboshaftInstructionSelectorPhiTestDoublenessTest::destroy((p0 as *mut u8).sub(offset_of!(
-                        TurboshaftInstructionSelectorPhiTestDoublenessTest,
-                        base.base_with_param_interface
-                    ))
-                        as *mut TurboshaftInstructionSelectorPhiTestDoublenessTest)
-                },
-                delete: |p0| unsafe {
-                    TurboshaftInstructionSelectorPhiTestDoublenessTest::destroy((p0 as *mut u8).sub(offset_of!(
-                        TurboshaftInstructionSelectorPhiTestDoublenessTest,
-                        base.base_with_param_interface
-                    ))
-                        as *mut TurboshaftInstructionSelectorPhiTestDoublenessTest);
-                    rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                        TurboshaftInstructionSelectorPhiTestDoublenessTest,
-                        base.base_with_param_interface
-                    )) as *mut rt::c_void);
-                },
-                _of: PhantomData,
+    },
+    rt::VTable {
+        offset_to_top: -(offset_of!(TurboshaftInstructionSelectorPhiTestDoublenessTest, base.base_with_param_interface)
+            as isize),
+        type_info: ptr::null(),
+        slots: WithParamInterfaceVtable::<MachineType> {
+            destroy: |p0| unsafe {
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(TurboshaftInstructionSelectorPhiTestDoublenessTest, base.base_with_param_interface))
+                    .cast::<TurboshaftInstructionSelectorPhiTestDoublenessTest>()
+                    .destroy()
             },
+            delete: |p0| unsafe {
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(TurboshaftInstructionSelectorPhiTestDoublenessTest, base.base_with_param_interface))
+                    .cast::<TurboshaftInstructionSelectorPhiTestDoublenessTest>()
+                    .destroy();
+                rt::operator_delete(
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(
+                            TurboshaftInstructionSelectorPhiTestDoublenessTest,
+                            base.base_with_param_interface
+                        ))
+                        .cast::<rt::c_void>(),
+                );
+            },
+            _of: PhantomData,
         },
-    ));
+    },
+));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5517,122 +4656,56 @@ pub struct TurboshaftInstructionSelectorPhiTestReferencenessTest {
     pub base: TurboshaftInstructionSelectorTestWithParam<MachineType>,
 }
 
+rt::derives!(TurboshaftInstructionSelectorPhiTestReferencenessTest, base: TurboshaftInstructionSelectorTestWithParam<MachineType>);
+
 impl TurboshaftInstructionSelectorPhiTestReferencenessTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let type_ = *WithParamInterface::<MachineType>::get_param();
         rt::object!(
             m = StreamBuilder::construct_with_return_type_and_parameter0_type_and_parameter1_type(
-                this as *mut TurboshaftInstructionSelectorTest,
+                self.p().cast(),
                 type_,
                 type_,
                 type_
             )
         );
-        let param0 = StreamBuilder::parameter(m, 0);
-        let param1 = StreamBuilder::parameter(m, 1);
-        let a = AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::new_block(
-            m as *mut AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-        );
-        let b = AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::new_block(
-            m as *mut AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-        );
-        let c = AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::new_block(
-            m as *mut AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-        );
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::branch_word32(
-            &raw mut (*m).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            StreamBuilder::int32_constant(m, 1),
-            a,
-            b,
-            BranchHint::None,
-        );
-        AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::bind(
-            m as *mut AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            a,
-        );
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::goto_5(
-            &raw mut (*m).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            c,
-        );
-        AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::bind(
-            m as *mut AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            b,
-        );
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::goto_5(
-            &raw mut (*m).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            c,
-        );
-        AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::bind(
-            m as *mut AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            c,
-        );
-        let phi = StreamBuilder::phi_op_index(m, type_.representation(), param0, param1);
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(
-            &raw mut (*m).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            phi,
-        );
+        let param0 = m.parameter(0);
+        let param1 = m.parameter(1);
+        let a = m.new_block();
+        let b = m.new_block();
+        let c = m.new_block();
+        m.base_reducer_stack.branch_word32(m.int32_constant(1), a, b, BranchHint::None);
+        m.bind(a);
+        m.base_reducer_stack.goto(c);
+        m.bind(b);
+        m.base_reducer_stack.goto(c);
+        m.bind(c);
+        let phi = m.phi_op_index(type_.representation(), param0, param1);
+        m.base_reducer_stack.return_(phi);
         rt::object!(
             TurboshaftInstructionSelectorTestStream,
-            s = StreamBuilder::build_stream_builder_mode(m, StreamBuilderMode::AllInstructions)
+            s = m.build_stream_builder_mode(StreamBuilderMode::AllInstructions)
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"s.IsReference(phi)".as_ptr(),
-                c"s.IsReference(param0)".as_ptr(),
-                &TurboshaftInstructionSelectorTestStream::is_reference(s, phi),
-                &TurboshaftInstructionSelectorTestStream::is_reference(s, param0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        301,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a_2);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"s.IsReference(phi)".as_ptr(),
-                c"s.IsReference(param1)".as_ptr(),
-                &TurboshaftInstructionSelectorTestStream::is_reference(s, phi),
-                &TurboshaftInstructionSelectorTestStream::is_reference(s, param1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        302,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a_2);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut s.is_reference(phi)),
+            Ptr::to(&mut s.is_reference(param0)),
+            bool,
+            bool,
+            c"s.IsReference(phi)",
+            c"s.IsReference(param0)",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            301
+        );
+        expect_eq_2!(
+            Ptr::to(&mut s.is_reference(phi)),
+            Ptr::to(&mut s.is_reference(param1)),
+            bool,
+            bool,
+            c"s.IsReference(phi)",
+            c"s.IsReference(param1)",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            302
+        );
     }
 }
 
@@ -5640,67 +4713,75 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_PHI_TEST_REFERENCENESS_TEST_GTEST_REG
     rt::Global::zeroed();
 
 pub unsafe fn start_turboshaft_instruction_selector_phi_test_referenceness_test_gtest_registering_dummy() {
-    *TURBOSHAFT_INSTRUCTION_SELECTOR_PHI_TEST_REFERENCENESS_TEST_GTEST_REGISTERING_DUMMY.p() =
+    *TURBOSHAFT_INSTRUCTION_SELECTOR_PHI_TEST_REFERENCENESS_TEST_GTEST_REGISTERING_DUMMY.p().m() =
         TurboshaftInstructionSelectorPhiTestReferencenessTest::add_to_registry();
 }
 
 impl TurboshaftInstructionSelectorPhiTestReferencenessTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TurboshaftInstructionSelectorTestWithParam::<MachineType>::destroy(
-            this as *mut TurboshaftInstructionSelectorTestWithParam<MachineType>,
-        );
-    }
+    pub unsafe fn destroy(&self) { TurboshaftInstructionSelectorTestWithParam::<MachineType>::destroy(self); }
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::add_test_pattern(
-            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_machine_type(
-                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_value(
-                    c"TurboshaftInstructionSelectorPhiTest".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                &mut rt::scoped(CodeLocation::new(
+        UnitTest::get_instance()
+            .parameterized_test_registry()
+            .get_test_suite_pattern_holder_machine_type(
+                Ptr::to(
                     &mut rt::scoped(string::with_value(
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
+                        c"TurboshaftInstructionSelectorPhiTest".p(),
                         rt::zeroed!(allocator<i8>),
                     ))
                     .0,
-                    286,
-                ))
-                .0,
-            ),
-            c"TurboshaftInstructionSelectorPhiTest".as_ptr(),
-            c"Referenceness".as_ptr(),
-            rt::new_at(
-                rt::operator_new(size_of::<TestMetaFactory<Self, MachineType>>())
-                    as *mut TestMetaFactory<Self, MachineType>,
-                TestMetaFactory::<Self, MachineType>::new(),
-            ) as *mut TestMetaFactoryBase<MachineType>,
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                286,
-            ))
-            .0,
-        );
+                ),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc"
+                                    .p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        286,
+                    ))
+                    .0,
+                ),
+            )
+            .add_test_pattern(
+                c"TurboshaftInstructionSelectorPhiTest".p(),
+                c"Referenceness".p(),
+                rt::new_at(
+                    rt::operator_new(size_of::<TestMetaFactory<Self, MachineType>>())
+                        .cast::<TestMetaFactory<Self, MachineType>>(),
+                    TestMetaFactory::<Self, MachineType>::new(),
+                )
+                .cast(),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc"
+                                    .p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        286,
+                    ))
+                    .0,
+                ),
+            );
         0
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TurboshaftInstructionSelectorTestWithParam::<MachineType>::construct(
-            this as *mut TurboshaftInstructionSelectorTestWithParam<MachineType>,
-        );
-        *(this as *mut *const rt::Table) =
-            rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_PHI_TEST_REFERENCENESS_TEST_VTABLE);
-        (*this).base.base_with_param_interface.vptr =
-            rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_PHI_TEST_REFERENCENESS_TEST_VTABLE, 1);
+    pub unsafe fn construct(&self) {
+        TurboshaftInstructionSelectorTestWithParam::<MachineType>::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_PHI_TEST_REFERENCENESS_TEST_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_PHI_TEST_REFERENCENESS_TEST_VTABLE, 1));
     }
 }
 
@@ -5724,19 +4805,18 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_PHI_TEST_REFERENCENESS_TEST_VTABLE: r
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: TurboshaftInstructionSelectorPhiTestReferencenessTestVtable {
-            destroy: TurboshaftInstructionSelectorPhiTestReferencenessTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TurboshaftInstructionSelectorPhiTestReferencenessTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe {
-                TurboshaftInstructionSelectorTest::set_up(p0 as *mut TurboshaftInstructionSelectorTest)
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
             },
-            tear_down: |p0| unsafe {
-                TurboshaftInstructionSelectorTest::tear_down(p0 as *mut TurboshaftInstructionSelectorTest)
-            },
-            test_body: TurboshaftInstructionSelectorPhiTestReferencenessTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },
     rt::VTable {
@@ -5747,22 +4827,30 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_PHI_TEST_REFERENCENESS_TEST_VTABLE: r
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<MachineType> {
             destroy: |p0| unsafe {
-                TurboshaftInstructionSelectorPhiTestReferencenessTest::destroy((p0 as *mut u8).sub(offset_of!(
-                    TurboshaftInstructionSelectorPhiTestReferencenessTest,
-                    base.base_with_param_interface
-                ))
-                    as *mut TurboshaftInstructionSelectorPhiTestReferencenessTest)
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
+                        TurboshaftInstructionSelectorPhiTestReferencenessTest,
+                        base.base_with_param_interface
+                    ))
+                    .cast::<TurboshaftInstructionSelectorPhiTestReferencenessTest>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                TurboshaftInstructionSelectorPhiTestReferencenessTest::destroy((p0 as *mut u8).sub(offset_of!(
-                    TurboshaftInstructionSelectorPhiTestReferencenessTest,
-                    base.base_with_param_interface
-                ))
-                    as *mut TurboshaftInstructionSelectorPhiTestReferencenessTest);
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    TurboshaftInstructionSelectorPhiTestReferencenessTest,
-                    base.base_with_param_interface
-                )) as *mut rt::c_void);
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
+                        TurboshaftInstructionSelectorPhiTestReferencenessTest,
+                        base.base_with_param_interface
+                    ))
+                    .cast::<TurboshaftInstructionSelectorPhiTestReferencenessTest>()
+                    .destroy();
+                rt::operator_delete(
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(
+                            TurboshaftInstructionSelectorPhiTestReferencenessTest,
+                            base.base_with_param_interface
+                        ))
+                        .cast::<rt::c_void>(),
+                );
             },
             _of: PhantomData,
         },
@@ -5775,303 +4863,108 @@ pub struct TurboshaftInstructionSelectorPhiTestSingleInputTest {
     pub base: TurboshaftInstructionSelectorTestWithParam<MachineType>,
 }
 
+rt::derives!(TurboshaftInstructionSelectorPhiTestSingleInputTest, base: TurboshaftInstructionSelectorTestWithParam<MachineType>);
+
 impl TurboshaftInstructionSelectorPhiTestSingleInputTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let type_ = *WithParamInterface::<MachineType>::get_param();
-        rt::object!(
-            m = StreamBuilder::construct_with_return_type_and_parameter0_type(
-                this as *mut TurboshaftInstructionSelectorTest,
-                type_,
-                type_
-            )
-        );
-        let param0 = StreamBuilder::parameter(m, 0);
-        let a = AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::new_block(
-            m as *mut AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-        );
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::goto_5(
-            &raw mut (*m).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            a,
-        );
-        AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::bind(
-            m as *mut AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            a,
-        );
-        let phi = StreamBuilder::phi_void(m, type_.representation(), param0);
-        AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::return_(
-            &raw mut (*m).base.base_reducer_stack
-                as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            phi,
-        );
+        rt::object!(m = StreamBuilder::construct_with_return_type_and_parameter0_type(self.p().cast(), type_, type_));
+        let param0 = m.parameter(0);
+        let a = m.new_block();
+        m.base_reducer_stack.goto(a);
+        m.bind(a);
+        let phi = m.phi_void(type_.representation(), param0);
+        m.base_reducer_stack.return_(phi);
         rt::object!(
             TurboshaftInstructionSelectorTestStream,
-            s = StreamBuilder::build_stream_builder_mode(m, StreamBuilderMode::AllInstructions)
+            s = m.build_stream_builder_mode(StreamBuilderMode::AllInstructions)
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(ZoneVector::empty(InstructionBlock::phis(
-                        TurboshaftInstructionSelectorTestStream::block_at(s, 1)
-                    ))),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(
-                            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
-                        ),
-                        315,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"s.BlockAt(1)->phis().empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"3U".as_ptr(),
-                c"s.size()".as_ptr(),
-                &3,
-                &TurboshaftInstructionSelectorTestStream::size(s),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        316,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a_2);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"kArchNop".as_ptr(),
-                c"s[0]->arch_opcode()".as_ptr(),
-                &ArchOpcode::ArchNop,
-                &Instruction::arch_opcode(TurboshaftInstructionSelectorTestStream::index(s, 0)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        317,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a_2);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1U".as_ptr(),
-                c"s[0]->OutputCount()".as_ptr(),
-                &1,
-                &Instruction::output_count(TurboshaftInstructionSelectorTestStream::index(s, 0)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        318,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a_2);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"s.ToVreg(param0)".as_ptr(),
-                c"s.ToVreg(s[0]->OutputAt(0))".as_ptr(),
-                &TurboshaftInstructionSelectorTestStream::to_vreg_op_index(s, param0),
-                &TurboshaftInstructionSelectorTestStream::to_vreg(
-                    s,
-                    Instruction::output_at(TurboshaftInstructionSelectorTestStream::index(s, 0), 0),
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        319,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a_2);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"kArchJmp".as_ptr(),
-                c"s[1]->arch_opcode()".as_ptr(),
-                &ArchOpcode::ArchJmp,
-                &Instruction::arch_opcode(TurboshaftInstructionSelectorTestStream::index(s, 1)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        320,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a_2);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"kArchRet".as_ptr(),
-                c"s[2]->arch_opcode()".as_ptr(),
-                &ArchOpcode::ArchRet,
-                &Instruction::arch_opcode(TurboshaftInstructionSelectorTestStream::index(s, 2)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        321,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a_2);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"2U".as_ptr(),
-                c"s[2]->InputCount()".as_ptr(),
-                &2,
-                &Instruction::input_count(TurboshaftInstructionSelectorTestStream::index(s, 2)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        322,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a_2);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"s.ToVreg(param0)".as_ptr(),
-                c"s.ToVreg(s[2]->InputAt(1))".as_ptr(),
-                &TurboshaftInstructionSelectorTestStream::to_vreg_op_index(s, param0),
-                &TurboshaftInstructionSelectorTestStream::to_vreg(
-                    s,
-                    Instruction::input_at(TurboshaftInstructionSelectorTestStream::index(s, 2), 1),
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        323,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a_2);
-                }
-            }
-        }
+        expect_true!(
+            s.block_at(1).phis().empty(),
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            c"s.BlockAt(1)->phis().empty()",
+            315
+        );
+        assert_eq!(
+            Ptr::to(&mut 3),
+            Ptr::to(&mut s.size()),
+            u32,
+            usize,
+            c"3U",
+            c"s.size()",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            316
+        );
+        expect_eq!(
+            Ptr::to(&mut ArchOpcode::ArchNop),
+            Ptr::to(&mut s.index(0).arch_opcode()),
+            ArchOpcode,
+            ArchOpcode,
+            c"kArchNop",
+            c"s[0]->arch_opcode()",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            317
+        );
+        assert_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut s.index(0).output_count()),
+            u32,
+            usize,
+            c"1U",
+            c"s[0]->OutputCount()",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            318
+        );
+        expect_eq!(
+            Ptr::to(&mut s.to_vreg_op_index(param0)),
+            Ptr::to(&mut s.to_vreg(s.index(0).output_at(0))),
+            i32,
+            i32,
+            c"s.ToVreg(param0)",
+            c"s.ToVreg(s[0]->OutputAt(0))",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            319
+        );
+        expect_eq!(
+            Ptr::to(&mut ArchOpcode::ArchJmp),
+            Ptr::to(&mut s.index(1).arch_opcode()),
+            ArchOpcode,
+            ArchOpcode,
+            c"kArchJmp",
+            c"s[1]->arch_opcode()",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            320
+        );
+        expect_eq!(
+            Ptr::to(&mut ArchOpcode::ArchRet),
+            Ptr::to(&mut s.index(2).arch_opcode()),
+            ArchOpcode,
+            ArchOpcode,
+            c"kArchRet",
+            c"s[2]->arch_opcode()",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            321
+        );
+        assert_eq!(
+            Ptr::to(&mut 2),
+            Ptr::to(&mut s.index(2).input_count()),
+            u32,
+            usize,
+            c"2U",
+            c"s[2]->InputCount()",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            322
+        );
+        expect_eq_2!(
+            Ptr::to(&mut s.to_vreg_op_index(param0)),
+            Ptr::to(&mut s.to_vreg(s.index(2).input_at(1))),
+            i32,
+            i32,
+            c"s.ToVreg(param0)",
+            c"s.ToVreg(s[2]->InputAt(1))",
+            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc",
+            323
+        );
     }
 }
 
@@ -6079,67 +4972,75 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_PHI_TEST_SINGLE_INPUT_TEST_GTEST_REGI
     rt::Global::zeroed();
 
 pub unsafe fn start_turboshaft_instruction_selector_phi_test_single_input_test_gtest_registering_dummy() {
-    *TURBOSHAFT_INSTRUCTION_SELECTOR_PHI_TEST_SINGLE_INPUT_TEST_GTEST_REGISTERING_DUMMY.p() =
+    *TURBOSHAFT_INSTRUCTION_SELECTOR_PHI_TEST_SINGLE_INPUT_TEST_GTEST_REGISTERING_DUMMY.p().m() =
         TurboshaftInstructionSelectorPhiTestSingleInputTest::add_to_registry();
 }
 
 impl TurboshaftInstructionSelectorPhiTestSingleInputTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TurboshaftInstructionSelectorTestWithParam::<MachineType>::destroy(
-            this as *mut TurboshaftInstructionSelectorTestWithParam<MachineType>,
-        );
-    }
+    pub unsafe fn destroy(&self) { TurboshaftInstructionSelectorTestWithParam::<MachineType>::destroy(self); }
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::add_test_pattern(
-            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_machine_type(
-                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_value(
-                    c"TurboshaftInstructionSelectorPhiTest".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                &mut rt::scoped(CodeLocation::new(
+        UnitTest::get_instance()
+            .parameterized_test_registry()
+            .get_test_suite_pattern_holder_machine_type(
+                Ptr::to(
                     &mut rt::scoped(string::with_value(
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
+                        c"TurboshaftInstructionSelectorPhiTest".p(),
                         rt::zeroed!(allocator<i8>),
                     ))
                     .0,
-                    305,
-                ))
-                .0,
-            ),
-            c"TurboshaftInstructionSelectorPhiTest".as_ptr(),
-            c"SingleInput".as_ptr(),
-            rt::new_at(
-                rt::operator_new(size_of::<TestMetaFactory<Self, MachineType>>())
-                    as *mut TestMetaFactory<Self, MachineType>,
-                TestMetaFactory::<Self, MachineType>::new(),
-            ) as *mut TestMetaFactoryBase<MachineType>,
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                305,
-            ))
-            .0,
-        );
+                ),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc"
+                                    .p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        305,
+                    ))
+                    .0,
+                ),
+            )
+            .add_test_pattern(
+                c"TurboshaftInstructionSelectorPhiTest".p(),
+                c"SingleInput".p(),
+                rt::new_at(
+                    rt::operator_new(size_of::<TestMetaFactory<Self, MachineType>>())
+                        .cast::<TestMetaFactory<Self, MachineType>>(),
+                    TestMetaFactory::<Self, MachineType>::new(),
+                )
+                .cast(),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc"
+                                    .p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        305,
+                    ))
+                    .0,
+                ),
+            );
         0
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TurboshaftInstructionSelectorTestWithParam::<MachineType>::construct(
-            this as *mut TurboshaftInstructionSelectorTestWithParam<MachineType>,
-        );
-        *(this as *mut *const rt::Table) =
-            rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_PHI_TEST_SINGLE_INPUT_TEST_VTABLE);
-        (*this).base.base_with_param_interface.vptr =
-            rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_PHI_TEST_SINGLE_INPUT_TEST_VTABLE, 1);
+    pub unsafe fn construct(&self) {
+        TurboshaftInstructionSelectorTestWithParam::<MachineType>::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_PHI_TEST_SINGLE_INPUT_TEST_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(TURBOSHAFT_INSTRUCTION_SELECTOR_PHI_TEST_SINGLE_INPUT_TEST_VTABLE, 1));
     }
 }
 
@@ -6163,19 +5064,18 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_PHI_TEST_SINGLE_INPUT_TEST_VTABLE: rt
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: TurboshaftInstructionSelectorPhiTestSingleInputTestVtable {
-            destroy: TurboshaftInstructionSelectorPhiTestSingleInputTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TurboshaftInstructionSelectorPhiTestSingleInputTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe {
-                TurboshaftInstructionSelectorTest::set_up(p0 as *mut TurboshaftInstructionSelectorTest)
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut TurboshaftInstructionSelectorTest).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
             },
-            tear_down: |p0| unsafe {
-                TurboshaftInstructionSelectorTest::tear_down(p0 as *mut TurboshaftInstructionSelectorTest)
-            },
-            test_body: TurboshaftInstructionSelectorPhiTestSingleInputTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },
     rt::VTable {
@@ -6184,91 +5084,84 @@ pub static TURBOSHAFT_INSTRUCTION_SELECTOR_PHI_TEST_SINGLE_INPUT_TEST_VTABLE: rt
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<MachineType> {
             destroy: |p0| unsafe {
-                TurboshaftInstructionSelectorPhiTestSingleInputTest::destroy((p0 as *mut u8).sub(offset_of!(
-                    TurboshaftInstructionSelectorPhiTestSingleInputTest,
-                    base.base_with_param_interface
-                ))
-                    as *mut TurboshaftInstructionSelectorPhiTestSingleInputTest)
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
+                        TurboshaftInstructionSelectorPhiTestSingleInputTest,
+                        base.base_with_param_interface
+                    ))
+                    .cast::<TurboshaftInstructionSelectorPhiTestSingleInputTest>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                TurboshaftInstructionSelectorPhiTestSingleInputTest::destroy((p0 as *mut u8).sub(offset_of!(
-                    TurboshaftInstructionSelectorPhiTestSingleInputTest,
-                    base.base_with_param_interface
-                ))
-                    as *mut TurboshaftInstructionSelectorPhiTestSingleInputTest);
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    TurboshaftInstructionSelectorPhiTestSingleInputTest,
-                    base.base_with_param_interface
-                )) as *mut rt::c_void);
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
+                        TurboshaftInstructionSelectorPhiTestSingleInputTest,
+                        base.base_with_param_interface
+                    ))
+                    .cast::<TurboshaftInstructionSelectorPhiTestSingleInputTest>()
+                    .destroy();
+                rt::operator_delete(
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(
+                            TurboshaftInstructionSelectorPhiTestSingleInputTest,
+                            base.base_with_param_interface
+                        ))
+                        .cast::<rt::c_void>(),
+                );
             },
             _of: PhantomData,
         },
     },
 ));
 
+pub unsafe fn gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_phi_test_eval_generate_name_plain(
+    p0: *mut string,
+    p1: *const TestParamInfo<MachineType>,
+) {
+    gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_phi_test_eval_generate_name_(
+        Ptr::new(p0),
+        Ptr::new(p1),
+    )
+}
+
 pub unsafe fn gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_phi_test_eval_generate_name_(
-    ret: *mut string,
-    info: *const TestParamInfo<MachineType>,
+    ret: Ptr<string>,
+    info: Ptr<TestParamInfo<MachineType>>,
 ) {
     always_false();
     default_param_name_2(ret, *info);
 }
 
-pub unsafe fn gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_phi_test_eval_generator_(
-    ret: *mut ParamGenerator<MachineType>,
+pub unsafe fn gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_phi_test_eval_generator_plain(
+    p0: *mut ParamGenerator<MachineType>,
 ) {
-    ValueArray::<FlatTuple11<MachineType, MachineType>>::to_param_generator(
-        ret,
-        &values_with_11_args(
-            MachineType::Float64(),
-            MachineType::Int8(),
-            MachineType::Uint8(),
-            MachineType::Int16(),
-            MachineType::Uint16(),
-            MachineType::Int32(),
-            MachineType::Uint32(),
-            MachineType::Int64(),
-            MachineType::Uint64(),
-            MachineType::Pointer(),
-            MachineType::AnyTagged(),
-        ),
-    );
+    gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_phi_test_eval_generator_(Ptr::new(p0))
+}
+
+pub unsafe fn gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_phi_test_eval_generator_(
+    ret: Ptr<ParamGenerator<MachineType>>,
+) {
+    values_with_11_args(
+        MachineType::Float64(),
+        MachineType::Int8(),
+        MachineType::Uint8(),
+        MachineType::Int16(),
+        MachineType::Uint16(),
+        MachineType::Int32(),
+        MachineType::Uint32(),
+        MachineType::Int64(),
+        MachineType::Uint64(),
+        MachineType::Pointer(),
+        MachineType::AnyTagged(),
+    )
+    .to_param_generator(ret);
 }
 
 pub static GTEST_TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TURBOSHAFT_INSTRUCTION_SELECTOR_PHI_TEST_DUMMY: rt::Global<i32> =
     rt::Global::zeroed();
 
 pub unsafe fn start_gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_phi_test_dummy() {
-    *GTEST_TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TURBOSHAFT_INSTRUCTION_SELECTOR_PHI_TEST_DUMMY.p() = {
-        ParameterizedTestSuiteInfo::add_test_suite_instantiation(
-            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_machine_type(
-                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_value(
-                    c"TurboshaftInstructionSelectorPhiTest".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_value(
-                        c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    ))
-                    .0,
-                    333,
-                ))
-                .0,
-            ),
-            &mut rt::scoped(string::with_value(
-                c"TurboshaftInstructionSelectorTest".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            ))
-            .0,
-            Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_phi_test_eval_generator_),
-            Some(
-                gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_phi_test_eval_generate_name_,
-            ),
-            c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".as_ptr(),
-            333,
-        )
+    *GTEST_TURBOSHAFT_INSTRUCTION_SELECTOR_TEST_TURBOSHAFT_INSTRUCTION_SELECTOR_PHI_TEST_DUMMY.p().m() = {
+        UnitTest::get_instance().parameterized_test_registry().get_test_suite_pattern_holder_machine_type(Ptr::to(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorPhiTest".p(), rt::zeroed!(allocator<i8>))).0), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 333)).0)).add_test_suite_instantiation(Ptr::to(&mut rt::scoped(string::with_value(c"TurboshaftInstructionSelectorTest".p(), rt::zeroed!(allocator<i8>))).0), Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_phi_test_eval_generator_plain), Some(gtest_turboshaft_instruction_selector_test_turboshaft_instruction_selector_phi_test_eval_generate_name_plain), c"../../test/unittests/compiler/backend/turboshaft-instruction-selector-unittest.cc".p(), 333)
     };
 }

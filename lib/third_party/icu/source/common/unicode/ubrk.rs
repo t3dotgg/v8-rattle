@@ -9,6 +9,10 @@
 //
 // From third_party/icu/source/common/unicode/ubrk.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 pub type UWordBreak = u32;
 /// Tag value for "words" that do not fit into any of other categories.
 /// Includes spaces and most punctuation.

@@ -6,13 +6,14 @@
 
 use crate::src::base::macros::bit_cast;
 use crate::src::base::numbers::diy_fp::DiyFp;
+use rt::{Place as _, Ptr, Text as _};
 
 /// We assume that doubles and uint64_t have the same endianness.
 #[inline]
-pub unsafe fn double_to_uint64(d: f64) -> usize { bit_cast(&raw const d) }
+pub unsafe fn double_to_uint64(d: f64) -> usize { bit_cast(d.p()) }
 
 #[inline]
-pub unsafe fn uint64_to_double(d64: usize) -> f64 { bit_cast(&raw const d64) }
+pub unsafe fn uint64_to_double(d64: usize) -> f64 { bit_cast(d64.p()) }
 
 /// Helper functions for doubles.
 #[repr(C)]
@@ -137,13 +138,12 @@ impl Double {
     /// exponent as m_plus.
     /// Precondition: the value encoded by this Double must be greater than 0.
     #[inline]
-    pub unsafe fn normalized_boundaries(self, out_m_minus: *mut DiyFp, out_m_plus: *mut DiyFp) {
+    pub unsafe fn normalized_boundaries(self, out_m_minus: Ptr<DiyFp>, out_m_plus: Ptr<DiyFp>) {
         rt::dcheck!(self.value() > 0.0);
         let v = self.as_diy_fp();
         let m_plus =
             DiyFp::normalize_with_diy_fp(DiyFp::with_usize((v.f() << 1).wrapping_add(1), v.e().wrapping_sub(1)));
-        let mut m_minus: DiyFp = if (self.as_uint64() & Self::SIGNIFICAND_MASK) == 0 && v.e() != Self::DENORMAL_EXPONENT
-        {
+        let m_minus: DiyFp = if (self.as_uint64() & Self::SIGNIFICAND_MASK) == 0 && v.e() != Self::DENORMAL_EXPONENT {
             // The boundary is closer. Think of v = 1000e10 and v- = 9999e9.
             // Then the boundary (== (v - v-)/2) is not just at a distance of 1e9 but
             // at a distance of 1e8.
@@ -154,10 +154,10 @@ impl Double {
         } else {
             DiyFp::with_usize((v.f() << 1).wrapping_sub(1), v.e().wrapping_sub(1))
         };
-        DiyFp::set_f(&raw mut m_minus, m_minus.f().wrapping_shl(m_minus.e().wrapping_sub(m_plus.e()) as u32));
-        DiyFp::set_e(&raw mut m_minus, m_plus.e());
-        DiyFp::assign(out_m_plus, &raw const m_plus);
-        DiyFp::assign(out_m_minus, &raw const m_minus);
+        m_minus.set_f(m_minus.f().wrapping_shl(m_minus.e().wrapping_sub(m_plus.e()) as u32));
+        m_minus.set_e(m_plus.e());
+        out_m_plus.assign(m_plus.p());
+        out_m_minus.assign(m_minus.p());
     }
 
     #[inline]

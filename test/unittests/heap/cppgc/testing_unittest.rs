@@ -5,9 +5,8 @@
 // From test/unittests/heap/cppgc/testing-unittest.cc
 
 use std::ptr;
-use crate::include::cppgc::allocation::{AllocationDispatcher, CanContainMixins, make_garbage_collected_allocation_handle};
+use crate::include::cppgc::allocation::make_garbage_collected;
 use crate::include::cppgc::common::EmbedderStackState;
-use crate::include::cppgc::heap::Heap;
 use crate::include::cppgc::internal::pointer_policies::WeakPersistentPolicy;
 use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::cppgc::testing::{OverrideEmbedderStackStateScope, StandaloneTestingHeap};
@@ -18,28 +17,21 @@ use crate::lib::memory::{
 };
 use crate::lib::source_location::source_location;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::heap::cppgc_internal::heap;
+use crate::src::heap::cppgc_internal::heap::Heap;
 use crate::src::heap::cppgc_internal::heap_config::GCConfig;
 use crate::test_::unittests::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_485_VALUE, SOURCE_LOCATION_IMPL_550_VALUE, SOURCE_LOCATION_IMPL_83_VALUE,
+    SOURCE_LOCATION_IMPL_184_VALUE, SOURCE_LOCATION_IMPL_240_VALUE, SOURCE_LOCATION_IMPL_45_VALUE,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_testing_test;
 use crate::test_::unittests::heap::cppgc::tests::TestWithHeap;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_false_3, expect_true_4,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -47,15 +39,17 @@ pub struct TestingTest {
     pub base: TestWithHeap,
 }
 
+rt::derives!(TestingTest, base: TestWithHeap);
+
 impl TestingTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeap::construct(this as *mut TestWithHeap);
-        *(this as *mut *const rt::Table) = rt::table!(TESTING_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeap::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(TESTING_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithHeap::destroy(this as *mut TestWithHeap); }
+    pub unsafe fn destroy(&self) { TestWithHeap::destroy(self); }
 }
 
 #[repr(C)]
@@ -73,15 +67,18 @@ pub static TESTING_TEST_VTABLE: rt::Const<(rt::VTable<TestingTestVtable>,)> = rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TestingTestVtable {
-        destroy: TestingTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TestingTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
         test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -97,197 +94,75 @@ pub struct TestingTestOverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls
     pub base: TestingTest,
 }
 
+rt::derives!(TestingTestOverrideEmbeddertackStateScopeDoesNotOverrideExplicitCallsTest, base: TestingTest);
+
 impl TestingTestOverrideEmbeddertackStateScopeDoesNotOverrideExplicitCallsTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         {
-            let gced = make_garbage_collected_allocation_handle::<
-                GCed,
-                AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(Heap::get_allocation_handle(TestWithHeap::get_heap(&raw const (*this).base.base)));
+            let gced = make_garbage_collected::<GCed>(self.get_heap().get_allocation_handle());
             rt::object!(
                 weak = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
                     gced,
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_550_VALUE.p() })
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_184_VALUE.p() })
                 )
             );
-            heap::Heap::collect_garbage(
-                heap::Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)),
-                GCConfig::precise_atomic_config(),
-            );
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new(weak),
-                        expected_result: false
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/heap/cppgc/testing-unittest.cc"),
-                            32,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"weak".as_ptr(),
-                                    c"true".as_ptr(),
-                                    c"false".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
+            Heap::from_mut(self.get_heap()).collect_garbage(GCConfig::precise_atomic_config());
+            expect_false_3!(weak, c"../../test/unittests/heap/cppgc/testing-unittest.cc", c"weak", 32);
         }
         {
-            let gced = make_garbage_collected_allocation_handle::<
-                GCed,
-                AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(Heap::get_allocation_handle(TestWithHeap::get_heap(&raw const (*this).base.base)));
+            let gced = make_garbage_collected::<GCed>(self.get_heap().get_allocation_handle());
             rt::object!(
                 weak = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
                     gced,
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_485_VALUE.p() })
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_240_VALUE.p() })
                 )
             );
             rt::object!(
                 override_stack = OverrideEmbedderStackStateScope::construct(
-                    Heap::get_heap_handle(TestWithHeap::get_heap(&raw const (*this).base.base)),
+                    self.get_heap().get_heap_handle(),
                     EmbedderStackState::MayContainHeapPointers
                 )
             );
-            heap::Heap::collect_garbage(
-                heap::Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)),
-                GCConfig::precise_atomic_config(),
-            );
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new(weak),
-                        expected_result: false
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/heap/cppgc/testing-unittest.cc"),
-                            42,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"weak".as_ptr(),
-                                    c"true".as_ptr(),
-                                    c"false".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
+            Heap::from_mut(self.get_heap()).collect_garbage(GCConfig::precise_atomic_config());
+            expect_false_3!(weak, c"../../test/unittests/heap/cppgc/testing-unittest.cc", c"weak", 42);
         }
-        {
-            let gced = make_garbage_collected_allocation_handle::<
-                GCed,
-                AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(Heap::get_allocation_handle(TestWithHeap::get_heap(&raw const (*this).base.base)));
-            rt::object!(
-                weak = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
-                    gced,
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_83_VALUE.p() })
-                )
-            );
-            rt::object!(
-                override_stack = OverrideEmbedderStackStateScope::construct(
-                    Heap::get_heap_handle(TestWithHeap::get_heap(&raw const (*this).base.base)),
-                    EmbedderStackState::NoHeapPointers
-                )
-            );
-            heap::Heap::collect_garbage(
-                heap::Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)),
-                GCConfig::conservative_atomic_config(),
-            );
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new(weak),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/heap/cppgc/testing-unittest.cc"),
-                            51,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"weak".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-        }
+        let gced = make_garbage_collected::<GCed>(self.get_heap().get_allocation_handle());
+        rt::object!(
+            weak = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
+                gced,
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_45_VALUE.p() })
+            )
+        );
+        rt::object!(
+            override_stack = OverrideEmbedderStackStateScope::construct(
+                self.get_heap().get_heap_handle(),
+                EmbedderStackState::NoHeapPointers
+            )
+        );
+        Heap::from_mut(self.get_heap()).collect_garbage(GCConfig::conservative_atomic_config());
+        expect_true_4!(weak, c"../../test/unittests/heap/cppgc/testing-unittest.cc", c"weak", 51);
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TestingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 26)).0, get_type_id_testing_test(), SuiteApiResolver::<TestingTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(), 26), SuiteApiResolver::<TestingTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(), 26), UniquePtrTestingTestOverrideEmbeddertackStateScopeDoesNotOverrideExplicitCallsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTestingTestOverrideEmbeddertackStateScopeDoesNotOverrideExplicitCallsTest>(TestFactoryImpl::<TestingTestOverrideEmbeddertackStateScopeDoesNotOverrideExplicitCallsTest>::new_testing_test_override_embeddertack_state_scope_does_not_override_explicit_calls_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"TestingTest".p(), rt::zeroed!(allocator<i8>))).0), c"OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/testing-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 26)).0), get_type_id_testing_test(), SuiteApiResolver::<TestingTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/testing-unittest.cc".p(), 26), SuiteApiResolver::<TestingTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/testing-unittest.cc".p(), 26), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrTestingTestOverrideEmbeddertackStateScopeDoesNotOverrideExplicitCallsTest>(TestFactoryImpl::<TestingTestOverrideEmbeddertackStateScopeDoesNotOverrideExplicitCallsTest>::new_testing_test_override_embeddertack_state_scope_does_not_override_explicit_calls_test())).0).release().cast())
     };
 }
 
 impl TestingTestOverrideEmbeddertackStateScopeDoesNotOverrideExplicitCallsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestingTest::construct(this as *mut TestingTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(TESTING_TEST_OVERRIDE_EMBEDDERTACK_STATE_SCOPE_DOES_NOT_OVERRIDE_EXPLICIT_CALLS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestingTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(
+            TESTING_TEST_OVERRIDE_EMBEDDERTACK_STATE_SCOPE_DOES_NOT_OVERRIDE_EXPLICIT_CALLS_TEST_VTABLE
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestingTest::destroy(this as *mut TestingTest); }
+    pub unsafe fn destroy(&self) { TestingTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -309,15 +184,18 @@ pub static TESTING_TEST_OVERRIDE_EMBEDDERTACK_STATE_SCOPE_DOES_NOT_OVERRIDE_EXPL
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TestingTestOverrideEmbeddertackStateScopeDoesNotOverrideExplicitCallsTestVtable {
-        destroy: TestingTestOverrideEmbeddertackStateScopeDoesNotOverrideExplicitCallsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TestingTestOverrideEmbeddertackStateScopeDoesNotOverrideExplicitCallsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: TestingTestOverrideEmbeddertackStateScopeDoesNotOverrideExplicitCallsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -327,37 +205,35 @@ pub struct TestingTestStandaloneTestingHeapTest {
     pub base: TestingTest,
 }
 
+rt::derives!(TestingTestStandaloneTestingHeapTest, base: TestingTest);
+
 impl TestingTestStandaloneTestingHeapTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // Perform garbage collection through the StandaloneTestingHeap API.
-        rt::local!(
-            heap = StandaloneTestingHeap::construct(Heap::get_heap_handle(TestWithHeap::get_heap(
-                &raw const (*this).base.base
-            )))
-        );
-        StandaloneTestingHeap::start_garbage_collection(heap);
-        StandaloneTestingHeap::perform_marking_step(heap, EmbedderStackState::NoHeapPointers);
-        StandaloneTestingHeap::finalize_garbage_collection(heap, EmbedderStackState::NoHeapPointers);
+        rt::local!(heap = StandaloneTestingHeap::construct(self.get_heap().get_heap_handle()));
+        heap.start_garbage_collection();
+        heap.perform_marking_step(EmbedderStackState::NoHeapPointers);
+        heap.finalize_garbage_collection(EmbedderStackState::NoHeapPointers);
     }
 }
 
-pub static TESTING_TEST_STANDALONE_TESTING_HEAP_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TESTING_TEST_STANDALONE_TESTING_HEAP_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_testing_test_standalone_testing_heap_test_test_info() {
-    *TESTING_TEST_STANDALONE_TESTING_HEAP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TestingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StandaloneTestingHeap".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 55)).0, get_type_id_testing_test(), SuiteApiResolver::<TestingTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(), 55), SuiteApiResolver::<TestingTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(), 55), UniquePtrTestingTestStandaloneTestingHeapTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTestingTestStandaloneTestingHeapTest>(TestFactoryImpl::<TestingTestStandaloneTestingHeapTest>::new_testing_test_standalone_testing_heap_test())).0) as *mut TestFactoryBase)
+    *TESTING_TEST_STANDALONE_TESTING_HEAP_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"TestingTest".p(), rt::zeroed!(allocator<i8>))).0), c"StandaloneTestingHeap".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/testing-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 55)).0), get_type_id_testing_test(), SuiteApiResolver::<TestingTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/testing-unittest.cc".p(), 55), SuiteApiResolver::<TestingTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/testing-unittest.cc".p(), 55), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrTestingTestStandaloneTestingHeapTest>(TestFactoryImpl::<TestingTestStandaloneTestingHeapTest>::new_testing_test_standalone_testing_heap_test())).0).release().cast())
     };
 }
 
 impl TestingTestStandaloneTestingHeapTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestingTest::construct(this as *mut TestingTest);
-        *(this as *mut *const rt::Table) = rt::table!(TESTING_TEST_STANDALONE_TESTING_HEAP_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestingTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(TESTING_TEST_STANDALONE_TESTING_HEAP_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestingTest::destroy(this as *mut TestingTest); }
+    pub unsafe fn destroy(&self) { TestingTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -377,14 +253,17 @@ pub static TESTING_TEST_STANDALONE_TESTING_HEAP_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TestingTestStandaloneTestingHeapTestVtable {
-        destroy: TestingTestStandaloneTestingHeapTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TestingTestStandaloneTestingHeapTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: TestingTestStandaloneTestingHeapTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
